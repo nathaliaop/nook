@@ -168,6 +168,13 @@ export function KanjiCanvas({
     setFreestylePassed(false);
   };
 
+  const undoLastStroke = () => {
+    setStrokes((prev) => prev.slice(0, -1));
+    setFeedback(null);
+    setFreestyleChecked(false);
+    setFreestylePassed(false);
+  };
+
   const checkFreestyle = () => {
     const res = validateKanjiFreestyle(payload.targetKanji, strokes, CANVAS_SIZE);
     setFreestyleChecked(true);
@@ -269,8 +276,17 @@ export function KanjiCanvas({
             </span>
             <button
               type="button"
+              disabled={strokes.length === 0}
+              onClick={undoLastStroke}
+              className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              disabled={strokes.length === 0}
               onClick={clearCanvas}
-              className="underline decoration-dotted hover:text-[var(--nook-ink)]"
+              className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clear
             </button>
