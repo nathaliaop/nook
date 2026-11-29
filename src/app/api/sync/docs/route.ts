@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
+import { CURRICULUM_UNITS } from "@/data/curriculum-units";
+import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
 import {
   diffFrenchDateBlocks,
   diffParagraphBlocks,
   normalizePersonalJpLine,
 } from "@/lib/doc-sync";
 import { extractDocItemsFromBlocks } from "@/lib/ai/openrouter";
-import type { StudyItem } from "@/types/nook";
+import type { Language, StudyItem, UnitStatus } from "@/types/nook";
 
 interface ConfiguredDoc {
   id: string;
@@ -39,14 +42,14 @@ function parseCursorPayload(raw: unknown): StoredCursorPayload {
   return { hashes: [], items: [] };
 }
 
-function getConfiguredActiveDocs(): ConfiguredDoc[] {
+function getConfiguredActiveDocs(activeUnitIds: Record<Language, string>): ConfiguredDoc[] {
   const candidates: Array<ConfiguredDoc | null> = [
     process.env.GOOGLE_DOC_FR_TEACHER_ID
       ? {
           id: process.env.GOOGLE_DOC_FR_TEACHER_ID,
           kind: "fr_teacher",
           language: "FR",
-          defaultUnitId: "defi-3-6",
+          defaultUnitId: activeUnitIds.FR,
         }
       : null,
     process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID
@@ -54,7 +57,7 @@ function getConfiguredActiveDocs(): ConfiguredDoc[] {
           id: process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID,
           kind: "jp_teacher",
           language: "JP",
-          defaultUnitId: "mnn-33",
+          defaultUnitId: activeUnitIds.JP,
         }
       : null,
     process.env.GOOGLE_DOC_JP_PERSONAL_ID
@@ -62,7 +65,7 @@ function getConfiguredActiveDocs(): ConfiguredDoc[] {
           id: process.env.GOOGLE_DOC_JP_PERSONAL_ID,
           kind: "jp_personal",
           language: "JP",
-          defaultUnitId: "mnn-33",
+          defaultUnitId: activeUnitIds.JP,
         }
       : null,
     process.env.GOOGLE_DOC_FR_PERSONAL_ID
@@ -70,7 +73,7 @@ function getConfiguredActiveDocs(): ConfiguredDoc[] {
           id: process.env.GOOGLE_DOC_FR_PERSONAL_ID,
           kind: "fr_personal",
           language: "FR",
-          defaultUnitId: "defi-3-6",
+          defaultUnitId: activeUnitIds.FR,
         }
       : null,
   ];
@@ -94,11 +97,33 @@ function flattenGoogleDocText(docJson: {
   return lines.join("");
 }
 
-export async function POST() {
-  const docs = getConfiguredActiveDocs();
-  const supabase = await createSupabaseServerClient();
+export async function POST(req: Request) {
+  let requestedUnits: Partial<Record<Language, string>> = {};
+  try {
+    const rawBody = (await req.json().catch(() => null)) as {
+      activeUnitIds?: Partial<Record<Language, unknown>>;
+    } | null;
+    if (rawBody?.activeUnitIds) {
+      if (typeof rawBody.activeUnitIds.JP === "string" && rawBody.activeUnitIds.JP.trim()) {
+        requestedUnits.JP = rawBody.activeUnitIds.JP.trim();
+      }
+      if (typeof rawBody.activeUnitIds.FR === "string" && rawBody.activeUnitIds.FR.trim()) {
+        requestedUnits.FR = rawBody.activeUnitIds.FR.trim();
+      }
+    }
+  } catch {
+    requestedUnits = {};
+  }
 
-  if (!supabase || docs.length === 0) {
+  const supabase = await createSupabaseServerClient();
+  const hasAnyConfiguredDoc = Boolean(
+    process.env.GOOGLE_DOC_FR_TEACHER_ID ||
+      process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID ||
+      process.env.GOOGLE_DOC_JP_PERSONAL_ID ||
+      process.env.GOOGLE_DOC_FR_PERSONAL_ID
+  );
+
+  if (!supabase || !hasAnyConfiguredDoc) {
     return NextResponse.json({
       mode: "local",
       syncedAt: new Date().toISOString(),
@@ -126,11 +151,42 @@ export async function POST() {
     );
   }
 
-  // Load persisted incremental sync cursors so previously seen blocks are skipped
-  const { data: cursorRows } = await supabase
-    .from("doc_sync_cursors")
-    .select("doc_id, synced_block_hashes")
-    .eq("user_id", userId);
+  // Load persisted incremental sync cursors + user's actual unlocked units
+  const [{ data: cursorRows }, { data: unitStateRows }, { data: remoteUnitRows }] =
+    await Promise.all([
+      supabase
+        .from("doc_sync_cursors")
+        .select("doc_id, synced_block_hashes")
+        .eq("user_id", userId),
+      supabase
+        .from("user_unit_states")
+        .select("unit_id, status")
+        .eq("user_id", userId),
+      supabase.from("curriculum_units").select("*"),
+    ]);
+
+  const mergedUnits = mergeCatalogUnits(
+    CURRICULUM_UNITS,
+    ((remoteUnitRows ?? []) as DbCurriculumUnitRow[]).map(mapDbUnitRow)
+  );
+  const validUnitIds = new Set(mergedUnits.map((u) => u.id));
+  const dbUnitStates: Record<string, UnitStatus> = {};
+  for (const row of (unitStateRows ?? []) as Array<{ unit_id: string; status: UnitStatus }>) {
+    dbUnitStates[row.unit_id] = row.status;
+  }
+
+  const activeUnitIds: Record<Language, string> = {
+    JP:
+      requestedUnits.JP && validUnitIds.has(requestedUnits.JP)
+        ? requestedUnits.JP
+        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "JP"),
+    FR:
+      requestedUnits.FR && validUnitIds.has(requestedUnits.FR)
+        ? requestedUnits.FR
+        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "FR"),
+  };
+
+  const docs = getConfiguredActiveDocs(activeUnitIds);
 
   const cursorByDoc = new Map<string, StoredCursorPayload>();
   for (const row of cursorRows ?? []) {

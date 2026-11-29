@@ -5,7 +5,11 @@ import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { useNook } from "@/context/NookProvider";
 import { speakText } from "@/lib/audio/tts";
-import { getStudiedBkbKanjiSet, hasUnstudiedKanji } from "@/lib/furigana";
+import {
+  getStudiedBkbKanjiSet,
+  hasUnstudiedKanji,
+  summarizeUnlockedCurriculum,
+} from "@/lib/furigana";
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
@@ -84,6 +88,7 @@ export function StudyStream() {
     state,
     nowMs,
     units,
+    allItems,
     langFilter,
     studiedLanguages,
     studyQueue,
@@ -127,8 +132,8 @@ export function StudyStream() {
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const studiedBkbKanji = useMemo(
-    () => getStudiedBkbKanjiSet(state.unitStates),
-    [state.unitStates]
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
   );
   const currentItem = studyQueue.length > 0 ? studyQueue[cursor % studyQueue.length] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
@@ -267,8 +272,14 @@ export function StudyStream() {
     const p = currentItem.payload;
     const defaultHint = "askHint" in p ? p.askHint : undefined;
     const weakLabels = weakSpots
+      .filter((w) => w.item.language === currentItem.language)
       .slice(0, 3)
       .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
+    const unlockedBoundary = summarizeUnlockedCurriculum(
+      units,
+      state.unitStates,
+      currentItem.language
+    );
 
     try {
       const res = await fetch("/api/ai/ask", {
@@ -280,6 +291,7 @@ export function StudyStream() {
           question: trimmed,
           weakSpots: weakLabels,
           defaultHint,
+          unlockedBoundary,
         }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };

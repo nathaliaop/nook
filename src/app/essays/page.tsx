@@ -7,9 +7,10 @@ import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import {
-  getStudiedBkbKanjiSet,
-  summarizeUnlockedCurriculum,
-} from "@/lib/furigana";
+  buildUnlockedCurriculumProfile,
+  selectUnlockedGrammarNudges,
+  type GrammarNudgeLink,
+} from "@/lib/curriculum-context";
 import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
@@ -19,12 +20,6 @@ import type { EssayGradingResult, Language } from "@/types/nook";
 type PromptToken =
   | { text: string }
   | { word: string; reading: string; meaning: string };
-
-interface GrammarNudgeLink {
-  label: string;
-  unitId: string;
-  unitCode: string;
-}
 
 interface StructuredJpEssayPrompt {
   tokens: PromptToken[];
@@ -271,6 +266,7 @@ export default function EssaysPage() {
   const {
     state,
     units,
+    allItems,
     nowMs,
     langFilter,
     weakSpots,
@@ -370,8 +366,13 @@ export default function EssaysPage() {
   const currentFrPrompt = FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
   const currentPromptText =
     activeLang === "JP" ? jpPromptToPlainText(currentJpPrompt) : currentFrPrompt.text;
-  const currentNudges =
-    activeLang === "JP" ? currentJpPrompt.nudges : currentFrPrompt.nudges;
+  const currentNudges = selectUnlockedGrammarNudges({
+    preferredNudges: activeLang === "JP" ? currentJpPrompt.nudges : currentFrPrompt.nudges,
+    units,
+    unitStates: state.unitStates,
+    language: activeLang,
+    maxCount: 2,
+  });
 
   const credits = state.settings.essayCredits;
   const canSubmit = aiAllowed && credits > 0 && essayText.trim().length >= 12 && !submitting;
@@ -390,15 +391,12 @@ export default function EssaysPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const studiedKanji =
-        activeLang === "JP"
-          ? Array.from(getStudiedBkbKanjiSet(state.unitStates))
-          : undefined;
-      const unlockedBoundary = summarizeUnlockedCurriculum(
+      const profile = buildUnlockedCurriculumProfile({
         units,
-        state.unitStates,
-        activeLang
-      );
+        unitStates: state.unitStates,
+        items: allItems,
+        language: activeLang,
+      });
       const res = await fetch("/api/ai/grade-essay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -406,8 +404,13 @@ export default function EssaysPage() {
           language: activeLang,
           prompt: currentPromptText,
           essayText: submittedText,
-          studiedKanji,
-          unlockedBoundary,
+          ...(activeLang === "JP"
+            ? {
+                studiedKanji: profile.studiedKanji,
+                studiedKanjiUnitCodes: profile.studiedKanjiUnitCodes,
+              }
+            : {}),
+          unlockedBoundary: profile.summary,
         }),
       });
       if (!res.ok) {

@@ -81,6 +81,8 @@ interface LessonPracticeDeckProps {
   studiedKanji: Set<string>;
   autoGuidedKanji: boolean;
   aiAllowed?: boolean;
+  weakSpotLabels?: string[];
+  unlockedBoundary?: string;
   onBackToRecap: () => void;
 }
 
@@ -94,6 +96,8 @@ export function LessonPracticeDeck({
   studiedKanji,
   autoGuidedKanji,
   aiAllowed = true,
+  weakSpotLabels = [],
+  unlockedBoundary,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const availableFilters = useMemo(() => {
@@ -273,8 +277,9 @@ export function LessonPracticeDeck({
           language: currentItem.language,
           cardContext: JSON.stringify(p),
           question: trimmed,
-          weakSpots: [],
+          weakSpots: weakSpotLabels,
           defaultHint,
+          unlockedBoundary,
         }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };

@@ -16,7 +16,11 @@ import {
   FORMATION_DRILL_ROUND_SIZE,
 } from "@/lib/formation-drill";
 import { getUnitMasteryStats, isAiOnlyExerciseType } from "@/lib/fsrs";
-import { getStudiedBkbKanjiSet } from "@/lib/furigana";
+import {
+  getStudiedBkbKanjiSet,
+  hasUnstudiedKanji,
+  summarizeUnlockedCurriculum,
+} from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
 import type { KanjiPayload, Language, VocabPayload } from "@/types/nook";
@@ -30,13 +34,22 @@ const BOOK_NAMES: Record<string, string> = {
   docs: "Class Notes",
 };
 
-function AnnotatedRuby({ text }: { text: string }) {
+function AnnotatedRuby({
+  text,
+  studiedKanji,
+}: {
+  text: string;
+  studiedKanji: Set<string>;
+}) {
   const parts = text.split(/([\u4e00-\u9faf\u3005]+\[[^\]]+\])/g);
   return (
     <>
       {parts.map((part, idx) => {
         const match = /^([\u4e00-\u9faf\u3005]+)\[([^\]]+)\]$/.exec(part);
         if (!match) return <span key={idx}>{part}</span>;
+        if (!hasUnstudiedKanji(match[1], studiedKanji)) {
+          return <span key={idx}>{match[1]}</span>;
+        }
         return (
           <ruby key={idx} className="nook-auto-ruby">
             {match[1]}
@@ -164,7 +177,7 @@ function FormationQuickDrill({
             <div className="space-y-0.5">
               <div className="text-sm font-medium leading-loose text-[var(--nook-ink)]">
                 {current.promptRuby ? (
-                  <AnnotatedRuby text={current.promptRuby} />
+                  <AnnotatedRuby text={current.promptRuby} studiedKanji={studiedKanji} />
                 ) : language === "JP" ? (
                   <RubyText text={current.prompt} studiedKanji={studiedKanji} />
                 ) : (
@@ -407,6 +420,7 @@ function LessonRecapContent() {
     state,
     units,
     allItems,
+    weakSpots,
     aiAllowed,
     toggleUnitStudied,
     getLessonKaiwaAudioUrl,
@@ -449,9 +463,25 @@ function LessonRecapContent() {
   );
 
   const studiedKanji = useMemo(
-    () => getStudiedBkbKanjiSet(state.unitStates),
-    [state.unitStates]
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
   );
+
+  const unlockedBoundary = useMemo(
+    () =>
+      unit
+        ? summarizeUnlockedCurriculum(units, state.unitStates, unit.language)
+        : undefined,
+    [units, state.unitStates, unit]
+  );
+
+  const langWeakSpotLabels = useMemo(() => {
+    if (!unit) return [];
+    return weakSpots
+      .filter((w) => w.item.language === unit.language)
+      .slice(0, 3)
+      .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
+  }, [weakSpots, unit]);
 
   const recap = useMemo(() => getLessonRecap(unitId), [unitId]);
 
@@ -513,6 +543,8 @@ function LessonRecapContent() {
         studiedKanji={studiedKanji}
         autoGuidedKanji={state.settings.autoGuidedKanji}
         aiAllowed={aiAllowed}
+        weakSpotLabels={langWeakSpotLabels}
+        unlockedBoundary={unlockedBoundary}
         onBackToRecap={() => setPracticing(false)}
       />
     );

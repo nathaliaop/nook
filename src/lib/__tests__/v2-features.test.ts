@@ -131,4 +131,76 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
     expect(jpSummary).toContain("BKB L1");
     expect(jpSummary).not.toContain("L33");
   });
+
+  it("resolves active Sprint unit, unlocked Essay nudges, dynamic Chat grammar topics, and cloud BKB kanji", async () => {
+    const {
+      getActiveUnitIdForLanguage,
+      selectUnlockedGrammarNudges,
+      buildUnlockedChatGrammarTopics,
+      buildUnlockedCurriculumProfile,
+    } = await import("@/lib/curriculum-context");
+
+    const customStates = {
+      ...INITIAL_UNIT_STATES,
+      "mnn-26": "maintenance" as const,
+      "mnn-34": "sprint" as const,
+      "bkb-1": "maintenance" as const,
+      "bkb-18": "sprint" as const,
+      "defi-3-5": "maintenance" as const,
+      "defi-3-7": "sprint" as const,
+    };
+
+    // Active unit prefers Sprint unit over older maintenance units
+    expect(getActiveUnitIdForLanguage(CURRICULUM_UNITS, customStates, "JP")).toBe("mnn-34");
+    expect(getActiveUnitIdForLanguage(CURRICULUM_UNITS, customStates, "FR")).toBe("defi-3-7");
+
+    // Essay grammar nudges drop locked units (mnn-36, mnn-39) and backfill from unlocked recaps
+    const nudges = selectUnlockedGrammarNudges({
+      preferredNudges: [
+        { label: "〜ようにしています", unitId: "mnn-36", unitCode: "MNN L36" },
+        { label: "〜ので", unitId: "mnn-39", unitCode: "MNN L39" },
+      ],
+      units: CURRICULUM_UNITS,
+      unitStates: customStates,
+      language: "JP",
+    });
+    expect(nudges.length).toBeGreaterThan(0);
+    expect(nudges.every((n) => n.unitId !== "mnn-36" && n.unitId !== "mnn-39")).toBe(true);
+    expect(nudges[0].unitId).toBe("mnn-34");
+
+    // Dynamic chat grammar topics synthesize unlocked Sprint/recent lessons
+    const dynamicTopics = buildUnlockedChatGrammarTopics({
+      units: CURRICULUM_UNITS,
+      unitStates: customStates,
+      language: "JP",
+    });
+    expect(dynamicTopics.length).toBeGreaterThan(0);
+    expect(dynamicTopics[0].unitIds).toEqual(["mnn-34"]);
+
+    // Cloud-added BKB L18 kanji is picked up when passing merged items
+    const cloudBkbItem = {
+      id: "bkb-18-kanji-1",
+      unitId: "bkb-18",
+      language: "JP" as const,
+      exerciseType: "kanji" as const,
+      isQuickEligible: true,
+      payload: {
+        targetKanji: "薬",
+        promptKana: "[くすり]",
+        promptMeaning: "medicine",
+        fullWord: "薬",
+        strokeCount: 16,
+      },
+    };
+    const profile = buildUnlockedCurriculumProfile({
+      units: CURRICULUM_UNITS,
+      unitStates: customStates,
+      items: [cloudBkbItem],
+      language: "JP",
+    });
+    expect(profile.activeUnitId).toBe("mnn-34");
+    expect(profile.studiedKanji).toContain("薬");
+    expect(profile.studiedKanjiUnitCodes["薬"]).toBe("BKB L18");
+    expect(profile.summary).toContain("current Sprint: MNN L34");
+  });
 });

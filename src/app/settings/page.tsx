@@ -8,12 +8,14 @@ import {
   parseBackupPayload,
   type BackupSummary,
 } from "@/lib/backup";
+import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { NookStoreState, StudyItem } from "@/types/nook";
 
 export default function SettingsPage() {
   const {
     state,
+    units,
     setShowAllLang,
     setAutoGuidedKanji,
     setTripMode,
@@ -116,7 +118,15 @@ export default function SettingsPage() {
     setSyncMessage(null);
     setNeedsGoogleReconnect(false);
     try {
-      const res = await fetch("/api/sync/docs", { method: "POST" });
+      const activeUnitIds = {
+        JP: getActiveUnitIdForLanguage(units, state.unitStates, "JP"),
+        FR: getActiveUnitIdForLanguage(units, state.unitStates, "FR"),
+      };
+      const res = await fetch("/api/sync/docs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ activeUnitIds }),
+      });
       const data = (await res.json()) as {
         syncedAt?: string;
         newItems?: StudyItem[];

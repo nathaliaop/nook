@@ -100,7 +100,7 @@ export function filterKanaFlagsToStudiedKanji(params: {
 
 /**
  * Summarize a learner's actually unlocked lessons for a given language
- * (e.g. "Minna no Nihongo L1–L24, Basic Kanji Book L1–L10" or "Défi 1–3 U4").
+ * (e.g. "MNN L1–L33, BKB L1–L16 (Sprint: MNN L33, BKB L16)" or "Défi 1 U1–3 U6").
  */
 export function summarizeUnlockedCurriculum(
   units: Array<{ id: string; track: string; language: "JP" | "FR"; code: string; sortOrder: number }>,
@@ -132,6 +132,13 @@ export function summarizeUnlockedCurriculum(
     defi: "Défi",
   };
 
+  const formatCode = (u: { track: string; code: string }) => {
+    const label = TRACK_LABELS[u.track] ?? u.track.toUpperCase();
+    return u.code.toLowerCase().startsWith(label.toLowerCase())
+      ? u.code
+      : `${label} ${u.code}`;
+  };
+
   const parts: string[] = [];
   for (const [track, list] of byTrack.entries()) {
     const first = list[0];
@@ -141,7 +148,14 @@ export function summarizeUnlockedCurriculum(
     const alreadyPrefixed = first.code.toLowerCase().startsWith(label.toLowerCase());
     parts.push(alreadyPrefixed ? range : `${label} ${range}`);
   }
-  return parts.join(", ");
+
+  const sprintUnits = unlocked.filter((u) => unitStates[u.id] === "sprint");
+  const rangeSummary = parts.join(", ");
+  if (sprintUnits.length > 0 && sprintUnits.length < unlocked.length) {
+    const sprintSummary = sprintUnits.slice(-3).map(formatCode).join(", ");
+    return `${rangeSummary} (current Sprint: ${sprintSummary})`;
+  }
+  return rangeSummary;
 }
 
 /**

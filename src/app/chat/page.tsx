@@ -7,7 +7,10 @@ import {
   ChatPracticePanel,
 } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
-import { getStudiedBkbKanjiSet } from "@/lib/furigana";
+import {
+  getStudiedBkbKanjiSet,
+  summarizeUnlockedCurriculum,
+} from "@/lib/furigana";
 import {
   isCompletedChatEntry,
   startOfIsoWeekMs,
@@ -18,6 +21,8 @@ import type { Language } from "@/types/nook";
 export default function ChatPage() {
   const {
     state,
+    units,
+    allItems,
     nowMs,
     langFilter,
     saveComposition,
@@ -34,8 +39,13 @@ export default function ChatPage() {
   const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
 
   const studiedKanji = useMemo(
-    () => getStudiedBkbKanjiSet(state.unitStates),
-    [state.unitStates]
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
+  );
+
+  const unlockedBoundary = useMemo(
+    () => summarizeUnlockedCurriculum(units, state.unitStates, activeLang),
+    [units, state.unitStates, activeLang]
   );
 
   const allChats = useMemo(
@@ -112,6 +122,9 @@ export default function ChatPage() {
           langFilter={langFilter}
           onSelectLang={(l) => setSelectedLang(l)}
           studiedKanji={studiedKanji}
+          units={units}
+          unitStates={state.unitStates}
+          unlockedBoundary={unlockedBoundary}
           aiAllowed={aiAllowed}
           aiStatusLoaded={aiStatusLoaded}
           isSignedIn={Boolean(cloudUser)}

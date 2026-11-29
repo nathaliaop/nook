@@ -17,6 +17,7 @@ const turnSchema = z.object({
   topic: z.string().min(1).max(200),
   targetGrammar: z.string().max(160).optional(),
   category: z.enum(["favorites", "grammar", "challenge", "custom"]).optional(),
+  unlockedBoundary: z.string().max(300).optional(),
   history: z.array(turnMessageSchema).max(60).default([]),
   userAudioBase64: z.string().max(4_000_000).optional(),
   userText: z.string().max(2000).optional(),
@@ -29,6 +30,7 @@ const recapSchema = z.object({
   language: z.enum(["JP", "FR"]),
   topic: z.string().min(1).max(200),
   targetGrammar: z.string().max(160).optional(),
+  unlockedBoundary: z.string().max(300).optional(),
   turns: z.array(turnMessageSchema).min(2).max(60),
   pronunciationNotes: z.array(z.string().max(400)).max(40).default([]),
 });
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
         topic: body.topic,
         targetGrammar: body.targetGrammar,
         category: body.category,
+        unlockedBoundary: body.unlockedBoundary,
         history: body.history,
         userAudioBase64: body.userAudioBase64,
         userText: body.userText,
@@ -61,6 +64,7 @@ export async function POST(req: Request) {
       language: body.language,
       topic: body.topic,
       targetGrammar: body.targetGrammar,
+      unlockedBoundary: body.unlockedBoundary,
       turns: body.turns,
       pronunciationNotes: body.pronunciationNotes,
     });

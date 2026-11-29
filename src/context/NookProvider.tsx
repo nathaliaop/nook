@@ -994,7 +994,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
     setState((prev) => {
-      const existingIds = new Set([...SEED_STUDY_ITEMS, ...prev.extraItems].map((i) => i.id));
+      const existingIds = new Set(
+        [...SEED_STUDY_ITEMS, ...remoteItems, ...prev.extraItems].map((i) => i.id)
+      );
       const fresh = items.filter((i) => !existingIds.has(i.id));
       const nextState: NookStoreState = {
         ...prev,

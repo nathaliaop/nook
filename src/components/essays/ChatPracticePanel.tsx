@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { speakText } from "@/lib/audio/tts";
+import {
+  buildUnlockedChatGrammarTopics,
+  isUnitUnlocked,
+} from "@/lib/curriculum-context";
 import {
   isVoiceRecordingSupported,
   startVoiceRecording,
@@ -13,7 +17,12 @@ import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
-import type { EssayGradingResult, Language } from "@/types/nook";
+import type {
+  CurriculumUnit,
+  EssayGradingResult,
+  Language,
+  UnitStatus,
+} from "@/types/nook";
 
 export const CHAT_PROMPT_PREFIX = "[Chat] ";
 const MAX_TURNS = 8;
@@ -25,6 +34,7 @@ interface ChatTopic {
   subtitle: string;
   category: TopicCategory;
   targetGrammar?: string;
+  unitIds?: string[];
 }
 
 const TOPIC_CATEGORIES: Array<{ key: TopicCategory; label: string; note: string }> = [
@@ -72,36 +82,42 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     title: "Planning a weekend or trip",
     subtitle: "Share upcoming plans and intentions",
     targetGrammar: "MNN L31 · 〜ようと思っています / 〜つもりです",
+    unitIds: ["mnn-31"],
   },
   {
     category: "grammar",
     title: "Giving gentle advice to a tired friend",
     subtitle: "Suggest ways to rest and recharge",
     targetGrammar: "MNN L32 · 〜たほうがいいです / 〜かもしれません",
-  },
-  {
-    category: "grammar",
-    title: "Habits you’re building little by little",
-    subtitle: "Routines you keep up and what got easier",
-    targetGrammar: "MNN L36 · 〜ようにしています / 〜ようになりました",
-  },
-  {
-    category: "grammar",
-    title: "Small everyday mishaps & surprises",
-    subtitle: "A lighthearted story that went sideways",
-    targetGrammar: "MNN L29 & L37 · 〜てしまいました / 受け身形",
-  },
-  {
-    category: "grammar",
-    title: "If you had a completely free month",
-    subtitle: "Hypotheticals and trade-offs",
-    targetGrammar: "MNN L35 · 〜ば / 〜なら",
+    unitIds: ["mnn-32"],
   },
   {
     category: "grammar",
     title: "Explaining signs & passing on messages",
     subtitle: "Japanese signs and relaying information",
     targetGrammar: "MNN L33 · 〜という意味です / 〜と伝えていただけませんか",
+    unitIds: ["mnn-33"],
+  },
+  {
+    category: "grammar",
+    title: "Habits you’re building little by little",
+    subtitle: "Routines you keep up and what got easier",
+    targetGrammar: "MNN L36 · 〜ようにしています / 〜ようになりました",
+    unitIds: ["mnn-36"],
+  },
+  {
+    category: "grammar",
+    title: "Small everyday mishaps & surprises",
+    subtitle: "A lighthearted story that went sideways",
+    targetGrammar: "MNN L29 & L37 · 〜てしまいました / 受け身形",
+    unitIds: ["mnn-29", "mnn-37"],
+  },
+  {
+    category: "grammar",
+    title: "If you had a completely free month",
+    subtitle: "Hypotheticals and trade-offs",
+    targetGrammar: "MNN L35 · 〜ば / 〜なら",
+    unitIds: ["mnn-35"],
   },
 
   // Challenge (DELF / ENEM / Fuvest style)
@@ -176,36 +192,42 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
     title: "Déconnexion numérique & nuances",
     subtitle: "Concessions et souhaits autour des écrans",
     targetGrammar: "Défi 3 U5 · bien que + subjonctif",
+    unitIds: ["defi-3-5"],
   },
   {
     category: "grammar",
     title: "Comment tu apprends au quotidien",
     subtitle: "Actions simultanées et méthodes efficaces",
     targetGrammar: "Défi 3 U4 · en + gérondif",
+    unitIds: ["defi-3-4"],
   },
   {
     category: "grammar",
     title: "Si tu pouvais réinventer ta ville",
     subtitle: "Hypothèses et idées concrètes",
     targetGrammar: "Défi 3 U3 · si + imparfait → conditionnel",
+    unitIds: ["defi-3-3"],
   },
   {
     category: "grammar",
     title: "Un tournant récent dans ta routine",
     subtitle: "Contexte passé et événement antérieur",
     targetGrammar: "Défi 3 U1 & U4 · imparfait / passé composé / plus-que-parfait",
+    unitIds: ["defi-3-1", "defi-3-4"],
   },
   {
     category: "grammar",
     title: "Consommation locale & artisanat",
     subtitle: "Fabrication locale et avis rapportés",
     targetGrammar: "Défi 3 U6 · voix passive & discours rapporté",
+    unitIds: ["defi-3-6"],
   },
   {
     category: "grammar",
     title: "Ta vie dans cinq ans",
     subtitle: "Projets et bilans futurs",
     targetGrammar: "Défi 3 U9 · futur simple & futur antérieur",
+    unitIds: ["defi-3-9"],
   },
 
   // Challenge (DELF B2 / DALF / ENEM / Fuvest style)
@@ -251,6 +273,9 @@ interface ChatPracticePanelProps {
   langFilter: "ALL" | Language;
   onSelectLang: (lang: Language) => void;
   studiedKanji: Set<string>;
+  units: CurriculumUnit[];
+  unitStates: Record<string, UnitStatus>;
+  unlockedBoundary: string;
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
   isSignedIn: boolean;
@@ -275,6 +300,9 @@ export function ChatPracticePanel({
   langFilter,
   onSelectLang,
   studiedKanji,
+  units,
+  unitStates,
+  unlockedBoundary,
   aiAllowed,
   aiStatusLoaded,
   isSignedIn,
@@ -310,7 +338,42 @@ export function ChatPracticePanel({
   const composingRef = useRef(false);
 
   const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
-  const visibleTopics = allTopics.filter((t) => t.category === topicCategory);
+  const visibleTopics = useMemo(() => {
+    const base = allTopics
+      .filter((t) => t.category === topicCategory)
+      .map((t) => ({
+        ...t,
+        isAhead:
+          t.category === "grammar" &&
+          Boolean(t.unitIds && t.unitIds.length > 0) &&
+          !t.unitIds!.every((uid) => isUnitUnlocked(unitStates, uid)),
+      }));
+
+    if (topicCategory !== "grammar") return base;
+
+    const unlockedStatic = base.filter((t) => !t.isAhead);
+    const aheadStatic = base.filter((t) => t.isAhead);
+
+    if (unlockedStatic.length >= 2) {
+      return [...unlockedStatic, ...aheadStatic];
+    }
+
+    const coveredUnitIds = new Set(unlockedStatic.flatMap((t) => t.unitIds ?? []));
+    const dynamicUnlocked = buildUnlockedChatGrammarTopics({
+      units,
+      unitStates,
+      language,
+      excludeUnitIds: coveredUnitIds,
+      maxCount: 3,
+    }).map((t) => ({
+      ...t,
+      category: "grammar" as const,
+      isAhead: false,
+    }));
+
+    return [...dynamicUnlocked, ...unlockedStatic, ...aheadStatic];
+  }, [allTopics, topicCategory, units, unitStates, language]);
+
   const activeCategoryMeta =
     TOPIC_CATEGORIES.find((c) => c.key === topicCategory) ?? TOPIC_CATEGORIES[0];
 
@@ -376,6 +439,7 @@ export function ChatPracticePanel({
           topic: trimmed,
           category: opts.category,
           targetGrammar: opts.targetGrammar,
+          unlockedBoundary,
           history: [],
           turnNumber: 0,
           maxTurns: MAX_TURNS,
@@ -417,6 +481,7 @@ export function ChatPracticePanel({
           topic: activeTopic,
           category: activeCategory,
           targetGrammar: activeGrammar,
+          unlockedBoundary,
           history: messages,
           userAudioBase64: opts.userAudioBase64,
           userText: opts.userText,
@@ -545,6 +610,7 @@ export function ChatPracticePanel({
           language,
           topic: activeTopic,
           targetGrammar: activeGrammar,
+          unlockedBoundary,
           turns: messages,
           pronunciationNotes,
         }),
@@ -646,7 +712,14 @@ export function ChatPracticePanel({
               }
               className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
             >
-              <div className="text-xs font-semibold text-[var(--nook-ink)]">{t.title}</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-[var(--nook-ink)]">{t.title}</div>
+                {t.isAhead && (
+                  <span className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-ink-subtle)]">
+                    Ahead
+                  </span>
+                )}
+              </div>
               <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
                 {t.subtitle}
               </div>

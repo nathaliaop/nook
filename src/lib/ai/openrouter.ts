@@ -1,5 +1,8 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
-import { filterKanaFlagsToStudiedKanji } from "@/lib/furigana";
+import {
+  filterKanaFlagsToStudiedKanji,
+  getBkbKanjiUnitCodeMap,
+} from "@/lib/furigana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { EssayGradingResult, Language, StudyItem } from "@/types/nook";
 
@@ -169,14 +172,20 @@ export async function askNookTutor(params: {
   question: string;
   weakSpots: string[];
   defaultHint?: string;
+  unlockedBoundary?: string;
 }): Promise<string> {
+  const boundary =
+    params.unlockedBoundary?.trim() ||
+    (params.language === "JP"
+      ? "the learner's unlocked Minna no Nihongo & Basic Kanji Book lessons"
+      : "the learner's unlocked Défi lessons");
+
   if (isOpenRouterConfigured()) {
     try {
       return await callOpenRouter({
         model: getFastModel(),
-        system:
-          "You are nook, a calm, concise language tutor. Answer in clear, non-academic English (2-4 sentences). Respect the learner's unlocked curriculum (Minna no Nihongo <= L33, Basic Kanji Book <= L16, Défi <= 3 U6). Reference their Weak Spots only when directly relevant.",
-        user: `Language: ${params.language}\nCard: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}\nQuestion: ${params.question}`,
+        system: `You are nook, a calm, concise language tutor. Answer in clear, non-academic English (2-4 sentences). Respect the learner's actual unlocked curriculum (${boundary}) — avoid relying on grammar or kanji far beyond what they have unlocked unless explaining the card itself. Reference their Weak Spots only when directly relevant.`,
+        user: `Language: ${params.language}\nUnlocked curriculum: ${boundary}\nCard: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}\nQuestion: ${params.question}`,
       });
     } catch {
       // Fallback below
@@ -226,6 +235,7 @@ export async function gradeWeeklyComposition(params: {
   prompt: string;
   essayText: string;
   studiedKanji?: string[];
+  studiedKanjiUnitCodes?: Record<string, string>;
   unlockedBoundary?: string;
 }): Promise<EssayGradingResult> {
   const deterministicKanji = params.language === "JP" ? extractUniqueKanji(params.essayText) : [];
@@ -233,6 +243,13 @@ export async function gradeWeeklyComposition(params: {
     (params.studiedKanji ?? []).map((ch) => ch.trim()).filter(Boolean)
   );
   const studiedKanjiProvided = Array.isArray(params.studiedKanji);
+  const mergedUnitCodeMap =
+    params.studiedKanjiUnitCodes && Object.keys(params.studiedKanjiUnitCodes).length > 0
+      ? new Map<string, string>([
+          ...getBkbKanjiUnitCodeMap().entries(),
+          ...Object.entries(params.studiedKanjiUnitCodes),
+        ])
+      : undefined;
 
   if (isOpenRouterConfigured()) {
     try {
@@ -268,6 +285,7 @@ export async function gradeWeeklyComposition(params: {
                 flags: parsed.kanaForLearnedKanji ?? [],
                 essayText: params.essayText,
                 studiedKanji: studiedKanjiSet,
+                unitCodeMap: mergedUnitCodeMap,
               })
             : (parsed.kanaForLearnedKanji ?? []).filter(
                 (f) => Boolean(f.kana?.trim() && f.kanji?.trim())
@@ -299,6 +317,7 @@ export async function gradeWeeklyComposition(params: {
             flags: detectKanaForLearnedKanji(params.essayText),
             essayText: params.essayText,
             studiedKanji: studiedKanjiSet,
+            unitCodeMap: mergedUnitCodeMap,
           })
         : detectKanaForLearnedKanji(params.essayText)
       : [];
@@ -505,6 +524,7 @@ export async function runConversationTurn(params: {
   topic: string;
   targetGrammar?: string;
   category?: "favorites" | "grammar" | "challenge" | "custom";
+  unlockedBoundary?: string;
   history: ConversationTurnMessage[];
   userAudioBase64?: string;
   userText?: string;
@@ -526,10 +546,15 @@ export async function runConversationTurn(params: {
     throw new Error("AI conversation is not configured on this server.");
   }
 
+  const boundaryNote = params.unlockedBoundary?.trim();
   const langDesc =
     params.language === "JP"
-      ? "natural polite Japanese (です/ます, JLPT N4-N3 / Minna no Nihongo II level)"
-      : "natural spoken French (DELF B1-B2 / Défi 3 level, warm conversational register)";
+      ? boundaryNote
+        ? `natural polite Japanese (です/ます), calibrated to the learner's unlocked level (${boundaryNote})`
+        : "natural polite Japanese (です/ます), matched to the learner's comfort level"
+      : boundaryNote
+        ? `natural spoken French (warm conversational register), calibrated to the learner's unlocked level (${boundaryNote})`
+        : "natural spoken French (warm conversational register), matched to the learner's comfort level";
 
   const styleGuidance =
     params.category === "challenge"
@@ -596,12 +621,13 @@ export async function runConversationTurn(params: {
 
 /**
  * Generate a calm post-conversation feedback recap (naturalness, delivery/pronunciation,
- * 2-4 gentle phrasing upgrades, patterns used, and JP kanji/kana check).
+ * 2-4 gentle phrasing upgrades, patterns used).
  */
 export async function summarizeConversationFeedback(params: {
   language: Language;
   topic: string;
   targetGrammar?: string;
+  unlockedBoundary?: string;
   turns: ConversationTurnMessage[];
   pronunciationNotes: string[];
 }): Promise<EssayGradingResult> {
@@ -617,11 +643,12 @@ export async function summarizeConversationFeedback(params: {
     model: getEssayModel(),
     jsonMode: true,
     system:
-      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue (DELF/DALF or JLPT style). Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
+      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue. Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
       ...(params.targetGrammar ? { targetGrammar: params.targetGrammar } : {}),
+      ...(params.unlockedBoundary ? { unlockedBoundary: params.unlockedBoundary } : {}),
       transcript: transcriptText,
       pronunciationNotes: params.pronunciationNotes,
     }),

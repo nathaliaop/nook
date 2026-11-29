@@ -9,6 +9,7 @@ const schema = z.object({
   question: z.string().default(""),
   weakSpots: z.array(z.string()).default([]),
   defaultHint: z.string().optional(),
+  unlockedBoundary: z.string().max(300).optional(),
 });
 
 export async function POST(req: Request) {
