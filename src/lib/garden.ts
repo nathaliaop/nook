@@ -637,6 +637,24 @@ export function getActiveGardenPlants(
 }
 
 export const WEEKLY_CHAT_GOAL = 2;
+export const MIN_COMPLETED_CHAT_TURNS = 8;
+
+export function countChatUserTurns(transcript: string): number {
+  if (!transcript) return 0;
+  return transcript
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("You: ")).length;
+}
+
+export function isCompletedChatEntry(entry: {
+  prompt: string;
+  essayText: string;
+}): boolean {
+  return (
+    entry.prompt.startsWith("[Chat] ") &&
+    countChatUserTurns(entry.essayText) >= MIN_COMPLETED_CHAT_TURNS
+  );
+}
 
 export function startOfIsoWeekMs(nowMs: number): number {
   const d = new Date(nowMs);

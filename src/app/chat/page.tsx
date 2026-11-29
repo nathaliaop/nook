@@ -8,7 +8,11 @@ import {
 } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import { getStudiedBkbKanjiSet } from "@/lib/furigana";
-import { startOfIsoWeekMs, WEEKLY_CHAT_GOAL } from "@/lib/garden";
+import {
+  isCompletedChatEntry,
+  startOfIsoWeekMs,
+  WEEKLY_CHAT_GOAL,
+} from "@/lib/garden";
 import type { Language } from "@/types/nook";
 
 export default function ChatPage() {
@@ -46,7 +50,9 @@ export default function ChatPage() {
 
   const chatsThisWeek = useMemo(() => {
     const weekStart = startOfIsoWeekMs(nowMs);
-    return allChats.filter((c) => new Date(c.createdAt).getTime() >= weekStart).length;
+    return allChats.filter(
+      (c) => isCompletedChatEntry(c) && new Date(c.createdAt).getTime() >= weekStart
+    ).length;
   }, [allChats, nowMs]);
 
   return (
@@ -126,20 +132,28 @@ export default function ChatPage() {
           ) : (
             visibleChats.map((entry) => {
               const displayTopic = entry.prompt.slice(CHAT_PROMPT_PREFIX.length);
+              const completed = isCompletedChatEntry(entry);
               return (
                 <article
                   key={entry.id}
                   className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                    <span className="font-mono">
-                      {entry.language} ·{" "}
-                      {new Date(entry.createdAt).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono">
+                        {entry.language} ·{" "}
+                        {new Date(entry.createdAt).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </span>
+                      {!completed && (
+                        <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] text-[var(--nook-ink-subtle)]">
+                          Ended early
+                        </span>
+                      )}
+                    </div>
                     <span className="font-medium text-[var(--nook-accent)]">
                       {entry.grading.accuracyScore}/100
                     </span>

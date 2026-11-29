@@ -33,6 +33,7 @@ import {
   getActiveGardenPlants,
   getMilestoneSpecies,
   getStudiedLanguages,
+  isCompletedChatEntry,
   MAX_PLANT_STAGE,
   startOfIsoWeekMs,
   WEEKLY_CHAT_GOAL,
@@ -927,25 +928,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     // Essays award 1 bonus bloom; Chat awards 1 bonus bloom once per week upon hitting 2 of 2.
     let bloom: GardenBloomEvent | null = null;
     if (isChat) {
-      const weekStart = startOfIsoWeekMs(now.getTime());
-      const priorChatsThisWeek = prev.compositions.filter(
-        (c) =>
-          c.prompt.startsWith("[Chat] ") &&
-          new Date(c.createdAt).getTime() >= weekStart
-      ).length;
-      const alreadyBloomedChatThisWeek = prev.gardenBlooms.some(
-        (b) =>
-          b.reason.startsWith("Weekly Chat") &&
-          new Date(b.bloomedAt).getTime() >= weekStart
-      );
-      if (priorChatsThisWeek + 1 >= WEEKLY_CHAT_GOAL && !alreadyBloomedChatThisWeek) {
-        bloom = {
-          id: createUuid(),
-          speciesId: getMilestoneSpecies(entry.language, "chat"),
-          language: entry.language,
-          reason: `Weekly Chat (${entry.language})`,
-          bloomedAt: nowIso,
-        };
+      if (isCompletedChatEntry(comp)) {
+        const weekStart = startOfIsoWeekMs(now.getTime());
+        const priorCompletedChatsThisWeek = prev.compositions.filter(
+          (c) =>
+            isCompletedChatEntry(c) &&
+            new Date(c.createdAt).getTime() >= weekStart
+        ).length;
+        const alreadyBloomedChatThisWeek = prev.gardenBlooms.some(
+          (b) =>
+            b.reason.startsWith("Weekly Chat") &&
+            new Date(b.bloomedAt).getTime() >= weekStart
+        );
+        if (
+          priorCompletedChatsThisWeek + 1 >= WEEKLY_CHAT_GOAL &&
+          !alreadyBloomedChatThisWeek
+        ) {
+          bloom = {
+            id: createUuid(),
+            speciesId: getMilestoneSpecies(entry.language, "chat"),
+            language: entry.language,
+            reason: `Weekly Chat (${entry.language})`,
+            bloomedAt: nowIso,
+          };
+        }
       }
     } else {
       bloom = {

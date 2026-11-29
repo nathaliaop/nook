@@ -783,6 +783,11 @@ export function ChatPracticePanel({
       {/* Post-chat Recap OR Voice Controls */}
       {recap ? (
         <div className="space-y-4 pt-2">
+          {userTurnCount < MAX_TURNS && (
+            <p className="text-xs text-[var(--nook-ink-muted)]">
+              Ended early — complete a full chat to count toward your weekly goal.
+            </p>
+          )}
           {renderFeedback(language, recap)}
           <div className="flex justify-end">
             <button
