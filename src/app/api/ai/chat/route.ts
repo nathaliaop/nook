@@ -17,11 +17,11 @@ const turnSchema = z.object({
   topic: z.string().min(1).max(200),
   targetGrammar: z.string().max(160).optional(),
   category: z.enum(["favorites", "grammar", "challenge", "custom"]).optional(),
-  history: z.array(turnMessageSchema).max(24).default([]),
+  history: z.array(turnMessageSchema).max(60).default([]),
   userAudioBase64: z.string().max(4_000_000).optional(),
   userText: z.string().max(2000).optional(),
-  turnNumber: z.number().int().min(0).max(16),
-  maxTurns: z.number().int().min(3).max(12).default(8),
+  turnNumber: z.number().int().min(0).max(40),
+  maxTurns: z.number().int().min(3).max(40).default(8),
 });
 
 const recapSchema = z.object({
@@ -29,8 +29,8 @@ const recapSchema = z.object({
   language: z.enum(["JP", "FR"]),
   topic: z.string().min(1).max(200),
   targetGrammar: z.string().max(160).optional(),
-  turns: z.array(turnMessageSchema).min(2).max(24),
-  pronunciationNotes: z.array(z.string().max(400)).max(16).default([]),
+  turns: z.array(turnMessageSchema).min(2).max(60),
+  pronunciationNotes: z.array(z.string().max(400)).max(40).default([]),
 });
 
 const payloadSchema = z.discriminatedUnion("action", [turnSchema, recapSchema]);

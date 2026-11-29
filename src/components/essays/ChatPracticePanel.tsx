@@ -290,6 +290,7 @@ export function ChatPracticePanel({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pronunciationNotes, setPronunciationNotes] = useState<string[]>([]);
   const [userTurnCount, setUserTurnCount] = useState(0);
+  const [turnLimit, setTurnLimit] = useState(MAX_TURNS);
   const [shouldWrapUp, setShouldWrapUp] = useState(false);
 
   const [recording, setRecording] = useState(false);
@@ -335,7 +336,9 @@ export function ChatPracticePanel({
     setMessages([]);
     setPronunciationNotes([]);
     setUserTurnCount(0);
+    setTurnLimit(MAX_TURNS);
     setShouldWrapUp(false);
+    setShowTypeFallback(false);
     setTypedInput("");
     setError(null);
     setRecap(null);
@@ -356,7 +359,9 @@ export function ChatPracticePanel({
     setMessages([]);
     setPronunciationNotes([]);
     setUserTurnCount(0);
+    setTurnLimit(MAX_TURNS);
     setShouldWrapUp(false);
+    setShowTypeFallback(false);
     setRecap(null);
     setError(null);
     setSending(true);
@@ -416,7 +421,7 @@ export function ChatPracticePanel({
           userAudioBase64: opts.userAudioBase64,
           userText: opts.userText,
           turnNumber: nextTurn,
-          maxTurns: MAX_TURNS,
+          maxTurns: turnLimit,
         }),
       });
       const data = (await res.json()) as {
@@ -440,7 +445,7 @@ export function ChatPracticePanel({
       if (data.pronunciationNote) {
         setPronunciationNotes((prev) => [...prev, data.pronunciationNote!]);
       }
-      if (data.shouldWrapUp || nextTurn >= MAX_TURNS) {
+      if (data.shouldWrapUp || nextTurn >= turnLimit) {
         setShouldWrapUp(true);
       }
       if (autoPlayVoice) {
@@ -712,11 +717,6 @@ export function ChatPracticePanel({
         </div>
 
         <div className="flex items-center gap-3">
-          {!recap && (
-            <span className="font-mono text-[var(--nook-ink-subtle)]">
-              Turn {Math.min(userTurnCount + 1, MAX_TURNS)} / {MAX_TURNS}
-            </span>
-          )}
           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[var(--nook-ink-muted)]">
             <input
               type="checkbox"
@@ -804,37 +804,51 @@ export function ChatPracticePanel({
           {shouldWrapUp ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <p className="text-xs text-[var(--nook-ink-muted)]">
-                Nice exchange! Ready to view your calm feedback recap?
+                Nice exchange! Ready for your calm feedback recap, or want to keep talking?
               </p>
-              <button
-                type="button"
-                disabled={wrapping}
-                onClick={() => void handleWrapUp()}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
-              >
-                {wrapping ? "Preparing feedback..." : "View feedback & save"}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={wrapping}
+                  onClick={() => void handleWrapUp()}
+                  className="rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
+                >
+                  {wrapping ? "Preparing feedback..." : "View feedback & save"}
+                </button>
+                <button
+                  type="button"
+                  disabled={wrapping}
+                  onClick={() => {
+                    setShouldWrapUp(false);
+                    setTurnLimit((prev) => Math.min(40, Math.max(prev, userTurnCount) + 4));
+                  }}
+                  className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-50"
+                >
+                  Keep chatting
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3">
-              {/* Primary voice-first button */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="flex flex-col items-center gap-2.5">
+              {/* Centered big circular voice-first mic */}
+              <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
                   disabled={sending || wrapping}
                   onClick={() => void handleToggleMic()}
-                  className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold transition-colors disabled:opacity-40 ${
+                  aria-label={recording ? "Stop and send recording" : "Tap to speak"}
+                  className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm transition-all active:scale-95 disabled:opacity-40 ${
                     recording
-                      ? "bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
-                      : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
+                      ? "bg-[var(--nook-danger)] text-white ring-4 ring-[var(--nook-danger)]/25"
+                      : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] hover:opacity-95"
                   }`}
                 >
                   <svg
-                    className="h-4 w-4"
+                    className="h-6 w-6"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth="1.9"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
@@ -842,33 +856,53 @@ export function ChatPracticePanel({
                     <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                     <line x1="12" y1="19" x2="12" y2="22" />
                   </svg>
-                  {recording ? `Stop & send (${formatSeconds(recordSeconds)})` : "Tap to speak"}
                 </button>
 
                 {recording && (
                   <button
                     type="button"
                     onClick={handleCancelRecording}
-                    className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                   >
                     Cancel
                   </button>
                 )}
+              </div>
 
-                {!recording && userTurnCount >= 2 && (
+              <div className="text-xs text-[var(--nook-ink-muted)]">
+                {sending
+                  ? "Listening & replying..."
+                  : recording
+                    ? `Listening · ${formatSeconds(recordSeconds)} — tap mic to send`
+                    : "Tap to speak"}
+              </div>
+
+              {/* Quiet utility row: Type instead (left) & End & view feedback (right) */}
+              <div className="flex w-full items-center justify-between pt-1 text-xs text-[var(--nook-ink-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => setShowTypeFallback((v) => !v)}
+                  className="underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+                >
+                  {showTypeFallback ? "Hide keyboard" : "Type instead"}
+                </button>
+
+                {!recording && userTurnCount >= 2 ? (
                   <button
                     type="button"
                     disabled={sending || wrapping}
                     onClick={() => void handleWrapUp()}
-                    className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-40"
+                    className="transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
                   >
-                    {wrapping ? "Wrapping up..." : "Wrap up & get feedback"}
+                    {wrapping ? "Preparing feedback..." : "End & view feedback"}
                   </button>
+                ) : (
+                  <span />
                 )}
               </div>
 
-              {/* Quiet typing fallback for silent environments */}
-              {showTypeFallback ? (
+              {/* Collapsible typing fallback (hidden by default) */}
+              {showTypeFallback && (
                 <div className="flex w-full items-center gap-2 pt-1">
                   <input
                     ref={inputRef}
@@ -906,14 +940,6 @@ export function ChatPracticePanel({
                     Send
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowTypeFallback(true)}
-                  className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted hover:text-[var(--nook-ink-muted)]"
-                >
-                  Somewhere quiet? Type instead
-                </button>
               )}
             </div>
           )}
