@@ -375,7 +375,16 @@ function GradingFeedback({
 }
 
 export default function EssaysPage() {
-  const { state, nowMs, langFilter, weakSpots, saveComposition } = useNook();
+  const {
+    state,
+    nowMs,
+    langFilter,
+    weakSpots,
+    saveComposition,
+    aiAllowed,
+    aiStatusLoaded,
+    cloudUser,
+  } = useNook();
   const [tab, setTab] = useState<"write" | "archive">("write");
   const [selectedLang, setSelectedLang] = useState<Language>(
     langFilter === "FR" ? "FR" : "JP"
@@ -448,7 +457,7 @@ export default function EssaysPage() {
     activeLang === "JP" ? currentJpPrompt.nudges : currentFrPrompt.nudges;
 
   const credits = state.settings.essayCredits;
-  const canSubmit = credits > 0 && essayText.trim().length >= 12 && !submitting;
+  const canSubmit = aiAllowed && credits > 0 && essayText.trim().length >= 12 && !submitting;
 
   const langWeakSpots = weakSpots.filter((w) => w.item.language === activeLang).slice(0, 3);
   const visibleArchive = state.compositions.filter(
@@ -624,6 +633,15 @@ export default function EssaysPage() {
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
+          {aiStatusLoaded && !aiAllowed && (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              <span className="font-medium text-[var(--nook-ink)]">AI essay grading is invite-only on this instance.</span>{" "}
+              {cloudUser
+                ? "Your account isn’t on the AI allowlist, so drafts save locally here without automated grading."
+                : "Sign in via Settings with an approved account to grade essays — or use the prompts and grammar nudges here as a quiet scratchpad."}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[var(--nook-ink-subtle)]">
               {activeLang === "JP"
@@ -640,9 +658,11 @@ export default function EssaysPage() {
             >
               {submitting
                 ? "Grading..."
-                : credits > 0
-                  ? "Submit & grade"
-                  : "Waiting for next weekly credit"}
+                : aiStatusLoaded && !aiAllowed
+                  ? "AI grading is invite-only"
+                  : credits > 0
+                    ? "Submit & grade"
+                    : "Waiting for next weekly credit"}
             </button>
           </div>
 

@@ -110,15 +110,25 @@ export function deferReviewToTomorrow(
   };
 }
 
+export function isAiOnlyExerciseType(type: StudyItem["exerciseType"]): boolean {
+  return type === "transform" || type === "produce";
+}
+
 /**
- * Check whether every item in a Sprint unit has reached fixed 3x Right mastery.
+ * Check whether every eligible item in a Sprint unit has reached fixed mastery.
+ * When `aiEnabled` is false, AI-only cards (transform, produce) are excluded so
+ * non-AI learners graduate lessons cleanly without hidden blockers.
  */
 export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
-  reviewStates: Record<string, ReviewState>
+  reviewStates: Record<string, ReviewState>,
+  options?: { aiEnabled?: boolean }
 ): { mastered: number; total: number; isComplete: boolean } {
-  const unitItems = allItems.filter((i) => i.unitId === unitId);
+  const aiEnabled = options?.aiEnabled ?? true;
+  const unitItems = allItems.filter(
+    (i) => i.unitId === unitId && (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
+  );
   const total = unitItems.length;
   if (total === 0) return { mastered: 0, total: 0, isComplete: false };
 
@@ -311,6 +321,7 @@ export function buildStudyQueue(params: {
   langFilter: LanguageFilter;
   quickOnly: boolean;
   canSpeak?: boolean;
+  aiEnabled?: boolean;
   focusUnitId?: string | null;
   now?: Date;
 }): StudyItem[] {
@@ -326,6 +337,9 @@ export function buildStudyQueue(params: {
       return false;
     }
     if (params.canSpeak === false && item.exerciseType === "speak") {
+      return false;
+    }
+    if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) {
       return false;
     }
     if (params.focusUnitId && item.unitId !== params.focusUnitId) {
@@ -415,6 +429,7 @@ export function getNextDueDate(params: {
   langFilter: LanguageFilter;
   quickOnly: boolean;
   canSpeak?: boolean;
+  aiEnabled?: boolean;
   now?: Date;
 }): Date | null {
   const now = params.now ?? new Date();
@@ -425,6 +440,7 @@ export function getNextDueDate(params: {
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
     if (params.quickOnly && !item.isQuickEligible) continue;
     if (params.canSpeak === false && item.exerciseType === "speak") continue;
+    if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) continue;
 
     const status = params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
@@ -460,11 +476,14 @@ export function getWeakSpots(
   items: StudyItem[],
   reviewStates: Record<string, ReviewState>,
   unitStates: Record<string, UnitStatus>,
-  langFilter: LanguageFilter = "ALL"
+  langFilter: LanguageFilter = "ALL",
+  options?: { aiEnabled?: boolean }
 ): Array<{ item: StudyItem; review: ReviewState }> {
+  const aiEnabled = options?.aiEnabled ?? true;
   return items
     .filter((item) => {
       if (langFilter !== "ALL" && item.language !== langFilter) return false;
+      if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) return false;
       if ((unitStates[item.unitId] ?? "locked") === "locked") return false;
       const rev = reviewStates[item.id];
       return Boolean(rev && rev.lapseCount >= 2);

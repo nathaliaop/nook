@@ -15,7 +15,7 @@ import {
   drawDrillRound,
   FORMATION_DRILL_ROUND_SIZE,
 } from "@/lib/formation-drill";
-import { getUnitMasteryStats } from "@/lib/fsrs";
+import { getUnitMasteryStats, isAiOnlyExerciseType } from "@/lib/fsrs";
 import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
@@ -398,6 +398,7 @@ function LessonRecapContent() {
     state,
     units,
     allItems,
+    aiAllowed,
     toggleUnitStudied,
     getLessonKaiwaAudioUrl,
   } = useNook();
@@ -430,8 +431,12 @@ function LessonRecapContent() {
   );
 
   const unitItems = useMemo(
-    () => allItems.filter((item) => item.unitId === unitId),
-    [allItems, unitId]
+    () =>
+      allItems.filter(
+        (item) =>
+          item.unitId === unitId && (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      ),
+    [allItems, unitId, aiAllowed]
   );
 
   const studiedKanji = useMemo(
@@ -498,6 +503,7 @@ function LessonRecapContent() {
         items={unitItems}
         studiedKanji={studiedKanji}
         autoGuidedKanji={state.settings.autoGuidedKanji}
+        aiAllowed={aiAllowed}
         onBackToRecap={() => setPracticing(false)}
       />
     );
@@ -506,7 +512,9 @@ function LessonRecapContent() {
   const status = state.unitStates[unit.id] ?? "locked";
   const isLocked = status === "locked";
   const isSprint = status === "sprint";
-  const stats = getUnitMasteryStats(unit.id, allItems, state.reviewStates);
+  const stats = getUnitMasteryStats(unit.id, allItems, state.reviewStates, {
+    aiEnabled: aiAllowed,
+  });
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
 

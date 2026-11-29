@@ -449,4 +449,43 @@ describe("FSRS binary scheduler & queue", () => {
     // Unseen backlog trickle remains uncapped so the learner can keep studying freely in flow
     expect(queue).toHaveLength(37);
   });
+
+  it("hides AI-only transform and produce cards when aiEnabled is false and allows unit graduation without them", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const produceItem: StudyItem = {
+      ...items[1],
+      id: "item-jp-produce",
+      exerciseType: "produce",
+    };
+    const mixedItems = [items[0], items[1], produceItem]; // vocab + transform + produce in mnn-33
+    const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint" };
+
+    const nonAiQueue = buildStudyQueue({
+      units,
+      unitStates,
+      items: mixedItems,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      aiEnabled: false,
+      now,
+    });
+    expect(nonAiQueue.map((i) => i.id)).toEqual(["item-jp-vocab"]);
+
+    // Mastering just the non-AI card completes the unit when aiEnabled is false
+    let rev: ReviewState | undefined;
+    for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i++) {
+      rev = gradeBinaryReview(rev, "item-jp-vocab", true, { now });
+    }
+    const nonAiStats = getUnitMasteryStats("mnn-33", mixedItems, { "item-jp-vocab": rev! }, {
+      aiEnabled: false,
+    });
+    expect(nonAiStats).toEqual({ mastered: 1, total: 1, isComplete: true });
+
+    // With aiEnabled: true, transform & produce still count toward total
+    const aiStats = getUnitMasteryStats("mnn-33", mixedItems, { "item-jp-vocab": rev! }, {
+      aiEnabled: true,
+    });
+    expect(aiStats).toEqual({ mastered: 1, total: 3, isComplete: false });
+  });
 });

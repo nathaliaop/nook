@@ -101,6 +101,7 @@ export function StudyStream() {
     recordRep,
     getLessonKaiwaAudioUrl,
     cloudUser,
+    aiAllowed,
   } = useNook();
 
   const [cursor, setCursor] = useState(0);
@@ -461,7 +462,7 @@ export function StudyStream() {
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
               askOpen={askOpen}
-              onOpenAsk={() => setAskOpen((o) => !o)}
+              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -471,7 +472,7 @@ export function StudyStream() {
               studiedKanji={studiedBkbKanji}
               onGrade={handleGrade}
               askOpen={askOpen}
-              onOpenAsk={() => setAskOpen((o) => !o)}
+              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : (
             <>
@@ -812,18 +813,22 @@ export function StudyStream() {
                   )
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setAskOpen((o) => !o)}
-                      aria-expanded={askOpen}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        askOpen
-                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                          : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                      }`}
-                    >
-                      {askOpen ? "Close" : "Ask"}
-                    </button>
+                    {aiAllowed ? (
+                      <button
+                        type="button"
+                        onClick={() => setAskOpen((o) => !o)}
+                        aria-expanded={askOpen}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          askOpen
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                            : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {askOpen ? "Close" : "Ask"}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
                     {currentItem.exerciseType === "vocab" ||
                     currentItem.exerciseType === "reading" ? (
                       <div className="flex items-center gap-2">
@@ -875,7 +880,7 @@ export function StudyStream() {
           )}
 
           {/* Post-Reveal Ask Tutor */}
-          {askOpen && (
+          {aiAllowed && askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] p-4 text-sm">
               <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
               {(askLoading || askAnswer) && (

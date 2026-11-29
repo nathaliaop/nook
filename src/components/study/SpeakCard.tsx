@@ -16,7 +16,7 @@ interface SpeakCardProps {
   payload: SpeakPayload;
   studiedKanji: Set<string>;
   onGrade: (isRight: boolean) => void;
-  onOpenAsk: () => void;
+  onOpenAsk?: () => void;
   askOpen?: boolean;
 }
 
@@ -166,18 +166,22 @@ export function SpeakCard({
 
       {/* Footer actions */}
       <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-        <button
-          type="button"
-          onClick={onOpenAsk}
-          aria-expanded={askOpen}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-            askOpen
-              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-              : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-          }`}
-        >
-          {askOpen ? "Close" : "Ask"}
-        </button>
+        {onOpenAsk ? (
+          <button
+            type="button"
+            onClick={onOpenAsk}
+            aria-expanded={askOpen}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              askOpen
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            {askOpen ? "Close" : "Ask"}
+          </button>
+        ) : (
+          <span />
+        )}
 
         {result ? (
           <button

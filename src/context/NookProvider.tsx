@@ -183,6 +183,8 @@ interface NookContextValue {
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
   restoreBackupState: (restored: NookStoreState) => Promise<void>;
   cloudUser: CloudUserInfo | null;
+  aiAllowed: boolean;
+  aiStatusLoaded: boolean;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
   pendingOfflineCount: number;
@@ -201,6 +203,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [remoteUnits, setRemoteUnits] = useState<CurriculumUnit[]>([]);
   const [remoteItems, setRemoteItems] = useState<StudyItem[]>([]);
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
+  const [aiAllowed, setAiAllowed] = useState(false);
+  const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
@@ -224,6 +228,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     cloudUserRef.current = cloudUser;
   }, [cloudUser]);
+
+  // Check whether the signed-in account is allowlisted for AI features (Transform, Produce, Ask, Essays)
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/ai/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { allowed: false }))
+      .then((data: { allowed?: boolean }) => {
+        if (cancelled) return;
+        setAiAllowed(Boolean(data.allowed));
+        setAiStatusLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAiAllowed(false);
+        setAiStatusLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id]);
 
   const knownCatalogItemIds = useMemo(
     () =>
@@ -477,6 +501,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         langFilter,
         quickOnly,
         canSpeak,
+        aiEnabled: aiAllowed,
         focusUnitId,
         now: clientNow,
       }),
@@ -488,6 +513,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       langFilter,
       quickOnly,
       canSpeak,
+      aiAllowed,
       focusUnitId,
       clientNow,
     ]
@@ -502,14 +528,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         langFilter,
         quickOnly,
         canSpeak,
+        aiEnabled: aiAllowed,
         now: clientNow,
       }),
-    [state.unitStates, allItems, state.reviewStates, langFilter, quickOnly, canSpeak, clientNow]
+    [
+      state.unitStates,
+      allItems,
+      state.reviewStates,
+      langFilter,
+      quickOnly,
+      canSpeak,
+      aiAllowed,
+      clientNow,
+    ]
   );
 
   const weakSpots = useMemo(
-    () => getWeakSpots(allItems, state.reviewStates, state.unitStates, langFilter),
-    [allItems, state.reviewStates, state.unitStates, langFilter]
+    () =>
+      getWeakSpots(allItems, state.reviewStates, state.unitStates, langFilter, {
+        aiEnabled: aiAllowed,
+      }),
+    [allItems, state.reviewStates, state.unitStates, langFilter, aiAllowed]
   );
 
   const refreshFromCloud = useCallback(async () => {
@@ -525,6 +564,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     await client.auth.signOut();
     setCloudUser(null);
     cloudUserRef.current = null;
+    setAiAllowed(false);
     setSyncStatus("local");
     setSyncError(null);
   }, []);
@@ -551,7 +591,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let graduationBloom: GardenBloomEvent | null = null;
 
     if (unitStatus === "sprint" && isRight) {
-      const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates);
+      const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates, {
+        aiEnabled: aiAllowed,
+      });
       if (stats.isComplete) {
         nextUnitStates[item.unitId] = "maintenance";
         const unitObj = units.find((u) => u.id === item.unitId);
@@ -991,6 +1033,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         mergeSyncedDocItems,
         restoreBackupState,
         cloudUser,
+        aiAllowed,
+        aiStatusLoaded,
         syncStatus,
         syncError,
         pendingOfflineCount,

@@ -7,6 +7,7 @@ interface ExercisePreview {
   type: ExerciseType;
   label: string;
   quickEligible: boolean;
+  aiOnly?: boolean;
   summary: string;
   exampleTag: string;
   exampleFront: string;
@@ -63,7 +64,8 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "transform",
     label: "Transform",
     quickEligible: false,
-    summary: "Rewrite a sentence into a target grammar structure with automatic AI naturalness check.",
+    aiOnly: true,
+    summary: "Rewrite a sentence into a target grammar structure with automatic AI naturalness check. Included on AI-enabled accounts only (hidden otherwise).",
     exampleTag: "MNN L32 · Transform",
     exampleFront: "Rewrite as gentle advice: 毎日少し運動します。",
     exampleDetail: "毎日少し運動したほうがいいですよ。",
@@ -72,7 +74,8 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "produce",
     label: "Produce",
     quickEligible: false,
-    summary: "Write your own original sentence using a target pattern — automatically checked on naturalness.",
+    aiOnly: true,
+    summary: "Write your own original sentence using a target pattern — checked by AI for naturalness. Included on AI-enabled accounts only (hidden otherwise).",
     exampleTag: "Défi 3 U4 · Produce",
     exampleFront: "Write one sentence using en + gérondif.",
     exampleDetail: "J’apprends beaucoup en lisant un peu chaque matin.",
@@ -163,19 +166,26 @@ export default function AboutPage() {
 
         {/* Miniature live card preview */}
         <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4">
-          <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-mono text-[var(--nook-ink-muted)]">
               {current.exampleTag}
             </span>
-            <span
-              className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                current.quickEligible
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "bg-[var(--nook-surface-2)] text-[var(--nook-ink-subtle)]"
-              }`}
-            >
-              {current.quickEligible ? "Included in Quick only" : "Full session"}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {current.aiOnly && (
+                <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                  AI · Invite-only
+                </span>
+              )}
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                  current.quickEligible
+                    ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "bg-[var(--nook-surface-2)] text-[var(--nook-ink-subtle)]"
+                }`}
+              >
+                {current.quickEligible ? "Included in Quick only" : "Full session"}
+              </span>
+            </div>
           </div>
           <div className="text-base font-medium text-[var(--nook-ink)]">
             {current.exampleFront}
@@ -211,10 +221,10 @@ export default function AboutPage() {
 
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
           <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
-            Weekly essays
+            Weekly essays & AI features
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Write one short paragraph a week (unused weeks bank gently). Feedback highlights grammar patterns used, kanji used, and any studied kanji written in hiragana.
+            Write freely each week (unused weeks bank gently) with feedback on grammar patterns, kanji used, and studied kanji written in hiragana. AI-powered features (Transform, Produce, Ask nook, and Essay grading) are invite-only on this instance — Vocab, Reading, Kanji, Nuance, Cloze, Speak, Lessons, and Garden all work fully without AI.
           </p>
         </div>
 

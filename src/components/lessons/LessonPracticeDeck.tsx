@@ -80,6 +80,7 @@ interface LessonPracticeDeckProps {
   items: StudyItem[];
   studiedKanji: Set<string>;
   autoGuidedKanji: boolean;
+  aiAllowed?: boolean;
   onBackToRecap: () => void;
 }
 
@@ -92,6 +93,7 @@ export function LessonPracticeDeck({
   items,
   studiedKanji,
   autoGuidedKanji,
+  aiAllowed = true,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const availableFilters = useMemo(() => {
@@ -395,7 +397,7 @@ export function LessonPracticeDeck({
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
               askOpen={askOpen}
-              onOpenAsk={() => setAskOpen((o) => !o)}
+              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -405,7 +407,7 @@ export function LessonPracticeDeck({
               studiedKanji={studiedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
               askOpen={askOpen}
-              onOpenAsk={() => setAskOpen((o) => !o)}
+              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : (
             <>
@@ -669,18 +671,22 @@ export function LessonPracticeDeck({
 
               {/* Action Footer */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setAskOpen((o) => !o)}
-                  aria-expanded={askOpen}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    askOpen
-                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                      : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {askOpen ? "Close" : "Ask"}
-                </button>
+                {aiAllowed ? (
+                  <button
+                    type="button"
+                    onClick={() => setAskOpen((o) => !o)}
+                    aria-expanded={askOpen}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      askOpen
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                        : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {askOpen ? "Close" : "Ask"}
+                  </button>
+                ) : (
+                  <span />
+                )}
 
                 <div className="flex items-center gap-2.5">
                   {!revealed ? (
@@ -746,7 +752,7 @@ export function LessonPracticeDeck({
             </>
           )}
 
-          {askOpen && (
+          {aiAllowed && askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm">
               <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
               {(askLoading || askAnswer) && (

@@ -26,6 +26,7 @@ export default function LessonsPage() {
     allItems,
     langFilter,
     weakSpots,
+    aiAllowed,
     toggleUnitStudied,
   } = useNook();
 
@@ -87,7 +88,8 @@ export default function LessonsPage() {
                   const stats = getUnitMasteryStats(
                     unit.id,
                     allItems,
-                    state.reviewStates
+                    state.reviewStates,
+                    { aiEnabled: aiAllowed }
                   );
                   const pct =
                     stats.total > 0
