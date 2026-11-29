@@ -6,9 +6,20 @@ import {
   hasUnstudiedKanji,
   segmentWordWithReading,
 } from "@/lib/furigana";
+import type { UnitStatus } from "@/types/nook";
+
+function makeBkbL1to16State(): Record<string, UnitStatus> {
+  const states: Record<string, UnitStatus> = { ...INITIAL_UNIT_STATES };
+  for (let lesson = 1; lesson <= 15; lesson++) {
+    states[`bkb-${lesson}`] = "maintenance";
+  }
+  states["bkb-16"] = "sprint";
+  return states;
+}
 
 describe("Adaptive furigana for unstudied Basic Kanji Book kanji", () => {
-  const studiedL1to16 = getStudiedBkbKanjiSet(INITIAL_UNIT_STATES);
+  const bkbL1to16States = makeBkbL1to16State();
+  const studiedL1to16 = getStudiedBkbKanjiSet(bkbL1to16States);
 
   it("includes all 181 BKB L1-L16 kanji and excludes locked BKB L17 or non-BKB kanji", () => {
     expect(studiedL1to16.size).toBe(181);
@@ -23,7 +34,7 @@ describe("Adaptive furigana for unstudied Basic Kanji Book kanji", () => {
     expect(hasUnstudiedKanji("伝える", studiedL1to16)).toBe(true);
 
     // Unlocking BKB L17 dynamically graduates 止 out of unstudied kanji
-    const withL17 = getStudiedBkbKanjiSet({ ...INITIAL_UNIT_STATES, "bkb-17": "sprint" });
+    const withL17 = getStudiedBkbKanjiSet({ ...bkbL1to16States, "bkb-17": "sprint" });
     expect(withL17.has("止")).toBe(true);
     expect(hasUnstudiedKanji("止める", withL17)).toBe(false);
   });

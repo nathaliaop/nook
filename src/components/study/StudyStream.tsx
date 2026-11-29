@@ -6,6 +6,7 @@ import { toHiragana } from "wanakana";
 import { useNook } from "@/context/NookProvider";
 import { speakText } from "@/lib/audio/tts";
 import { getStudiedBkbKanjiSet, hasUnstudiedKanji } from "@/lib/furigana";
+import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
 import { RubyText } from "./RubyText";
@@ -100,6 +101,7 @@ export function StudyStream() {
     deferItem,
     editItem,
     getLessonKaiwaAudioUrl,
+    cloudUser,
   } = useNook();
 
   const [cursor, setCursor] = useState(0);
@@ -282,11 +284,24 @@ export function StudyStream() {
           }),
         });
         const data = (await res.json()) as {
-          passed: boolean;
-          feedback: string;
-          modelAnswer: string;
+          passed?: boolean;
+          feedback?: string;
+          modelAnswer?: string;
+          error?: string;
         };
-        setEvalResult(data);
+        if (!res.ok) {
+          setEvalResult({
+            passed: false,
+            feedback: data.error ? `${data.error} ${p.explanation}` : p.explanation,
+            modelAnswer: p.sampleAnswer,
+          });
+        } else {
+          setEvalResult({
+            passed: Boolean(data.passed),
+            feedback: data.feedback ?? p.explanation,
+            modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+          });
+        }
         setRevealed(true);
       } finally {
         setEvaluating(false);
@@ -316,8 +331,12 @@ export function StudyStream() {
           defaultHint,
         }),
       });
-      const data = (await res.json()) as { answer: string };
-      setAskAnswer(data.answer);
+      const data = (await res.json()) as { answer?: string; error?: string };
+      if (!res.ok) {
+        setAskAnswer(defaultHint ?? data.error ?? "Sign in with an approved account to use AI tutor.");
+      } else {
+        setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
+      }
     } catch {
       setAskAnswer(defaultHint ?? "Focus on the target structure shown on this card.");
     } finally {
@@ -339,6 +358,11 @@ export function StudyStream() {
   const unit = currentItem ? unitMap.get(currentItem.unitId) : null;
   const unitStatus = currentItem ? (state.unitStates[currentItem.unitId] ?? "sprint") : "sprint";
   const overrides = currentItem ? state.reviewStates[currentItem.id]?.customOverrides : undefined;
+  const hasUnlockedUnits = units.some((u) => {
+    if (langFilter !== "ALL" && u.language !== langFilter) return false;
+    const st = state.unitStates[u.id] ?? "locked";
+    return st !== "locked";
+  });
 
   return (
     <section className="space-y-5">
@@ -414,6 +438,38 @@ export function StudyStream() {
               >
                 Return to full stream
               </button>
+            </>
+          ) : !hasUnlockedUnits ? (
+            <>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                <StageBotanicalSvg stage={1} className="h-11 w-11" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-base font-semibold text-[var(--nook-ink)]">
+                  Welcome to nook
+                </div>
+                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  {cloudUser
+                    ? "Check off the lessons you’ve already studied in Lessons to start your calm Japanese & French study stream."
+                    : "Check off the lessons you’ve already studied in Lessons to begin — or sign in to sync your existing progress."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <Link
+                  href="/lessons"
+                  className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                >
+                  Choose your lessons
+                </Link>
+                {!cloudUser && (
+                  <Link
+                    href="/settings"
+                    className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                  >
+                    Sign in to sync
+                  </Link>
+                )}
+              </div>
             </>
           ) : (
             <>

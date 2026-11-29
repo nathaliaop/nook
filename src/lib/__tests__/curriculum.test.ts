@@ -41,10 +41,13 @@ describe("Curriculum seed integrity & clean starting state", () => {
       }
     }
 
-    // Every unlocked unit must have at least 1 study item
+    // Every core unlocked syllabus unit (MNN L1-L33, BKB L1-L16, Défi 1-3 U6) must have >= 1 item
     for (const unit of CURRICULUM_UNITS) {
-      const status = INITIAL_UNIT_STATES[unit.id] ?? "locked";
-      if (status !== "locked") {
+      const isCoreCovered =
+        (unit.track === "mnn" && unit.sortOrder <= 33) ||
+        (unit.track === "bkb" && unit.sortOrder <= 16) ||
+        (unit.track === "defi" && unit.sortOrder <= 36);
+      if (isCoreCovered) {
         expect(counts.get(unit.id) ?? 0, `Unit ${unit.id} missing items`).toBeGreaterThanOrEqual(1);
       }
     }
@@ -92,14 +95,10 @@ describe("Curriculum seed integrity & clean starting state", () => {
     }
   });
 
-  it("starts with a clean empty garden while keeping studied lessons checked", () => {
+  it("starts brand-new visitors with a clean blank slate (empty garden & all lessons unchecked)", () => {
     expect(INITIAL_GARDEN_BLOOMS).toEqual([]);
-    expect(INITIAL_UNIT_STATES["mnn-33"]).toBe("sprint");
-    expect(INITIAL_UNIT_STATES["mnn-1"]).toBe("maintenance");
-    expect(INITIAL_UNIT_STATES["mnn-34"]).toBe("locked");
-    expect(INITIAL_UNIT_STATES["bkb-16"]).toBe("sprint");
-    expect(INITIAL_UNIT_STATES["bkb-17"]).toBe("locked");
-    expect(INITIAL_UNIT_STATES["defi-3-6"]).toBe("sprint");
-    expect(INITIAL_UNIT_STATES["defi-3-7"]).toBe("locked");
+    for (const unit of CURRICULUM_UNITS) {
+      expect(INITIAL_UNIT_STATES[unit.id]).toBe("locked");
+    }
   });
 });

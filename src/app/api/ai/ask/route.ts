@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { askNookTutor } from "@/lib/ai/openrouter";
+import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
@@ -11,6 +12,9 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  const auth = await requireAllowedAiUser();
+  if (!auth.allowed) return auth.response;
+
   try {
     const body = schema.parse(await req.json());
     const answer = await askNookTutor(body);

@@ -103,22 +103,5 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
 ];
 
 export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = Object.fromEntries(
-  CURRICULUM_UNITS.map((u) => {
-    if (
-      (u.track === "mnn" && u.sortOrder >= 34) ||
-      (u.track === "bkb" && u.sortOrder >= 17) ||
-      (u.track === "defi" && u.sortOrder >= 37)
-    ) {
-      return [u.id, "locked" as UnitStatus];
-    }
-    if (
-      u.id === "mnn-33" ||
-      u.id === "bkb-16" ||
-      u.id === "defi-3-6" ||
-      u.id === "defi-3-5"
-    ) {
-      return [u.id, "sprint" as UnitStatus];
-    }
-    return [u.id, "maintenance" as UnitStatus];
-  })
+  CURRICULUM_UNITS.map((u) => [u.id, "locked" as UnitStatus])
 );

@@ -220,11 +220,24 @@ export function LessonPracticeDeck({
           }),
         });
         const data = (await res.json()) as {
-          passed: boolean;
-          feedback: string;
-          modelAnswer: string;
+          passed?: boolean;
+          feedback?: string;
+          modelAnswer?: string;
+          error?: string;
         };
-        setEvalResult(data);
+        if (!res.ok) {
+          setEvalResult({
+            passed: false,
+            feedback: data.error ? `${data.error} ${p.explanation}` : p.explanation,
+            modelAnswer: p.sampleAnswer,
+          });
+        } else {
+          setEvalResult({
+            passed: Boolean(data.passed),
+            feedback: data.feedback ?? p.explanation,
+            modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+          });
+        }
         setRevealed(true);
       } catch {
         setEvalResult({
@@ -257,8 +270,12 @@ export function LessonPracticeDeck({
           defaultHint,
         }),
       });
-      const data = (await res.json()) as { answer: string };
-      setAskAnswer(data.answer);
+      const data = (await res.json()) as { answer?: string; error?: string };
+      if (!res.ok) {
+        setAskAnswer(defaultHint ?? data.error ?? "Sign in with an approved account to use AI tutor.");
+      } else {
+        setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
+      }
     } catch {
       setAskAnswer(defaultHint ?? "Focus on the target structure shown on this card.");
     } finally {
