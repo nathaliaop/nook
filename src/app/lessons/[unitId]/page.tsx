@@ -11,7 +11,7 @@ import {
 } from "@/data/lesson-recaps";
 import { speakText } from "@/lib/audio/tts";
 import {
-  checkFormationAnswer,
+  checkFormationAnswerWithDetail,
   drawDrillRound,
   FORMATION_DRILL_ROUND_SIZE,
 } from "@/lib/formation-drill";
@@ -65,7 +65,7 @@ function FormationQuickDrill({
   const [seenIndices, setSeenIndices] = useState<number[]>([]);
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
-  const [checked, setChecked] = useState<null | { correct: boolean }>(null);
+  const [checked, setChecked] = useState<null | { correct: boolean; accentHint?: string }>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -88,9 +88,14 @@ function FormationQuickDrill({
 
   const handleCheck = () => {
     if (!current || !input.trim()) return;
-    const ok = checkFormationAnswer(input, current.accepted, language);
-    setChecked({ correct: ok });
-    if (ok) setScore((s) => s + 1);
+    const res = checkFormationAnswerWithDetail(
+      input,
+      current.accepted,
+      language,
+      current.displayAnswer
+    );
+    setChecked({ correct: res.passed, accentHint: res.accentHint });
+    if (res.passed) setScore((s) => s + 1);
   };
 
   const handleNext = () => {
@@ -222,7 +227,11 @@ function FormationQuickDrill({
                 }`}
               >
                 {checked.correct ? (
-                  <span className="font-medium">Correct · {current.displayAnswer}</span>
+                  <span className="font-medium">
+                    {checked.accentHint
+                      ? `Correct · Watch the accent: ${checked.accentHint}`
+                      : `Correct · ${current.displayAnswer}`}
+                  </span>
                 ) : (
                   <span>
                     Expected: <strong className="font-semibold text-[var(--nook-ink)]">{current.displayAnswer}</strong>

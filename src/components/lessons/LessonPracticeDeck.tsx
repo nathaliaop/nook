@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { toHiragana } from "wanakana";
+import { checkClozeAnswer } from "@/lib/formation-drill";
 import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
@@ -136,6 +136,7 @@ export function LessonPracticeDeck({
     passed: boolean;
     feedback: string;
     modelAnswer?: string;
+    accentHint?: string;
   } | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
@@ -191,17 +192,18 @@ export function LessonPracticeDeck({
     if (!currentItem) return;
     if (currentItem.exerciseType === "cloze") {
       const p = currentItem.payload as ClozePayload;
-      const cleaned = textInput.trim();
-      const kanaNorm =
-        currentItem.language === "JP" ? toHiragana(cleaned) : cleaned.toLowerCase();
-      const pass = p.acceptedAnswers.some(
-        (ans) =>
-          ans.toLowerCase() === cleaned.toLowerCase() ||
-          ans.toLowerCase() === kanaNorm.toLowerCase()
-      );
+      const match = checkClozeAnswer({
+        userInput: textInput,
+        acceptedAnswers: p.acceptedAnswers,
+        language: currentItem.language,
+        answerDisplay: p.answerDisplay,
+        before: p.before,
+        after: p.after,
+      });
       setEvalResult({
-        passed: pass,
-        feedback: pass ? p.explanation : `Expected: ${p.answerDisplay}. ${p.explanation}`,
+        passed: match.passed,
+        feedback: p.explanation,
+        accentHint: match.accentHint,
       });
       setRevealed(true);
       return;
@@ -621,7 +623,11 @@ export function LessonPracticeDeck({
                               : "text-[var(--nook-warn)]"
                           }`}
                         >
-                          {evalResult.passed ? "Exact match" : `Expected: ${p.answerDisplay}`}
+                          {evalResult.passed
+                            ? evalResult.accentHint
+                              ? `Correct — watch the accent: ${evalResult.accentHint}`
+                              : "Exact match"
+                            : `Expected: ${p.answerDisplay}`}
                         </div>
                         <div className="text-[var(--nook-ink)]">{evalResult.feedback}</div>
                       </div>

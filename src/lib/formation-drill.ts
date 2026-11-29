@@ -1,13 +1,23 @@
 import { toHiragana } from "wanakana";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
+
+export interface TypedAnswerMatchResult {
+  passed: boolean;
+  /** Present on French answers that matched only after ignoring diacritics (e.g. "parle" vs "parlé"). */
+  accentHint?: string;
+}
 
 function normalizeFrench(text: string): string {
   return text
     .trim()
     .toLowerCase()
     .replace(/[’‘`]/g, "'")
-    .replace(/[.!?¡¿,;:]+$/g, "")
-    .replace(/\s+/g, " ");
+    .replace(/\s*'\s*/g, "'")
+    .replace(/^[.,;:!?¡¿"'«»\s]+|[.,;:!?¡¿"'«»\s]+$/g, "")
+    .replace(/[.,;:!?¡¿«»]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stripDiacritics(text: string): string {
@@ -15,10 +25,121 @@ function stripDiacritics(text: string): string {
 }
 
 function normalizeJapanese(text: string): string {
-  return text
+  const stripped = text
     .trim()
-    .replace(/[。、！？!?.]+$/g, "")
-    .replace(/\s+/g, "");
+    .replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
+  return finalizeJapaneseRomaji(stripped);
+}
+
+function joinFrenchCloze(before: string, blank: string, after: string): string {
+  const left = before.trim();
+  const mid = blank.trim();
+  const right = after.trim();
+  const leftMid = left
+    ? /[’'`-]$/.test(left)
+      ? `${left}${mid}`
+      : `${left} ${mid}`
+    : mid;
+  return right
+    ? /^[.,;:!?]/.test(right)
+      ? `${leftMid}${right}`
+      : `${leftMid} ${right}`
+    : leftMid;
+}
+
+/**
+ * Shared local answer matcher for Cloze cards and "How to form it" Quick Drills.
+ * - JP: strips punctuation/spaces, finalizes trailing romaji `n` -> `ん`, matches kanji/kana/romaji,
+ *       and (for Cloze) also accepts typing the full sentence around the blank.
+ * - FR: case-insensitive, smart-apostrophe & punctuation tolerant, accepts full-sentence Cloze input,
+ *       and passes missing accents with a gentle `accentHint` reminder.
+ */
+export function checkClozeAnswer(params: {
+  userInput: string;
+  acceptedAnswers: string[];
+  language: Language;
+  answerDisplay?: string;
+  before?: string;
+  after?: string;
+}): TypedAnswerMatchResult {
+  const cleaned = params.userInput.trim();
+  if (!cleaned) return { passed: false };
+
+  const hasSentenceFrame = Boolean(params.before?.trim() || params.after?.trim());
+
+  if (params.language === "JP") {
+    const normInput = normalizeJapanese(cleaned);
+    if (!normInput) return { passed: false };
+    const kanaInput = toHiragana(normInput);
+
+    const candidates: string[] = [...params.acceptedAnswers];
+    if (hasSentenceFrame) {
+      for (const ans of params.acceptedAnswers) {
+        candidates.push(`${params.before ?? ""}${ans}${params.after ?? ""}`);
+      }
+    }
+
+    const passed = candidates.some((cand) => {
+      const normCand = normalizeJapanese(cand);
+      if (!normCand) return false;
+      return normCand === normInput || toHiragana(normCand) === kanaInput;
+    });
+    return { passed };
+  }
+
+  const normFr = normalizeFrench(cleaned);
+  if (!normFr) return { passed: false };
+  const plainFr = stripDiacritics(normFr);
+
+  const candidates: Array<{ text: string; isFullSentence: boolean }> =
+    params.acceptedAnswers.map((ans) => ({ text: ans, isFullSentence: false }));
+  if (hasSentenceFrame) {
+    for (const ans of params.acceptedAnswers) {
+      candidates.push({
+        text: joinFrenchCloze(params.before ?? "", ans, params.after ?? ""),
+        isFullSentence: true,
+      });
+    }
+  }
+
+  // Exact match (with accents) first
+  for (const cand of candidates) {
+    const normCand = normalizeFrench(cand.text);
+    if (normCand && normCand === normFr) {
+      return { passed: true };
+    }
+  }
+
+  // Accent-tolerant fallback (returns a gentle accent reminder)
+  for (const cand of candidates) {
+    const normCand = normalizeFrench(cand.text);
+    if (normCand && stripDiacritics(normCand) === plainFr) {
+      const hint = params.answerDisplay?.trim() || params.acceptedAnswers[0]?.trim();
+      return {
+        passed: true,
+        accentHint: hint,
+      };
+    }
+  }
+
+  return { passed: false };
+}
+
+/**
+ * Detailed matcher for "How to form it" quick conjugation drills (returns optional French accentHint).
+ */
+export function checkFormationAnswerWithDetail(
+  userInput: string,
+  accepted: string[],
+  language: Language,
+  displayAnswer?: string
+): TypedAnswerMatchResult {
+  return checkClozeAnswer({
+    userInput,
+    acceptedAnswers: accepted,
+    language,
+    answerDisplay: displayAnswer,
+  });
 }
 
 /**
@@ -31,24 +152,7 @@ export function checkFormationAnswer(
   accepted: string[],
   language: Language
 ): boolean {
-  const cleaned = userInput.trim();
-  if (!cleaned) return false;
-
-  if (language === "JP") {
-    const normInput = normalizeJapanese(cleaned);
-    const kanaInput = toHiragana(normInput);
-    return accepted.some((ans) => {
-      const normAns = normalizeJapanese(ans);
-      return normAns === normInput || toHiragana(normAns) === kanaInput;
-    });
-  }
-
-  const normFr = normalizeFrench(cleaned);
-  const plainFr = stripDiacritics(normFr);
-  return accepted.some((ans) => {
-    const normAns = normalizeFrench(ans);
-    return normAns === normFr || stripDiacritics(normAns) === plainFr;
-  });
+  return checkFormationAnswerWithDetail(userInput, accepted, language).passed;
 }
 
 export const FORMATION_DRILL_ROUND_SIZE = 5;
@@ -101,4 +205,3 @@ export function drawDrillRound<T>(
     nextSeenIndices: nextSeen,
   };
 }
-
