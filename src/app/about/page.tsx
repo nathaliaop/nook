@@ -109,7 +109,7 @@ export default function AboutPage() {
             Smart recall
           </div>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Typed, drawn, choice, and spoken answers check automatically; recognition cards use simple Wrong or Right. Prioritizes ~80% words &amp; kanji.
+            Typed, drawn, choice, and spoken answers check automatically; recognition cards use simple Wrong or Right. JP leans 40% vocab / 40% kanji / 20% grammar; FR balances every format equally.
           </p>
         </div>
 

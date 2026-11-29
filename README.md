@@ -5,7 +5,7 @@ A calm, anti-burnout Japanese & French study PWA built around your real textbook
 ## Core Principles
 
 - **Smart recall + binary FSRS**: Powered by `ts-fsrs` silently in the background — input exercises (`Nuance`, `Cloze`, `Transform`, `Produce`, Freestyle `Kanji`, mic `Speak`) auto-check correctness, while recognition cards (`Vocab`, `Reading`, Paper `Kanji`) use simple `Wrong` / `Right`.
-- **Word & Kanji priority (~80/20)**: Prioritizes ~80% vocabulary & kanji recognition/writing alongside ~20% grammar & speaking, with automatic furigana exclusively on kanji not yet studied in your unlocked *Basic Kanji Book* lessons.
+- **Language-tailored pacing**: Japanese uses a **40% Vocab / 40% Kanji / 20% Grammar & Context** cadence (with automatic furigana only on unstudied *Basic Kanji Book* kanji), while French rotates **equally across every exercise format** (`Cloze`, `Nuance`, `Transform`, `Produce`, `Speak`, `Vocab`).
 - **Sprint → Maintenance flow**: Active lessons stay in Sprint until every item hits `3× Right`, then graduate automatically into calm FSRS Maintenance. Completed backlog lessons trickle in reverse-chronologically and jump 30+ days out on first-sight `Right`.
 - **8 exercise formats**: `Vocab` (+ Browser TTS), `Nuance`, `Reading` (adaptive + tap-to-reveal furigana), `Kanji` (stylus-friendly 380–420px Freestyle KanjiVG canvas + Guided overlays + Paper mode), `Cloze`, `Transform`, `Produce`, and `Speak` (mic recognition + Browser TTS, gated by `Can speak`), plus optional private *Kaiwa* audio playback and an inline `Ask` tutor.
 - **Weekly Essays**: Rolling 7-day cadence with gentle credit banking and explicit feedback covering grammar patterns used, kanji used, and studied kanji written in hiragana.

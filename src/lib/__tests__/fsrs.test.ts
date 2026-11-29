@@ -247,9 +247,9 @@ describe("FSRS binary scheduler & queue", () => {
     expect(active.map((i) => i.id)).toContain("item-jp-speak");
   });
 
-  it("prioritizes ~80% word & kanji exercises over ~20% grammar exercises", () => {
-    const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint" };
-    const mixed: StudyItem[] = [
+  it("uses an even 40% vocab / 40% kanji / 20% grammar split for JP and equal weight per type for FR", () => {
+    const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint", "defi-35": "sprint" };
+    const jpMixed: StudyItem[] = [
       ...Array.from({ length: 6 }, (_, i) => ({
         ...items[1],
         id: `grammar-${i}`,
@@ -258,7 +258,7 @@ describe("FSRS binary scheduler & queue", () => {
         ...items[0],
         id: `vocab-${i}`,
       })),
-      ...Array.from({ length: 4 }, (_, i) => ({
+      ...Array.from({ length: 6 }, (_, i) => ({
         id: `kanji-${i}`,
         unitId: "mnn-33",
         language: "JP" as const,
@@ -274,21 +274,66 @@ describe("FSRS binary scheduler & queue", () => {
       })),
     ];
 
-    const queue = buildStudyQueue({
+    const jpQueue = buildStudyQueue({
       units,
       unitStates,
-      items: mixed,
+      items: jpMixed,
       reviewStates: {},
       langFilter: "JP",
       quickOnly: false,
     });
 
-    const firstTen = queue.slice(0, 10);
-    const wordOrKanji = firstTen.filter(
-      (i) => i.exerciseType === "vocab" || i.exerciseType === "kanji"
-    ).length;
-    const grammar = firstTen.length - wordOrKanji;
-    expect(wordOrKanji).toBe(8);
-    expect(grammar).toBe(2);
+    const firstTenJp = jpQueue.slice(0, 10);
+    expect(firstTenJp.filter((i) => i.exerciseType === "vocab")).toHaveLength(4);
+    expect(firstTenJp.filter((i) => i.exerciseType === "kanji")).toHaveLength(4);
+    expect(firstTenJp.filter((i) => i.exerciseType === "transform")).toHaveLength(2);
+
+    // French: equal-weight rotation across cloze, nuance, and vocab (no 80% vocab bias)
+    const frMixed: StudyItem[] = [
+      ...Array.from({ length: 5 }, (_, i) => ({
+        id: `fr-vocab-${i}`,
+        unitId: "defi-35",
+        language: "FR" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: `mot-${i}`,
+          reading: "",
+          meaning: "word",
+          contextSentence: "phrase",
+          exampleSentence: "phrase",
+          exampleEnglish: "sentence",
+        },
+      })),
+      ...Array.from({ length: 3 }, (_, i) => ({
+        ...items[3],
+        id: `fr-cloze-${i}`,
+      })),
+      ...Array.from({ length: 3 }, (_, i) => ({
+        id: `fr-nuance-${i}`,
+        unitId: "defi-35",
+        language: "FR" as const,
+        exerciseType: "nuance" as const,
+        isQuickEligible: true,
+        payload: {
+          prompt: "Choose natural French",
+          options: [{ text: "A", correct: true, explanation: "Natural" }],
+        },
+      })),
+    ];
+
+    const frQueue = buildStudyQueue({
+      units,
+      unitStates,
+      items: frMixed,
+      reviewStates: {},
+      langFilter: "FR",
+      quickOnly: false,
+    });
+
+    const firstSixFr = frQueue.slice(0, 6);
+    expect(firstSixFr.filter((i) => i.exerciseType === "cloze")).toHaveLength(2);
+    expect(firstSixFr.filter((i) => i.exerciseType === "nuance")).toHaveLength(2);
+    expect(firstSixFr.filter((i) => i.exerciseType === "vocab")).toHaveLength(2);
   });
 });

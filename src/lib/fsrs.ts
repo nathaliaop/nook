@@ -157,25 +157,37 @@ export function shiftReviewsForTripResume(
 }
 
 /**
- * Target cadence inside each priority tier:
- * 80% Word & Kanji recognition/writing (50% vocab + 30% kanji) and
+ * Japanese cadence inside each priority tier:
+ * 80% Word & Kanji recognition/writing (even 40% vocab + 40% kanji) and
  * 20% Grammar, Reading & Speaking (nuance, cloze, transform, reading, produce, speak).
- * For languages without kanji (FR), kanji slots fall back to vocab (80% word / 20% grammar).
  */
-export const WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar"> = [
+export const JP_WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar"> = [
   "vocab",
   "kanji",
   "vocab",
-  "vocab",
-  "grammar",
   "kanji",
-  "vocab",
-  "kanji",
-  "vocab",
   "grammar",
 ];
 
-function interleaveWordPriority(tierItems: StudyItem[]): StudyItem[] {
+/** Backward-compatible alias for JP 40/40/20 cadence */
+export const WORD_KANJI_CADENCE = JP_WORD_KANJI_CADENCE;
+
+/**
+ * French equal-weight rotation order across exercise types.
+ * Because French/Portuguese cognates make standalone vocab less urgent,
+ * every exercise type gets equal weight rather than biasing toward vocab.
+ */
+const FR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
+  "cloze",
+  "nuance",
+  "transform",
+  "produce",
+  "speak",
+  "reading",
+  "vocab",
+];
+
+function interleaveJapaneseTier(tierItems: StudyItem[]): StudyItem[] {
   if (tierItems.length <= 2) return tierItems;
 
   const vocabQ: StudyItem[] = [];
@@ -192,7 +204,7 @@ function interleaveWordPriority(tierItems: StudyItem[]): StudyItem[] {
   let slot = 0;
 
   while (vocabQ.length > 0 || kanjiQ.length > 0 || grammarQ.length > 0) {
-    const desired = WORD_KANJI_CADENCE[slot % WORD_KANJI_CADENCE.length];
+    const desired = JP_WORD_KANJI_CADENCE[slot % JP_WORD_KANJI_CADENCE.length];
     slot += 1;
 
     let next: StudyItem | undefined;
@@ -210,12 +222,71 @@ function interleaveWordPriority(tierItems: StudyItem[]): StudyItem[] {
   return out;
 }
 
+function interleaveFrenchTier(tierItems: StudyItem[]): StudyItem[] {
+  if (tierItems.length <= 2) return tierItems;
+
+  const buckets = new Map<StudyItem["exerciseType"], StudyItem[]>();
+  for (const item of tierItems) {
+    const arr = buckets.get(item.exerciseType) ?? [];
+    arr.push(item);
+    buckets.set(item.exerciseType, arr);
+  }
+
+  const out: StudyItem[] = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const type of FR_TYPE_ROTATION) {
+      const q = buckets.get(type);
+      if (q && q.length > 0) {
+        out.push(q.shift()!);
+        added = true;
+      }
+    }
+    // Catch any remaining exercise types not listed in FR_TYPE_ROTATION
+    for (const [type, q] of buckets.entries()) {
+      if (FR_TYPE_ROTATION.includes(type)) continue;
+      if (q.length > 0) {
+        out.push(q.shift()!);
+        added = true;
+      }
+    }
+  }
+  return out;
+}
+
+function interleaveTier(tierItems: StudyItem[]): StudyItem[] {
+  if (tierItems.length <= 2) return tierItems;
+
+  const jpItems = tierItems.filter((i) => i.language === "JP");
+  const frItems = tierItems.filter((i) => i.language === "FR");
+
+  const jpOrdered = interleaveJapaneseTier(jpItems);
+  const frOrdered = interleaveFrenchTier(frItems);
+
+  if (jpOrdered.length === 0) return frOrdered;
+  if (frOrdered.length === 0) return jpOrdered;
+
+  // In ALL mode, weave JP and FR cleanly while preserving each language's internal ratio
+  const out: StudyItem[] = [];
+  let ji = 0;
+  let fi = 0;
+  while (ji < jpOrdered.length || fi < frOrdered.length) {
+    if (ji < jpOrdered.length) out.push(jpOrdered[ji++]);
+    if (ji < jpOrdered.length) out.push(jpOrdered[ji++]);
+    if (fi < frOrdered.length) out.push(frOrdered[fi++]);
+  }
+  return out;
+}
+
 /**
  * Build the prioritized Study queue:
  * 1. Sprint items (highest priority, never overdue-shamed)
  * 2. Due Maintenance items
  * 3. Reverse-chronological backlog trickle items (newest completed lessons first)
- * Within each priority tier, items follow a ~70% Word & Kanji / ~30% Grammar cadence.
+ * Within each priority tier:
+ * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
+ * - FR rotates equally across all exercise types (grammar, nuance, speaking, vocab).
  */
 export function buildStudyQueue(params: {
   units: CurriculumUnit[];
@@ -262,10 +333,10 @@ export function buildStudyQueue(params: {
         (params.reviewStates[a.id]?.sprintRightCount ?? 0) -
         (params.reviewStates[b.id]?.sprintRightCount ?? 0)
     );
-    return interleaveWordPriority(sorted);
+    return interleaveTier(sorted);
   }
 
-  // Group into calm priority tiers, then apply 70/30 word-priority interleaving per tier
+  // Group into calm priority tiers, then apply language-aware interleaving per tier
   const sprintActive: StudyItem[] = [];
   const sprintMastered: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
@@ -315,11 +386,11 @@ export function buildStudyQueue(params: {
   });
 
   return [
-    ...interleaveWordPriority(sprintActive),
-    ...interleaveWordPriority(sprintMastered),
-    ...interleaveWordPriority(dueMaint),
-    ...interleaveWordPriority(trickle),
-    ...interleaveWordPriority(futureMaint),
+    ...interleaveTier(sprintActive),
+    ...interleaveTier(sprintMastered),
+    ...interleaveTier(dueMaint),
+    ...interleaveTier(trickle),
+    ...interleaveTier(futureMaint),
   ];
 }
 
