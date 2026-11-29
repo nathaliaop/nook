@@ -662,21 +662,37 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-33",
     grammarPoints: [
       {
-        pattern: "Imperative (命令形) & Prohibitive (V-辞書形 + な)",
-        summary: "Direct commands and prohibitions — mostly encountered on traffic signs, cheering, emergencies, or quoted speech.",
+        pattern: "Imperative form (命令形)",
+        summary: "Direct commands — mostly encountered on traffic signs, cheering at sports, emergencies, or quoted speech.",
         examples: [
           { text: "急げ！もう時間がないよ。", translation: "Hurry up! We're out of time." },
-          { text: "ここに車を止めるな。", translation: "Do not park here." },
+          { text: "がんばれ！あと少しだよ。", translation: "Keep going! Just a little more." },
         ],
         formation: {
-          rule: "How to build Imperative (命令形) & Prohibitive (禁止形):",
+          rule: "How to build the Imperative form (命令形):",
           rows: [
-            { label: "Group 1 (u → e)", value: "急ぐ → 急げ · 行く → 行け · 飲む → 飲め" },
-            { label: "Group 2 (る → ろ)", value: "食べる → 食べろ · 止める → 止めろ" },
+            { label: "Group 1 (u → e)", value: "急ぐ → 急げ · 行く → 行け · 飲む → 飲め · 待つ → 待て" },
+            { label: "Group 2 (る → ろ)", value: "食べる → 食べろ · 止める → 止めろ · 見る → 見ろ" },
             { label: "Group 3 (irregular)", value: "来る → 来い (こい) · する → しろ" },
-            { label: "Prohibitive (all groups)", value: "Dictionary form + な (入るな · 触るな · するな)" },
           ],
         },
+      },
+      {
+        pattern: "Prohibitive form (禁止形 · V-辞書形 + な)",
+        summary: "Direct prohibitions (“Don’t do X!”) — built cleanly from the dictionary form + な for every verb group.",
+        examples: [
+          { text: "ここに車を止めるな。", translation: "Do not park here." },
+          { text: "危ないから、触るな！", translation: "It's dangerous, don't touch it!" },
+        ],
+        formation: {
+          rule: "How to build the Prohibitive form (禁止形):",
+          rows: [
+            { label: "Group 1 (Dictionary + な)", value: "入る → 入るな · 触る → 触るな · 行く → 行くな" },
+            { label: "Group 2 (Dictionary + な)", value: "止める → 止めるな · 食べる → 食べるな · 開ける → 開けるな" },
+            { label: "Group 3 (Dictionary + な)", value: "する → するな · 来る → 来るな (くるな — never こな)" },
+          ],
+        },
+        relatedLessons: [{ label: "Dictionary form", unitId: "mnn-18", unitCode: "MNN L18" }],
       },
       {
         pattern: "〜と書いてあります · 〜という意味です · 〜と伝えていただけませんか",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getLessonRecap, LESSON_RECAPS } from "@/data/lesson-recaps";
-import { checkFormationAnswer } from "@/lib/formation-drill";
+import { checkFormationAnswer, drawDrillRound } from "@/lib/formation-drill";
 
 describe("Lesson recap catalog & formation quick drills", () => {
   const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
@@ -37,7 +37,7 @@ describe("Lesson recap catalog & formation quick drills", () => {
     }
   });
 
-  it("equips every single How-to-form guide across MNN & Défi with >= 4 quick drills", () => {
+  it("equips every single How-to-form guide across MNN & Défi with >= 10 quick drills", () => {
     let formationCount = 0;
     for (const unitId of Object.keys(LESSON_RECAPS)) {
       const recap = getLessonRecap(unitId)!;
@@ -46,8 +46,8 @@ describe("Lesson recap catalog & formation quick drills", () => {
         formationCount++;
         expect(
           pt.formation.drills?.length ?? 0,
-          `Missing formation drills on ${unitId} (${pt.pattern})`
-        ).toBeGreaterThanOrEqual(4);
+          `Missing or undersized formation drills on ${unitId} (${pt.pattern})`
+        ).toBeGreaterThanOrEqual(10);
 
         if (unitId.startsWith("mnn-")) {
           for (const d of pt.formation.drills ?? []) {
@@ -61,7 +61,14 @@ describe("Lesson recap catalog & formation quick drills", () => {
         }
       }
     }
-    expect(formationCount).toBeGreaterThanOrEqual(34);
+    expect(formationCount).toBeGreaterThanOrEqual(36);
+
+    // MNN L33 keeps Imperative and Prohibitive as separate grammar points & quick drills
+    const l33 = getLessonRecap("mnn-33")!;
+    expect(l33.grammarPoints[0].pattern).toContain("Imperative");
+    expect(l33.grammarPoints[0].formation?.drills?.length).toBeGreaterThanOrEqual(10);
+    expect(l33.grammarPoints[1].pattern).toContain("Prohibitive");
+    expect(l33.grammarPoints[1].formation?.drills?.length).toBeGreaterThanOrEqual(10);
   });
 
   it("matches JP (kanji, hiragana, romaji) and FR (case/apostrophe/accent-tolerant) drill answers", () => {
@@ -75,5 +82,25 @@ describe("Lesson recap catalog & formation quick drills", () => {
     expect(checkFormationAnswer("j'etais", ["j'étais", "étais"], "FR")).toBe(true);
     expect(checkFormationAnswer("j’étais", ["j'étais", "étais"], "FR")).toBe(true);
     expect(checkFormationAnswer("je cours", ["courais", "je courais"], "FR")).toBe(false);
+  });
+
+  it("draws shuffled rounds of 5 without repeating until the pool cycles through", () => {
+    const pool = Array.from({ length: 12 }, (_, i) => `v${i}`);
+    const r1 = drawDrillRound(pool, 5, []);
+    const r2 = drawDrillRound(pool, 5, r1.nextSeenIndices);
+    const r3 = drawDrillRound(pool, 5, r2.nextSeenIndices);
+
+    expect(r1.round).toHaveLength(5);
+    expect(r2.round).toHaveLength(5);
+    expect(r3.round).toHaveLength(5);
+
+    // First two rounds (10 items) have zero overlap
+    const firstTen = new Set([...r1.round, ...r2.round]);
+    expect(firstTen.size).toBe(10);
+
+    // Third round includes the 2 remaining unseen items plus 3 unique fresh ones (no duplicates inside r3)
+    expect(new Set(r3.round).size).toBe(5);
+    const allTwelve = new Set([...r1.round, ...r2.round, ...r3.round]);
+    expect(allTwelve.size).toBe(12);
   });
 });

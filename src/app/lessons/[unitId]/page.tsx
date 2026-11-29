@@ -10,7 +10,11 @@ import {
   type GrammarPoint,
 } from "@/data/lesson-recaps";
 import { speakText } from "@/lib/audio/tts";
-import { checkFormationAnswer } from "@/lib/formation-drill";
+import {
+  checkFormationAnswer,
+  drawDrillRound,
+  FORMATION_DRILL_ROUND_SIZE,
+} from "@/lib/formation-drill";
 import { getUnitMasteryStats } from "@/lib/fsrs";
 import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
@@ -55,16 +59,26 @@ function FormationQuickDrill({
   language: Language;
   studiedKanji: Set<string>;
 }) {
+  const roundSize = Math.min(FORMATION_DRILL_ROUND_SIZE, drills.length);
   const [open, setOpen] = useState(false);
+  const [round, setRound] = useState<FormationDrillItem[]>([]);
+  const [seenIndices, setSeenIndices] = useState<number[]>([]);
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
   const [checked, setChecked] = useState<null | { correct: boolean }>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
 
-  const current = drills[idx];
+  const current = round[idx];
 
-  const resetAll = () => {
+  const startNewRound = () => {
+    const { round: nextRound, nextSeenIndices } = drawDrillRound(
+      drills,
+      roundSize,
+      seenIndices
+    );
+    setRound(nextRound);
+    setSeenIndices(nextSeenIndices);
     setIdx(0);
     setInput("");
     setChecked(null);
@@ -82,7 +96,7 @@ function FormationQuickDrill({
   const handleNext = () => {
     setInput("");
     setChecked(null);
-    if (idx + 1 >= drills.length) {
+    if (idx + 1 >= round.length) {
       setDone(true);
     } else {
       setIdx((i) => i + 1);
@@ -95,12 +109,12 @@ function FormationQuickDrill({
         <button
           type="button"
           onClick={() => {
-            resetAll();
+            startNewRound();
             setOpen(true);
           }}
           className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
         >
-          Quick drill ({drills.length})
+          Quick drill ({roundSize})
         </button>
       </div>
     );
@@ -113,7 +127,7 @@ function FormationQuickDrill({
         <div className="flex items-center gap-2.5">
           {!done && (
             <span className="font-mono text-[var(--nook-ink-subtle)]">
-              {idx + 1} / {drills.length}
+              {idx + 1} / {round.length}
             </span>
           )}
           <button
@@ -129,14 +143,14 @@ function FormationQuickDrill({
       {done ? (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <span className="text-[var(--nook-ink)]">
-            Done — <span className="font-semibold text-[var(--nook-accent)]">{score}/{drills.length}</span> right
+            Done — <span className="font-semibold text-[var(--nook-accent)]">{score}/{round.length}</span> right
           </span>
           <button
             type="button"
-            onClick={resetAll}
+            onClick={startNewRound}
             className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
           >
-            Try again
+            {drills.length > roundSize ? `Try ${roundSize} new ones` : "Try again"}
           </button>
         </div>
       ) : (
@@ -194,7 +208,7 @@ function FormationQuickDrill({
                   onClick={handleNext}
                   className="shrink-0 rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 font-semibold text-[var(--nook-accent-ink)]"
                 >
-                  {idx + 1 >= drills.length ? "Finish" : "Next"}
+                  {idx + 1 >= round.length ? "Finish" : "Next"}
                 </button>
               )}
             </div>
