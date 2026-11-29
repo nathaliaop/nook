@@ -139,6 +139,7 @@ export function LessonPracticeDeck({
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const [askOpen, setAskOpen] = useState(false);
   const [askAnswer, setAskAnswer] = useState("");
+  const [askQuestion, setAskQuestion] = useState("");
   const [askLoading, setAskLoading] = useState(false);
 
   const resetCardUi = () => {
@@ -150,6 +151,7 @@ export function LessonPracticeDeck({
     setShownFurigana({});
     setAskOpen(false);
     setAskAnswer("");
+    setAskQuestion("");
   };
 
   const applyFilter = (nextFilter: PracticeFilter, doShuffle = false) => {
@@ -252,9 +254,12 @@ export function LessonPracticeDeck({
     }
   };
 
-  const openAskHint = async () => {
+  const openAskHint = async (customQuestion?: string) => {
     if (!currentItem) return;
     setAskOpen(true);
+    const trimmed = (customQuestion ?? "").trim();
+    if (!trimmed) return;
+
     setAskLoading(true);
     const p = currentItem.payload;
     const defaultHint = "askHint" in p ? p.askHint : undefined;
@@ -265,14 +270,14 @@ export function LessonPracticeDeck({
         body: JSON.stringify({
           language: currentItem.language,
           cardContext: JSON.stringify(p),
-          question: "",
+          question: trimmed,
           weakSpots: [],
           defaultHint,
         }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };
       if (!res.ok) {
-        setAskAnswer(defaultHint ?? data.error ?? "Sign in with an approved account to use AI tutor.");
+        setAskAnswer(data.error ?? defaultHint ?? "Sign in with an approved account to use AI tutor.");
       } else {
         setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
       }
@@ -735,20 +740,52 @@ export function LessonPracticeDeck({
           )}
 
           {askOpen && (
-            <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs">
+            <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[var(--nook-accent)]">Tutor note</span>
+                <span className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</span>
                 <button
                   type="button"
                   onClick={() => setAskOpen(false)}
-                  className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  className="text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                 >
                   Close
                 </button>
               </div>
-              <p className="leading-relaxed text-[var(--nook-ink-muted)]">
-                {askLoading ? "Thinking..." : askAnswer}
-              </p>
+              {(askLoading || askAnswer) && (
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
+                  {askLoading ? "Thinking..." : askAnswer}
+                </p>
+              )}
+              <div className="space-y-2">
+                <textarea
+                  rows={2}
+                  value={askQuestion}
+                  onChange={(e) => setAskQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
+                      e.preventDefault();
+                      void openAskHint(askQuestion);
+                      setAskQuestion("");
+                    }
+                  }}
+                  placeholder="Ask anything about this card (e.g. nuance, grammar, particles)..."
+                  className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                />
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    disabled={askLoading || !askQuestion.trim()}
+                    onClick={() => {
+                      if (!askQuestion.trim()) return;
+                      void openAskHint(askQuestion);
+                      setAskQuestion("");
+                    }}
+                    className="rounded-lg bg-[var(--nook-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                  >
+                    {askLoading ? "Asking..." : "Send"}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

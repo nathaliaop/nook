@@ -309,9 +309,12 @@ export function StudyStream() {
     }
   };
 
-  const openAskTutor = async (customQuestion = "") => {
+  const openAskTutor = async (customQuestion?: string) => {
     if (!currentItem) return;
     setAskOpen(true);
+    const trimmed = (customQuestion ?? "").trim();
+    if (!trimmed) return;
+
     setAskLoading(true);
     const p = currentItem.payload;
     const defaultHint = "askHint" in p ? p.askHint : undefined;
@@ -326,14 +329,14 @@ export function StudyStream() {
         body: JSON.stringify({
           language: currentItem.language,
           cardContext: JSON.stringify(p),
-          question: customQuestion,
+          question: trimmed,
           weakSpots: weakLabels,
           defaultHint,
         }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };
       if (!res.ok) {
-        setAskAnswer(defaultHint ?? data.error ?? "Sign in with an approved account to use AI tutor.");
+        setAskAnswer(data.error ?? defaultHint ?? "Sign in with an approved account to use AI tutor.");
       } else {
         setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
       }
@@ -971,34 +974,40 @@ export function StudyStream() {
                   Close
                 </button>
               </div>
-              <p className="text-xs leading-relaxed text-[var(--nook-ink)]">
-                {askLoading ? "Thinking..." : askAnswer}
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
+              {(askLoading || askAnswer) && (
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
+                  {askLoading ? "Thinking..." : askAnswer}
+                </p>
+              )}
+              <div className="space-y-2">
+                <textarea
+                  rows={2}
                   value={askQuestion}
                   onChange={(e) => setAskQuestion(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && askQuestion.trim()) {
-                      openAskTutor(askQuestion);
+                    if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
+                      e.preventDefault();
+                      void openAskTutor(askQuestion);
                       setAskQuestion("");
                     }
                   }}
-                  placeholder="Ask a follow-up..."
-                  className="flex-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                  placeholder="Ask anything about this card (e.g. nuance, grammar, particles)..."
+                  className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!askQuestion.trim()) return;
-                    openAskTutor(askQuestion);
-                    setAskQuestion("");
-                  }}
-                  className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent-ink)]"
-                >
-                  Send
-                </button>
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    disabled={askLoading || !askQuestion.trim()}
+                    onClick={() => {
+                      if (!askQuestion.trim()) return;
+                      void openAskTutor(askQuestion);
+                      setAskQuestion("");
+                    }}
+                    className="rounded-lg bg-[var(--nook-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                  >
+                    {askLoading ? "Asking..." : "Send"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
