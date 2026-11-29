@@ -198,18 +198,65 @@ const FR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
   "vocab",
 ];
 
+const JP_GRAMMAR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
+  "listen",
+  "nuance",
+  "cloze",
+  "reading",
+  "speak",
+  "transform",
+  "produce",
+];
+
+function rotateByExerciseType(
+  items: StudyItem[],
+  rotation: ReadonlyArray<StudyItem["exerciseType"]>
+): StudyItem[] {
+  if (items.length <= 2) return items;
+
+  const buckets = new Map<StudyItem["exerciseType"], StudyItem[]>();
+  for (const item of items) {
+    const arr = buckets.get(item.exerciseType) ?? [];
+    arr.push(item);
+    buckets.set(item.exerciseType, arr);
+  }
+
+  const out: StudyItem[] = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const type of rotation) {
+      const q = buckets.get(type);
+      if (q && q.length > 0) {
+        out.push(q.shift()!);
+        added = true;
+      }
+    }
+    for (const [type, q] of buckets.entries()) {
+      if (rotation.includes(type)) continue;
+      if (q.length > 0) {
+        out.push(q.shift()!);
+        added = true;
+      }
+    }
+  }
+  return out;
+}
+
 function interleaveJapaneseTier(tierItems: StudyItem[]): StudyItem[] {
   if (tierItems.length <= 2) return tierItems;
 
   const vocabQ: StudyItem[] = [];
   const kanjiQ: StudyItem[] = [];
-  const grammarQ: StudyItem[] = [];
+  const rawGrammarQ: StudyItem[] = [];
 
   for (const item of tierItems) {
     if (item.exerciseType === "vocab") vocabQ.push(item);
     else if (item.exerciseType === "kanji") kanjiQ.push(item);
-    else grammarQ.push(item);
+    else rawGrammarQ.push(item);
   }
+
+  const grammarQ = rotateByExerciseType(rawGrammarQ, JP_GRAMMAR_TYPE_ROTATION);
 
   const out: StudyItem[] = [];
   let slot = 0;

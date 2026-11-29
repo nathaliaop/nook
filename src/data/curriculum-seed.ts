@@ -3,11 +3,17 @@ import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
 import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
 import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
+import { DEFI_EXERCISES_1 } from "./seed-defi-exercises-1";
+import { DEFI_EXERCISES_2 } from "./seed-defi-exercises-2";
 import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-full";
 import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
 import { SEED_LISTENING_ITEMS } from "./seed-listening";
+import { MNN_EXERCISES_1 } from "./seed-mnn-exercises-1";
+import { MNN_EXERCISES_2 } from "./seed-mnn-exercises-2";
+import { MNN_EXERCISES_3 } from "./seed-mnn-exercises-3";
 import { MNN_FULL_VOCAB_ITEMS, MNN_SPEAK_ITEMS } from "./seed-mnn-full";
 import { MNN_GRAMMAR_STUDY_ITEMS } from "./seed-mnn-grammar";
+import { parseRubySegments } from "./seed-helpers";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -208,31 +214,9 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     sourceRef: "Unlocked <= MNN L33 & BKB L16",
     payload: {
       instruction: "Read for comprehension — tap any underlined word to peek its reading.",
-      segments: [
-        { text: "昨日の" },
-        { kanji: "夕方", furigana: "ゆうがた" },
-        { text: "、" },
-        { kanji: "宅配便", furigana: "たくはいびん" },
-        { text: "が" },
-        { kanji: "届", furigana: "とど" },
-        { text: "く" },
-        { kanji: "予定", furigana: "よてい" },
-        { text: "でしたが、" },
-        { kanji: "道", furigana: "みち" },
-        { text: "が込んでいて" },
-        { kanji: "遅", furigana: "おく" },
-        { text: "れてしまいました。" },
-        { kanji: "約束", furigana: "やくそく" },
-        { text: "の時間に" },
-        { kanji: "間", furigana: "ま" },
-        { text: "に" },
-        { kanji: "合", furigana: "あ" },
-        { text: "うか" },
-        { kanji: "心配", furigana: "しんぱい" },
-        { text: "でしたが、すぐ" },
-        { kanji: "伝", furigana: "つた" },
-        { text: "えてくれて安心しました。" },
-      ],
+      segments: parseRubySegments(
+        "昨日[きのう]の夕方[ゆうがた]、宅配便[たくはいびん]が届[とど]く予定[よてい]でしたが、道[みち]が込[こ]んでいて遅[おく]れてしまいました。約束[やくそく]の時間[じかん]に間[ま]に合[あ]うか心配[しんぱい]でしたが、すぐ伝[つた]えてくれて安心[あんしん]しました。"
+      ),
       translation:
         "A delivery package was scheduled to arrive yesterday late afternoon, but traffic delayed it. I was worried whether it would make the promised time, so I was relieved when they let me know right away.",
       unlockedKanji: ["夕", "方", "届", "予", "定", "道", "遅", "約", "束", "間", "合", "心", "配", "伝"],
@@ -419,10 +403,15 @@ export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
   ...MNN_FULL_VOCAB_ITEMS,
   ...MNN_SPEAK_ITEMS,
   ...MNN_GRAMMAR_STUDY_ITEMS,
+  ...MNN_EXERCISES_1,
+  ...MNN_EXERCISES_2,
+  ...MNN_EXERCISES_3.filter((item) => item.exerciseType !== "vocab"),
   ...BKB_KANJI_STUDY_ITEMS,
   ...BKB_ALL_VOCAB_ITEMS,
   ...DEFI_FULL_VOCAB_ITEMS,
   ...DEFI_EXTRA_AND_SPEAK_ITEMS,
+  ...DEFI_EXERCISES_1,
+  ...DEFI_EXERCISES_2,
   ...CLASS_NOTES_STUDY_ITEMS,
   ...EARLIER_LESSONS_STUDY_ITEMS,
 ]);
