@@ -158,20 +158,20 @@ export function shiftReviewsForTripResume(
 
 /**
  * Target cadence inside each priority tier:
- * 70% Word & Kanji recognition/writing (50% vocab + 20% kanji) and
- * 30% Grammar, Reading & Speaking (nuance, cloze, transform, reading, produce, speak).
- * For languages without kanji (FR), kanji slots fall back to vocab (still 70% word / 30% grammar).
+ * 80% Word & Kanji recognition/writing (50% vocab + 30% kanji) and
+ * 20% Grammar, Reading & Speaking (nuance, cloze, transform, reading, produce, speak).
+ * For languages without kanji (FR), kanji slots fall back to vocab (80% word / 20% grammar).
  */
 export const WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar"> = [
   "vocab",
+  "kanji",
+  "vocab",
   "vocab",
   "grammar",
+  "kanji",
   "vocab",
   "kanji",
   "vocab",
-  "grammar",
-  "vocab",
-  "kanji",
   "grammar",
 ];
 

@@ -247,7 +247,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(active.map((i) => i.id)).toContain("item-jp-speak");
   });
 
-  it("prioritizes ~70% word & kanji exercises over ~30% grammar exercises", () => {
+  it("prioritizes ~80% word & kanji exercises over ~20% grammar exercises", () => {
     const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint" };
     const mixed: StudyItem[] = [
       ...Array.from({ length: 6 }, (_, i) => ({
@@ -288,7 +288,7 @@ describe("FSRS binary scheduler & queue", () => {
       (i) => i.exerciseType === "vocab" || i.exerciseType === "kanji"
     ).length;
     const grammar = firstTen.length - wordOrKanji;
-    expect(wordOrKanji).toBe(7);
-    expect(grammar).toBe(3);
+    expect(wordOrKanji).toBe(8);
+    expect(grammar).toBe(2);
   });
 });
