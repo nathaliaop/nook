@@ -46,7 +46,6 @@ import {
   mergeCatalogItems,
   mergeCatalogUnits,
   replayOfflineMutation,
-  resetCloudDemoStateKeepLessons,
 } from "@/lib/supabase/sync";
 import type {
   BotanicalSpeciesId,
@@ -178,7 +177,6 @@ interface NookContextValue {
   pendingOfflineCount: number;
   refreshFromCloud: () => Promise<void>;
   signOutCloud: () => Promise<void>;
-  clearDemoDataKeepLessons: () => Promise<void>;
   getLessonKaiwaAudioUrl: (unitId: string) => Promise<string | null>;
 }
 
@@ -505,49 +503,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setSyncStatus("local");
     setSyncError(null);
   }, []);
-
-  const clearDemoDataKeepLessons = useCallback(async () => {
-    const now = new Date();
-    const prev = stateRef.current;
-    const freshReviewStates: Record<string, ReviewState> = {};
-    for (const item of allItems) {
-      if ((prev.unitStates[item.unitId] ?? "locked") === "maintenance") {
-        freshReviewStates[item.id] = createInitialReviewState(item.id, {
-          isBacklogTrickle: true,
-          now,
-        });
-      }
-    }
-    const freshActive = { speciesId: "camellia" as BotanicalSpeciesId, language: "JP" as Language, stage: 0 as const };
-    const freshEffort = { studyDate: todayIsoDate(now), effortPoints: 0, dailyStageAwarded: false };
-    const nextState: NookStoreState = {
-      ...prev,
-      reviewStates: freshReviewStates,
-      dailyEffort: freshEffort,
-      gardenActive: freshActive,
-      gardenBlooms: [],
-      compositions: [],
-      settings: {
-        ...prev.settings,
-        essayCredits: 1,
-      },
-    };
-    stateRef.current = nextState;
-    setState(nextState);
-
-    const client = supabaseRef.current;
-    const user = cloudUserRef.current;
-    if (client && user) {
-      setSyncStatus("syncing");
-      try {
-        await resetCloudDemoStateKeepLessons(client, user.id, freshActive, freshEffort);
-        setSyncStatus("synced");
-      } catch (err) {
-        setSyncStatus("error");
-        setSyncError(err instanceof Error ? err.message : "Failed to clear cloud data");
-      }
-    }
-  }, [allItems]);
 
   const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {
     return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);
@@ -941,7 +896,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         pendingOfflineCount,
         refreshFromCloud,
         signOutCloud,
-        clearDemoDataKeepLessons,
         getLessonKaiwaAudioUrl,
       }}
     >

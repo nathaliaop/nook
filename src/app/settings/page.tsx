@@ -18,7 +18,6 @@ export default function SettingsPage() {
     pendingOfflineCount,
     refreshFromCloud,
     signOutCloud,
-    clearDemoDataKeepLessons,
   } = useNook();
 
   const [syncingDocs, setSyncingDocs] = useState(false);
@@ -28,8 +27,6 @@ export default function SettingsPage() {
   const [magicLinkSending, setMagicLinkSending] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [clearingDemo, setClearingDemo] = useState(false);
-  const [clearNotice, setClearNotice] = useState<string | null>(null);
 
   const tripActive = Boolean(state.settings.tripModeStartedAt);
   const supabaseReady = isSupabaseConfigured();
@@ -105,19 +102,6 @@ export default function SettingsPage() {
       },
     });
     if (error) setAuthError(error.message);
-  };
-
-  const handleClearDemoData = async () => {
-    setClearingDemo(true);
-    setClearNotice(null);
-    try {
-      await clearDemoDataKeepLessons();
-      setClearNotice(
-        "Cleared garden blooms, weak spots, and sample essays — all your checked lessons were kept intact."
-      );
-    } finally {
-      setClearingDemo(false);
-    }
   };
 
   return (
@@ -355,35 +339,6 @@ export default function SettingsPage() {
         {syncMessage && (
           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
             {syncMessage}
-          </div>
-        )}
-      </section>
-
-      {/* Clean Reset (clears demo garden/weak spots/essays while keeping checked lessons) */}
-      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              Fresh start (keep lessons)
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              Clears your Garden blooms, resets your sprout to Seed, and clears Weak Spots &amp; Essays — while keeping every checked lesson intact.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={clearingDemo}
-            onClick={() => void handleClearDemoData()}
-            className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-danger)] hover:text-[var(--nook-danger)] disabled:opacity-50"
-          >
-            {clearingDemo ? "Clearing..." : "Clear garden & weak spots"}
-          </button>
-        </div>
-
-        {clearNotice && (
-          <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-accent)]">
-            {clearNotice}
           </div>
         )}
       </section>

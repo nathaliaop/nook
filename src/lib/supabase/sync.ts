@@ -537,22 +537,3 @@ export async function replayOfflineMutation(
       return;
   }
 }
-
-/**
- * Cleanly wipe demo garden blooms, demo compositions, and fake weak-spot lapses
- * in Supabase while preserving every user_unit_states lesson checkbox intact.
- */
-export async function resetCloudDemoStateKeepLessons(
-  supabase: SupabaseClient,
-  userId: string,
-  freshActive: GardenActiveState,
-  freshEffort: DailyEffortState
-): Promise<void> {
-  await Promise.all([
-    supabase.from("garden_blooms").delete().eq("user_id", userId),
-    supabase.from("compositions").delete().eq("user_id", userId),
-    supabase.from("review_states").delete().eq("user_id", userId),
-    upsertGardenActive(supabase, userId, freshActive),
-    upsertDailyEffort(supabase, userId, freshEffort),
-  ]);
-}
