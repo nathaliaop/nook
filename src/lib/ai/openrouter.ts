@@ -24,6 +24,28 @@ export function isOpenRouterConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.length > 10);
 }
 
+/**
+ * Strip optional markdown code fences (```json ... ```) and extract the outermost JSON object
+ * before parsing so occasional model formatting quirks never break AI grading.
+ */
+export function parseAiJson<T>(raw: string): T {
+  const stripped = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  try {
+    return JSON.parse(stripped) as T;
+  } catch {
+    const firstBrace = stripped.indexOf("{");
+    const lastBrace = stripped.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(stripped.slice(firstBrace, lastBrace + 1)) as T;
+    }
+    throw new Error("Invalid JSON response from AI model.");
+  }
+}
+
 async function callOpenRouter(params: {
   model: string;
   system: string;
@@ -91,10 +113,14 @@ export async function evaluateProductionAnswer(params: {
         model: getFastModel(),
         jsonMode: true,
         system:
-          "You are nook, a calm Japanese & French language tutor. Explanations must be concise, plain English. For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
+          "You are nook, a calm Japanese & French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep `feedback` to 1-2 crisp, plain-English sentences without repeating the full modelAnswer. For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
         user: JSON.stringify({
           language: params.language,
           cue: params.cue,
+          ...(params.explanation ? { targetGrammarRule: params.explanation } : {}),
+          ...(params.requiredKeywords.length > 0
+            ? { targetPatternHints: params.requiredKeywords }
+            : {}),
           learnerAnswer: cleaned,
           ...(params.language === "JP" && normalizedJp !== cleaned
             ? { learnerAnswerKana: normalizedJp }
@@ -102,18 +128,20 @@ export async function evaluateProductionAnswer(params: {
           referenceAnswer: params.sampleAnswer,
         }),
       });
-      const parsed = JSON.parse(raw) as {
+      const parsed = parseAiJson<{
         passed?: boolean;
         feedback?: string;
         modelAnswer?: string;
-      };
+      }>(raw);
       return {
         passed: Boolean(parsed.passed),
-        feedback: parsed.feedback || params.explanation,
-        modelAnswer: parsed.modelAnswer || params.sampleAnswer,
+        feedback: parsed.feedback?.trim() || params.explanation,
+        modelAnswer: parsed.modelAnswer?.trim() || params.sampleAnswer,
       };
     } catch {
-      // Fall back cleanly to deterministic check if OpenRouter fails
+      throw new Error(
+        "AI grading couldn’t reach the server right now — tap Retry to check your answer."
+      );
     }
   }
 
@@ -219,7 +247,7 @@ export async function gradeWeeklyComposition(params: {
               : "Défi 1–3 <= Défi 3 Unité 6",
         }),
       });
-      const parsed = JSON.parse(raw) as Partial<EssayGradingResult>;
+      const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
 
       const mergedKanaFlags = new Map<string, { kana: string; kanji: string; unitCode: string }>();
       for (const f of deterministicKanaFlags) mergedKanaFlags.set(f.kanji, f);
@@ -240,7 +268,9 @@ export async function gradeWeeklyComposition(params: {
           params.language === "JP" ? Array.from(mergedKanaFlags.values()) : [],
       };
     } catch {
-      // Fallback below
+      throw new Error(
+        "AI essay grading couldn’t complete right now — your draft and weekly credit were not used. Please try submitting again."
+      );
     }
   }
 
@@ -337,7 +367,7 @@ export async function extractDocItemsFromBlocks(params: {
       }),
     });
 
-    const parsed = JSON.parse(raw) as {
+    const parsed = parseAiJson<{
       items?: Array<{
         blockHash?: string;
         word?: string;
@@ -347,7 +377,7 @@ export async function extractDocItemsFromBlocks(params: {
         exampleEnglish?: string;
         askHint?: string;
       }>;
-    };
+    }>(raw);
 
     const items: StudyItem[] = [];
     for (const [idx, entry] of (parsed.items ?? []).entries()) {
@@ -516,12 +546,12 @@ export async function runConversationTurn(params: {
     jsonMode: true,
   });
 
-  const parsed = JSON.parse(raw) as {
+  const parsed = parseAiJson<{
     userTranscript?: string;
     assistantReply?: string;
     pronunciationNote?: string;
     shouldWrapUp?: boolean;
-  };
+  }>(raw);
 
   return {
     userTranscript: (parsed.userTranscript ?? normalizedTyped).trim(),
@@ -577,7 +607,7 @@ export async function summarizeConversationFeedback(params: {
     }),
   });
 
-  const parsed = JSON.parse(raw) as Partial<EssayGradingResult>;
+  const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
   return {
     accuracyScore: Math.max(0, Math.min(100, Number(parsed.accuracyScore ?? 86))),
     naturalnessSummary:
@@ -640,8 +670,7 @@ export async function evaluateSpokenAudio(params: {
     jsonMode: true,
   });
 
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-  const parsed = JSON.parse(cleaned) as Partial<SpokenAudioEvaluation>;
+  const parsed = parseAiJson<Partial<SpokenAudioEvaluation>>(raw);
   const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
   const passed = Boolean(parsed.passed) && transcript.length > 0;
   const feedback =

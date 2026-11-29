@@ -21,9 +21,17 @@ export async function POST(req: Request) {
     const result = await evaluateProductionAnswer(body);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid answer payload." }, { status: 400 });
+    }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Invalid request" },
-      { status: 400 }
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "AI grading is temporarily unavailable — please tap Retry.",
+      },
+      { status: 503 }
     );
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseAiJson } from "@/lib/ai/openrouter";
 import {
   checkClozeAnswer,
   checkFormationAnswerWithDetail,
@@ -115,5 +116,20 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
         language: "FR",
       }).passed
     ).toBe(false);
+  });
+
+  it("strips markdown code fences and surrounding prose in parseAiJson", () => {
+    expect(parseAiJson<{ passed: boolean }>('{"passed": true}')).toEqual({ passed: true });
+    expect(
+      parseAiJson<{ passed: boolean; feedback: string }>(
+        '```json\n{"passed": true, "feedback": "Nice!"}\n```'
+      )
+    ).toEqual({ passed: true, feedback: "Nice!" });
+    expect(
+      parseAiJson<{ passed: boolean }>(
+        'Here is the result:\n{"passed": false}\nHope that helps!'
+      )
+    ).toEqual({ passed: false });
+    expect(() => parseAiJson("not json at all")).toThrow();
   });
 });

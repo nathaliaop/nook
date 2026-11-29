@@ -18,9 +18,17 @@ export async function POST(req: Request) {
     const grading = await gradeWeeklyComposition(body);
     return NextResponse.json(grading);
   } catch (err) {
+    if (err instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid essay payload." }, { status: 400 });
+    }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Invalid request" },
-      { status: 400 }
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "AI essay grading is temporarily unavailable — your draft and credit are safe, please try again.",
+      },
+      { status: 503 }
     );
   }
 }

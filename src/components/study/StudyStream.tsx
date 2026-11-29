@@ -115,6 +115,7 @@ export function StudyStream() {
     modelAnswer?: string;
     accentHint?: string;
   } | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const [askOpen, setAskOpen] = useState(false);
@@ -151,6 +152,7 @@ export function StudyStream() {
     setSelectedNuance(null);
     setTextInput("");
     setEvalResult(null);
+    setEvalError(null);
     setShownFurigana({});
     setAskOpen(false);
     setAskAnswer("");
@@ -201,6 +203,7 @@ export function StudyStream() {
         before: p.before,
         after: p.after,
       });
+      setEvalError(null);
       setEvalResult({
         passed: match.passed,
         feedback: p.explanation,
@@ -213,6 +216,7 @@ export function StudyStream() {
     if (currentItem.exerciseType === "transform" || currentItem.exerciseType === "produce") {
       const p = currentItem.payload as TransformPayload | ProducePayload;
       setEvaluating(true);
+      setEvalError(null);
       try {
         const res = await fetch("/api/ai/evaluate", {
           method: "POST",
@@ -226,26 +230,27 @@ export function StudyStream() {
             explanation: p.explanation,
           }),
         });
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
           passed?: boolean;
           feedback?: string;
           modelAnswer?: string;
           error?: string;
         };
         if (!res.ok) {
-          setEvalResult({
-            passed: false,
-            feedback: data.error ? `${data.error} ${p.explanation}` : p.explanation,
-            modelAnswer: p.sampleAnswer,
-          });
-        } else {
-          setEvalResult({
-            passed: Boolean(data.passed),
-            feedback: data.feedback ?? p.explanation,
-            modelAnswer: data.modelAnswer ?? p.sampleAnswer,
-          });
+          setEvalError(
+            data.error ??
+              "AI check couldn’t reach the server right now — tap Retry."
+          );
+          return;
         }
+        setEvalResult({
+          passed: Boolean(data.passed),
+          feedback: data.feedback ?? p.explanation,
+          modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+        });
         setRevealed(true);
+      } catch {
+        setEvalError("Network error while checking your answer — tap Retry.");
       } finally {
         setEvaluating(false);
       }
@@ -748,10 +753,26 @@ export function StudyStream() {
                     <textarea
                       rows={4}
                       value={textInput}
-                      onChange={(e) => setTextInput(e.target.value)}
+                      onChange={(e) => {
+                        setTextInput(e.target.value);
+                        if (evalError) setEvalError(null);
+                      }}
                       placeholder={p.placeholder}
                       className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
+                    {evalError && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-warn)]">
+                        <span>{evalError}</span>
+                        <button
+                          type="button"
+                          disabled={evaluating}
+                          onClick={() => void checkClozeOrProduction()}
+                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] disabled:opacity-50"
+                        >
+                          {evaluating ? "Checking..." : "Retry"}
+                        </button>
+                      </div>
+                    )}
                     {evalResult && (
                       <div
                         className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${
