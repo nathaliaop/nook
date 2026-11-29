@@ -195,10 +195,10 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "する → Volitional form", hint: "Group 3", accepted: ["しよう"], displayAnswer: "しよう" },
   ],
   "mnn-33:0": [
-    { prompt: "急ぐ → Imperative (命令形)", promptRuby: "急[いそ]ぐ → Imperative (命令形[めいれいけい])", hint: "Group 1: u → e", accepted: ["急げ", "いそげ"], displayAnswer: "急げ (いそげ)" },
-    { prompt: "止める → Imperative (命令形)", promptRuby: "止[と]める → Imperative (命令形[めいれいけい])", hint: "Group 2: る → ろ", accepted: ["止めろ", "とめろ"], displayAnswer: "止めろ (とめろ)" },
+    { prompt: "急ぐ → Imperative", promptRuby: "急[いそ]ぐ → Imperative", hint: "Group 1: u → e", accepted: ["急げ", "いそげ"], displayAnswer: "急げ (いそげ)" },
+    { prompt: "止める → Imperative", promptRuby: "止[と]める → Imperative", hint: "Group 2: る → ろ", accepted: ["止めろ", "とめろ"], displayAnswer: "止めろ (とめろ)" },
     { prompt: "入る → Prohibitive (“Don't enter”)", promptRuby: "入[はい]る → Prohibitive (“Don't enter”)", hint: "Dictionary form + な", accepted: ["入るな", "はいるな"], displayAnswer: "入るな (はいるな)" },
-    { prompt: "来る → Imperative (命令形)", promptRuby: "来[く]る → Imperative (命令形[めいれいけい])", hint: "Group 3 irregular", accepted: ["来い", "こい"], displayAnswer: "来い (こい)" },
+    { prompt: "来る → Imperative", promptRuby: "来[く]る → Imperative", hint: "Group 3 irregular", accepted: ["来い", "こい"], displayAnswer: "来い (こい)" },
   ],
   "mnn-35:0": [
     { prompt: "行く → ば-conditional", promptRuby: "行[い]く → ば-conditional", hint: "u → e + ば", accepted: ["行けば", "いけば"], displayAnswer: "行けば (いけば)" },

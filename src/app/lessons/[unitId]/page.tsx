@@ -176,7 +176,7 @@ function FormationQuickDrill({
                     else handleNext();
                   }
                 }}
-                placeholder={language === "JP" ? "Type in hiragana or kanji..." : "Type the conjugated form..."}
+                placeholder={language === "JP" ? "Type in romaji, hiragana, or kanji..." : "Type the conjugated form..."}
                 className="min-w-0 flex-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-sm text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-75"
               />
               {checked === null ? (
@@ -243,12 +243,20 @@ function GrammarPointCard({
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <span className="font-mono text-xs text-[var(--nook-accent)]">{index + 1}.</span>
-          <h3 className="text-sm font-semibold leading-snug text-[var(--nook-ink)]">
-            {point.pattern}
+          <h3 className="text-sm font-semibold leading-loose text-[var(--nook-ink)]">
+            {language === "JP" ? (
+              <RubyText text={point.pattern} studiedKanji={studiedKanji} />
+            ) : (
+              point.pattern
+            )}
           </h3>
         </div>
-        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {point.summary}
+        <p className="text-xs leading-loose text-[var(--nook-ink-muted)]">
+          {language === "JP" ? (
+            <RubyText text={point.summary} studiedKanji={studiedKanji} />
+          ) : (
+            point.summary
+          )}
         </p>
       </div>
 
