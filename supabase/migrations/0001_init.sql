@@ -163,3 +163,18 @@ create policy "Own doc_sync_cursors" on public.doc_sync_cursors
   for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Own user_settings" on public.user_settings
   for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Explicit PostgREST grants (safe when "Grant API access to new tables automatically" is OFF)
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.curriculum_units, public.study_items to authenticated;
+grant select, insert, update, delete on
+  public.user_unit_states,
+  public.review_states,
+  public.daily_effort,
+  public.garden_active,
+  public.garden_blooms,
+  public.compositions,
+  public.doc_sync_cursors,
+  public.user_settings
+to authenticated;
+grant all on all tables in schema public to service_role;

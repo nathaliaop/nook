@@ -98,6 +98,54 @@ export const KANJI_GEOMETRIES: Record<string, KanjiGeometry> = {
       { points: [{ x: 0.72, y: 0.64 }, { x: 0.86, y: 0.84 }], guideLabel: "6↘" },
     ],
   },
+  "山": {
+    kanji: "山",
+    strokes: [
+      { points: [{ x: 0.50, y: 0.16 }, { x: 0.50, y: 0.82 }], guideLabel: "1↓" },
+      { points: [{ x: 0.22, y: 0.44 }, { x: 0.22, y: 0.82 }, { x: 0.78, y: 0.82 }], guideLabel: "2└" },
+      { points: [{ x: 0.78, y: 0.42 }, { x: 0.78, y: 0.86 }], guideLabel: "3↓" },
+    ],
+  },
+  "川": {
+    kanji: "川",
+    strokes: [
+      { points: [{ x: 0.28, y: 0.20 }, { x: 0.26, y: 0.60 }, { x: 0.18, y: 0.84 }], guideLabel: "1↙" },
+      { points: [{ x: 0.50, y: 0.22 }, { x: 0.50, y: 0.74 }], guideLabel: "2↓" },
+      { points: [{ x: 0.74, y: 0.16 }, { x: 0.74, y: 0.86 }], guideLabel: "3↓" },
+    ],
+  },
+  "手": {
+    kanji: "手",
+    strokes: [
+      { points: [{ x: 0.72, y: 0.16 }, { x: 0.26, y: 0.24 }], guideLabel: "1↙" },
+      { points: [{ x: 0.24, y: 0.42 }, { x: 0.76, y: 0.42 }], guideLabel: "2→" },
+      { points: [{ x: 0.14, y: 0.62 }, { x: 0.86, y: 0.62 }], guideLabel: "3→" },
+      { points: [{ x: 0.50, y: 0.22 }, { x: 0.50, y: 0.86 }], guideLabel: "4↓" },
+    ],
+  },
+  "見": {
+    kanji: "見",
+    strokes: [
+      { points: [{ x: 0.30, y: 0.14 }, { x: 0.30, y: 0.56 }], guideLabel: "1↓" },
+      { points: [{ x: 0.30, y: 0.14 }, { x: 0.70, y: 0.14 }, { x: 0.70, y: 0.56 }], guideLabel: "2┐" },
+      { points: [{ x: 0.30, y: 0.28 }, { x: 0.70, y: 0.28 }], guideLabel: "3→" },
+      { points: [{ x: 0.30, y: 0.42 }, { x: 0.70, y: 0.42 }], guideLabel: "4→" },
+      { points: [{ x: 0.30, y: 0.56 }, { x: 0.70, y: 0.56 }], guideLabel: "5→" },
+      { points: [{ x: 0.42, y: 0.56 }, { x: 0.34, y: 0.74 }, { x: 0.18, y: 0.88 }], guideLabel: "6↙" },
+      { points: [{ x: 0.58, y: 0.56 }, { x: 0.58, y: 0.84 }, { x: 0.84, y: 0.84 }], guideLabel: "7└" },
+    ],
+  },
+  "行": {
+    kanji: "行",
+    strokes: [
+      { points: [{ x: 0.36, y: 0.16 }, { x: 0.18, y: 0.38 }], guideLabel: "1↙" },
+      { points: [{ x: 0.38, y: 0.36 }, { x: 0.16, y: 0.64 }], guideLabel: "2↙" },
+      { points: [{ x: 0.28, y: 0.50 }, { x: 0.28, y: 0.88 }], guideLabel: "3↓" },
+      { points: [{ x: 0.48, y: 0.24 }, { x: 0.82, y: 0.24 }], guideLabel: "4→" },
+      { points: [{ x: 0.44, y: 0.48 }, { x: 0.88, y: 0.48 }], guideLabel: "5→" },
+      { points: [{ x: 0.68, y: 0.48 }, { x: 0.68, y: 0.88 }], guideLabel: "6↓" },
+    ],
+  },
 };
 
 function dist(a: Point, b: Point): number {

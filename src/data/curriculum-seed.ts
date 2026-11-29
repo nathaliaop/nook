@@ -1,50 +1,9 @@
-import type {
-  CurriculumUnit,
-  GardenBloomEvent,
-  StudyItem,
-  UnitStatus,
-} from "@/types/nook";
+import type { GardenBloomEvent, StudyItem } from "@/types/nook";
+import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
+import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
+import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
 
-export const CURRICULUM_UNITS: CurriculumUnit[] = [
-  // Minna no Nihongo 1 & 2 (1st Ed. Translation & Grammatical Notes)
-  { id: "mnn-34", track: "mnn", language: "JP", sortOrder: 34, code: "L34", title: "〜とおりに, 〜あとで, 〜ないで" },
-  { id: "mnn-33", track: "mnn", language: "JP", sortOrder: 33, code: "L33", title: "Imperative, prohibitive & reported speech" },
-  { id: "mnn-32", track: "mnn", language: "JP", sortOrder: 32, code: "L32", title: "Advice (ほうがいい), probability (でしょう / かもしれません)" },
-  { id: "mnn-31", track: "mnn", language: "JP", sortOrder: 31, code: "L31", title: "Volitional form, つもりです, 予定です" },
-  { id: "mnn-30", track: "mnn", language: "JP", sortOrder: 30, code: "L30", title: "Transitive result (〜てあります), preparation (〜ておきます)" },
-  { id: "mnn-29", track: "mnn", language: "JP", sortOrder: 29, code: "L29", title: "Intransitive state (〜ています), completion/regret (〜てしまいます)" },
-
-  // Basic Kanji Book Vol. 1 (L17–L22 & Intermediate hidden/locked in v1)
-  { id: "bkb-17", track: "bkb", language: "JP", sortOrder: 17, code: "L17", title: "Kanji for verbs & movement" },
-  { id: "bkb-16", track: "bkb", language: "JP", sortOrder: 16, code: "L16", title: "Adjectives II (元・気・有・名・親・切・便・利・若・早・忙)" },
-  { id: "bkb-15", track: "bkb", language: "JP", sortOrder: 15, code: "L15", title: "Family (友・父・母・兄・姉・弟・妹・夫・妻・主・奥)" },
-  { id: "bkb-14", track: "bkb", language: "JP", sortOrder: 14, code: "L14", title: "Radicals & motion (近・遠・速・遅・道・青・晴・静・持・歌)" },
-
-  // Défi 1–3 (FLE B1)
-  { id: "defi-3-7", track: "defi", language: "FR", sortOrder: 37, code: "Défi 3 U7", title: "Planète pas nette (condition, cause et conséquence)" },
-  { id: "defi-3-6", track: "defi", language: "FR", sortOrder: 36, code: "Défi 3 U6", title: "À consommer avec modération (passif, discours rapporté)" },
-  { id: "defi-3-5", track: "defi", language: "FR", sortOrder: 35, code: "Défi 3 U5", title: "Tous connectés ! (concession, but, subjonctif passé)" },
-  { id: "defi-3-4", track: "defi", language: "FR", sortOrder: 34, code: "Défi 3 U4", title: "Bêtes de scène (pronom dont, plus-que-parfait)" },
-  { id: "defi-3-3", track: "defi", language: "FR", sortOrder: 33, code: "Défi 3 U3", title: "Les mots venus d’ailleurs (relatifs composés, hypothèse)" },
-];
-
-export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = {
-  "mnn-34": "locked",
-  "mnn-33": "sprint",
-  "mnn-32": "maintenance",
-  "mnn-31": "maintenance",
-  "mnn-30": "maintenance",
-  "mnn-29": "maintenance",
-  "bkb-17": "locked",
-  "bkb-16": "sprint",
-  "bkb-15": "maintenance",
-  "bkb-14": "maintenance",
-  "defi-3-7": "locked",
-  "defi-3-6": "sprint",
-  "defi-3-5": "sprint",
-  "defi-3-4": "maintenance",
-  "defi-3-3": "maintenance",
-};
+export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
 /**
  * Verified active-frontier study items drawn from:
@@ -52,7 +11,7 @@ export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = {
  * - Basic Kanji Book Vol. 1 L14–L16
  * - Défi 3 Units 3–6
  */
-export const SEED_STUDY_ITEMS: StudyItem[] = [
+const FRONTIER_STUDY_ITEMS: StudyItem[] = [
   // ==================== MNN L33 (Sprint) ====================
   {
     id: "mnn33-vocab-tsutaeru",
@@ -557,6 +516,12 @@ export const SEED_STUDY_ITEMS: StudyItem[] = [
       askHint: "Any verb or adjective followed by de (parler de, être fier de, avoir besoin de, avoir peur de) uses dont.",
     },
   },
+];
+
+export const SEED_STUDY_ITEMS: StudyItem[] = [
+  ...FRONTIER_STUDY_ITEMS,
+  ...CLASS_NOTES_STUDY_ITEMS,
+  ...EARLIER_LESSONS_STUDY_ITEMS,
 ];
 
 export const INITIAL_GARDEN_BLOOMS: GardenBloomEvent[] = [
