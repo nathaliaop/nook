@@ -554,7 +554,8 @@ export function StudyStream() {
               payload={currentItem.payload as KanjiPayload}
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
-              onOpenAsk={() => openAskTutor()}
+              askOpen={askOpen}
+              onOpenAsk={() => setAskOpen((o) => !o)}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -563,7 +564,8 @@ export function StudyStream() {
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
               onGrade={handleGrade}
-              onOpenAsk={() => openAskTutor()}
+              askOpen={askOpen}
+              onOpenAsk={() => setAskOpen((o) => !o)}
             />
           ) : (
             <>
@@ -906,10 +908,15 @@ export function StudyStream() {
                   <>
                     <button
                       type="button"
-                      onClick={() => openAskTutor()}
-                      className="rounded-lg border border-transparent px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                      onClick={() => setAskOpen((o) => !o)}
+                      aria-expanded={askOpen}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        askOpen
+                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                          : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                      }`}
                     >
-                      Ask
+                      {askOpen ? "Close" : "Ask"}
                     </button>
                     {currentItem.exerciseType === "vocab" ||
                     currentItem.exerciseType === "reading" ? (
@@ -964,16 +971,7 @@ export function StudyStream() {
           {/* Post-Reveal Ask Tutor */}
           {askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] p-4 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</span>
-                <button
-                  type="button"
-                  onClick={() => setAskOpen(false)}
-                  className="text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                >
-                  Close
-                </button>
-              </div>
+              <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
               {(askLoading || askAnswer) && (
                 <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
                   {askLoading ? "Thinking..." : askAnswer}

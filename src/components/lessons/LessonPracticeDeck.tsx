@@ -394,7 +394,8 @@ export function LessonPracticeDeck({
               payload={currentItem.payload as KanjiPayload}
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
-              onOpenAsk={() => void openAskHint()}
+              askOpen={askOpen}
+              onOpenAsk={() => setAskOpen((o) => !o)}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -403,7 +404,8 @@ export function LessonPracticeDeck({
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
-              onOpenAsk={() => void openAskHint()}
+              askOpen={askOpen}
+              onOpenAsk={() => setAskOpen((o) => !o)}
             />
           ) : (
             <>
@@ -669,10 +671,15 @@ export function LessonPracticeDeck({
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
                 <button
                   type="button"
-                  onClick={() => void openAskHint()}
-                  className="text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  onClick={() => setAskOpen((o) => !o)}
+                  aria-expanded={askOpen}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    askOpen
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                  }`}
                 >
-                  Ask
+                  {askOpen ? "Close" : "Ask"}
                 </button>
 
                 <div className="flex items-center gap-2.5">
@@ -741,16 +748,7 @@ export function LessonPracticeDeck({
 
           {askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</span>
-                <button
-                  type="button"
-                  onClick={() => setAskOpen(false)}
-                  className="text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                >
-                  Close
-                </button>
-              </div>
+              <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
               {(askLoading || askAnswer) && (
                 <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
                   {askLoading ? "Thinking..." : askAnswer}

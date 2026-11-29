@@ -17,6 +17,7 @@ interface SpeakCardProps {
   studiedKanji: Set<string>;
   onGrade: (isRight: boolean) => void;
   onOpenAsk: () => void;
+  askOpen?: boolean;
 }
 
 export function SpeakCard({
@@ -25,6 +26,7 @@ export function SpeakCard({
   studiedKanji,
   onGrade,
   onOpenAsk,
+  askOpen = false,
 }: SpeakCardProps) {
   const recRef = useRef<BrowserSpeechRecognition | null>(null);
   const [listening, setListening] = useState(false);
@@ -193,9 +195,14 @@ export function SpeakCard({
             <button
               type="button"
               onClick={onOpenAsk}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              aria-expanded={askOpen}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                askOpen
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              }`}
             >
-              Ask
+              {askOpen ? "Close" : "Ask"}
             </button>
             <button
               type="button"
@@ -210,9 +217,14 @@ export function SpeakCard({
             <button
               type="button"
               onClick={onOpenAsk}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              aria-expanded={askOpen}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                askOpen
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              }`}
             >
-              Ask
+              {askOpen ? "Close" : "Ask"}
             </button>
             <div className="flex items-center gap-2">
               <button
