@@ -444,6 +444,8 @@ async function callOpenRouterWithAudio(params: {
 export async function runConversationTurn(params: {
   language: Language;
   topic: string;
+  targetGrammar?: string;
+  category?: "favorites" | "grammar" | "challenge" | "custom";
   history: ConversationTurnMessage[];
   userAudioBase64?: string;
   userText?: string;
@@ -470,15 +472,23 @@ export async function runConversationTurn(params: {
       ? "natural polite Japanese (です/ます, JLPT N4-N3 / Minna no Nihongo II level)"
       : "natural spoken French (DELF B1-B2 / Défi 3 level, warm conversational register)";
 
+  const styleGuidance =
+    params.category === "challenge"
+      ? "This is a stretch/argumentation topic (DELF B2 / ENEM / Fuvest essay style): stay warm and encouraging, and gently invite causes, trade-offs, concrete examples, or a counter-perspective."
+      : params.targetGrammar
+        ? `Subtly frame your questions so the learner gets natural openings to use "${params.targetGrammar}" — without ever mentioning the grammar rule out loud.`
+        : "Keep the tone warm, relaxed, and genuinely curious like a friendly café conversation.";
+
   const systemPrompt = [
     `You are nook, a warm, attentive native conversation partner speaking exclusively in ${langDesc}.`,
     `Topic: "${params.topic}".`,
+    styleGuidance,
     "Stay 100% in character during the conversation. NEVER correct the learner, NEVER switch to English inside assistantReply, and NEVER give grammar commentary mid-chat.",
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said and bring the conversation to a natural, pleasant closing goodbye (no new open-ended question)."
       : params.history.length === 0
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
-        : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance (like a friendly DELF/DALF or JLPT speaking exchange).",
+        : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance.",
     params.userAudioBase64
       ? "Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in plain English in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat."
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
@@ -532,6 +542,7 @@ export async function runConversationTurn(params: {
 export async function summarizeConversationFeedback(params: {
   language: Language;
   topic: string;
+  targetGrammar?: string;
   turns: ConversationTurnMessage[];
   pronunciationNotes: string[];
 }): Promise<EssayGradingResult> {
@@ -556,10 +567,11 @@ export async function summarizeConversationFeedback(params: {
     model: getEssayModel(),
     jsonMode: true,
     system:
-      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue (DELF/DALF or JLPT style). Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
+      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue (DELF/DALF or JLPT style). Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
+      ...(params.targetGrammar ? { targetGrammar: params.targetGrammar } : {}),
       transcript: transcriptText,
       pronunciationNotes: params.pronunciationNotes,
     }),

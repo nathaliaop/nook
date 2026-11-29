@@ -17,54 +17,226 @@ import type { EssayGradingResult, Language } from "@/types/nook";
 export const CHAT_PROMPT_PREFIX = "[Chat] ";
 const MAX_TURNS = 8;
 
+type TopicCategory = "favorites" | "grammar" | "challenge";
+
 interface ChatTopic {
   title: string;
   subtitle: string;
+  category: TopicCategory;
+  targetGrammar?: string;
 }
 
+const TOPIC_CATEGORIES: Array<{ key: TopicCategory; label: string; note: string }> = [
+  { key: "favorites", label: "Favorites", note: "Cozy topics you already enjoy" },
+  { key: "grammar", label: "Lesson grammar", note: "Steers gently toward specific patterns" },
+  { key: "challenge", label: "Challenge", note: "DELF / ENEM / Fuvest stretch topics — save for whenever you feel ready" },
+];
+
 const JP_CHAT_TOPICS: ChatTopic[] = [
+  // Favorites (default)
   {
-    title: "Weekend plans & favorite spots",
-    subtitle: "Share what you’d like to do this weekend and why",
+    category: "favorites",
+    title: "Books & stories that stayed with you",
+    subtitle: "Talk about favorite genres, a recent read, or what makes a book memorable",
   },
   {
-    title: "A small daily habit you keep",
-    subtitle: "Talk about routines, challenges, and what helps",
+    category: "favorites",
+    title: "Video games you love playing",
+    subtitle: "Chat about cozy games, story-driven worlds, or what you’ve been playing lately",
   },
   {
-    title: "Recommending a book, film, or café",
-    subtitle: "Describe what stood out and answer follow-up questions",
+    category: "favorites",
+    title: "Anime & manga recommendations",
+    subtitle: "Share a favorite series, characters, or an anime you’d rewatch anytime",
   },
   {
-    title: "Balancing work, study, and rest",
-    subtitle: "Compare busy weeks with how you recharge",
+    category: "favorites",
+    title: "Technology & AI in daily life",
+    subtitle: "Discuss helpful tools, screen habits, and what tech excites or surprises you",
   },
   {
-    title: "A trip you’d love to take",
-    subtitle: "Discuss where to go, when, and what to try there",
+    category: "favorites",
+    title: "Healthy lifestyle & small routines",
+    subtitle: "Talk about food, movement, sleep, and realistic ways to feel good",
+  },
+  {
+    category: "favorites",
+    title: "Cats & cozy life with pets",
+    subtitle: "Share cat personalities, cute habits, and what makes home feel peaceful",
+  },
+
+  // Lesson grammar
+  {
+    category: "grammar",
+    title: "Planning a weekend or trip",
+    subtitle: "Share upcoming ideas and how you’re planning them",
+    targetGrammar: "MNN L31 · 〜ようと思っています / 〜つもりです",
+  },
+  {
+    category: "grammar",
+    title: "Giving gentle advice to a tired friend",
+    subtitle: "Suggest ways to recharge and weigh possibilities",
+    targetGrammar: "MNN L32 · 〜たほうがいいです / 〜かもしれません",
+  },
+  {
+    category: "grammar",
+    title: "Habits you’re building little by little",
+    subtitle: "Describe what you make a point of doing and what got easier",
+    targetGrammar: "MNN L36 · 〜ようにしています / 〜ようになりました",
+  },
+  {
+    category: "grammar",
+    title: "Small everyday mishaps & surprises",
+    subtitle: "Tell a lighthearted story about something that went unexpectedly",
+    targetGrammar: "MNN L29 & L37 · 〜てしまいました / 受け身形",
+  },
+  {
+    category: "grammar",
+    title: "If you had a completely free month",
+    subtitle: "Imagine conditions and trade-offs for how you’d spend it",
+    targetGrammar: "MNN L35 · 〜ば / 〜なら",
+  },
+  {
+    category: "grammar",
+    title: "Explaining signs & passing on messages",
+    subtitle: "Talk about Japanese signs, workplace etiquette, and relaying info",
+    targetGrammar: "MNN L33 · 〜という意味です / 〜と伝えていただけませんか",
+  },
+
+  // Challenge (DELF / ENEM / Fuvest style)
+  {
+    category: "challenge",
+    title: "Living conditions of small family farmers",
+    subtitle: "ENEM / Fuvest style · Rural work, food systems, and fair support",
+  },
+  {
+    category: "challenge",
+    title: "Public transit vs. car-centered cities",
+    subtitle: "Urban mobility, accessibility, and quality of daily life",
+  },
+  {
+    category: "challenge",
+    title: "Housing affordability for young adults",
+    subtitle: "Rising rents, big cities, and remote work trade-offs",
+  },
+  {
+    category: "challenge",
+    title: "Fast fashion & environmental responsibility",
+    subtitle: "Consumer choices vs. industry accountability",
+  },
+  {
+    category: "challenge",
+    title: "Preserving regional languages & traditions",
+    subtitle: "Globalization, identity, and keeping local culture alive",
+  },
+  {
+    category: "challenge",
+    title: "Algorithms, news & our attention",
+    subtitle: "How feeds shape public debate and focus",
   },
 ];
 
 const FR_CHAT_TOPICS: ChatTopic[] = [
+  // Favorites (default)
   {
-    title: "Déconnexion numérique & rythme lent",
-    subtitle: "DELF B1/B2 · Débattre de la place des écrans au quotidien",
+    category: "favorites",
+    title: "Livres & lectures qui marquent",
+    subtitle: "Parler de tes genres préférés, d’un roman marquant ou de ta pile à lire",
   },
   {
-    title: "Vivre en grande ville ou près de la nature",
-    subtitle: "DELF B1/B2 · Nuancer les avantages et compromis",
+    category: "favorites",
+    title: "Jeux vidéo & univers immersifs",
+    subtitle: "Discuter d’un jeu qui t’a passionnée, du gameplay ou de l’ambiance",
   },
   {
-    title: "Consommation durable & petites habitudes",
-    subtitle: "DELF B1/B2 · Expliquer des choix concrets et leurs limites",
+    category: "favorites",
+    title: "Anime & manga à recommander",
+    subtitle: "Présenter une série que tu adores et expliquer ce qui la rend unique",
   },
   {
-    title: "Un film, livre ou voyage marquant",
-    subtitle: "Raconter et défendre une recommandation culturelle",
+    category: "favorites",
+    title: "Technologie & IA au quotidien",
+    subtitle: "Échanger sur les outils utiles, la créativité et les limites du numérique",
   },
   {
-    title: "Télétravail & équilibre de vie",
-    subtitle: "DELF B2 · Comparer bureau et travail à distance",
+    category: "favorites",
+    title: "Mode de vie sain & petites habitudes",
+    subtitle: "Sport, cuisine maison, sommeil et équilibre sans pression",
+  },
+  {
+    category: "favorites",
+    title: "Les chats & la vie avec un animal",
+    subtitle: "Caractères de chats, petits rituels et sérénité à la maison",
+  },
+
+  // Lesson grammar
+  {
+    category: "grammar",
+    title: "Déconnexion numérique & nuances",
+    subtitle: "Exprimer des concessions et des souhaits autour des écrans",
+    targetGrammar: "Défi 3 U5 · bien que + subjonctif",
+  },
+  {
+    category: "grammar",
+    title: "Comment tu apprends au quotidien",
+    subtitle: "Décrire des actions simultanées et des méthodes qui marchent",
+    targetGrammar: "Défi 3 U4 · en + gérondif",
+  },
+  {
+    category: "grammar",
+    title: "Si tu pouvais réinventer ta ville",
+    subtitle: "Imaginer des hypothèses et des propositions concrètes",
+    targetGrammar: "Défi 3 U3 · si + imparfait → conditionnel",
+  },
+  {
+    category: "grammar",
+    title: "Un tournant récent dans ta routine",
+    subtitle: "Raconter un contexte passé et un événement antérieur",
+    targetGrammar: "Défi 3 U1 & U4 · imparfait / passé composé / plus-que-parfait",
+  },
+  {
+    category: "grammar",
+    title: "Consommation locale & artisanat",
+    subtitle: "Expliquer comment les objets sont fabriqués et rapporter des avis",
+    targetGrammar: "Défi 3 U6 · voix passive & discours rapporté",
+  },
+  {
+    category: "grammar",
+    title: "Ta vie dans cinq ans",
+    subtitle: "Se projeter et imaginer ce que tu auras déjà accompli",
+    targetGrammar: "Défi 3 U9 · futur simple & futur antérieur",
+  },
+
+  // Challenge (DELF B2 / DALF / ENEM / Fuvest style)
+  {
+    category: "challenge",
+    title: "Les conditions de vie des petits agriculteurs",
+    subtitle: "Style DELF/ENEM · Revenus, alimentation locale et avenir rural",
+  },
+  {
+    category: "challenge",
+    title: "Transports en commun ou villes centrées sur la voiture",
+    subtitle: "Style DELF B2 · Mobilité urbaine, écologie et accès pour tous",
+  },
+  {
+    category: "challenge",
+    title: "L’accès au logement pour les jeunes actifs",
+    subtitle: "Style DALF · Loyers, métropoles et télétravail",
+  },
+  {
+    category: "challenge",
+    title: "La fast fashion et la responsabilité écologique",
+    subtitle: "Style DELF B2 · Choix individuels face aux grandes marques",
+  },
+  {
+    category: "challenge",
+    title: "Préserver les langues régionales et le patrimoine",
+    subtitle: "Style Fuvest/DALF · Mondialisation et diversité culturelle",
+  },
+  {
+    category: "challenge",
+    title: "Algorithmes d’information et temps d’attention",
+    subtitle: "Style DELF B2 · Réseaux sociaux, débat public et esprit critique",
   },
 ];
 
@@ -107,7 +279,10 @@ export function ChatPracticePanel({
   onSaveCompletedChat,
   renderFeedback,
 }: ChatPracticePanelProps) {
+  const [topicCategory, setTopicCategory] = useState<TopicCategory>("favorites");
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
+  const [activeCategory, setActiveCategory] = useState<TopicCategory | "custom">("favorites");
   const [customTopic, setCustomTopic] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pronunciationNotes, setPronunciationNotes] = useState<string[]>([]);
@@ -130,7 +305,10 @@ export function ChatPracticePanel({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
 
-  const topics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+  const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+  const visibleTopics = allTopics.filter((t) => t.category === topicCategory);
+  const activeCategoryMeta =
+    TOPIC_CATEGORIES.find((c) => c.key === topicCategory) ?? TOPIC_CATEGORIES[0];
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -150,6 +328,7 @@ export function ChatPracticePanel({
     setRecording(false);
     setRecordSeconds(0);
     setActiveTopic(null);
+    setActiveGrammar(undefined);
     setMessages([]);
     setPronunciationNotes([]);
     setUserTurnCount(0);
@@ -159,12 +338,18 @@ export function ChatPracticePanel({
     setRecap(null);
   };
 
-  const startConversation = async (topicTitle: string) => {
+  const startConversation = async (opts: {
+    title: string;
+    category: TopicCategory | "custom";
+    targetGrammar?: string;
+  }) => {
     if (!aiAllowed) return;
-    const trimmed = topicTitle.trim();
+    const trimmed = opts.title.trim();
     if (!trimmed) return;
 
     setActiveTopic(trimmed);
+    setActiveCategory(opts.category);
+    setActiveGrammar(opts.targetGrammar);
     setMessages([]);
     setPronunciationNotes([]);
     setUserTurnCount(0);
@@ -181,6 +366,8 @@ export function ChatPracticePanel({
           action: "turn",
           language,
           topic: trimmed,
+          category: opts.category,
+          targetGrammar: opts.targetGrammar,
           history: [],
           turnNumber: 0,
           maxTurns: MAX_TURNS,
@@ -200,6 +387,7 @@ export function ChatPracticePanel({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to start conversation.");
       setActiveTopic(null);
+      setActiveGrammar(undefined);
     } finally {
       setSending(false);
     }
@@ -219,6 +407,8 @@ export function ChatPracticePanel({
           action: "turn",
           language,
           topic: activeTopic,
+          category: activeCategory,
+          targetGrammar: activeGrammar,
           history: messages,
           userAudioBase64: opts.userAudioBase64,
           userText: opts.userText,
@@ -346,6 +536,7 @@ export function ChatPracticePanel({
           action: "recap",
           language,
           topic: activeTopic,
+          targetGrammar: activeGrammar,
           turns: messages,
           pronunciationNotes,
         }),
@@ -394,7 +585,7 @@ export function ChatPracticePanel({
     return (
       <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {langFilter === "ALL" && (
               <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
                 {(["JP", "FR"] as const).map((l) => (
@@ -419,19 +610,54 @@ export function ChatPracticePanel({
           </div>
         </div>
 
+        {/* Calm category switcher: Favorites (default) | Lesson grammar | Challenge */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {TOPIC_CATEGORIES.map((cat) => {
+              const selected = cat.key === topicCategory;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => setTopicCategory(cat.key)}
+                  className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
+                    selected
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-[var(--nook-ink-subtle)]">{activeCategoryMeta.note}</p>
+        </div>
+
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {topics.map((t) => (
+          {visibleTopics.map((t) => (
             <button
               key={t.title}
               type="button"
               disabled={sending}
-              onClick={() => void startConversation(t.title)}
-              className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
+              onClick={() =>
+                void startConversation({
+                  title: t.title,
+                  category: t.category,
+                  targetGrammar: t.targetGrammar,
+                })
+              }
+              className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
             >
               <div className="text-xs font-semibold text-[var(--nook-ink)]">{t.title}</div>
               <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
                 {t.subtitle}
               </div>
+              {t.targetGrammar && (
+                <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-accent)]">
+                  {t.targetGrammar}
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -444,7 +670,7 @@ export function ChatPracticePanel({
             onKeyDown={(e) => {
               if (e.key === "Enter" && customTopic.trim()) {
                 e.preventDefault();
-                void startConversation(customTopic);
+                void startConversation({ title: customTopic, category: "custom" });
                 setCustomTopic("");
               }
             }}
@@ -455,7 +681,7 @@ export function ChatPracticePanel({
             type="button"
             disabled={!customTopic.trim() || sending}
             onClick={() => {
-              void startConversation(customTopic);
+              void startConversation({ title: customTopic, category: "custom" });
               setCustomTopic("");
             }}
             className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
@@ -478,7 +704,14 @@ export function ChatPracticePanel({
           <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 font-medium text-[var(--nook-accent)]">
             {language}
           </span>
-          <span className="truncate font-semibold text-[var(--nook-ink)]">{activeTopic}</span>
+          <div className="min-w-0">
+            <div className="truncate font-semibold text-[var(--nook-ink)]">{activeTopic}</div>
+            {activeGrammar && (
+              <div className="truncate font-mono text-[10px] text-[var(--nook-accent)]">
+                {activeGrammar}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-3">

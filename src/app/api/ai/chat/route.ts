@@ -15,6 +15,8 @@ const turnSchema = z.object({
   action: z.literal("turn"),
   language: z.enum(["JP", "FR"]),
   topic: z.string().min(1).max(200),
+  targetGrammar: z.string().max(160).optional(),
+  category: z.enum(["favorites", "grammar", "challenge", "custom"]).optional(),
   history: z.array(turnMessageSchema).max(24).default([]),
   userAudioBase64: z.string().max(4_000_000).optional(),
   userText: z.string().max(2000).optional(),
@@ -26,6 +28,7 @@ const recapSchema = z.object({
   action: z.literal("recap"),
   language: z.enum(["JP", "FR"]),
   topic: z.string().min(1).max(200),
+  targetGrammar: z.string().max(160).optional(),
   turns: z.array(turnMessageSchema).min(2).max(24),
   pronunciationNotes: z.array(z.string().max(400)).max(16).default([]),
 });
@@ -43,6 +46,8 @@ export async function POST(req: Request) {
       const result = await runConversationTurn({
         language: body.language,
         topic: body.topic,
+        targetGrammar: body.targetGrammar,
+        category: body.category,
         history: body.history,
         userAudioBase64: body.userAudioBase64,
         userText: body.userText,
@@ -55,6 +60,7 @@ export async function POST(req: Request) {
     const recap = await summarizeConversationFeedback({
       language: body.language,
       topic: body.topic,
+      targetGrammar: body.targetGrammar,
       turns: body.turns,
       pronunciationNotes: body.pronunciationNotes,
     });
