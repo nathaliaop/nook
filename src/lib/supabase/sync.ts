@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
-import { clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
+import {
+  BOTANICAL_SPECIES,
+  clampPlantStage,
+  isBotanicalSpeciesId,
+} from "@/lib/garden";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -274,14 +278,26 @@ export async function loadOrBootstrapCloudState(
       };
 
   const rawActiveSpecies = activeRes.data?.species_id as string | undefined;
+  const resolvedPrimarySpecies =
+    rawActiveSpecies && isBotanicalSpeciesId(rawActiveSpecies)
+      ? rawActiveSpecies
+      : localState.gardenActive.speciesId;
+  const rawSecondarySpecies = (activeRes.data as { secondary_species_id?: string | null } | null)
+    ?.secondary_species_id;
+  const resolvedSecondarySpecies =
+    rawSecondarySpecies &&
+    isBotanicalSpeciesId(rawSecondarySpecies) &&
+    BOTANICAL_SPECIES[rawSecondarySpecies].language !==
+      BOTANICAL_SPECIES[resolvedPrimarySpecies].language
+      ? rawSecondarySpecies
+      : localState.gardenActive.secondarySpeciesId;
+
   const gardenActive: GardenActiveState = activeRes.data
     ? {
-        speciesId:
-          rawActiveSpecies && isBotanicalSpeciesId(rawActiveSpecies)
-            ? rawActiveSpecies
-            : localState.gardenActive.speciesId,
-        language: activeRes.data.language as Language,
+        speciesId: resolvedPrimarySpecies,
+        language: BOTANICAL_SPECIES[resolvedPrimarySpecies].language,
         stage: clampPlantStage(Number(activeRes.data.stage ?? 0)),
+        ...(resolvedSecondarySpecies ? { secondarySpeciesId: resolvedSecondarySpecies } : {}),
       }
     : localState.gardenActive;
 
@@ -539,17 +555,35 @@ export async function upsertGardenActive(
   userId: string,
   active: GardenActiveState
 ) {
+  const updatedAt = new Date().toISOString();
+  const baseRow = {
+    user_id: userId,
+    species_id: active.speciesId,
+    language: active.language,
+    stage: active.stage,
+    updated_at: updatedAt,
+  };
+
   const { error } = await supabase.from("garden_active").upsert(
     {
-      user_id: userId,
-      species_id: active.speciesId,
-      language: active.language,
-      stage: active.stage,
-      updated_at: new Date().toISOString(),
+      ...baseRow,
+      secondary_species_id: active.secondarySpeciesId ?? null,
     },
     { onConflict: "user_id" }
   );
-  if (error) throw error;
+
+  if (error) {
+    // Graceful fallback if migration 0005 (secondary_species_id) has not been run yet.
+    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+    if (msg.includes("secondary_species_id")) {
+      const fallback = await supabase
+        .from("garden_active")
+        .upsert(baseRow, { onConflict: "user_id" });
+      if (fallback.error) throw fallback.error;
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function insertGardenBloom(

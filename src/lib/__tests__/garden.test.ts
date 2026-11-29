@@ -6,11 +6,13 @@ import {
   clampPlantStage,
   condenseGardenBlooms,
   DAILY_EFFORT_TARGET,
+  getActiveGardenPlants,
   getActivePlantFact,
   getCondenseTier,
   getExerciseEffortPoints,
   getGentleDailyPhrase,
   getSpeciesByLanguage,
+  getStudiedLanguages,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
   STAGE_LABELS,
@@ -225,5 +227,40 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(fact2).not.toBe(fact1);
     expect(fact8).not.toBe(fact1);
     expect(factWrap).toBe(fact1);
+  });
+
+  it("resolves 1 active plant for JP-only or FR-only learners and 2 paired plants when studying both", () => {
+    const sampleUnits = [
+      { id: "mnn-1", language: "JP" as const },
+      { id: "defi-1-1", language: "FR" as const },
+    ];
+
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-1-1": "locked" }, "ALL")).toEqual(["JP"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-1-1": "sprint" }, "ALL")).toEqual(["FR"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-1-1": "maintenance" }, "ALL")).toEqual(["JP", "FR"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-1-1": "locked" }, "FR")).toEqual(["FR"]);
+
+    const baseActive: GardenActiveState = {
+      speciesId: "sakura",
+      language: "JP",
+      stage: 3,
+      secondarySpeciesId: "poppy",
+    };
+
+    expect(getActiveGardenPlants(baseActive, ["JP"])).toEqual([
+      { speciesId: "sakura", language: "JP", stage: 3 },
+    ]);
+    expect(getActiveGardenPlants(baseActive, ["FR"])).toEqual([
+      { speciesId: "poppy", language: "FR", stage: 3 },
+    ]);
+    expect(getActiveGardenPlants(baseActive, ["JP", "FR"])).toEqual([
+      { speciesId: "sakura", language: "JP", stage: 3 },
+      { speciesId: "poppy", language: "FR", stage: 3 },
+    ]);
+
+    // When studying FR-only on a fresh default JP gardenActive, cleanly resolves a French default plant
+    expect(
+      getActiveGardenPlants({ speciesId: "camellia", language: "JP", stage: 2 }, ["FR"])
+    ).toEqual([{ speciesId: "lavender", language: "FR", stage: 2 }]);
   });
 });

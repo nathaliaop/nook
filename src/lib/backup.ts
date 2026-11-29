@@ -140,10 +140,20 @@ export function parseBackupPayload(
   const activeSpecies = isBotanicalSpeciesId(activeSpeciesStr)
     ? activeSpeciesStr
     : fallbackDefaults.gardenActive.speciesId;
+  const secondarySpeciesStr =
+    rawActive && typeof rawActive.secondarySpeciesId === "string"
+      ? rawActive.secondarySpeciesId
+      : "";
+  const secondarySpecies =
+    isBotanicalSpeciesId(secondarySpeciesStr) &&
+    BOTANICAL_SPECIES[secondarySpeciesStr].language !== BOTANICAL_SPECIES[activeSpecies].language
+      ? secondarySpeciesStr
+      : undefined;
   const gardenActive: GardenActiveState = {
     speciesId: activeSpecies,
     language: BOTANICAL_SPECIES[activeSpecies].language,
     stage: clampPlantStage(Number(rawActive?.stage ?? 0)),
+    ...(secondarySpecies ? { secondarySpeciesId: secondarySpecies } : {}),
   };
 
   // Sanitize gardenBlooms

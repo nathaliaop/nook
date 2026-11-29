@@ -176,6 +176,8 @@ export interface GardenActiveState {
   speciesId: BotanicalSpeciesId;
   language: Language;
   stage: PlantStage; // Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom
+  /** Companion active species when studying both JP and FR simultaneously. */
+  secondarySpeciesId?: BotanicalSpeciesId;
 }
 
 export interface GardenBloomEvent {

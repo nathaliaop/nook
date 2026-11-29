@@ -5,6 +5,7 @@ import { useNook } from "@/context/NookProvider";
 import {
   BOTANICAL_SPECIES,
   condenseGardenBlooms,
+  getActiveGardenPlants,
   getActivePlantFact,
   getGentleDailyPhrase,
   MAX_PLANT_STAGE,
@@ -14,90 +15,177 @@ import {
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 
 export default function GardenPage() {
-  const { state, langFilter } = useNook();
+  const { state, langFilter, studiedLanguages } = useNook();
   const [selectedSpecimen, setSelectedSpecimen] = useState<CondensedSpecimen | null>(null);
 
-  const activeMeta = BOTANICAL_SPECIES[state.gardenActive.speciesId];
-  const activeFact = getActivePlantFact(state.gardenActive.speciesId, state.gardenBlooms);
+  const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
+  const visibleActivePlants =
+    langFilter === "ALL"
+      ? activePlants
+      : activePlants.filter((p) => p.language === langFilter);
   const dailyPhrase = getGentleDailyPhrase(state.dailyEffort.effortPoints);
   const specimens = condenseGardenBlooms(state.gardenBlooms, langFilter);
 
-  const showActivePlant =
-    langFilter === "ALL" || state.gardenActive.language === langFilter;
-
   return (
     <div className="space-y-6">
-      {/* Active Tending Plant (gentle effort phrase only, 7-stage Seed -> Full Bloom) */}
+      {/* Active Tending Plant(s) (gentle effort phrase only, 7-stage Seed -> Full Bloom) */}
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
-        {showActivePlant ? (
-          <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                {state.gardenActive.stage === MAX_PLANT_STAGE ? (
-                  <SpecimenSvg
-                    speciesId={state.gardenActive.speciesId}
-                    tier={1}
-                    className="h-16 w-16"
-                  />
-                ) : (
-                  <StageBotanicalSvg stage={state.gardenActive.stage} className="h-16 w-16" />
-                )}
+        {visibleActivePlants.length === 1 ? (
+          (() => {
+            const plant = visibleActivePlants[0];
+            const activeMeta = BOTANICAL_SPECIES[plant.speciesId];
+            const activeFact = getActivePlantFact(plant.speciesId, state.gardenBlooms);
+            return (
+              <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                    {plant.stage === MAX_PLANT_STAGE ? (
+                      <SpecimenSvg
+                        speciesId={plant.speciesId}
+                        tier={1}
+                        className="h-16 w-16"
+                      />
+                    ) : (
+                      <StageBotanicalSvg stage={plant.stage} className="h-16 w-16" />
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-medium text-[var(--nook-accent)]">
+                      Tending now · {dailyPhrase}
+                    </div>
+                    <div className="space-y-1">
+                      <h2 className="text-base font-semibold text-[var(--nook-ink)]">
+                        {activeMeta.singleName}
+                      </h2>
+                      <p className="max-w-md text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                        <span className="font-medium text-[var(--nook-ink-subtle)]">
+                          Did you know?
+                        </span>{" "}
+                        {activeFact}
+                      </p>
+                    </div>
+
+                    {/* 7-stage Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom pips */}
+                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">
+                      {STAGE_LABELS.map((label, idx) => {
+                        const reached = idx <= plant.stage;
+                        return (
+                          <div key={label} className="flex items-center gap-1.5">
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                reached
+                                  ? "bg-[var(--nook-accent)]"
+                                  : "border border-[var(--nook-border-strong)] bg-transparent"
+                              }`}
+                            />
+                            <span
+                              className={
+                                reached
+                                  ? "font-medium text-[var(--nook-ink)]"
+                                  : "text-[var(--nook-ink-subtle)]"
+                              }
+                            >
+                              {label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-center text-xs text-[var(--nook-ink-subtle)] sm:text-right">
+                  <div>Grows 1 stage per study day</div>
+                  <div className="mt-0.5">6 study days to bloom · Never wilts</div>
+                </div>
               </div>
-
-              <div className="space-y-2">
-                <div className="text-xs font-medium text-[var(--nook-accent)]">
-                  Tending now · {dailyPhrase}
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-base font-semibold text-[var(--nook-ink)]">
-                    {activeMeta.singleName}
-                  </h2>
-                  <p className="max-w-md text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    <span className="font-medium text-[var(--nook-ink-subtle)]">
-                      Did you know?
-                    </span>{" "}
-                    {activeFact}
-                  </p>
-                </div>
-
-                {/* 7-stage Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom pips */}
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">
-                  {STAGE_LABELS.map((label, idx) => {
-                    const reached = idx <= state.gardenActive.stage;
-                    return (
-                      <div key={label} className="flex items-center gap-1.5">
-                        <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${
-                            reached
-                              ? "bg-[var(--nook-accent)]"
-                              : "border border-[var(--nook-border-strong)] bg-transparent"
-                          }`}
-                        />
-                        <span
-                          className={
-                            reached
-                              ? "font-medium text-[var(--nook-ink)]"
-                              : "text-[var(--nook-ink-subtle)]"
-                          }
-                        >
-                          {label}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+            );
+          })()
+        ) : visibleActivePlants.length === 2 ? (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+              <div className="text-xs font-medium text-[var(--nook-accent)]">
+                Tending now · {dailyPhrase}
+              </div>
+              <div className="text-xs text-[var(--nook-ink-subtle)]">
+                Grows 1 stage per study day · 6 study days to bloom · Never wilts
               </div>
             </div>
 
-            <div className="shrink-0 text-center text-xs text-[var(--nook-ink-subtle)] sm:text-right">
-              <div>Grows 1 stage per study day</div>
-              <div className="mt-0.5">6 study days to bloom · Never wilts</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {visibleActivePlants.map((plant) => {
+                const meta = BOTANICAL_SPECIES[plant.speciesId];
+                const fact = getActivePlantFact(plant.speciesId, state.gardenBlooms);
+                return (
+                  <div
+                    key={plant.language}
+                    className="flex items-start gap-4 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
+                  >
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                      {plant.stage === MAX_PLANT_STAGE ? (
+                        <SpecimenSvg
+                          speciesId={plant.speciesId}
+                          tier={1}
+                          className="h-14 w-14"
+                        />
+                      ) : (
+                        <StageBotanicalSvg stage={plant.stage} className="h-14 w-14" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                          {meta.singleName}
+                        </h2>
+                        <span className="shrink-0 rounded-md border border-[var(--nook-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
+                          {plant.language}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                        <span className="font-medium text-[var(--nook-ink-subtle)]">
+                          Did you know?
+                        </span>{" "}
+                        {fact}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Shared 7-stage progress row */}
+            <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-[var(--nook-border)] pt-3.5 text-xs sm:justify-start">
+              {STAGE_LABELS.map((label, idx) => {
+                const reached = idx <= state.gardenActive.stage;
+                return (
+                  <div key={label} className="flex items-center gap-1.5">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        reached
+                          ? "bg-[var(--nook-accent)]"
+                          : "border border-[var(--nook-border-strong)] bg-transparent"
+                      }`}
+                    />
+                    <span
+                      className={
+                        reached
+                          ? "font-medium text-[var(--nook-ink)]"
+                          : "text-[var(--nook-ink-subtle)]"
+                      }
+                    >
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : (
           <div className="py-2 text-center text-xs text-[var(--nook-ink-muted)]">
-            Your current sprout is {activeMeta.singleName} ({state.gardenActive.language}) —{" "}
-            <span className="text-[var(--nook-ink)]">{dailyPhrase}</span>.
+            Your current sprout is{" "}
+            {activePlants.map((p) => `${BOTANICAL_SPECIES[p.speciesId].singleName} (${p.language})`).join(" & ")}{" "}
+            — <span className="text-[var(--nook-ink)]">{dailyPhrase}</span>.
           </div>
         )}
       </section>

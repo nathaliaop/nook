@@ -30,7 +30,9 @@ import {
 import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
+  getActiveGardenPlants,
   getMilestoneSpecies,
+  getStudiedLanguages,
   MAX_PLANT_STAGE,
 } from "@/lib/garden";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
@@ -54,6 +56,7 @@ import type {
   CompositionEntry,
   CurriculumUnit,
   EssayGradingResult,
+  GardenActiveState,
   GardenBloomEvent,
   Language,
   LanguageFilter,
@@ -147,6 +150,7 @@ interface NookContextValue {
   allItems: StudyItem[];
   langFilter: LanguageFilter;
   setLangFilter: (f: LanguageFilter) => void;
+  studiedLanguages: Language[];
   quickOnly: boolean;
   setQuickOnly: (v: boolean) => void;
   canSpeak: boolean;
@@ -155,7 +159,10 @@ interface NookContextValue {
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
   activeBloomedSpecies: BotanicalSpeciesId | null;
-  dismissDayCompleteAndPlant: (choice?: BotanicalSpeciesId) => void;
+  dismissDayCompleteAndPlant: (
+    choice?: BotanicalSpeciesId,
+    secondaryChoice?: BotanicalSpeciesId
+  ) => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
@@ -618,29 +625,64 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return { unitGraduated };
   };
 
-  const dismissDayCompleteAndPlant = (choice?: BotanicalSpeciesId) => {
+  const studiedLanguages = useMemo(
+    () => getStudiedLanguages(units, state.unitStates, langFilter),
+    [units, state.unitStates, langFilter]
+  );
+
+  const dismissDayCompleteAndPlant = (
+    choice?: BotanicalSpeciesId,
+    secondaryChoice?: BotanicalSpeciesId
+  ) => {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
     const nextBlooms = [...prev.gardenBlooms];
-    let nextActive = { ...prev.gardenActive };
-    let bloomEvent: GardenBloomEvent | null = null;
+    let nextActive: GardenActiveState = { ...prev.gardenActive };
+    const createdBlooms: GardenBloomEvent[] = [];
 
     if (prev.gardenActive.stage === MAX_PLANT_STAGE) {
-      bloomEvent = {
-        id: createUuid(),
-        speciesId: prev.gardenActive.speciesId,
-        language: prev.gardenActive.language,
-        reason: "Completed 6 daily goals",
-        bloomedAt: nowIso,
-      };
-      nextBlooms.unshift(bloomEvent);
-      const nextSpecies = choice ?? prev.gardenActive.speciesId;
-      nextActive = {
-        speciesId: nextSpecies,
-        language: BOTANICAL_SPECIES[nextSpecies].language,
-        stage: 0,
-      };
+      const currentLangs = getStudiedLanguages(units, prev.unitStates, langFilter);
+      const bloomingPlants = getActiveGardenPlants(prev.gardenActive, currentLangs);
+
+      for (const plant of bloomingPlants) {
+        const bloomEvent: GardenBloomEvent = {
+          id: createUuid(),
+          speciesId: plant.speciesId,
+          language: plant.language,
+          reason: "Completed 6 daily goals",
+          bloomedAt: nowIso,
+        };
+        createdBlooms.push(bloomEvent);
+        nextBlooms.unshift(bloomEvent);
+      }
+
+      if (currentLangs.length === 2) {
+        const picks = [choice, secondaryChoice].filter(
+          (id): id is BotanicalSpeciesId => Boolean(id)
+        );
+        const jpNext =
+          picks.find((id) => BOTANICAL_SPECIES[id].language === "JP") ??
+          bloomingPlants.find((p) => p.language === "JP")?.speciesId ??
+          "camellia";
+        const frNext =
+          picks.find((id) => BOTANICAL_SPECIES[id].language === "FR") ??
+          bloomingPlants.find((p) => p.language === "FR")?.speciesId ??
+          "lavender";
+        nextActive = {
+          speciesId: jpNext,
+          language: "JP",
+          secondarySpeciesId: frNext,
+          stage: 0,
+        };
+      } else {
+        const nextSpecies = choice ?? bloomingPlants[0].speciesId;
+        nextActive = {
+          speciesId: nextSpecies,
+          language: BOTANICAL_SPECIES[nextSpecies].language,
+          stage: 0,
+        };
+      }
     }
 
     const nextState: NookStoreState = {
@@ -653,9 +695,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
 
-    if (bloomEvent) {
+    if (createdBlooms.length > 0) {
       persistCloudMutations([
-        { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom: bloomEvent },
+        ...createdBlooms.map(
+          (bloom): OfflineMutation => ({
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "insert_bloom",
+            bloom,
+          })
+        ),
         { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: nextActive },
       ]);
     }
@@ -917,6 +966,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         allItems,
         langFilter,
         setLangFilter,
+        studiedLanguages,
         quickOnly,
         setQuickOnly,
         canSpeak,

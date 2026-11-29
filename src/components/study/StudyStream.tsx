@@ -85,6 +85,7 @@ export function StudyStream() {
     nowMs,
     units,
     langFilter,
+    studiedLanguages,
     studyQueue,
     nextDueDate,
     weakSpots,
@@ -349,7 +350,7 @@ export function StudyStream() {
     return (
       <DayCompleteCard
         gardenActive={state.gardenActive}
-        langFilter={langFilter}
+        studiedLanguages={studiedLanguages}
         bloomedSpecies={activeBloomedSpecies}
         onSelectNextSeed={dismissDayCompleteAndPlant}
       />

@@ -567,6 +567,75 @@ export function pickSurpriseSpecies(
   return list[Math.floor(Math.random() * list.length)];
 }
 
+export const DEFAULT_ACTIVE_SPECIES_BY_LANG: Record<Language, BotanicalSpeciesId> = {
+  JP: "camellia",
+  FR: "lavender",
+};
+
+export interface ActiveGardenPlant {
+  speciesId: BotanicalSpeciesId;
+  language: Language;
+  stage: GardenActiveState["stage"];
+}
+
+/**
+ * Determine which languages the learner is actively studying based on unlocked
+ * curriculum units, falling back to `langFilter` when no lessons are unlocked yet.
+ * Always ordered as ["JP"], ["FR"], or ["JP", "FR"].
+ */
+export function getStudiedLanguages(
+  units: Array<{ id: string; language: Language }>,
+  unitStates: Record<string, "locked" | "sprint" | "maintenance">,
+  langFilter: LanguageFilter = "ALL"
+): Language[] {
+  const hasJp = units.some(
+    (u) => u.language === "JP" && (unitStates[u.id] ?? "locked") !== "locked"
+  );
+  const hasFr = units.some(
+    (u) => u.language === "FR" && (unitStates[u.id] ?? "locked") !== "locked"
+  );
+
+  if (hasJp && hasFr) return ["JP", "FR"];
+  if (hasJp) return ["JP"];
+  if (hasFr) return ["FR"];
+
+  if (langFilter === "JP") return ["JP"];
+  if (langFilter === "FR") return ["FR"];
+  return ["JP", "FR"];
+}
+
+/**
+ * Resolve the 1 or 2 active tending plants for the learner's studied languages.
+ * - Studying JP only -> [active JP plant]
+ * - Studying FR only -> [active FR plant]
+ * - Studying both JP & FR -> [active JP plant, active FR plant] sharing the same growth stage
+ */
+export function getActiveGardenPlants(
+  gardenActive: GardenActiveState,
+  studiedLanguages: Language[]
+): ActiveGardenPlant[] {
+  const langs: Language[] = studiedLanguages.length > 0 ? studiedLanguages : [gardenActive.language];
+
+  const resolveForLang = (lang: Language): BotanicalSpeciesId => {
+    if (BOTANICAL_SPECIES[gardenActive.speciesId].language === lang) {
+      return gardenActive.speciesId;
+    }
+    if (
+      gardenActive.secondarySpeciesId &&
+      BOTANICAL_SPECIES[gardenActive.secondarySpeciesId].language === lang
+    ) {
+      return gardenActive.secondarySpeciesId;
+    }
+    return DEFAULT_ACTIVE_SPECIES_BY_LANG[lang];
+  };
+
+  return langs.map((lang) => ({
+    speciesId: resolveForLang(lang),
+    language: lang,
+    stage: gardenActive.stage,
+  }));
+}
+
 export function getMilestoneSpecies(language: Language, kind: "lesson" | "essay"): BotanicalSpeciesId {
   if (language === "JP") {
     return kind === "lesson" ? "bamboo" : "moss";
