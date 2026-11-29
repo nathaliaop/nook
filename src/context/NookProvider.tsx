@@ -1,6 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CURRICULUM_UNITS,
   INITIAL_GARDEN_BLOOMS,
@@ -23,11 +32,26 @@ import {
   getMilestoneSpecies,
   pickSurpriseSpecies,
 } from "@/lib/garden";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  createUuid,
+  insertComposition,
+  insertGardenBloom,
+  loadOrBootstrapCloudState,
+  mergeCatalogItems,
+  mergeCatalogUnits,
+  upsertDailyEffort,
+  upsertGardenActive,
+  upsertReviewStates,
+  upsertUnitState,
+  upsertUserSettings,
+} from "@/lib/supabase/sync";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
   CurriculumUnit,
   EssayGradingResult,
+  GardenBloomEvent,
   Language,
   LanguageFilter,
   NookStoreState,
@@ -37,6 +61,13 @@ import type {
 
 const STORAGE_KEY = "nook_v1_state";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
+
+export interface CloudUserInfo {
+  id: string;
+  email: string | null;
+}
+
+export type CloudSyncStatus = "local" | "syncing" | "synced" | "error";
 
 function applyWeeklyCreditAccrual(current: NookStoreState, nowMs: number): NookStoreState {
   const nextAt = new Date(current.settings.essayNextCreditAt).getTime();
@@ -58,8 +89,6 @@ function buildDefaultState(referenceDate: Date = new Date(STATIC_SEED_ISO)): Noo
   const now = referenceDate;
   const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  // Seed initial review states: maintenance items marked as backlog trickle,
-  // plus 3 realistic Weak Spots so the learner sees Weak Spots immediately
   const reviewStates: Record<string, ReviewState> = {};
   for (const item of SEED_STUDY_ITEMS) {
     const unitStatus = INITIAL_UNIT_STATES[item.unitId] ?? "locked";
@@ -182,6 +211,11 @@ interface NookContextValue {
     grading: EssayGradingResult;
   }) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
+  cloudUser: CloudUserInfo | null;
+  syncStatus: CloudSyncStatus;
+  syncError: string | null;
+  refreshFromCloud: () => Promise<void>;
+  signOutCloud: () => Promise<void>;
 }
 
 const NookContext = createContext<NookContextValue | null>(null);
@@ -191,12 +225,97 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [clientNow, setClientNow] = useState<Date>(() => new Date(STATIC_SEED_ISO));
 
+  const [remoteUnits, setRemoteUnits] = useState<CurriculumUnit[]>([]);
+  const [remoteItems, setRemoteItems] = useState<StudyItem[]>([]);
+  const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
+  const [syncError, setSyncError] = useState<string | null>(null);
+
   const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
   const [quickOnly, setQuickOnly] = useState(false);
   const [canSpeak, setCanSpeak] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
+
+  const supabaseRef = useRef<SupabaseClient | null>(null);
+  const stateRef = useRef<NookStoreState>(state);
+  const cloudUserRef = useRef<CloudUserInfo | null>(null);
+  const lastVisibilitySyncRef = useRef<number>(0);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    cloudUserRef.current = cloudUser;
+  }, [cloudUser]);
+
+  const knownCatalogItemIds = useMemo(
+    () =>
+      new Set<string>([
+        ...SEED_STUDY_ITEMS.map((i) => i.id),
+        ...remoteItems.map((i) => i.id),
+      ]),
+    [remoteItems]
+  );
+
+  const runCloudWrite = useCallback(
+    (task: (client: SupabaseClient, userId: string) => Promise<void>) => {
+      const client = supabaseRef.current;
+      const user = cloudUserRef.current;
+      if (!client || !user) return;
+      setSyncStatus("syncing");
+      setSyncError(null);
+      task(client, user.id)
+        .then(() => {
+          setSyncStatus("synced");
+        })
+        .catch((err) => {
+          setSyncStatus("error");
+          setSyncError(err instanceof Error ? err.message : "Cloud sync failed");
+        });
+    },
+    []
+  );
+
+  const syncDownForUser = useCallback(
+    async (client: SupabaseClient, user: CloudUserInfo) => {
+      setSyncStatus("syncing");
+      setSyncError(null);
+      try {
+        const res = await loadOrBootstrapCloudState(
+          client,
+          user.id,
+          stateRef.current,
+          new Set(SEED_STUDY_ITEMS.map((i) => i.id))
+        );
+        if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
+        if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
+        if (!res.bootstrappedNewAccount && Object.keys(res.statePatch).length > 0) {
+          setState((prev) =>
+            applyWeeklyCreditAccrual(
+              {
+                ...prev,
+                ...res.statePatch,
+                settings: {
+                  ...prev.settings,
+                  ...(res.statePatch.settings ?? {}),
+                },
+              },
+              Date.now()
+            )
+          );
+        }
+        lastVisibilitySyncRef.current = Date.now();
+        setSyncStatus("synced");
+      } catch (err) {
+        setSyncStatus("error");
+        setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
+      }
+    },
+    []
+  );
 
   // Hydrate persisted state from localStorage & sync real wall-clock time on client mount
   useEffect(() => {
@@ -209,18 +328,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<NookStoreState>;
-          setState((prev) =>
-            applyWeeklyCreditAccrual(
-              {
-                ...prev,
-                ...parsed,
-                settings: { ...prev.settings, ...(parsed.settings ?? {}) },
-              },
-              liveNow.getTime()
-            )
+          const merged = applyWeeklyCreditAccrual(
+            {
+              ...buildDefaultState(liveNow),
+              ...parsed,
+              settings: { ...buildDefaultState(liveNow).settings, ...(parsed.settings ?? {}) },
+            },
+            liveNow.getTime()
           );
+          stateRef.current = merged;
+          setState(merged);
         } else {
-          setState(buildDefaultState(liveNow));
+          const fresh = buildDefaultState(liveNow);
+          stateRef.current = fresh;
+          setState(fresh);
         }
       } catch {
         // Ignore malformed storage
@@ -232,7 +353,70 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Persist every rep & state mutation immediately
+  // Connect Supabase Auth & multi-device Postgres sync when configured
+  useEffect(() => {
+    if (!hydrated) return;
+    const client = createSupabaseBrowserClient();
+    if (!client) return;
+    supabaseRef.current = client;
+
+    let active = true;
+
+    client.auth
+      .getUser()
+      .then(({ data }) => {
+        if (!active) return;
+        if (data.user) {
+          const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
+          setCloudUser(info);
+          cloudUserRef.current = info;
+          void syncDownForUser(client, info);
+        } else {
+          setCloudUser(null);
+          cloudUserRef.current = null;
+          setSyncStatus("local");
+        }
+      })
+      .catch(() => {
+        if (active) setSyncStatus("local");
+      });
+
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        const info: CloudUserInfo = {
+          id: session.user.id,
+          email: session.user.email ?? null,
+        };
+        setCloudUser(info);
+        cloudUserRef.current = info;
+        void syncDownForUser(client, info);
+      } else {
+        setCloudUser(null);
+        cloudUserRef.current = null;
+        setSyncStatus("local");
+        setSyncError(null);
+      }
+    });
+
+    // Gently refresh from cloud when switching back from another device (throttled to 15s)
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      const user = cloudUserRef.current;
+      if (!user) return;
+      if (Date.now() - lastVisibilitySyncRef.current < 15_000) return;
+      void syncDownForUser(client, user);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [hydrated, syncDownForUser]);
+
+  // Persist every rep & state mutation immediately to localStorage (instant offline cache)
   useEffect(() => {
     if (!hydrated) return;
     try {
@@ -247,8 +431,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("nook-light", state.settings.theme === "light");
   }, [state.settings.theme]);
 
-  const units = useMemo(() => CURRICULUM_UNITS.filter((u) => !u.hiddenInV1), []);
-  const allItems = useMemo(() => [...SEED_STUDY_ITEMS, ...state.extraItems], [state.extraItems]);
+  const units = useMemo(
+    () => mergeCatalogUnits(CURRICULUM_UNITS, remoteUnits).filter((u) => !u.hiddenInV1),
+    [remoteUnits]
+  );
+
+  const allItems = useMemo(
+    () => [...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems), ...state.extraItems],
+    [remoteItems, state.extraItems]
+  );
 
   const studyQueue = useMemo(
     () =>
@@ -270,183 +461,260 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [allItems, state.reviewStates, state.unitStates, langFilter]
   );
 
+  const refreshFromCloud = useCallback(async () => {
+    const client = supabaseRef.current;
+    const user = cloudUserRef.current;
+    if (!client || !user) return;
+    await syncDownForUser(client, user);
+  }, [syncDownForUser]);
+
+  const signOutCloud = useCallback(async () => {
+    const client = supabaseRef.current;
+    if (!client) return;
+    await client.auth.signOut();
+    setCloudUser(null);
+    cloudUserRef.current = null;
+    setSyncStatus("local");
+    setSyncError(null);
+  }, []);
+
   const recordRep = (item: StudyItem, isRight: boolean) => {
+    const prev = stateRef.current;
+    const now = new Date();
+    const unitStatus = prev.unitStates[item.unitId] ?? "locked";
+    const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
+      isBacklogTrickle: unitStatus === "maintenance",
+      now,
+    });
+
+    const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
+    const nextUnitStates = { ...prev.unitStates };
+    const nextBlooms = [...prev.gardenBlooms];
     let unitGraduated: string | undefined;
+    let graduationBloom: GardenBloomEvent | null = null;
 
-    setState((prev) => {
-      const now = new Date();
-      const unitStatus = prev.unitStates[item.unitId] ?? "locked";
-      const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
-        isBacklogTrickle: unitStatus === "maintenance",
-        now,
-      });
-
-      const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
-      const nextUnitStates = { ...prev.unitStates };
-      const nextBlooms = [...prev.gardenBlooms];
-
-      // Auto-graduate Sprint -> Maintenance at fixed 3x Right per item
-      if (unitStatus === "sprint" && isRight) {
-        const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates);
-        if (stats.isComplete) {
-          nextUnitStates[item.unitId] = "maintenance";
-          const unitObj = units.find((u) => u.id === item.unitId);
-          unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
-          const speciesId = getMilestoneSpecies(item.language, "lesson");
-          nextBlooms.unshift({
-            id: `grad-${item.unitId}-${now.getTime()}`,
-            speciesId,
-            language: item.language,
-            reason: `Graduated ${unitObj?.code ?? item.unitId}`,
-            bloomedAt: now.toISOString(),
-          });
-        }
+    if (unitStatus === "sprint" && isRight) {
+      const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates);
+      if (stats.isComplete) {
+        nextUnitStates[item.unitId] = "maintenance";
+        const unitObj = units.find((u) => u.id === item.unitId);
+        unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
+        const speciesId = getMilestoneSpecies(item.language, "lesson");
+        graduationBloom = {
+          id: createUuid(),
+          speciesId,
+          language: item.language,
+          reason: `Graduated ${unitObj?.code ?? item.unitId}`,
+          bloomedAt: now.toISOString(),
+        };
+        nextBlooms.unshift(graduationBloom);
       }
+    }
 
-      // Apply effort points toward today's quiet daily goal (capped at 1 daily stage/day)
-      const effortRes = applyStudyEffort(
-        prev.dailyEffort,
-        prev.gardenActive,
-        item.exerciseType,
-        now
+    const effortRes = applyStudyEffort(
+      prev.dailyEffort,
+      prev.gardenActive,
+      item.exerciseType,
+      now
+    );
+
+    if (effortRes.justCompletedDay) {
+      setDayJustCompleted(true);
+      setActiveBloomedSpecies(
+        effortRes.justBloomedActivePlant ? prev.gardenActive.speciesId : null
       );
+    }
 
-      if (effortRes.justCompletedDay) {
-        setDayJustCompleted(true);
-        if (effortRes.justBloomedActivePlant) {
-          setActiveBloomedSpecies(prev.gardenActive.speciesId);
-        } else {
-          setActiveBloomedSpecies(null);
-        }
+    const nextState: NookStoreState = {
+      ...prev,
+      unitStates: nextUnitStates,
+      reviewStates: nextReviewStates,
+      dailyEffort: effortRes.dailyEffort,
+      gardenActive: effortRes.gardenActive,
+      gardenBlooms: nextBlooms,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    runCloudWrite(async (client, userId) => {
+      const tasks: Promise<unknown>[] = [
+        upsertDailyEffort(client, userId, effortRes.dailyEffort),
+        upsertGardenActive(client, userId, effortRes.gardenActive),
+      ];
+      if (knownCatalogItemIds.has(item.id)) {
+        tasks.push(upsertReviewStates(client, userId, [nextRev]));
       }
-
-      return {
-        ...prev,
-        unitStates: nextUnitStates,
-        reviewStates: nextReviewStates,
-        dailyEffort: effortRes.dailyEffort,
-        gardenActive: effortRes.gardenActive,
-        gardenBlooms: nextBlooms,
-      };
+      if (unitGraduated && graduationBloom) {
+        tasks.push(upsertUnitState(client, userId, item.unitId, "maintenance"));
+        tasks.push(insertGardenBloom(client, userId, graduationBloom));
+      }
+      await Promise.all(tasks);
     });
 
     return { unitGraduated };
   };
 
   const dismissDayCompleteAndPlant = (choice: "surprise" | BotanicalSpeciesId) => {
-    setState((prev) => {
-      const now = new Date();
-      const nextBlooms = [...prev.gardenBlooms];
-      let nextActive = { ...prev.gardenActive };
+    const prev = stateRef.current;
+    const now = new Date();
+    const nextBlooms = [...prev.gardenBlooms];
+    let nextActive = { ...prev.gardenActive };
+    let bloomEvent: GardenBloomEvent | null = null;
 
-      if (prev.gardenActive.stage === 3) {
-        // Move newly bloomed plant onto collection & plant chosen/surprise seed
-        nextBlooms.unshift({
-          id: `daily-bloom-${now.getTime()}`,
-          speciesId: prev.gardenActive.speciesId,
-          language: prev.gardenActive.language,
-          reason: "Completed 4 daily goals",
-          bloomedAt: now.toISOString(),
-        });
-        const nextSpecies =
-          choice === "surprise"
-            ? pickSurpriseSpecies(prev.gardenActive.speciesId)
-            : choice;
-        nextActive = {
-          speciesId: nextSpecies,
-          language: BOTANICAL_SPECIES[nextSpecies].language,
-          stage: 0,
-        };
-      }
-
-      return {
-        ...prev,
-        gardenActive: nextActive,
-        gardenBlooms: nextBlooms,
+    if (prev.gardenActive.stage === 3) {
+      bloomEvent = {
+        id: createUuid(),
+        speciesId: prev.gardenActive.speciesId,
+        language: prev.gardenActive.language,
+        reason: "Completed 4 daily goals",
+        bloomedAt: now.toISOString(),
       };
-    });
+      nextBlooms.unshift(bloomEvent);
+      const nextSpecies =
+        choice === "surprise"
+          ? pickSurpriseSpecies(prev.gardenActive.speciesId)
+          : choice;
+      nextActive = {
+        speciesId: nextSpecies,
+        language: BOTANICAL_SPECIES[nextSpecies].language,
+        stage: 0,
+      };
+    }
+
+    const nextState: NookStoreState = {
+      ...prev,
+      gardenActive: nextActive,
+      gardenBlooms: nextBlooms,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
+
+    if (bloomEvent) {
+      const newBloom = bloomEvent;
+      runCloudWrite(async (client, userId) => {
+        await Promise.all([
+          insertGardenBloom(client, userId, newBloom),
+          upsertGardenActive(client, userId, nextActive),
+        ]);
+      });
+    }
   };
 
   const deferItem = (itemId: string) => {
-    setState((prev) => ({
+    const prev = stateRef.current;
+    const nextRev = deferReviewToTomorrow(prev.reviewStates[itemId], itemId);
+    const nextState: NookStoreState = {
       ...prev,
-      reviewStates: {
-        ...prev.reviewStates,
-        [itemId]: deferReviewToTomorrow(prev.reviewStates[itemId], itemId),
-      },
-    }));
+      reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    if (knownCatalogItemIds.has(itemId)) {
+      runCloudWrite((client, userId) => upsertReviewStates(client, userId, [nextRev]));
+    }
   };
 
   const editItem = (itemId: string, front: string, meaning: string) => {
-    setState((prev) => {
-      const existing = prev.reviewStates[itemId] ?? createInitialReviewState(itemId);
-      return {
-        ...prev,
-        reviewStates: {
-          ...prev.reviewStates,
-          [itemId]: {
-            ...existing,
-            customOverrides: { front, meaning },
-          },
-        },
-      };
-    });
+    const prev = stateRef.current;
+    const existing = prev.reviewStates[itemId] ?? createInitialReviewState(itemId);
+    const nextRev: ReviewState = {
+      ...existing,
+      customOverrides: { front, meaning },
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    if (knownCatalogItemIds.has(itemId)) {
+      runCloudWrite((client, userId) => upsertReviewStates(client, userId, [nextRev]));
+    }
   };
 
   const toggleUnitStudied = (unitId: string, studied: boolean) => {
-    setState((prev) => ({
+    const prev = stateRef.current;
+    const status = studied ? "sprint" : "locked";
+    const nextState: NookStoreState = {
       ...prev,
-      unitStates: {
-        ...prev.unitStates,
-        [unitId]: studied ? "sprint" : "locked",
-      },
-    }));
+      unitStates: { ...prev.unitStates, [unitId]: status },
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    runCloudWrite((client, userId) => upsertUnitState(client, userId, unitId, status));
   };
 
   const toggleTheme = () => {
-    setState((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        theme: prev.settings.theme === "dark" ? "light" : "dark",
-      },
-    }));
+    const prev = stateRef.current;
+    const nextSettings = {
+      ...prev.settings,
+      theme: (prev.settings.theme === "dark" ? "light" : "dark") as "dark" | "light",
+    };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
   };
 
   const setShowAllLang = (v: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, showAllLang: v },
-    }));
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, showAllLang: v };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
     if (!v && langFilter === "ALL") setLangFilter("JP");
+
+    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
   };
 
   const setAutoGuidedKanji = (v: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, autoGuidedKanji: v },
-    }));
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, autoGuidedKanji: v };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
   };
 
   const setTripMode = (enabled: boolean) => {
-    setState((prev) => {
-      const now = new Date();
-      if (enabled) {
-        return {
-          ...prev,
-          settings: { ...prev.settings, tripModeStartedAt: now.toISOString() },
-        };
-      }
-      const shifted = prev.settings.tripModeStartedAt
-        ? shiftReviewsForTripResume(prev.reviewStates, prev.settings.tripModeStartedAt, now)
-        : prev.reviewStates;
-      return {
-        ...prev,
-        reviewStates: shifted,
-        settings: { ...prev.settings, tripModeStartedAt: null },
-      };
+    const prev = stateRef.current;
+    const now = new Date();
+    if (enabled) {
+      const nextSettings = { ...prev.settings, tripModeStartedAt: now.toISOString() };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
+      return;
+    }
+
+    const shifted = prev.settings.tripModeStartedAt
+      ? shiftReviewsForTripResume(prev.reviewStates, prev.settings.tripModeStartedAt, now)
+      : prev.reviewStates;
+    const nextSettings = { ...prev.settings, tripModeStartedAt: null };
+    const nextState: NookStoreState = {
+      ...prev,
+      reviewStates: shifted,
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    const validShifted = Object.values(shifted).filter((r) =>
+      knownCatalogItemIds.has(r.itemId)
+    );
+    runCloudWrite(async (client, userId) => {
+      await Promise.all([
+        upsertUserSettings(client, userId, nextSettings),
+        upsertReviewStates(client, userId, validShifted),
+      ]);
     });
   };
 
@@ -456,43 +724,52 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     essayText: string;
     grading: EssayGradingResult;
   }) => {
-    setState((prev) => {
-      const now = new Date();
-      const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const comp: CompositionEntry = {
-        id: `essay-${now.getTime()}`,
-        language: entry.language,
-        prompt: entry.prompt,
-        essayText: entry.essayText,
-        grading: entry.grading,
-        createdAt: now.toISOString(),
-      };
+    const prev = stateRef.current;
+    const now = new Date();
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const comp: CompositionEntry = {
+      id: createUuid(),
+      language: entry.language,
+      prompt: entry.prompt,
+      essayText: entry.essayText,
+      grading: entry.grading,
+      createdAt: now.toISOString(),
+    };
 
-      // Completing a Weekly Essay completes today's effort goal + blooms a milestone specimen
-      const effortRes = applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now);
-      const speciesId = getMilestoneSpecies(entry.language, "essay");
+    const effortRes = applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now);
+    const speciesId = getMilestoneSpecies(entry.language, "essay");
+    const bloom: GardenBloomEvent = {
+      id: createUuid(),
+      speciesId,
+      language: entry.language,
+      reason: `Weekly Essay (${entry.language})`,
+      bloomedAt: now.toISOString(),
+    };
+    const nextSettings = {
+      ...prev.settings,
+      essayCredits: Math.max(0, prev.settings.essayCredits - 1),
+      essayNextCreditAt: nextWeek,
+    };
 
-      return {
-        ...prev,
-        compositions: [comp, ...prev.compositions],
-        dailyEffort: effortRes.dailyEffort,
-        gardenActive: effortRes.gardenActive,
-        gardenBlooms: [
-          {
-            id: `essay-bloom-${now.getTime()}`,
-            speciesId,
-            language: entry.language,
-            reason: `Weekly Essay (${entry.language})`,
-            bloomedAt: now.toISOString(),
-          },
-          ...prev.gardenBlooms,
-        ],
-        settings: {
-          ...prev.settings,
-          essayCredits: Math.max(0, prev.settings.essayCredits - 1),
-          essayNextCreditAt: nextWeek,
-        },
-      };
+    const nextState: NookStoreState = {
+      ...prev,
+      compositions: [comp, ...prev.compositions],
+      dailyEffort: effortRes.dailyEffort,
+      gardenActive: effortRes.gardenActive,
+      gardenBlooms: [bloom, ...prev.gardenBlooms],
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    runCloudWrite(async (client, userId) => {
+      await Promise.all([
+        insertComposition(client, userId, comp),
+        insertGardenBloom(client, userId, bloom),
+        upsertDailyEffort(client, userId, effortRes.dailyEffort),
+        upsertGardenActive(client, userId, effortRes.gardenActive),
+        upsertUserSettings(client, userId, nextSettings),
+      ]);
     });
   };
 
@@ -500,11 +777,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => {
       const existingIds = new Set([...SEED_STUDY_ITEMS, ...prev.extraItems].map((i) => i.id));
       const fresh = items.filter((i) => !existingIds.has(i.id));
-      return {
+      const nextState: NookStoreState = {
         ...prev,
         extraItems: [...prev.extraItems, ...fresh],
         settings: { ...prev.settings, lastDocsSyncedAt: syncedAt },
       };
+      stateRef.current = nextState;
+      return nextState;
     });
   };
 
@@ -538,6 +817,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setTripMode,
         saveComposition,
         mergeSyncedDocItems,
+        cloudUser,
+        syncStatus,
+        syncError,
+        refreshFromCloud,
+        signOutCloud,
       }}
     >
       {children}

@@ -12,17 +12,25 @@ export default function SettingsPage() {
     setAutoGuidedKanji,
     setTripMode,
     mergeSyncedDocItems,
+    cloudUser,
+    syncStatus,
+    syncError,
+    refreshFromCloud,
+    signOutCloud,
   } = useNook();
 
-  const [syncing, setSyncing] = useState(false);
+  const [syncingDocs, setSyncingDocs] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState("");
+  const [magicLinkSending, setMagicLinkSending] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const tripActive = Boolean(state.settings.tripModeStartedAt);
   const supabaseReady = isSupabaseConfigured();
 
   const handleSyncDocs = async () => {
-    setSyncing(true);
+    setSyncingDocs(true);
     setSyncMessage(null);
     try {
       const res = await fetch("/api/sync/docs", { method: "POST" });
@@ -41,12 +49,40 @@ export default function SettingsPage() {
     } catch {
       setSyncMessage("Network error while checking Google Docs.");
     } finally {
-      setSyncing(false);
+      setSyncingDocs(false);
+    }
+  };
+
+  const handleEmailMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = emailInput.trim();
+    if (!email) return;
+    setAuthError(null);
+    setAuthNotice(null);
+    setMagicLinkSending(true);
+    try {
+      const client = createSupabaseBrowserClient();
+      if (!client) return;
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthNotice(`Magic sign-in link sent to ${email}. Open it on this device to connect cloud sync.`);
+        setEmailInput("");
+      }
+    } finally {
+      setMagicLinkSending(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
+    setAuthNotice(null);
     const client = createSupabaseBrowserClient();
     if (!client) return;
     const { error } = await client.auth.signInWithOAuth({
@@ -67,6 +103,106 @@ export default function SettingsPage() {
           Calm defaults that stay out of your way.
         </p>
       </div>
+
+      {/* Multi-device Cloud Sync (Email Magic Link + Google OAuth) */}
+      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-[var(--nook-ink)]">
+                {supabaseReady ? "Multi-device cloud sync" : "Local mode"}
+              </span>
+              {cloudUser && (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                    syncStatus === "error"
+                      ? "bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
+                      : "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  }`}
+                >
+                  {syncStatus === "syncing"
+                    ? "Syncing..."
+                    : syncStatus === "error"
+                      ? "Sync issue"
+                      : "Synced"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {cloudUser
+                ? `Signed in as ${cloudUser.email ?? "your account"}. Every rep, lesson state, garden bloom, and essay syncs across your phone and laptop.`
+                : supabaseReady
+                  ? "Sign in with the same email on your phone and laptop to sync your FSRS progress, lessons, garden, and essays automatically."
+                  : "Running with local browser storage. Add Supabase keys in your environment to enable multi-device cloud sync."}
+            </p>
+          </div>
+
+          {cloudUser && (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={syncStatus === "syncing"}
+                onClick={() => void refreshFromCloud()}
+                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+              >
+                {syncStatus === "syncing" ? "Syncing..." : "Refresh"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOutCloud()}
+                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
+
+        {supabaseReady && !cloudUser && (
+          <div className="space-y-3 border-t border-[var(--nook-border)] pt-4">
+            <form onSubmit={handleEmailMagicLink} className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="email"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="you@example.com"
+                className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={magicLinkSending || !emailInput.trim()}
+                className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:opacity-50"
+              >
+                {magicLinkSending ? "Sending..." : "Email magic link"}
+              </button>
+            </form>
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-[var(--nook-ink-subtle)]">
+                Or connect Google (also enables read-only Google Docs sync)
+              </span>
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+              >
+                Sign in with Google
+              </button>
+            </div>
+          </div>
+        )}
+
+        {authNotice && (
+          <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-accent)]">
+            {authNotice}
+          </div>
+        )}
+
+        {(authError || syncError) && (
+          <p className="text-xs text-[var(--nook-danger)]">{authError ?? syncError}</p>
+        )}
+      </section>
 
       {/* Pause / Trip Mode */}
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
@@ -160,11 +296,11 @@ export default function SettingsPage() {
 
           <button
             type="button"
-            disabled={syncing}
+            disabled={syncingDocs}
             onClick={handleSyncDocs}
             className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
           >
-            {syncing ? "Syncing..." : "Sync now"}
+            {syncingDocs ? "Syncing..." : "Sync now"}
           </button>
         </div>
 
@@ -172,36 +308,6 @@ export default function SettingsPage() {
           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
             {syncMessage}
           </div>
-        )}
-      </section>
-
-      {/* Cloud Sync / Local Mode */}
-      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              {supabaseReady ? "Cloud account" : "Local development mode"}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {supabaseReady
-                ? "Sign in with Google to sync FSRS progress across devices and authorize read-only Google Docs access."
-                : "Running cleanly with local browser persistence and deterministic offline grading. Add Supabase & OpenRouter keys in .env.local whenever you’re ready for multi-device sync."}
-            </p>
-          </div>
-
-          {supabaseReady && (
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-            >
-              Sign in with Google
-            </button>
-          )}
-        </div>
-
-        {authError && (
-          <p className="text-xs text-[var(--nook-danger)]">{authError}</p>
         )}
       </section>
     </div>

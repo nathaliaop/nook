@@ -1,0 +1,490 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import type {
+  BotanicalSpeciesId,
+  CompositionEntry,
+  CurriculumUnit,
+  DailyEffortState,
+  EssayGradingResult,
+  GardenActiveState,
+  GardenBloomEvent,
+  Language,
+  NookStoreState,
+  ReviewState,
+  StudyItem,
+  StudyItemPayload,
+  Track,
+  UnitStatus,
+  UserSettings,
+} from "@/types/nook";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value);
+}
+
+export function createUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+// ==================== Row Mappers (pure & unit-tested) ====================
+
+export interface DbCurriculumUnitRow {
+  id: string;
+  track: Track;
+  language: Language;
+  sort_order: number;
+  code: string;
+  title: string;
+  hidden_in_v1: boolean;
+}
+
+export interface DbStudyItemRow {
+  id: string;
+  unit_id: string;
+  language: Language;
+  exercise_type: StudyItem["exerciseType"];
+  is_quick_eligible: boolean;
+  payload: StudyItemPayload;
+  source_ref: string | null;
+}
+
+export interface DbReviewStateRow {
+  user_id: string;
+  item_id: string;
+  fsrs_card: ReviewState["fsrsCard"];
+  sprint_right_count: number;
+  is_backlog_trickle: boolean;
+  deferred_until: string | null;
+  lapse_count: number;
+  last_missed_at: string | null;
+  custom_overrides: ReviewState["customOverrides"] | null;
+  updated_at?: string;
+}
+
+export function mapDbUnitRow(row: DbCurriculumUnitRow): CurriculumUnit {
+  return {
+    id: row.id,
+    track: row.track,
+    language: row.language,
+    sortOrder: row.sort_order,
+    code: row.code,
+    title: row.title,
+    hiddenInV1: row.hidden_in_v1,
+  };
+}
+
+export function mapDbStudyItemRow(row: DbStudyItemRow): StudyItem {
+  return {
+    id: row.id,
+    unitId: row.unit_id,
+    language: row.language,
+    exerciseType: row.exercise_type,
+    isQuickEligible: row.is_quick_eligible,
+    payload: row.payload,
+    sourceRef: row.source_ref ?? undefined,
+  };
+}
+
+export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
+  return {
+    itemId: row.item_id,
+    fsrsCard: hydrateCard(row.fsrs_card),
+    sprintRightCount: row.sprint_right_count,
+    isBacklogTrickle: row.is_backlog_trickle,
+    deferredUntil: row.deferred_until,
+    lapseCount: row.lapse_count,
+    lastMissedAt: row.last_missed_at,
+    customOverrides: row.custom_overrides ?? undefined,
+  };
+}
+
+export function mapStateToDbReviewRow(
+  userId: string,
+  state: ReviewState
+): DbReviewStateRow {
+  return {
+    user_id: userId,
+    item_id: state.itemId,
+    fsrs_card: state.fsrsCard,
+    sprint_right_count: state.sprintRightCount,
+    is_backlog_trickle: state.isBacklogTrickle,
+    deferred_until: state.deferredUntil,
+    lapse_count: state.lapseCount,
+    last_missed_at: state.lastMissedAt,
+    custom_overrides: state.customOverrides ?? null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export function mergeCatalogUnits(
+  bundled: CurriculumUnit[],
+  remote: CurriculumUnit[]
+): CurriculumUnit[] {
+  const byId = new Map<string, CurriculumUnit>();
+  for (const u of bundled) byId.set(u.id, u);
+  for (const u of remote) byId.set(u.id, u);
+  return Array.from(byId.values());
+}
+
+export function mergeCatalogItems(
+  bundled: StudyItem[],
+  remote: StudyItem[]
+): StudyItem[] {
+  const byId = new Map<string, StudyItem>();
+  for (const i of bundled) byId.set(i.id, i);
+  for (const i of remote) byId.set(i.id, i);
+  return Array.from(byId.values());
+}
+
+// ==================== Cloud Pull & First-Login Bootstrap ====================
+
+export interface CloudLoadResult {
+  catalogUnits: CurriculumUnit[];
+  catalogItems: StudyItem[];
+  statePatch: Partial<NookStoreState>;
+  bootstrappedNewAccount: boolean;
+}
+
+export async function loadOrBootstrapCloudState(
+  supabase: SupabaseClient,
+  userId: string,
+  localState: NookStoreState,
+  knownItemIds: Set<string>
+): Promise<CloudLoadResult> {
+  const today = todayIsoDate();
+
+  const [
+    unitsRes,
+    itemsRes,
+    unitStatesRes,
+    reviewsRes,
+    effortRes,
+    activeRes,
+    bloomsRes,
+    compsRes,
+    settingsRes,
+  ] = await Promise.all([
+    supabase.from("curriculum_units").select("*"),
+    supabase.from("study_items").select("*"),
+    supabase.from("user_unit_states").select("*").eq("user_id", userId),
+    supabase.from("review_states").select("*").eq("user_id", userId),
+    supabase
+      .from("daily_effort")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("study_date", today)
+      .maybeSingle(),
+    supabase.from("garden_active").select("*").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("garden_blooms")
+      .select("*")
+      .eq("user_id", userId)
+      .order("bloomed_at", { ascending: false }),
+    supabase
+      .from("compositions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
+  ]);
+
+  const catalogUnits = (unitsRes.data ?? []).map((r) =>
+    mapDbUnitRow(r as DbCurriculumUnitRow)
+  );
+  const catalogItems = (itemsRes.data ?? []).map((r) =>
+    mapDbStudyItemRow(r as DbStudyItemRow)
+  );
+  const allCatalogItemIds = new Set<string>([
+    ...knownItemIds,
+    ...catalogItems.map((i) => i.id),
+  ]);
+
+  const hasCloudAccountData = Boolean(
+    settingsRes.data ||
+      (unitStatesRes.data && unitStatesRes.data.length > 0) ||
+      (reviewsRes.data && reviewsRes.data.length > 0) ||
+      activeRes.data
+  );
+
+  // First time signing in on a fresh Supabase user -> push current local progress up cleanly
+  if (!hasCloudAccountData) {
+    await bootstrapNewCloudUser(supabase, userId, localState, allCatalogItemIds);
+    return {
+      catalogUnits,
+      catalogItems,
+      statePatch: {},
+      bootstrappedNewAccount: true,
+    };
+  }
+
+  // Hydrate cloud state for returning user (cross-device sync)
+  const unitStates: Record<string, UnitStatus> = { ...localState.unitStates };
+  for (const row of unitStatesRes.data ?? []) {
+    unitStates[row.unit_id as string] = row.status as UnitStatus;
+  }
+
+  const reviewStates: Record<string, ReviewState> = {};
+  for (const row of reviewsRes.data ?? []) {
+    const mapped = mapDbReviewRowToState(row as DbReviewStateRow);
+    reviewStates[mapped.itemId] = mapped;
+  }
+
+  const dailyEffort: DailyEffortState = effortRes.data
+    ? {
+        studyDate: effortRes.data.study_date as string,
+        effortPoints: Number(effortRes.data.effort_points ?? 0),
+        dailyStageAwarded: Boolean(effortRes.data.daily_stage_awarded),
+      }
+    : {
+        studyDate: today,
+        effortPoints: 0,
+        dailyStageAwarded: false,
+      };
+
+  const gardenActive: GardenActiveState = activeRes.data
+    ? {
+        speciesId: activeRes.data.species_id as BotanicalSpeciesId,
+        language: activeRes.data.language as Language,
+        stage: Math.min(3, Math.max(0, Number(activeRes.data.stage ?? 0))) as
+          | 0
+          | 1
+          | 2
+          | 3,
+      }
+    : localState.gardenActive;
+
+  const gardenBlooms: GardenBloomEvent[] = (bloomsRes.data ?? []).map((r) => ({
+    id: r.id as string,
+    speciesId: r.species_id as BotanicalSpeciesId,
+    language: r.language as Language,
+    reason: r.reason as string,
+    bloomedAt: r.bloomed_at as string,
+  }));
+
+  const compositions: CompositionEntry[] = (compsRes.data ?? []).map((r) => ({
+    id: r.id as string,
+    language: r.language as Language,
+    prompt: r.prompt as string,
+    essayText: r.essay_text as string,
+    grading: r.grading as EssayGradingResult,
+    createdAt: r.created_at as string,
+  }));
+
+  const settings: UserSettings = settingsRes.data
+    ? {
+        theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
+        showAllLang: Boolean(settingsRes.data.show_all_lang),
+        autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
+        tripModeStartedAt: (settingsRes.data.trip_mode_started_at as string | null) ?? null,
+        essayCredits: Number(settingsRes.data.essay_credits ?? 1),
+        essayNextCreditAt:
+          (settingsRes.data.essay_next_credit_at as string) ??
+          localState.settings.essayNextCreditAt,
+        lastDocsSyncedAt: localState.settings.lastDocsSyncedAt,
+      }
+    : localState.settings;
+
+  return {
+    catalogUnits,
+    catalogItems,
+    statePatch: {
+      unitStates,
+      reviewStates,
+      dailyEffort,
+      gardenActive,
+      gardenBlooms,
+      compositions,
+      settings,
+    },
+    bootstrappedNewAccount: false,
+  };
+}
+
+async function bootstrapNewCloudUser(
+  supabase: SupabaseClient,
+  userId: string,
+  localState: NookStoreState,
+  validItemIds: Set<string>
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  const unitRows = Object.entries(localState.unitStates).map(([unitId, status]) => ({
+    user_id: userId,
+    unit_id: unitId,
+    status,
+    updated_at: nowIso,
+  }));
+
+  const reviewRows = Object.values(localState.reviewStates)
+    .filter((r) => validItemIds.has(r.itemId))
+    .map((r) => mapStateToDbReviewRow(userId, r));
+
+  const bloomRows = localState.gardenBlooms.map((b) => ({
+    ...(isUuid(b.id) ? { id: b.id } : {}),
+    user_id: userId,
+    species_id: b.speciesId,
+    language: b.language,
+    reason: b.reason,
+    bloomed_at: b.bloomedAt,
+  }));
+
+  const compRows = localState.compositions.map((c) => ({
+    ...(isUuid(c.id) ? { id: c.id } : {}),
+    user_id: userId,
+    language: c.language,
+    prompt: c.prompt,
+    essay_text: c.essayText,
+    grading: c.grading,
+    created_at: c.createdAt,
+  }));
+
+  await Promise.all([
+    upsertUserSettings(supabase, userId, localState.settings),
+    upsertGardenActive(supabase, userId, localState.gardenActive),
+    upsertDailyEffort(supabase, userId, localState.dailyEffort),
+    unitRows.length > 0
+      ? supabase.from("user_unit_states").upsert(unitRows, { onConflict: "user_id,unit_id" })
+      : Promise.resolve(),
+    reviewRows.length > 0
+      ? supabase.from("review_states").upsert(reviewRows, { onConflict: "user_id,item_id" })
+      : Promise.resolve(),
+    bloomRows.length > 0 ? supabase.from("garden_blooms").insert(bloomRows) : Promise.resolve(),
+    compRows.length > 0 ? supabase.from("compositions").insert(compRows) : Promise.resolve(),
+  ]);
+}
+
+// ==================== Targeted Incremental Upserts ====================
+
+export async function upsertUserSettings(
+  supabase: SupabaseClient,
+  userId: string,
+  settings: UserSettings
+) {
+  const { error } = await supabase.from("user_settings").upsert(
+    {
+      user_id: userId,
+      theme: settings.theme,
+      show_all_lang: settings.showAllLang,
+      auto_guided_kanji: settings.autoGuidedKanji,
+      trip_mode_started_at: settings.tripModeStartedAt,
+      essay_credits: settings.essayCredits,
+      essay_next_credit_at: settings.essayNextCreditAt,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" }
+  );
+  if (error) throw error;
+}
+
+export async function upsertUnitState(
+  supabase: SupabaseClient,
+  userId: string,
+  unitId: string,
+  status: UnitStatus
+) {
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from("user_unit_states").upsert(
+    {
+      user_id: userId,
+      unit_id: unitId,
+      status,
+      unlocked_at: status === "sprint" ? nowIso : undefined,
+      graduated_at: status === "maintenance" ? nowIso : undefined,
+      updated_at: nowIso,
+    },
+    { onConflict: "user_id,unit_id" }
+  );
+  if (error) throw error;
+}
+
+export async function upsertReviewStates(
+  supabase: SupabaseClient,
+  userId: string,
+  reviews: ReviewState[]
+) {
+  if (reviews.length === 0) return;
+  const rows = reviews.map((r) => mapStateToDbReviewRow(userId, r));
+  const { error } = await supabase
+    .from("review_states")
+    .upsert(rows, { onConflict: "user_id,item_id" });
+  if (error) throw error;
+}
+
+export async function upsertDailyEffort(
+  supabase: SupabaseClient,
+  userId: string,
+  effort: DailyEffortState
+) {
+  const { error } = await supabase.from("daily_effort").upsert(
+    {
+      user_id: userId,
+      study_date: effort.studyDate,
+      effort_points: effort.effortPoints,
+      daily_stage_awarded: effort.dailyStageAwarded,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,study_date" }
+  );
+  if (error) throw error;
+}
+
+export async function upsertGardenActive(
+  supabase: SupabaseClient,
+  userId: string,
+  active: GardenActiveState
+) {
+  const { error } = await supabase.from("garden_active").upsert(
+    {
+      user_id: userId,
+      species_id: active.speciesId,
+      language: active.language,
+      stage: active.stage,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" }
+  );
+  if (error) throw error;
+}
+
+export async function insertGardenBloom(
+  supabase: SupabaseClient,
+  userId: string,
+  bloom: GardenBloomEvent
+) {
+  const { error } = await supabase.from("garden_blooms").insert({
+    ...(isUuid(bloom.id) ? { id: bloom.id } : {}),
+    user_id: userId,
+    species_id: bloom.speciesId,
+    language: bloom.language,
+    reason: bloom.reason,
+    bloomed_at: bloom.bloomedAt,
+  });
+  if (error) throw error;
+}
+
+export async function insertComposition(
+  supabase: SupabaseClient,
+  userId: string,
+  comp: CompositionEntry
+) {
+  const { error } = await supabase.from("compositions").insert({
+    ...(isUuid(comp.id) ? { id: comp.id } : {}),
+    user_id: userId,
+    language: comp.language,
+    prompt: comp.prompt,
+    essay_text: comp.essayText,
+    grading: comp.grading,
+    created_at: comp.createdAt,
+  });
+  if (error) throw error;
+}
