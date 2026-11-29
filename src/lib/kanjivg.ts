@@ -128,7 +128,7 @@ export function validateKanjiFreestyle(
       return {
         passed: false,
         failedStrokeIndex: i,
-        reason: `Stroke ${i + 1} direction or order didn’t match KanjiVG.`,
+        reason: "Stroke order didn’t match.",
       };
     }
 
@@ -139,7 +139,7 @@ export function validateKanjiFreestyle(
       return {
         passed: false,
         failedStrokeIndex: i,
-        reason: `Stroke ${i + 1} placement didn’t match expected stroke order.`,
+        reason: "Stroke order didn’t match.",
       };
     }
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   KANJI_GEOMETRIES,
   resolveKanjiGrade,
@@ -10,18 +10,6 @@ import {
 import type { KanjiPayload } from "@/types/nook";
 
 const CANVAS_SIZE = 380;
-
-function subscribeFinePointer(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(pointer: fine)");
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
-}
-
-function getFinePointerSnapshot() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(pointer: fine)").matches;
-}
 
 interface KanjiCanvasProps {
   payload: KanjiPayload;
@@ -39,22 +27,16 @@ export function KanjiCanvas({
   askOpen = false,
 }: KanjiCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mode, setMode] = useState<"freestyle" | "guided" | "paper">("freestyle");
+  const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [freestyleChecked, setFreestyleChecked] = useState(false);
   const [freestylePassed, setFreestylePassed] = useState(false);
-  const [paperRevealed, setPaperRevealed] = useState(false);
-  const isDesktopHint = useSyncExternalStore(
-    subscribeFinePointer,
-    getFinePointerSnapshot,
-    () => false
-  );
 
-  const redraw = (currentStrokes: Point[][], currentMode: "freestyle" | "guided" | "paper") => {
+  const redraw = (currentStrokes: Point[][], currentMode: "freestyle" | "guided") => {
     const canvas = canvasRef.current;
-    if (!canvas || currentMode === "paper") return;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -79,7 +61,7 @@ export function KanjiCanvas({
     ctx.stroke();
     ctx.restore();
 
-    // Guided KanjiVG ghost paths & directional numbering
+    // Guided ghost paths & directional numbering
     if (currentMode === "guided") {
       const geom = KANJI_GEOMETRIES[payload.targetKanji];
       if (geom) {
@@ -182,10 +164,10 @@ export function KanjiCanvas({
     setFreestyleChecked(true);
     if (res.passed) {
       setFreestylePassed(true);
-      setFeedback("Clean Freestyle match — stroke order & direction verified.");
+      setFeedback("Clean match — stroke order & direction verified.");
     } else {
       setFreestylePassed(false);
-      setFeedback(res.reason ?? "Stroke order or direction missed.");
+      setFeedback(res.reason ?? "Stroke order didn’t match.");
       if (autoGuided) {
         setMode("guided");
         setStrokes([]);
@@ -193,9 +175,6 @@ export function KanjiCanvas({
       }
     }
   };
-
-  const geom = KANJI_GEOMETRIES[payload.targetKanji];
-  const expectedStrokes = geom?.strokes.length ?? payload.strokeCount;
 
   return (
     <div className="space-y-4">
@@ -207,105 +186,66 @@ export function KanjiCanvas({
           <span className="text-sm text-[var(--nook-ink-muted)]">· {payload.promptMeaning}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "guided" ? "freestyle" : "guided");
-              setStrokes([]);
-              setFreestyleChecked(false);
-              setFreestylePassed(false);
-            }}
-            className={`rounded-lg border px-2.5 py-1 transition-colors ${
-              mode === "guided"
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {mode === "guided" ? "Guided on" : "Guided"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "paper" ? "freestyle" : "paper");
-              setPaperRevealed(false);
-              setFreestyleChecked(false);
-              setFreestylePassed(false);
-            }}
-            className={`rounded-lg border px-2.5 py-1 transition-colors ${
-              mode === "paper"
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {isDesktopHint && mode !== "paper" ? "Paper mode" : "Paper mode"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setMode(mode === "guided" ? "freestyle" : "guided");
+            setStrokes([]);
+            setFreestyleChecked(false);
+            setFreestylePassed(false);
+          }}
+          className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+            mode === "guided"
+              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+          }`}
+        >
+          {mode === "guided" ? "Guided on" : "Guided"}
+        </button>
       </div>
 
-      {mode === "paper" ? (
-        <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-6 text-center">
-          <p className="text-xs text-[var(--nook-ink-muted)]">
-            Write <strong>{payload.promptKana}</strong> on physical paper, then reveal the stroke reference.
-          </p>
-          {paperRevealed && (
-            <div className="inline-flex flex-col items-center gap-1 pt-2">
-              <span className="text-7xl font-normal text-[var(--nook-ink)]">
-                {payload.targetKanji}
-              </span>
-              <span className="text-xs text-[var(--nook-accent)]">
-                {payload.fullWord} · {expectedStrokes} strokes
-              </span>
-            </div>
-          )}
+      <div className="flex flex-col items-center gap-3">
+        <div className="aspect-square w-full max-w-[380px] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] sm:max-w-[420px]">
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_SIZE}
+            height={CANVAS_SIZE}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            className="block h-full w-full touch-none cursor-crosshair"
+          />
         </div>
-      ) : (
-        <div className="flex flex-col items-center gap-3">
-          <div className="aspect-square w-full max-w-[380px] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] sm:max-w-[420px]">
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_SIZE}
-              height={CANVAS_SIZE}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              className="block h-full w-full touch-none cursor-crosshair"
-            />
-          </div>
-          <div className="flex items-center gap-3 text-xs text-[var(--nook-ink-muted)]">
-            <span>
-              {strokes.length} / {expectedStrokes} strokes
-            </span>
-            <button
-              type="button"
-              disabled={strokes.length === 0}
-              onClick={undoLastStroke}
-              className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              disabled={strokes.length === 0}
-              onClick={clearCanvas}
-              className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Clear
-            </button>
-          </div>
-          {feedback && (
-            <div
-              className={`rounded-lg px-3 py-1.5 text-xs ${
-                freestylePassed
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-              }`}
-            >
-              {feedback}
-            </div>
-          )}
+        <div className="flex items-center gap-4 text-xs text-[var(--nook-ink-muted)]">
+          <button
+            type="button"
+            disabled={strokes.length === 0}
+            onClick={undoLastStroke}
+            className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={strokes.length === 0}
+            onClick={clearCanvas}
+            className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Clear
+          </button>
         </div>
-      )}
+        {feedback && (
+          <div
+            className={`rounded-lg px-3 py-1.5 text-xs ${
+              freestylePassed
+                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+            }`}
+          >
+            {feedback}
+          </div>
+        )}
+      </div>
 
       {/* Action Footer */}
       <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
@@ -347,54 +287,6 @@ export function KanjiCanvas({
               </button>
             </div>
           </>
-        ) : mode === "paper" ? (
-          paperRevealed ? (
-            <>
-              {onOpenAsk ? (
-                <button
-                  type="button"
-                  onClick={onOpenAsk}
-                  aria-expanded={askOpen}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    askOpen
-                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                      : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {askOpen ? "Close" : "Ask"}
-                </button>
-              ) : (
-                <span />
-              )}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onGrade(false)}
-                  className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
-                >
-                  Wrong
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onGrade(resolveKanjiGrade("paper", true))}
-                  className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-                >
-                  Right
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <span className="text-xs text-[var(--nook-ink-subtle)]">Paper mode · self-grade</span>
-              <button
-                type="button"
-                onClick={() => setPaperRevealed(true)}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-              >
-                Reveal
-              </button>
-            </>
-          )
         ) : freestyleChecked ? (
           <>
             {onOpenAsk ? (

@@ -46,10 +46,10 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "kanji",
     label: "Kanji",
     quickEligible: true,
-    summary: "Generous stylus-friendly Freestyle canvas validated against KanjiVG, with Guided stroke overlays and Paper mode.",
+    summary: "Generous stylus-friendly Freestyle canvas with automatic stroke order checks and Guided stroke overlays.",
     exampleTag: "BKB L16 · Kanji",
     exampleFront: "[と]める — to stop",
-    exampleDetail: "Draw 止 (4 strokes) — stroke order and direction are checked automatically.",
+    exampleDetail: "Draw 止 — stroke order and direction are checked automatically.",
   },
   {
     type: "cloze",
