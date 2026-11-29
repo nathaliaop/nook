@@ -403,7 +403,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(focused.map((i) => i.id)).toEqual(["item-jp-old"]);
   });
 
-  it("weaves Due Maintenance alongside Sprint and caps daily backlog trickle", () => {
+  it("weaves Due Maintenance alongside Sprint and keeps unseen backlog trickle uncapped", () => {
     const now = new Date("2026-11-28T12:00:00Z");
     const past = new Date("2026-11-27T12:00:00Z");
     const unitStates: Record<string, UnitStatus> = {
@@ -443,10 +443,10 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
 
-    // Due Maintenance card should weave into the first 3 cards (not wait behind all 6 Sprint cards)
+    // Due Maintenance card weaves into the first 3 cards (not starved behind Sprint)
     expect(queue.slice(0, 3).map((i) => i.id)).toContain("maint-due-now");
 
-    // Backlog trickle is capped at 20 cards/day (so total = 6 sprint + 1 due maint + 20 trickle = 27)
-    expect(queue).toHaveLength(27);
+    // Unseen backlog trickle remains uncapped so the learner can keep studying freely in flow
+    expect(queue).toHaveLength(37);
   });
 });
