@@ -149,7 +149,9 @@ export function mergeCatalogItems(
   for (const i of bundled) byId.set(i.id, i);
   for (const i of remote) {
     if (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")) continue;
-    byId.set(i.id, i);
+    if (!byId.has(i.id)) {
+      byId.set(i.id, i);
+    }
   }
   return Array.from(byId.values());
 }

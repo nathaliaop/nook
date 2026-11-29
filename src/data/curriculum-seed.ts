@@ -134,7 +134,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L33 Grammar",
     payload: {
-      cue: "Write the prohibitive form (“Don’t throw away”)",
+      cue: "Write the informal/direct prohibitive form using 〜な (“Don’t throw away”)",
       before: "ここにゴミを",
       baseVerb: "捨てる",
       after: "。",
