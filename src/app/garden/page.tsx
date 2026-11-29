@@ -85,7 +85,7 @@ export default function GardenPage() {
 
       {/* Condensing Botanical Collection */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
           <h3 className="text-sm font-semibold text-[var(--nook-ink)]">Collection</h3>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             Every 3 of a kind condense into a grove, bouquet, or orchard
