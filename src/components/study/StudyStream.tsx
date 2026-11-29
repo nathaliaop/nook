@@ -178,10 +178,8 @@ export function StudyStream() {
     const msg =
       customMsg ??
       (unitGraduated
-        ? `Right · ${unitGraduated} graduated to Maintenance and bloomed a specimen.`
-        : isRight
-          ? "Right · Saved."
-          : null);
+        ? `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
+        : null);
 
     if (!msg) {
       advance(itemStaysInQueue);
