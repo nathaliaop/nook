@@ -44,6 +44,107 @@ export function getStudiedBkbKanjiSet(
 }
 
 /**
+ * Map each Basic Kanji Book kanji character to its canonical unit code (e.g. "BKB L5").
+ */
+export function getBkbKanjiUnitCodeMap(
+  items: StudyItem[] = SEED_STUDY_ITEMS
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const item of items) {
+    if (item.exerciseType !== "kanji" || !item.unitId.startsWith("bkb-")) continue;
+    const payload = item.payload as KanjiPayload;
+    if (!payload.targetKanji || map.has(payload.targetKanji)) continue;
+    const num = item.unitId.replace(/^bkb-/, "");
+    map.set(payload.targetKanji, `BKB L${num}`);
+  }
+  return map;
+}
+
+/**
+ * Strictly filter LLM-reported `kanaForLearnedKanji` entries so:
+ * - only entries whose `kana` actually appears in the essay and whose `kanji` was not already used remain,
+ * - EVERY kanji character in `entry.kanji` belongs to the learner's actually unlocked BKB kanji set,
+ * - canonical BKB lesson codes are attached cleanly.
+ */
+export function filterKanaFlagsToStudiedKanji(params: {
+  flags: Array<{ kana?: string; kanji?: string; unitCode?: string }>;
+  essayText: string;
+  studiedKanji: Set<string>;
+  unitCodeMap?: Map<string, string>;
+}): Array<{ kana: string; kanji: string; unitCode: string }> {
+  if (params.studiedKanji.size === 0 || params.flags.length === 0) return [];
+  const codeMap = params.unitCodeMap ?? getBkbKanjiUnitCodeMap();
+  const seen = new Set<string>();
+  const kept: Array<{ kana: string; kanji: string; unitCode: string }> = [];
+
+  for (const raw of params.flags) {
+    const kana = (raw.kana ?? "").trim();
+    const kanji = (raw.kanji ?? "").trim();
+    if (!kana || !kanji || seen.has(kanji)) continue;
+    if (!params.essayText.includes(kana) || params.essayText.includes(kanji)) continue;
+
+    const kanjiChars = Array.from(kanji).filter((ch) => KANJI_CHAR_RE.test(ch));
+    if (kanjiChars.length === 0) continue;
+    if (!kanjiChars.every((ch) => params.studiedKanji.has(ch))) continue;
+
+    seen.add(kanji);
+    const derivedUnit =
+      kanjiChars.map((ch) => codeMap.get(ch)).find(Boolean) ??
+      raw.unitCode?.trim() ??
+      "BKB";
+    kept.push({ kana, kanji, unitCode: derivedUnit });
+  }
+
+  return kept;
+}
+
+/**
+ * Summarize a learner's actually unlocked lessons for a given language
+ * (e.g. "Minna no Nihongo L1–L24, Basic Kanji Book L1–L10" or "Défi 1–3 U4").
+ */
+export function summarizeUnlockedCurriculum(
+  units: Array<{ id: string; track: string; language: "JP" | "FR"; code: string; sortOrder: number }>,
+  unitStates: Record<string, UnitStatus>,
+  language: "JP" | "FR"
+): string {
+  const unlocked = units
+    .filter(
+      (u) => u.language === language && (unitStates[u.id] ?? "locked") !== "locked"
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  if (unlocked.length === 0) {
+    return language === "JP"
+      ? "Beginner Japanese (no textbook lessons unlocked yet)"
+      : "Beginner French (no textbook lessons unlocked yet)";
+  }
+
+  const byTrack = new Map<string, typeof unlocked>();
+  for (const u of unlocked) {
+    const list = byTrack.get(u.track) ?? [];
+    list.push(u);
+    byTrack.set(u.track, list);
+  }
+
+  const TRACK_LABELS: Record<string, string> = {
+    mnn: "MNN",
+    bkb: "BKB",
+    defi: "Défi",
+  };
+
+  const parts: string[] = [];
+  for (const [track, list] of byTrack.entries()) {
+    const first = list[0];
+    const last = list[list.length - 1];
+    const label = TRACK_LABELS[track] ?? track.toUpperCase();
+    const range = list.length === 1 ? first.code : `${first.code}–${last.code}`;
+    const alreadyPrefixed = first.code.toLowerCase().startsWith(label.toLowerCase());
+    parts.push(alreadyPrefixed ? range : `${label} ${range}`);
+  }
+  return parts.join(", ");
+}
+
+/**
  * Clean a vocab reading field to its primary kana reading (before any slashes/notes).
  */
 function primaryReading(raw: string): string {

@@ -6,12 +6,18 @@ import {
   pickBestSpokenAlternative,
 } from "@/lib/audio/speech";
 import {
+  filterKanaFlagsToStudiedKanji,
+  getStudiedBkbKanjiSet,
+  summarizeUnlockedCurriculum,
+} from "@/lib/furigana";
+import {
   clearOfflineMutations,
   enqueueOfflineMutation,
   listOfflineMutations,
   removeOfflineMutation,
 } from "@/lib/storage/offline-queue";
 import { detectKanaForLearnedKanji } from "@/lib/ai/openrouter";
+import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "@/data/curriculum-seed";
 
 describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", () => {
   it("normalizes and evaluates spoken JP and FR transcripts cleanly", () => {
@@ -101,5 +107,28 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
     const kanjiList = matches.map((m) => m.kanji);
     expect(kanjiList).toContain("友達");
     expect(kanjiList).toContain("勉強");
+  });
+
+  it("strictly filters LLM kanji-in-kana flags to the learner's unlocked BKB kanji and summarizes real progress", () => {
+    const onlyBkbL1 = { ...INITIAL_UNIT_STATES, "bkb-1": "sprint" as const, "mnn-5": "sprint" as const };
+    const studiedL1 = getStudiedBkbKanjiSet(onlyBkbL1);
+
+    // 山 is in BKB L1; 勉強 is in BKB L10 (locked!) -> only 山 passes
+    const filtered = filterKanaFlagsToStudiedKanji({
+      flags: [
+        { kana: "やま", kanji: "山", unitCode: "BKB" },
+        { kana: "べんきょう", kanji: "勉強", unitCode: "BKB L10" },
+        { kana: "にほん", kanji: "日本", unitCode: "BKB L1" }, // already written in kanji below
+      ],
+      essayText: "日本でやまを見ました。べんきょうもしました。",
+      studiedKanji: studiedL1,
+    });
+
+    expect(filtered).toEqual([{ kana: "やま", kanji: "山", unitCode: "BKB L1" }]);
+
+    const jpSummary = summarizeUnlockedCurriculum(CURRICULUM_UNITS, onlyBkbL1, "JP");
+    expect(jpSummary).toContain("MNN L5");
+    expect(jpSummary).toContain("BKB L1");
+    expect(jpSummary).not.toContain("L33");
   });
 });

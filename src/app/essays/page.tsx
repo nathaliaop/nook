@@ -7,6 +7,10 @@ import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import {
+  getStudiedBkbKanjiSet,
+  summarizeUnlockedCurriculum,
+} from "@/lib/furigana";
+import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
@@ -266,6 +270,7 @@ function daysUntil(isoDate: string, nowMs: number): number {
 export default function EssaysPage() {
   const {
     state,
+    units,
     nowMs,
     langFilter,
     weakSpots,
@@ -385,6 +390,15 @@ export default function EssaysPage() {
     setSubmitting(true);
     setError(null);
     try {
+      const studiedKanji =
+        activeLang === "JP"
+          ? Array.from(getStudiedBkbKanjiSet(state.unitStates))
+          : undefined;
+      const unlockedBoundary = summarizeUnlockedCurriculum(
+        units,
+        state.unitStates,
+        activeLang
+      );
       const res = await fetch("/api/ai/grade-essay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -392,6 +406,8 @@ export default function EssaysPage() {
           language: activeLang,
           prompt: currentPromptText,
           essayText: submittedText,
+          studiedKanji,
+          unlockedBoundary,
         }),
       });
       if (!res.ok) {

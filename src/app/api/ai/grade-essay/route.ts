@@ -7,6 +7,8 @@ const schema = z.object({
   language: z.enum(["JP", "FR"]),
   prompt: z.string().min(1),
   essayText: z.string().min(1),
+  studiedKanji: z.array(z.string().max(4)).max(1000).optional(),
+  unlockedBoundary: z.string().max(300).optional(),
 });
 
 export async function POST(req: Request) {

@@ -1,4 +1,5 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
+import { filterKanaFlagsToStudiedKanji } from "@/lib/furigana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { EssayGradingResult, Language, StudyItem } from "@/types/nook";
 
@@ -224,36 +225,54 @@ export async function gradeWeeklyComposition(params: {
   language: Language;
   prompt: string;
   essayText: string;
-  unlockedKanjiSummary?: string;
+  studiedKanji?: string[];
+  unlockedBoundary?: string;
 }): Promise<EssayGradingResult> {
   const deterministicKanji = params.language === "JP" ? extractUniqueKanji(params.essayText) : [];
-  const deterministicKanaFlags =
-    params.language === "JP" ? detectKanaForLearnedKanji(params.essayText) : [];
+  const studiedKanjiSet = new Set(
+    (params.studiedKanji ?? []).map((ch) => ch.trim()).filter(Boolean)
+  );
+  const studiedKanjiProvided = Array.isArray(params.studiedKanji);
 
   if (isOpenRouterConfigured()) {
     try {
+      const jpKanjiInstruction =
+        params.language === "JP"
+          ? " For Japanese essays, ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []."
+          : "";
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
         system:
-          "You are nook's Weekly Composition grader. Grade in plain, supportive English. Return JSON matching: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": string[] (explicit grammar patterns used with lesson tags), \"kanjiUsed\": string[], \"kanaForLearnedKanji\": [{\"kana\": string, \"kanji\": string, \"unitCode\": string}]}.",
+          `You are nook's Weekly Composition grader. Grade in plain, supportive English. Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
           prompt: params.prompt,
           essayText: params.essayText,
           unlockedBoundary:
-            params.language === "JP"
-              ? "Minna no Nihongo <= L33, Basic Kanji Book <= L16"
-              : "Défi 1–3 <= Défi 3 Unité 6",
+            params.unlockedBoundary ||
+            (params.language === "JP"
+              ? "Minna no Nihongo, Basic Kanji Book"
+              : "Défi 1–3"),
+          ...(params.language === "JP"
+            ? { studiedBkbKanji: Array.from(studiedKanjiSet).join("") }
+            : {}),
         }),
       });
       const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
 
-      const mergedKanaFlags = new Map<string, { kana: string; kanji: string; unitCode: string }>();
-      for (const f of deterministicKanaFlags) mergedKanaFlags.set(f.kanji, f);
-      for (const f of parsed.kanaForLearnedKanji ?? []) {
-        if (f.kanji && f.kana) mergedKanaFlags.set(f.kanji, f);
-      }
+      const filteredKanaFlags =
+        params.language === "JP"
+          ? studiedKanjiProvided
+            ? filterKanaFlagsToStudiedKanji({
+                flags: parsed.kanaForLearnedKanji ?? [],
+                essayText: params.essayText,
+                studiedKanji: studiedKanjiSet,
+              })
+            : (parsed.kanaForLearnedKanji ?? []).filter(
+                (f) => Boolean(f.kana?.trim() && f.kanji?.trim())
+              )
+          : [];
 
       return {
         accuracyScore: parsed.accuracyScore ?? 90,
@@ -264,8 +283,7 @@ export async function gradeWeeklyComposition(params: {
           params.language === "JP"
             ? Array.from(new Set([...(parsed.kanjiUsed ?? []), ...deterministicKanji]))
             : [],
-        kanaForLearnedKanji:
-          params.language === "JP" ? Array.from(mergedKanaFlags.values()) : [],
+        kanaForLearnedKanji: filteredKanaFlags,
       };
     } catch {
       throw new Error(
@@ -273,6 +291,17 @@ export async function gradeWeeklyComposition(params: {
       );
     }
   }
+
+  const deterministicKanaFlags =
+    params.language === "JP"
+      ? studiedKanjiProvided
+        ? filterKanaFlagsToStudiedKanji({
+            flags: detectKanaForLearnedKanji(params.essayText),
+            essayText: params.essayText,
+            studiedKanji: studiedKanjiSet,
+          })
+        : detectKanaForLearnedKanji(params.essayText)
+      : [];
 
   if (params.language === "JP") {
     const patterns: string[] = [];
@@ -576,15 +605,6 @@ export async function summarizeConversationFeedback(params: {
   turns: ConversationTurnMessage[];
   pronunciationNotes: string[];
 }): Promise<EssayGradingResult> {
-  const learnerLines = params.turns
-    .filter((t) => t.role === "user")
-    .map((t) => t.text)
-    .join("\n");
-
-  const kanjiUsed = params.language === "JP" ? extractUniqueKanji(learnerLines) : [];
-  const kanaForLearnedKanji =
-    params.language === "JP" ? detectKanaForLearnedKanji(learnerLines) : [];
-
   if (!isOpenRouterConfigured()) {
     throw new Error("AI feedback is not configured on this server.");
   }
@@ -615,8 +635,9 @@ export async function summarizeConversationFeedback(params: {
       "Warm, natural exchange — you kept the conversation flowing smoothly.",
     corrections: Array.isArray(parsed.corrections) ? parsed.corrections.slice(0, 4) : [],
     patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
-    kanjiUsed,
-    kanaForLearnedKanji,
+    // Spoken voice chats are transcribed by the AI, so written kanji/kana checks are disabled.
+    kanjiUsed: [],
+    kanaForLearnedKanji: [],
   };
 }
 

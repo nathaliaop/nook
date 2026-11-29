@@ -69,4 +69,36 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
       expect(validateKanjiFreestyle(ch, strokes, 380).passed).toBe(true);
     }
   });
+
+  it("accepts accurate kanji drawn smaller and off-center via bounding-box alignment", () => {
+    // Draw 止 at 45% scale shifted toward the top-left corner
+    const smallShifted = KANJI_GEOMETRIES["止"].strokes.map((s) =>
+      s.points.map((p) => ({
+        x: (p.x * 0.45 + 0.06) * CANVAS,
+        y: (p.y * 0.45 + 0.05) * CANVAS,
+      }))
+    );
+    expect(validateKanjiFreestyle("止", smallShifted, CANVAS).passed).toBe(true);
+  });
+
+  it("rejects a straight diagonal slash drawn in place of a bent corner stroke (口)", () => {
+    const geom = KANJI_GEOMETRIES["口"];
+    expect(geom).toBeDefined();
+    // Replace stroke 2 (┐ corner) with a straight diagonal from its start to its end
+    const cheatedStrokes = geom.strokes.map((s, idx) => {
+      if (idx === 1) {
+        const start = s.points[0];
+        const end = s.points[s.points.length - 1];
+        return [
+          { x: start.x * CANVAS, y: start.y * CANVAS },
+          { x: ((start.x + end.x) / 2) * CANVAS, y: ((start.y + end.y) / 2) * CANVAS },
+          { x: end.x * CANVAS, y: end.y * CANVAS },
+        ];
+      }
+      return s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }));
+    });
+    const res = validateKanjiFreestyle("口", cheatedStrokes, CANVAS);
+    expect(res.passed).toBe(false);
+    expect(res.failedStrokeIndex).toBe(1);
+  });
 });

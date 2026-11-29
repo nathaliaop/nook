@@ -31,16 +31,102 @@ function dist(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+function polylineLength(pts: Point[]): number {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += dist(pts[i - 1], pts[i]);
+  }
+  return total;
+}
+
 /**
- * Strip tiny trailing hane hooks (< 12% of total stroke length with sharp reversal)
+ * Evenly resample a polyline to `count` points by cumulative arc length.
+ */
+export function resamplePolyline(pts: Point[], count: number = 6): Point[] {
+  if (pts.length === 0) return [];
+  if (pts.length === 1 || count <= 1) return [pts[0]];
+
+  const totalLen = polylineLength(pts);
+  if (totalLen < 1e-5) {
+    return Array.from({ length: count }, () => pts[0]);
+  }
+
+  const sampled: Point[] = [pts[0]];
+  const step = totalLen / (count - 1);
+  let targetDist = step;
+  let acc = 0;
+
+  for (let i = 1; i < pts.length && sampled.length < count - 1; i++) {
+    const segStart = pts[i - 1];
+    const segEnd = pts[i];
+    const segLen = dist(segStart, segEnd);
+    if (segLen < 1e-6) continue;
+
+    while (acc + segLen >= targetDist && sampled.length < count - 1) {
+      const t = (targetDist - acc) / segLen;
+      sampled.push({
+        x: segStart.x + (segEnd.x - segStart.x) * t,
+        y: segStart.y + (segEnd.y - segStart.y) * t,
+      });
+      targetDist += step;
+    }
+    acc += segLen;
+  }
+
+  while (sampled.length < count) {
+    sampled.push(pts[pts.length - 1]);
+  }
+  return sampled;
+}
+
+interface BoundingBox {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  width: number;
+  height: number;
+  cx: number;
+  cy: number;
+}
+
+function computeBoundingBox(strokes: Point[][]): BoundingBox {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const stroke of strokes) {
+    for (const p of stroke) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  if (!Number.isFinite(minX)) {
+    return { minX: 0, maxX: 1, minY: 0, maxY: 1, width: 1, height: 1, cx: 0.5, cy: 0.5 };
+  }
+  const width = maxX - minX;
+  const height = maxY - minY;
+  return {
+    minX,
+    maxX,
+    minY,
+    maxY,
+    width,
+    height,
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+  };
+}
+
+/**
+ * Strip tiny trailing hane hooks (< 14% of total stroke length with sharp reversal)
  * so decorative hooks remain visual-only and never penalize a valid Freestyle stroke.
  */
 export function stripHaneHook(stroke: Point[]): Point[] {
   if (stroke.length < 4) return stroke;
-  let totalLen = 0;
-  for (let i = 1; i < stroke.length; i++) {
-    totalLen += dist(stroke[i - 1], stroke[i]);
-  }
+  const totalLen = polylineLength(stroke);
   if (totalLen < 1e-4) return stroke;
 
   const trimmed = [...stroke];
@@ -80,8 +166,9 @@ export interface FreestyleValidationResult {
 }
 
 /**
- * Validate Freestyle strokes (in canvas pixel coordinates) against KanjiVG stroke order
- * and stroke direction.
+ * Validate Freestyle strokes (in canvas pixel coordinates) against KanjiVG stroke order,
+ * direction, and multi-point stroke shape, using uniform bounding-box alignment so
+ * writing slightly smaller or off-center never causes false rejections.
  */
 export function validateKanjiFreestyle(
   kanji: string,
@@ -103,13 +190,31 @@ export function validateKanjiFreestyle(
     };
   }
 
-  for (let i = 0; i < geom.strokes.length; i++) {
-    const refPts = stripHaneHook(geom.strokes[i].points);
-    const normUser = stripHaneHook(
-      rawStrokes[i].map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize }))
-    );
+  const refStrokes = geom.strokes.map((s) => stripHaneHook(s.points));
+  const rawNormUser = rawStrokes.map((s) =>
+    stripHaneHook(s.map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize })))
+  );
 
-    if (normUser.length < 2) {
+  // Uniformly align the whole drawn character's bounding box to the reference bounding box
+  // so natural size and placement differences don't trigger false fails.
+  const refBox = computeBoundingBox(refStrokes);
+  const userBox = computeBoundingBox(rawNormUser);
+  const refSpan = Math.max(refBox.width, refBox.height, 0.15);
+  const userSpan = Math.max(userBox.width, userBox.height, 0.05);
+  const scale = refSpan / userSpan;
+
+  const alignedUserStrokes = rawNormUser.map((stroke) =>
+    stroke.map((p) => ({
+      x: refBox.cx + (p.x - userBox.cx) * scale,
+      y: refBox.cy + (p.y - userBox.cy) * scale,
+    }))
+  );
+
+  for (let i = 0; i < refStrokes.length; i++) {
+    const refPts = refStrokes[i];
+    const normUser = alignedUserStrokes[i];
+
+    if (normUser.length < 2 || polylineLength(normUser) < 0.02) {
       return {
         passed: false,
         failedStrokeIndex: i,
@@ -123,8 +228,31 @@ export function validateKanjiFreestyle(
     const rEnd = refPts[refPts.length - 1];
 
     // Direction check (rejects reversed strokes or wrong stroke order)
-    const cos = directionCosine(uStart, uEnd, rStart, rEnd);
-    if (cos < 0.45) {
+    const refChord = dist(rStart, rEnd);
+    if (refChord > 0.1) {
+      const cos = directionCosine(uStart, uEnd, rStart, rEnd);
+      if (cos < 0.45) {
+        return {
+          passed: false,
+          failedStrokeIndex: i,
+          reason: "Stroke order didn’t match.",
+        };
+      }
+    }
+
+    // Multi-point shape & position check (6 evenly spaced waypoints along each stroke)
+    const rSamples = resamplePolyline(refPts, 6);
+    const uSamples = resamplePolyline(normUser, 6);
+    let totalDrift = 0;
+    let maxDrift = 0;
+    for (let k = 0; k < rSamples.length; k++) {
+      const d = dist(uSamples[k], rSamples[k]);
+      totalDrift += d;
+      if (d > maxDrift) maxDrift = d;
+    }
+    const avgDrift = totalDrift / rSamples.length;
+
+    if (avgDrift > 0.24 || maxDrift > 0.34) {
       return {
         passed: false,
         failedStrokeIndex: i,
@@ -132,15 +260,20 @@ export function validateKanjiFreestyle(
       };
     }
 
-    // Position check (tolerant of natural handwriting proportions, catches swapped order)
-    const startDrift = dist(uStart, rStart);
-    const endDrift = dist(uEnd, rEnd);
-    if (startDrift > 0.38 || endDrift > 0.4) {
-      return {
-        passed: false,
-        failedStrokeIndex: i,
-        reason: "Stroke order didn’t match.",
-      };
+    // Corner / curve bend check: catches drawing a straight diagonal slash for bent strokes (e.g. ┐ in 口/日/田)
+    const refLen = polylineLength(refPts);
+    const refBendRatio = refLen / Math.max(refChord, 0.05);
+    if (refBendRatio >= 1.22) {
+      const userLen = polylineLength(normUser);
+      const userChord = dist(uStart, uEnd);
+      const userBendRatio = userLen / Math.max(userChord, 0.05);
+      if (userBendRatio < 1.09) {
+        return {
+          passed: false,
+          failedStrokeIndex: i,
+          reason: "Stroke order didn’t match.",
+        };
+      }
     }
   }
 
