@@ -4,6 +4,8 @@ import { FORMATION_DRILLS } from "./formation-drills";
 
 export interface FormationDrillItem {
   prompt: string;
+  /** Optional explicit ruby notation using Kanji[kana] tokens (e.g. "急[いそ]ぐ → Imperative") */
+  promptRuby?: string;
   hint?: string;
   accepted: string[];
   displayAnswer: string;

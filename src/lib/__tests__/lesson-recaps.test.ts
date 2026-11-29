@@ -48,6 +48,17 @@ describe("Lesson recap catalog & formation quick drills", () => {
           pt.formation.drills?.length ?? 0,
           `Missing formation drills on ${unitId} (${pt.pattern})`
         ).toBeGreaterThanOrEqual(4);
+
+        if (unitId.startsWith("mnn-")) {
+          for (const d of pt.formation.drills ?? []) {
+            if (/[\u4e00-\u9faf]/.test(d.prompt)) {
+              expect(
+                d.promptRuby,
+                `Missing promptRuby furigana on ${unitId} drill "${d.prompt}"`
+              ).toMatch(/\[.+\]/);
+            }
+          }
+        }
       }
     }
     expect(formationCount).toBeGreaterThanOrEqual(34);
