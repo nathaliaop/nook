@@ -1,0 +1,201 @@
+import type { Card } from "ts-fsrs";
+
+export type Language = "JP" | "FR";
+export type LanguageFilter = "ALL" | Language;
+export type Track = "mnn" | "bkb" | "defi" | "docs";
+export type UnitStatus = "locked" | "sprint" | "maintenance";
+
+export type ExerciseType =
+  | "vocab"
+  | "nuance"
+  | "reading"
+  | "kanji"
+  | "cloze"
+  | "transform"
+  | "produce";
+
+export interface CurriculumUnit {
+  id: string;
+  track: Track;
+  language: Language;
+  sortOrder: number;
+  code: string;
+  title: string;
+  hiddenInV1?: boolean;
+}
+
+export interface VocabPayload {
+  word: string;
+  reading: string;
+  meaning: string;
+  contextSentence: string;
+  exampleSentence: string;
+  exampleEnglish: string;
+  askHint?: string;
+}
+
+export interface NuanceOption {
+  text: string;
+  correct: boolean;
+  explanation: string;
+}
+
+export interface NuancePayload {
+  prompt: string;
+  options: NuanceOption[];
+  askHint?: string;
+}
+
+export interface ReadingSegment {
+  text?: string;
+  kanji?: string;
+  furigana?: string;
+}
+
+export interface ReadingPayload {
+  instruction: string;
+  segments: ReadingSegment[];
+  translation: string;
+  unlockedKanji: string[];
+  askHint?: string;
+}
+
+export interface KanjiPayload {
+  promptKana: string;     // e.g. "[と]める"
+  promptMeaning: string;  // e.g. "to stop"
+  targetKanji: string;    // e.g. "止"
+  fullWord: string;       // e.g. "止める"
+  strokeCount: number;
+  askHint?: string;
+}
+
+export interface ClozePayload {
+  cue: string;
+  before: string;
+  baseVerb: string;
+  after: string;
+  acceptedAnswers: string[];
+  answerDisplay: string;
+  explanation: string;
+  askHint?: string;
+}
+
+export interface TransformPayload {
+  cue: string;
+  sourceSentence: string;
+  placeholder: string;
+  sampleAnswer: string;
+  requiredKeywords: string[];
+  explanation: string;
+  askHint?: string;
+}
+
+export interface ProducePayload {
+  cue: string;
+  patternHint: string;
+  placeholder: string;
+  sampleAnswer: string;
+  requiredKeywords: string[];
+  explanation: string;
+  askHint?: string;
+}
+
+export type StudyItemPayload =
+  | VocabPayload
+  | NuancePayload
+  | ReadingPayload
+  | KanjiPayload
+  | ClozePayload
+  | TransformPayload
+  | ProducePayload;
+
+export interface StudyItem {
+  id: string;
+  unitId: string;
+  language: Language;
+  exerciseType: ExerciseType;
+  isQuickEligible: boolean;
+  payload: StudyItemPayload;
+  sourceRef?: string;
+}
+
+export interface ReviewState {
+  itemId: string;
+  fsrsCard: Card;
+  sprintRightCount: number; // mastered at >= 3
+  isBacklogTrickle: boolean;
+  deferredUntil: string | null; // YYYY-MM-DD
+  lapseCount: number;
+  lastMissedAt: string | null;
+  customOverrides?: {
+    front?: string;
+    meaning?: string;
+  };
+}
+
+export interface DailyEffortState {
+  studyDate: string; // YYYY-MM-DD
+  effortPoints: number;
+  dailyStageAwarded: boolean;
+}
+
+export type BotanicalSpeciesId =
+  | "camellia"
+  | "bamboo"
+  | "moss"
+  | "lavender"
+  | "olive"
+  | "fig";
+
+export interface GardenActiveState {
+  speciesId: BotanicalSpeciesId;
+  language: Language;
+  stage: 0 | 1 | 2 | 3; // Seed -> Sprout -> Leaf -> Bloom
+}
+
+export interface GardenBloomEvent {
+  id: string;
+  speciesId: BotanicalSpeciesId;
+  language: Language;
+  reason: string;
+  bloomedAt: string; // ISO date
+}
+
+export interface EssayGradingResult {
+  accuracyScore: number;
+  naturalnessSummary: string;
+  corrections: Array<{ original: string; suggestion: string; note: string }>;
+  patternsUsed: string[];
+  kanjiUsed: string[];
+  kanaForLearnedKanji: Array<{ kana: string; kanji: string; unitCode: string }>;
+}
+
+export interface CompositionEntry {
+  id: string;
+  language: Language;
+  prompt: string;
+  essayText: string;
+  grading: EssayGradingResult;
+  createdAt: string;
+}
+
+export interface UserSettings {
+  theme: "dark" | "light";
+  showAllLang: boolean;
+  autoGuidedKanji: boolean;
+  tripModeStartedAt: string | null;
+  essayCredits: number;
+  essayNextCreditAt: string;
+  lastDocsSyncedAt: string | null;
+}
+
+export interface NookStoreState {
+  unitStates: Record<string, UnitStatus>;
+  reviewStates: Record<string, ReviewState>;
+  dailyEffort: DailyEffortState;
+  gardenActive: GardenActiveState;
+  gardenBlooms: GardenBloomEvent[];
+  compositions: CompositionEntry[];
+  settings: UserSettings;
+  extraItems: StudyItem[]; // items pulled from live Google Docs sync
+}

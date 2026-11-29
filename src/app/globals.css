@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+:root {
+  --nook-bg: #0D0E11;
+  --nook-surface: #14161B;
+  --nook-surface-2: #1B1E25;
+  --nook-border: #242831;
+  --nook-border-strong: #323744;
+  --nook-ink: #F2F3F5;
+  --nook-ink-muted: #939AA8;
+  --nook-ink-subtle: #666D7B;
+  --nook-accent: #86B89A;
+  --nook-accent-ink: #0D0E11;
+  --nook-accent-soft: rgba(134, 184, 154, 0.11);
+  --nook-accent-row: rgba(134, 184, 154, 0.08);
+  --nook-accent-border: rgba(134, 184, 154, 0.26);
+  --nook-warn: #E2B86B;
+  --nook-warn-soft: rgba(226, 184, 107, 0.11);
+  --nook-danger: #DF7B7B;
+  --nook-danger-soft: rgba(223, 123, 123, 0.12);
+  --nook-canvas-grid: rgba(242, 243, 245, 0.08);
+  --nook-ghost: rgba(134, 184, 154, 0.30);
+  --nook-stroke: #F2F3F5;
+}
+
+html.nook-light {
+  --nook-bg: #F9F9F8;
+  --nook-surface: #FFFFFF;
+  --nook-surface-2: #F2F3F1;
+  --nook-border: #E5E7E4;
+  --nook-border-strong: #CFD4CE;
+  --nook-ink: #181A1D;
+  --nook-ink-muted: #5C636E;
+  --nook-ink-subtle: #8A919C;
+  --nook-accent: #3F6E54;
+  --nook-accent-ink: #FFFFFF;
+  --nook-accent-soft: rgba(63, 110, 84, 0.10);
+  --nook-accent-row: rgba(63, 110, 84, 0.08);
+  --nook-accent-border: rgba(63, 110, 84, 0.24);
+  --nook-warn: #A36B0C;
+  --nook-warn-soft: rgba(163, 107, 12, 0.10);
+  --nook-danger: #B84242;
+  --nook-danger-soft: rgba(184, 66, 66, 0.10);
+  --nook-canvas-grid: rgba(24, 26, 29, 0.08);
+  --nook-ghost: rgba(63, 110, 84, 0.26);
+  --nook-stroke: #181A1D;
+}
+
+html,
+body {
+  background-color: var(--nook-bg);
+  color: var(--nook-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.nook-check {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--nook-border-strong);
+  background: transparent;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nook-check:checked {
+  background: var(--nook-accent);
+  border-color: var(--nook-accent);
+}
+
+.nook-check:checked::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background-color: var(--nook-accent-ink);
+  clip-path: polygon(14% 48%, 0 62%, 42% 100%, 100% 22%, 85% 8%, 41% 71%);
+}
+
+.furi-word {
+  cursor: pointer;
+  border-bottom: 1px dashed var(--nook-accent-border);
+  padding-bottom: 1px;
+  border-radius: 2px;
+  transition: background-color 120ms ease;
+}
+
+.furi-word:hover {
+  background-color: var(--nook-accent-soft);
+}
+
+.furi-word rt {
+  font-size: 0.58em;
+  color: var(--nook-accent);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  user-select: none;
+}
+
+.furi-word.shown rt {
+  opacity: 1;
+}
