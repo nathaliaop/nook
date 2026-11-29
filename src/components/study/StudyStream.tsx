@@ -99,8 +99,6 @@ export function StudyStream() {
     activeBloomedSpecies,
     dismissDayCompleteAndPlant,
     recordRep,
-    deferItem,
-    editItem,
     getLessonKaiwaAudioUrl,
     cloudUser,
   } = useNook();
@@ -117,10 +115,6 @@ export function StudyStream() {
   } | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [editFrontVal, setEditFrontVal] = useState("");
-  const [editMeaningVal, setEditMeaningVal] = useState("");
   const [askOpen, setAskOpen] = useState(false);
   const [askAnswer, setAskAnswer] = useState("");
   const [askQuestion, setAskQuestion] = useState("");
@@ -156,7 +150,6 @@ export function StudyStream() {
     setTextInput("");
     setEvalResult(null);
     setShownFurigana({});
-    setOverflowOpen(false);
     setAskOpen(false);
     setAskAnswer("");
     setAskQuestion("");
@@ -192,59 +185,6 @@ export function StudyStream() {
       setToastMsg(null);
       advance(itemStaysInQueue);
     }, 650);
-  };
-
-  const handleDefer = () => {
-    if (!currentItem) return;
-    setOverflowOpen(false);
-    deferItem(currentItem.id);
-    setToastMsg("Deferred to tomorrow.");
-    setTimeout(() => {
-      setToastMsg(null);
-      advance(false);
-    }, 550);
-  };
-
-  const openEdit = () => {
-    if (!currentItem) return;
-    setOverflowOpen(false);
-    const rev = state.reviewStates[currentItem.id];
-    const p = currentItem.payload;
-    const defaultFront =
-      rev?.customOverrides?.front ??
-      ("word" in p
-        ? p.word
-        : "promptKana" in p
-          ? p.promptKana
-          : "targetText" in p
-            ? p.targetText
-            : "prompt" in p
-              ? p.prompt
-              : "cue" in p
-                ? p.cue
-                : "");
-    const defaultMeaning =
-      rev?.customOverrides?.meaning ??
-      ("meaning" in p
-        ? p.meaning
-        : "promptMeaning" in p
-          ? p.promptMeaning
-          : "englishGloss" in p
-            ? p.englishGloss
-            : "sampleAnswer" in p
-              ? p.sampleAnswer
-              : "answerDisplay" in p
-                ? p.answerDisplay
-                : "");
-    setEditFrontVal(defaultFront);
-    setEditMeaningVal(defaultMeaning);
-    setEditOpen(true);
-  };
-
-  const saveEdit = () => {
-    if (!currentItem) return;
-    editItem(currentItem.id, editFrontVal, editMeaningVal);
-    setEditOpen(false);
   };
 
   const checkClozeOrProduction = async () => {
@@ -510,39 +450,6 @@ export function StudyStream() {
                 {currentItem.language} · {unit ? unit.code : currentItem.unitId} ·{" "}
                 {unitStatus === "sprint" ? "Sprint" : "Maint"}
               </Link>
-            </div>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setOverflowOpen((o) => !o)}
-                aria-label="Card options"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-                  <circle cx="5" cy="12" r="1.8" />
-                  <circle cx="12" cy="12" r="1.8" />
-                  <circle cx="19" cy="12" r="1.8" />
-                </svg>
-              </button>
-              {overflowOpen && (
-                <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] py-1 text-xs shadow-xl">
-                  <button
-                    type="button"
-                    onClick={handleDefer}
-                    className="w-full px-3 py-2 text-left text-[var(--nook-ink)] hover:bg-[var(--nook-surface)]"
-                  >
-                    Defer to tomorrow
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openEdit}
-                    className="w-full px-3 py-2 text-left text-[var(--nook-ink)] hover:bg-[var(--nook-surface)]"
-                  >
-                    Edit card
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
@@ -1008,60 +915,6 @@ export function StudyStream() {
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Edit Card Modal */}
-      {editOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[var(--nook-ink)]">Edit card</h3>
-              <button
-                type="button"
-                onClick={() => setEditOpen(false)}
-                className="text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-              >
-                Cancel
-              </button>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="mb-1 block text-[var(--nook-ink-muted)]">Front prompt</label>
-                <input
-                  type="text"
-                  value={editFrontVal}
-                  onChange={(e) => setEditFrontVal(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-[var(--nook-ink)]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[var(--nook-ink-muted)]">Meaning / Answer</label>
-                <input
-                  type="text"
-                  value={editMeaningVal}
-                  onChange={(e) => setEditMeaningVal(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-[var(--nook-ink)]"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditOpen(false)}
-                className="rounded-lg border border-[var(--nook-border)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={saveEdit}
-                className="rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)]"
-              >
-                Save
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </section>
