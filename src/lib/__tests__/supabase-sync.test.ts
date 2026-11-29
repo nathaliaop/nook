@@ -79,4 +79,21 @@ describe("Supabase cloud sync mappers", () => {
     ];
     expect(mergeCatalogItems(bundledItems, remoteItems).map((i) => i.id)).toEqual(["a", "b"]);
   });
+
+  it("paginates cleanly past Supabase's 1,000-row limit via fetchAllPagedRows", async () => {
+    const { fetchAllPagedRows } = await import("@/lib/supabase/sync");
+    const total = 2450;
+    const dataset = Array.from({ length: total }, (_, idx) => ({ id: `row-${idx}` }));
+    let calls = 0;
+
+    const fetched = await fetchAllPagedRows(async (from, to) => {
+      calls += 1;
+      return { data: dataset.slice(from, to + 1), error: null };
+    }, 1000);
+
+    expect(calls).toBe(3);
+    expect(fetched).toHaveLength(total);
+    expect(fetched[0].id).toBe("row-0");
+    expect(fetched[total - 1].id).toBe("row-2449");
+  });
 });

@@ -657,15 +657,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
       { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-    ];
-    if (knownCatalogItemIds.has(item.id)) {
-      mutations.push({
+      {
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_reviews",
         reviews: [nextRev],
-      });
-    }
+      },
+    ];
     if (unitGraduated && graduationBloom) {
       mutations.push({
         id: createUuid(),
@@ -782,16 +780,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    if (knownCatalogItemIds.has(itemId)) {
-      persistCloudMutations([
-        {
-          id: createUuid(),
-          createdAt: new Date().toISOString(),
-          kind: "upsert_reviews",
-          reviews: [nextRev],
-        },
-      ]);
-    }
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_reviews",
+        reviews: [nextRev],
+      },
+    ]);
   };
 
   const editItem = (itemId: string, front: string, meaning: string) => {
@@ -808,16 +804,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    if (knownCatalogItemIds.has(itemId)) {
-      persistCloudMutations([
-        {
-          id: createUuid(),
-          createdAt: new Date().toISOString(),
-          kind: "upsert_reviews",
-          reviews: [nextRev],
-        },
-      ]);
-    }
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_reviews",
+        reviews: [nextRev],
+      },
+    ]);
   };
 
   const toggleUnitStudied = (unitId: string, studied: boolean) => {
@@ -902,18 +896,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    const validShifted = Object.values(shifted).filter((r) =>
-      knownCatalogItemIds.has(r.itemId)
-    );
+    const allShifted = Object.values(shifted);
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
     ];
-    if (validShifted.length > 0) {
+    if (allShifted.length > 0) {
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_reviews",
-        reviews: validShifted,
+        reviews: allShifted,
       });
     }
     persistCloudMutations(mutations);

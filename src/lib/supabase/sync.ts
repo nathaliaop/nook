@@ -158,6 +158,29 @@ export function mergeCatalogItems(
 
 // ==================== Cloud Pull & First-Login Bootstrap ====================
 
+export const SUPABASE_PAGE_SIZE = 1000;
+
+/**
+ * Paginate past Supabase PostgREST's default 1,000-row limit cleanly.
+ */
+export async function fetchAllPagedRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  pageSize: number = SUPABASE_PAGE_SIZE
+): Promise<T[]> {
+  const all: T[] = [];
+  let from = 0;
+  while (true) {
+    const to = from + pageSize - 1;
+    const { data, error } = await fetchPage(from, to);
+    if (error) throw error;
+    const batch = data ?? [];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
 export interface CloudLoadResult {
   catalogUnits: CurriculumUnit[];
   catalogItems: StudyItem[];
@@ -169,26 +192,40 @@ export async function loadOrBootstrapCloudState(
   supabase: SupabaseClient,
   userId: string,
   localState: NookStoreState,
-  knownItemIds: Set<string>
+  knownItemIds?: Set<string>
 ): Promise<CloudLoadResult> {
+  void knownItemIds;
   const today = todayIsoDate();
 
   const [
     unitsRes,
-    itemsRes,
+    allItemRows,
     unitStatesRes,
-    reviewsRes,
+    allReviewRows,
     effortRes,
     activeRes,
-    bloomsRes,
-    compsRes,
+    allBloomRows,
+    allCompRows,
     settingsRes,
     docCursorsRes,
   ] = await Promise.all([
     supabase.from("curriculum_units").select("*"),
-    supabase.from("study_items").select("*"),
+    fetchAllPagedRows<DbStudyItemRow>((from, to) =>
+      supabase
+        .from("study_items")
+        .select("*")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
     supabase.from("user_unit_states").select("*").eq("user_id", userId),
-    supabase.from("review_states").select("*").eq("user_id", userId),
+    fetchAllPagedRows<DbReviewStateRow>((from, to) =>
+      supabase
+        .from("review_states")
+        .select("*")
+        .eq("user_id", userId)
+        .order("item_id", { ascending: true })
+        .range(from, to)
+    ),
     supabase
       .from("daily_effort")
       .select("*")
@@ -196,16 +233,22 @@ export async function loadOrBootstrapCloudState(
       .eq("study_date", today)
       .maybeSingle(),
     supabase.from("garden_active").select("*").eq("user_id", userId).maybeSingle(),
-    supabase
-      .from("garden_blooms")
-      .select("*")
-      .eq("user_id", userId)
-      .order("bloomed_at", { ascending: false }),
-    supabase
-      .from("compositions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("garden_blooms")
+        .select("*")
+        .eq("user_id", userId)
+        .order("bloomed_at", { ascending: false })
+        .range(from, to)
+    ),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("compositions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
     supabase
       .from("doc_sync_cursors")
@@ -216,13 +259,7 @@ export async function loadOrBootstrapCloudState(
   const catalogUnits = (unitsRes.data ?? []).map((r) =>
     mapDbUnitRow(r as DbCurriculumUnitRow)
   );
-  const catalogItems = (itemsRes.data ?? []).map((r) =>
-    mapDbStudyItemRow(r as DbStudyItemRow)
-  );
-  const allCatalogItemIds = new Set<string>([
-    ...knownItemIds,
-    ...catalogItems.map((i) => i.id),
-  ]);
+  const catalogItems = allItemRows.map((r) => mapDbStudyItemRow(r));
 
   const extraItemsFromDocs: StudyItem[] = [];
   let latestDocSyncIso: string | null = localState.settings.lastDocsSyncedAt;
@@ -240,13 +277,13 @@ export async function loadOrBootstrapCloudState(
   const hasCloudAccountData = Boolean(
     settingsRes.data ||
       (unitStatesRes.data && unitStatesRes.data.length > 0) ||
-      (reviewsRes.data && reviewsRes.data.length > 0) ||
+      allReviewRows.length > 0 ||
       activeRes.data
   );
 
   // First time signing in on a fresh Supabase user -> push current local progress up cleanly
   if (!hasCloudAccountData) {
-    await bootstrapNewCloudUser(supabase, userId, localState, allCatalogItemIds);
+    await bootstrapNewCloudUser(supabase, userId, localState);
     return {
       catalogUnits,
       catalogItems,
@@ -262,9 +299,8 @@ export async function loadOrBootstrapCloudState(
   }
 
   const reviewStates: Record<string, ReviewState> = {};
-  for (const row of reviewsRes.data ?? []) {
-    const mapped = mapDbReviewRowToState(row as DbReviewStateRow);
-    reviewStates[mapped.itemId] = mapped;
+  for (const row of allReviewRows) {
+    reviewStates[row.item_id] = mapDbReviewRowToState(row);
   }
 
   const dailyEffort: DailyEffortState = effortRes.data
@@ -326,7 +362,7 @@ export async function loadOrBootstrapCloudState(
       }
     : localState.gardenActive;
 
-  const gardenBlooms: GardenBloomEvent[] = (bloomsRes.data ?? [])
+  const gardenBlooms: GardenBloomEvent[] = allBloomRows
     .filter((r) => isBotanicalSpeciesId(String(r.species_id)))
     .map((r) => ({
       id: r.id as string,
@@ -336,7 +372,7 @@ export async function loadOrBootstrapCloudState(
       bloomedAt: r.bloomed_at as string,
     }));
 
-  const compositions: CompositionEntry[] = (compsRes.data ?? []).map((r) => ({
+  const compositions: CompositionEntry[] = allCompRows.map((r) => ({
     id: r.id as string,
     language: r.language as Language,
     prompt: r.prompt as string,
@@ -379,8 +415,7 @@ export async function loadOrBootstrapCloudState(
 async function bootstrapNewCloudUser(
   supabase: SupabaseClient,
   userId: string,
-  localState: NookStoreState,
-  validItemIds: Set<string>
+  localState: NookStoreState
 ): Promise<void> {
   const nowIso = new Date().toISOString();
 
@@ -391,9 +426,7 @@ async function bootstrapNewCloudUser(
     updated_at: nowIso,
   }));
 
-  const reviewRows = Object.values(localState.reviewStates)
-    .filter((r) => validItemIds.has(r.itemId))
-    .map((r) => mapStateToDbReviewRow(userId, r));
+  const allReviews = Object.values(localState.reviewStates);
 
   const bloomRows = localState.gardenBlooms.map((b) => ({
     ...(isUuid(b.id) ? { id: b.id } : {}),
@@ -421,9 +454,7 @@ async function bootstrapNewCloudUser(
     unitRows.length > 0
       ? supabase.from("user_unit_states").upsert(unitRows, { onConflict: "user_id,unit_id" })
       : Promise.resolve(),
-    reviewRows.length > 0
-      ? supabase.from("review_states").upsert(reviewRows, { onConflict: "user_id,item_id" })
-      : Promise.resolve(),
+    upsertReviewStates(supabase, userId, allReviews),
     bloomRows.length > 0 ? supabase.from("garden_blooms").insert(bloomRows) : Promise.resolve(),
     compRows.length > 0 ? supabase.from("compositions").insert(compRows) : Promise.resolve(),
   ]);
@@ -433,8 +464,9 @@ export async function syncRestoredBackupToCloud(
   supabase: SupabaseClient,
   userId: string,
   restoredState: NookStoreState,
-  validItemIds: Set<string>
+  validItemIds?: Set<string>
 ): Promise<void> {
+  void validItemIds;
   const nowIso = new Date().toISOString();
 
   const unitRows = Object.entries(restoredState.unitStates).map(([unitId, status]) => ({
@@ -444,9 +476,7 @@ export async function syncRestoredBackupToCloud(
     updated_at: nowIso,
   }));
 
-  const reviewRows = Object.values(restoredState.reviewStates)
-    .filter((r) => validItemIds.has(r.itemId))
-    .map((r) => mapStateToDbReviewRow(userId, r));
+  const allReviews = Object.values(restoredState.reviewStates);
 
   await Promise.all([
     upsertUserSettings(supabase, userId, restoredState.settings),
@@ -459,12 +489,8 @@ export async function syncRestoredBackupToCloud(
 
   // Batch review upserts so large backups stay well within PostgREST request limits
   const BATCH_SIZE = 200;
-  for (let i = 0; i < reviewRows.length; i += BATCH_SIZE) {
-    const chunk = reviewRows.slice(i, i + BATCH_SIZE);
-    const { error } = await supabase
-      .from("review_states")
-      .upsert(chunk, { onConflict: "user_id,item_id" });
-    if (error) throw error;
+  for (let i = 0; i < allReviews.length; i += BATCH_SIZE) {
+    await upsertReviewStates(supabase, userId, allReviews.slice(i, i + BATCH_SIZE));
   }
 
   // Upsert blooms and compositions by UUID without duplicating existing entries
