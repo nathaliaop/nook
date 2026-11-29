@@ -429,13 +429,18 @@ export function LessonPracticeDeck({
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                       <ListenChip text={p.word} language={currentItem.language} />
-                      {!revealed && !contextPeeked && (
+                      {!revealed && (
                         <button
                           type="button"
-                          onClick={() => setContextPeeked(true)}
-                          className="rounded-full border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          onClick={() => setContextPeeked((v) => !v)}
+                          aria-expanded={contextPeeked}
+                          className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                            contextPeeked
+                              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          }`}
                         >
-                          Context
+                          {contextPeeked ? "Hide" : "Context"}
                         </button>
                       )}
                     </div>
