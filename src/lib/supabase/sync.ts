@@ -143,7 +143,10 @@ export function mergeCatalogItems(
 ): StudyItem[] {
   const byId = new Map<string, StudyItem>();
   for (const i of bundled) byId.set(i.id, i);
-  for (const i of remote) byId.set(i.id, i);
+  for (const i of remote) {
+    if (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")) continue;
+    byId.set(i.id, i);
+  }
   return Array.from(byId.values());
 }
 

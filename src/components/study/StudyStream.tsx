@@ -444,10 +444,14 @@ export function StudyStream() {
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {TYPE_LABELS[currentItem.exerciseType]}
               </span>
-              <span className="truncate text-xs text-[var(--nook-ink-muted)]">
+              <Link
+                href={`/lessons/${currentItem.unitId}`}
+                title={`Open ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId} lesson recap`}
+                className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              >
                 {currentItem.language} · {unit ? unit.code : currentItem.unitId} ·{" "}
                 {unitStatus === "sprint" ? "Sprint" : "Maint"}
-              </span>
+              </Link>
             </div>
 
             <div className="relative">

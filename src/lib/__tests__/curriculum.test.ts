@@ -76,10 +76,14 @@ describe("Curriculum seed integrity & clean starting state", () => {
     expect(frVocab).toHaveLength(0);
   });
 
-  it("backs every kanji card with official KanjiVG stroke geometry", () => {
+  it("sources kanji exclusively from Basic Kanji Book and backs every kanji with KanjiVG geometry", () => {
     const kanjiItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji");
-    expect(kanjiItems.length).toBeGreaterThanOrEqual(193);
+    expect(kanjiItems).toHaveLength(193);
     for (const item of kanjiItems) {
+      expect(
+        item.unitId.startsWith("bkb-"),
+        `Non-BKB kanji card found: ${item.id} (${item.unitId})`
+      ).toBe(true);
       const payload = item.payload as KanjiPayload;
       expect(
         KANJI_GEOMETRIES[payload.targetKanji],

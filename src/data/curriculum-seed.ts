@@ -161,22 +161,6 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       askHint: "と言いました = said directly to me; と言っていました = relayed or mentioned indirectly.",
     },
   },
-  {
-    id: "mnn33-kanji-tsutaeru",
-    unitId: "mnn-33",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "MNN II L33",
-    payload: {
-      promptKana: "[つた]える",
-      promptMeaning: "to convey (a message)",
-      targetKanji: "伝",
-      fullWord: "伝える",
-      strokeCount: 6,
-      askHint: "6 strokes: person radical (亻) on the left, then two horizontals + angled stroke + dot on the right.",
-    },
-  },
 
   // ==================== MNN L32 (Maintenance / Backlog Trickle) ====================
   {
