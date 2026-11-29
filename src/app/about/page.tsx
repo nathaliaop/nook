@@ -196,7 +196,7 @@ export default function AboutPage() {
             Sprint & Maintenance
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Active lessons sit in Sprint until every item reaches 3× Right, then automatically graduate to calm FSRS Maintenance. Older completed lessons trickle in reverse-chronologically and jump 30+ days out on first-sight Right.
+            Active lessons sit in Sprint until every item reaches 4× Right, then automatically graduate to calm FSRS Maintenance. Older completed lessons trickle in reverse-chronologically and jump 30+ days out on first-sight Right.
           </p>
         </div>
 

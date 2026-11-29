@@ -7,7 +7,7 @@ import type {
   UnitStatus,
 } from "@/types/nook";
 
-export const SPRINT_MASTERY_THRESHOLD = 3; // Fixed 3x Right per item
+export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
 
 const scheduler = fsrs({
   enable_fuzz: true,

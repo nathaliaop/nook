@@ -82,7 +82,8 @@ const items: StudyItem[] = [
 ];
 
 describe("FSRS binary scheduler & queue", () => {
-  it("grades Right/Wrong cleanly and graduates Sprint unit at fixed 3x Right", () => {
+  it("grades Right/Wrong cleanly and graduates Sprint unit at fixed 4x Right", () => {
+    expect(SPRINT_MASTERY_THRESHOLD).toBe(4);
     const now = new Date("2026-11-28T12:00:00Z");
     const reviewStates: Record<string, ReviewState> = {};
 

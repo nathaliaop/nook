@@ -133,7 +133,7 @@ export interface StudyItem {
 export interface ReviewState {
   itemId: string;
   fsrsCard: Card;
-  sprintRightCount: number; // mastered at >= 3
+  sprintRightCount: number; // mastered at >= 4
   isBacklogTrickle: boolean;
   deferredUntil: string | null; // YYYY-MM-DD
   lapseCount: number;
