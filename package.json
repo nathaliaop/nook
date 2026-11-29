@@ -35,10 +35,5 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "packageManager": "pnpm@12.21.0"
 }
