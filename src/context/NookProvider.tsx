@@ -32,19 +32,21 @@ import {
   getMilestoneSpecies,
   pickSurpriseSpecies,
 } from "@/lib/garden";
+import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
+import {
+  enqueueOfflineMutation,
+  listOfflineMutations,
+  removeOfflineMutation,
+  type OfflineMutation,
+} from "@/lib/storage/offline-queue";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   createUuid,
-  insertComposition,
-  insertGardenBloom,
   loadOrBootstrapCloudState,
   mergeCatalogItems,
   mergeCatalogUnits,
-  upsertDailyEffort,
-  upsertGardenActive,
-  upsertReviewStates,
-  upsertUnitState,
-  upsertUserSettings,
+  replayOfflineMutation,
+  resetCloudDemoStateKeepLessons,
 } from "@/lib/supabase/sync";
 import type {
   BotanicalSpeciesId,
@@ -67,7 +69,7 @@ export interface CloudUserInfo {
   email: string | null;
 }
 
-export type CloudSyncStatus = "local" | "syncing" | "synced" | "error";
+export type CloudSyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
 
 function applyWeeklyCreditAccrual(current: NookStoreState, nowMs: number): NookStoreState {
   const nextAt = new Date(current.settings.essayNextCreditAt).getTime();
@@ -85,7 +87,16 @@ function applyWeeklyCreditAccrual(current: NookStoreState, nowMs: number): NookS
   };
 }
 
-function buildDefaultState(referenceDate: Date = new Date(STATIC_SEED_ISO)): NookStoreState {
+/**
+ * Clean real starting state:
+ * - Preserves all checkboxed completed/active lessons (MNN L1–L33, BKB L1–L16, Défi 1–3 U6)
+ * - Clean empty Garden (Stage 0 Seed, 0 demo blooms)
+ * - Clean Weak Spots (0 fake seeded lapses)
+ * - Clean Essays archive (0 fake demo essays, 1 fresh weekly essay credit ready)
+ */
+export function buildDefaultState(
+  referenceDate: Date = new Date(STATIC_SEED_ISO)
+): NookStoreState {
   const now = referenceDate;
   const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -99,15 +110,6 @@ function buildDefaultState(referenceDate: Date = new Date(STATIC_SEED_ISO)): Noo
       });
     }
   }
-  const initialWeakIds = ["mnn33-nuance-request", "bkb16-kanji-tomeru", "defi35-transform-bienque"];
-  for (const id of initialWeakIds) {
-    const base = createInitialReviewState(id, { now });
-    reviewStates[id] = {
-      ...base,
-      lapseCount: id === "mnn33-nuance-request" ? 4 : 3,
-      lastMissedAt: now.toISOString(),
-    };
-  }
 
   return {
     unitStates: { ...INITIAL_UNIT_STATES },
@@ -120,57 +122,16 @@ function buildDefaultState(referenceDate: Date = new Date(STATIC_SEED_ISO)): Noo
     gardenActive: {
       speciesId: "camellia",
       language: "JP",
-      stage: 2,
+      stage: 0,
     },
     gardenBlooms: [...INITIAL_GARDEN_BLOOMS],
-    compositions: [
-      {
-        id: "seed-essay-1",
-        language: "FR",
-        prompt: "Le journalisme lent vaut-il la peine ?",
-        essayText:
-          "L’idée du journalisme lent est géniale. Bien que les réseaux sociaux soient rapides, tout le monde a beaucoup à gagner en passant du temps à consommer l’information de manière plus lente.",
-        grading: {
-          accuracyScore: 91,
-          naturalnessSummary: "Clear B1 argumentation with accurate concession.",
-          corrections: [],
-          patternsUsed: [
-            "bien que + subjonctif (Défi 3 U5)",
-            "en + gérondif (Défi 3 U4)",
-            "passer du temps à + inf.",
-          ],
-          kanjiUsed: [],
-          kanaForLearnedKanji: [],
-        },
-        createdAt: "2026-11-23T15:00:00Z",
-      },
-      {
-        id: "seed-essay-2",
-        language: "JP",
-        prompt: "休みの日の過ごし方と予定について書いてください。",
-        essayText:
-          "来週の週末は友達と公園を散歩しようと思っています。もし雨が降ったら、家で本を読んでしまいます。",
-        grading: {
-          accuracyScore: 93,
-          naturalnessSummary: "Natural polite register and accurate volitional + conditional.",
-          corrections: [],
-          patternsUsed: [
-            "〜ようと思っています (MNN L31)",
-            "もし〜たら (MNN L25)",
-            "〜てしまいます (MNN L29)",
-          ],
-          kanjiUsed: ["来", "週", "末", "友", "達", "公", "園", "散", "歩", "思", "雨", "降", "家", "本", "読"],
-          kanaForLearnedKanji: [],
-        },
-        createdAt: "2026-11-16T15:00:00Z",
-      },
-    ],
+    compositions: [],
     settings: {
       theme: "dark",
       showAllLang: true,
       autoGuidedKanji: true,
       tripModeStartedAt: null,
-      essayCredits: 2,
+      essayCredits: 1,
       essayNextCreditAt: nextWeek,
       lastDocsSyncedAt: null,
     },
@@ -214,8 +175,11 @@ interface NookContextValue {
   cloudUser: CloudUserInfo | null;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
+  pendingOfflineCount: number;
   refreshFromCloud: () => Promise<void>;
   signOutCloud: () => Promise<void>;
+  clearDemoDataKeepLessons: () => Promise<void>;
+  getLessonKaiwaAudioUrl: (unitId: string) => Promise<string | null>;
 }
 
 const NookContext = createContext<NookContextValue | null>(null);
@@ -230,6 +194,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
 
   const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
   const [quickOnly, setQuickOnly] = useState(false);
@@ -260,30 +225,63 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [remoteItems]
   );
 
-  const runCloudWrite = useCallback(
-    (task: (client: SupabaseClient, userId: string) => Promise<void>) => {
-      const client = supabaseRef.current;
-      const user = cloudUserRef.current;
-      if (!client || !user) return;
-      setSyncStatus("syncing");
-      setSyncError(null);
-      task(client, user.id)
-        .then(() => {
-          setSyncStatus("synced");
-        })
-        .catch((err) => {
-          setSyncStatus("error");
-          setSyncError(err instanceof Error ? err.message : "Cloud sync failed");
-        });
-    },
-    []
-  );
+  const flushOfflineQueue = useCallback(async (client: SupabaseClient, userId: string) => {
+    const queued = await listOfflineMutations();
+    setPendingOfflineCount(queued.length);
+    if (queued.length === 0) return;
 
-  const syncDownForUser = useCallback(
-    async (client: SupabaseClient, user: CloudUserInfo) => {
+    for (const mut of queued) {
+      await replayOfflineMutation(client, userId, mut);
+      await removeOfflineMutation(mut.id);
+    }
+    setPendingOfflineCount(0);
+  }, []);
+
+  const persistCloudMutations = useCallback((mutations: OfflineMutation[]) => {
+    const client = supabaseRef.current;
+    const user = cloudUserRef.current;
+    if (!client || !user || mutations.length === 0) return;
+
+    const execute = async () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        for (const m of mutations) await enqueueOfflineMutation(m);
+        const remaining = await listOfflineMutations();
+        setPendingOfflineCount(remaining.length);
+        setSyncStatus("offline");
+        return;
+      }
+
       setSyncStatus("syncing");
       setSyncError(null);
       try {
+        for (const m of mutations) {
+          await replayOfflineMutation(client, user.id, m);
+        }
+        setSyncStatus("synced");
+      } catch (err) {
+        for (const m of mutations) await enqueueOfflineMutation(m);
+        const remaining = await listOfflineMutations();
+        setPendingOfflineCount(remaining.length);
+        setSyncStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
+        setSyncError(err instanceof Error ? err.message : "Queued offline for retry");
+      }
+    };
+
+    void execute();
+  }, []);
+
+  const syncDownForUser = useCallback(
+    async (client: SupabaseClient, user: CloudUserInfo) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setSyncStatus("offline");
+        return;
+      }
+      setSyncStatus("syncing");
+      setSyncError(null);
+      try {
+        // First push any queued offline mutations before pulling latest cloud state
+        await flushOfflineQueue(client, user.id);
+
         const res = await loadOrBootstrapCloudState(
           client,
           user.id,
@@ -292,7 +290,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         );
         if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
         if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
-        if (!res.bootstrappedNewAccount && Object.keys(res.statePatch).length > 0) {
+        if (Object.keys(res.statePatch).length > 0) {
           setState((prev) =>
             applyWeeklyCreditAccrual(
               {
@@ -314,7 +312,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
       }
     },
-    []
+    [flushOfflineQueue]
   );
 
   // Hydrate persisted state from localStorage & sync real wall-clock time on client mount
@@ -328,11 +326,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<NookStoreState>;
+          const defaults = buildDefaultState(liveNow);
           const merged = applyWeeklyCreditAccrual(
             {
-              ...buildDefaultState(liveNow),
+              ...defaults,
               ...parsed,
-              settings: { ...buildDefaultState(liveNow).settings, ...(parsed.settings ?? {}) },
+              unitStates: { ...defaults.unitStates, ...(parsed.unitStates ?? {}) },
+              settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
             },
             liveNow.getTime()
           );
@@ -346,6 +346,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore malformed storage
       }
+      void listOfflineMutations().then((rows) => {
+        if (!cancelled) setPendingOfflineCount(rows.length);
+      });
       setHydrated(true);
     });
     return () => {
@@ -353,7 +356,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Connect Supabase Auth & multi-device Postgres sync when configured
+  // Connect Supabase Auth, multi-device Postgres sync, and offline->online auto-replay
   useEffect(() => {
     if (!hydrated) return;
     const client = createSupabaseBrowserClient();
@@ -399,7 +402,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    // Gently refresh from cloud when switching back from another device (throttled to 15s)
     const onVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
       const user = cloudUserRef.current;
@@ -407,16 +409,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (Date.now() - lastVisibilitySyncRef.current < 15_000) return;
       void syncDownForUser(client, user);
     };
+
+    const onOnline = () => {
+      const user = cloudUserRef.current;
+      if (!user) return;
+      void syncDownForUser(client, user);
+    };
+
+    const onOffline = () => {
+      if (cloudUserRef.current) setSyncStatus("offline");
+    };
+
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
 
     return () => {
       active = false;
       sub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
   }, [hydrated, syncDownForUser]);
 
-  // Persist every rep & state mutation immediately to localStorage (instant offline cache)
+  // Persist every rep & state mutation immediately to localStorage
   useEffect(() => {
     if (!hydrated) return;
     try {
@@ -450,10 +467,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         reviewStates: state.reviewStates,
         langFilter,
         quickOnly,
+        canSpeak,
         focusUnitId,
         now: clientNow,
       }),
-    [units, state.unitStates, allItems, state.reviewStates, langFilter, quickOnly, focusUnitId, clientNow]
+    [
+      units,
+      state.unitStates,
+      allItems,
+      state.reviewStates,
+      langFilter,
+      quickOnly,
+      canSpeak,
+      focusUnitId,
+      clientNow,
+    ]
   );
 
   const weakSpots = useMemo(
@@ -478,9 +506,57 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setSyncError(null);
   }, []);
 
+  const clearDemoDataKeepLessons = useCallback(async () => {
+    const now = new Date();
+    const prev = stateRef.current;
+    const freshReviewStates: Record<string, ReviewState> = {};
+    for (const item of allItems) {
+      if ((prev.unitStates[item.unitId] ?? "locked") === "maintenance") {
+        freshReviewStates[item.id] = createInitialReviewState(item.id, {
+          isBacklogTrickle: true,
+          now,
+        });
+      }
+    }
+    const freshActive = { speciesId: "camellia" as BotanicalSpeciesId, language: "JP" as Language, stage: 0 as const };
+    const freshEffort = { studyDate: todayIsoDate(now), effortPoints: 0, dailyStageAwarded: false };
+    const nextState: NookStoreState = {
+      ...prev,
+      reviewStates: freshReviewStates,
+      dailyEffort: freshEffort,
+      gardenActive: freshActive,
+      gardenBlooms: [],
+      compositions: [],
+      settings: {
+        ...prev.settings,
+        essayCredits: 1,
+      },
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    const client = supabaseRef.current;
+    const user = cloudUserRef.current;
+    if (client && user) {
+      setSyncStatus("syncing");
+      try {
+        await resetCloudDemoStateKeepLessons(client, user.id, freshActive, freshEffort);
+        setSyncStatus("synced");
+      } catch (err) {
+        setSyncStatus("error");
+        setSyncError(err instanceof Error ? err.message : "Failed to clear cloud data");
+      }
+    }
+  }, [allItems]);
+
+  const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {
+    return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);
+  }, []);
+
   const recordRep = (item: StudyItem, isRight: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
+    const nowIso = now.toISOString();
     const unitStatus = prev.unitStates[item.unitId] ?? "locked";
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
       isBacklogTrickle: unitStatus === "maintenance",
@@ -505,7 +581,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           speciesId,
           language: item.language,
           reason: `Graduated ${unitObj?.code ?? item.unitId}`,
-          bloomedAt: now.toISOString(),
+          bloomedAt: nowIso,
         };
         nextBlooms.unshift(graduationBloom);
       }
@@ -536,20 +612,34 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    runCloudWrite(async (client, userId) => {
-      const tasks: Promise<unknown>[] = [
-        upsertDailyEffort(client, userId, effortRes.dailyEffort),
-        upsertGardenActive(client, userId, effortRes.gardenActive),
-      ];
-      if (knownCatalogItemIds.has(item.id)) {
-        tasks.push(upsertReviewStates(client, userId, [nextRev]));
-      }
-      if (unitGraduated && graduationBloom) {
-        tasks.push(upsertUnitState(client, userId, item.unitId, "maintenance"));
-        tasks.push(insertGardenBloom(client, userId, graduationBloom));
-      }
-      await Promise.all(tasks);
-    });
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
+    ];
+    if (knownCatalogItemIds.has(item.id)) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_reviews",
+        reviews: [nextRev],
+      });
+    }
+    if (unitGraduated && graduationBloom) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: item.unitId,
+        status: "maintenance",
+      });
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "insert_bloom",
+        bloom: graduationBloom,
+      });
+    }
+    persistCloudMutations(mutations);
 
     return { unitGraduated };
   };
@@ -557,6 +647,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const dismissDayCompleteAndPlant = (choice: "surprise" | BotanicalSpeciesId) => {
     const prev = stateRef.current;
     const now = new Date();
+    const nowIso = now.toISOString();
     const nextBlooms = [...prev.gardenBlooms];
     let nextActive = { ...prev.gardenActive };
     let bloomEvent: GardenBloomEvent | null = null;
@@ -567,7 +658,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         speciesId: prev.gardenActive.speciesId,
         language: prev.gardenActive.language,
         reason: "Completed 4 daily goals",
-        bloomedAt: now.toISOString(),
+        bloomedAt: nowIso,
       };
       nextBlooms.unshift(bloomEvent);
       const nextSpecies =
@@ -592,13 +683,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setActiveBloomedSpecies(null);
 
     if (bloomEvent) {
-      const newBloom = bloomEvent;
-      runCloudWrite(async (client, userId) => {
-        await Promise.all([
-          insertGardenBloom(client, userId, newBloom),
-          upsertGardenActive(client, userId, nextActive),
-        ]);
-      });
+      persistCloudMutations([
+        { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom: bloomEvent },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: nextActive },
+      ]);
     }
   };
 
@@ -613,7 +701,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     if (knownCatalogItemIds.has(itemId)) {
-      runCloudWrite((client, userId) => upsertReviewStates(client, userId, [nextRev]));
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reviews",
+          reviews: [nextRev],
+        },
+      ]);
     }
   };
 
@@ -632,7 +727,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     if (knownCatalogItemIds.has(itemId)) {
-      runCloudWrite((client, userId) => upsertReviewStates(client, userId, [nextRev]));
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reviews",
+          reviews: [nextRev],
+        },
+      ]);
     }
   };
 
@@ -646,7 +748,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    runCloudWrite((client, userId) => upsertUnitState(client, userId, unitId, status));
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_unit", unitId, status },
+    ]);
   };
 
   const toggleTheme = () => {
@@ -659,7 +763,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
   };
 
   const setShowAllLang = (v: boolean) => {
@@ -670,7 +776,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
     if (!v && langFilter === "ALL") setLangFilter("JP");
 
-    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
   };
 
   const setAutoGuidedKanji = (v: boolean) => {
@@ -680,18 +788,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
   };
 
   const setTripMode = (enabled: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
+    const nowIso = now.toISOString();
     if (enabled) {
-      const nextSettings = { ...prev.settings, tripModeStartedAt: now.toISOString() };
+      const nextSettings = { ...prev.settings, tripModeStartedAt: nowIso };
       const nextState: NookStoreState = { ...prev, settings: nextSettings };
       stateRef.current = nextState;
       setState(nextState);
-      runCloudWrite((client, userId) => upsertUserSettings(client, userId, nextSettings));
+      persistCloudMutations([
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+      ]);
       return;
     }
 
@@ -710,12 +823,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const validShifted = Object.values(shifted).filter((r) =>
       knownCatalogItemIds.has(r.itemId)
     );
-    runCloudWrite(async (client, userId) => {
-      await Promise.all([
-        upsertUserSettings(client, userId, nextSettings),
-        upsertReviewStates(client, userId, validShifted),
-      ]);
-    });
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+    ];
+    if (validShifted.length > 0) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_reviews",
+        reviews: validShifted,
+      });
+    }
+    persistCloudMutations(mutations);
   };
 
   const saveComposition = (entry: {
@@ -726,6 +845,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }) => {
     const prev = stateRef.current;
     const now = new Date();
+    const nowIso = now.toISOString();
     const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const comp: CompositionEntry = {
       id: createUuid(),
@@ -733,7 +853,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       prompt: entry.prompt,
       essayText: entry.essayText,
       grading: entry.grading,
-      createdAt: now.toISOString(),
+      createdAt: nowIso,
     };
 
     const effortRes = applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now);
@@ -743,7 +863,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       speciesId,
       language: entry.language,
       reason: `Weekly Essay (${entry.language})`,
-      bloomedAt: now.toISOString(),
+      bloomedAt: nowIso,
     };
     const nextSettings = {
       ...prev.settings,
@@ -762,15 +882,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    runCloudWrite(async (client, userId) => {
-      await Promise.all([
-        insertComposition(client, userId, comp),
-        insertGardenBloom(client, userId, bloom),
-        upsertDailyEffort(client, userId, effortRes.dailyEffort),
-        upsertGardenActive(client, userId, effortRes.gardenActive),
-        upsertUserSettings(client, userId, nextSettings),
-      ]);
-    });
+    persistCloudMutations([
+      { id: createUuid(), createdAt: nowIso, kind: "insert_composition", comp },
+      { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom },
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+    ]);
   };
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
@@ -820,8 +938,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUser,
         syncStatus,
         syncError,
+        pendingOfflineCount,
         refreshFromCloud,
         signOutCloud,
+        clearDemoDataKeepLessons,
+        getLessonKaiwaAudioUrl,
       }}
     >
       {children}

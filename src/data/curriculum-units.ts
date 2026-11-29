@@ -1,7 +1,23 @@
 import type { CurriculumUnit, UnitStatus } from "@/types/nook";
 
 export const CURRICULUM_UNITS: CurriculumUnit[] = [
-  // ==================== Minna no Nihongo 1 & 2 (L1–L34) ====================
+  // ==================== Minna no Nihongo 1 & 2 (L1–L50; L34–L50 locked) ====================
+  { id: "mnn-50", track: "mnn", language: "JP", sortOrder: 50, code: "L50", title: "Humble expressions (けんじょうご)" },
+  { id: "mnn-49", track: "mnn", language: "JP", sortOrder: 49, code: "L49", title: "Respectful expressions (そんけいご)" },
+  { id: "mnn-48", track: "mnn", language: "JP", sortOrder: 48, code: "L48", title: "Causative form (しえきけい)" },
+  { id: "mnn-47", track: "mnn", language: "JP", sortOrder: 47, code: "L47", title: "Hearsay (〜そうです) & appearance (〜ようです)" },
+  { id: "mnn-46", track: "mnn", language: "JP", sortOrder: 46, code: "L46", title: "〜ところです, 〜ばかり, 〜はずです" },
+  { id: "mnn-45", track: "mnn", language: "JP", sortOrder: 45, code: "L45", title: "〜ばあいは & 〜のに (unexpected contrast)" },
+  { id: "mnn-44", track: "mnn", language: "JP", sortOrder: 44, code: "L44", title: "〜すぎます, 〜やすい・にくい, 〜にします" },
+  { id: "mnn-43", track: "mnn", language: "JP", sortOrder: 43, code: "L43", title: "Appearance (〜そうです) & 〜てきます" },
+  { id: "mnn-42", track: "mnn", language: "JP", sortOrder: 42, code: "L42", title: "Purpose (〜ために, 〜のに)" },
+  { id: "mnn-41", track: "mnn", language: "JP", sortOrder: 41, code: "L41", title: "Polite giving & receiving (いただきます・くださいます・やります)" },
+  { id: "mnn-40", track: "mnn", language: "JP", sortOrder: 40, code: "L40", title: "Embedded questions (〜か, 〜かどうか) & 〜てみます" },
+  { id: "mnn-39", track: "mnn", language: "JP", sortOrder: 39, code: "L39", title: "Cause & emotion (〜て, 〜ので)" },
+  { id: "mnn-38", track: "mnn", language: "JP", sortOrder: 38, code: "L38", title: "Nominalizer の (〜のは・〜のが・〜のを)" },
+  { id: "mnn-37", track: "mnn", language: "JP", sortOrder: 37, code: "L37", title: "Passive form (うけみけい)" },
+  { id: "mnn-36", track: "mnn", language: "JP", sortOrder: 36, code: "L36", title: "Goal & habit (〜ように, 〜ようになります・しています)" },
+  { id: "mnn-35", track: "mnn", language: "JP", sortOrder: 35, code: "L35", title: "Conditional form (〜ば, 〜なら)" },
   { id: "mnn-34", track: "mnn", language: "JP", sortOrder: 34, code: "L34", title: "〜とおりに, 〜あとで, 〜ないで" },
   { id: "mnn-33", track: "mnn", language: "JP", sortOrder: 33, code: "L33", title: "Imperative, prohibitive & reported speech" },
   { id: "mnn-32", track: "mnn", language: "JP", sortOrder: 32, code: "L32", title: "Advice (ほうがいい), probability (でしょう / かもしれません)" },
@@ -37,8 +53,8 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "mnn-2", track: "mnn", language: "JP", sortOrder: 2, code: "L2", title: "Demonstratives (これ・それ・あれ) & possession (の)" },
   { id: "mnn-1", track: "mnn", language: "JP", sortOrder: 1, code: "L1", title: "Introductions (〜は〜です・も・の)" },
 
-  // ==================== Basic Kanji Book Vol. 1 (L1–L17) ====================
-  { id: "bkb-17", track: "bkb", language: "JP", sortOrder: 17, code: "L17", title: "Kanji for verbs & movement" },
+  // ==================== Basic Kanji Book Vol. 1 (L1–L17; L17 locked) ====================
+  { id: "bkb-17", track: "bkb", language: "JP", sortOrder: 17, code: "L17", title: "Movement & actions (開・閉・押・引・送・届・乗・降・着)" },
   { id: "bkb-16", track: "bkb", language: "JP", sortOrder: 16, code: "L16", title: "Adjectives II (元・気・有・名・親・切・便・利・若・早・忙)" },
   { id: "bkb-15", track: "bkb", language: "JP", sortOrder: 15, code: "L15", title: "Family (友・父・母・兄・姉・弟・妹・夫・妻・主・奥)" },
   { id: "bkb-14", track: "bkb", language: "JP", sortOrder: 14, code: "L14", title: "Radicals & motion (近・遠・速・遅・道・青・晴・静・持・歌)" },
@@ -56,7 +72,9 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "bkb-2", track: "bkb", language: "JP", sortOrder: 2, code: "L2", title: "Numbers (一・二・三・四・五・六・七・八・九・十・百・千・万・円)" },
   { id: "bkb-1", track: "bkb", language: "JP", sortOrder: 1, code: "L1", title: "Pictographs (日・月・木・山・川・田・人・口・車・門)" },
 
-  // ==================== Défi 1–3 (A1 → A2 → B1) ====================
+  // ==================== Défi 1–3 (A1 → A2 → B1; U7–U9 locked) ====================
+  { id: "defi-3-9", track: "defi", language: "FR", sortOrder: 39, code: "Défi 3 U9", title: "S’engager pour demain (argumentation avancée, futur antérieur)" },
+  { id: "defi-3-8", track: "defi", language: "FR", sortOrder: 38, code: "Défi 3 U8", title: "Au boulot ! (expression de l’opposition, subjonctif / indicatif)" },
   { id: "defi-3-7", track: "defi", language: "FR", sortOrder: 37, code: "Défi 3 U7", title: "Planète pas nette (condition, cause et conséquence)" },
   { id: "defi-3-6", track: "defi", language: "FR", sortOrder: 36, code: "Défi 3 U6", title: "À consommer avec modération (passif, discours rapporté)" },
   { id: "defi-3-5", track: "defi", language: "FR", sortOrder: 35, code: "Défi 3 U5", title: "Tous connectés ! (concession, but, subjonctif passé)" },
@@ -86,7 +104,11 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
 
 export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = Object.fromEntries(
   CURRICULUM_UNITS.map((u) => {
-    if (u.id === "mnn-34" || u.id === "bkb-17" || u.id === "defi-3-7") {
+    if (
+      (u.track === "mnn" && u.sortOrder >= 34) ||
+      (u.track === "bkb" && u.sortOrder >= 17) ||
+      (u.track === "defi" && u.sortOrder >= 37)
+    ) {
       return [u.id, "locked" as UnitStatus];
     }
     if (

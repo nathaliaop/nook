@@ -1,0 +1,541 @@
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
+import type { KanjiPayload, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
+
+export interface RubySegment {
+  text: string;
+  furigana?: string;
+}
+
+const KANJI_CHAR_RE = /[\u4E00-\u9FFF]/;
+const KANJI_RUN_RE = /[\u4E00-\u9FFF々]+/g;
+
+/**
+ * Returns true if the given text contains any kanji character that has NOT
+ * been studied yet in the unlocked Basic Kanji Book units.
+ */
+export function hasUnstudiedKanji(text: string, studiedKanji: Set<string>): boolean {
+  for (const ch of text) {
+    if (KANJI_CHAR_RE.test(ch) && !studiedKanji.has(ch)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Collect every targetKanji from unlocked (sprint or maintenance) BKB units.
+ * Any kanji outside this set receives automatic furigana on Japanese cards.
+ */
+export function getStudiedBkbKanjiSet(
+  unitStates: Record<string, UnitStatus>,
+  items: StudyItem[] = SEED_STUDY_ITEMS
+): Set<string> {
+  const studied = new Set<string>();
+  for (const item of items) {
+    if (item.exerciseType !== "kanji" || !item.unitId.startsWith("bkb-")) continue;
+    const status = unitStates[item.unitId] ?? "locked";
+    if (status === "locked") continue;
+    const payload = item.payload as KanjiPayload;
+    if (payload.targetKanji) {
+      studied.add(payload.targetKanji);
+    }
+  }
+  return studied;
+}
+
+/**
+ * Clean a vocab reading field to its primary kana reading (before any slashes/notes).
+ */
+function primaryReading(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/^[〜～・\s]+/, "")
+    .split(/[・／\/\s（(]/)[0]
+    .replace(/[〜～]+$/, "");
+  return cleaned;
+}
+
+/**
+ * Align a Japanese word (e.g. "伝える", "間に合う", "非常口") against its kana reading
+ * ("つたえる", "まにあう", "ひじょうぐち") and attach furigana ONLY to kanji runs
+ * that contain at least one kanji not yet studied in Basic Kanji Book.
+ */
+export function segmentWordWithReading(
+  word: string,
+  reading: string,
+  studiedKanji: Set<string>
+): RubySegment[] {
+  if (!word || !KANJI_CHAR_RE.test(word)) {
+    return [{ text: word }];
+  }
+
+  // If every kanji in the entire word is already studied, return plain text
+  if (!hasUnstudiedKanji(word, studiedKanji)) {
+    return [{ text: word }];
+  }
+
+  const cleanReading = primaryReading(reading);
+  if (!cleanReading) {
+    return [{ text: word }];
+  }
+
+  // Tokenize word into alternating non-kanji and kanji-run pieces
+  const parts: Array<{ text: string; isKanji: boolean }> = [];
+  let lastIdx = 0;
+  for (const m of word.matchAll(KANJI_RUN_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > lastIdx) {
+      parts.push({ text: word.slice(lastIdx, idx), isKanji: false });
+    }
+    parts.push({ text: m[0], isKanji: true });
+    lastIdx = idx + m[0].length;
+  }
+  if (lastIdx < word.length) {
+    parts.push({ text: word.slice(lastIdx), isKanji: false });
+  }
+
+  // Try exact okurigana-anchored alignment against cleanReading
+  const aligned: RubySegment[] = [];
+  let rPos = 0;
+  let alignmentOk = true;
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (!part.isKanji) {
+      const normalizedAnchor = part.text.replace(/[〜～]/g, "");
+      if (!normalizedAnchor) {
+        aligned.push({ text: part.text });
+        continue;
+      }
+      if (cleanReading.startsWith(normalizedAnchor, rPos)) {
+        rPos += normalizedAnchor.length;
+        aligned.push({ text: part.text });
+      } else {
+        alignmentOk = false;
+        break;
+      }
+    } else {
+      // Find next non-kanji anchor (if any)
+      const nextPart = parts[i + 1];
+      let endRPos = cleanReading.length;
+      if (nextPart && !nextPart.isKanji) {
+        const nextAnchor = nextPart.text.replace(/[〜～]/g, "");
+        if (nextAnchor) {
+          const found = cleanReading.indexOf(nextAnchor, rPos + 1);
+          if (found === -1) {
+            alignmentOk = false;
+            break;
+          }
+          endRPos = found;
+        }
+      }
+      const furi = cleanReading.slice(rPos, endRPos);
+      rPos = endRPos;
+      if (furi && hasUnstudiedKanji(part.text, studiedKanji)) {
+        aligned.push({ text: part.text, furigana: furi });
+      } else {
+        aligned.push({ text: part.text });
+      }
+    }
+  }
+
+  if (alignmentOk && rPos === cleanReading.length) {
+    return aligned;
+  }
+
+  // Fallback: attach full reading over the whole word if alignment differed (e.g. special notes)
+  return [{ text: word, furigana: cleanReading }];
+}
+
+/**
+ * Curated reading dictionary for unstudied kanji compounds and verb/adjective stems
+ * appearing across Japanese example sentences, nuance prompts, cloze cards, and transforms.
+ * Entries map [surfaceKanjiOrKanjiPlusOkurigana] -> [kanjiPart, furigana].
+ */
+const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]> = [
+  // Multi-kanji compounds & phrases (longest first matched dynamically)
+  ["日本語能力試験", "日本語能力試験", "にほんごのうりょくしけん"],
+  ["電話番号", "電話番号", "でんわばんごう"],
+  ["図書館", "図書館", "としょかん"],
+  ["美術館", "美術館", "びじゅつかん"],
+  ["郵便局", "郵便局", "ゆうびんきょく"],
+  ["会議室", "会議室", "かいぎしつ"],
+  ["予定表", "予定表", "よていひょう"],
+  ["工事中", "工事中", "こうじちゅう"],
+  ["使用中", "使用中", "しようちゅう"],
+  ["料理中", "料理中", "りょうりちゅう"],
+  ["旅行中", "旅行中", "りょこうちゅう"],
+  ["旅行先", "旅行先", "りょこうさき"],
+  ["富士山", "富士山", "ふじさん"],
+  ["宅配便", "宅配便", "たくはいびん"],
+  ["地下鉄", "地下鉄", "ちかてつ"],
+  ["自転車", "自転車", "じてんしゃ"],
+  ["月曜日", "月曜日", "げつようび"],
+  ["金曜日", "金曜日", "きんようび"],
+  ["非常口", "非常口", "ひじょうぐち"],
+  ["お手洗い", "お手洗い", "おてあらい"],
+  ["手洗い", "手洗い", "てあらい"],
+  ["年寄り", "年寄", "としよ"],
+  ["一度", "一度", "いちど"],
+  ["何度", "何度", "なんど"],
+  ["今度", "今度", "こんど"],
+  ["時間", "時間", "じかん"],
+  ["勉強", "勉強", "べんきょう"],
+  ["不便", "不便", "ふべん"],
+  ["予定", "予定", "よてい"],
+  ["予習", "予習", "よしゅう"],
+  ["以内", "以内", "いない"],
+  ["交番", "交番", "こうばん"],
+  ["京都", "京都", "きょうと"],
+  ["仕事", "仕事", "しごと"],
+  ["会議", "会議", "かいぎ"],
+  ["体験", "体験", "たいけん"],
+  ["作文", "作文", "さくぶん"],
+  ["全部", "全部", "ぜんぶ"],
+  ["公園", "公園", "こうえん"],
+  ["内容", "内容", "ないよう"],
+  ["写真", "写真", "しゃしん"],
+  ["切符", "切符", "きっぷ"],
+  ["単語", "単語", "たんご"],
+  ["去年", "去年", "きょねん"],
+  ["友達", "友達", "ともだち"],
+  ["地震", "地震", "じしん"],
+  ["場所", "場所", "ばしょ"],
+  ["大事", "大事", "だいじ"],
+  ["大阪", "大阪", "おおさか"],
+  ["子供", "子供", "こども"],
+  ["小説", "小説", "しょうせつ"],
+  ["市場", "市場", "いちば"],
+  ["廊下", "廊下", "ろうか"],
+  ["弱火", "弱火", "よわび"],
+  ["心配", "心配", "しんぱい"],
+  ["手紙", "手紙", "てがみ"],
+  ["抹茶", "抹茶", "まっちゃ"],
+  ["授業", "授業", "じゅぎょう"],
+  ["故障", "故障", "こしょう"],
+  ["散歩", "散歩", "さんぽ"],
+  ["料理", "料理", "りょうり"],
+  ["旅行", "旅行", "りょこう"],
+  ["旅館", "旅館", "りょかん"],
+  ["映画", "映画", "えいが"],
+  ["昨日", "昨日", "きのう"],
+  ["最後", "最後", "さいご"],
+  ["最近", "最近", "さいきん"],
+  ["本屋", "本屋", "ほんや"],
+  ["東京", "東京", "とうきょう"],
+  ["機械", "機械", "きかい"],
+  ["残業", "残業", "ざんぎょう"],
+  ["毎晩", "毎晩", "まいばん"],
+  ["海外", "海外", "かいがい"],
+  ["渋滞", "渋滞", "じゅうたい"],
+  ["温泉", "温泉", "おんせん"],
+  ["準備", "準備", "じゅんび"],
+  ["漢字", "漢字", "かんじ"],
+  ["睡眠", "睡眠", "すいみん"],
+  ["確認", "確認", "かくにん"],
+  ["祖母", "祖母", "そぼ"],
+  ["簡単", "簡単", "かんたん"],
+  ["結婚", "結婚", "けっこん"],
+  ["自分", "自分", "じぶん"],
+  ["英語", "英語", "えいご"],
+  ["荷物", "荷物", "にもつ"],
+  ["記事", "記事", "きじ"],
+  ["試験", "試験", "しけん"],
+  ["説明", "説明", "せつめい"],
+  ["財布", "財布", "さいふ"],
+  ["辞書", "辞書", "じしょ"],
+  ["返信", "返信", "へんしん"],
+  ["週末", "週末", "しゅうまつ"],
+  ["道具", "道具", "どうぐ"],
+  ["違反", "違反", "いはん"],
+  ["部屋", "部屋", "へや"],
+  ["部長", "部長", "ぶちょう"],
+  ["野菜", "野菜", "やさい"],
+  ["面接", "面接", "めんせつ"],
+  ["音楽", "音楽", "おんがく"],
+  ["風邪", "風邪", "かぜ"],
+  ["ご飯", "飯", "はん"],
+  ["夕飯", "夕飯", "ゆうはん"],
+  ["昼飯", "昼飯", "ひるめし"],
+  ["お宅", "宅", "たく"],
+  ["お花屋", "花屋", "はなや"],
+  ["パン屋", "屋", "や"],
+  ["案内", "案内", "あんない"],
+  ["役に", "役", "やく"],
+  ["お願", "願", "ねが"],
+  // Common single-kanji & okurigana-anchored verbs/adjectives/nouns
+  ["降り", "降", "ふ"],
+  ["降る", "降", "ふ"],
+  ["降っ", "降", "ふ"],
+  ["乗る", "乗", "の"],
+  ["乗り", "乗", "の"],
+  ["乗っ", "乗", "の"],
+  ["借り", "借", "か"],
+  ["助け", "助", "たす"],
+  ["取る", "取", "と"],
+  ["取り", "取", "と"],
+  ["取っ", "取", "と"],
+  ["受け", "受", "う"],
+  ["合う", "合", "あ"],
+  ["合い", "合", "あ"],
+  ["合っ", "合", "あ"],
+  ["変わ", "変", "か"],
+  ["変え", "変", "か"],
+  ["好き", "好", "す"],
+  ["寝る", "寝", "ね"],
+  ["寝ま", "寝", "ね"],
+  ["寝た", "寝", "ね"],
+  ["寝て", "寝", "ね"],
+  ["届き", "届", "とど"],
+  ["届く", "届", "とど"],
+  ["届け", "届", "とど"],
+  ["届い", "届", "とど"],
+  ["急ぐ", "急", "いそ"],
+  ["急ぎ", "急", "いそ"],
+  ["急い", "急", "いそ"],
+  ["急げ", "急", "いそ"],
+  ["慌て", "慌", "あわ"],
+  ["押す", "押", "お"],
+  ["押し", "押", "お"],
+  ["押せ", "押", "お"],
+  ["捨て", "捨", "す"],
+  ["換え", "換", "か"],
+  ["撮る", "撮", "と"],
+  ["撮り", "撮", "と"],
+  ["撮っ", "撮", "と"],
+  ["暮ら", "暮", "く"],
+  ["柔ら", "柔", "やわ"],
+  ["楽し", "楽", "たの"],
+  ["治る", "治", "なお"],
+  ["治り", "治", "なお"],
+  ["治っ", "治", "なお"],
+  ["浴び", "浴", "あ"],
+  ["消す", "消", "け"],
+  ["消し", "消", "け"],
+  ["消え", "消", "き"],
+  ["組み", "組", "く"],
+  ["置く", "置", "お"],
+  ["置き", "置", "お"],
+  ["置い", "置", "お"],
+  ["譲る", "譲", "ゆず"],
+  ["譲り", "譲", "ゆず"],
+  ["譲っ", "譲", "ゆず"],
+  ["贈る", "贈", "おく"],
+  ["贈り", "贈", "おく"],
+  ["贈っ", "贈", "おく"],
+  ["転ぶ", "転", "ころ"],
+  ["転び", "転", "ころ"],
+  ["転ん", "転", "ころ"],
+  ["返す", "返", "かえ"],
+  ["返し", "返", "かえ"],
+  ["迷う", "迷", "まよ"],
+  ["迷い", "迷", "まよ"],
+  ["迷っ", "迷", "まよ"],
+  ["送る", "送", "おく"],
+  ["送り", "送", "おく"],
+  ["送っ", "送", "おく"],
+  ["連れ", "連", "つ"],
+  ["進む", "進", "すす"],
+  ["進み", "進", "すす"],
+  ["進ん", "進", "すす"],
+  ["運ぶ", "運", "はこ"],
+  ["運び", "運", "はこ"],
+  ["運ん", "運", "はこ"],
+  ["過ぎ", "過", "す"],
+  ["釣る", "釣", "つ"],
+  ["釣り", "釣", "つ"],
+  ["難し", "難", "むずか"],
+  ["初め", "初", "はじ"],
+  ["別れ", "別", "わか"],
+  ["覚え", "覚", "おぼ"],
+  ["読み", "読", "よ"],
+  ["読む", "読", "よ"],
+  ["読ん", "読", "よ"],
+  ["買い", "買", "か"],
+  ["買う", "買", "か"],
+  ["買っ", "買", "か"],
+  ["伝え", "伝", "つた"],
+  ["逃げ", "逃", "に"],
+  ["騒ぐ", "騒", "さわ"],
+  ["騒ぎ", "騒", "さわ"],
+  ["騒い", "騒", "さわ"],
+  ["諦め", "諦", "あきら"],
+  ["拾う", "拾", "ひろ"],
+  ["拾い", "拾", "ひろ"],
+  ["拾っ", "拾", "ひろ"],
+  ["違う", "違", "ちが"],
+  ["違い", "違", "ちが"],
+  ["違っ", "違", "ちが"],
+  ["負け", "負", "ま"],
+  ["勝つ", "勝", "か"],
+  ["勝ち", "勝", "か"],
+  ["勝っ", "勝", "か"],
+  ["晴れ", "晴", "は"],
+  ["曇る", "曇", "くも"],
+  ["曇り", "曇", "くも"],
+  ["曇っ", "曇", "くも"],
+  ["吹く", "吹", "ふ"],
+  ["吹き", "吹", "ふ"],
+  ["吹い", "吹", "ふ"],
+  ["冷え", "冷", "ひ"],
+  ["温め", "温", "あたた"],
+  ["続け", "続", "つづ"],
+  ["見つけ", "見", "み"],
+  // Standalone single-kanji nouns
+  ["体", "体", "からだ"],
+  ["傘", "傘", "かさ"],
+  ["国", "国", "くに"],
+  ["塩", "塩", "しお"],
+  ["壁", "壁", "かべ"],
+  ["声", "声", "こえ"],
+  ["家", "家", "いえ"],
+  ["寮", "寮", "りょう"],
+  ["庭", "庭", "にわ"],
+  ["席", "席", "せき"],
+  ["曲", "曲", "きょく"],
+  ["机", "机", "つくえ"],
+  ["橋", "橋", "はし"],
+  ["次", "次", "つぎ"],
+  ["歯", "歯", "は"],
+  ["海", "海", "うみ"],
+  ["熱", "熱", "ねつ"],
+  ["物", "物", "もの"],
+  ["猫", "猫", "ねこ"],
+  ["私", "私", "わたし"],
+  ["窓", "窓", "まど"],
+  ["紙", "紙", "かみ"],
+  ["絵", "絵", "え"],
+  ["茶", "茶", "ちゃ"],
+  ["薬", "薬", "くすり"],
+  ["袋", "袋", "ふくろ"],
+  ["角", "角", "かど"],
+  ["鍵", "鍵", "かぎ"],
+  ["隅", "隅", "すみ"],
+  ["靴", "靴", "くつ"],
+  ["音", "音", "おと"],
+  ["風", "風", "かぜ"],
+  ["鳥", "鳥", "とり"],
+  ["時", "時", "じ"],
+  ["回", "回", "かい"],
+  ["個", "個", "こ"],
+  ["度", "度", "ど"],
+  ["案", "案", "あん"],
+  ["別", "別", "べつ"],
+  ["変", "変", "へん"],
+];
+
+interface DictEntry {
+  match: string;
+  kanjiPart: string;
+  furigana: string;
+}
+
+let cachedDict: DictEntry[] | null = null;
+
+function getSentenceDict(): DictEntry[] {
+  if (cachedDict) return cachedDict;
+  const map = new Map<string, DictEntry>();
+
+  // 1. Auto-harvest all JP vocab items from SEED_STUDY_ITEMS
+  for (const item of SEED_STUDY_ITEMS) {
+    if (item.language !== "JP" || item.exerciseType !== "vocab") continue;
+    const p = item.payload as VocabPayload;
+    const word = p.word;
+    const reading = primaryReading(p.reading);
+    if (!word || !reading || !KANJI_CHAR_RE.test(word)) continue;
+
+    // Single kanji run with optional prefix/suffix okurigana
+    const runs = [...word.matchAll(KANJI_RUN_RE)];
+    if (runs.length === 1) {
+      const m = runs[0];
+      const idx = m.index ?? 0;
+      const prefix = word.slice(0, idx);
+      const suffix = word.slice(idx + m[0].length);
+      if (reading.startsWith(prefix) && reading.endsWith(suffix)) {
+        const furi = reading.slice(prefix.length, reading.length - suffix.length);
+        if (furi) {
+          // Index full word first (more specific) and bare kanji run if multi-kanji
+          map.set(word, { match: word, kanjiPart: m[0], furigana: furi });
+          if (m[0].length >= 2 && !map.has(m[0])) {
+            map.set(m[0], { match: m[0], kanjiPart: m[0], furigana: furi });
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Layer curated sentence entries (takes precedence for conjugated forms)
+  for (const [match, kanjiPart, furigana] of SENTENCE_FURIGANA_ENTRIES) {
+    map.set(match, { match, kanjiPart, furigana });
+  }
+
+  // Longest match first
+  cachedDict = [...map.values()].sort((a, b) => b.match.length - a.match.length);
+  return cachedDict;
+}
+
+/**
+ * Annotate a Japanese sentence with furigana ONLY on kanji compounds/words
+ * containing at least one kanji not yet studied in Basic Kanji Book.
+ */
+export function annotateJapaneseText(
+  text: string,
+  studiedKanji: Set<string>
+): RubySegment[] {
+  if (!text || !KANJI_CHAR_RE.test(text) || !hasUnstudiedKanji(text, studiedKanji)) {
+    return [{ text }];
+  }
+
+  const dict = getSentenceDict();
+  const segments: RubySegment[] = [];
+  let plainBuf = "";
+  let i = 0;
+
+  const flushPlain = () => {
+    if (plainBuf) {
+      segments.push({ text: plainBuf });
+      plainBuf = "";
+    }
+  };
+
+  while (i < text.length) {
+    const ch = text[i];
+    // Quick skip for characters that cannot start a dict entry (non-kanji and not お/ご prefix)
+    if (!KANJI_CHAR_RE.test(ch) && ch !== "お" && ch !== "ご" && ch !== "パ") {
+      plainBuf += ch;
+      i += 1;
+      continue;
+    }
+
+    let matched: DictEntry | null = null;
+    for (const entry of dict) {
+      if (text.startsWith(entry.match, i)) {
+        matched = entry;
+        break;
+      }
+    }
+
+    if (matched) {
+      const kIdx = matched.match.indexOf(matched.kanjiPart);
+      const prefix = kIdx > 0 ? matched.match.slice(0, kIdx) : "";
+      const suffix = matched.match.slice(kIdx + matched.kanjiPart.length);
+
+      if (hasUnstudiedKanji(matched.kanjiPart, studiedKanji)) {
+        if (prefix) plainBuf += prefix;
+        flushPlain();
+        segments.push({ text: matched.kanjiPart, furigana: matched.furigana });
+        if (suffix) plainBuf += suffix;
+      } else {
+        // Every kanji in this word is already studied — render plain without furigana!
+        plainBuf += matched.match;
+      }
+      i += matched.match.length;
+    } else {
+      plainBuf += ch;
+      i += 1;
+    }
+  }
+
+  flushPlain();
+  return segments;
+}

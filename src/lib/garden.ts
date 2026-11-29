@@ -9,7 +9,7 @@ import type {
 } from "@/types/nook";
 import { todayIsoDate } from "./fsrs";
 
-export const DAILY_EFFORT_TARGET = 100;
+export const DAILY_EFFORT_TARGET = 220;
 export const CONDENSE_THRESHOLD = 3; // 3x -> bouquet / grove / orchard / zen moss garden
 
 export const STAGE_LABELS = ["Seed", "Sprout", "Leaf", "Bloom"] as const;
@@ -76,16 +76,23 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
 
 export function getExerciseEffortPoints(type: ExerciseType | "essay"): number {
   if (type === "essay") return DAILY_EFFORT_TARGET;
-  if (type === "kanji" || type === "cloze" || type === "transform" || type === "produce") {
-    return 12;
+  if (
+    type === "kanji" ||
+    type === "cloze" ||
+    type === "transform" ||
+    type === "produce" ||
+    type === "speak"
+  ) {
+    return 10;
   }
   return 5; // vocab, nuance, reading
 }
 
 export function getGentleDailyPhrase(effortPoints: number): string {
-  if (effortPoints >= DAILY_EFFORT_TARGET) return "Done for today";
-  if (effortPoints >= 75) return "Almost there for today";
-  if (effortPoints >= 35) return "Growing nicely";
+  const ratio = effortPoints / DAILY_EFFORT_TARGET;
+  if (ratio >= 1) return "Done for today";
+  if (ratio >= 0.75) return "Almost there for today";
+  if (ratio >= 0.35) return "Growing nicely";
   if (effortPoints > 0) return "Just started";
   return "Quiet today";
 }

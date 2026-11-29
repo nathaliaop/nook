@@ -20,9 +20,9 @@ create table if not exists public.study_items (
   unit_id text not null references public.curriculum_units(id) on delete cascade,
   language text not null check (language in ('JP', 'FR')),
   exercise_type text not null check (
-    exercise_type in ('vocab', 'nuance', 'reading', 'kanji', 'cloze', 'transform', 'produce')
+    exercise_type in ('vocab', 'nuance', 'reading', 'kanji', 'cloze', 'transform', 'produce', 'speak')
   ),
-  is_quick_eligible boolean not null,     -- true for vocab, nuance, reading, kanji
+  is_quick_eligible boolean not null,     -- true for vocab, nuance, reading, kanji, speak
   payload jsonb not null,
   source_ref text,
   created_at timestamptz not null default now()

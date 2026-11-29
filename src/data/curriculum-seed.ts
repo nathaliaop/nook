@@ -1,7 +1,10 @@
 import type { GardenBloomEvent, StudyItem } from "@/types/nook";
 import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
+import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
+import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-full";
 import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
+import { MNN_FULL_VOCAB_ITEMS, MNN_SPEAK_ITEMS } from "./seed-mnn-full";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -250,55 +253,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     },
   },
 
-  // ==================== BKB L16 (Sprint) & L14–L15 (Maintenance) ====================
-  {
-    id: "bkb16-kanji-hayai",
-    unitId: "bkb-16",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "BKB Vol.1 L16",
-    payload: {
-      promptKana: "[はや]い",
-      promptMeaning: "early",
-      targetKanji: "早",
-      fullWord: "早い",
-      strokeCount: 6,
-      askHint: "日 (sun) on top of 十 (ten/horizon) — the sun just rising early in the morning.",
-    },
-  },
-  {
-    id: "bkb16-kanji-genki",
-    unitId: "bkb-16",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "BKB Vol.1 L16",
-    payload: {
-      promptKana: "[げん]気",
-      promptMeaning: "healthy, energetic",
-      targetKanji: "元",
-      fullWord: "元気",
-      strokeCount: 4,
-      askHint: "4 strokes: short top horizontal, longer second horizontal, left curved leg, then right hooked leg.",
-    },
-  },
-  {
-    id: "bkb16-kanji-shinsetsu",
-    unitId: "bkb-16",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "BKB Vol.1 L16",
-    payload: {
-      promptKana: "親[せつ]",
-      promptMeaning: "kind, helpful",
-      targetKanji: "切",
-      fullWord: "親切",
-      strokeCount: 4,
-      askHint: "4 strokes: 七 on the left (upward slant then curved hook) + 刀 (sword) on the right.",
-    },
-  },
+  // ==================== BKB Compound Vocab ====================
   {
     id: "bkb16-vocab-souchou",
     unitId: "bkb-16",
@@ -314,38 +269,6 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       exampleSentence: "明日は早朝の電車に乗る予定です。",
       exampleEnglish: "Tomorrow I plan to take an early-morning train.",
       askHint: "On’yomi compound of 早 (そう) + 朝 (ちょう). Compare with kun’yomi 朝早い (あさはやい).",
-    },
-  },
-  {
-    id: "bkb16-kanji-tomeru",
-    unitId: "bkb-16",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "BKB Vol.1",
-    payload: {
-      promptKana: "[と]める",
-      promptMeaning: "to stop",
-      targetKanji: "止",
-      fullWord: "止める",
-      strokeCount: 4,
-      askHint: "4 strokes: center vertical first, short right tick, left vertical, then bottom horizontal base.",
-    },
-  },
-  {
-    id: "bkb15-kanji-tomodachi",
-    unitId: "bkb-15",
-    language: "JP",
-    exerciseType: "kanji",
-    isQuickEligible: true,
-    sourceRef: "BKB Vol.1 L15",
-    payload: {
-      promptKana: "[とも]だち",
-      promptMeaning: "friend",
-      targetKanji: "友",
-      fullWord: "友達",
-      strokeCount: 4,
-      askHint: "4 strokes: top horizontal, sweeping left diagonal, then 又 (right hand) underneath.",
     },
   },
   {
@@ -518,88 +441,22 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
   },
 ];
 
-export const SEED_STUDY_ITEMS: StudyItem[] = [
-  ...FRONTIER_STUDY_ITEMS,
-  ...CLASS_NOTES_STUDY_ITEMS,
-  ...EARLIER_LESSONS_STUDY_ITEMS,
-];
+export const SEED_STUDY_ITEMS: StudyItem[] = Array.from(
+  new Map(
+    [
+      ...FRONTIER_STUDY_ITEMS,
+      ...MNN_FULL_VOCAB_ITEMS,
+      ...MNN_SPEAK_ITEMS,
+      ...BKB_KANJI_STUDY_ITEMS,
+      ...DEFI_FULL_VOCAB_ITEMS,
+      ...DEFI_EXTRA_AND_SPEAK_ITEMS,
+      ...CLASS_NOTES_STUDY_ITEMS,
+      ...EARLIER_LESSONS_STUDY_ITEMS,
+    ].map((item) => [item.id, item])
+  ).values()
+);
 
-export const INITIAL_GARDEN_BLOOMS: GardenBloomEvent[] = [
-  {
-    id: "seed-bloom-1",
-    speciesId: "bamboo",
-    language: "JP",
-    reason: "Graduated Minna no Nihongo L32",
-    bloomedAt: "2026-11-24T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-2",
-    speciesId: "bamboo",
-    language: "JP",
-    reason: "Graduated Minna no Nihongo L31",
-    bloomedAt: "2026-11-14T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-3",
-    speciesId: "bamboo",
-    language: "JP",
-    reason: "Graduated Minna no Nihongo L30",
-    bloomedAt: "2026-11-03T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-4",
-    speciesId: "lavender",
-    language: "FR",
-    reason: "Weekly Essay · Le journalisme lent",
-    bloomedAt: "2026-11-23T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-5",
-    speciesId: "lavender",
-    language: "FR",
-    reason: "Completed 4 daily goals",
-    bloomedAt: "2026-11-11T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-6",
-    speciesId: "lavender",
-    language: "FR",
-    reason: "Weekly Essay · Vivre connectés",
-    bloomedAt: "2026-10-28T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-7",
-    speciesId: "olive",
-    language: "FR",
-    reason: "Graduated Défi 3 U4",
-    bloomedAt: "2026-11-19T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-8",
-    speciesId: "olive",
-    language: "FR",
-    reason: "Graduated Défi 3 U3",
-    bloomedAt: "2026-10-30T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-9",
-    speciesId: "olive",
-    language: "FR",
-    reason: "Graduated Défi 3 U2",
-    bloomedAt: "2026-10-08T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-10",
-    speciesId: "moss",
-    language: "JP",
-    reason: "Graduated Basic Kanji Book L15",
-    bloomedAt: "2026-11-18T12:00:00Z",
-  },
-  {
-    id: "seed-bloom-11",
-    speciesId: "fig",
-    language: "FR",
-    reason: "Completed 4 daily goals",
-    bloomedAt: "2026-11-09T12:00:00Z",
-  },
-];
+/**
+ * Clean real starting state: zero demo trees or blooms until the learner earns them.
+ */
+export const INITIAL_GARDEN_BLOOMS: GardenBloomEvent[] = [];

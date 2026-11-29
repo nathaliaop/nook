@@ -5,35 +5,78 @@ import {
   diffParagraphBlocks,
   normalizePersonalJpLine,
 } from "@/lib/doc-sync";
+import { extractDocItemsFromBlocks } from "@/lib/ai/openrouter";
 import type { StudyItem } from "@/types/nook";
 
 interface ConfiguredDoc {
   id: string;
   kind: "fr_teacher" | "jp_teacher" | "jp_personal" | "fr_personal";
   language: "JP" | "FR";
+  defaultUnitId: string;
+}
+
+interface StoredCursorPayload {
+  hashes: string[];
+  items: StudyItem[];
+}
+
+function parseCursorPayload(raw: unknown): StoredCursorPayload {
+  if (Array.isArray(raw)) {
+    return {
+      hashes: raw.filter((v): v is string => typeof v === "string"),
+      items: [],
+    };
+  }
+  if (raw && typeof raw === "object") {
+    const obj = raw as { hashes?: unknown; items?: unknown };
+    return {
+      hashes: Array.isArray(obj.hashes)
+        ? obj.hashes.filter((v): v is string => typeof v === "string")
+        : [],
+      items: Array.isArray(obj.items) ? (obj.items as StudyItem[]) : [],
+    };
+  }
+  return { hashes: [], items: [] };
 }
 
 function getConfiguredActiveDocs(): ConfiguredDoc[] {
   const candidates: Array<ConfiguredDoc | null> = [
     process.env.GOOGLE_DOC_FR_TEACHER_ID
-      ? { id: process.env.GOOGLE_DOC_FR_TEACHER_ID, kind: "fr_teacher", language: "FR" }
+      ? {
+          id: process.env.GOOGLE_DOC_FR_TEACHER_ID,
+          kind: "fr_teacher",
+          language: "FR",
+          defaultUnitId: "defi-3-6",
+        }
       : null,
     process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID
-      ? { id: process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID, kind: "jp_teacher", language: "JP" }
+      ? {
+          id: process.env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID,
+          kind: "jp_teacher",
+          language: "JP",
+          defaultUnitId: "mnn-33",
+        }
       : null,
     process.env.GOOGLE_DOC_JP_PERSONAL_ID
-      ? { id: process.env.GOOGLE_DOC_JP_PERSONAL_ID, kind: "jp_personal", language: "JP" }
+      ? {
+          id: process.env.GOOGLE_DOC_JP_PERSONAL_ID,
+          kind: "jp_personal",
+          language: "JP",
+          defaultUnitId: "mnn-33",
+        }
       : null,
     process.env.GOOGLE_DOC_FR_PERSONAL_ID
-      ? { id: process.env.GOOGLE_DOC_FR_PERSONAL_ID, kind: "fr_personal", language: "FR" }
+      ? {
+          id: process.env.GOOGLE_DOC_FR_PERSONAL_ID,
+          kind: "fr_personal",
+          language: "FR",
+          defaultUnitId: "defi-3-6",
+        }
       : null,
   ];
   return candidates.filter((d): d is ConfiguredDoc => d !== null);
 }
 
-/**
- * Extract plain paragraph text from Google Docs REST API v1 JSON payload.
- */
 function flattenGoogleDocText(docJson: {
   body?: {
     content?: Array<{
@@ -61,7 +104,7 @@ export async function POST() {
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
       message:
-        "Local mode active — configure Supabase Google OAuth + GOOGLE_DOC_*_ID in .env.local to pull live Google Docs.",
+        "Local mode active — configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
     });
   }
 
@@ -69,62 +112,136 @@ export async function POST() {
     data: { session },
   } = await supabase.auth.getSession();
 
+  const userId = session?.user?.id;
   const accessToken = session?.provider_token;
-  if (!accessToken) {
+
+  if (!userId || !accessToken) {
     return NextResponse.json(
-      { error: "Sign in with Google (read-only Docs scope) to sync your Google Docs." },
+      {
+        needsReconnect: true,
+        error:
+          "Google Docs access token missing or expired. Click “Reconnect Google” below to refresh read-only Docs access.",
+      },
       { status: 401 }
     );
   }
 
-  const extractedItems: StudyItem[] = [];
+  // Load persisted incremental sync cursors so previously seen blocks are skipped
+  const { data: cursorRows } = await supabase
+    .from("doc_sync_cursors")
+    .select("doc_id, synced_block_hashes")
+    .eq("user_id", userId);
+
+  const cursorByDoc = new Map<string, StoredCursorPayload>();
+  for (const row of cursorRows ?? []) {
+    cursorByDoc.set(row.doc_id as string, parseCursorPayload(row.synced_block_hashes));
+  }
+
+  const newlyExtractedItems: StudyItem[] = [];
+  const allSavedDocItems: StudyItem[] = [];
+  let docsChecked = 0;
+  const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
     const res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
+    if (res.status === 401 || res.status === 403) {
+      return NextResponse.json(
+        {
+          needsReconnect: true,
+          error:
+            "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
+        },
+        { status: 401 }
+      );
+    }
     if (!res.ok) continue;
+    docsChecked += 1;
 
     const json = await res.json();
     const rawText = flattenGoogleDocText(json);
-    const seen = new Set<string>();
+    const existingCursor = cursorByDoc.get(doc.id) ?? { hashes: [], items: [] };
+    const seen = new Set<string>(existingCursor.hashes);
 
-    const blocks =
+    const newBlocks =
       doc.kind === "fr_teacher"
         ? diffFrenchDateBlocks(rawText, seen)
         : diffParagraphBlocks(rawText, seen);
 
-    if (doc.kind === "jp_personal") {
-      for (const b of blocks) {
-        for (const line of b.text.split("\n")) {
-          const parsed = normalizePersonalJpLine(line);
-          if (!parsed) continue;
-          extractedItems.push({
-            id: `doc-${doc.kind}-${b.hash}`,
-            unitId: "mnn-33",
-            language: "JP",
-            exerciseType: "vocab",
-            isQuickEligible: true,
-            sourceRef: `personal-notes:${b.hash}`,
-            payload: {
-              word: parsed.readingKana,
-              reading: parsed.readingKana,
-              meaning: parsed.rawGloss,
-              contextSentence: parsed.original,
-              exampleSentence: parsed.readingKana,
-              exampleEnglish: parsed.rawGloss,
-            },
-          });
+    const freshForDoc: StudyItem[] = [];
+
+    if (newBlocks.length > 0) {
+      // 1. Try OpenRouter LLM extraction for all 4 docs (PT-BR -> English + reading validation)
+      const llmItems = await extractDocItemsFromBlocks({
+        language: doc.language,
+        docKind: doc.kind,
+        defaultUnitId: doc.defaultUnitId,
+        blocks: newBlocks,
+      });
+      freshForDoc.push(...llmItems);
+
+      // 2. Deterministic fallback for JP personal romaji shorthand if LLM returned nothing
+      if (freshForDoc.length === 0 && doc.kind === "jp_personal") {
+        for (const b of newBlocks) {
+          for (const [idx, line] of b.text.split("\n").entries()) {
+            const parsed = normalizePersonalJpLine(line);
+            if (!parsed) continue;
+            freshForDoc.push({
+              id: `doc-${doc.kind}-${b.hash}-${idx}`,
+              unitId: doc.defaultUnitId,
+              language: "JP",
+              exerciseType: "vocab",
+              isQuickEligible: true,
+              sourceRef: `Google Docs (${doc.kind})`,
+              payload: {
+                word: parsed.readingKana,
+                reading: parsed.readingKana,
+                meaning: parsed.rawGloss,
+                contextSentence: parsed.original,
+                exampleSentence: parsed.readingKana,
+                exampleEnglish: parsed.rawGloss,
+              },
+            });
+          }
         }
       }
+
+      for (const b of newBlocks) seen.add(b.hash);
     }
+
+    const mergedDocItems = Array.from(
+      new Map([...existingCursor.items, ...freshForDoc].map((i) => [i.id, i])).values()
+    );
+
+    // Persist cursor hashes + extracted items privately under user's own RLS row
+    await supabase.from("doc_sync_cursors").upsert(
+      {
+        user_id: userId,
+        doc_id: doc.id,
+        doc_kind: doc.kind,
+        synced_block_hashes: {
+          hashes: Array.from(seen),
+          items: mergedDocItems,
+        },
+        last_synced_at: nowIso,
+      },
+      { onConflict: "user_id,doc_id" }
+    );
+
+    newlyExtractedItems.push(...freshForDoc);
+    allSavedDocItems.push(...mergedDocItems);
   }
 
   return NextResponse.json({
     mode: "live",
-    syncedAt: new Date().toISOString(),
-    docsChecked: docs.length,
-    newItems: extractedItems,
-    message: `Synced ${docs.length} Google Docs (${extractedItems.length} new items queued into Sprint).`,
+    syncedAt: nowIso,
+    docsChecked,
+    newItems: allSavedDocItems,
+    newlyAddedCount: newlyExtractedItems.length,
+    message:
+      newlyExtractedItems.length > 0
+        ? `Synced ${docsChecked} Google Docs — added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint.`
+        : `Checked ${docsChecked} Google Docs — everything is already up to date.`,
   });
 }

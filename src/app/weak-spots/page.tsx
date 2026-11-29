@@ -35,6 +35,10 @@ function describeItem(item: StudyItem): { primary: string; secondary: string } {
       const p = item.payload as { cue: string; patternHint: string };
       return { primary: p.cue, secondary: p.patternHint };
     }
+    case "speak": {
+      const p = item.payload as { targetText: string; englishGloss: string };
+      return { primary: p.targetText, secondary: p.englishGloss };
+    }
   }
 }
 

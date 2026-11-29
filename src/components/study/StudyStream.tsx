@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toHiragana } from "wanakana";
 import { useNook } from "@/context/NookProvider";
+import { speakText } from "@/lib/audio/tts";
+import { getStudiedBkbKanjiSet, hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
+import { RubyText } from "./RubyText";
+import { SpeakCard } from "./SpeakCard";
 import type {
   ClozePayload,
   KanjiPayload,
   NuancePayload,
   ProducePayload,
   ReadingPayload,
+  SpeakPayload,
   StudyItem,
   TransformPayload,
   VocabPayload,
@@ -24,7 +29,29 @@ const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
   cloze: "Cloze",
   transform: "Transform",
   produce: "Produce",
+  speak: "Speak",
 };
+
+function ListenButton({ text, language, label = "Listen" }: { text: string; language: "JP" | "FR"; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        speakText(text, language);
+      }}
+      title={label}
+      aria-label={label}
+      className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+    >
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      </svg>
+      <span>{label}</span>
+    </button>
+  );
+}
 
 export function StudyStream() {
   const {
@@ -44,6 +71,7 @@ export function StudyStream() {
     recordRep,
     deferItem,
     editItem,
+    getLessonKaiwaAudioUrl,
   } = useNook();
 
   const [cursor, setCursor] = useState(0);
@@ -67,10 +95,28 @@ export function StudyStream() {
   const [askQuestion, setAskQuestion] = useState("");
   const [askLoading, setAskLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const studiedBkbKanji = useMemo(
+    () => getStudiedBkbKanjiSet(state.unitStates),
+    [state.unitStates]
+  );
   const currentItem = studyQueue.length > 0 ? studyQueue[cursor % studyQueue.length] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
+
+  // Fetch optional private Supabase Storage Kaiwa MP3 when focusing an MNN lesson
+  useEffect(() => {
+    if (!focusUnitId || !focusUnitId.startsWith("mnn-")) return;
+    let cancelled = false;
+    void getLessonKaiwaAudioUrl(focusUnitId).then((url) => {
+      if (cancelled) return;
+      setKaiwaAudio(url ? { unitId: focusUnitId, url } : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [focusUnitId, getLessonKaiwaAudioUrl]);
 
   const resetLocalCard = () => {
     setRevealed(false);
@@ -129,22 +175,26 @@ export function StudyStream() {
         ? p.word
         : "promptKana" in p
           ? p.promptKana
-          : "prompt" in p
-            ? p.prompt
-            : "cue" in p
-              ? p.cue
-              : "");
+          : "targetText" in p
+            ? p.targetText
+            : "prompt" in p
+              ? p.prompt
+              : "cue" in p
+                ? p.cue
+                : "");
     const defaultMeaning =
       rev?.customOverrides?.meaning ??
       ("meaning" in p
         ? p.meaning
         : "promptMeaning" in p
           ? p.promptMeaning
-          : "sampleAnswer" in p
-            ? p.sampleAnswer
-            : "answerDisplay" in p
-              ? p.answerDisplay
-              : "");
+          : "englishGloss" in p
+            ? p.englishGloss
+            : "sampleAnswer" in p
+              ? p.sampleAnswer
+              : "answerDisplay" in p
+                ? p.answerDisplay
+                : "");
     setEditFrontVal(defaultFront);
     setEditMeaningVal(defaultMeaning);
     setEditOpen(true);
@@ -298,6 +348,16 @@ export function StudyStream() {
         )}
       </div>
 
+      {/* Optional Lesson Kaiwa Audio Player (from private Supabase Storage mnn-audio bucket) */}
+      {focusUnit && kaiwaAudio && kaiwaAudio.unitId === focusUnit.id && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5">
+          <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
+            {focusUnit.code} · Kaiwa audio
+          </span>
+          <audio controls preload="none" src={kaiwaAudio.url} className="h-8 max-w-full" />
+        </div>
+      )}
+
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-10 text-center text-sm text-[var(--nook-ink-muted)]">
@@ -369,40 +429,82 @@ export function StudyStream() {
               onGrade={handleGrade}
               onOpenAsk={() => openAskTutor()}
             />
+          ) : currentItem.exerciseType === "speak" ? (
+            <SpeakCard
+              key={currentItem.id}
+              language={currentItem.language}
+              payload={currentItem.payload as SpeakPayload}
+              studiedKanji={studiedBkbKanji}
+              onGrade={handleGrade}
+              onOpenAsk={() => openAskTutor()}
+            />
           ) : (
             <>
               {currentItem.exerciseType === "vocab" && (() => {
                 const p = currentItem.payload as VocabPayload;
+                const displayWord = overrides?.front || p.word;
                 return (
                   <div className="space-y-3 py-6 text-center">
-                    <div className="text-4xl font-semibold tracking-tight text-[var(--nook-ink)] sm:text-5xl">
-                      {overrides?.front || p.word}
+                    <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
+                      {currentItem.language === "JP" ? (
+                        <RubyText
+                          text={displayWord}
+                          reading={overrides?.front ? undefined : p.reading}
+                          studiedKanji={studiedBkbKanji}
+                          scale="display"
+                        />
+                      ) : (
+                        displayWord
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <ListenButton
+                        text={displayWord}
+                        language={currentItem.language}
+                        label="Listen"
+                      />
+                      {!revealed && !contextPeeked && (
+                        <button
+                          type="button"
+                          onClick={() => setContextPeeked(true)}
+                          className="rounded-full border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                        >
+                          Context
+                        </button>
+                      )}
                     </div>
                     {!revealed ? (
-                      <div>
-                        {contextPeeked ? (
-                          <p className="mx-auto max-w-md pt-1 text-sm text-[var(--nook-ink-muted)]">
-                            {p.contextSentence}
-                          </p>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setContextPeeked(true)}
-                            className="rounded-full border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-                          >
-                            Context
-                          </button>
-                        )}
-                      </div>
+                      contextPeeked && (
+                        <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
+                          {currentItem.language === "JP" ? (
+                            <RubyText text={p.contextSentence} studiedKanji={studiedBkbKanji} />
+                          ) : (
+                            p.contextSentence
+                          )}
+                        </p>
+                      )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
                         <div className="text-base font-medium text-[var(--nook-accent)]">{p.reading}</div>
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {overrides?.meaning || p.meaning}
                         </div>
-                        <div className="pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                          <div className="text-[var(--nook-ink)]">{p.exampleSentence}</div>
-                          <div className="mt-0.5 text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
+                        <div className="space-y-1.5 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                          <div className="leading-loose text-[var(--nook-ink)]">
+                            {currentItem.language === "JP" ? (
+                              <RubyText text={p.exampleSentence} studiedKanji={studiedBkbKanji} />
+                            ) : (
+                              p.exampleSentence
+                            )}
+                          </div>
+                          <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
+                          <div className="pt-1">
+                            <ListenButton
+                              text={p.exampleSentence}
+                              language={currentItem.language}
+                              label="Listen sentence"
+                            />
+                          </div>
                         </div>
                       </div>
                     )}
@@ -414,8 +516,12 @@ export function StudyStream() {
                 const p = currentItem.payload as NuancePayload;
                 return (
                   <div className="space-y-4">
-                    <p className="text-sm leading-relaxed text-[var(--nook-ink)] sm:text-base">
-                      {p.prompt}
+                    <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+                      {currentItem.language === "JP" ? (
+                        <RubyText text={p.prompt} studiedKanji={studiedBkbKanji} />
+                      ) : (
+                        p.prompt
+                      )}
                     </p>
                     <div className="space-y-2.5">
                       {p.options.map((opt, idx) => {
@@ -444,7 +550,13 @@ export function StudyStream() {
                             }}
                             className={`w-full space-y-1 rounded-xl border p-3.5 text-left transition-colors ${cls}`}
                           >
-                            <div className="text-sm font-medium">{opt.text}</div>
+                            <div className="text-sm font-medium leading-loose">
+                              {currentItem.language === "JP" ? (
+                                <RubyText text={opt.text} studiedKanji={studiedBkbKanji} />
+                              ) : (
+                                opt.text
+                              )}
+                            </div>
                             {selectedNuance !== null && (
                               <div className="text-xs text-[var(--nook-ink-muted)]">
                                 {opt.explanation}
@@ -460,26 +572,34 @@ export function StudyStream() {
 
               {currentItem.exerciseType === "reading" && (() => {
                 const p = currentItem.payload as ReadingPayload;
+                const fullPassage = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
                 return (
                   <div className="space-y-4">
-                    <div className="text-xs text-[var(--nook-ink-muted)]">{p.instruction}</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs text-[var(--nook-ink-muted)]">{p.instruction}</div>
+                      <ListenButton
+                        text={fullPassage}
+                        language={currentItem.language}
+                        label="Listen"
+                      />
+                    </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
-                      {p.segments.map((seg, i) =>
-                        seg.kanji ? (
+                      {p.segments.map((seg, i) => {
+                        if (!seg.kanji) return <span key={i}>{seg.text}</span>;
+                        const autoShow = hasUnstudiedKanji(seg.kanji, studiedBkbKanji);
+                        return (
                           <ruby
                             key={i}
                             onClick={() =>
                               setShownFurigana((prev) => ({ ...prev, [i]: !prev[i] }))
                             }
-                            className={`furi-word ${shownFurigana[i] ? "shown" : ""}`}
+                            className={`furi-word ${autoShow || shownFurigana[i] ? "shown" : ""}`}
                           >
                             {seg.kanji}
                             <rt>{seg.furigana}</rt>
                           </ruby>
-                        ) : (
-                          <span key={i}>{seg.text}</span>
-                        )
-                      )}
+                        );
+                      })}
                     </p>
                     {revealed && (
                       <div className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
@@ -496,11 +616,22 @@ export function StudyStream() {
                 return (
                   <div className="space-y-4">
                     <div className="text-xs text-[var(--nook-ink-muted)]">{p.cue}</div>
-                    <div className="flex flex-wrap items-center gap-2 text-lg leading-relaxed text-[var(--nook-ink)] sm:text-xl">
-                      <span>{p.before}</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2.5 py-1 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+                      <span>
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.before} studiedKanji={studiedBkbKanji} />
+                        ) : (
+                          p.before
+                        )}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
                         <span className="text-xs text-[var(--nook-ink-muted)]">
-                          {p.baseVerb} →
+                          {currentItem.language === "JP" ? (
+                            <RubyText text={p.baseVerb} studiedKanji={studiedBkbKanji} />
+                          ) : (
+                            p.baseVerb
+                          )}{" "}
+                          →
                         </span>
                         <input
                           type="text"
@@ -510,10 +641,16 @@ export function StudyStream() {
                             if (e.key === "Enter" && !revealed) checkClozeOrProduction();
                           }}
                           placeholder="type..."
-                          className="w-28 bg-transparent text-sm font-medium text-[var(--nook-ink)] focus:outline-none"
+                          className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
                         />
                       </span>
-                      <span>{p.after}</span>
+                      <span>
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.after} studiedKanji={studiedBkbKanji} />
+                        ) : (
+                          p.after
+                        )}
+                      </span>
                     </div>
                     {evalResult && (
                       <div
@@ -546,19 +683,25 @@ export function StudyStream() {
                   <div className="space-y-3.5">
                     <div className="text-sm font-medium text-[var(--nook-ink)]">{p.cue}</div>
                     {"sourceSentence" in p && (
-                      <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3 text-sm italic text-[var(--nook-ink-muted)]">
-                        “{p.sourceSentence}”
+                      <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
+                        “
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.sourceSentence} studiedKanji={studiedBkbKanji} />
+                        ) : (
+                          p.sourceSentence
+                        )}
+                        ”
                       </div>
                     )}
                     {"patternHint" in p && (
                       <div className="text-xs text-[var(--nook-ink-subtle)]">{p.patternHint}</div>
                     )}
                     <textarea
-                      rows={2}
+                      rows={4}
                       value={textInput}
                       onChange={(e) => setTextInput(e.target.value)}
                       placeholder={p.placeholder}
-                      className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3 text-sm text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {evalResult && (
                       <div
@@ -568,20 +711,34 @@ export function StudyStream() {
                             : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
                         }`}
                       >
-                        <div
-                          className={`font-semibold ${
-                            evalResult.passed
-                              ? "text-[var(--nook-accent)]"
-                              : "text-[var(--nook-warn)]"
-                          }`}
-                        >
-                          {evalResult.passed
-                            ? "AI check: Natural & accurate"
-                            : "AI check: Review pattern below"}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`font-semibold ${
+                              evalResult.passed
+                                ? "text-[var(--nook-accent)]"
+                                : "text-[var(--nook-warn)]"
+                            }`}
+                          >
+                            {evalResult.passed
+                              ? "AI check: Natural & accurate"
+                              : "AI check: Review pattern below"}
+                          </span>
+                          <ListenButton
+                            text={evalResult.modelAnswer ?? p.sampleAnswer}
+                            language={currentItem.language}
+                            label="Listen"
+                          />
                         </div>
-                        <div className="text-[var(--nook-ink)]">
+                        <div className="leading-loose text-[var(--nook-ink)]">
                           <span className="text-[var(--nook-ink-muted)]">Model answer:</span>{" "}
-                          {evalResult.modelAnswer ?? p.sampleAnswer}
+                          {currentItem.language === "JP" ? (
+                            <RubyText
+                              text={evalResult.modelAnswer ?? p.sampleAnswer}
+                              studiedKanji={studiedBkbKanji}
+                            />
+                          ) : (
+                            (evalResult.modelAnswer ?? p.sampleAnswer)
+                          )}
                         </div>
                         <div className="text-[var(--nook-ink-muted)]">{evalResult.feedback}</div>
                       </div>
@@ -590,7 +747,7 @@ export function StudyStream() {
                 );
               })()}
 
-              {/* Footer Actions (non-Kanji) */}
+              {/* Footer Actions (non-Kanji, non-Speak) */}
               <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
                 {!revealed ? (
                   currentItem.exerciseType === "nuance" ? (
@@ -627,22 +784,43 @@ export function StudyStream() {
                     >
                       Ask
                     </button>
-                    <div className="flex items-center gap-2">
+                    {currentItem.exerciseType === "vocab" ||
+                    currentItem.exerciseType === "reading" ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleGrade(false)}
+                          className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
+                        >
+                          Wrong
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleGrade(true)}
+                          className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                        >
+                          Right
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => handleGrade(false)}
-                        className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
-                      >
-                        Wrong
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleGrade(true)}
+                        onClick={() => {
+                          if (currentItem.exerciseType === "nuance") {
+                            const p = currentItem.payload as NuancePayload;
+                            const isRight =
+                              selectedNuance !== null &&
+                              Boolean(p.options[selectedNuance]?.correct);
+                            handleGrade(isRight);
+                          } else {
+                            handleGrade(Boolean(evalResult?.passed));
+                          }
+                        }}
                         className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                       >
-                        Right
+                        Continue
                       </button>
-                    </div>
+                    )}
                   </>
                 )}
               </div>

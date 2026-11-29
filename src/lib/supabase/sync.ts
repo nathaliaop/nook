@@ -173,6 +173,7 @@ export async function loadOrBootstrapCloudState(
     bloomsRes,
     compsRes,
     settingsRes,
+    docCursorsRes,
   ] = await Promise.all([
     supabase.from("curriculum_units").select("*"),
     supabase.from("study_items").select("*"),
@@ -196,6 +197,10 @@ export async function loadOrBootstrapCloudState(
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("doc_sync_cursors")
+      .select("synced_block_hashes, last_synced_at")
+      .eq("user_id", userId),
   ]);
 
   const catalogUnits = (unitsRes.data ?? []).map((r) =>
@@ -208,6 +213,19 @@ export async function loadOrBootstrapCloudState(
     ...knownItemIds,
     ...catalogItems.map((i) => i.id),
   ]);
+
+  const extraItemsFromDocs: StudyItem[] = [];
+  let latestDocSyncIso: string | null = localState.settings.lastDocsSyncedAt;
+  for (const row of docCursorsRes.data ?? []) {
+    const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
+    if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
+      extraItemsFromDocs.push(...raw.items);
+    }
+    const syncedAt = row.last_synced_at as string | null;
+    if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {
+      latestDocSyncIso = syncedAt;
+    }
+  }
 
   const hasCloudAccountData = Boolean(
     settingsRes.data ||
@@ -222,7 +240,7 @@ export async function loadOrBootstrapCloudState(
     return {
       catalogUnits,
       catalogItems,
-      statePatch: {},
+      statePatch: extraItemsFromDocs.length > 0 ? { extraItems: extraItemsFromDocs } : {},
       bootstrappedNewAccount: true,
     };
   }
@@ -290,7 +308,7 @@ export async function loadOrBootstrapCloudState(
         essayNextCreditAt:
           (settingsRes.data.essay_next_credit_at as string) ??
           localState.settings.essayNextCreditAt,
-        lastDocsSyncedAt: localState.settings.lastDocsSyncedAt,
+        lastDocsSyncedAt: latestDocSyncIso,
       }
     : localState.settings;
 
@@ -305,6 +323,7 @@ export async function loadOrBootstrapCloudState(
       gardenBlooms,
       compositions,
       settings,
+      extraItems: extraItemsFromDocs,
     },
     bootstrappedNewAccount: false,
   };
@@ -487,4 +506,53 @@ export async function insertComposition(
     created_at: comp.createdAt,
   });
   if (error) throw error;
+}
+
+export async function replayOfflineMutation(
+  supabase: SupabaseClient,
+  userId: string,
+  mutation: import("@/lib/storage/offline-queue").OfflineMutation
+): Promise<void> {
+  switch (mutation.kind) {
+    case "upsert_reviews":
+      await upsertReviewStates(supabase, userId, mutation.reviews);
+      return;
+    case "upsert_unit":
+      await upsertUnitState(supabase, userId, mutation.unitId, mutation.status);
+      return;
+    case "upsert_effort":
+      await upsertDailyEffort(supabase, userId, mutation.effort);
+      return;
+    case "upsert_garden_active":
+      await upsertGardenActive(supabase, userId, mutation.active);
+      return;
+    case "insert_bloom":
+      await insertGardenBloom(supabase, userId, mutation.bloom);
+      return;
+    case "insert_composition":
+      await insertComposition(supabase, userId, mutation.comp);
+      return;
+    case "upsert_settings":
+      await upsertUserSettings(supabase, userId, mutation.settings);
+      return;
+  }
+}
+
+/**
+ * Cleanly wipe demo garden blooms, demo compositions, and fake weak-spot lapses
+ * in Supabase while preserving every user_unit_states lesson checkbox intact.
+ */
+export async function resetCloudDemoStateKeepLessons(
+  supabase: SupabaseClient,
+  userId: string,
+  freshActive: GardenActiveState,
+  freshEffort: DailyEffortState
+): Promise<void> {
+  await Promise.all([
+    supabase.from("garden_blooms").delete().eq("user_id", userId),
+    supabase.from("compositions").delete().eq("user_id", userId),
+    supabase.from("review_states").delete().eq("user_id", userId),
+    upsertGardenActive(supabase, userId, freshActive),
+    upsertDailyEffort(supabase, userId, freshEffort),
+  ]);
 }

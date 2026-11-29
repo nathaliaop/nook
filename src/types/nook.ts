@@ -12,7 +12,8 @@ export type ExerciseType =
   | "kanji"
   | "cloze"
   | "transform"
-  | "produce";
+  | "produce"
+  | "speak";
 
 export interface CurriculumUnit {
   id: string;
@@ -100,6 +101,15 @@ export interface ProducePayload {
   askHint?: string;
 }
 
+export interface SpeakPayload {
+  cue: string;
+  targetText: string;
+  readingHint?: string;
+  englishGloss: string;
+  acceptedKeywords: string[];
+  askHint?: string;
+}
+
 export type StudyItemPayload =
   | VocabPayload
   | NuancePayload
@@ -107,7 +117,8 @@ export type StudyItemPayload =
   | KanjiPayload
   | ClozePayload
   | TransformPayload
-  | ProducePayload;
+  | ProducePayload
+  | SpeakPayload;
 
 export interface StudyItem {
   id: string;

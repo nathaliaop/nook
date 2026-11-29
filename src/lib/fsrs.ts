@@ -157,10 +157,65 @@ export function shiftReviewsForTripResume(
 }
 
 /**
+ * Target cadence inside each priority tier:
+ * 70% Word & Kanji recognition/writing (50% vocab + 20% kanji) and
+ * 30% Grammar, Reading & Speaking (nuance, cloze, transform, reading, produce, speak).
+ * For languages without kanji (FR), kanji slots fall back to vocab (still 70% word / 30% grammar).
+ */
+export const WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar"> = [
+  "vocab",
+  "vocab",
+  "grammar",
+  "vocab",
+  "kanji",
+  "vocab",
+  "grammar",
+  "vocab",
+  "kanji",
+  "grammar",
+];
+
+function interleaveWordPriority(tierItems: StudyItem[]): StudyItem[] {
+  if (tierItems.length <= 2) return tierItems;
+
+  const vocabQ: StudyItem[] = [];
+  const kanjiQ: StudyItem[] = [];
+  const grammarQ: StudyItem[] = [];
+
+  for (const item of tierItems) {
+    if (item.exerciseType === "vocab") vocabQ.push(item);
+    else if (item.exerciseType === "kanji") kanjiQ.push(item);
+    else grammarQ.push(item);
+  }
+
+  const out: StudyItem[] = [];
+  let slot = 0;
+
+  while (vocabQ.length > 0 || kanjiQ.length > 0 || grammarQ.length > 0) {
+    const desired = WORD_KANJI_CADENCE[slot % WORD_KANJI_CADENCE.length];
+    slot += 1;
+
+    let next: StudyItem | undefined;
+    if (desired === "vocab") {
+      next = vocabQ.shift() ?? kanjiQ.shift() ?? grammarQ.shift();
+    } else if (desired === "kanji") {
+      next = kanjiQ.shift() ?? vocabQ.shift() ?? grammarQ.shift();
+    } else {
+      next = grammarQ.shift() ?? vocabQ.shift() ?? kanjiQ.shift();
+    }
+
+    if (next) out.push(next);
+  }
+
+  return out;
+}
+
+/**
  * Build the prioritized Study queue:
  * 1. Sprint items (highest priority, never overdue-shamed)
  * 2. Due Maintenance items
  * 3. Reverse-chronological backlog trickle items (newest completed lessons first)
+ * Within each priority tier, items follow a ~70% Word & Kanji / ~30% Grammar cadence.
  */
 export function buildStudyQueue(params: {
   units: CurriculumUnit[];
@@ -169,6 +224,7 @@ export function buildStudyQueue(params: {
   reviewStates: Record<string, ReviewState>;
   langFilter: LanguageFilter;
   quickOnly: boolean;
+  canSpeak?: boolean;
   focusUnitId?: string | null;
   now?: Date;
 }): StudyItem[] {
@@ -181,6 +237,9 @@ export function buildStudyQueue(params: {
       return false;
     }
     if (params.quickOnly && !item.isQuickEligible) {
+      return false;
+    }
+    if (params.canSpeak === false && item.exerciseType === "speak") {
       return false;
     }
     if (params.focusUnitId && item.unitId !== params.focusUnitId) {
@@ -197,36 +256,71 @@ export function buildStudyQueue(params: {
     return true;
   });
 
-  // Sort: Sprint first (unmastered first) -> due Maintenance -> reverse-chronological trickle
-  return [...eligible].sort((a, b) => {
-    const statusA = params.unitStates[a.unitId] ?? "locked";
-    const statusB = params.unitStates[b.unitId] ?? "locked";
+  if (params.focusUnitId) {
+    const sorted = [...eligible].sort(
+      (a, b) =>
+        (params.reviewStates[a.id]?.sprintRightCount ?? 0) -
+        (params.reviewStates[b.id]?.sprintRightCount ?? 0)
+    );
+    return interleaveWordPriority(sorted);
+  }
 
-    const revA = params.reviewStates[a.id];
-    const revB = params.reviewStates[b.id];
+  // Group into calm priority tiers, then apply 70/30 word-priority interleaving per tier
+  const sprintActive: StudyItem[] = [];
+  const sprintMastered: StudyItem[] = [];
+  const dueMaint: StudyItem[] = [];
+  const trickle: StudyItem[] = [];
+  const futureMaint: StudyItem[] = [];
 
-    const score = (item: StudyItem, status: UnitStatus, rev?: ReviewState): number => {
-      if (params.focusUnitId) {
-        return rev?.sprintRightCount ?? 0;
+  for (const item of eligible) {
+    const status = params.unitStates[item.unitId] ?? "locked";
+    const rev = params.reviewStates[item.id];
+    if (status === "sprint") {
+      if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
+        sprintMastered.push(item);
+      } else {
+        sprintActive.push(item);
       }
-      if (status === "sprint") {
-        // Unmastered sprint cards first, recently missed at the very front
-        const masteredPenalty = (rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD ? 50 : 0;
-        const lapseBonus = rev && rev.lapseCount > 0 ? -10 : 0;
-        return 0 + masteredPenalty + lapseBonus;
-      }
-      // Maintenance / Trickle
-      if (!rev || rev.isBacklogTrickle) {
-        // Reverse-chronological: higher sortOrder (newer lesson) comes first
-        const order = unitMap.get(item.unitId)?.sortOrder ?? 0;
-        return 200 - order;
-      }
+    } else if (!rev || rev.isBacklogTrickle) {
+      trickle.push(item);
+    } else {
       const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
-      return dueMs <= now.getTime() ? 100 : 500 + (dueMs - now.getTime()) / 86400000;
-    };
+      if (dueMs <= now.getTime()) {
+        dueMaint.push(item);
+      } else {
+        futureMaint.push(item);
+      }
+    }
+  }
 
-    return score(a, statusA, revA) - score(b, statusB, revB);
+  // Recently missed Sprint items stay at the front of their exercise bucket
+  sprintActive.sort((a, b) => {
+    const lapseA = params.reviewStates[a.id]?.lapseCount ?? 0;
+    const lapseB = params.reviewStates[b.id]?.lapseCount ?? 0;
+    if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
+    return 0;
   });
+
+  // Reverse-chronological backlog trickle: newest completed lessons first
+  trickle.sort((a, b) => {
+    const orderA = unitMap.get(a.unitId)?.sortOrder ?? 0;
+    const orderB = unitMap.get(b.unitId)?.sortOrder ?? 0;
+    return orderB - orderA;
+  });
+
+  futureMaint.sort((a, b) => {
+    const dueA = hydrateCard(params.reviewStates[a.id].fsrsCard).due.getTime();
+    const dueB = hydrateCard(params.reviewStates[b.id].fsrsCard).due.getTime();
+    return dueA - dueB;
+  });
+
+  return [
+    ...interleaveWordPriority(sprintActive),
+    ...interleaveWordPriority(sprintMastered),
+    ...interleaveWordPriority(dueMaint),
+    ...interleaveWordPriority(trickle),
+    ...interleaveWordPriority(futureMaint),
+  ];
 }
 
 /**

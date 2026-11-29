@@ -302,13 +302,13 @@ export default function EssaysPage() {
           <textarea
             value={essayText}
             onChange={(e) => setEssayText(e.target.value)}
-            rows={7}
+            rows={8}
             placeholder={
               activeLang === "JP"
                 ? "Write a short paragraph in Japanese (aim for 3–5 sentences)..."
                 : "Write a short paragraph in French (aim for 4–6 sentences)..."
             }
-            className="w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+            className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">

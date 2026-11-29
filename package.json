@@ -11,6 +11,7 @@
     "test": "vitest run",
     "seed:extract": "tsx scripts/seed/extract-textbooks.ts",
     "seed:db": "tsx scripts/seed/seed-db.ts",
+    "audio:upload": "tsx scripts/seed/upload-mnn-audio.ts",
     "env:check": "tsx scripts/check-env.ts"
   },
   "dependencies": {

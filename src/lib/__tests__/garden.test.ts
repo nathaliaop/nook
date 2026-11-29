@@ -13,18 +13,20 @@ describe("Living Garden effort & condensing engine", () => {
     expect(getExerciseEffortPoints("vocab")).toBe(5);
     expect(getExerciseEffortPoints("nuance")).toBe(5);
     expect(getExerciseEffortPoints("reading")).toBe(5);
-    expect(getExerciseEffortPoints("kanji")).toBe(12);
-    expect(getExerciseEffortPoints("cloze")).toBe(12);
-    expect(getExerciseEffortPoints("transform")).toBe(12);
-    expect(getExerciseEffortPoints("produce")).toBe(12);
+    expect(getExerciseEffortPoints("kanji")).toBe(10);
+    expect(getExerciseEffortPoints("cloze")).toBe(10);
+    expect(getExerciseEffortPoints("transform")).toBe(10);
+    expect(getExerciseEffortPoints("produce")).toBe(10);
+    expect(getExerciseEffortPoints("speak")).toBe(10);
     expect(getExerciseEffortPoints("essay")).toBe(DAILY_EFFORT_TARGET);
+    expect(DAILY_EFFORT_TARGET).toBe(220);
   });
 
   it("caps active plant growth strictly at 1 stage per study day", () => {
     const now = new Date("2026-11-28T15:00:00Z");
     const daily: DailyEffortState = {
       studyDate: "2026-11-28",
-      effortPoints: 95,
+      effortPoints: DAILY_EFFORT_TARGET - 5,
       dailyStageAwarded: false,
     };
     const active: GardenActiveState = {
@@ -33,7 +35,7 @@ describe("Living Garden effort & condensing engine", () => {
       stage: 1,
     };
 
-    // Hitting 100 advances stage 1 -> 2 and marks day complete
+    // Hitting DAILY_EFFORT_TARGET advances stage 1 -> 2 and marks day complete
     const first = applyStudyEffort(daily, active, "vocab", now);
     expect(first.justCompletedDay).toBe(true);
     expect(first.dailyEffort.dailyStageAwarded).toBe(true);
@@ -47,10 +49,10 @@ describe("Living Garden effort & condensing engine", () => {
 
   it("returns gentle effort phrases without percentages", () => {
     expect(getGentleDailyPhrase(0)).toBe("Quiet today");
-    expect(getGentleDailyPhrase(10)).toBe("Just started");
-    expect(getGentleDailyPhrase(45)).toBe("Growing nicely");
-    expect(getGentleDailyPhrase(80)).toBe("Almost there for today");
-    expect(getGentleDailyPhrase(100)).toBe("Done for today");
+    expect(getGentleDailyPhrase(15)).toBe("Just started");
+    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.4))).toBe("Growing nicely");
+    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.8))).toBe("Almost there for today");
+    expect(getGentleDailyPhrase(DAILY_EFFORT_TARGET)).toBe("Done for today");
   });
 
   it("condenses 3+ blooms of the same species into groves/bouquets/orchards and filters by language", () => {

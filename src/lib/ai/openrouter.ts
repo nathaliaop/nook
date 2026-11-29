@@ -1,6 +1,23 @@
-import type { EssayGradingResult, Language } from "@/types/nook";
+import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
+import type { EssayGradingResult, Language, StudyItem } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+function getFastModel(): string {
+  return (
+    process.env.OPENROUTER_FAST_MODEL ??
+    process.env.LLM_FAST_MODEL ??
+    "google/gemini-2.5-flash"
+  );
+}
+
+function getEssayModel(): string {
+  return (
+    process.env.OPENROUTER_ESSAY_MODEL ??
+    process.env.LLM_ESSAY_MODEL ??
+    "anthropic/claude-3.5-sonnet"
+  );
+}
 
 export function isOpenRouterConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.length > 10);
@@ -22,7 +39,7 @@ async function callOpenRouter(params: {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
       "X-Title": "nook",
     },
     body: JSON.stringify({
@@ -66,9 +83,8 @@ export async function evaluateProductionAnswer(params: {
 
   if (isOpenRouterConfigured()) {
     try {
-      const model = process.env.LLM_FAST_MODEL ?? "google/gemini-2.5-flash";
       const raw = await callOpenRouter({
-        model,
+        model: getFastModel(),
         jsonMode: true,
         system:
           "You are nook, a calm Japanese & French language tutor. Explanations must be concise, plain English. Return JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
@@ -116,9 +132,8 @@ export async function askNookTutor(params: {
 }): Promise<string> {
   if (isOpenRouterConfigured()) {
     try {
-      const model = process.env.LLM_FAST_MODEL ?? "google/gemini-2.5-flash";
       return await callOpenRouter({
-        model,
+        model: getFastModel(),
         system:
           "You are nook, a calm, concise language tutor. Answer in clear, non-academic English (2-4 sentences). Respect the learner's unlocked curriculum (Minna no Nihongo <= L33, Basic Kanji Book <= L16, Défi <= 3 U6). Reference their Weak Spots only when directly relevant.",
         user: `Language: ${params.language}\nCard: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}\nQuestion: ${params.question}`,
@@ -142,34 +157,28 @@ export async function askNookTutor(params: {
   }${weakNote}`;
 }
 
-/** Known unlocked kana -> kanji dictionary for deterministic kana-for-learned-kanji flagging */
-const LEARNED_KANA_TO_KANJI: Array<{ kana: string; kanji: string; unitCode: string }> = [
-  { kana: "おくれる", kanji: "遅れる", unitCode: "BKB L14" },
-  { kana: "おくれて", kanji: "遅れて", unitCode: "BKB L14" },
-  { kana: "はやめ", kanji: "早め", unitCode: "BKB L16" },
-  { kana: "はやい", kanji: "早い", unitCode: "BKB L16" },
-  { kana: "いそがしい", kanji: "忙しい", unitCode: "BKB L16" },
-  { kana: "しんせつ", kanji: "親切", unitCode: "BKB L16" },
-  { kana: "べんり", kanji: "便利", unitCode: "BKB L16" },
-  { kana: "ゆうめい", kanji: "有名", unitCode: "BKB L16" },
-  { kana: "げんき", kanji: "元気", unitCode: "BKB L16" },
-  { kana: "ともだち", kanji: "友達", unitCode: "BKB L15" },
-  { kana: "きょうだい", kanji: "兄弟", unitCode: "BKB L15" },
-  { kana: "きんじょ", kanji: "近所", unitCode: "BKB L14" },
-  { kana: "すいどう", kanji: "水道", unitCode: "BKB L14" },
-  { kana: "つたえて", kanji: "伝えて", unitCode: "MNN L33" },
-  { kana: "とめる", kanji: "止める", unitCode: "MNN L33" },
-];
-
 export function extractUniqueKanji(text: string): string[] {
   const matches = text.match(/[\u4E00-\u9FFF]/g) ?? [];
   return Array.from(new Set(matches));
 }
 
+/**
+ * Check a Japanese essay against the full BKB Vol. 1 (L1–L16) & MNN (L1–L33)
+ * learned-kanji dictionary so any studied kanji written in hiragana is explicitly flagged.
+ */
 export function detectKanaForLearnedKanji(
   text: string
 ): Array<{ kana: string; kanji: string; unitCode: string }> {
-  return LEARNED_KANA_TO_KANJI.filter((entry) => text.includes(entry.kana));
+  const seen = new Set<string>();
+  const matches: Array<{ kana: string; kanji: string; unitCode: string }> = [];
+  for (const entry of LEARNED_KANJI_KANA_MAP) {
+    if (seen.has(entry.kanji)) continue;
+    if (text.includes(entry.kana) && !text.includes(entry.kanji)) {
+      seen.add(entry.kanji);
+      matches.push(entry);
+    }
+  }
+  return matches;
 }
 
 export async function gradeWeeklyComposition(params: {
@@ -184,9 +193,8 @@ export async function gradeWeeklyComposition(params: {
 
   if (isOpenRouterConfigured()) {
     try {
-      const model = process.env.LLM_ESSAY_MODEL ?? "anthropic/claude-sonnet-4";
       const raw = await callOpenRouter({
-        model,
+        model: getEssayModel(),
         jsonMode: true,
         system:
           "You are nook's Weekly Composition grader. Grade in plain, supportive English. Return JSON matching: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": string[] (explicit grammar patterns used with lesson tags), \"kanjiUsed\": string[], \"kanaForLearnedKanji\": [{\"kana\": string, \"kanji\": string, \"unitCode\": string}]}.",
@@ -201,6 +209,13 @@ export async function gradeWeeklyComposition(params: {
         }),
       });
       const parsed = JSON.parse(raw) as Partial<EssayGradingResult>;
+
+      const mergedKanaFlags = new Map<string, { kana: string; kanji: string; unitCode: string }>();
+      for (const f of deterministicKanaFlags) mergedKanaFlags.set(f.kanji, f);
+      for (const f of parsed.kanaForLearnedKanji ?? []) {
+        if (f.kanji && f.kana) mergedKanaFlags.set(f.kanji, f);
+      }
+
       return {
         accuracyScore: parsed.accuracyScore ?? 90,
         naturalnessSummary: parsed.naturalnessSummary ?? "Clear, natural writing.",
@@ -211,18 +226,13 @@ export async function gradeWeeklyComposition(params: {
             ? Array.from(new Set([...(parsed.kanjiUsed ?? []), ...deterministicKanji]))
             : [],
         kanaForLearnedKanji:
-          params.language === "JP"
-            ? parsed.kanaForLearnedKanji?.length
-              ? parsed.kanaForLearnedKanji
-              : deterministicKanaFlags
-            : [],
+          params.language === "JP" ? Array.from(mergedKanaFlags.values()) : [],
       };
     } catch {
       // Fallback below
     }
   }
 
-  // Deterministic local fallback grader (works without OpenRouter key)
   if (params.language === "JP") {
     const patterns: string[] = [];
     const jpChecks: Array<[RegExp, string]> = [
@@ -243,7 +253,8 @@ export async function gradeWeeklyComposition(params: {
 
     return {
       accuracyScore: 92,
-      naturalnessSummary: "Natural polite register and clear flow (local preview mode — connect OpenRouter for full line-by-line LLM grading).",
+      naturalnessSummary:
+        "Natural polite register and clear flow (local fallback mode — verify OpenRouter credits for full line-by-line LLM grading).",
       corrections: [],
       patternsUsed: patterns,
       kanjiUsed: deterministicKanji,
@@ -268,10 +279,89 @@ export async function gradeWeeklyComposition(params: {
 
   return {
     accuracyScore: 93,
-    naturalnessSummary: "Clean B1 cohesion and natural phrasing (local preview mode — connect OpenRouter for full line-by-line LLM grading).",
+    naturalnessSummary:
+      "Clean B1 cohesion and natural phrasing (local fallback mode — verify OpenRouter credits for full line-by-line LLM grading).",
     corrections: [],
     patternsUsed: frPatterns,
     kanjiUsed: [],
     kanaForLearnedKanji: [],
   };
+}
+
+/**
+ * Extract structured English-glossed StudyItems from newly added Google Docs blocks
+ * (translating PT-BR teacher notes to English and verifying Japanese kanji readings).
+ */
+export async function extractDocItemsFromBlocks(params: {
+  language: Language;
+  docKind: "fr_teacher" | "jp_teacher" | "jp_personal" | "fr_personal";
+  defaultUnitId: string;
+  blocks: Array<{ hash: string; sectionLabel?: string; text: string }>;
+}): Promise<StudyItem[]> {
+  if (params.blocks.length === 0 || !isOpenRouterConfigured()) {
+    return [];
+  }
+
+  // Cap per-sync batch to 6 newest blocks to stay snappy within serverless timeouts
+  const recentBlocks = params.blocks.slice(-6);
+  const combined = recentBlocks
+    .map((b) => `[block:${b.hash}${b.sectionLabel ? ` date:${b.sectionLabel}` : ""}]\n${b.text.slice(0, 900)}`)
+    .join("\n\n---\n\n");
+
+  try {
+    const raw = await callOpenRouter({
+      model: getFastModel(),
+      jsonMode: true,
+      system: [
+        "You extract concise, high-signal language flashcards from raw class notes.",
+        "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
+        "ALWAYS output plain English meanings/explanations and verify canonical Japanese readings.",
+        "Return JSON: {\"items\": [{\"blockHash\": string, \"word\": string, \"reading\": string, \"meaning\": string, \"exampleSentence\": string, \"exampleEnglish\": string, \"askHint\": string}]}",
+        "Limit to at most 8 highest-value vocabulary or expression items. Skip headers, names, and homework meta-text.",
+      ].join(" "),
+      user: JSON.stringify({
+        language: params.language,
+        docKind: params.docKind,
+        content: combined,
+      }),
+    });
+
+    const parsed = JSON.parse(raw) as {
+      items?: Array<{
+        blockHash?: string;
+        word?: string;
+        reading?: string;
+        meaning?: string;
+        exampleSentence?: string;
+        exampleEnglish?: string;
+        askHint?: string;
+      }>;
+    };
+
+    const items: StudyItem[] = [];
+    for (const [idx, entry] of (parsed.items ?? []).entries()) {
+      if (!entry.word || !entry.meaning) continue;
+      const hash = entry.blockHash || recentBlocks[0].hash;
+      items.push({
+        id: `doc-${params.docKind}-${hash}-${idx}`,
+        unitId: params.defaultUnitId,
+        language: params.language,
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        sourceRef: `Google Docs (${params.docKind})`,
+        payload: {
+          word: entry.word.trim(),
+          reading: (entry.reading ?? "").trim(),
+          meaning: entry.meaning.trim(),
+          contextSentence: (entry.exampleSentence ?? entry.word).trim(),
+          exampleSentence: (entry.exampleSentence ?? entry.word).trim(),
+          exampleEnglish: (entry.exampleEnglish ?? entry.meaning).trim(),
+          ...(entry.askHint ? { askHint: entry.askHint.trim() } : {}),
+        },
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
 }

@@ -9,7 +9,7 @@ import {
 } from "@/lib/kanjivg";
 import type { KanjiPayload } from "@/types/nook";
 
-const CANVAS_SIZE = 240;
+const CANVAS_SIZE = 380;
 
 function subscribeFinePointer(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -41,6 +41,7 @@ export function KanjiCanvas({
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [freestyleChecked, setFreestyleChecked] = useState(false);
   const [freestylePassed, setFreestylePassed] = useState(false);
   const [paperRevealed, setPaperRevealed] = useState(false);
   const isDesktopHint = useSyncExternalStore(
@@ -66,8 +67,8 @@ export function KanjiCanvas({
     // Subtle crosshair guides
     ctx.save();
     ctx.strokeStyle = gridColor;
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(CANVAS_SIZE / 2, 0);
     ctx.lineTo(CANVAS_SIZE / 2, CANVAS_SIZE);
@@ -82,7 +83,7 @@ export function KanjiCanvas({
       if (geom) {
         ctx.save();
         ctx.strokeStyle = ghostColor;
-        ctx.lineWidth = 9;
+        ctx.lineWidth = 14;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         for (const s of geom.strokes) {
@@ -96,10 +97,10 @@ export function KanjiCanvas({
           ctx.stroke();
         }
         ctx.fillStyle = accentColor;
-        ctx.font = "600 11px sans-serif";
+        ctx.font = "600 14px sans-serif";
         for (const s of geom.strokes) {
           const start = s.points[0];
-          ctx.fillText(s.guideLabel, start.x * CANVAS_SIZE + 5, start.y * CANVAS_SIZE - 4);
+          ctx.fillText(s.guideLabel, start.x * CANVAS_SIZE + 6, start.y * CANVAS_SIZE - 6);
         }
         ctx.restore();
       }
@@ -108,7 +109,7 @@ export function KanjiCanvas({
     // Render user strokes
     ctx.save();
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     for (const s of currentStrokes) {
@@ -141,6 +142,7 @@ export function KanjiCanvas({
     const p = getPos(e);
     setDrawing(true);
     setFeedback(null);
+    setFreestyleChecked(false);
     setStrokes((prev) => [...prev, [p]]);
   };
 
@@ -162,19 +164,23 @@ export function KanjiCanvas({
   const clearCanvas = () => {
     setStrokes([]);
     setFeedback(null);
+    setFreestyleChecked(false);
     setFreestylePassed(false);
   };
 
   const checkFreestyle = () => {
     const res = validateKanjiFreestyle(payload.targetKanji, strokes, CANVAS_SIZE);
+    setFreestyleChecked(true);
     if (res.passed) {
       setFreestylePassed(true);
       setFeedback("Clean Freestyle match — stroke order & direction verified.");
     } else {
+      setFreestylePassed(false);
       setFeedback(res.reason ?? "Stroke order or direction missed.");
       if (autoGuided) {
         setMode("guided");
         setStrokes([]);
+        setFreestyleChecked(false);
       }
     }
   };
@@ -198,11 +204,12 @@ export function KanjiCanvas({
             onClick={() => {
               setMode(mode === "guided" ? "freestyle" : "guided");
               setStrokes([]);
+              setFreestyleChecked(false);
               setFreestylePassed(false);
             }}
             className={`rounded-lg border px-2.5 py-1 transition-colors ${
               mode === "guided"
-                ? "border-[var(--nook-warn)] bg-[var(--nook-warn-soft)] font-medium text-[var(--nook-warn)]"
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
                 : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
@@ -213,6 +220,7 @@ export function KanjiCanvas({
             onClick={() => {
               setMode(mode === "paper" ? "freestyle" : "paper");
               setPaperRevealed(false);
+              setFreestyleChecked(false);
               setFreestylePassed(false);
             }}
             className={`rounded-lg border px-2.5 py-1 transition-colors ${
@@ -225,13 +233,6 @@ export function KanjiCanvas({
           </button>
         </div>
       </div>
-
-      {mode === "guided" && (
-        <div className="rounded-lg border border-[var(--nook-warn)]/30 bg-[var(--nook-warn-soft)] px-3 py-2 text-xs text-[var(--nook-warn)]">
-          Guided stroke-by-stroke mode · Helps rebuild muscle memory,{" "}
-          <strong>never counts as Right</strong>.
-        </div>
-      )}
 
       {mode === "paper" ? (
         <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-6 text-center">
@@ -250,8 +251,8 @@ export function KanjiCanvas({
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-2.5">
-          <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="aspect-square w-full max-w-[380px] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] sm:max-w-[420px]">
             <canvas
               ref={canvasRef}
               width={CANVAS_SIZE}
@@ -259,7 +260,7 @@ export function KanjiCanvas({
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
-              className="block touch-none cursor-crosshair"
+              className="block h-full w-full touch-none cursor-crosshair"
             />
           </div>
           <div className="flex items-center gap-3 text-xs text-[var(--nook-ink-muted)]">
@@ -308,19 +309,19 @@ export function KanjiCanvas({
                 }}
                 className="rounded-xl border border-[var(--nook-border)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
               >
-                Retry Freestyle
+                Try Freestyle
               </button>
               <button
                 type="button"
                 onClick={() =>
                   onGrade(
                     resolveKanjiGrade("guided", true),
-                    "Guided practice saved as Wrong — pass Freestyle next time."
+                    "Guided practice saved — will revisit in Freestyle."
                   )
                 }
-                className="rounded-xl bg-[var(--nook-danger-soft)] px-4 py-2 text-xs font-semibold text-[var(--nook-danger)]"
+                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
-                Done (Wrong)
+                Continue
               </button>
             </div>
           </>
@@ -363,7 +364,7 @@ export function KanjiCanvas({
               </button>
             </>
           )
-        ) : freestylePassed ? (
+        ) : freestyleChecked ? (
           <>
             <button
               type="button"
@@ -373,19 +374,21 @@ export function KanjiCanvas({
               Ask
             </button>
             <div className="flex items-center gap-2">
+              {!freestylePassed && (
+                <button
+                  type="button"
+                  onClick={clearCanvas}
+                  className="rounded-xl border border-[var(--nook-border)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
+                >
+                  Try again
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onGrade(false)}
-                className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
+                onClick={() => onGrade(resolveKanjiGrade("freestyle", freestylePassed))}
+                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
-                Wrong
-              </button>
-              <button
-                type="button"
-                onClick={() => onGrade(resolveKanjiGrade("freestyle", true))}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-              >
-                Right
+                Continue
               </button>
             </div>
           </>

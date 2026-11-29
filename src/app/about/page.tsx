@@ -45,16 +45,16 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "kanji",
     label: "Kanji",
     quickEligible: true,
-    summary: "Freestyle stroke-order canvas validated against KanjiVG, or Paper Check mode.",
+    summary: "Generous stylus-friendly Freestyle canvas validated against KanjiVG, with Guided stroke overlays and Paper mode.",
     exampleTag: "BKB L16 · Kanji",
     exampleFront: "[と]める — to stop",
-    exampleDetail: "Draw 止 (4 strokes). Guided mode helps muscle memory and never counts as Right.",
+    exampleDetail: "Draw 止 (4 strokes) — stroke order and direction are checked automatically.",
   },
   {
     type: "cloze",
     label: "Cloze",
     quickEligible: false,
-    summary: "Fill the exact conjugated form in context; auto-paused during Quick only.",
+    summary: "Fill the exact conjugated form in context (auto-checked); paused during Quick only.",
     exampleTag: "Défi 3 U5 · Cloze",
     exampleFront: "Bien qu’il _____ (pleuvoir), nous sortons marcher.",
     exampleDetail: "Target: pleuve (subjonctif présent after bien que).",
@@ -63,7 +63,7 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "transform",
     label: "Transform",
     quickEligible: false,
-    summary: "Rewrite a sentence into a target grammar structure with AI naturalness check.",
+    summary: "Rewrite a sentence into a target grammar structure with automatic AI naturalness check.",
     exampleTag: "MNN L32 · Transform",
     exampleFront: "Rewrite as gentle advice: 毎日少し運動します。",
     exampleDetail: "毎日少し運動したほうがいいですよ。",
@@ -72,10 +72,19 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "produce",
     label: "Produce",
     quickEligible: false,
-    summary: "Write your own original sentence using a target pattern — graded on naturalness.",
+    summary: "Write your own original sentence using a target pattern — automatically checked on naturalness.",
     exampleTag: "Défi 3 U4 · Produce",
     exampleFront: "Write one sentence using en + gérondif.",
     exampleDetail: "J’apprends beaucoup en lisant un peu chaque matin.",
+  },
+  {
+    type: "speak",
+    label: "Speak",
+    quickEligible: true,
+    summary: "Speak target phrases aloud with microphone check & TTS audio — paused when Can speak is unchecked.",
+    exampleTag: "MNN L33 · Speak",
+    exampleFront: "田中さんは今席を外しています。",
+    exampleDetail: "Listen to the native TTS model, tap to speak, and verify your phrasing.",
   },
 ];
 
@@ -97,10 +106,10 @@ export default function AboutPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4">
           <div className="text-xs font-semibold text-[var(--nook-accent)]">
-            Binary recall
+            Smart recall
           </div>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Just Wrong or Right. FSRS schedules silently in the background with zero button fatigue.
+            Typed, drawn, choice, and spoken answers check automatically; recognition cards use simple Wrong or Right. Prioritizes ~70% words &amp; kanji.
           </p>
         </div>
 

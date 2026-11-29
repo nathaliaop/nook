@@ -207,4 +207,88 @@ describe("FSRS binary scheduler & queue", () => {
 
     expect(weak.map((w) => w.item.id)).toEqual(["item-fr-cloze", "item-jp-vocab"]);
   });
+
+  it("gates speak exercises cleanly on canSpeak toggle", () => {
+    const speakItem: StudyItem = {
+      id: "item-jp-speak",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "speak",
+      isQuickEligible: true,
+      payload: {
+        cue: "Say it politely",
+        englishGloss: "Excuse me",
+        targetText: "すみません",
+        acceptedKeywords: ["すみません"],
+      },
+    };
+    const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint" };
+
+    const muted = buildStudyQueue({
+      units,
+      unitStates,
+      items: [...items, speakItem],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      canSpeak: false,
+    });
+    expect(muted.map((i) => i.id)).not.toContain("item-jp-speak");
+
+    const active = buildStudyQueue({
+      units,
+      unitStates,
+      items: [...items, speakItem],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      canSpeak: true,
+    });
+    expect(active.map((i) => i.id)).toContain("item-jp-speak");
+  });
+
+  it("prioritizes ~70% word & kanji exercises over ~30% grammar exercises", () => {
+    const unitStates: Record<string, UnitStatus> = { "mnn-33": "sprint" };
+    const mixed: StudyItem[] = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        ...items[1],
+        id: `grammar-${i}`,
+      })),
+      ...Array.from({ length: 6 }, (_, i) => ({
+        ...items[0],
+        id: `vocab-${i}`,
+      })),
+      ...Array.from({ length: 4 }, (_, i) => ({
+        id: `kanji-${i}`,
+        unitId: "mnn-33",
+        language: "JP" as const,
+        exerciseType: "kanji" as const,
+        isQuickEligible: true,
+        payload: {
+          targetKanji: "止",
+          promptKana: "とめる",
+          promptMeaning: "to stop",
+          fullWord: "止める",
+          strokeCount: 4,
+        },
+      })),
+    ];
+
+    const queue = buildStudyQueue({
+      units,
+      unitStates,
+      items: mixed,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+    });
+
+    const firstTen = queue.slice(0, 10);
+    const wordOrKanji = firstTen.filter(
+      (i) => i.exerciseType === "vocab" || i.exerciseType === "kanji"
+    ).length;
+    const grammar = firstTen.length - wordOrKanji;
+    expect(wordOrKanji).toBe(7);
+    expect(grammar).toBe(3);
+  });
 });
