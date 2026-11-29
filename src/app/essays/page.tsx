@@ -230,10 +230,6 @@ function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
         )}
       </p>
 
-      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
-        Tap any dotted kanji word for its reading &amp; meaning
-      </div>
-
       {active && (
         <div
           style={{ top: active.top, left: active.left }}
@@ -478,9 +474,6 @@ export default function EssaysPage() {
                   ))}
                 </div>
               )}
-              <span className="text-xs text-[var(--nook-ink-muted)]">
-                Weekly composition
-              </span>
             </div>
 
             <button

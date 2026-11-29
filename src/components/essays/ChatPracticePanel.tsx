@@ -38,69 +38,69 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   {
     category: "favorites",
     title: "Books & stories that stayed with you",
-    subtitle: "Talk about favorite genres, a recent read, or what makes a book memorable",
+    subtitle: "Favorite genres or a memorable recent read",
   },
   {
     category: "favorites",
     title: "Video games you love playing",
-    subtitle: "Chat about cozy games, story-driven worlds, or what you’ve been playing lately",
+    subtitle: "Cozy games, story worlds, or current favorites",
   },
   {
     category: "favorites",
     title: "Anime & manga recommendations",
-    subtitle: "Share a favorite series, characters, or an anime you’d rewatch anytime",
+    subtitle: "Series or characters you’d rewatch anytime",
   },
   {
     category: "favorites",
     title: "Technology & AI in daily life",
-    subtitle: "Discuss helpful tools, screen habits, and what tech excites or surprises you",
+    subtitle: "Useful tools, screen habits, and new tech",
   },
   {
     category: "favorites",
     title: "Healthy lifestyle & small routines",
-    subtitle: "Talk about food, movement, sleep, and realistic ways to feel good",
+    subtitle: "Food, movement, sleep, and feeling good",
   },
   {
     category: "favorites",
     title: "Cats & cozy life with pets",
-    subtitle: "Share cat personalities, cute habits, and what makes home feel peaceful",
+    subtitle: "Cat personalities, cute habits, and home life",
   },
 
   // Lesson grammar
   {
     category: "grammar",
     title: "Planning a weekend or trip",
-    subtitle: "Share upcoming ideas and how you’re planning them",
+    subtitle: "Share upcoming plans and intentions",
     targetGrammar: "MNN L31 · 〜ようと思っています / 〜つもりです",
   },
   {
     category: "grammar",
     title: "Giving gentle advice to a tired friend",
-    subtitle: "Suggest ways to recharge and weigh possibilities",
+    subtitle: "Suggest ways to rest and recharge",
     targetGrammar: "MNN L32 · 〜たほうがいいです / 〜かもしれません",
   },
   {
     category: "grammar",
     title: "Habits you’re building little by little",
-    subtitle: "Describe what you make a point of doing and what got easier",
+    subtitle: "Routines you keep up and what got easier",
     targetGrammar: "MNN L36 · 〜ようにしています / 〜ようになりました",
   },
   {
     category: "grammar",
     title: "Small everyday mishaps & surprises",
-    subtitle: "Tell a lighthearted story about something that went unexpectedly",
+    subtitle: "A lighthearted story that went sideways",
     targetGrammar: "MNN L29 & L37 · 〜てしまいました / 受け身形",
   },
   {
     category: "grammar",
     title: "If you had a completely free month",
-    subtitle: "Imagine conditions and trade-offs for how you’d spend it",
+    subtitle: "Hypotheticals and trade-offs",
     targetGrammar: "MNN L35 · 〜ば / 〜なら",
   },
   {
     category: "grammar",
     title: "Explaining signs & passing on messages",
-    subtitle: "Talk about Japanese signs, workplace etiquette, and relaying info",
+    subtitle: "Japanese signs and relaying information",
     targetGrammar: "MNN L33 · 〜という意味です / 〜と伝えていただけませんか",
   },
 
@@ -108,17 +108,17 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   {
     category: "challenge",
     title: "Living conditions of small family farmers",
-    subtitle: "ENEM / Fuvest style · Rural work, food systems, and fair support",
+    subtitle: "Rural work, food systems, and fair support",
   },
   {
     category: "challenge",
     title: "Public transit vs. car-centered cities",
-    subtitle: "Urban mobility, accessibility, and quality of daily life",
+    subtitle: "Urban mobility and daily quality of life",
   },
   {
     category: "challenge",
     title: "Housing affordability for young adults",
-    subtitle: "Rising rents, big cities, and remote work trade-offs",
+    subtitle: "Rising rents, cities, and remote work",
   },
   {
     category: "challenge",
@@ -128,7 +128,7 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   {
     category: "challenge",
     title: "Preserving regional languages & traditions",
-    subtitle: "Globalization, identity, and keeping local culture alive",
+    subtitle: "Globalization and local cultural identity",
   },
   {
     category: "challenge",
@@ -142,69 +142,69 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
   {
     category: "favorites",
     title: "Livres & lectures qui marquent",
-    subtitle: "Parler de tes genres préférés, d’un roman marquant ou de ta pile à lire",
+    subtitle: "Genres préférés ou roman récent",
   },
   {
     category: "favorites",
     title: "Jeux vidéo & univers immersifs",
-    subtitle: "Discuter d’un jeu qui t’a passionnée, du gameplay ou de l’ambiance",
+    subtitle: "Gameplay, ambiance ou coup de cœur",
   },
   {
     category: "favorites",
     title: "Anime & manga à recommander",
-    subtitle: "Présenter une série que tu adores et expliquer ce qui la rend unique",
+    subtitle: "Une série incontournable à faire découvrir",
   },
   {
     category: "favorites",
     title: "Technologie & IA au quotidien",
-    subtitle: "Échanger sur les outils utiles, la créativité et les limites du numérique",
+    subtitle: "Outils utiles, créativité et limites",
   },
   {
     category: "favorites",
     title: "Mode de vie sain & petites habitudes",
-    subtitle: "Sport, cuisine maison, sommeil et équilibre sans pression",
+    subtitle: "Sport, cuisine maison et équilibre",
   },
   {
     category: "favorites",
     title: "Les chats & la vie avec un animal",
-    subtitle: "Caractères de chats, petits rituels et sérénité à la maison",
+    subtitle: "Caractères de chats et rituels maison",
   },
 
   // Lesson grammar
   {
     category: "grammar",
     title: "Déconnexion numérique & nuances",
-    subtitle: "Exprimer des concessions et des souhaits autour des écrans",
+    subtitle: "Concessions et souhaits autour des écrans",
     targetGrammar: "Défi 3 U5 · bien que + subjonctif",
   },
   {
     category: "grammar",
     title: "Comment tu apprends au quotidien",
-    subtitle: "Décrire des actions simultanées et des méthodes qui marchent",
+    subtitle: "Actions simultanées et méthodes efficaces",
     targetGrammar: "Défi 3 U4 · en + gérondif",
   },
   {
     category: "grammar",
     title: "Si tu pouvais réinventer ta ville",
-    subtitle: "Imaginer des hypothèses et des propositions concrètes",
+    subtitle: "Hypothèses et idées concrètes",
     targetGrammar: "Défi 3 U3 · si + imparfait → conditionnel",
   },
   {
     category: "grammar",
     title: "Un tournant récent dans ta routine",
-    subtitle: "Raconter un contexte passé et un événement antérieur",
+    subtitle: "Contexte passé et événement antérieur",
     targetGrammar: "Défi 3 U1 & U4 · imparfait / passé composé / plus-que-parfait",
   },
   {
     category: "grammar",
     title: "Consommation locale & artisanat",
-    subtitle: "Expliquer comment les objets sont fabriqués et rapporter des avis",
+    subtitle: "Fabrication locale et avis rapportés",
     targetGrammar: "Défi 3 U6 · voix passive & discours rapporté",
   },
   {
     category: "grammar",
     title: "Ta vie dans cinq ans",
-    subtitle: "Se projeter et imaginer ce que tu auras déjà accompli",
+    subtitle: "Projets et bilans futurs",
     targetGrammar: "Défi 3 U9 · futur simple & futur antérieur",
   },
 
@@ -212,32 +212,32 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
   {
     category: "challenge",
     title: "Les conditions de vie des petits agriculteurs",
-    subtitle: "Style DELF/ENEM · Revenus, alimentation locale et avenir rural",
+    subtitle: "Revenus, alimentation locale et avenir rural",
   },
   {
     category: "challenge",
     title: "Transports en commun ou villes centrées sur la voiture",
-    subtitle: "Style DELF B2 · Mobilité urbaine, écologie et accès pour tous",
+    subtitle: "Mobilité urbaine, écologie et accès",
   },
   {
     category: "challenge",
     title: "L’accès au logement pour les jeunes actifs",
-    subtitle: "Style DALF · Loyers, métropoles et télétravail",
+    subtitle: "Loyers, métropoles et télétravail",
   },
   {
     category: "challenge",
     title: "La fast fashion et la responsabilité écologique",
-    subtitle: "Style DELF B2 · Choix individuels face aux grandes marques",
+    subtitle: "Choix individuels face aux grandes marques",
   },
   {
     category: "challenge",
     title: "Préserver les langues régionales et le patrimoine",
-    subtitle: "Style Fuvest/DALF · Mondialisation et diversité culturelle",
+    subtitle: "Mondialisation et diversité culturelle",
   },
   {
     category: "challenge",
     title: "Algorithmes d’information et temps d’attention",
-    subtitle: "Style DELF B2 · Réseaux sociaux, débat public et esprit critique",
+    subtitle: "Réseaux sociaux, débat public et recul",
   },
 ];
 
@@ -585,9 +585,30 @@ export function ChatPracticePanel({
   // Topic selection view (before starting a chat)
   if (!activeTopic) {
     return (
-      <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
+        {/* Calm category switcher: Favorites (default) | Lesson grammar | Challenge */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {TOPIC_CATEGORIES.map((cat) => {
+                const selected = cat.key === topicCategory;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => setTopicCategory(cat.key)}
+                    className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
+                      selected
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {langFilter === "ALL" && (
               <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
                 {(["JP", "FR"] as const).map((l) => (
@@ -606,32 +627,6 @@ export function ChatPracticePanel({
                 ))}
               </div>
             )}
-            <span className="text-xs text-[var(--nook-ink-muted)]">
-              Spoken dialogue · ~{MAX_TURNS} exchanges · feedback only at the end
-            </span>
-          </div>
-        </div>
-
-        {/* Calm category switcher: Favorites (default) | Lesson grammar | Challenge */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {TOPIC_CATEGORIES.map((cat) => {
-              const selected = cat.key === topicCategory;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => setTopicCategory(cat.key)}
-                  className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
-                    selected
-                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                      : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
           </div>
           <p className="text-[11px] text-[var(--nook-ink-subtle)]">{activeCategoryMeta.note}</p>
         </div>

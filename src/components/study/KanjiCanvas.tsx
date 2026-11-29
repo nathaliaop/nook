@@ -326,9 +326,7 @@ export function KanjiCanvas({
           </>
         ) : (
           <>
-            <span className="text-xs text-[var(--nook-ink-subtle)]">
-              Freestyle · stroke order & direction
-            </span>
+            <span />
             <button
               type="button"
               onClick={checkFreestyle}

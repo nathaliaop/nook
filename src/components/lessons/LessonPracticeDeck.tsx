@@ -457,15 +457,33 @@ export function LessonPracticeDeck({
                       )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
-                        <div className="text-base font-medium text-[var(--nook-accent)]">{p.reading}</div>
+                        {p.reading && p.reading.trim() !== p.word.trim() && (
+                          <div className="text-base font-medium text-[var(--nook-accent)]">
+                            {p.reading}
+                          </div>
+                        )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">{p.meaning}</div>
-                        <div className="space-y-1.5 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                          <div className="leading-loose text-[var(--nook-ink)]">
-                            {currentItem.language === "JP" ? (
-                              <RubyText text={p.exampleSentence} studiedKanji={studiedKanji} />
-                            ) : (
-                              p.exampleSentence
-                            )}
+                        <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                          <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
+                            <span>
+                              {currentItem.language === "JP" ? (
+                                <RubyText text={p.exampleSentence} studiedKanji={studiedKanji} />
+                              ) : (
+                                p.exampleSentence
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => speakText(p.exampleSentence, currentItem.language)}
+                              title="Listen to example sentence"
+                              aria-label="Listen to example sentence"
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
+                            >
+                              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                              </svg>
+                            </button>
                           </div>
                           <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
                         </div>
@@ -477,6 +495,8 @@ export function LessonPracticeDeck({
 
               {currentItem.exerciseType === "nuance" && (() => {
                 const p = currentItem.payload as NuancePayload;
+                const pickedOpt = selectedNuance !== null ? p.options[selectedNuance] : null;
+                const correctOpt = p.options.find((o) => o.correct) ?? null;
                 return (
                   <div className="space-y-4">
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
@@ -499,7 +519,7 @@ export function LessonPracticeDeck({
                               "border-[var(--nook-danger)] bg-[var(--nook-danger-soft)] text-[var(--nook-ink)]";
                           } else {
                             cls =
-                              "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-60";
+                              "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-55";
                           }
                         }
                         return (
@@ -511,7 +531,7 @@ export function LessonPracticeDeck({
                               setSelectedNuance(idx);
                               setRevealed(true);
                             }}
-                            className={`w-full space-y-1 rounded-xl border p-3.5 text-left transition-colors ${cls}`}
+                            className={`w-full rounded-xl border p-3.5 text-left transition-colors ${cls}`}
                           >
                             <div className="text-sm font-medium leading-loose">
                               {currentItem.language === "JP" ? (
@@ -520,15 +540,27 @@ export function LessonPracticeDeck({
                                 opt.text
                               )}
                             </div>
-                            {selectedNuance !== null && (
-                              <div className="text-xs text-[var(--nook-ink-muted)]">
-                                {opt.explanation}
-                              </div>
-                            )}
                           </button>
                         );
                       })}
                     </div>
+                    {pickedOpt && (
+                      <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                        {pickedOpt.correct ? (
+                          <p className="text-[var(--nook-ink)]">{pickedOpt.explanation}</p>
+                        ) : (
+                          <>
+                            <p>{pickedOpt.explanation}</p>
+                            {correctOpt && (
+                              <p className="text-[var(--nook-ink)]">
+                                <span className="font-medium text-[var(--nook-accent)]">Why:</span>{" "}
+                                {correctOpt.explanation}
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })()}
@@ -538,8 +570,7 @@ export function LessonPracticeDeck({
                 const fullPassage = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
                 return (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs text-[var(--nook-ink-muted)]">{p.instruction}</div>
+                    <div className="flex justify-end">
                       <ListenChip text={fullPassage} language={currentItem.language} />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
@@ -562,7 +593,6 @@ export function LessonPracticeDeck({
                     </p>
                     {revealed && (
                       <div className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                        <span className="font-medium text-[var(--nook-accent)]">Meaning:</span>{" "}
                         {p.translation}
                       </div>
                     )}
@@ -651,9 +681,6 @@ export function LessonPracticeDeck({
                         ”
                       </div>
                     )}
-                    {"patternHint" in p && (
-                      <div className="text-xs text-[var(--nook-ink-subtle)]">{p.patternHint}</div>
-                    )}
                     <textarea
                       rows={3}
                       value={textInput}
@@ -685,8 +712,30 @@ export function LessonPracticeDeck({
                             : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
                         }`}
                       >
-                        <div className="font-semibold text-[var(--nook-ink)]">
-                          Model answer: {evalResult.modelAnswer ?? p.sampleAnswer}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`font-semibold ${
+                              evalResult.passed
+                                ? "text-[var(--nook-accent)]"
+                                : "text-[var(--nook-warn)]"
+                            }`}
+                          >
+                            {evalResult.passed ? "Natural" : "Review pattern"}
+                          </span>
+                          <ListenChip
+                            text={evalResult.modelAnswer ?? p.sampleAnswer}
+                            language={currentItem.language}
+                          />
+                        </div>
+                        <div className="leading-loose text-[var(--nook-ink)]">
+                          {currentItem.language === "JP" ? (
+                            <RubyText
+                              text={evalResult.modelAnswer ?? p.sampleAnswer}
+                              studiedKanji={studiedKanji}
+                            />
+                          ) : (
+                            (evalResult.modelAnswer ?? p.sampleAnswer)
+                          )}
                         </div>
                         <div className="text-[var(--nook-ink-muted)]">{evalResult.feedback}</div>
                       </div>
