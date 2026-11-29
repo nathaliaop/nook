@@ -94,8 +94,7 @@ export function SpeakCard({
   return (
     <div className="space-y-5">
       {/* Target phrase shown before the microphone */}
-      <div className="space-y-2 text-center">
-        <p className="text-xs text-[var(--nook-ink-subtle)]">{payload.cue}</p>
+      <div className="space-y-2 py-2 text-center">
         <div className="text-lg font-medium leading-loose text-[var(--nook-ink)] sm:text-xl">
           {language === "JP" ? (
             <RubyText text={payload.targetText} studiedKanji={studiedKanji} />
