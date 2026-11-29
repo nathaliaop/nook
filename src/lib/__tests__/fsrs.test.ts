@@ -402,4 +402,51 @@ describe("FSRS binary scheduler & queue", () => {
     });
     expect(focused.map((i) => i.id)).toEqual(["item-jp-old"]);
   });
+
+  it("weaves Due Maintenance alongside Sprint and caps daily backlog trickle", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const past = new Date("2026-11-27T12:00:00Z");
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "sprint",
+      "mnn-32": "maintenance",
+    };
+
+    const manySprint = Array.from({ length: 6 }, (_, i) => ({
+      ...items[0],
+      id: `sprint-${i}`,
+    }));
+    const manyTrickle = Array.from({ length: 30 }, (_, i) => ({
+      ...items[2],
+      id: `trickle-${i}`,
+    }));
+    const dueMaintItem: StudyItem = {
+      ...items[2],
+      id: "maint-due-now",
+    };
+
+    const dueRev: ReviewState = {
+      ...createInitialReviewState("maint-due-now", { isBacklogTrickle: false, now: past }),
+      isBacklogTrickle: false,
+      fsrsCard: {
+        ...createInitialReviewState("maint-due-now", { now: past }).fsrsCard,
+        due: past,
+      },
+    };
+
+    const queue = buildStudyQueue({
+      units,
+      unitStates,
+      items: [...manySprint, dueMaintItem, ...manyTrickle],
+      reviewStates: { "maint-due-now": dueRev },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+
+    // Due Maintenance card should weave into the first 3 cards (not wait behind all 6 Sprint cards)
+    expect(queue.slice(0, 3).map((i) => i.id)).toContain("maint-due-now");
+
+    // Backlog trickle is capped at 20 cards/day (so total = 6 sprint + 1 due maint + 20 trickle = 27)
+    expect(queue).toHaveLength(27);
+  });
 });

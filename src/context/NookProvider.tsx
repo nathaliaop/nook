@@ -31,7 +31,6 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   getMilestoneSpecies,
-  pickSurpriseSpecies,
 } from "@/lib/garden";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
@@ -154,7 +153,7 @@ interface NookContextValue {
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
   activeBloomedSpecies: BotanicalSpeciesId | null;
-  dismissDayCompleteAndPlant: (choice: "surprise" | BotanicalSpeciesId) => void;
+  dismissDayCompleteAndPlant: (choice?: BotanicalSpeciesId) => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
@@ -616,7 +615,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return { unitGraduated };
   };
 
-  const dismissDayCompleteAndPlant = (choice: "surprise" | BotanicalSpeciesId) => {
+  const dismissDayCompleteAndPlant = (choice?: BotanicalSpeciesId) => {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -629,14 +628,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         id: createUuid(),
         speciesId: prev.gardenActive.speciesId,
         language: prev.gardenActive.language,
-        reason: "Completed 4 daily goals",
+        reason: "Completed 3 daily goals",
         bloomedAt: nowIso,
       };
       nextBlooms.unshift(bloomEvent);
-      const nextSpecies =
-        choice === "surprise"
-          ? pickSurpriseSpecies(prev.gardenActive.speciesId)
-          : choice;
+      const nextSpecies = choice ?? prev.gardenActive.speciesId;
       nextActive = {
         speciesId: nextSpecies,
         language: BOTANICAL_SPECIES[nextSpecies].language,

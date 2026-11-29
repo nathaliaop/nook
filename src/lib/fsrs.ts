@@ -279,11 +279,28 @@ function interleaveTier(tierItems: StudyItem[]): StudyItem[] {
   return out;
 }
 
+export const DAILY_TRICKLE_CAP = 20;
+
+function weaveSprintAndDueMaint(sprintItems: StudyItem[], dueMaintItems: StudyItem[]): StudyItem[] {
+  if (dueMaintItems.length === 0) return sprintItems;
+  if (sprintItems.length === 0) return dueMaintItems;
+
+  const out: StudyItem[] = [];
+  let si = 0;
+  let mi = 0;
+  while (si < sprintItems.length || mi < dueMaintItems.length) {
+    if (si < sprintItems.length) out.push(sprintItems[si++]);
+    if (si < sprintItems.length) out.push(sprintItems[si++]);
+    if (mi < dueMaintItems.length) out.push(dueMaintItems[mi++]);
+  }
+  return out;
+}
+
 /**
  * Build the prioritized Study queue:
  * 1. Sprint items (highest priority, never overdue-shamed)
- * 2. Due Maintenance items
- * 3. Reverse-chronological backlog trickle items (newest completed lessons first)
+ * 2. Due Maintenance items (woven alongside Sprint so FSRS intervals stay sharp)
+ * 3. Reverse-chronological backlog trickle items (newest completed lessons first, capped daily)
  * Within each priority tier:
  * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
  * - FR rotates equally across all exercise types (grammar, nuance, speaking, vocab).
@@ -336,12 +353,13 @@ export function buildStudyQueue(params: {
     return interleaveTier(sorted);
   }
 
-  // Group into calm priority tiers — ONLY items genuinely due right now (or unseen trickle).
+  // Group into calm priority tiers — ONLY items genuinely due right now (plus capped daily trickle).
   // Cards already mastered in Sprint (>= 4x Right) and cards whose FSRS due date is in the
   // future are excluded from the default stream so you can truly reach "All caught up for now".
   const sprintDue: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
   const trickle: StudyItem[] = [];
+  let maintReviewedToday = 0;
 
   for (const item of eligible) {
     const status = params.unitStates[item.unitId] ?? "locked";
@@ -361,8 +379,11 @@ export function buildStudyQueue(params: {
     } else if (!rev || rev.isBacklogTrickle) {
       trickle.push(item);
     } else {
-      const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
-      if (dueMs <= now.getTime()) {
+      const card = hydrateCard(rev.fsrsCard);
+      if (card.last_review && todayIsoDate(card.last_review) === today) {
+        maintReviewedToday += 1;
+      }
+      if (card.due.getTime() <= now.getTime()) {
         dueMaint.push(item);
       }
     }
@@ -376,17 +397,19 @@ export function buildStudyQueue(params: {
     return 0;
   });
 
-  // Reverse-chronological backlog trickle: newest completed lessons first
+  // Reverse-chronological backlog trickle: newest completed lessons first, capped daily
   trickle.sort((a, b) => {
     const orderA = unitMap.get(a.unitId)?.sortOrder ?? 0;
     const orderB = unitMap.get(b.unitId)?.sortOrder ?? 0;
     return orderB - orderA;
   });
 
+  const remainingTrickle = Math.max(0, DAILY_TRICKLE_CAP - maintReviewedToday);
+  const cappedTrickle = interleaveTier(trickle).slice(0, remainingTrickle);
+
   return [
-    ...interleaveTier(sprintDue),
-    ...interleaveTier(dueMaint),
-    ...interleaveTier(trickle),
+    ...weaveSprintAndDueMaint(interleaveTier(sprintDue), interleaveTier(dueMaint)),
+    ...cappedTrickle,
   ];
 }
 
