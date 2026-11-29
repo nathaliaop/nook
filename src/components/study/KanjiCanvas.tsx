@@ -329,12 +329,7 @@ export function KanjiCanvas({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  onGrade(
-                    resolveKanjiGrade("guided", true),
-                    "Guided practice saved — will revisit in Freestyle."
-                  )
-                }
+                onClick={() => onGrade(resolveKanjiGrade("guided", true))}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
                 Continue
