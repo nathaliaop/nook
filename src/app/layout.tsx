@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { NookProvider } from "@/context/NookProvider";
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-[var(--nook-bg)] text-[var(--nook-ink)]">
         <NookProvider>
-          <TopNav />
+          <Suspense fallback={null}>
+            <TopNav />
+          </Suspense>
           <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">{children}</main>
         </NookProvider>
       </body>

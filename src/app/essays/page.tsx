@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import type { EssayGradingResult, Language } from "@/types/nook";
 
@@ -8,12 +9,23 @@ type PromptToken =
   | { text: string }
   | { word: string; reading: string; meaning: string };
 
-interface StructuredEssayPrompt {
-  tokens: PromptToken[];
-  hint?: string;
+interface GrammarNudgeLink {
+  label: string;
+  unitId: string;
+  unitCode: string;
 }
 
-const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
+interface StructuredJpEssayPrompt {
+  tokens: PromptToken[];
+  nudges: GrammarNudgeLink[];
+}
+
+interface StructuredFrEssayPrompt {
+  text: string;
+  nudges: GrammarNudgeLink[];
+}
+
+const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   {
     tokens: [
       { word: "最近", reading: "さいきん", meaning: "recently, lately" },
@@ -27,7 +39,10 @@ const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
       { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
       { text: "ください。" },
     ],
-    hint: "Try 〜てしまいました or 〜たほうがいいです",
+    nudges: [
+      { label: "〜てしまいました", unitId: "mnn-29", unitCode: "MNN L29" },
+      { label: "〜たほうがいいです", unitId: "mnn-32", unitCode: "MNN L32" },
+    ],
   },
   {
     tokens: [
@@ -48,7 +63,10 @@ const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
       { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
       { text: "ください。" },
     ],
-    hint: "Try 〜ようと思っています or もし〜たら",
+    nudges: [
+      { label: "〜ようと思っています", unitId: "mnn-31", unitCode: "MNN L31" },
+      { label: "もし〜たら", unitId: "mnn-25", unitCode: "MNN L25" },
+    ],
   },
   {
     tokens: [
@@ -60,7 +78,10 @@ const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
       { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
       { text: "ください。" },
     ],
-    hint: "Try 〜ようにしています",
+    nudges: [
+      { label: "〜ようにしています", unitId: "mnn-36", unitCode: "MNN L36" },
+      { label: "〜ながら", unitId: "mnn-28", unitCode: "MNN L28" },
+    ],
   },
   {
     tokens: [
@@ -74,7 +95,10 @@ const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
       { word: "紹介", reading: "しょうかい", meaning: "introduction (〜する: to introduce)" },
       { text: "してください。" },
     ],
-    hint: "Try 〜と思います or 〜ので",
+    nudges: [
+      { label: "〜と思います", unitId: "mnn-21", unitCode: "MNN L21" },
+      { label: "〜ので", unitId: "mnn-39", unitCode: "MNN L39" },
+    ],
   },
   {
     tokens: [
@@ -87,22 +111,45 @@ const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
       { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
       { text: "ください。" },
     ],
-    hint: "Try 〜つもりです or 〜予定です",
+    nudges: [
+      { label: "〜つもりです・予定です", unitId: "mnn-31", unitCode: "MNN L31" },
+      { label: "〜ために", unitId: "mnn-42", unitCode: "MNN L42" },
+    ],
   },
 ];
 
-const FR_ESSAY_PROMPTS: string[] = [
-  "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ? (Try bien que + subjonctif, en + gérondif)",
-  "Racontez un changement récent dans votre routine et ce qu’il vous a apporté.",
-  "Pensez-vous qu’il vaut mieux vivre dans une grande ville ou près de la nature ? Nuancez votre réponse.",
+const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
+  {
+    text: "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ?",
+    nudges: [
+      { label: "bien que + subjonctif", unitId: "defi-3-5", unitCode: "Défi 3 U5" },
+      { label: "en + gérondif", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+    ],
+  },
+  {
+    text: "Racontez un changement récent dans votre routine et ce qu’il vous a apporté.",
+    nudges: [
+      { label: "imparfait vs passé composé", unitId: "defi-3-1", unitCode: "Défi 3 U1" },
+      { label: "plus-que-parfait", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+    ],
+  },
+  {
+    text: "Pensez-vous qu’il vaut mieux vivre dans une grande ville ou près de la nature ? Nuancez votre réponse.",
+    nudges: [
+      { label: "la mise en relief", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
+      { label: "si + imparfait → conditionnel", unitId: "defi-3-3", unitCode: "Défi 3 U3" },
+    ],
+  },
 ];
 
-function promptToPlainText(prompt: StructuredEssayPrompt): string {
-  const body = prompt.tokens.map((t) => ("text" in t ? t.text : t.word)).join("");
-  return prompt.hint ? `${body} (${prompt.hint})` : body;
+function jpPromptToPlainText(prompt: StructuredJpEssayPrompt): string {
+  return prompt.tokens.map((t) => ("text" in t ? t.text : t.word)).join("");
 }
 
-function InteractiveJpPrompt({ prompt }: { prompt: StructuredEssayPrompt }) {
+const DRAFT_KEY_PREFIX = "nook_essay_draft_";
+const ESSAY_SESSION_KEY = "nook_essay_composer_session";
+
+function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState<{
     idx: number;
@@ -173,9 +220,6 @@ function InteractiveJpPrompt({ prompt }: { prompt: StructuredEssayPrompt }) {
               {tok.word}
             </button>
           )
-        )}
-        {prompt.hint && (
-          <span className="ml-1.5 text-xs text-[var(--nook-ink-muted)]">({prompt.hint})</span>
         )}
       </p>
 
@@ -258,7 +302,6 @@ function GradingFeedback({
         </div>
       )}
 
-      {/* Explicit Grammar patterns used */}
       <div className="space-y-1.5">
         <div className="text-xs font-medium text-[var(--nook-ink)]">
           Grammar patterns used
@@ -281,7 +324,6 @@ function GradingFeedback({
         )}
       </div>
 
-      {/* Explicit JP Kanji breakdown */}
       {language === "JP" && (
         <>
           <div className="space-y-1.5">
@@ -339,7 +381,8 @@ export default function EssaysPage() {
     langFilter === "FR" ? "FR" : "JP"
   );
   const [promptIdx, setPromptIdx] = useState(0);
-  const [essayText, setEssayText] = useState("");
+  const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
+  const [draftsLoaded, setDraftsLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<{
@@ -347,12 +390,62 @@ export default function EssaysPage() {
     grading: EssayGradingResult;
   } | null>(null);
 
+  // Restore saved drafts & prompt position on mount so visiting a Lesson recap never loses work
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const jpDraft = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}JP`) ?? "";
+        const frDraft = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}FR`) ?? "";
+        setDrafts({ JP: jpDraft, FR: frDraft });
+
+        const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession) as { lang?: Language; promptIdx?: number };
+          if (parsed.lang === "JP" || parsed.lang === "FR") setSelectedLang(parsed.lang);
+          if (typeof parsed.promptIdx === "number") setPromptIdx(parsed.promptIdx);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      setDraftsLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
+  const essayText = drafts[activeLang];
+
+  const updateEssayText = (value: string) => {
+    setDrafts((prev) => ({ ...prev, [activeLang]: value }));
+    try {
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, value);
+    } catch {
+      // Ignore quota errors
+    }
+  };
+
+  useEffect(() => {
+    if (!draftsLoaded) return;
+    try {
+      window.sessionStorage.setItem(
+        ESSAY_SESSION_KEY,
+        JSON.stringify({ lang: activeLang, promptIdx })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeLang, promptIdx, draftsLoaded]);
+
   const currentJpPrompt = JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
-  const currentPrompt =
-    activeLang === "JP"
-      ? promptToPlainText(currentJpPrompt)
-      : FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
+  const currentFrPrompt = FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
+  const currentPromptText =
+    activeLang === "JP" ? jpPromptToPlainText(currentJpPrompt) : currentFrPrompt.text;
+  const currentNudges =
+    activeLang === "JP" ? currentJpPrompt.nudges : currentFrPrompt.nudges;
 
   const credits = state.settings.essayCredits;
   const canSubmit = credits > 0 && essayText.trim().length >= 12 && !submitting;
@@ -372,7 +465,7 @@ export default function EssaysPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language: activeLang,
-          prompt: currentPrompt,
+          prompt: currentPromptText,
           essayText: essayText.trim(),
         }),
       });
@@ -383,12 +476,12 @@ export default function EssaysPage() {
       const grading = (await res.json()) as EssayGradingResult;
       saveComposition({
         language: activeLang,
-        prompt: currentPrompt,
+        prompt: currentPromptText,
         essayText: essayText.trim(),
         grading,
       });
       setLatestResult({ language: activeLang, grading });
-      setEssayText("");
+      updateEssayText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit essay.");
     } finally {
@@ -474,7 +567,26 @@ export default function EssaysPage() {
             <InteractiveJpPrompt key={promptIdx} prompt={currentJpPrompt} />
           ) : (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)]">
-              {currentPrompt}
+              {currentFrPrompt.text}
+            </div>
+          )}
+
+          {/* Clickable Grammar Nudges -> Lesson Recap (no arrow icon, subtle surface shift on hover) */}
+          {currentNudges.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[var(--nook-ink-muted)]">Try weaving in:</span>
+              {currentNudges.map((nudge) => (
+                <Link
+                  key={`${nudge.unitId}-${nudge.label}`}
+                  href={`/lessons/${nudge.unitId}?from=essays`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                >
+                  <span className="font-medium text-[var(--nook-ink)]">{nudge.label}</span>
+                  <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                    {nudge.unitCode}
+                  </span>
+                </Link>
+              ))}
             </div>
           )}
 
@@ -502,12 +614,12 @@ export default function EssaysPage() {
 
           <textarea
             value={essayText}
-            onChange={(e) => setEssayText(e.target.value)}
+            onChange={(e) => updateEssayText(e.target.value)}
             rows={8}
             placeholder={
               activeLang === "JP"
-                ? "Write a short paragraph in Japanese (aim for 3–5 sentences)..."
-                : "Write a short paragraph in French (aim for 4–6 sentences)..."
+                ? "Write freely in Japanese..."
+                : "Write freely in French..."
             }
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
@@ -517,6 +629,7 @@ export default function EssaysPage() {
               {activeLang === "JP"
                 ? `${essayText.trim().length} characters`
                 : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} words`}
+              {essayText.trim().length > 0 ? " · Draft saved" : ""}
             </span>
 
             <button
@@ -548,37 +661,32 @@ export default function EssaysPage() {
         <div className="space-y-4">
           {visibleArchive.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-              No archived compositions yet.
+              No archived compositions yet for this language filter.
             </div>
           ) : (
-            visibleArchive.map((comp) => (
+            visibleArchive.map((entry) => (
               <article
-                key={comp.id}
-                className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6"
+                key={entry.id}
+                className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                  <span>
-                    {comp.language} ·{" "}
-                    {new Date(comp.createdAt).toLocaleDateString(undefined, {
+                  <span className="font-mono">
+                    {entry.language} ·{" "}
+                    {new Date(entry.createdAt).toLocaleDateString(undefined, {
                       month: "short",
                       day: "numeric",
                       year: "numeric",
                     })}
                   </span>
                   <span className="font-medium text-[var(--nook-accent)]">
-                    {comp.grading.accuracyScore}/100
+                    {entry.grading.accuracyScore}/100
                   </span>
                 </div>
-
-                <div className="text-xs font-medium text-[var(--nook-ink-muted)]">
-                  {comp.prompt}
-                </div>
-
+                <div className="text-xs italic text-[var(--nook-ink-subtle)]">{entry.prompt}</div>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--nook-ink)]">
-                  {comp.essayText}
+                  {entry.essayText}
                 </p>
-
-                <GradingFeedback language={comp.language} grading={comp.grading} />
+                <GradingFeedback language={entry.language} grading={entry.grading} />
               </article>
             ))
           )}

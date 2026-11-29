@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { CURRICULUM_UNITS } from "@/data/curriculum-units";
+import { getLessonRecap, LESSON_RECAPS } from "@/data/lesson-recaps";
+
+describe("Lesson recap catalog integrity", () => {
+  const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
+
+  it("provides grammar recaps for every MNN (L1-L50) and Défi (1-3) unit", () => {
+    const grammarUnits = CURRICULUM_UNITS.filter(
+      (u) => u.track === "mnn" || u.track === "defi"
+    );
+    expect(grammarUnits).toHaveLength(75);
+
+    for (const unit of grammarUnits) {
+      const recap = getLessonRecap(unit.id);
+      expect(recap, `Missing recap for ${unit.id}`).not.toBeNull();
+      expect(recap!.grammarPoints.length).toBeGreaterThan(0);
+      for (const pt of recap!.grammarPoints) {
+        expect(pt.pattern.trim().length).toBeGreaterThan(0);
+        expect(pt.summary.trim().length).toBeGreaterThan(0);
+        expect(pt.examples.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("ensures every related lesson link points to an existing curriculum unit", () => {
+    for (const recap of Object.values(LESSON_RECAPS)) {
+      for (const pt of recap.grammarPoints) {
+        for (const rel of pt.relatedLessons ?? []) {
+          expect(
+            validUnitIds.has(rel.unitId),
+            `Broken relatedLessons unitId "${rel.unitId}" in ${recap.unitId}`
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("includes step-by-step formation guides on core French and Japanese conjugation units", () => {
+    const imparfait = getLessonRecap("defi-2-7")!.grammarPoints[0];
+    expect(imparfait.formation?.rule).toContain("nous");
+    expect(imparfait.formation?.rows.length).toBeGreaterThanOrEqual(2);
+
+    const subjonctif = getLessonRecap("defi-3-2")!.grammarPoints[0];
+    expect(subjonctif.formation?.rule).toContain("ils/elles");
+
+    const gerondif = getLessonRecap("defi-3-4")!.grammarPoints.find((g) =>
+      g.pattern.includes("gérondif")
+    );
+    expect(gerondif?.formation?.rule).toContain("nous");
+
+    const teForm = getLessonRecap("mnn-14")!.grammarPoints[0];
+    expect(teForm.formation?.rows.length).toBeGreaterThanOrEqual(4);
+  });
+});

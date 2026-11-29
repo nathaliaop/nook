@@ -1,0 +1,741 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toHiragana } from "wanakana";
+import { speakText } from "@/lib/audio/tts";
+import { hasUnstudiedKanji } from "@/lib/furigana";
+import { KanjiCanvas } from "@/components/study/KanjiCanvas";
+import { RubyText } from "@/components/study/RubyText";
+import { SpeakCard } from "@/components/study/SpeakCard";
+import type {
+  ClozePayload,
+  CurriculumUnit,
+  KanjiPayload,
+  NuancePayload,
+  ProducePayload,
+  ReadingPayload,
+  SpeakPayload,
+  StudyItem,
+  TransformPayload,
+  VocabPayload,
+} from "@/types/nook";
+
+const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
+  vocab: "Vocab",
+  nuance: "Nuance",
+  reading: "Reading",
+  kanji: "Kanji",
+  cloze: "Cloze",
+  transform: "Transform",
+  produce: "Produce",
+  speak: "Speak",
+};
+
+type PracticeFilter = "all" | "vocab" | "kanji" | "grammar";
+
+function classifyItem(item: StudyItem): Exclude<PracticeFilter, "all"> {
+  if (item.exerciseType === "vocab") return "vocab";
+  if (item.exerciseType === "kanji") return "kanji";
+  return "grammar";
+}
+
+function shuffleItems<T>(list: T[]): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function ListenChip({
+  text,
+  language,
+  label = "Listen",
+}: {
+  text: string;
+  language: "JP" | "FR";
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        speakText(text, language);
+      }}
+      className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+    >
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      </svg>
+      <span>{label}</span>
+    </button>
+  );
+}
+
+interface LessonPracticeDeckProps {
+  unit: CurriculumUnit;
+  items: StudyItem[];
+  studiedKanji: Set<string>;
+  autoGuidedKanji: boolean;
+  onBackToRecap: () => void;
+}
+
+/**
+ * In-place practice deck living strictly inside the Lessons tab.
+ * Completely independent of FSRS review states, Weak Spots, and Garden effort.
+ */
+export function LessonPracticeDeck({
+  unit,
+  items,
+  studiedKanji,
+  autoGuidedKanji,
+  onBackToRecap,
+}: LessonPracticeDeckProps) {
+  const availableFilters = useMemo(() => {
+    const groups = new Set(items.map(classifyItem));
+    const list: Array<{ key: PracticeFilter; label: string }> = [
+      { key: "all", label: `All (${items.length})` },
+    ];
+    if (groups.has("vocab")) {
+      list.push({
+        key: "vocab",
+        label: `Vocab (${items.filter((i) => classifyItem(i) === "vocab").length})`,
+      });
+    }
+    if (groups.has("kanji")) {
+      list.push({
+        key: "kanji",
+        label: `Kanji (${items.filter((i) => classifyItem(i) === "kanji").length})`,
+      });
+    }
+    if (groups.has("grammar")) {
+      list.push({
+        key: "grammar",
+        label: `Grammar (${items.filter((i) => classifyItem(i) === "grammar").length})`,
+      });
+    }
+    return list;
+  }, [items]);
+
+  const [filter, setFilter] = useState<PracticeFilter>("all");
+  const [deck, setDeck] = useState<StudyItem[]>(() => [...items]);
+  const [index, setIndex] = useState(0);
+  const [completed, setCompleted] = useState(false);
+
+  // Per-card local UI state
+  const [revealed, setRevealed] = useState(false);
+  const [contextPeeked, setContextPeeked] = useState(false);
+  const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
+  const [textInput, setTextInput] = useState("");
+  const [evalResult, setEvalResult] = useState<{
+    passed: boolean;
+    feedback: string;
+    modelAnswer?: string;
+  } | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
+  const [askOpen, setAskOpen] = useState(false);
+  const [askAnswer, setAskAnswer] = useState("");
+  const [askLoading, setAskLoading] = useState(false);
+
+  const resetCardUi = () => {
+    setRevealed(false);
+    setContextPeeked(false);
+    setSelectedNuance(null);
+    setTextInput("");
+    setEvalResult(null);
+    setShownFurigana({});
+    setAskOpen(false);
+    setAskAnswer("");
+  };
+
+  const applyFilter = (nextFilter: PracticeFilter, doShuffle = false) => {
+    const filtered =
+      nextFilter === "all"
+        ? [...items]
+        : items.filter((i) => classifyItem(i) === nextFilter);
+    setFilter(nextFilter);
+    setDeck(doShuffle ? shuffleItems(filtered) : filtered);
+    setIndex(0);
+    setCompleted(false);
+    resetCardUi();
+  };
+
+  const currentItem = deck[index] ?? null;
+
+  const handleAdvance = (requeueAgain: boolean) => {
+    resetCardUi();
+    if (requeueAgain && currentItem) {
+      setDeck((prev) => {
+        const next = [...prev];
+        const insertAt = Math.min(next.length, index + 3);
+        next.splice(insertAt, 0, currentItem);
+        return next;
+      });
+    }
+    if (index + 1 >= deck.length && !requeueAgain) {
+      setCompleted(true);
+      return;
+    }
+    setIndex((i) => i + 1);
+  };
+
+  const checkTypedCard = async () => {
+    if (!currentItem) return;
+    if (currentItem.exerciseType === "cloze") {
+      const p = currentItem.payload as ClozePayload;
+      const cleaned = textInput.trim();
+      const kanaNorm =
+        currentItem.language === "JP" ? toHiragana(cleaned) : cleaned.toLowerCase();
+      const pass = p.acceptedAnswers.some(
+        (ans) =>
+          ans.toLowerCase() === cleaned.toLowerCase() ||
+          ans.toLowerCase() === kanaNorm.toLowerCase()
+      );
+      setEvalResult({
+        passed: pass,
+        feedback: pass ? p.explanation : `Expected: ${p.answerDisplay}. ${p.explanation}`,
+      });
+      setRevealed(true);
+      return;
+    }
+
+    if (currentItem.exerciseType === "transform" || currentItem.exerciseType === "produce") {
+      const p = currentItem.payload as TransformPayload | ProducePayload;
+      setEvaluating(true);
+      try {
+        const res = await fetch("/api/ai/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language: currentItem.language,
+            cue: p.cue,
+            userAnswer: textInput,
+            sampleAnswer: p.sampleAnswer,
+            requiredKeywords: p.requiredKeywords,
+            explanation: p.explanation,
+          }),
+        });
+        const data = (await res.json()) as {
+          passed: boolean;
+          feedback: string;
+          modelAnswer: string;
+        };
+        setEvalResult(data);
+        setRevealed(true);
+      } catch {
+        setEvalResult({
+          passed: false,
+          feedback: p.explanation,
+          modelAnswer: p.sampleAnswer,
+        });
+        setRevealed(true);
+      } finally {
+        setEvaluating(false);
+      }
+    }
+  };
+
+  const openAskHint = async () => {
+    if (!currentItem) return;
+    setAskOpen(true);
+    setAskLoading(true);
+    const p = currentItem.payload;
+    const defaultHint = "askHint" in p ? p.askHint : undefined;
+    try {
+      const res = await fetch("/api/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: currentItem.language,
+          cardContext: JSON.stringify(p),
+          question: "",
+          weakSpots: [],
+          defaultHint,
+        }),
+      });
+      const data = (await res.json()) as { answer: string };
+      setAskAnswer(data.answer);
+    } catch {
+      setAskAnswer(defaultHint ?? "Focus on the target structure shown on this card.");
+    } finally {
+      setAskLoading(false);
+    }
+  };
+
+  const isAutoGraded =
+    currentItem?.exerciseType === "nuance" ||
+    currentItem?.exerciseType === "cloze" ||
+    currentItem?.exerciseType === "transform" ||
+    currentItem?.exerciseType === "produce";
+
+  return (
+    <div className="space-y-5">
+      {/* Top navigation row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBackToRecap}
+          className="text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+        >
+          ← Back to {unit.code} recap
+        </button>
+
+        <div className="flex items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => applyFilter(filter, true)}
+            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+          >
+            Shuffle
+          </button>
+          {deck.length > 0 && !completed && (
+            <span className="font-mono text-[var(--nook-ink-subtle)]">
+              {Math.min(index + 1, deck.length)} / {deck.length}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Category filter row if lesson has multiple card formats */}
+      {availableFilters.length > 2 && (
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {availableFilters.map((f) => {
+            const active = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => applyFilter(f.key)}
+                className={`rounded-lg border px-2.5 py-1 font-medium transition-colors ${
+                  active
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Deck Body */}
+      {completed || !currentItem ? (
+        <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
+          <div className="text-base font-semibold text-[var(--nook-ink)]">
+            {deck.length === 0 ? `No cards in ${unit.code} yet` : `Finished ${unit.code} practice`}
+          </div>
+          <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+            {deck.length === 0
+              ? "Review the grammar notes in the recap above, or unlock more cards anytime."
+              : "You went through every card in this deck."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {deck.length > 0 && (
+              <button
+                type="button"
+                onClick={() => applyFilter(filter, true)}
+                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+              >
+                Practice again
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onBackToRecap}
+              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            >
+              Back to recap
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
+                {TYPE_LABELS[currentItem.exerciseType]}
+              </span>
+              <span className="text-xs text-[var(--nook-ink-muted)]">
+                {unit.code} · {unit.title}
+              </span>
+            </div>
+          </div>
+
+          {currentItem.exerciseType === "kanji" ? (
+            <KanjiCanvas
+              key={`${currentItem.id}-${index}`}
+              payload={currentItem.payload as KanjiPayload}
+              autoGuided={autoGuidedKanji}
+              onGrade={(isRight) => handleAdvance(!isRight)}
+              onOpenAsk={() => void openAskHint()}
+            />
+          ) : currentItem.exerciseType === "speak" ? (
+            <SpeakCard
+              key={`${currentItem.id}-${index}`}
+              language={currentItem.language}
+              payload={currentItem.payload as SpeakPayload}
+              studiedKanji={studiedKanji}
+              onGrade={(isRight) => handleAdvance(!isRight)}
+              onOpenAsk={() => void openAskHint()}
+            />
+          ) : (
+            <>
+              {currentItem.exerciseType === "vocab" && (() => {
+                const p = currentItem.payload as VocabPayload;
+                return (
+                  <div className="space-y-3 py-5 text-center">
+                    <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
+                      {currentItem.language === "JP" ? (
+                        <RubyText
+                          text={p.word}
+                          reading={p.reading}
+                          studiedKanji={studiedKanji}
+                          scale="display"
+                        />
+                      ) : (
+                        p.word
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <ListenChip text={p.word} language={currentItem.language} />
+                      {!revealed && !contextPeeked && (
+                        <button
+                          type="button"
+                          onClick={() => setContextPeeked(true)}
+                          className="rounded-full border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                        >
+                          Context
+                        </button>
+                      )}
+                    </div>
+                    {!revealed ? (
+                      contextPeeked && (
+                        <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
+                          {currentItem.language === "JP" ? (
+                            <RubyText text={p.contextSentence} studiedKanji={studiedKanji} />
+                          ) : (
+                            p.contextSentence
+                          )}
+                        </p>
+                      )
+                    ) : (
+                      <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
+                        <div className="text-base font-medium text-[var(--nook-accent)]">{p.reading}</div>
+                        <div className="text-base font-medium text-[var(--nook-ink)]">{p.meaning}</div>
+                        <div className="space-y-1.5 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                          <div className="leading-loose text-[var(--nook-ink)]">
+                            {currentItem.language === "JP" ? (
+                              <RubyText text={p.exampleSentence} studiedKanji={studiedKanji} />
+                            ) : (
+                              p.exampleSentence
+                            )}
+                          </div>
+                          <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {currentItem.exerciseType === "nuance" && (() => {
+                const p = currentItem.payload as NuancePayload;
+                return (
+                  <div className="space-y-4">
+                    <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+                      {currentItem.language === "JP" ? (
+                        <RubyText text={p.prompt} studiedKanji={studiedKanji} />
+                      ) : (
+                        p.prompt
+                      )}
+                    </p>
+                    <div className="space-y-2.5">
+                      {p.options.map((opt, idx) => {
+                        let cls =
+                          "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]";
+                        if (selectedNuance !== null) {
+                          if (opt.correct) {
+                            cls =
+                              "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]";
+                          } else if (idx === selectedNuance) {
+                            cls =
+                              "border-[var(--nook-danger)] bg-[var(--nook-danger-soft)] text-[var(--nook-ink)]";
+                          } else {
+                            cls =
+                              "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-60";
+                          }
+                        }
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={selectedNuance !== null}
+                            onClick={() => {
+                              setSelectedNuance(idx);
+                              setRevealed(true);
+                            }}
+                            className={`w-full space-y-1 rounded-xl border p-3.5 text-left transition-colors ${cls}`}
+                          >
+                            <div className="text-sm font-medium leading-loose">
+                              {currentItem.language === "JP" ? (
+                                <RubyText text={opt.text} studiedKanji={studiedKanji} />
+                              ) : (
+                                opt.text
+                              )}
+                            </div>
+                            {selectedNuance !== null && (
+                              <div className="text-xs text-[var(--nook-ink-muted)]">
+                                {opt.explanation}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {currentItem.exerciseType === "reading" && (() => {
+                const p = currentItem.payload as ReadingPayload;
+                const fullPassage = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs text-[var(--nook-ink-muted)]">{p.instruction}</div>
+                      <ListenChip text={fullPassage} language={currentItem.language} />
+                    </div>
+                    <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+                      {p.segments.map((seg, i) => {
+                        if (!seg.kanji) return <span key={i}>{seg.text}</span>;
+                        const autoShow = hasUnstudiedKanji(seg.kanji, studiedKanji);
+                        return (
+                          <ruby
+                            key={i}
+                            onClick={() =>
+                              setShownFurigana((prev) => ({ ...prev, [i]: !prev[i] }))
+                            }
+                            className={`furi-word ${autoShow || shownFurigana[i] ? "shown" : ""}`}
+                          >
+                            {seg.kanji}
+                            <rt>{seg.furigana}</rt>
+                          </ruby>
+                        );
+                      })}
+                    </p>
+                    {revealed && (
+                      <div className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                        <span className="font-medium text-[var(--nook-accent)]">Meaning:</span>{" "}
+                        {p.translation}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {currentItem.exerciseType === "cloze" && (() => {
+                const p = currentItem.payload as ClozePayload;
+                return (
+                  <div className="space-y-4">
+                    <div className="text-xs text-[var(--nook-ink-muted)]">{p.cue}</div>
+                    <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+                      <span>
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.before} studiedKanji={studiedKanji} />
+                        ) : (
+                          p.before
+                        )}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
+                        <span className="text-xs text-[var(--nook-ink-muted)]">
+                          {p.baseVerb} →
+                        </span>
+                        <input
+                          type="text"
+                          value={textInput}
+                          onChange={(e) => setTextInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !revealed) void checkTypedCard();
+                          }}
+                          placeholder="type..."
+                          className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
+                        />
+                      </span>
+                      <span>
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.after} studiedKanji={studiedKanji} />
+                        ) : (
+                          p.after
+                        )}
+                      </span>
+                    </div>
+                    {evalResult && (
+                      <div
+                        className={`space-y-1 rounded-xl border p-3.5 text-xs ${
+                          evalResult.passed
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                            : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
+                        }`}
+                      >
+                        <div
+                          className={`font-semibold ${
+                            evalResult.passed
+                              ? "text-[var(--nook-accent)]"
+                              : "text-[var(--nook-warn)]"
+                          }`}
+                        >
+                          {evalResult.passed ? "Exact match" : `Expected: ${p.answerDisplay}`}
+                        </div>
+                        <div className="text-[var(--nook-ink)]">{evalResult.feedback}</div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {(currentItem.exerciseType === "transform" ||
+                currentItem.exerciseType === "produce") && (() => {
+                const p = currentItem.payload as TransformPayload | ProducePayload;
+                return (
+                  <div className="space-y-3.5">
+                    <div className="text-sm font-medium text-[var(--nook-ink)]">{p.cue}</div>
+                    {"sourceSentence" in p && (
+                      <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
+                        “
+                        {currentItem.language === "JP" ? (
+                          <RubyText text={p.sourceSentence} studiedKanji={studiedKanji} />
+                        ) : (
+                          p.sourceSentence
+                        )}
+                        ”
+                      </div>
+                    )}
+                    {"patternHint" in p && (
+                      <div className="text-xs text-[var(--nook-ink-subtle)]">{p.patternHint}</div>
+                    )}
+                    <textarea
+                      rows={3}
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      placeholder={p.placeholder}
+                      className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                    />
+                    {evalResult && (
+                      <div
+                        className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${
+                          evalResult.passed
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                            : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
+                        }`}
+                      >
+                        <div className="font-semibold text-[var(--nook-ink)]">
+                          Model answer: {evalResult.modelAnswer ?? p.sampleAnswer}
+                        </div>
+                        <div className="text-[var(--nook-ink-muted)]">{evalResult.feedback}</div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Action Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
+                <button
+                  type="button"
+                  onClick={() => void openAskHint()}
+                  className="text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                >
+                  Ask
+                </button>
+
+                <div className="flex items-center gap-2.5">
+                  {!revealed ? (
+                    currentItem.exerciseType === "cloze" ||
+                    currentItem.exerciseType === "transform" ||
+                    currentItem.exerciseType === "produce" ? (
+                      <button
+                        type="button"
+                        disabled={evaluating || !textInput.trim()}
+                        onClick={() => void checkTypedCard()}
+                        className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                      >
+                        {evaluating ? "Checking..." : "Check answer"}
+                      </button>
+                    ) : currentItem.exerciseType === "nuance" ? (
+                      <span className="text-xs text-[var(--nook-ink-subtle)]">
+                        Choose an option above
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setRevealed(true)}
+                        className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+                      >
+                        Show answer
+                      </button>
+                    )
+                  ) : isAutoGraded ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const failed =
+                          currentItem.exerciseType === "nuance"
+                            ? selectedNuance !== null &&
+                              !(currentItem.payload as NuancePayload).options[selectedNuance]?.correct
+                            : evalResult !== null && !evalResult.passed;
+                        handleAdvance(failed);
+                      }}
+                      className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+                    >
+                      Continue
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleAdvance(true)}
+                        className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                      >
+                        Again
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdvance(false)}
+                        className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+                      >
+                        Next
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {askOpen && (
+            <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[var(--nook-accent)]">Tutor note</span>
+                <button
+                  type="button"
+                  onClick={() => setAskOpen(false)}
+                  className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                >
+                  Close
+                </button>
+              </div>
+              <p className="leading-relaxed text-[var(--nook-ink-muted)]">
+                {askLoading ? "Thinking..." : askAnswer}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

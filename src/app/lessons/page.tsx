@@ -27,7 +27,6 @@ export default function LessonsPage() {
     langFilter,
     weakSpots,
     toggleUnitStudied,
-    setFocusUnitId,
   } = useNook();
 
   const visibleBooks = TEXTBOOKS.filter(
@@ -35,10 +34,7 @@ export default function LessonsPage() {
   );
 
   const handleOpenLesson = (unit: CurriculumUnit) => {
-    const status = state.unitStates[unit.id] ?? "locked";
-    if (status === "locked") return;
-    setFocusUnitId(unit.id);
-    router.push("/");
+    router.push(`/lessons/${unit.id}`);
   };
 
   return (
@@ -102,12 +98,12 @@ export default function LessonsPage() {
                     <div
                       key={unit.id}
                       onClick={() => handleOpenLesson(unit)}
-                      className={`flex flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+                      className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                         isSprint
-                          ? "cursor-pointer bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
+                          ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                           : isStudied
-                            ? "cursor-pointer hover:bg-[var(--nook-surface-2)]/60"
-                            : "opacity-65"
+                            ? "hover:bg-[var(--nook-surface-2)]/60"
+                            : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
                       }`}
                     >
                       <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
