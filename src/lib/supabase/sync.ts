@@ -279,13 +279,21 @@ export async function loadOrBootstrapCloudState(
         dailyStageAwarded: false,
       };
 
-  const rawActiveSpecies = activeRes.data?.species_id as string | undefined;
+  const rawActiveRow = activeRes.data as {
+    species_id?: string | null;
+    stage?: number | null;
+    effort_in_stage?: number | null;
+    secondary_species_id?: string | null;
+    secondary_stage?: number | null;
+    secondary_effort_in_stage?: number | null;
+  } | null;
+
+  const rawActiveSpecies = rawActiveRow?.species_id ?? undefined;
   const resolvedPrimarySpecies =
     rawActiveSpecies && isBotanicalSpeciesId(rawActiveSpecies)
       ? rawActiveSpecies
       : localState.gardenActive.speciesId;
-  const rawSecondarySpecies = (activeRes.data as { secondary_species_id?: string | null } | null)
-    ?.secondary_species_id;
+  const rawSecondarySpecies = rawActiveRow?.secondary_species_id;
   const resolvedSecondarySpecies =
     rawSecondarySpecies &&
     isBotanicalSpeciesId(rawSecondarySpecies) &&
@@ -294,12 +302,27 @@ export async function loadOrBootstrapCloudState(
       ? rawSecondarySpecies
       : localState.gardenActive.secondarySpeciesId;
 
-  const gardenActive: GardenActiveState = activeRes.data
+  const gardenActive: GardenActiveState = rawActiveRow
     ? {
         speciesId: resolvedPrimarySpecies,
         language: BOTANICAL_SPECIES[resolvedPrimarySpecies].language,
-        stage: clampPlantStage(Number(activeRes.data.stage ?? 0)),
+        stage: clampPlantStage(Number(rawActiveRow.stage ?? 0)),
+        ...(typeof rawActiveRow.effort_in_stage === "number"
+          ? { effortInStage: Math.max(0, rawActiveRow.effort_in_stage) }
+          : localState.gardenActive.effortInStage
+            ? { effortInStage: localState.gardenActive.effortInStage }
+            : {}),
         ...(resolvedSecondarySpecies ? { secondarySpeciesId: resolvedSecondarySpecies } : {}),
+        ...(typeof rawActiveRow.secondary_stage === "number"
+          ? { secondaryStage: clampPlantStage(rawActiveRow.secondary_stage) }
+          : localState.gardenActive.secondaryStage !== undefined
+            ? { secondaryStage: localState.gardenActive.secondaryStage }
+            : {}),
+        ...(typeof rawActiveRow.secondary_effort_in_stage === "number"
+          ? { secondaryEffortInStage: Math.max(0, rawActiveRow.secondary_effort_in_stage) }
+          : localState.gardenActive.secondaryEffortInStage
+            ? { secondaryEffortInStage: localState.gardenActive.secondaryEffortInStage }
+            : {}),
       }
     : localState.gardenActive;
 
@@ -582,18 +605,27 @@ export async function upsertGardenActive(
     updated_at: updatedAt,
   };
 
-  const { error } = await supabase.from("garden_active").upsert(
-    {
-      ...baseRow,
-      secondary_species_id: active.secondarySpeciesId ?? null,
-    },
-    { onConflict: "user_id" }
-  );
+  const fullRow = {
+    ...baseRow,
+    secondary_species_id: active.secondarySpeciesId ?? null,
+    effort_in_stage: active.effortInStage ?? 0,
+    secondary_stage: active.secondaryStage ?? 0,
+    secondary_effort_in_stage: active.secondaryEffortInStage ?? 0,
+  };
+
+  const { error } = await supabase
+    .from("garden_active")
+    .upsert(fullRow, { onConflict: "user_id" });
 
   if (error) {
-    // Graceful fallback if migration 0005 (secondary_species_id) has not been run yet.
+    // Graceful fallback if optional migrations 0005 / 0007 have not been run yet.
     const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (msg.includes("secondary_species_id")) {
+    if (
+      msg.includes("secondary_species_id") ||
+      msg.includes("effort_in_stage") ||
+      msg.includes("secondary_stage") ||
+      msg.includes("secondary_effort_in_stage")
+    ) {
       const fallback = await supabase
         .from("garden_active")
         .upsert(baseRow, { onConflict: "user_id" });

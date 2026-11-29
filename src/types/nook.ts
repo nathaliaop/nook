@@ -193,8 +193,14 @@ export interface GardenActiveState {
   speciesId: BotanicalSpeciesId;
   language: Language;
   stage: PlantStage; // Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom
+  /** Effort points accumulated toward the next stage for the primary plant (0..DAILY_EFFORT_TARGET-1). */
+  effortInStage?: number;
   /** Companion active species when studying both JP and FR simultaneously. */
   secondarySpeciesId?: BotanicalSpeciesId;
+  /** Independent growth stage (0..6) for the companion plant. */
+  secondaryStage?: PlantStage;
+  /** Effort points accumulated toward the next stage for the companion plant (0..DAILY_EFFORT_TARGET-1). */
+  secondaryEffortInStage?: number;
 }
 
 export interface GardenBloomEvent {

@@ -488,19 +488,25 @@ export interface EffortUpdateResult {
   gardenActive: GardenActiveState;
   justCompletedDay: boolean;
   justBloomedActivePlant: boolean;
+  /** Languages whose active plant advanced a stage on this rep. */
+  advancedLanguages: Language[];
+  /** Languages whose active plant reached Full Bloom on this rep. */
+  bloomedLanguages: Language[];
 }
 
 /**
- * Apply effort points to today's daily goal.
- * - Capped strictly at 1 daily plant growth stage per day (continuing study after 100% never double-grows).
- * - 7 stages (0..6): 6 completed study days grow a seed to Full Bloom.
- * - Missing days never wilts or resets gardenActive.stage.
+ * Apply effort points to today's daily goal and water the matching language's active plant.
+ * - Shared daily cap = DAILY_EFFORT_TARGET (220 pts/day total across JP + FR) so continuing past 100% never double-grows.
+ * - Language-matched watering: JP cards water your JP plant; FR cards water your FR plant.
+ *   Each stage takes DAILY_EFFORT_TARGET (220) effort pts in that language (6 full days of effort = 1 bloom, fair for 1 or 2 languages).
+ * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */
 export function applyStudyEffort(
   currentDaily: DailyEffortState,
   currentActive: GardenActiveState,
   exerciseType: ExerciseType | "essay",
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: { language?: Language }
 ): EffortUpdateResult {
   const today = todayIsoDate(now);
   const daily: DailyEffortState =
@@ -508,21 +514,78 @@ export function applyStudyEffort(
       ? { ...currentDaily }
       : { studyDate: today, effortPoints: 0, dailyStageAwarded: false };
 
+  const prevEffort = daily.effortPoints;
   const delta = getExerciseEffortPoints(exerciseType);
-  daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, daily.effortPoints + delta);
+  const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
+  const effectiveDelta = Math.min(delta, remainingToday);
+  daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
 
   let justCompletedDay = false;
   let justBloomedActivePlant = false;
+  const advancedLanguages: Language[] = [];
+  const bloomedLanguages: Language[] = [];
   const nextActive: GardenActiveState = { ...currentActive };
 
-  if (daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
+  const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
+  const targetLang = options?.language;
+
+  if (targetLang) {
+    // Language-matched watering mode
+    if (effectiveDelta > 0) {
+      if (targetLang === primaryLang) {
+        let stage = nextActive.stage;
+        let effort = (nextActive.effortInStage ?? 0) + effectiveDelta;
+        while (stage < MAX_PLANT_STAGE && effort >= DAILY_EFFORT_TARGET) {
+          effort -= DAILY_EFFORT_TARGET;
+          stage = clampPlantStage(stage + 1);
+          advancedLanguages.push(targetLang);
+          if (stage === MAX_PLANT_STAGE) {
+            effort = 0;
+            justBloomedActivePlant = true;
+            bloomedLanguages.push(targetLang);
+          }
+        }
+        nextActive.stage = stage;
+        nextActive.effortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
+      } else {
+        const companionSpecies =
+          nextActive.secondarySpeciesId &&
+          BOTANICAL_SPECIES[nextActive.secondarySpeciesId].language === targetLang
+            ? nextActive.secondarySpeciesId
+            : DEFAULT_ACTIVE_SPECIES_BY_LANG[targetLang];
+        nextActive.secondarySpeciesId = companionSpecies;
+        let stage = nextActive.secondaryStage ?? 0;
+        let effort = (nextActive.secondaryEffortInStage ?? 0) + effectiveDelta;
+        while (stage < MAX_PLANT_STAGE && effort >= DAILY_EFFORT_TARGET) {
+          effort -= DAILY_EFFORT_TARGET;
+          stage = clampPlantStage(stage + 1);
+          advancedLanguages.push(targetLang);
+          if (stage === MAX_PLANT_STAGE) {
+            effort = 0;
+            justBloomedActivePlant = true;
+            bloomedLanguages.push(targetLang);
+          }
+        }
+        nextActive.secondaryStage = stage;
+        nextActive.secondaryEffortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
+      }
+    }
+
+    if (daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
+      daily.dailyStageAwarded = true;
+      justCompletedDay = true;
+    }
+  } else if (daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
+    // Legacy single-plant caller without explicit card language
     daily.dailyStageAwarded = true;
     justCompletedDay = true;
     if (nextActive.stage < MAX_PLANT_STAGE) {
       nextActive.stage = clampPlantStage(nextActive.stage + 1);
+      advancedLanguages.push(primaryLang);
     }
     if (nextActive.stage === MAX_PLANT_STAGE) {
       justBloomedActivePlant = true;
+      bloomedLanguages.push(primaryLang);
     }
   }
 
@@ -531,6 +594,8 @@ export function applyStudyEffort(
     gardenActive: nextActive,
     justCompletedDay,
     justBloomedActivePlant,
+    advancedLanguages,
+    bloomedLanguages,
   };
 }
 
@@ -576,6 +641,7 @@ export interface ActiveGardenPlant {
   speciesId: BotanicalSpeciesId;
   language: Language;
   stage: GardenActiveState["stage"];
+  effortInStage?: number;
 }
 
 /**
@@ -606,34 +672,43 @@ export function getStudiedLanguages(
 
 /**
  * Resolve the 1 or 2 active tending plants for the learner's studied languages.
- * - Studying JP only -> [active JP plant]
- * - Studying FR only -> [active FR plant]
- * - Studying both JP & FR -> [active JP plant, active FR plant] sharing the same growth stage
+ * Each plant carries its own independent stage & in-stage watering effort.
  */
 export function getActiveGardenPlants(
   gardenActive: GardenActiveState,
   studiedLanguages: Language[]
 ): ActiveGardenPlant[] {
   const langs: Language[] = studiedLanguages.length > 0 ? studiedLanguages : [gardenActive.language];
+  const primaryLang = BOTANICAL_SPECIES[gardenActive.speciesId].language;
 
-  const resolveForLang = (lang: Language): BotanicalSpeciesId => {
-    if (BOTANICAL_SPECIES[gardenActive.speciesId].language === lang) {
-      return gardenActive.speciesId;
+  return langs.map((lang) => {
+    if (lang === primaryLang) {
+      return {
+        speciesId: gardenActive.speciesId,
+        language: lang,
+        stage: gardenActive.stage,
+        ...(gardenActive.effortInStage ? { effortInStage: gardenActive.effortInStage } : {}),
+      };
     }
-    if (
+
+    const companionSpecies =
       gardenActive.secondarySpeciesId &&
       BOTANICAL_SPECIES[gardenActive.secondarySpeciesId].language === lang
-    ) {
-      return gardenActive.secondarySpeciesId;
-    }
-    return DEFAULT_ACTIVE_SPECIES_BY_LANG[lang];
-  };
+        ? gardenActive.secondarySpeciesId
+        : DEFAULT_ACTIVE_SPECIES_BY_LANG[lang];
+    const companionStage =
+      gardenActive.secondaryStage !== undefined
+        ? gardenActive.secondaryStage
+        : gardenActive.stage;
+    const companionEffort = gardenActive.secondaryEffortInStage ?? 0;
 
-  return langs.map((lang) => ({
-    speciesId: resolveForLang(lang),
-    language: lang,
-    stage: gardenActive.stage,
-  }));
+    return {
+      speciesId: companionSpecies,
+      language: lang,
+      stage: companionStage,
+      ...(companionEffort ? { effortInStage: companionEffort } : {}),
+    };
+  });
 }
 
 export const WEEKLY_CHAT_GOAL = 2;

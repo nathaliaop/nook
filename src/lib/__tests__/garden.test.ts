@@ -299,4 +299,75 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       isCompletedChatEntry({ prompt: "Regular essay", essayText: makeTranscript(8) })
     ).toBe(false);
   });
+
+  it("waters JP and FR plants independently by card language at the exact same fair 1-bloom-per-6-days rate", () => {
+    // 50/50 split: 110 JP pts + 110 FR pts per day = 220 shared daily cap
+    let active: GardenActiveState = {
+      speciesId: "camellia",
+      language: "JP",
+      stage: 0,
+      effortInStage: 0,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 0,
+      secondaryEffortInStage: 0,
+    };
+    let daily: DailyEffortState = {
+      studyDate: "2026-11-01",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+
+    for (let day = 1; day <= 12; day++) {
+      const date = new Date(`2026-11-${String(day).padStart(2, "0")}T14:00:00Z`);
+      // 11 JP kanji cards (110 pts) + 11 FR cloze cards (110 pts)
+      for (let i = 0; i < 11; i++) {
+        const rJp = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
+        daily = rJp.dailyEffort;
+        active = rJp.gardenActive;
+      }
+      for (let i = 0; i < 11; i++) {
+        const rFr = applyStudyEffort(daily, active, "cloze", date, { language: "FR" });
+        daily = rFr.dailyEffort;
+        active = rFr.gardenActive;
+      }
+
+      // Extra reps past 220 on the same day never double-water either plant
+      const extra = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
+      expect(extra.gardenActive).toEqual(active);
+    }
+
+    // After 12 shared days at 50/50, BOTH reach stage 6 -> 2 blooms in 12 days (same 1/6 rate!)
+    expect(active.stage).toBe(6);
+    expect(active.secondaryStage).toBe(6);
+
+    // Cramming JP only grows JP while FR patiently waits at stage 0
+    let jpOnlyActive: GardenActiveState = {
+      speciesId: "sakura",
+      language: "JP",
+      stage: 0,
+      effortInStage: 0,
+      secondarySpeciesId: "poppy",
+      secondaryStage: 0,
+      secondaryEffortInStage: 0,
+    };
+    let jpOnlyDaily: DailyEffortState = {
+      studyDate: "2026-12-01",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    for (let day = 1; day <= 6; day++) {
+      const date = new Date(`2026-12-0${day}T14:00:00Z`);
+      for (let i = 0; i < 22; i++) {
+        const res = applyStudyEffort(jpOnlyDaily, jpOnlyActive, "kanji", date, { language: "JP" });
+        jpOnlyDaily = res.dailyEffort;
+        jpOnlyActive = res.gardenActive;
+      }
+    }
+    expect(jpOnlyActive.stage).toBe(6);
+    expect(jpOnlyActive.secondaryStage).toBe(0);
+    expect(getActiveGardenPlants(jpOnlyActive, ["JP", "FR"])).toEqual([
+      { speciesId: "sakura", language: "JP", stage: 6 },
+      { speciesId: "poppy", language: "FR", stage: 0 },
+    ]);
+  });
 });

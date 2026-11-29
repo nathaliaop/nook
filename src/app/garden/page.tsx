@@ -70,13 +70,17 @@ export default function GardenPage() {
                     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">
                       {STAGE_LABELS.map((label, idx) => {
                         const reached = idx <= plant.stage;
+                        const growingNext =
+                          idx === plant.stage + 1 && (plant.effortInStage ?? 0) > 0;
                         return (
                           <div key={label} className="flex items-center gap-1.5">
                             <span
                               className={`h-2 w-2 shrink-0 rounded-full ${
                                 reached
                                   ? "bg-[var(--nook-accent)]"
-                                  : "border border-[var(--nook-border-strong)] bg-transparent"
+                                  : growingNext
+                                    ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
+                                    : "border border-[var(--nook-border-strong)] bg-transparent"
                               }`}
                             />
                             <span
@@ -103,13 +107,13 @@ export default function GardenPage() {
             );
           })()
         ) : visibleActivePlants.length === 2 ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
               <div className="text-xs font-medium text-[var(--nook-accent)]">
                 Tending now · {dailyPhrase}
               </div>
               <div className="text-xs text-[var(--nook-ink-subtle)]">
-                Grows 1 stage per study day · 6 study days to bloom · Never wilts
+                JP cards water JP · FR cards water FR · Never wilts
               </div>
             </div>
 
@@ -117,65 +121,67 @@ export default function GardenPage() {
               {visibleActivePlants.map((plant) => {
                 const meta = BOTANICAL_SPECIES[plant.speciesId];
                 const fact = getActivePlantFact(plant.speciesId, state.gardenBlooms);
+                const wateringNext = (plant.effortInStage ?? 0) > 0 && plant.stage < MAX_PLANT_STAGE;
                 return (
                   <div
                     key={plant.language}
-                    className="flex items-start gap-4 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
+                    className="flex flex-col justify-between gap-3.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
                   >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-                      {plant.stage === MAX_PLANT_STAGE ? (
-                        <SpecimenSvg
-                          speciesId={plant.speciesId}
-                          tier={1}
-                          className="h-14 w-14"
-                        />
-                      ) : (
-                        <StageBotanicalSvg stage={plant.stage} className="h-14 w-14" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-                          {meta.singleName}
-                        </h2>
-                        <span className="shrink-0 rounded-md border border-[var(--nook-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
-                          {plant.language}
-                        </span>
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                        {plant.stage === MAX_PLANT_STAGE ? (
+                          <SpecimenSvg
+                            speciesId={plant.speciesId}
+                            tier={1}
+                            className="h-14 w-14"
+                          />
+                        ) : (
+                          <StageBotanicalSvg stage={plant.stage} className="h-14 w-14" />
+                        )}
                       </div>
-                      <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                        <span className="font-medium text-[var(--nook-ink-subtle)]">
-                          Did you know?
-                        </span>{" "}
-                        {fact}
-                      </p>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                            {meta.singleName}
+                          </h2>
+                          <span className="shrink-0 rounded-md border border-[var(--nook-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
+                            {plant.language}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                          <span className="font-medium text-[var(--nook-ink-subtle)]">
+                            Did you know?
+                          </span>{" "}
+                          {fact}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
 
-            {/* Shared 7-stage progress row */}
-            <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-[var(--nook-border)] pt-3.5 text-xs sm:justify-start">
-              {STAGE_LABELS.map((label, idx) => {
-                const reached = idx <= state.gardenActive.stage;
-                return (
-                  <div key={label} className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        reached
-                          ? "bg-[var(--nook-accent)]"
-                          : "border border-[var(--nook-border-strong)] bg-transparent"
-                      }`}
-                    />
-                    <span
-                      className={
-                        reached
-                          ? "font-medium text-[var(--nook-ink)]"
-                          : "text-[var(--nook-ink-subtle)]"
-                      }
-                    >
-                      {label}
-                    </span>
+                    {/* Independent per-plant stage pips */}
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5 text-xs">
+                      <span className="font-medium text-[var(--nook-ink)]">
+                        {STAGE_LABELS[plant.stage]}
+                      </span>
+                      <div className="flex items-center gap-1.5" aria-label={`${plant.language} stage ${plant.stage} of ${MAX_PLANT_STAGE}`}>
+                        {STAGE_LABELS.map((label, idx) => {
+                          const reached = idx <= plant.stage;
+                          const growingNext = idx === plant.stage + 1 && wateringNext;
+                          return (
+                            <span
+                              key={label}
+                              title={label}
+                              className={`h-2 w-2 rounded-full ${
+                                reached
+                                  ? "bg-[var(--nook-accent)]"
+                                  : growingNext
+                                    ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
+                                    : "border border-[var(--nook-border-strong)] bg-transparent"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 );
               })}

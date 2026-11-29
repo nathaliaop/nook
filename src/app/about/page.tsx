@@ -251,7 +251,7 @@ export default function AboutPage() {
             Living garden
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Hitting today’s quiet Study goal grows your active plant by one stage (6 study days from Seed to Full Bloom, max 1 stage/day). Graduating lessons, finishing weekly essays, and completing 2 full chats in a week add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
+            Study cards water the matching language’s active plant (JP cards water your Japanese plant and FR cards water your French plant; 6 full days of effort from Seed to Full Bloom, capped at 1 daily goal/day). Graduating lessons, finishing weekly essays, and completing 2 full chats in a week add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
           </p>
           <p className="pt-0.5 text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
             Daily goal: 220 effort pts from Study cards (5 pts for Vocab, Nuance, Reading, Listen · 10 pts for Kanji, Cloze, Transform, Produce, Speak).
