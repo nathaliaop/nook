@@ -1,21 +1,215 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import type { EssayGradingResult, Language } from "@/types/nook";
 
-const ESSAY_PROMPTS: Record<Language, string[]> = {
-  JP: [
-    "最近あった少し困った出来事と、どう解決したかについて書いてください。(Try 〜てしまいました or 〜たほうがいいです)",
-    "休みの日に友達や家族とどこへ行きたいですか。予定や理由を書いてください。(Try 〜ようと思っています or もし〜たら)",
-    "毎日続けている小さな習慣について書いてください。(Try 〜ようにしています)",
-  ],
-  FR: [
-    "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ? (Try bien que + subjonctif, en + gérondif)",
-    "Racontez un changement récent dans votre routine et ce qu’il vous a apporté.",
-    "Pensez-vous qu’il vaut mieux vivre dans une grande ville ou près de la nature ? Nuancez votre réponse.",
-  ],
-};
+type PromptToken =
+  | { text: string }
+  | { word: string; reading: string; meaning: string };
+
+interface StructuredEssayPrompt {
+  tokens: PromptToken[];
+  hint?: string;
+}
+
+const JP_ESSAY_PROMPTS: StructuredEssayPrompt[] = [
+  {
+    tokens: [
+      { word: "最近", reading: "さいきん", meaning: "recently, lately" },
+      { text: "あった" },
+      { word: "少し", reading: "すこし", meaning: "a little, slightly" },
+      { word: "困った", reading: "こまった", meaning: "troubling, difficult (from 困る)" },
+      { word: "出来事", reading: "できごと", meaning: "incident, event, happening" },
+      { text: "と、どう" },
+      { word: "解決", reading: "かいけつ", meaning: "solution, resolution (〜する: to solve)" },
+      { text: "したかについて" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { text: "ください。" },
+    ],
+    hint: "Try 〜てしまいました or 〜たほうがいいです",
+  },
+  {
+    tokens: [
+      { word: "休み", reading: "やすみ", meaning: "holiday, day off" },
+      { text: "の" },
+      { word: "日", reading: "ひ", meaning: "day" },
+      { text: "に" },
+      { word: "友達", reading: "ともだち", meaning: "friend" },
+      { text: "や" },
+      { word: "家族", reading: "かぞく", meaning: "family" },
+      { text: "とどこへ" },
+      { word: "行きたい", reading: "いきたい", meaning: "want to go (from 行く)" },
+      { text: "ですか。" },
+      { word: "予定", reading: "よてい", meaning: "plan, schedule" },
+      { text: "や" },
+      { word: "理由", reading: "りゆう", meaning: "reason" },
+      { text: "を" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { text: "ください。" },
+    ],
+    hint: "Try 〜ようと思っています or もし〜たら",
+  },
+  {
+    tokens: [
+      { word: "毎日", reading: "まいにち", meaning: "every day" },
+      { word: "続けている", reading: "つづけている", meaning: "continuing, keeping up (from 続ける)" },
+      { word: "小さな", reading: "ちいさな", meaning: "small, little" },
+      { word: "習慣", reading: "しゅうかん", meaning: "habit, custom" },
+      { text: "について" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { text: "ください。" },
+    ],
+    hint: "Try 〜ようにしています",
+  },
+  {
+    tokens: [
+      { word: "最近", reading: "さいきん", meaning: "recently, lately" },
+      { word: "見た", reading: "みた", meaning: "watched, saw (from 見る)" },
+      { word: "映画", reading: "えいが", meaning: "movie, film" },
+      { text: "や" },
+      { word: "読んだ", reading: "よんだ", meaning: "read (past of 読む)" },
+      { word: "本", reading: "ほん", meaning: "book" },
+      { text: "について" },
+      { word: "紹介", reading: "しょうかい", meaning: "introduction (〜する: to introduce)" },
+      { text: "してください。" },
+    ],
+    hint: "Try 〜と思います or 〜ので",
+  },
+  {
+    tokens: [
+      { word: "将来", reading: "しょうらい", meaning: "future" },
+      { text: "の" },
+      { word: "夢", reading: "ゆめ", meaning: "dream" },
+      { text: "や、これから" },
+      { word: "挑戦", reading: "ちょうせん", meaning: "challenge (〜する: to try / take on)" },
+      { text: "したいことについて" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { text: "ください。" },
+    ],
+    hint: "Try 〜つもりです or 〜予定です",
+  },
+];
+
+const FR_ESSAY_PROMPTS: string[] = [
+  "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ? (Try bien que + subjonctif, en + gérondif)",
+  "Racontez un changement récent dans votre routine et ce qu’il vous a apporté.",
+  "Pensez-vous qu’il vaut mieux vivre dans une grande ville ou près de la nature ? Nuancez votre réponse.",
+];
+
+function promptToPlainText(prompt: StructuredEssayPrompt): string {
+  const body = prompt.tokens.map((t) => ("text" in t ? t.text : t.word)).join("");
+  return prompt.hint ? `${body} (${prompt.hint})` : body;
+}
+
+function InteractiveJpPrompt({ prompt }: { prompt: StructuredEssayPrompt }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState<{
+    idx: number;
+    word: string;
+    reading: string;
+    meaning: string;
+    top: number;
+    left: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setActive(null);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
+  }, [active]);
+
+  const handleToggleWord = (
+    idx: number,
+    tok: { word: string; reading: string; meaning: string },
+    target: HTMLButtonElement
+  ) => {
+    if (active?.idx === idx) {
+      setActive(null);
+      return;
+    }
+    const box = containerRef.current?.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const top = box ? rect.bottom - box.top + 6 : 44;
+    const rawLeft = box ? rect.left - box.left : 12;
+    const maxLeft = box ? Math.max(12, box.width - 252) : 12;
+    const left = Math.max(12, Math.min(rawLeft, maxLeft));
+
+    setActive({
+      idx,
+      word: tok.word,
+      reading: tok.reading,
+      meaning: tok.meaning,
+      top,
+      left,
+    });
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
+    >
+      <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+        {prompt.tokens.map((tok, idx) =>
+          "text" in tok ? (
+            <span key={idx}>{tok.text}</span>
+          ) : (
+            <button
+              key={idx}
+              type="button"
+              onClick={(e) => handleToggleWord(idx, tok, e.currentTarget)}
+              className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
+                active?.idx === idx
+                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
+                  : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+              }`}
+            >
+              {tok.word}
+            </button>
+          )
+        )}
+        {prompt.hint && (
+          <span className="ml-1.5 text-xs text-[var(--nook-ink-muted)]">({prompt.hint})</span>
+        )}
+      </p>
+
+      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
+        Tap any dotted kanji word for its reading &amp; meaning
+      </div>
+
+      {active && (
+        <div
+          style={{ top: active.top, left: active.left }}
+          className="absolute z-20 w-60 max-w-[calc(100%-24px)] rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3 py-2 text-xs shadow-xl"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <span className="text-sm font-semibold text-[var(--nook-ink)]">{active.word}</span>
+              <span className="font-medium text-[var(--nook-accent)]">{active.reading}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActive(null)}
+              aria-label="Close word gloss"
+              className="text-sm leading-none text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            >
+              ×
+            </button>
+          </div>
+          <div className="mt-0.5 leading-relaxed text-[var(--nook-ink-muted)]">
+            {active.meaning}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function daysUntil(isoDate: string, nowMs: number): number {
   const diff = new Date(isoDate).getTime() - nowMs;
@@ -154,8 +348,11 @@ export default function EssaysPage() {
   } | null>(null);
 
   const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
-  const prompts = ESSAY_PROMPTS[activeLang];
-  const currentPrompt = prompts[promptIdx % prompts.length];
+  const currentJpPrompt = JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
+  const currentPrompt =
+    activeLang === "JP"
+      ? promptToPlainText(currentJpPrompt)
+      : FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
 
   const credits = state.settings.essayCredits;
   const canSubmit = credits > 0 && essayText.trim().length >= 12 && !submitting;
@@ -273,9 +470,13 @@ export default function EssaysPage() {
             </button>
           </div>
 
-          <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)]">
-            {currentPrompt}
-          </div>
+          {activeLang === "JP" ? (
+            <InteractiveJpPrompt key={promptIdx} prompt={currentJpPrompt} />
+          ) : (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)]">
+              {currentPrompt}
+            </div>
+          )}
 
           {langWeakSpots.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
