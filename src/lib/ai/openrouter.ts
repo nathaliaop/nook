@@ -1,4 +1,5 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { EssayGradingResult, Language, StudyItem } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -81,17 +82,23 @@ export async function evaluateProductionAnswer(params: {
     };
   }
 
+  const normalizedJp =
+    params.language === "JP" ? finalizeJapaneseRomaji(cleaned) : cleaned;
+
   if (isOpenRouterConfigured()) {
     try {
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
         system:
-          "You are nook, a calm Japanese & French language tutor. Explanations must be concise, plain English. Return JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
+          "You are nook, a calm Japanese & French language tutor. Explanations must be concise, plain English. For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
         user: JSON.stringify({
           language: params.language,
           cue: params.cue,
           learnerAnswer: cleaned,
+          ...(params.language === "JP" && normalizedJp !== cleaned
+            ? { learnerAnswerKana: normalizedJp }
+            : {}),
           referenceAnswer: params.sampleAnswer,
         }),
       });
@@ -111,9 +118,13 @@ export async function evaluateProductionAnswer(params: {
   }
 
   const lower = cleaned.toLowerCase();
+  const kanaLower = normalizedJp.toLowerCase();
   const matched =
-    cleaned.length >= 6 &&
-    params.requiredKeywords.some((kw) => lower.includes(kw.toLowerCase()));
+    cleaned.length >= 4 &&
+    params.requiredKeywords.some((kw) => {
+      const kwLower = kw.toLowerCase();
+      return lower.includes(kwLower) || kanaLower.includes(kwLower);
+    });
   return {
     passed: matched,
     feedback: matched

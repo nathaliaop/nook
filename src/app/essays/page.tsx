@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
+import {
+  convertJapaneseRomajiAtCaret,
+  finalizeJapaneseRomaji,
+} from "@/lib/romaji";
 import type { EssayGradingResult, Language } from "@/types/nook";
 
 type PromptToken =
@@ -427,6 +431,8 @@ export default function EssaysPage() {
 
   const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
   const essayText = drafts[activeLang];
+  const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const isComposingRef = useRef(false);
 
   const updateEssayText = (value: string) => {
     setDrafts((prev) => ({ ...prev, [activeLang]: value }));
@@ -434,6 +440,27 @@ export default function EssaysPage() {
       window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, value);
     } catch {
       // Ignore quota errors
+    }
+  };
+
+  const handleEssayChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const raw = e.target.value;
+    if (activeLang !== "JP" || isComposingRef.current) {
+      updateEssayText(raw);
+      return;
+    }
+
+    const caret = e.target.selectionStart ?? raw.length;
+    const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+    updateEssayText(value);
+
+    if (value !== raw) {
+      requestAnimationFrame(() => {
+        const el = essayTextareaRef.current;
+        if (el) {
+          el.setSelectionRange(nextCaret, nextCaret);
+        }
+      });
     }
   };
 
@@ -466,6 +493,8 @@ export default function EssaysPage() {
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    const submittedText =
+      activeLang === "JP" ? finalizeJapaneseRomaji(essayText.trim()) : essayText.trim();
     setSubmitting(true);
     setError(null);
     try {
@@ -475,7 +504,7 @@ export default function EssaysPage() {
         body: JSON.stringify({
           language: activeLang,
           prompt: currentPromptText,
-          essayText: essayText.trim(),
+          essayText: submittedText,
         }),
       });
       if (!res.ok) {
@@ -486,7 +515,7 @@ export default function EssaysPage() {
       saveComposition({
         language: activeLang,
         prompt: currentPromptText,
-        essayText: essayText.trim(),
+        essayText: submittedText,
         grading,
       });
       setLatestResult({ language: activeLang, grading });
@@ -622,12 +651,22 @@ export default function EssaysPage() {
           )}
 
           <textarea
+            ref={essayTextareaRef}
             value={essayText}
-            onChange={(e) => updateEssayText(e.target.value)}
+            onChange={handleEssayChange}
+            onCompositionStart={() => {
+              isComposingRef.current = true;
+            }}
+            onCompositionEnd={(e) => {
+              isComposingRef.current = false;
+              updateEssayText(e.currentTarget.value);
+            }}
+            autoCapitalize="none"
+            autoCorrect="off"
             rows={8}
             placeholder={
               activeLang === "JP"
-                ? "Write freely in Japanese..."
+                ? "Write freely in Japanese (romaji auto-converts to hiragana)..."
                 : "Write freely in French..."
             }
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
