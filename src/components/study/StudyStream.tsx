@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
+import { todayIsoDate } from "@/lib/fsrs";
+import { DAILY_EFFORT_TARGET, getGentleDailyPhrase } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
 import { speakText } from "@/lib/audio/tts";
 import {
@@ -332,11 +334,20 @@ export function StudyStream() {
     return st !== "locked";
   });
 
+  const todayKey = todayIsoDate(new Date(nowMs));
+  const todayEffort =
+    state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
+  const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
+  const solidPips = Math.floor(dailyRatio * 5);
+  const hasGrowingPip = todayEffort > 0 && solidPips < 5;
+  const dailyDone = dailyRatio >= 1;
+  const dailyPhrase = dailyDone ? "Done for today ✓" : getGentleDailyPhrase(todayEffort);
+
   return (
     <section className="space-y-5">
-      {/* Minimalist 3-toggle utility row: Quick only, Can speak, Can listen */}
-      <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="flex flex-wrap items-center gap-5">
+      {/* Minimalist utility row: Quick only, Can speak, Can listen + Five pips daily goal */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
           <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
             <input
               type="checkbox"
@@ -380,23 +391,67 @@ export function StudyStream() {
           </label>
         </div>
 
-        {focusUnit && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs text-[var(--nook-accent)]">
-            <span>{focusUnit.code}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setFocusUnitId(null);
-                setCursor(0);
-                resetLocalCard();
-              }}
-              aria-label="Clear focused lesson"
-              className="font-semibold hover:opacity-75"
+        <div className="flex flex-wrap items-center gap-3">
+          {focusUnit && (
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs text-[var(--nook-accent)]">
+              <span>{focusUnit.code}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusUnitId(null);
+                  setCursor(0);
+                  resetLocalCard();
+                }}
+                aria-label="Clear focused lesson"
+                className="font-semibold hover:opacity-75"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          <Link
+            href="/garden"
+            aria-label={`Daily study goal: ${dailyPhrase}`}
+            className="inline-flex items-center gap-2 text-xs transition-opacity hover:opacity-85"
+          >
+            <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, idx) => {
+                if (idx < solidPips) {
+                  return (
+                    <span
+                      key={idx}
+                      className="inline-block h-2 w-2 rounded-full bg-[var(--nook-accent)] transition-all"
+                    />
+                  );
+                }
+                if (idx === solidPips && hasGrowingPip) {
+                  return (
+                    <span
+                      key={idx}
+                      className="nook-pip-growing inline-block h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
+                    />
+                  );
+                }
+                return (
+                  <span
+                    key={idx}
+                    className="inline-block h-2 w-2 rounded-full border border-[var(--nook-border-strong)] bg-transparent transition-all"
+                  />
+                );
+              })}
+            </span>
+            <span
+              className={
+                dailyDone
+                  ? "font-medium text-[var(--nook-accent)]"
+                  : "text-[var(--nook-ink-muted)]"
+              }
             >
-              ×
-            </button>
-          </div>
-        )}
+              {dailyPhrase}
+            </span>
+          </Link>
+        </div>
       </div>
 
       {/* Optional Lesson Kaiwa Audio Player (from private Supabase Storage mnn-audio bucket) */}

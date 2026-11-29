@@ -18,6 +18,7 @@
   --nook-warn-soft: rgba(226, 184, 107, 0.11);
   --nook-danger: #DF7B7B;
   --nook-danger-soft: rgba(223, 123, 123, 0.12);
+  --nook-danger-border: rgba(223, 123, 123, 0.34);
   --nook-canvas-grid: rgba(242, 243, 245, 0.08);
   --nook-ghost: rgba(134, 184, 154, 0.30);
   --nook-stroke: #F2F3F5;
@@ -41,6 +42,7 @@ html.nook-light {
   --nook-warn-soft: rgba(163, 107, 12, 0.10);
   --nook-danger: #B84242;
   --nook-danger-soft: rgba(184, 66, 66, 0.10);
+  --nook-danger-border: rgba(184, 66, 66, 0.28);
   --nook-canvas-grid: rgba(24, 26, 29, 0.08);
   --nook-ghost: rgba(63, 110, 84, 0.26);
   --nook-stroke: #181A1D;
@@ -103,4 +105,27 @@ body {
 
 .furi-word.shown rt {
   opacity: 1;
+}
+
+@keyframes nookPipGrow {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.1);
+  }
+}
+
+.nook-pip-growing {
+  animation: nookPipGrow 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nook-pip-growing {
+    animation: none;
+    opacity: 0.6;
+  }
 }
