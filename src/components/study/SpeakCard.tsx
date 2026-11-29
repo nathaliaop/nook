@@ -1,9 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  isVoiceRecordingSupported,
+  startVoiceRecording,
+  type VoiceRecordingHandle,
+} from "@/lib/audio/recorder";
 import {
   createSpeechRecognition,
-  evaluateSpokenTranscript,
+  pickBestSpokenAlternative,
   type BrowserSpeechRecognition,
   type SpokenCheckResult,
 } from "@/lib/audio/speech";
@@ -15,25 +20,51 @@ interface SpeakCardProps {
   language: Language;
   payload: SpeakPayload;
   studiedKanji: Set<string>;
+  aiAllowed?: boolean;
   onGrade: (isRight: boolean) => void;
   onOpenAsk?: () => void;
   askOpen?: boolean;
+}
+
+function formatSeconds(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export function SpeakCard({
   language,
   payload,
   studiedKanji,
+  aiAllowed = false,
   onGrade,
   onOpenAsk,
   askOpen = false,
 }: SpeakCardProps) {
-  const recRef = useRef<BrowserSpeechRecognition | null>(null);
+  const browserRecRef = useRef<BrowserSpeechRecognition | null>(null);
+  const voiceRecRef = useRef<VoiceRecordingHandle | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const [listening, setListening] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [checking, setChecking] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<SpokenCheckResult | null>(null);
   const [micUnsupported, setMicUnsupported] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [speakingTts, setSpeakingTts] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      voiceRecRef.current?.cancel();
+      try {
+        browserRecRef.current?.stop();
+      } catch {
+        // Ignore stop errors on unmount
+      }
+    };
+  }, []);
 
   const handlePlayTarget = () => {
     if (!isTtsSupported()) return;
@@ -43,9 +74,103 @@ export function SpeakCard({
     });
   };
 
-  const handleToggleMic = () => {
-    if (listening && recRef.current) {
-      recRef.current.stop();
+  const handleCancelRecording = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    voiceRecRef.current?.cancel();
+    voiceRecRef.current = null;
+    setListening(false);
+    setRecordSeconds(0);
+  };
+
+  const handleToggleAiMic = async () => {
+    if (checking) return;
+
+    if (listening && voiceRecRef.current) {
+      if (timerRef.current) clearInterval(timerRef.current);
+      setListening(false);
+      const handle = voiceRecRef.current;
+      voiceRecRef.current = null;
+      setChecking(true);
+      setErrorMsg(null);
+
+      try {
+        const { base64Wav } = await handle.stop();
+        const res = await fetch("/api/ai/evaluate-speech", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language,
+            targetText: payload.targetText,
+            englishGloss: payload.englishGloss,
+            acceptedKeywords: payload.acceptedKeywords,
+            audioBase64Wav: base64Wav,
+          }),
+        });
+        const data = (await res.json()) as {
+          transcript?: string;
+          passed?: boolean;
+          feedback?: string;
+          pronunciationTip?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error ?? "Unable to check your recording right now.");
+        }
+        const heard = (data.transcript ?? "").trim();
+        setTranscript(heard);
+        setResult({
+          passed: Boolean(data.passed),
+          matchedKeywords: [],
+          similarity: data.passed ? 1 : 0,
+          feedback:
+            data.feedback ??
+            (data.passed
+              ? "Clear and natural pronunciation!"
+              : "Close — listen once and try speaking it smoothly."),
+          pronunciationTip: data.pronunciationTip,
+        });
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "Could not check your recording — you can try again or mark Wrong / Right below."
+        );
+      } finally {
+        setChecking(false);
+        setRecordSeconds(0);
+      }
+      return;
+    }
+
+    if (!isVoiceRecordingSupported()) {
+      setMicUnsupported(true);
+      return;
+    }
+
+    setTranscript("");
+    setResult(null);
+    setErrorMsg(null);
+
+    try {
+      const handle = await startVoiceRecording();
+      voiceRecRef.current = handle;
+      setListening(true);
+      setRecordSeconds(0);
+      timerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1);
+      }, 1000);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Microphone access was blocked — you can mark Wrong or Right below."
+      );
+    }
+  };
+
+  const handleToggleBrowserMic = () => {
+    if (listening && browserRecRef.current) {
+      browserRecRef.current.stop();
       setListening(false);
       return;
     }
@@ -56,19 +181,33 @@ export function SpeakCard({
       return;
     }
 
-    recRef.current = rec;
+    browserRecRef.current = rec;
     setTranscript("");
     setResult(null);
+    setErrorMsg(null);
     setListening(true);
 
-    let latestTranscript = "";
+    let latestAlternatives: string[] = [];
     rec.onresult = (ev) => {
-      let combined = "";
-      for (let i = 0; i < ev.results.length; i++) {
-        combined += ev.results[i][0]?.transcript ?? "";
+      // Build up to 3 full-utterance candidate transcripts across all result segments
+      const maxAlt = 3;
+      const buckets: string[] = [];
+      for (let altIdx = 0; altIdx < maxAlt; altIdx++) {
+        let combined = "";
+        let anyAtIdx = false;
+        for (let i = 0; i < ev.results.length; i++) {
+          const item = ev.results[i];
+          const chosen = item[altIdx] ?? item[0];
+          if (item[altIdx]) anyAtIdx = true;
+          combined += chosen?.transcript ?? "";
+        }
+        const trimmed = combined.trim();
+        if (trimmed && (altIdx === 0 || anyAtIdx) && !buckets.includes(trimmed)) {
+          buckets.push(trimmed);
+        }
       }
-      latestTranscript = combined.trim();
-      setTranscript(latestTranscript);
+      latestAlternatives = buckets;
+      if (buckets[0]) setTranscript(buckets[0]);
     };
 
     rec.onerror = () => {
@@ -77,18 +216,27 @@ export function SpeakCard({
 
     rec.onend = () => {
       setListening(false);
-      if (latestTranscript) {
-        const checked = evaluateSpokenTranscript({
-          transcript: latestTranscript,
+      if (latestAlternatives.length > 0) {
+        const best = pickBestSpokenAlternative({
+          alternatives: latestAlternatives,
           targetText: payload.targetText,
           acceptedKeywords: payload.acceptedKeywords,
           language,
         });
-        setResult(checked);
+        setTranscript(best.transcript);
+        setResult(best.result);
       }
     };
 
     rec.start();
+  };
+
+  const handleToggleMic = () => {
+    if (aiAllowed) {
+      void handleToggleAiMic();
+    } else {
+      handleToggleBrowserMic();
+    }
   };
 
   return (
@@ -107,41 +255,80 @@ export function SpeakCard({
 
       {/* Microphone capture box */}
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-6 text-center">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
+            disabled={checking}
             onClick={handleToggleMic}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
               listening
                 ? "bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
                 : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
             }`}
           >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               <line x1="12" y1="19" x2="12" y2="22" />
             </svg>
-            {listening ? "Stop recording" : "Tap to speak"}
+            {checking
+              ? "Checking..."
+              : listening
+                ? aiAllowed
+                  ? `Stop & check · ${formatSeconds(recordSeconds)}`
+                  : "Stop recording"
+                : result
+                  ? "Try again"
+                  : "Tap to speak"}
           </button>
 
-          <button
-            type="button"
-            onClick={handlePlayTarget}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            </svg>
-            {speakingTts ? "Playing..." : "Listen"}
-          </button>
+          {listening && aiAllowed ? (
+            <button
+              type="button"
+              onClick={handleCancelRecording}
+              className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePlayTarget}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+              {speakingTts ? "Playing..." : "Listen"}
+            </button>
+          )}
         </div>
 
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
-            Browser microphone recognition isn’t available here — say the phrase aloud and mark Wrong or Right below.
+            Microphone recording isn’t available here — say the phrase aloud and mark Wrong or Right below.
           </p>
+        )}
+
+        {errorMsg && (
+          <p className="text-xs text-[var(--nook-danger)]">{errorMsg}</p>
         )}
 
         {transcript && (
@@ -152,13 +339,18 @@ export function SpeakCard({
 
         {result && (
           <div
-            className={`w-full rounded-xl px-3.5 py-2 text-xs font-medium ${
+            className={`w-full space-y-1 rounded-xl px-3.5 py-2.5 text-xs ${
               result.passed
                 ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                 : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
             }`}
           >
-            {result.feedback}
+            <div className="font-medium">{result.feedback}</div>
+            {result.pronunciationTip && (
+              <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
+                Tip: {result.pronunciationTip}
+              </div>
+            )}
           </div>
         )}
       </div>

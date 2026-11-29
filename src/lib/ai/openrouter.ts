@@ -590,3 +590,77 @@ export async function summarizeConversationFeedback(params: {
   };
 }
 
+export interface SpokenAudioEvaluation {
+  transcript: string;
+  passed: boolean;
+  feedback: string;
+  pronunciationTip?: string;
+}
+
+/**
+ * Evaluate a shadowing / Speak card audio recording directly with native audio input
+ * on Gemini Flash (~$0.0004–$0.0005 per short clip).
+ */
+export async function evaluateSpokenAudio(params: {
+  language: Language;
+  targetText: string;
+  englishGloss?: string;
+  acceptedKeywords?: string[];
+  audioBase64Wav: string;
+}): Promise<SpokenAudioEvaluation> {
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI speech evaluation is not configured on this server.");
+  }
+
+  const langLabel = params.language === "JP" ? "Japanese" : "French";
+  const system = [
+    `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
+    "Listen closely to the attached WAV recording of the learner's voice.",
+    "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
+    "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine; missing major clauses, speaking the wrong words, or silence is false).",
+    "3. Write `feedback` as ONE brief, warm, plain-English sentence stating how it came through.",
+    "4. Write `pronunciationTip` as ONE short, gentle plain-English tip ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string \"\".",
+    "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",
+  ].join("\n");
+
+  const userText = JSON.stringify({
+    language: params.language,
+    targetText: params.targetText,
+    ...(params.englishGloss ? { englishGloss: params.englishGloss } : {}),
+    ...(params.acceptedKeywords && params.acceptedKeywords.length > 0
+      ? { keyPatterns: params.acceptedKeywords }
+      : {}),
+  });
+
+  const raw = await callOpenRouterWithAudio({
+    model: getFastModel(),
+    system,
+    userText,
+    audioBase64Wav: params.audioBase64Wav,
+    jsonMode: true,
+  });
+
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const parsed = JSON.parse(cleaned) as Partial<SpokenAudioEvaluation>;
+  const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
+  const passed = Boolean(parsed.passed) && transcript.length > 0;
+  const feedback =
+    typeof parsed.feedback === "string" && parsed.feedback.trim()
+      ? parsed.feedback.trim()
+      : passed
+        ? "Clear and natural pronunciation!"
+        : transcript
+          ? "Close — listen once to the target phrase and try speaking it smoothly."
+          : "No speech detected — tap the microphone and try again.";
+  const tip =
+    typeof parsed.pronunciationTip === "string" && parsed.pronunciationTip.trim()
+      ? parsed.pronunciationTip.trim()
+      : undefined;
+
+  return {
+    transcript,
+    passed,
+    feedback,
+    pronunciationTip: tip,
+  };
+}

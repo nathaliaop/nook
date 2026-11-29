@@ -405,6 +405,7 @@ export function LessonPracticeDeck({
               language={currentItem.language}
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedKanji}
+              aiAllowed={aiAllowed}
               onGrade={(isRight) => handleAdvance(!isRight)}
               askOpen={askOpen}
               onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}

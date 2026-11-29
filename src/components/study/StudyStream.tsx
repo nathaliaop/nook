@@ -470,6 +470,7 @@ export function StudyStream() {
               language={currentItem.language}
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
+              aiAllowed={aiAllowed}
               onGrade={handleGrade}
               askOpen={askOpen}
               onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
