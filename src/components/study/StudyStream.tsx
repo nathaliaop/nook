@@ -169,16 +169,23 @@ export function StudyStream() {
   const handleGrade = (isRight: boolean, customMsg?: string) => {
     if (!currentItem) return;
     const { unitGraduated } = recordRep(currentItem, isRight);
+    // In the default stream, a Right answer schedules the card into the future so it leaves
+    // studyQueue immediately; keep cursor steady so we don't skip the next card.
+    const itemStaysInQueue = !isRight || Boolean(focusUnitId);
+
     const msg =
       customMsg ??
       (unitGraduated
         ? `Right · ${unitGraduated} graduated to Maintenance and bloomed a specimen.`
         : isRight
           ? "Right · Saved."
-          : "Wrong · Saved to Weak spots & requeued.");
-    // In the default stream, a Right answer schedules the card into the future so it leaves
-    // studyQueue immediately; keep cursor steady so we don't skip the next card.
-    const itemStaysInQueue = !isRight || Boolean(focusUnitId);
+          : null);
+
+    if (!msg) {
+      advance(itemStaysInQueue);
+      return;
+    }
+
     setToastMsg(msg);
     setTimeout(() => {
       setToastMsg(null);
