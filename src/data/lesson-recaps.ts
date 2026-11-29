@@ -1,11 +1,20 @@
 import { DEFI_LESSON_RECAPS } from "./lesson-recaps-defi";
 import { MNN_LESSON_RECAPS } from "./lesson-recaps-mnn";
+import { FORMATION_DRILLS } from "./formation-drills";
+
+export interface FormationDrillItem {
+  prompt: string;
+  hint?: string;
+  accepted: string[];
+  displayAnswer: string;
+}
 
 export interface GrammarFormation {
   rule: string;
   exampleVerb?: string;
   rows: Array<{ label: string; value: string }>;
   irregulars?: string;
+  drills?: FormationDrillItem[];
 }
 
 export interface GrammarRelatedLink {
@@ -33,5 +42,16 @@ export const LESSON_RECAPS: Record<string, LessonRecap> = {
 };
 
 export function getLessonRecap(unitId: string): LessonRecap | null {
-  return LESSON_RECAPS[unitId] ?? null;
+  const base = LESSON_RECAPS[unitId];
+  if (!base) return null;
+  return {
+    unitId: base.unitId,
+    grammarPoints: base.grammarPoints.map((pt, idx) => {
+      if (!pt.formation) return pt;
+      const drills = pt.formation.drills ?? FORMATION_DRILLS[`${unitId}:${idx}`];
+      return drills
+        ? { ...pt, formation: { ...pt.formation, drills } }
+        : pt;
+    }),
+  };
 }

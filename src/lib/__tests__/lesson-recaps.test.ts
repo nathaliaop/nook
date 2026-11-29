@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getLessonRecap, LESSON_RECAPS } from "@/data/lesson-recaps";
+import { checkFormationAnswer } from "@/lib/formation-drill";
 
-describe("Lesson recap catalog integrity", () => {
+describe("Lesson recap catalog & formation quick drills", () => {
   const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
 
   it("provides grammar recaps for every MNN (L1-L50) and Défi (1-3) unit", () => {
@@ -36,20 +37,32 @@ describe("Lesson recap catalog integrity", () => {
     }
   });
 
-  it("includes step-by-step formation guides on core French and Japanese conjugation units", () => {
-    const imparfait = getLessonRecap("defi-2-7")!.grammarPoints[0];
-    expect(imparfait.formation?.rule).toContain("nous");
-    expect(imparfait.formation?.rows.length).toBeGreaterThanOrEqual(2);
+  it("equips every single How-to-form guide across MNN & Défi with >= 4 quick drills", () => {
+    let formationCount = 0;
+    for (const unitId of Object.keys(LESSON_RECAPS)) {
+      const recap = getLessonRecap(unitId)!;
+      for (const pt of recap.grammarPoints) {
+        if (!pt.formation) continue;
+        formationCount++;
+        expect(
+          pt.formation.drills?.length ?? 0,
+          `Missing formation drills on ${unitId} (${pt.pattern})`
+        ).toBeGreaterThanOrEqual(4);
+      }
+    }
+    expect(formationCount).toBeGreaterThanOrEqual(34);
+  });
 
-    const subjonctif = getLessonRecap("defi-3-2")!.grammarPoints[0];
-    expect(subjonctif.formation?.rule).toContain("ils/elles");
+  it("matches JP (kanji, hiragana, romaji) and FR (case/apostrophe/accent-tolerant) drill answers", () => {
+    expect(checkFormationAnswer("飲んで", ["飲んで", "のんで"], "JP")).toBe(true);
+    expect(checkFormationAnswer("のんで", ["飲んで", "のんで"], "JP")).toBe(true);
+    expect(checkFormationAnswer("nonde", ["飲んで", "のんで"], "JP")).toBe(true);
+    expect(checkFormationAnswer("たべて", ["飲んで", "のんで"], "JP")).toBe(false);
 
-    const gerondif = getLessonRecap("defi-3-4")!.grammarPoints.find((g) =>
-      g.pattern.includes("gérondif")
-    );
-    expect(gerondif?.formation?.rule).toContain("nous");
-
-    const teForm = getLessonRecap("mnn-14")!.grammarPoints[0];
-    expect(teForm.formation?.rows.length).toBeGreaterThanOrEqual(4);
+    expect(checkFormationAnswer("je courais", ["courais", "je courais"], "FR")).toBe(true);
+    expect(checkFormationAnswer("courais", ["courais", "je courais"], "FR")).toBe(true);
+    expect(checkFormationAnswer("j'etais", ["j'étais", "étais"], "FR")).toBe(true);
+    expect(checkFormationAnswer("j’étais", ["j'étais", "étais"], "FR")).toBe(true);
+    expect(checkFormationAnswer("je cours", ["courais", "je courais"], "FR")).toBe(false);
   });
 });

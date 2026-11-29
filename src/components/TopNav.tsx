@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import type { LanguageFilter } from "@/types/nook";
+
+const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
 
 function TabIcon({ href }: { href: string }) {
   if (href === "/") {
@@ -42,8 +45,33 @@ function TabIcon({ href }: { href: string }) {
 export function TopNav() {
   const pathname = usePathname();
   const { state, langFilter, setLangFilter, toggleTheme, setTripMode } = useNook();
+  const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        if (pathname.startsWith("/lessons/")) {
+          window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, pathname);
+          setLastLessonPath(pathname);
+        } else if (pathname === "/lessons") {
+          window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+          setLastLessonPath(null);
+        } else {
+          const saved = window.sessionStorage.getItem(LAST_LESSON_STORAGE_KEY);
+          setLastLessonPath(saved && saved.startsWith("/lessons/") ? saved : null);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   const langOptions: LanguageFilter[] = state.settings.showAllLang
     ? ["ALL", "JP", "FR"]
@@ -55,6 +83,26 @@ export function TopNav() {
     { href: "/essays", label: "Essays" },
     { href: "/garden", label: "Garden" },
   ];
+
+  const isInsideLessonDetail = pathname.startsWith("/lessons/");
+
+  const getTabHref = (baseHref: string) => {
+    if (baseHref === "/lessons" && !isInsideLessonDetail && lastLessonPath) {
+      return lastLessonPath;
+    }
+    return baseHref;
+  };
+
+  const handleTabClick = (baseHref: string) => {
+    if (baseHref === "/lessons" && isInsideLessonDetail) {
+      try {
+        window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      setLastLessonPath(null);
+    }
+  };
 
   const isTabActive = (href: string) =>
     href === "/"
@@ -100,7 +148,8 @@ export function TopNav() {
               return (
                 <Link
                   key={tab.href}
-                  href={tab.href}
+                  href={getTabHref(tab.href)}
+                  onClick={() => handleTabClick(tab.href)}
                   className={`shrink-0 rounded-lg border px-3 py-1.5 transition-colors ${
                     active
                       ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink)]"
@@ -207,7 +256,8 @@ export function TopNav() {
             return (
               <Link
                 key={tab.href}
-                href={tab.href}
+                href={getTabHref(tab.href)}
+                onClick={() => handleTabClick(tab.href)}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 transition-colors ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"

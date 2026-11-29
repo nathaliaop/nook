@@ -4,13 +4,20 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
-import { getLessonRecap, type GrammarPoint } from "@/data/lesson-recaps";
+import {
+  getLessonRecap,
+  type FormationDrillItem,
+  type GrammarPoint,
+} from "@/data/lesson-recaps";
 import { speakText } from "@/lib/audio/tts";
+import { checkFormationAnswer } from "@/lib/formation-drill";
 import { getUnitMasteryStats } from "@/lib/fsrs";
 import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
-import type { KanjiPayload, VocabPayload } from "@/types/nook";
+import type { KanjiPayload, Language, VocabPayload } from "@/types/nook";
+
+const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
 
 const BOOK_NAMES: Record<string, string> = {
   mnn: "Minna no Nihongo",
@@ -18,6 +25,167 @@ const BOOK_NAMES: Record<string, string> = {
   defi: "Défi 1–3",
   docs: "Class Notes",
 };
+
+function FormationQuickDrill({
+  drills,
+  language,
+}: {
+  drills: FormationDrillItem[];
+  language: Language;
+}) {
+  const [open, setOpen] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [input, setInput] = useState("");
+  const [checked, setChecked] = useState<null | { correct: boolean }>(null);
+  const [score, setScore] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const current = drills[idx];
+
+  const resetAll = () => {
+    setIdx(0);
+    setInput("");
+    setChecked(null);
+    setScore(0);
+    setDone(false);
+  };
+
+  const handleCheck = () => {
+    if (!current || !input.trim()) return;
+    const ok = checkFormationAnswer(input, current.accepted, language);
+    setChecked({ correct: ok });
+    if (ok) setScore((s) => s + 1);
+  };
+
+  const handleNext = () => {
+    setInput("");
+    setChecked(null);
+    if (idx + 1 >= drills.length) {
+      setDone(true);
+    } else {
+      setIdx((i) => i + 1);
+    }
+  };
+
+  if (!open) {
+    return (
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            resetAll();
+            setOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+        >
+          Quick drill ({drills.length})
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-[var(--nook-ink)]">Quick drill</span>
+        <div className="flex items-center gap-2.5">
+          {!done && (
+            <span className="font-mono text-[var(--nook-ink-subtle)]">
+              {idx + 1} / {drills.length}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+          >
+            Hide
+          </button>
+        </div>
+      </div>
+
+      {done ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span className="text-[var(--nook-ink)]">
+            Done — <span className="font-semibold text-[var(--nook-accent)]">{score}/{drills.length}</span> right
+          </span>
+          <button
+            type="button"
+            onClick={resetAll}
+            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        current && (
+          <div className="space-y-2.5">
+            <div className="space-y-0.5">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">{current.prompt}</div>
+              {current.hint && (
+                <div className="text-[11px] text-[var(--nook-ink-subtle)]">{current.hint}</div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={input}
+                disabled={checked !== null}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (checked === null) handleCheck();
+                    else handleNext();
+                  }
+                }}
+                placeholder={language === "JP" ? "Type in hiragana or kanji..." : "Type the conjugated form..."}
+                className="min-w-0 flex-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-sm text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-75"
+              />
+              {checked === null ? (
+                <button
+                  type="button"
+                  disabled={!input.trim()}
+                  onClick={handleCheck}
+                  className="shrink-0 rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                >
+                  Check
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="shrink-0 rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 font-semibold text-[var(--nook-accent-ink)]"
+                >
+                  {idx + 1 >= drills.length ? "Finish" : "Next"}
+                </button>
+              )}
+            </div>
+
+            {checked && (
+              <div
+                className={`rounded-lg border px-3 py-2 ${
+                  checked.correct
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                }`}
+              >
+                {checked.correct ? (
+                  <span className="font-medium">Correct · {current.displayAnswer}</span>
+                ) : (
+                  <span>
+                    Expected: <strong className="font-semibold text-[var(--nook-ink)]">{current.displayAnswer}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
 
 function GrammarPointCard({
   index,
@@ -48,7 +216,7 @@ function GrammarPointCard({
         </p>
       </div>
 
-      {/* Expandable step-by-step formation / conjugation guide */}
+      {/* Expandable step-by-step formation / conjugation guide + quick drill */}
       {point.formation && (
         <div className="space-y-2">
           <button
@@ -85,6 +253,9 @@ function GrammarPointCard({
                 <p className="leading-relaxed text-[var(--nook-ink-muted)]">
                   {point.formation.irregulars}
                 </p>
+              )}
+              {point.formation.drills && point.formation.drills.length > 0 && (
+                <FormationQuickDrill drills={point.formation.drills} language={language} />
               )}
             </div>
           )}
@@ -163,6 +334,24 @@ function LessonRecapContent() {
   const [selectedKanjiIdx, setSelectedKanjiIdx] = useState(0);
   const [kaiwaAudioUrl, setKaiwaAudioUrl] = useState<string | null>(null);
 
+  // Remember this lesson inside the Lessons tab across tab switches (Essays <-> Lessons, Study <-> Lessons)
+  useEffect(() => {
+    if (!unitId) return;
+    try {
+      window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, `/lessons/${unitId}`);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [unitId]);
+
+  const clearRememberedLesson = () => {
+    try {
+      window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const unit = useMemo(
     () => units.find((u) => u.id === unitId) ?? null,
     [units, unitId]
@@ -221,6 +410,7 @@ function LessonRecapContent() {
         <div className="text-sm font-semibold text-[var(--nook-ink)]">Lesson not found</div>
         <Link
           href="/lessons"
+          onClick={clearRememberedLesson}
           className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)]"
         >
           ← Back to Lessons
@@ -255,6 +445,9 @@ function LessonRecapContent() {
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link
             href={fromEssays ? "/essays" : "/lessons"}
+            onClick={() => {
+              if (!fromEssays) clearRememberedLesson();
+            }}
             className="font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
           >
             {fromEssays ? "← Back to your essay" : `← Lessons · ${BOOK_NAMES[unit.track] ?? unit.track}`}
