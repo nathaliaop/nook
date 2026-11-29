@@ -5,6 +5,7 @@ import { useNook } from "@/context/NookProvider";
 import {
   BOTANICAL_SPECIES,
   condenseGardenBlooms,
+  getActivePlantFact,
   getGentleDailyPhrase,
   MAX_PLANT_STAGE,
   STAGE_LABELS,
@@ -17,6 +18,7 @@ export default function GardenPage() {
   const [selectedSpecimen, setSelectedSpecimen] = useState<CondensedSpecimen | null>(null);
 
   const activeMeta = BOTANICAL_SPECIES[state.gardenActive.speciesId];
+  const activeFact = getActivePlantFact(state.gardenActive.speciesId, state.gardenBlooms);
   const dailyPhrase = getGentleDailyPhrase(state.dailyEffort.effortPoints);
   const specimens = condenseGardenBlooms(state.gardenBlooms, langFilter);
 
@@ -46,9 +48,17 @@ export default function GardenPage() {
                 <div className="text-xs font-medium text-[var(--nook-accent)]">
                   Tending now · {dailyPhrase}
                 </div>
-                <h2 className="text-base font-semibold text-[var(--nook-ink)]">
-                  {activeMeta.singleName}
-                </h2>
+                <div className="space-y-1">
+                  <h2 className="text-base font-semibold text-[var(--nook-ink)]">
+                    {activeMeta.singleName}
+                  </h2>
+                  <p className="max-w-md text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    <span className="font-medium text-[var(--nook-ink-subtle)]">
+                      Did you know?
+                    </span>{" "}
+                    {activeFact}
+                  </p>
+                </div>
 
                 {/* 7-stage Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom pips */}
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">

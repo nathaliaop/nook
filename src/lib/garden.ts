@@ -34,6 +34,7 @@ export interface BotanicalSpeciesMeta {
   condensedName: string; // Tier 2 (3-5x)
   tierNames: readonly [string, string, string, string]; // Tiers 1..4
   unitNoun: string; // e.g. "stalk", "stem", "tree", "bloom"
+  facts: readonly [string, string, string];
 }
 
 export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta> = {
@@ -50,6 +51,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Camellia Garden (椿園)",
     ],
     unitNoun: "bloom",
+    facts: [
+      "The kanji 椿 combines tree (木) and spring (春) — camellias bloom brightly right as winter gives way to spring.",
+      "Tsubaki oil pressed from camellia seeds has been used in Japan for centuries to care for hair and wooden combs.",
+      "Camellia flowers drop whole from the branch rather than petal by petal, leaving quiet crimson spots on winter moss.",
+    ],
   },
   bamboo: {
     id: "bamboo",
@@ -63,6 +69,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Bamboo Forest (大竹林)",
     ],
     unitNoun: "stalk",
+    facts: [
+      "In Japan, bamboo (竹) joins pine and plum in Shōchikubai (松竹梅) — a classic trio symbolizing resilience and flexibility.",
+      "Bamboo spends years building a quiet underground root network before shooting skyward in a single spring.",
+      "The sound of wind rustling through Kyoto’s Arashiyama bamboo grove is officially listed among Japan’s 100 Soundscapes.",
+    ],
   },
   moss: {
     id: "moss",
@@ -76,6 +87,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Zen Moss Garden (苔庭)",
     ],
     unitNoun: "bowl",
+    facts: [
+      "Kyoto’s Saihō-ji, the famous “Moss Temple” (苔寺), is home to more than 120 velvety varieties of moss.",
+      "Moss has no true roots — it drinks mist and rainwater straight through its tiny leaves, thriving in cool shade.",
+      "Kokedama (苔玉, moss balls) grew out of Edo-period bonsai art as a gentle, pot-free way to display forest plants.",
+    ],
   },
   sakura: {
     id: "sakura",
@@ -89,6 +105,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Hanami Grove (花見林)",
     ],
     unitNoun: "branch",
+    facts: [
+      "Each spring, Japan tracks the sakura-zensen (桜前線) — the cherry blossom front moving north from Okinawa to Hokkaido.",
+      "The Japanese word for a snowstorm of falling cherry petals is sakura-fubuki (桜吹雪).",
+      "Sakura petals and leaves are lightly salted and used to wrap sakura-mochi, a classic spring sweet.",
+    ],
   },
   maple: {
     id: "maple",
@@ -102,6 +123,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Temple Maple Garden (紅葉園)",
     ],
     unitNoun: "sapling",
+    facts: [
+      "Momijigari (紅葉狩り, literally “hunting red leaves”) is Japan’s autumn counterpart to spring cherry-blossom viewing.",
+      "Crisp autumn nights paired with sunny days trigger the deepest scarlet pigments in Japanese maple leaves.",
+      "The kanji 紅葉 can be read both momiji (Japanese maple) and kōyō (autumn foliage across the mountains).",
+    ],
   },
   wisteria: {
     id: "wisteria",
@@ -115,6 +141,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Wisteria Tunnel (藤のトンネル)",
     ],
     unitNoun: "vine",
+    facts: [
+      "Japanese wisteria (藤) vines naturally coil clockwise, whereas Chinese wisteria coils counter-clockwise.",
+      "The ancient Great Wisteria at Ashikaga Flower Park is over 150 years old and spreads across a huge canopy.",
+      "Fuji (藤) appears in dozens of classic Japanese surnames — including Satō (佐藤) and Katō (加藤).",
+    ],
   },
   hydrangea: {
     id: "hydrangea",
@@ -128,6 +159,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Temple Hydrangea Path (紫陽花の小径)",
     ],
     unitNoun: "stem",
+    facts: [
+      "Ajisai (紫陽花) are the signature blooms of Japan’s June rainy season (梅雨 / tsuyu), glowing brightest in the drizzle.",
+      "Hydrangea blossoms shift color depending on soil pH — acidic soil turns them cool blue, while alkaline soil leans pink.",
+      "Kamakura’s Meigetsu-in is affectionately nicknamed Ajisai-dera (“Hydrangea Temple”) for its misty blue hillside paths.",
+    ],
   },
   bonsai: {
     id: "bonsai",
@@ -141,6 +177,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Sanctuary Pine Grove (松林)",
     ],
     unitNoun: "pine",
+    facts: [
+      "The word bonsai (盆栽) literally means “planted in a shallow tray” — the same 盆 used for serving trays.",
+      "Because pines stay evergreen through winter snow, matsu (松) symbolizes patience, longevity, and quiet steadiness.",
+      "Some Japanese pine bonsai have been tended across multiple generations and are over 400 years old.",
+    ],
   },
 
   // ==================== French Flora (FR — 8 species) ====================
@@ -156,6 +197,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Provence Field (Champ de Lavande)",
     ],
     unitNoun: "stem",
+    facts: [
+      "The word lavande traces back to Latin lavare (“to wash”) — Romans scented their bathwater with its blossoms.",
+      "In Provence, true fine lavender grows high in the hills above 800 meters and turns the plateaus violet every July.",
+      "Dried lavender sachets have tucked into French linen cupboards for generations to keep sheets crisp and fragrant.",
+    ],
   },
   olive: {
     id: "olive",
@@ -169,6 +215,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Olive Orchard (Oliveraie)",
     ],
     unitNoun: "tree",
+    facts: [
+      "Ancient Greeks brought olive trees to Marseille around 600 BCE, shaping southern France’s hills and cuisine ever since.",
+      "An olive tree’s silvery undersides reflect intense Mediterranean sunlight to keep the tree cool in dry summers.",
+      "Olive trees can live for over a thousand years — even gnarled ancient trunks still send out tender silver-green shoots.",
+    ],
   },
   fig: {
     id: "fig",
@@ -182,6 +233,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Fig Orchard (Verger de Figuiers)",
     ],
     unitNoun: "tree",
+    facts: [
+      "The Violette de Solliès, grown in the Var region of Provence, is France’s prized AOC-protected sweet dark fig.",
+      "King Louis XIV adored figs so much that his gardener grew over 700 potted fig trees in the Versailles Orangerie.",
+      "A fig isn’t technically a single fruit — it’s an inverted cluster of hundreds of tiny hidden flowers inside.",
+    ],
   },
   poppy: {
     id: "poppy",
@@ -195,6 +251,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Normandy Meadow (Pré de Coquelicots)",
     ],
     unitNoun: "stem",
+    facts: [
+      "The French name coquelicot comes from the bright red comb of a rooster (coq) — and echoes its crow!",
+      "Claude Monet’s beloved 1873 painting Les Coquelicots captured wild red poppies blooming in the fields near Argenteuil.",
+      "Poppy seeds can rest quietly in the earth for decades before sprouting the moment a meadow is turned to sunlight.",
+    ],
   },
   grapevine: {
     id: "grapevine",
@@ -208,6 +269,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Hillside Vineyard (Vignoble)",
     ],
     unitNoun: "vine",
+    facts: [
+      "In French vineyards, les vendanges (the autumn grape harvest) has been a festive community ritual for centuries.",
+      "Winemakers often plant roses at the end of each vine row — not just for beauty, but as an early warning for mildew.",
+      "The French idea of terroir celebrates how soil, slope, rain, and sunshine give every hillside’s grapes their own character.",
+    ],
   },
   sunflower: {
     id: "sunflower",
@@ -221,6 +287,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Sunlit Field (Champ de Tournesols)",
     ],
     unitNoun: "stalk",
+    facts: [
+      "Tournesol literally means “turns with the sun” — young buds track the sun from east to west each day before settling east.",
+      "In summer, the golden tournesol fields of Occitanie and the Loire Valley stretch for miles along country roads.",
+      "A single sunflower head isn’t one flower — its center holds up to 2,000 tiny spiral florets arranged in Fibonacci patterns.",
+    ],
   },
   rose: {
     id: "rose",
@@ -234,6 +305,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Roseraie",
     ],
     unitNoun: "stem",
+    facts: [
+      "In Grasse, the perfume capital of France, Rose de Mai petals are hand-picked at dawn in May before the sun fades their scent.",
+      "It takes roughly 350 kilograms of fresh Rose de Grasse petals to yield a single kilogram of rose concrete for perfumery.",
+      "Empress Joséphine created one of the world’s first great roseraies at Château de Malmaison, collecting over 250 rose varieties.",
+    ],
   },
   mimosa: {
     id: "mimosa",
@@ -247,8 +323,22 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Riviera Mimosa Slope (Colline de Mimosas)",
     ],
     unitNoun: "spray",
+    facts: [
+      "Every January through March, the 130 km Route du Mimosa turns the French Riviera hills bright winter gold.",
+      "Mimosa arrived on the Côte d’Azur from Australia in the 1800s and loved the mild coastal winters so much it stayed.",
+      "Its honeyed, powdery scent is celebrated each February in towns like Mandelieu-la-Napoule during the Fête du Mimosa.",
+    ],
   },
 };
+
+export function getActivePlantFact(
+  speciesId: BotanicalSpeciesId,
+  blooms: GardenBloomEvent[]
+): string {
+  const meta = BOTANICAL_SPECIES[speciesId];
+  const priorBlooms = blooms.filter((b) => b.speciesId === speciesId).length;
+  return meta.facts[priorBlooms % meta.facts.length];
+}
 
 export const ALL_SPECIES_IDS = Object.keys(BOTANICAL_SPECIES) as BotanicalSpeciesId[];
 

@@ -6,6 +6,7 @@ import {
   clampPlantStage,
   condenseGardenBlooms,
   DAILY_EFFORT_TARGET,
+  getActivePlantFact,
   getCondenseTier,
   getExerciseEffortPoints,
   getGentleDailyPhrase,
@@ -201,5 +202,26 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       expect(allPair[0]).not.toBe(allPair[1]);
       expect(allPair).not.toContain("sakura");
     }
+  });
+
+  it("provides 3 steady botanical facts per species and rotates only when growing that species again", () => {
+    for (const id of ALL_SPECIES_IDS) {
+      expect(BOTANICAL_SPECIES[id].facts).toHaveLength(3);
+      for (const fact of BOTANICAL_SPECIES[id].facts) {
+        expect(fact.trim().length).toBeGreaterThan(20);
+      }
+    }
+
+    const fact1 = getActivePlantFact("camellia", []);
+    const fact1WithOtherSpecies = getActivePlantFact("camellia", makeBlooms("lavender", 5));
+    expect(fact1WithOtherSpecies).toBe(fact1); // Unrelated blooms never change your active plant's fact
+
+    const fact2 = getActivePlantFact("camellia", makeBlooms("camellia", 1));
+    const fact3 = getActivePlantFact("camellia", makeBlooms("camellia", 2));
+    const factWrap = getActivePlantFact("camellia", makeBlooms("camellia", 3));
+
+    expect(fact2).not.toBe(fact1);
+    expect(fact3).not.toBe(fact2);
+    expect(factWrap).toBe(fact1);
   });
 });
