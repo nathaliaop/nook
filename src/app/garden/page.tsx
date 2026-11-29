@@ -201,7 +201,7 @@ export default function GardenPage() {
 
         {specimens.length === 0 ? (
           <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-            Complete a daily goal, graduate a lesson, or finish a weekly essay to add your first bloom.
+            Complete a daily goal, graduate a lesson, finish a weekly essay, or complete 2 chats in a week to add your first bloom.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

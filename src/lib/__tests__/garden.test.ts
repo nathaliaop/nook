@@ -11,11 +11,14 @@ import {
   getCondenseTier,
   getExerciseEffortPoints,
   getGentleDailyPhrase,
+  getMilestoneSpecies,
   getSpeciesByLanguage,
   getStudiedLanguages,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
   STAGE_LABELS,
+  startOfIsoWeekMs,
+  WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
 import type {
   BotanicalSpeciesId,
@@ -262,5 +265,22 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(
       getActiveGardenPlants({ speciesId: "camellia", language: "JP", stage: 2 }, ["FR"])
     ).toEqual([{ speciesId: "lavender", language: "FR", stage: 2 }]);
+  });
+
+  it("maps distinct milestone species for lessons, essays, and weekly chats and aligns Monday week start", () => {
+    expect(WEEKLY_CHAT_GOAL).toBe(2);
+    expect(getMilestoneSpecies("JP", "lesson")).toBe("bamboo");
+    expect(getMilestoneSpecies("JP", "essay")).toBe("moss");
+    expect(getMilestoneSpecies("JP", "chat")).toBe("hydrangea");
+    expect(getMilestoneSpecies("FR", "lesson")).toBe("olive");
+    expect(getMilestoneSpecies("FR", "essay")).toBe("lavender");
+    expect(getMilestoneSpecies("FR", "chat")).toBe("mimosa");
+
+    // Sunday -> rolls back 6 days to Monday 00:00 local time
+    const sunday = new Date(2026, 10, 29, 15, 30, 0); // Sun Nov 29, 2026
+    const weekStart = new Date(startOfIsoWeekMs(sunday.getTime()));
+    expect(weekStart.getDay()).toBe(1); // Monday
+    expect(weekStart.getDate()).toBe(23);
+    expect(weekStart.getHours()).toBe(0);
   });
 });

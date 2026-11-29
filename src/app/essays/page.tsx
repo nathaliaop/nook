@@ -479,7 +479,7 @@ export default function EssaysPage() {
                 </div>
               )}
               <span className="text-xs text-[var(--nook-ink-muted)]">
-                Weekly composition · completes today’s goal
+                Weekly composition
               </span>
             </div>
 

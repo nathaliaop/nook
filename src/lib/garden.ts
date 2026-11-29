@@ -636,11 +636,29 @@ export function getActiveGardenPlants(
   }));
 }
 
-export function getMilestoneSpecies(language: Language, kind: "lesson" | "essay"): BotanicalSpeciesId {
+export const WEEKLY_CHAT_GOAL = 2;
+
+export function startOfIsoWeekMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  const day = d.getDay(); // 0 = Sun, 1 = Mon, ...
+  const diffToMonday = day === 0 ? 6 : day - 1;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - diffToMonday);
+  return d.getTime();
+}
+
+export function getMilestoneSpecies(
+  language: Language,
+  kind: "lesson" | "essay" | "chat"
+): BotanicalSpeciesId {
   if (language === "JP") {
-    return kind === "lesson" ? "bamboo" : "moss";
+    if (kind === "lesson") return "bamboo";
+    if (kind === "chat") return "hydrangea";
+    return "moss";
   }
-  return kind === "lesson" ? "olive" : "lavender";
+  if (kind === "lesson") return "olive";
+  if (kind === "chat") return "mimosa";
+  return "lavender";
 }
 
 export interface CondensedSpecimen {

@@ -34,6 +34,8 @@ import {
   getMilestoneSpecies,
   getStudiedLanguages,
   MAX_PLANT_STAGE,
+  startOfIsoWeekMs,
+  WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
@@ -921,16 +923,40 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       createdAt: nowIso,
     };
 
-    const effortRes = applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now);
-    const bloom: GardenBloomEvent | null = isChat
-      ? null
-      : {
+    // Essays and Chat stay separate from the daily Study Garden goal (Study = cards only).
+    // Essays award 1 bonus bloom; Chat awards 1 bonus bloom once per week upon hitting 2 of 2.
+    let bloom: GardenBloomEvent | null = null;
+    if (isChat) {
+      const weekStart = startOfIsoWeekMs(now.getTime());
+      const priorChatsThisWeek = prev.compositions.filter(
+        (c) =>
+          c.prompt.startsWith("[Chat] ") &&
+          new Date(c.createdAt).getTime() >= weekStart
+      ).length;
+      const alreadyBloomedChatThisWeek = prev.gardenBlooms.some(
+        (b) =>
+          b.reason.startsWith("Weekly Chat") &&
+          new Date(b.bloomedAt).getTime() >= weekStart
+      );
+      if (priorChatsThisWeek + 1 >= WEEKLY_CHAT_GOAL && !alreadyBloomedChatThisWeek) {
+        bloom = {
           id: createUuid(),
-          speciesId: getMilestoneSpecies(entry.language, "essay"),
+          speciesId: getMilestoneSpecies(entry.language, "chat"),
           language: entry.language,
-          reason: `Weekly Essay (${entry.language})`,
+          reason: `Weekly Chat (${entry.language})`,
           bloomedAt: nowIso,
         };
+      }
+    } else {
+      bloom = {
+        id: createUuid(),
+        speciesId: getMilestoneSpecies(entry.language, "essay"),
+        language: entry.language,
+        reason: `Weekly Essay (${entry.language})`,
+        bloomedAt: nowIso,
+      };
+    }
+
     const nextSettings = isChat
       ? prev.settings
       : {
@@ -939,16 +965,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           essayNextCreditAt: nextWeek,
         };
 
-    if (effortRes.justBloomedActivePlant) {
-      setDayJustCompleted(true);
-      setActiveBloomedSpecies(prev.gardenActive.speciesId);
-    }
-
     const nextState: NookStoreState = {
       ...prev,
       compositions: [comp, ...prev.compositions],
-      dailyEffort: effortRes.dailyEffort,
-      gardenActive: effortRes.gardenActive,
       gardenBlooms: bloom ? [bloom, ...prev.gardenBlooms] : prev.gardenBlooms,
       settings: nextSettings,
     };
@@ -957,8 +976,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "insert_composition", comp },
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
     ];
     if (bloom) {
       mutations.push({ id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom });

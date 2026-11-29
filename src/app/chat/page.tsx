@@ -8,16 +8,8 @@ import {
 } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import { getStudiedBkbKanjiSet } from "@/lib/furigana";
+import { startOfIsoWeekMs, WEEKLY_CHAT_GOAL } from "@/lib/garden";
 import type { Language } from "@/types/nook";
-
-function startOfCurrentWeekMs(nowMs: number): number {
-  const d = new Date(nowMs);
-  const day = d.getDay(); // 0 = Sun, 1 = Mon, ...
-  const diffToMonday = day === 0 ? 6 : day - 1;
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - diffToMonday);
-  return d.getTime();
-}
 
 export default function ChatPage() {
   const {
@@ -53,7 +45,7 @@ export default function ChatPage() {
   );
 
   const chatsThisWeek = useMemo(() => {
-    const weekStart = startOfCurrentWeekMs(nowMs);
+    const weekStart = startOfIsoWeekMs(nowMs);
     return allChats.filter((c) => new Date(c.createdAt).getTime() >= weekStart).length;
   }, [allChats, nowMs]);
 
@@ -81,7 +73,7 @@ export default function ChatPage() {
 
         <div className="inline-flex items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
           <span className="inline-flex items-center gap-1" aria-hidden="true">
-            {[0, 1].map((pip) => (
+            {Array.from({ length: WEEKLY_CHAT_GOAL }, (_, pip) => (
               <span
                 key={pip}
                 className={`h-2 w-2 rounded-full ${
@@ -92,10 +84,18 @@ export default function ChatPage() {
               />
             ))}
           </span>
-          <span className={chatsThisWeek >= 2 ? "font-medium text-[var(--nook-accent)]" : ""}>
-            {chatsThisWeek > 2
-              ? `${chatsThisWeek} this week`
-              : `${chatsThisWeek} of 2 this week`}
+          <span
+            className={
+              chatsThisWeek >= WEEKLY_CHAT_GOAL
+                ? "font-medium text-[var(--nook-accent)]"
+                : ""
+            }
+          >
+            {chatsThisWeek > WEEKLY_CHAT_GOAL
+              ? `${chatsThisWeek} this week ✓`
+              : chatsThisWeek === WEEKLY_CHAT_GOAL
+                ? `${chatsThisWeek} of ${WEEKLY_CHAT_GOAL} this week ✓`
+                : `${chatsThisWeek} of ${WEEKLY_CHAT_GOAL} this week`}
           </span>
         </div>
       </div>
