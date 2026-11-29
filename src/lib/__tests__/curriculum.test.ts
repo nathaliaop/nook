@@ -9,8 +9,8 @@ import { KANJI_GEOMETRIES } from "@/lib/kanjivg";
 import type { KanjiPayload } from "@/types/nook";
 
 describe("Curriculum seed integrity & clean starting state", () => {
-  it("contains all 92 textbook syllabus units with unique IDs", () => {
-    expect(CURRICULUM_UNITS).toHaveLength(92);
+  it("contains all 97 textbook syllabus units with unique IDs", () => {
+    expect(CURRICULUM_UNITS).toHaveLength(97);
     const ids = new Set(CURRICULUM_UNITS.map((u) => u.id));
     expect(ids.size).toBe(CURRICULUM_UNITS.length);
   });
@@ -23,45 +23,57 @@ describe("Curriculum seed integrity & clean starting state", () => {
       itemIds.add(item.id);
       expect(unitIds.has(item.unitId)).toBe(true);
     }
-    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(2400);
+    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(3500);
   });
 
-  it("populates every unlocked unit with rich textbook coverage and zero seeded FR vocab", () => {
+  it("populates every syllabus unit across MNN L1–L50, BKB L1–L22, and Défi 1–3 U9 with zero seeded FR vocab", () => {
     const counts = new Map<string, number>();
     const vocabCounts = new Map<string, number>();
+    const grammarCounts = new Map<string, number>();
     const kanjiCounts = new Map<string, number>();
 
     for (const item of SEED_STUDY_ITEMS) {
       counts.set(item.unitId, (counts.get(item.unitId) ?? 0) + 1);
       if (item.exerciseType === "vocab") {
         vocabCounts.set(item.unitId, (vocabCounts.get(item.unitId) ?? 0) + 1);
-      }
-      if (item.exerciseType === "kanji") {
+      } else if (item.exerciseType === "kanji") {
         kanjiCounts.set(item.unitId, (kanjiCounts.get(item.unitId) ?? 0) + 1);
+      } else {
+        grammarCounts.set(item.unitId, (grammarCounts.get(item.unitId) ?? 0) + 1);
       }
     }
 
-    // Every core unlocked syllabus unit (MNN L1-L33, BKB L1-L16, Défi 1-3 U6) must have >= 1 item
+    // Zero empty units across the entire catalog
     for (const unit of CURRICULUM_UNITS) {
-      const isCoreCovered =
-        (unit.track === "mnn" && unit.sortOrder <= 33) ||
-        (unit.track === "bkb" && unit.sortOrder <= 16) ||
-        (unit.track === "defi" && unit.sortOrder <= 36);
-      if (isCoreCovered) {
-        expect(counts.get(unit.id) ?? 0, `Unit ${unit.id} missing items`).toBeGreaterThanOrEqual(1);
-      }
+      expect(counts.get(unit.id) ?? 0, `Unit ${unit.id} missing items`).toBeGreaterThanOrEqual(1);
     }
 
-    // Every MNN lesson L1–L33 has complete extracted vocabulary (>= 15 words/lesson)
-    for (let lesson = 1; lesson <= 33; lesson++) {
+    // Every MNN lesson L1–L50 has complete extracted vocabulary (>= 15 words/lesson)
+    for (let lesson = 1; lesson <= 50; lesson++) {
       expect(
         vocabCounts.get(`mnn-${lesson}`) ?? 0,
         `MNN L${lesson} missing full vocab`
       ).toBeGreaterThanOrEqual(15);
     }
 
-    // Every BKB lesson L1–L16 has exact kanji (>= 10) AND full intro + empty-box vocab (>= 35)
-    for (let lesson = 1; lesson <= 16; lesson++) {
+    // MNN I L1–L24 grammar enrichment (>= 2 grammar/speaking items each)
+    for (let lesson = 1; lesson <= 24; lesson++) {
+      expect(
+        grammarCounts.get(`mnn-${lesson}`) ?? 0,
+        `MNN L${lesson} missing enriched grammar coverage`
+      ).toBeGreaterThanOrEqual(2);
+    }
+
+    // MNN II L35–L50 full grammar/speaking coverage (>= 4 items each)
+    for (let lesson = 35; lesson <= 50; lesson++) {
+      expect(
+        grammarCounts.get(`mnn-${lesson}`) ?? 0,
+        `MNN L${lesson} missing full grammar coverage`
+      ).toBeGreaterThanOrEqual(4);
+    }
+
+    // Every BKB lesson L1–L22 has exact kanji (>= 10) AND full intro + empty-box vocab (>= 35)
+    for (let lesson = 1; lesson <= 22; lesson++) {
       expect(
         kanjiCounts.get(`bkb-${lesson}`) ?? 0,
         `BKB L${lesson} missing kanji`
@@ -72,6 +84,14 @@ describe("Curriculum seed integrity & clean starting state", () => {
       ).toBeGreaterThanOrEqual(35);
     }
 
+    // Défi 3 U8–U9 rich grammar & speaking coverage
+    for (const unitId of ["defi-3-8", "defi-3-9"]) {
+      expect(
+        grammarCounts.get(unitId) ?? 0,
+        `${unitId} missing full grammar/speaking coverage`
+      ).toBeGreaterThanOrEqual(5);
+    }
+
     // Zero seeded standalone French vocabulary cards (FR is grammar & speaking only)
     const frVocab = SEED_STUDY_ITEMS.filter(
       (i) => i.language === "FR" && i.exerciseType === "vocab"
@@ -79,9 +99,9 @@ describe("Curriculum seed integrity & clean starting state", () => {
     expect(frVocab).toHaveLength(0);
   });
 
-  it("sources kanji exclusively from Basic Kanji Book and backs every kanji with KanjiVG geometry", () => {
+  it("sources kanji exclusively from Basic Kanji Book (251 kanji across L1–L22) and backs every kanji with KanjiVG geometry", () => {
     const kanjiItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji");
-    expect(kanjiItems).toHaveLength(193);
+    expect(kanjiItems).toHaveLength(251);
     for (const item of kanjiItems) {
       expect(
         item.unitId.startsWith("bkb-"),

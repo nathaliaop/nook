@@ -61,7 +61,23 @@ describe("Lesson recap catalog & formation quick drills", () => {
         }
       }
     }
-    expect(formationCount).toBeGreaterThanOrEqual(36);
+    expect(formationCount).toBeGreaterThanOrEqual(60);
+
+    // Every MNN II lesson L35–L50 and Défi 3 U8–U9 has at least one Quick Formation Drill pool
+    for (let lesson = 35; lesson <= 50; lesson++) {
+      const recap = getLessonRecap(`mnn-${lesson}`)!;
+      const withDrills = recap.grammarPoints.filter(
+        (p) => (p.formation?.drills?.length ?? 0) >= 10
+      );
+      expect(withDrills.length, `MNN L${lesson} missing Quick Formation Drill`).toBeGreaterThanOrEqual(1);
+    }
+    for (const unitId of ["defi-3-8", "defi-3-9"]) {
+      const recap = getLessonRecap(unitId)!;
+      const withDrills = recap.grammarPoints.filter(
+        (p) => (p.formation?.drills?.length ?? 0) >= 10
+      );
+      expect(withDrills.length, `${unitId} missing Quick Formation Drills`).toBeGreaterThanOrEqual(3);
+    }
 
     // MNN L33 keeps Imperative and Prohibitive as separate grammar points & quick drills
     const l33 = getLessonRecap("mnn-33")!;

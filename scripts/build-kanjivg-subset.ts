@@ -61,6 +61,16 @@ const TARGET_KANJI_LIST = Array.from(
       "元気有名親切便利若早忙",
       // BKB L17 (exact #182–#193)
       "出入乗降着渡通走歩止動働",
+      // BKB L18 (exact #194–#205)
+      "右左東西北南外内部駅社院",
+      // BKB L19 (exact #206–#217)
+      "地鉄工場図館公園住所番号",
+      // BKB L20 (exact #218–#227)
+      "市町村区都府県島京様",
+      // BKB L21 (exact #228–#239)
+      "練習勉強研究留質問題答宿",
+      // BKB L22 (exact #240–#251)
+      "政治経済歴史育化理科数医",
       // Exact verified BKB Vol. 1 L1–L16 additions (#1–#181)
       "好林森畑岩竹米貝石糸文字牛馬鳥低曜作泳油待計飯客室家英雲疲痛屋国回困開閉寺荷不押引送",
       // MNN II L26–L34 & personal notes high-frequency kanji

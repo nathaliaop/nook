@@ -201,6 +201,8 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
     expect(profile.activeUnitId).toBe("mnn-34");
     expect(profile.studiedKanji).toContain("薬");
     expect(profile.studiedKanjiUnitCodes["薬"]).toBe("BKB L18");
-    expect(profile.summary).toContain("current Sprint: MNN L34");
+    expect(profile.summary).toContain("current Sprint:");
+    expect(profile.summary).toContain("BKB L18");
+    expect(profile.summary).toContain("MNN L34");
   });
 });

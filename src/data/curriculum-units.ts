@@ -53,7 +53,12 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "mnn-2", track: "mnn", language: "JP", sortOrder: 2, code: "L2", title: "Demonstratives (これ・それ・あれ) & possession (の)" },
   { id: "mnn-1", track: "mnn", language: "JP", sortOrder: 1, code: "L1", title: "Introductions (〜は〜です・も・の)" },
 
-  // ==================== Basic Kanji Book Vol. 1 (L1–L17; L17 locked) ====================
+  // ==================== Basic Kanji Book Vol. 1 (L1–L22) ====================
+  { id: "bkb-22", track: "bkb", language: "JP", sortOrder: 22, code: "L22", title: "Academic fields & society (政・治・経・済・歴・史・育・化・理・科・数・医)" },
+  { id: "bkb-21", track: "bkb", language: "JP", sortOrder: 21, code: "L21", title: "Study & する-verbs (練・習・勉・強・研・究・留・質・問・題・答・宿)" },
+  { id: "bkb-20", track: "bkb", language: "JP", sortOrder: 20, code: "L20", title: "Municipalities & geography (市・町・村・区・都・府・県・島・京・様)" },
+  { id: "bkb-19", track: "bkb", language: "JP", sortOrder: 19, code: "L19", title: "Places & addresses (地・鉄・工・場・図・館・公・園・住・所・番・号)" },
+  { id: "bkb-18", track: "bkb", language: "JP", sortOrder: 18, code: "L18", title: "Directions & buildings (右・左・東・西・北・南・外・内・部・駅・社・院)" },
   { id: "bkb-17", track: "bkb", language: "JP", sortOrder: 17, code: "L17", title: "Movement verbs (出・入・乗・降・着・渡・通・走・歩・止・動・働)" },
   { id: "bkb-16", track: "bkb", language: "JP", sortOrder: 16, code: "L16", title: "Adjectives II (元・気・有・名・親・切・便・利・不・若・早・忙)" },
   { id: "bkb-15", track: "bkb", language: "JP", sortOrder: 15, code: "L15", title: "Relationships & family (友・父・母・兄・姉・弟・妹・夫・妻・彼・主・奥)" },
@@ -72,9 +77,9 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "bkb-2", track: "bkb", language: "JP", sortOrder: 2, code: "L2", title: "Pictographs II (火・水・金・土・子・女・学・生・先・私)" },
   { id: "bkb-1", track: "bkb", language: "JP", sortOrder: 1, code: "L1", title: "Pictographs I (日・月・木・山・川・田・人・口・車・門)" },
 
-  // ==================== Défi 1–3 (A1 → A2 → B1; U7–U9 locked) ====================
-  { id: "defi-3-9", track: "defi", language: "FR", sortOrder: 39, code: "Défi 3 U9", title: "S’engager pour demain (argumentation avancée, futur antérieur)" },
-  { id: "defi-3-8", track: "defi", language: "FR", sortOrder: 38, code: "Défi 3 U8", title: "Au boulot ! (expression de l’opposition, subjonctif / indicatif)" },
+  // ==================== Défi 1–3 (A1 → A2 → B1) ====================
+  { id: "defi-3-9", track: "defi", language: "FR", sortOrder: 39, code: "Défi 3 U9", title: "Êtres différents (conditionnel passé, hypothèse au passé, nécessité, n’importe qui/quoi)" },
+  { id: "defi-3-8", track: "defi", language: "FR", sortOrder: 38, code: "Défi 3 U8", title: "On lâche rien ! (mise en relief ce qui/ce que/ce dont, volonté, participe présent composé)" },
   { id: "defi-3-7", track: "defi", language: "FR", sortOrder: 37, code: "Défi 3 U7", title: "Planète pas nette (condition, cause et conséquence)" },
   { id: "defi-3-6", track: "defi", language: "FR", sortOrder: 36, code: "Défi 3 U6", title: "À consommer avec modération (passif, discours rapporté)" },
   { id: "defi-3-5", track: "defi", language: "FR", sortOrder: 35, code: "Défi 3 U5", title: "Tous connectés ! (concession, but, subjonctif passé)" },

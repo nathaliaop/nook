@@ -705,19 +705,69 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-8",
     grammarPoints: [
       {
-        pattern: "L’opposition (alors que, tandis que, en revanche, au contraire)",
-        summary: "Contrast two facts directly without implying a surprise (uses indicative, unlike bien que).",
+        pattern: "La mise en relief avec ce qui, ce que, ce dont (2)",
+        summary: "Spotlight what triggers indignation, hope, or debate in social issues (les inégalités, la contestation, les incivilités). Match the pronoun to the verb’s construction, then conclude with c’est / ce sont.",
         examples: [
-          { text: "Il préfère le télétravail, alors que sa collègue aime venir au bureau.", translation: "He prefers remote work, whereas his colleague likes coming to the office." },
+          { text: "Ce qui est nouveau, c’est la variété des revendications.", translation: "What is new is the variety of demands." },
+          { text: "Ce dont je suis fière, c’est d’avoir compris les idées principales.", translation: "What I’m proud of is having understood the main ideas." },
+        ],
+        formation: {
+          rule: "Choose ce qui / ce que / ce dont based on its grammatical role before c’est / ce sont:",
+          rows: [
+            { label: "ce qui (+ verb)", value: "Subject: Ce qui me fâche, ce sont les incivilités." },
+            { label: "ce que (+ subject + verb)", value: "Direct object: Ce que nous réclamons, c’est le partage équitable." },
+            { label: "ce dont (+ verb taking de)", value: "Replaces de: Ce dont j’ai besoin, c’est de calme." },
+          ],
+        },
+        relatedLessons: [
+          { label: "Mise en relief (1)", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
+          { label: "Pronom dont", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
         ],
       },
       {
-        pattern: "Subjonctif vs Indicatif (penser que, espérer que, ne pas penser que)",
-        summary: "Affirmative penser/croire/trouver que take the indicative (certainty); negative or inverted forms express doubt and switch to the subjonctif!",
+        pattern: "Exprimer une volonté & revendiquer (souhaiter, exiger, réclamer, vouloir)",
+        summary: "Rank demands from polite (j’aimerais, je souhaite) to firm (je réclame, j’exige, j’ordonne). Use infinitive when the subject is the same, and que + subjonctif when the subjects differ.",
         examples: [
-          { text: "Je pense que ce poste est idéal, mais je ne pense pas qu’il soit facile.", translation: "I think this role is ideal, but I don't think it's easy." },
+          { text: "Nous exigeons que les entreprises atteignent la parité.", translation: "We demand that companies achieve parity." },
+          { text: "Les riverains réclament que la mairie agisse contre le bruit.", translation: "Local residents demand that city hall act against the noise." },
         ],
+        formation: {
+          rule: "Same subject → infinitive · Different subjects → que + subjonctif:",
+          rows: [
+            { label: "Same subject", value: "Je souhaite participer · J’exige d’être écoutée" },
+            { label: "Different subjects", value: "Je veux / souhaite / réclame / exige / ordonne que + subjonctif" },
+          ],
+          irregulars: "Key U8 lexique: une revendication (demand), le mécontentement, la grogne, le ras-le-bol, ne rien lâcher (never give up).",
+        },
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
+      },
+      {
+        pattern: "Le participe présent composé (ayant + PP / étant + PP)",
+        summary: "Formal/written way to state a prior cause (“having noticed...”, “having argued...”) when both clauses share the exact same subject.",
+        examples: [
+          { text: "N’ayant constaté aucune diminution des nuisances, je renouvelle ma demande.", translation: "Having observed no decrease in the noise disturbances, I renew my request." },
+          { text: "S’étant disputée avec tous ses voisins, elle a décidé de déménager.", translation: "Having argued with all her neighbors, she decided to move." },
+        ],
+        formation: {
+          rule: "Build with ayant or étant (with agreement!) + participe passé; negation wraps around ayant/étant:",
+          rows: [
+            { label: "With avoir", value: "ayant + PP (ayant constaté · n’ayant pas reçu)" },
+            { label: "With être / pronominal", value: "étant + PP (étant partis · s’étant disputée)" },
+          ],
+        },
+        relatedLessons: [
+          { label: "Gérondif & participe présent", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+          { label: "Accords du participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+        ],
+      },
+      {
+        pattern: "Le conditionnel d’information incertaine & expressions de colère",
+        summary: "Press & debate use the conditionnel présent to report unverified facts or studies (“7.7 million people are reportedly in precarious work”). Pair with U8 idioms: broyer du noir, avoir le sang chaud, être la partie émergée de l’iceberg.",
+        examples: [
+          { text: "Selon ce rapport, 7,7 millions de personnes seraient en situation de mal-emploi.", translation: "According to this report, 7.7 million people are reportedly in precarious employment." },
+          { text: "Râler rendrait plus lucide, mais il faut éviter de broyer du noir.", translation: "Grumbling reportedly makes one more clear-headed, yet one should avoid feeling gloomy." },
+        ],
+        relatedLessons: [{ label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" }],
       },
     ],
   },
@@ -726,29 +776,78 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-9",
     grammarPoints: [
       {
-        pattern: "Le futur antérieur (antériorité dans le futur)",
-        summary: "Describe a future action that will already be completed before another future milestone (“will have done”).",
+        pattern: "Le conditionnel passé (regret, reproche, information non confirmée)",
+        summary: "Express past regrets (j’aurais adoré), reproaches (tu aurais dû), or unconfirmed past news in journalism (le patron l’aurait embauchée).",
         examples: [
-          { text: "Quand tu auras fini ce projet, nous fêterons ça ensemble.", translation: "When you have finished this project, we'll celebrate together." },
+          { text: "J’aurais tellement adoré réaliser ce reportage !", translation: "I would have loved so much to shoot that report!" },
+          { text: "Tu aurais dû tirer le signal d’alarme plus tôt.", translation: "You should have sounded the alarm earlier." },
         ],
         formation: {
-          rule: "Auxiliary (avoir or être in the futur simple) + participe passé:",
+          rule: "Auxiliary (avoir or être in the conditionnel présent) + participe passé:",
           rows: [
-            { label: "With avoir", value: "j’aurai · tu auras · il aura · nous aurons · vous aurez · ils auront + PP" },
-            { label: "With être", value: "je serai · tu seras · elle sera · nous serons · vous serez · ils seront + PP" },
+            { label: "With avoir", value: "j’aurais · tu aurais · il aurait · nous aurions · vous auriez · ils auraient + PP" },
+            { label: "With être", value: "je serais · tu serais · elle serait · nous serions · vous seriez · ils seraient + PP (agrees)" },
           ],
+          irregulars: "Most frequent regret/reproach pairs: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu.",
         },
         relatedLessons: [
-          { label: "Futur simple", unitId: "defi-2-5", unitCode: "Défi 2 U5" },
-          { label: "Participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+          { label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
+          { label: "Accords du participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
         ],
       },
       {
-        pattern: "Structurer une argumentation (d’une part ... d’autre part, certes ... mais, en somme)",
-        summary: "Link paragraphs smoothly in essays and debates with concession, nuance, and concise conclusions.",
+        pattern: "L’hypothèse imaginaire au passé (si + plus-que-parfait → conditionnel passé)",
+        summary: "Reimagine a past outcome that never happened (“If I had..., I would have...”). Never place conditionnel directly after si.",
         examples: [
-          { text: "Certes, la transition prend du temps, mais elle reste indispensable.", translation: "Admittedly the transition takes time, yet it remains essential." },
+          { text: "Si elle avait obtenu son master, l’entreprise l’aurait embauchée.", translation: "If she had earned her master’s degree, the company would have hired her." },
+          { text: "Si j’avais fait du théâtre au lycée, je serais peut-être entrée au conservatoire.", translation: "If I had done theater in high school, I might have entered the conservatory." },
         ],
+        formation: {
+          rule: "Fixed tense pairing for unrealized past hypotheses:",
+          rows: [
+            { label: "Condition clause", value: "Si + plus-que-parfait (avais / étais + PP)" },
+            { label: "Result clause", value: "Conditionnel passé (aurais / serais + PP)" },
+          ],
+          irregulars: "Contrast with present hypothesis (Défi 3 U3): Si + imparfait → conditionnel présent.",
+        },
+        relatedLessons: [
+          { label: "Hypothèse au présent", unitId: "defi-3-3", unitCode: "Défi 3 U3" },
+          { label: "Plus-que-parfait", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+        ],
+      },
+      {
+        pattern: "Exprimer la nécessité (il est important / essentiel / indispensable de / que)",
+        summary: "Defend human rights, parity, and solidarity by pairing impersonal adjectives (utile, nécessaire, important, essentiel, indispensable, impératif) with de + infinitif (general) or que + subjonctif (specific subject).",
+        examples: [
+          { text: "Il est indispensable d’être autonome et solidaire.", translation: "It is essential to be independent and supportive." },
+          { text: "Il est primordial que les députés tiennent leurs promesses sur la parité.", translation: "It is vital that lawmakers keep their promises on gender parity." },
+        ],
+        formation: {
+          rule: "Pick de + infinitif for a general truth, or que + subjonctif when naming who must act:",
+          rows: [
+            { label: "General necessity", value: "Il est essentiel / indispensable / impératif + de + infinitif" },
+            { label: "Specific subject", value: "Il est important / nécessaire / primordial + que + subjonctif" },
+          ],
+        },
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
+      },
+      {
+        pattern: "Antériorité & postériorité (avant que / après que / une fois que) & n’importe qui/quoi",
+        summary: "Watch the mood split: avant que takes the subjonctif, whereas après que and une fois que take the indicatif! Use n’importe qui / quoi / où / quand / comment for “anyone / anything / anywhere...”.",
+        examples: [
+          { text: "Avant que l’assemblée vote cette loi, le débat a duré des mois.", translation: "Before the assembly voted on this law, the debate lasted months." },
+          { text: "Après que la guerre a éclaté, des bénévoles l’ont accueilli ; n’importe qui peut aider.", translation: "After the war broke out, volunteers welcomed him; anyone can help." },
+        ],
+        formation: {
+          rule: "Mood after time connectors & indefinite n’importe + interrogative word:",
+          rows: [
+            { label: "avant que", value: "+ subjonctif (avant qu’il parte · avant que nous votions)" },
+            { label: "après que / une fois que", value: "+ indicatif (après qu’il est arrivé · une fois que tu auras fini)" },
+            { label: "n’importe + ?", value: "qui (anyone) · quoi (anything / nonsense!) · où (anywhere) · quand (anytime) · comment (any way)" },
+          ],
+          irregulars: "Informal exclamation: « Tu dis n’importe quoi ! » = You’re talking total nonsense!",
+        },
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
     ],
   },

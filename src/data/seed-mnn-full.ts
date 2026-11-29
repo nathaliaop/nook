@@ -13,7 +13,7 @@ type MnnVocabTuple = [
 ];
 
 /**
- * Complete Minna no Nihongo Shokyu I & II vocabulary across every lesson L1–L33 (plus locked L34),
+ * Complete Minna no Nihongo Shokyu I & II vocabulary across every lesson L1–L50,
  * extracted directly from the textbook vocabulary lists (including Kaiwa & Reading sections).
  */
 export const MNN_FULL_VOCAB_ITEMS: StudyItem[] = (rawMnnVocab as MnnVocabTuple[]).map(

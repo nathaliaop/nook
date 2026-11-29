@@ -7,6 +7,7 @@ import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-f
 import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
 import { SEED_LISTENING_ITEMS } from "./seed-listening";
 import { MNN_FULL_VOCAB_ITEMS, MNN_SPEAK_ITEMS } from "./seed-mnn-full";
+import { MNN_GRAMMAR_STUDY_ITEMS } from "./seed-mnn-grammar";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -417,6 +418,7 @@ export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
   ...SEED_LISTENING_ITEMS,
   ...MNN_FULL_VOCAB_ITEMS,
   ...MNN_SPEAK_ITEMS,
+  ...MNN_GRAMMAR_STUDY_ITEMS,
   ...BKB_KANJI_STUDY_ITEMS,
   ...BKB_ALL_VOCAB_ITEMS,
   ...DEFI_FULL_VOCAB_ITEMS,

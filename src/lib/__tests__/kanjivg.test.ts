@@ -56,11 +56,11 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(resolveKanjiGrade("paper", true)).toBe(true);
   });
 
-  it("includes 250+ official KanjiVG stroke geometries that validate cleanly on a 380px canvas", () => {
+  it("includes 325+ official KanjiVG stroke geometries (incl. BKB L18–L22) that validate cleanly on a 380px canvas", () => {
     const allChars = Object.keys(KANJI_GEOMETRIES);
-    expect(allChars.length).toBeGreaterThanOrEqual(250);
+    expect(allChars.length).toBeGreaterThanOrEqual(325);
 
-    for (const ch of ["止", "早", "伝", "山", "見", "行"]) {
+    for (const ch of ["止", "早", "伝", "山", "見", "行", "右", "地", "都", "練", "政", "医"]) {
       const geom = KANJI_GEOMETRIES[ch];
       expect(geom).toBeDefined();
       const strokes = geom.strokes.map((s) =>

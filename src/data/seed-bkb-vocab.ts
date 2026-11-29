@@ -13,7 +13,7 @@ type BkbVocabTuple = [
 ];
 
 /**
- * Complete Basic Kanji Book Vol. 1 (L1–L16) vocabulary recognition cards (809 unique words),
+ * Complete Basic Kanji Book Vol. 1 (L1–L22) vocabulary recognition cards (1,089 unique words),
  * combining every kanji intro word list (2-1) and every reconstructed empty-box writing
  * exercise word (2-3).
  */
