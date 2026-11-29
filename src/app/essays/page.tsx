@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
+import {
+  CHAT_PROMPT_PREFIX,
+  ChatPracticePanel,
+} from "@/components/essays/ChatPracticePanel";
+import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
@@ -378,6 +383,15 @@ function GradingFeedback({
   );
 }
 
+function startOfCurrentWeekMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  const day = d.getDay(); // 0 = Sun, 1 = Mon, ...
+  const diffToMonday = day === 0 ? 6 : day - 1;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - diffToMonday);
+  return d.getTime();
+}
+
 export default function EssaysPage() {
   const {
     state,
@@ -389,10 +403,22 @@ export default function EssaysPage() {
     aiStatusLoaded,
     cloudUser,
   } = useNook();
-  const [tab, setTab] = useState<"write" | "archive">("write");
+  const [tab, setTab] = useState<"essay" | "chat" | "archive">("essay");
   const [selectedLang, setSelectedLang] = useState<Language>(
     langFilter === "FR" ? "FR" : "JP"
   );
+  const studiedKanji = useMemo(
+    () => getStudiedBkbKanjiSet(state.unitStates),
+    [state.unitStates]
+  );
+  const chatsThisWeek = useMemo(() => {
+    const weekStart = startOfCurrentWeekMs(nowMs);
+    return state.compositions.filter(
+      (c) =>
+        c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
+        new Date(c.createdAt).getTime() >= weekStart
+    ).length;
+  }, [state.compositions, nowMs]);
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const [draftsLoaded, setDraftsLoaded] = useState(false);
@@ -529,10 +555,10 @@ export default function EssaysPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top controls: Write | Archive + Weekly credit status */}
+      {/* Top controls: Essay | Chat | Archive + quiet weekly status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
-          {(["write", "archive"] as const).map((mode) => (
+          {(["essay", "chat", "archive"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
@@ -550,7 +576,27 @@ export default function EssaysPage() {
         </div>
 
         <div className="text-xs text-[var(--nook-ink-muted)]">
-          {credits > 0 ? (
+          {tab === "chat" ? (
+            <div className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                {[0, 1].map((pip) => (
+                  <span
+                    key={pip}
+                    className={`h-2 w-2 rounded-full ${
+                      pip < chatsThisWeek
+                        ? "bg-[var(--nook-accent)]"
+                        : "border border-[var(--nook-border-strong)] bg-transparent"
+                    }`}
+                  />
+                ))}
+              </span>
+              <span className={chatsThisWeek >= 2 ? "font-medium text-[var(--nook-accent)]" : ""}>
+                {chatsThisWeek > 2
+                  ? `${chatsThisWeek} this week`
+                  : `${chatsThisWeek} of 2 this week`}
+              </span>
+            </div>
+          ) : credits > 0 ? (
             <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
               {credits} {credits === 1 ? "credit" : "credits"} ready
             </span>
@@ -562,7 +608,7 @@ export default function EssaysPage() {
         </div>
       </div>
 
-      {tab === "write" ? (
+      {tab === "essay" ? (
         <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -716,38 +762,73 @@ export default function EssaysPage() {
             />
           )}
         </div>
+      ) : tab === "chat" ? (
+        <ChatPracticePanel
+          language={activeLang}
+          langFilter={langFilter}
+          onSelectLang={(l) => setSelectedLang(l)}
+          studiedKanji={studiedKanji}
+          aiAllowed={aiAllowed}
+          aiStatusLoaded={aiStatusLoaded}
+          isSignedIn={Boolean(cloudUser)}
+          onSaveCompletedChat={(entry) =>
+            saveComposition({ ...entry, kind: "chat" })
+          }
+          renderFeedback={(lang, grading) => (
+            <GradingFeedback language={lang} grading={grading} />
+          )}
+        />
       ) : (
         <div className="space-y-4">
           {visibleArchive.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-              No archived compositions yet for this language filter.
+              No archived essays or chats yet for this language filter.
             </div>
           ) : (
-            visibleArchive.map((entry) => (
-              <article
-                key={entry.id}
-                className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                  <span className="font-mono">
-                    {entry.language} ·{" "}
-                    {new Date(entry.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </span>
-                  <span className="font-medium text-[var(--nook-accent)]">
-                    {entry.grading.accuracyScore}/100
-                  </span>
-                </div>
-                <div className="text-xs italic text-[var(--nook-ink-subtle)]">{entry.prompt}</div>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--nook-ink)]">
-                  {entry.essayText}
-                </p>
-                <GradingFeedback language={entry.language} grading={entry.grading} />
-              </article>
-            ))
+            visibleArchive.map((entry) => {
+              const isChat = entry.prompt.startsWith(CHAT_PROMPT_PREFIX);
+              const displayPrompt = isChat
+                ? entry.prompt.slice(CHAT_PROMPT_PREFIX.length)
+                : entry.prompt;
+              return (
+                <article
+                  key={entry.id}
+                  className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                          isChat
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)]"
+                        }`}
+                      >
+                        {isChat ? "Chat" : "Essay"}
+                      </span>
+                      <span className="font-mono">
+                        {entry.language} ·{" "}
+                        {new Date(entry.createdAt).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <span className="font-medium text-[var(--nook-accent)]">
+                      {entry.grading.accuracyScore}/100
+                    </span>
+                  </div>
+                  <div className="text-xs italic text-[var(--nook-ink-subtle)]">
+                    {displayPrompt}
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--nook-ink)]">
+                    {entry.essayText}
+                  </p>
+                  <GradingFeedback language={entry.language} grading={entry.grading} />
+                </article>
+              );
+            })
           )}
         </div>
       )}

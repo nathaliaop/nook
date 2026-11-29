@@ -1,0 +1,200 @@
+/**
+ * Universal browser microphone recorder -> 16 kHz mono 16-bit PCM WAV (base64).
+ * Works across Chrome, Safari, iOS Safari, and Firefox without container-format
+ * mismatches when sending audio to OpenRouter / Gemini multimodal endpoints.
+ */
+
+export interface VoiceRecordingHandle {
+  stop: () => Promise<{ base64Wav: string; durationSec: number }>;
+  cancel: () => void;
+}
+
+export function isVoiceRecordingSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === "function" &&
+      typeof window.MediaRecorder !== "undefined"
+  );
+}
+
+function writeAscii(view: DataView, offset: number, str: string) {
+  for (let i = 0; i < str.length; i++) {
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+/**
+ * Downsample mono Float32 samples to targetRate (16 kHz) and encode as PCM16 WAV bytes.
+ */
+export function encodeMonoPcm16Wav(
+  samples: Float32Array,
+  inputSampleRate: number,
+  targetSampleRate: number = 16000
+): Uint8Array {
+  let mono = samples;
+  let sampleRate = inputSampleRate;
+
+  if (inputSampleRate > targetSampleRate) {
+    const ratio = inputSampleRate / targetSampleRate;
+    const nextLength = Math.max(1, Math.round(samples.length / ratio));
+    const resampled = new Float32Array(nextLength);
+    for (let i = 0; i < nextLength; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(samples.length, Math.floor((i + 1) * ratio));
+      let sum = 0;
+      let count = 0;
+      for (let j = start; j < end; j++) {
+        sum += samples[j];
+        count++;
+      }
+      resampled[i] = count > 0 ? sum / count : samples[Math.min(start, samples.length - 1)];
+    }
+    mono = resampled;
+    sampleRate = targetSampleRate;
+  }
+
+  const dataByteLength = mono.length * 2;
+  const buffer = new ArrayBuffer(44 + dataByteLength);
+  const view = new DataView(buffer);
+
+  writeAscii(view, 0, "RIFF");
+  view.setUint32(4, 36 + dataByteLength, true);
+  writeAscii(view, 8, "WAVE");
+  writeAscii(view, 12, "fmt ");
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // Byte rate
+  view.setUint16(32, 2, true); // Block align
+  view.setUint16(34, 16, true); // Bits per sample
+  writeAscii(view, 36, "data");
+  view.setUint32(40, dataByteLength, true);
+
+  let offset = 44;
+  for (let i = 0; i < mono.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, mono[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Uint8Array(buffer);
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+async function blobToBase64Wav(blob: Blob): Promise<{ base64Wav: string; durationSec: number }> {
+  const arrayBuffer = await blob.arrayBuffer();
+  const AudioCtx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) {
+    throw new Error("Audio decoding is not supported in this browser.");
+  }
+  const ctx = new AudioCtx();
+  try {
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    const length = decoded.length;
+    const mono = new Float32Array(length);
+    const channelCount = decoded.numberOfChannels;
+    for (let ch = 0; ch < channelCount; ch++) {
+      const data = decoded.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        mono[i] += data[i] / channelCount;
+      }
+    }
+    const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, 16000);
+    return {
+      base64Wav: uint8ToBase64(wavBytes),
+      durationSec: decoded.duration,
+    };
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+}
+
+export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
+  if (!isVoiceRecordingSupported()) {
+    throw new Error("Microphone recording is not supported in this browser.");
+  }
+
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const preferredMimeTypes = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+  ];
+  const chosenMime = preferredMimeTypes.find(
+    (mime) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(mime)
+  );
+
+  const recorder = chosenMime
+    ? new MediaRecorder(stream, { mimeType: chosenMime })
+    : new MediaRecorder(stream);
+
+  const chunks: BlobPart[] = [];
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+
+  const stopTracks = () => {
+    for (const track of stream.getTracks()) {
+      track.stop();
+    }
+  };
+
+  recorder.start();
+
+  return {
+    cancel: () => {
+      try {
+        if (recorder.state !== "inactive") recorder.stop();
+      } finally {
+        stopTracks();
+      }
+    },
+    stop: () =>
+      new Promise((resolve, reject) => {
+        recorder.onstop = async () => {
+          stopTracks();
+          try {
+            const blob = new Blob(chunks, {
+              type: recorder.mimeType || chosenMime || "audio/webm",
+            });
+            if (blob.size === 0) {
+              reject(new Error("No audio captured — try speaking a little longer."));
+              return;
+            }
+            const encoded = await blobToBase64Wav(blob);
+            resolve(encoded);
+          } catch (err) {
+            reject(
+              err instanceof Error
+                ? err
+                : new Error("Could not process your recording. Please try again.")
+            );
+          }
+        };
+        recorder.onerror = () => {
+          stopTracks();
+          reject(new Error("Recording failed. Please check microphone permissions."));
+        };
+        if (recorder.state !== "inactive") {
+          recorder.stop();
+        } else {
+          stopTracks();
+          reject(new Error("Recorder was already stopped."));
+        }
+      }),
+  };
+}

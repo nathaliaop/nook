@@ -179,6 +179,7 @@ interface NookContextValue {
     prompt: string;
     essayText: string;
     grading: EssayGradingResult;
+    kind?: "essay" | "chat";
   }) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
   restoreBackupState: (restored: NookStoreState) => Promise<void>;
@@ -904,10 +905,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     prompt: string;
     essayText: string;
     grading: EssayGradingResult;
+    kind?: "essay" | "chat";
   }) => {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
+    const isChat = entry.kind === "chat";
     const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const comp: CompositionEntry = {
       id: createUuid(),
@@ -919,19 +922,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const effortRes = applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now);
-    const speciesId = getMilestoneSpecies(entry.language, "essay");
-    const bloom: GardenBloomEvent = {
-      id: createUuid(),
-      speciesId,
-      language: entry.language,
-      reason: `Weekly Essay (${entry.language})`,
-      bloomedAt: nowIso,
-    };
-    const nextSettings = {
-      ...prev.settings,
-      essayCredits: Math.max(0, prev.settings.essayCredits - 1),
-      essayNextCreditAt: nextWeek,
-    };
+    const bloom: GardenBloomEvent | null = isChat
+      ? null
+      : {
+          id: createUuid(),
+          speciesId: getMilestoneSpecies(entry.language, "essay"),
+          language: entry.language,
+          reason: `Weekly Essay (${entry.language})`,
+          bloomedAt: nowIso,
+        };
+    const nextSettings = isChat
+      ? prev.settings
+      : {
+          ...prev.settings,
+          essayCredits: Math.max(0, prev.settings.essayCredits - 1),
+          essayNextCreditAt: nextWeek,
+        };
 
     if (effortRes.justBloomedActivePlant) {
       setDayJustCompleted(true);
@@ -943,19 +949,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       compositions: [comp, ...prev.compositions],
       dailyEffort: effortRes.dailyEffort,
       gardenActive: effortRes.gardenActive,
-      gardenBlooms: [bloom, ...prev.gardenBlooms],
+      gardenBlooms: bloom ? [bloom, ...prev.gardenBlooms] : prev.gardenBlooms,
       settings: nextSettings,
     };
     stateRef.current = nextState;
     setState(nextState);
 
-    persistCloudMutations([
+    const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "insert_composition", comp },
-      { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom },
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
       { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
-    ]);
+    ];
+    if (bloom) {
+      mutations.push({ id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom });
+    }
+    if (!isChat) {
+      mutations.push({ id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings });
+    }
+    persistCloudMutations(mutations);
   };
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {

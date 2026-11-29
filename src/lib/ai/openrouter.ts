@@ -376,3 +376,205 @@ export async function extractDocItemsFromBlocks(params: {
     return [];
   }
 }
+
+export interface ConversationTurnMessage {
+  role: "assistant" | "user";
+  text: string;
+}
+
+async function callOpenRouterWithAudio(params: {
+  model: string;
+  system: string;
+  userText: string;
+  audioBase64Wav?: string;
+  jsonMode?: boolean;
+}): Promise<string> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not configured");
+  }
+
+  const userContent = params.audioBase64Wav
+    ? [
+        { type: "text", text: params.userText },
+        {
+          type: "input_audio",
+          input_audio: {
+            data: params.audioBase64Wav,
+            format: "wav",
+          },
+        },
+      ]
+    : params.userText;
+
+  const res = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
+      "X-Title": "nook",
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: [
+        { role: "system", content: params.system },
+        { role: "user", content: userContent },
+      ],
+      ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+      temperature: 0.4,
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`OpenRouter error (${res.status}): ${body.slice(0, 220)}`);
+  }
+
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  return data.choices?.[0]?.message?.content?.trim() ?? "";
+}
+
+/**
+ * Run one turn of a DELF/DALF or JLPT-style back-and-forth voice conversation.
+ * Stays 100% in character (zero mid-chat corrections) and naturally wraps up around turn 8.
+ */
+export async function runConversationTurn(params: {
+  language: Language;
+  topic: string;
+  history: ConversationTurnMessage[];
+  userAudioBase64?: string;
+  userText?: string;
+  turnNumber: number;
+  maxTurns: number;
+}): Promise<{
+  userTranscript: string;
+  assistantReply: string;
+  pronunciationNote?: string;
+  shouldWrapUp: boolean;
+}> {
+  const isFinalTurn = params.turnNumber >= params.maxTurns;
+  const normalizedTyped =
+    params.userText && params.language === "JP"
+      ? finalizeJapaneseRomaji(params.userText.trim())
+      : (params.userText?.trim() ?? "");
+
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI conversation is not configured on this server.");
+  }
+
+  const langDesc =
+    params.language === "JP"
+      ? "natural polite Japanese (です/ます, JLPT N4-N3 / Minna no Nihongo II level)"
+      : "natural spoken French (DELF B1-B2 / Défi 3 level, warm conversational register)";
+
+  const systemPrompt = [
+    `You are nook, a warm, attentive native conversation partner speaking exclusively in ${langDesc}.`,
+    `Topic: "${params.topic}".`,
+    "Stay 100% in character during the conversation. NEVER correct the learner, NEVER switch to English inside assistantReply, and NEVER give grammar commentary mid-chat.",
+    isFinalTurn
+      ? "This is the final turn of the dialogue: respond warmly to what the learner just said and bring the conversation to a natural, pleasant closing goodbye (no new open-ended question)."
+      : params.history.length === 0
+        ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
+        : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance (like a friendly DELF/DALF or JLPT speaking exchange).",
+    params.userAudioBase64
+      ? "Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in plain English in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat."
+      : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
+    "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
+  ].join(" ");
+
+  const historyBlock =
+    params.history.length > 0
+      ? params.history
+          .map((m) => `${m.role === "assistant" ? "Partner" : "Learner"}: ${m.text}`)
+          .join("\n")
+      : "(Start of conversation — no turns yet.)";
+
+  const userPrompt = params.userAudioBase64
+    ? `Conversation so far (turn ${params.turnNumber} of ${params.maxTurns}):\n${historyBlock}\n\nThe learner's new spoken turn is attached as WAV audio. Transcribe it and reply in character.`
+    : normalizedTyped
+      ? `Conversation so far (turn ${params.turnNumber} of ${params.maxTurns}):\n${historyBlock}\n\nLearner's new turn: ${normalizedTyped}\n\nReply in character.`
+      : `Start the conversation on topic: "${params.topic}".`;
+
+  const raw = await callOpenRouterWithAudio({
+    model: getFastModel(),
+    system: systemPrompt,
+    userText: userPrompt,
+    audioBase64Wav: params.userAudioBase64,
+    jsonMode: true,
+  });
+
+  const parsed = JSON.parse(raw) as {
+    userTranscript?: string;
+    assistantReply?: string;
+    pronunciationNote?: string;
+    shouldWrapUp?: boolean;
+  };
+
+  return {
+    userTranscript: (parsed.userTranscript ?? normalizedTyped).trim(),
+    assistantReply:
+      parsed.assistantReply?.trim() ||
+      (params.language === "JP"
+        ? "なるほど、面白いですね。もう少し教えていただけますか？"
+        : "C’est très intéressant ! Tu peux m’en dire un peu plus ?"),
+    pronunciationNote: parsed.pronunciationNote?.trim() || undefined,
+    shouldWrapUp: Boolean(parsed.shouldWrapUp || isFinalTurn),
+  };
+}
+
+/**
+ * Generate a calm post-conversation feedback recap (naturalness, delivery/pronunciation,
+ * 2-4 gentle phrasing upgrades, patterns used, and JP kanji/kana check).
+ */
+export async function summarizeConversationFeedback(params: {
+  language: Language;
+  topic: string;
+  turns: ConversationTurnMessage[];
+  pronunciationNotes: string[];
+}): Promise<EssayGradingResult> {
+  const learnerLines = params.turns
+    .filter((t) => t.role === "user")
+    .map((t) => t.text)
+    .join("\n");
+
+  const kanjiUsed = params.language === "JP" ? extractUniqueKanji(learnerLines) : [];
+  const kanaForLearnedKanji =
+    params.language === "JP" ? detectKanaForLearnedKanji(learnerLines) : [];
+
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI feedback is not configured on this server.");
+  }
+
+  const transcriptText = params.turns
+    .map((m) => `${m.role === "assistant" ? "Partner" : "Learner"}: ${m.text}`)
+    .join("\n");
+
+  const raw = await callOpenRouter({
+    model: getEssayModel(),
+    jsonMode: true,
+    system:
+      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue (DELF/DALF or JLPT style). Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
+    user: JSON.stringify({
+      language: params.language,
+      topic: params.topic,
+      transcript: transcriptText,
+      pronunciationNotes: params.pronunciationNotes,
+    }),
+  });
+
+  const parsed = JSON.parse(raw) as Partial<EssayGradingResult>;
+  return {
+    accuracyScore: Math.max(0, Math.min(100, Number(parsed.accuracyScore ?? 86))),
+    naturalnessSummary:
+      parsed.naturalnessSummary ??
+      "Warm, natural exchange — you kept the conversation flowing smoothly.",
+    corrections: Array.isArray(parsed.corrections) ? parsed.corrections.slice(0, 4) : [],
+    patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
+    kanjiUsed,
+    kanaForLearnedKanji,
+  };
+}
+
