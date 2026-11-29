@@ -385,6 +385,77 @@ async function bootstrapNewCloudUser(
   ]);
 }
 
+export async function syncRestoredBackupToCloud(
+  supabase: SupabaseClient,
+  userId: string,
+  restoredState: NookStoreState,
+  validItemIds: Set<string>
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  const unitRows = Object.entries(restoredState.unitStates).map(([unitId, status]) => ({
+    user_id: userId,
+    unit_id: unitId,
+    status,
+    updated_at: nowIso,
+  }));
+
+  const reviewRows = Object.values(restoredState.reviewStates)
+    .filter((r) => validItemIds.has(r.itemId))
+    .map((r) => mapStateToDbReviewRow(userId, r));
+
+  await Promise.all([
+    upsertUserSettings(supabase, userId, restoredState.settings),
+    upsertGardenActive(supabase, userId, restoredState.gardenActive),
+    upsertDailyEffort(supabase, userId, restoredState.dailyEffort),
+    unitRows.length > 0
+      ? supabase.from("user_unit_states").upsert(unitRows, { onConflict: "user_id,unit_id" })
+      : Promise.resolve(),
+  ]);
+
+  // Batch review upserts so large backups stay well within PostgREST request limits
+  const BATCH_SIZE = 200;
+  for (let i = 0; i < reviewRows.length; i += BATCH_SIZE) {
+    const chunk = reviewRows.slice(i, i + BATCH_SIZE);
+    const { error } = await supabase
+      .from("review_states")
+      .upsert(chunk, { onConflict: "user_id,item_id" });
+    if (error) throw error;
+  }
+
+  // Upsert blooms and compositions by UUID without duplicating existing entries
+  const bloomRows = restoredState.gardenBlooms.map((b) => ({
+    id: isUuid(b.id) ? b.id : createUuid(),
+    user_id: userId,
+    species_id: b.speciesId,
+    language: b.language,
+    reason: b.reason,
+    bloomed_at: b.bloomedAt,
+  }));
+  if (bloomRows.length > 0) {
+    const { error } = await supabase
+      .from("garden_blooms")
+      .upsert(bloomRows, { onConflict: "id", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+
+  const compRows = restoredState.compositions.map((c) => ({
+    id: isUuid(c.id) ? c.id : createUuid(),
+    user_id: userId,
+    language: c.language,
+    prompt: c.prompt,
+    essay_text: c.essayText,
+    grading: c.grading,
+    created_at: c.createdAt,
+  }));
+  if (compRows.length > 0) {
+    const { error } = await supabase
+      .from("compositions")
+      .upsert(compRows, { onConflict: "id", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+}
+
 // ==================== Targeted Incremental Upserts ====================
 
 export async function upsertUserSettings(

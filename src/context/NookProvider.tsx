@@ -47,6 +47,7 @@ import {
   mergeCatalogItems,
   mergeCatalogUnits,
   replayOfflineMutation,
+  syncRestoredBackupToCloud,
 } from "@/lib/supabase/sync";
 import type {
   BotanicalSpeciesId,
@@ -173,6 +174,7 @@ interface NookContextValue {
     grading: EssayGradingResult;
   }) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
+  restoreBackupState: (restored: NookStoreState) => Promise<void>;
   cloudUser: CloudUserInfo | null;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
@@ -879,6 +881,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const restoreBackupState = useCallback(
+    async (restored: NookStoreState) => {
+      stateRef.current = restored;
+      setState(restored);
+      setClientNow(new Date());
+      setDayJustCompleted(false);
+      setActiveBloomedSpecies(null);
+
+      const client = supabaseRef.current;
+      const user = cloudUserRef.current;
+      if (!client || !user) return;
+
+      setSyncStatus("syncing");
+      setSyncError(null);
+      try {
+        await syncRestoredBackupToCloud(client, user.id, restored, knownCatalogItemIds);
+        lastVisibilitySyncRef.current = Date.now();
+        setSyncStatus("synced");
+      } catch (err) {
+        setSyncStatus("error");
+        setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
+        throw err;
+      }
+    },
+    [knownCatalogItemIds]
+  );
+
   return (
     <NookContext.Provider
       value={{
@@ -910,6 +939,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setTripMode,
         saveComposition,
         mergeSyncedDocItems,
+        restoreBackupState,
         cloudUser,
         syncStatus,
         syncError,

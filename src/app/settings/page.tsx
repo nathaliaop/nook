@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { useNook } from "@/context/NookProvider";
+import { useRef, useState } from "react";
+import { buildDefaultState, useNook } from "@/context/NookProvider";
+import {
+  createBackupPayload,
+  formatBackupFilename,
+  parseBackupPayload,
+  type BackupSummary,
+} from "@/lib/backup";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { StudyItem } from "@/types/nook";
+import type { NookStoreState, StudyItem } from "@/types/nook";
 
 export default function SettingsPage() {
   const {
@@ -12,6 +18,7 @@ export default function SettingsPage() {
     setAutoGuidedKanji,
     setTripMode,
     mergeSyncedDocItems,
+    restoreBackupState,
     cloudUser,
     syncStatus,
     syncError,
@@ -27,9 +34,82 @@ export default function SettingsPage() {
   const [magicLinkSending, setMagicLinkSending] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    state: NookStoreState;
+    summary: BackupSummary;
+  } | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const tripActive = Boolean(state.settings.tripModeStartedAt);
   const supabaseReady = isSupabaseConfigured();
+
+  const handleDownloadBackup = () => {
+    setBackupError(null);
+    setBackupNotice(null);
+    const now = new Date();
+    const payload = createBackupPayload(state, now);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = formatBackupFilename(now);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setBackupNotice(`Saved ${formatBackupFilename(now)} to your device.`);
+  };
+
+  const handleSelectBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBackupError(null);
+    setBackupNotice(null);
+    setPendingRestore(null);
+
+    try {
+      const text = await file.text();
+      const parsed = parseBackupPayload(text, buildDefaultState(new Date()));
+      if (!parsed.ok) {
+        setBackupError(parsed.error);
+        return;
+      }
+      setPendingRestore({ state: parsed.state, summary: parsed.summary });
+    } catch {
+      setBackupError("Could not read that file.");
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore) return;
+    setRestoringBackup(true);
+    setBackupError(null);
+    setBackupNotice(null);
+    try {
+      await restoreBackupState(pendingRestore.state);
+      setBackupNotice(
+        cloudUser
+          ? "Backup restored locally and synced to your cloud account."
+          : "Backup restored on this device."
+      );
+      setPendingRestore(null);
+    } catch (err) {
+      setBackupError(
+        err instanceof Error
+          ? `Restored locally, but cloud sync hit an error: ${err.message}`
+          : "Restored locally, but cloud sync could not complete."
+      );
+      setPendingRestore(null);
+    } finally {
+      setRestoringBackup(false);
+    }
+  };
 
   const handleSyncDocs = async () => {
     setSyncingDocs(true);
@@ -340,6 +420,95 @@ export default function SettingsPage() {
           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
             {syncMessage}
           </div>
+        )}
+      </section>
+
+      {/* Quiet JSON Backup & Restore */}
+      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-sm font-semibold text-[var(--nook-ink)]">
+              Backup & restore
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              Save a local JSON snapshot of your FSRS reviews, checked lessons, garden blooms, and weekly essays — or restore from an earlier file.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleSelectBackupFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={handleDownloadBackup}
+              className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+            >
+              Download backup
+            </button>
+            <button
+              type="button"
+              disabled={restoringBackup}
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+            >
+              Restore backup
+            </button>
+          </div>
+        </div>
+
+        {pendingRestore && (
+          <div className="space-y-3 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] p-3.5 text-xs">
+            <div className="space-y-0.5">
+              <div className="font-semibold text-[var(--nook-ink)]">
+                Restore snapshot from{" "}
+                {new Date(pendingRestore.summary.exportedAt).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+                ?
+              </div>
+              <div className="text-[var(--nook-ink-muted)]">
+                {pendingRestore.summary.studiedUnitCount} studied lessons ·{" "}
+                {pendingRestore.summary.reviewCount} reviews ·{" "}
+                {pendingRestore.summary.bloomCount} garden blooms ·{" "}
+                {pendingRestore.summary.essayCount} essays
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={restoringBackup}
+                onClick={() => void handleConfirmRestore()}
+                className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
+              >
+                {restoringBackup ? "Restoring..." : "Confirm restore"}
+              </button>
+              <button
+                type="button"
+                disabled={restoringBackup}
+                onClick={() => setPendingRestore(null)}
+                className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {backupNotice && (
+          <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-accent)]">
+            {backupNotice}
+          </div>
+        )}
+
+        {backupError && (
+          <p className="text-xs text-[var(--nook-danger)]">{backupError}</p>
         )}
       </section>
     </div>

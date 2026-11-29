@@ -1,0 +1,242 @@
+import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
+import type {
+  CompositionEntry,
+  DailyEffortState,
+  GardenActiveState,
+  GardenBloomEvent,
+  NookStoreState,
+  ReviewState,
+  StudyItem,
+  UnitStatus,
+  UserSettings,
+} from "@/types/nook";
+
+export interface NookBackupFile {
+  version: 1;
+  app: "nook";
+  exportedAt: string;
+  state: NookStoreState;
+}
+
+export interface BackupSummary {
+  exportedAt: string;
+  reviewCount: number;
+  bloomCount: number;
+  essayCount: number;
+  studiedUnitCount: number;
+}
+
+export type ParseBackupResult =
+  | { ok: true; state: NookStoreState; summary: BackupSummary }
+  | { ok: false; error: string };
+
+export function formatBackupFilename(now: Date = new Date()): string {
+  return `nook-backup-${todayIsoDate(now)}.json`;
+}
+
+export function createBackupPayload(
+  state: NookStoreState,
+  now: Date = new Date()
+): NookBackupFile {
+  return {
+    version: 1,
+    app: "nook",
+    exportedAt: now.toISOString(),
+    state,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const VALID_UNIT_STATUSES = new Set<UnitStatus>(["locked", "sprint", "maintenance"]);
+
+export function parseBackupPayload(
+  rawJson: string,
+  fallbackDefaults: NookStoreState
+): ParseBackupResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: "This file is not valid JSON." };
+  }
+
+  if (!isRecord(parsed)) {
+    return { ok: false, error: "This file does not look like a nook backup." };
+  }
+
+  const rawState = isRecord(parsed.state) ? parsed.state : parsed;
+  const exportedAt =
+    typeof parsed.exportedAt === "string" && !Number.isNaN(Date.parse(parsed.exportedAt))
+      ? parsed.exportedAt
+      : new Date().toISOString();
+
+  if (
+    !isRecord(rawState.unitStates) ||
+    !isRecord(rawState.reviewStates) ||
+    !Array.isArray(rawState.gardenBlooms)
+  ) {
+    return {
+      ok: false,
+      error: "Missing nook progress data (unitStates, reviewStates, or gardenBlooms).",
+    };
+  }
+
+  // Sanitize unitStates
+  const unitStates: Record<string, UnitStatus> = { ...fallbackDefaults.unitStates };
+  for (const [unitId, status] of Object.entries(rawState.unitStates)) {
+    if (typeof status === "string" && VALID_UNIT_STATUSES.has(status as UnitStatus)) {
+      unitStates[unitId] = status as UnitStatus;
+    }
+  }
+
+  // Hydrate & sanitize reviewStates
+  const reviewStates: Record<string, ReviewState> = {};
+  for (const [itemId, val] of Object.entries(rawState.reviewStates)) {
+    if (!isRecord(val) || !isRecord(val.fsrsCard)) continue;
+    reviewStates[itemId] = {
+      itemId: typeof val.itemId === "string" ? val.itemId : itemId,
+      fsrsCard: hydrateCard(val.fsrsCard as unknown as ReviewState["fsrsCard"]),
+      sprintRightCount: Math.max(0, Number(val.sprintRightCount ?? 0) || 0),
+      isBacklogTrickle: Boolean(val.isBacklogTrickle),
+      deferredUntil: typeof val.deferredUntil === "string" ? val.deferredUntil : null,
+      lapseCount: Math.max(0, Number(val.lapseCount ?? 0) || 0),
+      lastMissedAt: typeof val.lastMissedAt === "string" ? val.lastMissedAt : null,
+      customOverrides: isRecord(val.customOverrides)
+        ? {
+            front:
+              typeof val.customOverrides.front === "string"
+                ? val.customOverrides.front
+                : undefined,
+            meaning:
+              typeof val.customOverrides.meaning === "string"
+                ? val.customOverrides.meaning
+                : undefined,
+          }
+        : undefined,
+    };
+  }
+
+  // Sanitize dailyEffort
+  const rawDaily = isRecord(rawState.dailyEffort) ? rawState.dailyEffort : null;
+  const dailyEffort: DailyEffortState = rawDaily
+    ? {
+        studyDate:
+          typeof rawDaily.studyDate === "string"
+            ? rawDaily.studyDate
+            : fallbackDefaults.dailyEffort.studyDate,
+        effortPoints: Math.max(0, Number(rawDaily.effortPoints ?? 0) || 0),
+        dailyStageAwarded: Boolean(rawDaily.dailyStageAwarded),
+      }
+    : { ...fallbackDefaults.dailyEffort };
+
+  // Sanitize gardenActive
+  const rawActive = isRecord(rawState.gardenActive) ? rawState.gardenActive : null;
+  const activeSpeciesStr =
+    rawActive && typeof rawActive.speciesId === "string" ? rawActive.speciesId : "";
+  const activeSpecies = isBotanicalSpeciesId(activeSpeciesStr)
+    ? activeSpeciesStr
+    : fallbackDefaults.gardenActive.speciesId;
+  const gardenActive: GardenActiveState = {
+    speciesId: activeSpecies,
+    language: BOTANICAL_SPECIES[activeSpecies].language,
+    stage: clampPlantStage(Number(rawActive?.stage ?? 0)),
+  };
+
+  // Sanitize gardenBlooms
+  const gardenBlooms: GardenBloomEvent[] = [];
+  for (const b of rawState.gardenBlooms) {
+    if (!isRecord(b)) continue;
+    const sp = typeof b.speciesId === "string" ? b.speciesId : "";
+    if (!isBotanicalSpeciesId(sp)) continue;
+    gardenBlooms.push({
+      id: typeof b.id === "string" ? b.id : `restored-${gardenBlooms.length}`,
+      speciesId: sp,
+      language: BOTANICAL_SPECIES[sp].language,
+      reason: typeof b.reason === "string" ? b.reason : "Garden bloom",
+      bloomedAt:
+        typeof b.bloomedAt === "string" ? b.bloomedAt : new Date().toISOString(),
+    });
+  }
+
+  // Sanitize compositions
+  const compositions: CompositionEntry[] = Array.isArray(rawState.compositions)
+    ? (rawState.compositions.filter(
+        (c) =>
+          isRecord(c) &&
+          typeof c.id === "string" &&
+          (c.language === "JP" || c.language === "FR") &&
+          typeof c.essayText === "string" &&
+          isRecord(c.grading)
+      ) as unknown as CompositionEntry[])
+    : [];
+
+  // Sanitize settings
+  const rawSettings = isRecord(rawState.settings) ? rawState.settings : {};
+  const settings: UserSettings = {
+    theme:
+      rawSettings.theme === "light" || rawSettings.theme === "dark"
+        ? rawSettings.theme
+        : fallbackDefaults.settings.theme,
+    showAllLang:
+      typeof rawSettings.showAllLang === "boolean"
+        ? rawSettings.showAllLang
+        : fallbackDefaults.settings.showAllLang,
+    autoGuidedKanji:
+      typeof rawSettings.autoGuidedKanji === "boolean"
+        ? rawSettings.autoGuidedKanji
+        : fallbackDefaults.settings.autoGuidedKanji,
+    tripModeStartedAt:
+      typeof rawSettings.tripModeStartedAt === "string"
+        ? rawSettings.tripModeStartedAt
+        : null,
+    essayCredits: Math.max(
+      0,
+      Number(rawSettings.essayCredits ?? fallbackDefaults.settings.essayCredits) || 0
+    ),
+    essayNextCreditAt:
+      typeof rawSettings.essayNextCreditAt === "string"
+        ? rawSettings.essayNextCreditAt
+        : fallbackDefaults.settings.essayNextCreditAt,
+    lastDocsSyncedAt:
+      typeof rawSettings.lastDocsSyncedAt === "string"
+        ? rawSettings.lastDocsSyncedAt
+        : null,
+  };
+
+  const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)
+    ? (rawState.extraItems.filter(
+        (item) =>
+          isRecord(item) &&
+          typeof item.id === "string" &&
+          typeof item.unitId === "string" &&
+          isRecord(item.payload)
+      ) as unknown as StudyItem[])
+    : [];
+
+  const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
+
+  return {
+    ok: true,
+    state: {
+      unitStates,
+      reviewStates,
+      dailyEffort,
+      gardenActive,
+      gardenBlooms,
+      compositions,
+      settings,
+      extraItems,
+    },
+    summary: {
+      exportedAt,
+      reviewCount: Object.keys(reviewStates).length,
+      bloomCount: gardenBlooms.length,
+      essayCount: compositions.length,
+      studiedUnitCount,
+    },
+  };
+}

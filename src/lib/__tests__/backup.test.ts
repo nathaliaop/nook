@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import { createInitialReviewState } from "@/lib/fsrs";
+import {
+  createBackupPayload,
+  formatBackupFilename,
+  parseBackupPayload,
+} from "@/lib/backup";
+import type { NookStoreState } from "@/types/nook";
+
+function makeSampleState(): NookStoreState {
+  const now = new Date("2026-11-29T12:00:00Z");
+  return {
+    unitStates: {
+      "mnn-33": "sprint",
+      "mnn-32": "maintenance",
+      "mnn-34": "locked",
+    },
+    reviewStates: {
+      "mnn-33-vocab-1": {
+        ...createInitialReviewState("mnn-33-vocab-1", { now }),
+        sprintRightCount: 2,
+        lapseCount: 1,
+        lastMissedAt: now.toISOString(),
+      },
+    },
+    dailyEffort: {
+      studyDate: "2026-11-29",
+      effortPoints: 140,
+      dailyStageAwarded: false,
+    },
+    gardenActive: {
+      speciesId: "sakura",
+      language: "JP",
+      stage: 4,
+    },
+    gardenBlooms: [
+      {
+        id: "bloom-1",
+        speciesId: "lavender",
+        language: "FR",
+        reason: "Completed 6 daily goals",
+        bloomedAt: now.toISOString(),
+      },
+    ],
+    compositions: [],
+    settings: {
+      theme: "light",
+      showAllLang: true,
+      autoGuidedKanji: false,
+      tripModeStartedAt: null,
+      essayCredits: 2,
+      essayNextCreditAt: "2026-12-06T12:00:00Z",
+      lastDocsSyncedAt: null,
+    },
+    extraItems: [],
+  };
+}
+
+describe("JSON Backup & Restore", () => {
+  it("formats dated backup filenames cleanly", () => {
+    expect(formatBackupFilename(new Date("2026-11-29T12:00:00Z"))).toBe(
+      "nook-backup-2026-11-29.json"
+    );
+  });
+
+  it("round-trips full nook state and rehydrates FSRS Date fields", () => {
+    const sample = makeSampleState();
+    const defaults = makeSampleState();
+    defaults.settings.theme = "dark";
+    defaults.gardenActive = { speciesId: "camellia", language: "JP", stage: 0 };
+
+    const payload = createBackupPayload(sample, new Date("2026-11-29T15:00:00Z"));
+    const serialized = JSON.stringify(payload);
+    const parsed = parseBackupPayload(serialized, defaults);
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.summary.reviewCount).toBe(1);
+    expect(parsed.summary.bloomCount).toBe(1);
+    expect(parsed.summary.studiedUnitCount).toBe(2);
+    expect(parsed.state.gardenActive).toEqual({
+      speciesId: "sakura",
+      language: "JP",
+      stage: 4,
+    });
+    expect(parsed.state.settings.theme).toBe("light");
+    expect(parsed.state.reviewStates["mnn-33-vocab-1"].fsrsCard.due).toBeInstanceOf(Date);
+    expect(parsed.state.reviewStates["mnn-33-vocab-1"].sprintRightCount).toBe(2);
+  });
+
+  it("rejects malformed or non-nook JSON cleanly", () => {
+    const defaults = makeSampleState();
+    expect(parseBackupPayload("not json {", defaults).ok).toBe(false);
+    expect(parseBackupPayload(JSON.stringify({ hello: "world" }), defaults).ok).toBe(false);
+  });
+
+  it("clamps out-of-range plant stages and falls back gracefully on unknown species", () => {
+    const defaults = makeSampleState();
+    const raw = JSON.stringify({
+      version: 1,
+      exportedAt: "2026-11-29T12:00:00Z",
+      state: {
+        ...defaults,
+        gardenActive: { speciesId: "unknown_plant", language: "JP", stage: 99 },
+      },
+    });
+    const parsed = parseBackupPayload(raw, defaults);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.state.gardenActive.speciesId).toBe(defaults.gardenActive.speciesId);
+    expect(parsed.state.gardenActive.stage).toBe(6);
+  });
+});
