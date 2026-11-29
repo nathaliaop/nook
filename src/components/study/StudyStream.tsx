@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { todayIsoDate } from "@/lib/fsrs";
@@ -111,12 +111,15 @@ export function StudyStream() {
     activeBloomedSpecies,
     dismissDayCompleteAndPlant,
     recordRep,
+    lastRepUndo,
+    undoLastRep,
     getLessonKaiwaAudioUrl,
     cloudUser,
     aiAllowed,
   } = useNook();
 
   const [cursor, setCursor] = useState(0);
+  const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
@@ -135,6 +138,7 @@ export function StudyStream() {
   const [askQuestion, setAskQuestion] = useState("");
   const [askLoading, setAskLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [pendingAdvance, setPendingAdvance] = useState<{ incrementCursor: boolean } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -142,7 +146,15 @@ export function StudyStream() {
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
-  const currentItem = studyQueue.length > 0 ? studyQueue[cursor % studyQueue.length] : null;
+  const activeIndex = useMemo(() => {
+    if (studyQueue.length === 0) return 0;
+    if (pendingUndoItemId) {
+      const idx = studyQueue.findIndex((item) => item.id === pendingUndoItemId);
+      if (idx >= 0) return idx;
+    }
+    return cursor % studyQueue.length;
+  }, [studyQueue, pendingUndoItemId, cursor]);
+  const currentItem = studyQueue.length > 0 ? studyQueue[activeIndex] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   // Fetch optional private Supabase Storage Kaiwa MP3 when focusing an MNN lesson
@@ -158,7 +170,7 @@ export function StudyStream() {
     };
   }, [focusUnitId, getLessonKaiwaAudioUrl]);
 
-  const resetLocalCard = () => {
+  const resetLocalCard = useCallback(() => {
     setRevealed(false);
     setContextPeeked(false);
     setSelectedNuance(null);
@@ -169,39 +181,157 @@ export function StudyStream() {
     setAskOpen(false);
     setAskAnswer("");
     setAskQuestion("");
-  };
+  }, []);
 
-  const advance = (incrementCursor: boolean) => {
-    resetLocalCard();
-    if (incrementCursor) {
-      setCursor((c) => (studyQueue.length > 0 ? (c + 1) % studyQueue.length : 0));
-    }
-  };
+  const advance = useCallback(
+    (incrementCursor: boolean) => {
+      setPendingUndoItemId(null);
+      resetLocalCard();
+      if (incrementCursor) {
+        setCursor((c) => (studyQueue.length > 0 ? (c + 1) % studyQueue.length : 0));
+      } else {
+        setCursor(activeIndex);
+      }
+    },
+    [activeIndex, resetLocalCard, studyQueue.length]
+  );
 
-  const handleGrade = (isRight: boolean, customMsg?: string) => {
+  useEffect(() => {
+    if (!pendingAdvance) return;
+    const timer = setTimeout(() => {
+      setToastMsg(null);
+      setPendingAdvance(null);
+      advance(pendingAdvance.incrementCursor);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [advance, pendingAdvance]);
+
+  const handleGrade = useCallback(
+    (isRight: boolean, customMsg?: string) => {
+      if (!currentItem) return;
+      setPendingUndoItemId(null);
+      const { unitGraduated } = recordRep(currentItem, isRight);
+      // In the default stream, a Right answer schedules the card into the future so it leaves
+      // studyQueue immediately; keep cursor steady so we don't skip the next card.
+      const itemStaysInQueue = !isRight || Boolean(focusUnitId);
+
+      const msg =
+        customMsg ??
+        (unitGraduated
+          ? `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
+          : null);
+
+      if (!msg) {
+        advance(itemStaysInQueue);
+        return;
+      }
+
+      setToastMsg(msg);
+      setPendingAdvance({ incrementCursor: itemStaysInQueue });
+    },
+    [advance, currentItem, focusUnitId, recordRep]
+  );
+
+  const handleContinueAutoGraded = useCallback(() => {
     if (!currentItem) return;
-    const { unitGraduated } = recordRep(currentItem, isRight);
-    // In the default stream, a Right answer schedules the card into the future so it leaves
-    // studyQueue immediately; keep cursor steady so we don't skip the next card.
-    const itemStaysInQueue = !isRight || Boolean(focusUnitId);
-
-    const msg =
-      customMsg ??
-      (unitGraduated
-        ? `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
-        : null);
-
-    if (!msg) {
-      advance(itemStaysInQueue);
+    if (currentItem.exerciseType === "nuance") {
+      const p = currentItem.payload as NuancePayload;
+      const isRight =
+        selectedNuance !== null && Boolean(p.options[selectedNuance]?.correct);
+      handleGrade(isRight);
       return;
     }
+    handleGrade(Boolean(evalResult?.passed));
+  }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
 
-    setToastMsg(msg);
-    setTimeout(() => {
-      setToastMsg(null);
-      advance(itemStaysInQueue);
-    }, 650);
-  };
+  const handleUndo = useCallback(() => {
+    setPendingAdvance(null);
+    setToastMsg(null);
+    const undoneId = undoLastRep();
+    if (!undoneId) return;
+    resetLocalCard();
+    setPendingUndoItemId(undoneId);
+  }, [resetLocalCard, undoLastRep]);
+
+  // Subtle desktop keyboard shortcuts: Space to reveal, 1/2 for Wrong/Right, Enter to continue, Z to undo
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (lastRepUndo) {
+          e.preventDefault();
+          handleUndo();
+        }
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key.toLowerCase() === "z" && lastRepUndo && !dayJustCompleted) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
+      if (dayJustCompleted || !currentItem || askOpen) return;
+
+      const isTapReveal =
+        currentItem.exerciseType === "vocab" || currentItem.exerciseType === "reading";
+      const isAutoGraded =
+        currentItem.exerciseType === "nuance" ||
+        currentItem.exerciseType === "listen" ||
+        currentItem.exerciseType === "cloze" ||
+        currentItem.exerciseType === "transform" ||
+        currentItem.exerciseType === "produce";
+
+      if (e.code === "Space" && isTapReveal && !revealed) {
+        e.preventDefault();
+        setRevealed(true);
+        return;
+      }
+
+      if (isTapReveal && revealed) {
+        if (e.key === "1") {
+          e.preventDefault();
+          handleGrade(false);
+          return;
+        }
+        if (e.key === "2") {
+          e.preventDefault();
+          handleGrade(true);
+          return;
+        }
+      }
+
+      if (e.key === "Enter" && isAutoGraded && revealed) {
+        e.preventDefault();
+        handleContinueAutoGraded();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    askOpen,
+    currentItem,
+    dayJustCompleted,
+    handleContinueAutoGraded,
+    handleGrade,
+    handleUndo,
+    lastRepUndo,
+    revealed,
+  ]);
 
   const checkClozeOrProduction = async () => {
     if (!currentItem) return;
@@ -815,7 +945,13 @@ export function StudyStream() {
                           value={textInput}
                           onChange={(e) => setTextInput(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" && !revealed) checkClozeOrProduction();
+                            if (e.nativeEvent.isComposing || e.key !== "Enter") return;
+                            e.preventDefault();
+                            if (!revealed) {
+                              void checkClozeOrProduction();
+                            } else {
+                              handleContinueAutoGraded();
+                            }
                           }}
                           placeholder="type..."
                           className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
@@ -955,14 +1091,23 @@ export function StudyStream() {
                             ? setRevealed(true)
                             : checkClozeOrProduction()
                         }
-                        className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
                       >
-                        {evaluating
-                          ? "Checking..."
-                          : currentItem.exerciseType === "vocab" ||
-                              currentItem.exerciseType === "reading"
-                            ? "Reveal"
-                            : "Check"}
+                        <span>
+                          {evaluating
+                            ? "Checking..."
+                            : currentItem.exerciseType === "vocab" ||
+                                currentItem.exerciseType === "reading"
+                              ? "Reveal"
+                              : "Check"}
+                        </span>
+                        {!evaluating &&
+                          (currentItem.exerciseType === "vocab" ||
+                            currentItem.exerciseType === "reading") && (
+                            <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                              Space
+                            </kbd>
+                          )}
                       </button>
                     </>
                   ) : (
@@ -989,35 +1134,34 @@ export function StudyStream() {
                         <button
                           type="button"
                           onClick={() => handleGrade(false)}
-                          className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
+                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
                         >
-                          Wrong
+                          <span>Wrong</span>
+                          <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                            1
+                          </kbd>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleGrade(true)}
-                          className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                         >
-                          Right
+                          <span>Right</span>
+                          <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                            2
+                          </kbd>
                         </button>
                       </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (currentItem.exerciseType === "nuance") {
-                            const p = currentItem.payload as NuancePayload;
-                            const isRight =
-                              selectedNuance !== null &&
-                              Boolean(p.options[selectedNuance]?.correct);
-                            handleGrade(isRight);
-                          } else {
-                            handleGrade(Boolean(evalResult?.passed));
-                          }
-                        }}
-                        className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                        onClick={handleContinueAutoGraded}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                       >
-                        Continue
+                        <span>Continue</span>
+                        <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                          ↵
+                        </kbd>
                       </button>
                     )}
                   </>
@@ -1075,6 +1219,38 @@ export function StudyStream() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Quiet 5-second Undo rescue bar for accidental Wrong/Right taps */}
+      {lastRepUndo && !dayJustCompleted && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]"
+        >
+          <span>
+            Marked{" "}
+            <span
+              className={
+                lastRepUndo.isRight
+                  ? "font-medium text-[var(--nook-accent)]"
+                  : "font-medium text-[var(--nook-danger)]"
+              }
+            >
+              {lastRepUndo.isRight ? "Right" : "Wrong"}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={handleUndo}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1 font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+          >
+            <span>Undo</span>
+            <kbd className="hidden font-mono text-[10px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
+              Z
+            </kbd>
+          </button>
         </div>
       )}
     </section>

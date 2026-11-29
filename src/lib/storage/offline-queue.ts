@@ -10,10 +10,12 @@ import type {
 
 export type OfflineMutation =
   | { id: string; createdAt: string; kind: "upsert_reviews"; reviews: ReviewState[] }
+  | { id: string; createdAt: string; kind: "delete_review"; itemId: string }
   | { id: string; createdAt: string; kind: "upsert_unit"; unitId: string; status: UnitStatus }
   | { id: string; createdAt: string; kind: "upsert_effort"; effort: DailyEffortState }
   | { id: string; createdAt: string; kind: "upsert_garden_active"; active: GardenActiveState }
   | { id: string; createdAt: string; kind: "insert_bloom"; bloom: GardenBloomEvent }
+  | { id: string; createdAt: string; kind: "delete_bloom"; bloomId: string }
   | { id: string; createdAt: string; kind: "insert_composition"; comp: CompositionEntry }
   | { id: string; createdAt: string; kind: "upsert_settings"; settings: UserSettings };
 

@@ -695,6 +695,33 @@ export async function insertComposition(
   if (error) throw error;
 }
 
+export async function deleteReviewState(
+  supabase: SupabaseClient,
+  userId: string,
+  itemId: string
+) {
+  const { error } = await supabase
+    .from("review_states")
+    .delete()
+    .eq("user_id", userId)
+    .eq("item_id", itemId);
+  if (error) throw error;
+}
+
+export async function deleteGardenBloom(
+  supabase: SupabaseClient,
+  userId: string,
+  bloomId: string
+) {
+  if (!isUuid(bloomId)) return;
+  const { error } = await supabase
+    .from("garden_blooms")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", bloomId);
+  if (error) throw error;
+}
+
 export async function replayOfflineMutation(
   supabase: SupabaseClient,
   userId: string,
@@ -703,6 +730,9 @@ export async function replayOfflineMutation(
   switch (mutation.kind) {
     case "upsert_reviews":
       await upsertReviewStates(supabase, userId, mutation.reviews);
+      return;
+    case "delete_review":
+      await deleteReviewState(supabase, userId, mutation.itemId);
       return;
     case "upsert_unit":
       await upsertUnitState(supabase, userId, mutation.unitId, mutation.status);
@@ -715,6 +745,9 @@ export async function replayOfflineMutation(
       return;
     case "insert_bloom":
       await insertGardenBloom(supabase, userId, mutation.bloom);
+      return;
+    case "delete_bloom":
+      await deleteGardenBloom(supabase, userId, mutation.bloomId);
       return;
     case "insert_composition":
       await insertComposition(supabase, userId, mutation.comp);

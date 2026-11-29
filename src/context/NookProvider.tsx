@@ -54,6 +54,8 @@ import {
   replayOfflineMutation,
   syncRestoredBackupToCloud,
 } from "@/lib/supabase/sync";
+import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
+import { applyRepUndo, UNDO_WINDOW_MS, type RepUndoSnapshot } from "@/lib/undo";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -172,6 +174,8 @@ interface NookContextValue {
   nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
   recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
+  lastRepUndo: { itemId: string; isRight: boolean } | null;
+  undoLastRep: () => string | null;
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (unitId: string, studied: boolean) => void;
@@ -222,11 +226,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
+  const [repUndoSnapshot, setRepUndoSnapshot] = useState<RepUndoSnapshot | null>(null);
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const stateRef = useRef<NookStoreState>(state);
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
   const lastVisibilitySyncRef = useRef<number>(0);
+  const repUndoRef = useRef<RepUndoSnapshot | null>(null);
+  const repUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearRepUndo = useCallback(() => {
+    if (repUndoTimerRef.current) {
+      clearTimeout(repUndoTimerRef.current);
+      repUndoTimerRef.current = null;
+    }
+    repUndoRef.current = null;
+    setRepUndoSnapshot(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (repUndoTimerRef.current) clearTimeout(repUndoTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     stateRef.current = state;
@@ -386,6 +408,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore malformed storage
       }
+      const savedPrefs = readStudyTogglePrefs();
+      setQuickOnly(savedPrefs.quickOnly);
+      setCanSpeak(savedPrefs.canSpeak);
+      setCanListen(savedPrefs.canListen);
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -482,6 +508,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Ignore quota errors
     }
   }, [state, hydrated]);
+
+  // Persist Study session toggles (Quick only, Can speak, Can listen) across refreshes
+  useEffect(() => {
+    if (!hydrated) return;
+    writeStudyTogglePrefs({ quickOnly, canSpeak, canListen });
+  }, [quickOnly, canSpeak, canListen, hydrated]);
 
   // Sync theme class on <html>
   useEffect(() => {
@@ -629,6 +661,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       { language: item.language }
     );
 
+    const undoSnapshot: RepUndoSnapshot = {
+      itemId: item.id,
+      unitId: item.unitId,
+      isRight,
+      createdAtMs: now.getTime(),
+      prevReviewState: prev.reviewStates[item.id],
+      prevUnitStatus: unitStatus,
+      prevDailyEffort: prev.dailyEffort,
+      prevGardenActive: prev.gardenActive,
+      prevGardenBlooms: prev.gardenBlooms,
+      createdGraduationBloomId: graduationBloom?.id ?? null,
+      prevDayJustCompleted: dayJustCompleted,
+      prevActiveBloomedSpecies: activeBloomedSpecies,
+    };
+
     if (effortRes.justCompletedDay || effortRes.justBloomedActivePlant) {
       setDayJustCompleted(true);
       if (effortRes.justBloomedActivePlant) {
@@ -653,6 +700,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+
+    if (repUndoTimerRef.current) clearTimeout(repUndoTimerRef.current);
+    repUndoRef.current = undoSnapshot;
+    setRepUndoSnapshot(undoSnapshot);
+    repUndoTimerRef.current = setTimeout(() => {
+      repUndoRef.current = null;
+      setRepUndoSnapshot(null);
+      repUndoTimerRef.current = null;
+    }, UNDO_WINDOW_MS);
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
@@ -684,6 +740,47 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return { unitGraduated };
   };
 
+  const undoLastRep = useCallback((): string | null => {
+    const snap = repUndoRef.current;
+    if (!snap) return null;
+
+    clearRepUndo();
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const revertedState = applyRepUndo(stateRef.current, snap);
+    stateRef.current = revertedState;
+    setState(revertedState);
+    setDayJustCompleted(snap.prevDayJustCompleted);
+    setActiveBloomedSpecies(snap.prevActiveBloomedSpecies);
+
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: snap.prevDailyEffort },
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: snap.prevGardenActive },
+      snap.prevReviewState
+        ? { id: createUuid(), createdAt: nowIso, kind: "upsert_reviews", reviews: [snap.prevReviewState] }
+        : { id: createUuid(), createdAt: nowIso, kind: "delete_review", itemId: snap.itemId },
+    ];
+    if (snap.createdGraduationBloomId) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: snap.unitId,
+        status: snap.prevUnitStatus,
+      });
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "delete_bloom",
+        bloomId: snap.createdGraduationBloomId,
+      });
+    }
+    persistCloudMutations(mutations);
+
+    return snap.itemId;
+  }, [clearRepUndo, persistCloudMutations]);
+
   const studiedLanguages = useMemo(
     () => getStudiedLanguages(units, state.unitStates, langFilter),
     [units, state.unitStates, langFilter]
@@ -693,6 +790,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -1068,6 +1166,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         nextDueDate,
         weakSpots,
         recordRep,
+        lastRepUndo: repUndoSnapshot
+          ? { itemId: repUndoSnapshot.itemId, isRight: repUndoSnapshot.isRight }
+          : null,
+        undoLastRep,
         deferItem,
         editItem,
         toggleUnitStudied,
