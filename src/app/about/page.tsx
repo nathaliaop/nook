@@ -220,11 +220,16 @@ export default function AboutPage() {
         </div>
 
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-          <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
-            Essays & Chat
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
+              Essays and Chat
+            </h3>
+            <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
+              AI · Invite-only
+            </span>
+          </div>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Write a weekly composition (1 shared credit/week across JP &amp; FR; unused weeks bank gently) or practice spoken back-and-forth conversations in Chat with calm end-of-chat feedback and zero mid-chat interruptions.
+            Write a weekly composition (1 shared credit/week across JP and FR; unused weeks bank gently) or practice spoken back-and-forth conversations in Chat with calm end-of-chat feedback. Automated grading and Chat are invite-only; essay prompts still work as a local scratchpad without AI.
           </p>
         </div>
 
@@ -233,7 +238,7 @@ export default function AboutPage() {
             Living garden
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Hitting today’s quiet goal grows your active plant by one stage (6 study days from Seed to Full Bloom, max 1 stage/day). Graduating lessons and completing essays add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
+            Hitting today’s quiet Study goal grows your active plant by one stage (6 study days from Seed to Full Bloom, max 1 stage/day). Graduating lessons, finishing weekly essays, and completing 2 full chats in a week add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
           </p>
         </div>
 
@@ -255,70 +260,6 @@ export default function AboutPage() {
           </p>
         </div>
       </div>
-
-      {/* Clear AI vs. Non-AI feature breakdown */}
-      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-            What works without AI vs. AI invite-only
-          </h2>
-          <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            nook is designed to be a complete study tool without AI. AI-powered features are invite-only per account on this instance, and AI-only card types stay hidden so non-AI accounts still graduate every lesson cleanly.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--nook-ink)]">
-                Included for everyone
-              </span>
-              <span className="rounded-md bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
-                No AI needed
-              </span>
-            </div>
-            <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Study cards:</strong> Vocab, Nuance, Reading, Kanji (Freestyle stroke checks &amp; Guided), Cloze, and Speak (browser speech check + TTS)
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Lessons &amp; drills:</strong> Full MNN, Basic Kanji Book, and Défi recaps, Quick conjugation drills, Practice decks, and Weak spots
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Garden &amp; sync:</strong> Living Garden blooms, FSRS scheduling, multi-device cloud sync, offline queue, JSON backups, and Pause mode
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Writing scratchpad:</strong> Essay prompts, tap-to-gloss JP kanji, grammar nudges, and live romaji → hiragana drafts saved locally
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--nook-ink)]">
-                AI-powered features
-              </span>
-              <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                Invite-only
-              </span>
-            </div>
-            <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Spoken Chat:</strong> Live back-and-forth voice conversations with curated &amp; custom topics plus calm post-chat recaps
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Essay grading:</strong> Naturalness feedback, phrasing upgrades, patterns used, and JP studied-kanji check
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Study AI cards &amp; tutor:</strong> Transform &amp; Produce sentence checks, native AI audio feedback on Speak cards, and Ask nook explanations
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--nook-ink)]">Class notes sync:</strong> Optional read-only Google Docs import that extracts flashcards from your class notes
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
