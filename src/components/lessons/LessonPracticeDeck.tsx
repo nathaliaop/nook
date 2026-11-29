@@ -5,12 +5,14 @@ import { checkClozeAnswer } from "@/lib/formation-drill";
 import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
+import { ListenCard } from "@/components/study/ListenCard";
 import { RubyText } from "@/components/study/RubyText";
 import { SpeakCard } from "@/components/study/SpeakCard";
 import type {
   ClozePayload,
   CurriculumUnit,
   KanjiPayload,
+  ListenPayload,
   NuancePayload,
   ProducePayload,
   ReadingPayload,
@@ -29,6 +31,7 @@ const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
   transform: "Transform",
   produce: "Produce",
   speak: "Speak",
+  listen: "Listen",
 };
 
 type PracticeFilter = "all" | "vocab" | "kanji" | "grammar";
@@ -297,6 +300,7 @@ export function LessonPracticeDeck({
 
   const isAutoGraded =
     currentItem?.exerciseType === "nuance" ||
+    currentItem?.exerciseType === "listen" ||
     currentItem?.exerciseType === "cloze" ||
     currentItem?.exerciseType === "transform" ||
     currentItem?.exerciseType === "produce";
@@ -417,6 +421,20 @@ export function LessonPracticeDeck({
             />
           ) : (
             <>
+              {currentItem.exerciseType === "listen" && (
+                <ListenCard
+                  key={`${currentItem.id}-${index}`}
+                  payload={currentItem.payload as ListenPayload}
+                  language={currentItem.language}
+                  studiedKanji={studiedKanji}
+                  repIndex={index}
+                  onAnswered={(isRight) => {
+                    setEvalResult({ passed: isRight, feedback: "" });
+                    setRevealed(true);
+                  }}
+                />
+              )}
+
               {currentItem.exerciseType === "vocab" && (() => {
                 const p = currentItem.payload as VocabPayload;
                 return (
@@ -781,7 +799,8 @@ export function LessonPracticeDeck({
                       >
                         {evaluating ? "Checking..." : "Check answer"}
                       </button>
-                    ) : currentItem.exerciseType === "nuance" ? (
+                    ) : currentItem.exerciseType === "nuance" ||
+                      currentItem.exerciseType === "listen" ? (
                       <span className="text-xs text-[var(--nook-ink-subtle)]">
                         Choose an option above
                       </span>

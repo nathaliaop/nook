@@ -84,10 +84,19 @@ const EXERCISE_PREVIEWS: ExercisePreview[] = [
     type: "speak",
     label: "Speak",
     quickEligible: true,
-    summary: "Speak target phrases aloud with TTS audio — uses browser speech recognition for everyone, or native AI audio pronunciation checks on AI-enabled accounts. Paused when Can speak is unchecked.",
+    summary: "Speak target phrases aloud with TTS audio — uses browser speech recognition for everyone (no AI required), or native AI audio pronunciation checks on AI-enabled accounts. Paused when Can speak is unchecked.",
     exampleTag: "MNN L33 · Speak",
     exampleFront: "田中さんは今席を外しています。",
     exampleDetail: "Listen to the model phrase, tap to speak, and verify your phrasing.",
+  },
+  {
+    type: "listen",
+    label: "Listen",
+    quickEligible: true,
+    summary: "Audio-first comprehension with rotating clips, shuffled choices, and an understated Play slowly option — works for everyone using browser audio (no AI required). Paused when Can listen is unchecked.",
+    exampleTag: "MNN L32 · Listen",
+    exampleFront: "What is the speaker suggesting?",
+    exampleDetail: "Listen first, pick the best match, then reveal the transcript and grammar note.",
   },
 ];
 
@@ -112,7 +121,7 @@ export default function AboutPage() {
             Smart recall
           </div>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Typed, drawn, choice, and spoken answers check automatically; recognition cards use simple Wrong or Right. JP leans 40% vocab / 40% kanji / 20% grammar; FR balances every format equally.
+            Typed, drawn, choice, listening, and spoken answers check automatically; recognition cards use simple Wrong or Right. JP leans 40% vocab / 40% kanji / 20% grammar and listening; FR balances every format equally.
           </p>
         </div>
 
@@ -171,9 +180,13 @@ export default function AboutPage() {
               {current.exampleTag}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {current.aiOnly && (
+              {current.aiOnly ? (
                 <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
                   AI · Invite-only
+                </span>
+              ) : (
+                <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-subtle)]">
+                  Works without AI
                 </span>
               )}
               <span
@@ -203,7 +216,7 @@ export default function AboutPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
           <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
-            Sprint & Maintenance
+            Sprint and Maintenance
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
             Active lessons sit in Sprint until every item reaches 4× Right, then automatically graduate to calm FSRS Maintenance. Older completed lessons trickle in reverse-chronologically and jump 30+ days out on first-sight Right.
@@ -241,16 +254,16 @@ export default function AboutPage() {
             Hitting today’s quiet Study goal grows your active plant by one stage (6 study days from Seed to Full Bloom, max 1 stage/day). Graduating lessons, finishing weekly essays, and completing 2 full chats in a week add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
           </p>
           <p className="pt-0.5 text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
-            Daily goal: 220 effort pts from Study cards (5 pts for Vocab, Nuance, Reading · 10 pts for Kanji, Cloze, Transform, Produce, Speak).
+            Daily goal: 220 effort pts from Study cards (5 pts for Vocab, Nuance, Reading, Listen · 10 pts for Kanji, Cloze, Transform, Produce, Speak).
           </p>
         </div>
 
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
           <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
-            Quick only & Can speak
+            Quick only, Can speak, and Can listen
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Toggle Quick only on the Study page when you’re on the go (keeps Vocab, Nuance, Reading, and Kanji; pauses longer typed exercises). Uncheck Can speak when studying somewhere quiet.
+            Toggle Quick only on the Study page when you’re on the go (keeps Vocab, Nuance, Reading, Listen, Speak, and Kanji; pauses longer typed exercises). Uncheck Can speak or Can listen whenever you’re studying somewhere quiet.
           </p>
         </div>
 

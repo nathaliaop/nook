@@ -190,6 +190,7 @@ export const WORD_KANJI_CADENCE = JP_WORD_KANJI_CADENCE;
 const FR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
   "cloze",
   "nuance",
+  "listen",
   "transform",
   "produce",
   "speak",
@@ -311,7 +312,7 @@ function weaveSprintAndDueMaint(sprintItems: StudyItem[], dueMaintItems: StudyIt
  * 3. Reverse-chronological backlog trickle items (newest completed lessons first, uncapped)
  * Within each priority tier:
  * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
- * - FR rotates equally across all exercise types (grammar, nuance, speaking, vocab).
+ * - FR rotates equally across all exercise types (grammar, nuance, listening, speaking, vocab).
  */
 export function buildStudyQueue(params: {
   units: CurriculumUnit[];
@@ -321,6 +322,7 @@ export function buildStudyQueue(params: {
   langFilter: LanguageFilter;
   quickOnly: boolean;
   canSpeak?: boolean;
+  canListen?: boolean;
   aiEnabled?: boolean;
   focusUnitId?: string | null;
   now?: Date;
@@ -337,6 +339,9 @@ export function buildStudyQueue(params: {
       return false;
     }
     if (params.canSpeak === false && item.exerciseType === "speak") {
+      return false;
+    }
+    if (params.canListen === false && item.exerciseType === "listen") {
       return false;
     }
     if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) {
@@ -429,6 +434,7 @@ export function getNextDueDate(params: {
   langFilter: LanguageFilter;
   quickOnly: boolean;
   canSpeak?: boolean;
+  canListen?: boolean;
   aiEnabled?: boolean;
   now?: Date;
 }): Date | null {
@@ -440,6 +446,7 @@ export function getNextDueDate(params: {
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
     if (params.quickOnly && !item.isQuickEligible) continue;
     if (params.canSpeak === false && item.exerciseType === "speak") continue;
+    if (params.canListen === false && item.exerciseType === "listen") continue;
     if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) continue;
 
     const status = params.unitStates[item.unitId] ?? "locked";

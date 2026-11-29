@@ -13,7 +13,8 @@ export type ExerciseType =
   | "cloze"
   | "transform"
   | "produce"
-  | "speak";
+  | "speak"
+  | "listen";
 
 export interface CurriculumUnit {
   id: string;
@@ -110,6 +111,21 @@ export interface SpeakPayload {
   askHint?: string;
 }
 
+export interface ListenClipVariant {
+  audioText: string;
+  question: string;
+  correctAnswer: string;
+  distractors: string[];
+  transcript: string;
+  english: string;
+  note?: string;
+}
+
+export interface ListenPayload {
+  variants: ListenClipVariant[];
+  askHint?: string;
+}
+
 export type StudyItemPayload =
   | VocabPayload
   | NuancePayload
@@ -118,7 +134,8 @@ export type StudyItemPayload =
   | ClozePayload
   | TransformPayload
   | ProducePayload
-  | SpeakPayload;
+  | SpeakPayload
+  | ListenPayload;
 
 export interface StudyItem {
   id: string;

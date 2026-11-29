@@ -158,6 +158,8 @@ interface NookContextValue {
   setQuickOnly: (v: boolean) => void;
   canSpeak: boolean;
   setCanSpeak: (v: boolean) => void;
+  canListen: boolean;
+  setCanListen: (v: boolean) => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
@@ -216,6 +218,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
   const [quickOnly, setQuickOnly] = useState(false);
   const [canSpeak, setCanSpeak] = useState(true);
+  const [canListen, setCanListen] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
@@ -505,6 +508,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         langFilter,
         quickOnly,
         canSpeak,
+        canListen,
         aiEnabled: aiAllowed,
         focusUnitId,
         now: clientNow,
@@ -517,6 +521,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       langFilter,
       quickOnly,
       canSpeak,
+      canListen,
       aiAllowed,
       focusUnitId,
       clientNow,
@@ -532,6 +537,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         langFilter,
         quickOnly,
         canSpeak,
+        canListen,
         aiEnabled: aiAllowed,
         now: clientNow,
       }),
@@ -542,6 +548,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       langFilter,
       quickOnly,
       canSpeak,
+      canListen,
       aiAllowed,
       clientNow,
     ]
@@ -1049,6 +1056,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setQuickOnly,
         canSpeak,
         setCanSpeak,
+        canListen,
+        setCanListen,
         focusUnitId,
         setFocusUnitId,
         dayJustCompleted,

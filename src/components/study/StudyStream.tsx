@@ -13,11 +13,13 @@ import {
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
+import { ListenCard } from "./ListenCard";
 import { RubyText } from "./RubyText";
 import { SpeakCard } from "./SpeakCard";
 import type {
   ClozePayload,
   KanjiPayload,
+  ListenPayload,
   NuancePayload,
   ProducePayload,
   ReadingPayload,
@@ -36,6 +38,7 @@ const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
   transform: "Transform",
   produce: "Produce",
   speak: "Speak",
+  listen: "Listen",
 };
 
 function ListenButton({ text, language, label = "Listen" }: { text: string; language: "JP" | "FR"; label?: string }) {
@@ -98,6 +101,8 @@ export function StudyStream() {
     setQuickOnly,
     canSpeak,
     setCanSpeak,
+    canListen,
+    setCanListen,
     focusUnitId,
     setFocusUnitId,
     dayJustCompleted,
@@ -329,9 +334,9 @@ export function StudyStream() {
 
   return (
     <section className="space-y-5">
-      {/* Minimalist 2-toggle utility row: ONLY Quick only & Can speak */}
+      {/* Minimalist 3-toggle utility row: Quick only, Can speak, Can listen */}
       <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-5">
           <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
             <input
               type="checkbox"
@@ -351,9 +356,27 @@ export function StudyStream() {
               type="checkbox"
               className="nook-check"
               checked={canSpeak}
-              onChange={(e) => setCanSpeak(e.target.checked)}
+              onChange={(e) => {
+                setCanSpeak(e.target.checked);
+                setCursor(0);
+                resetLocalCard();
+              }}
             />
             <span>{canSpeak ? "Can speak" : "Can’t speak"}</span>
+          </label>
+
+          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
+            <input
+              type="checkbox"
+              className="nook-check"
+              checked={canListen}
+              onChange={(e) => {
+                setCanListen(e.target.checked);
+                setCursor(0);
+                resetLocalCard();
+              }}
+            />
+            <span>{canListen ? "Can listen" : "Can’t listen"}</span>
           </label>
         </div>
 
@@ -497,6 +520,20 @@ export function StudyStream() {
             />
           ) : (
             <>
+              {currentItem.exerciseType === "listen" && (
+                <ListenCard
+                  key={`${currentItem.id}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}`}
+                  payload={currentItem.payload as ListenPayload}
+                  language={currentItem.language}
+                  studiedKanji={studiedBkbKanji}
+                  repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
+                  onAnswered={(isRight) => {
+                    setEvalResult({ passed: isRight, feedback: "" });
+                    setRevealed(true);
+                  }}
+                />
+              )}
+
               {currentItem.exerciseType === "vocab" && (() => {
                 const p = currentItem.payload as VocabPayload;
                 const displayWord = overrides?.front || p.word;
@@ -847,7 +884,9 @@ export function StudyStream() {
               })()}
 
               {/* Footer Actions (non-Kanji, non-Speak) */}
-              {(revealed || currentItem.exerciseType !== "nuance") && (
+              {(revealed ||
+                (currentItem.exerciseType !== "nuance" &&
+                  currentItem.exerciseType !== "listen")) && (
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
                   {!revealed ? (
                     <>

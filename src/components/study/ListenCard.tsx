@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { speakText, stopSpeaking } from "@/lib/audio/tts";
+import { RubyText } from "@/components/study/RubyText";
+import type { Language, ListenClipVariant, ListenPayload } from "@/types/nook";
+
+export interface ShuffledListenOption {
+  text: string;
+  correct: boolean;
+}
+
+export interface ActiveListenSession {
+  variant: ListenClipVariant;
+  options: ShuffledListenOption[];
+}
+
+function shuffleArray<T>(list: readonly T[], rng: () => number = Math.random): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Pick one clip variant (rotating across reps when repIndex is provided) and draw
+ * 2 nuanced distractors + 1 correct answer in a freshly shuffled 3-choice order.
+ */
+export function buildListenSession(
+  payload: ListenPayload,
+  repIndex?: number,
+  rng: () => number = Math.random
+): ActiveListenSession | null {
+  if (!payload.variants || payload.variants.length === 0) return null;
+  const variantIdx =
+    typeof repIndex === "number" && Number.isFinite(repIndex)
+      ? Math.abs(Math.floor(repIndex)) % payload.variants.length
+      : Math.floor(rng() * payload.variants.length);
+  const variant = payload.variants[variantIdx] ?? payload.variants[0];
+  const wrongPool = shuffleArray(variant.distractors, rng)
+    .slice(0, 2)
+    .map((text) => ({ text, correct: false }));
+  const options = shuffleArray(
+    [{ text: variant.correctAnswer, correct: true }, ...wrongPool],
+    rng
+  );
+  return { variant, options };
+}
+
+interface ListenCardProps {
+  payload: ListenPayload;
+  language: Language;
+  studiedKanji: Set<string>;
+  /** Optional rep counter so FSRS reviews rotate through distinct clip variants */
+  repIndex?: number;
+  onAnswered: (isRight: boolean) => void;
+}
+
+export function ListenCard({
+  payload,
+  language,
+  studiedKanji,
+  repIndex,
+  onAnswered,
+}: ListenCardProps) {
+  const [session] = useState<ActiveListenSession | null>(() =>
+    buildListenSession(payload, repIndex)
+  );
+  const [pickedIdx, setPickedIdx] = useState<number | null>(null);
+  const [playingMode, setPlayingMode] = useState<null | "normal" | "slow">(null);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
+  if (!session) return null;
+  const { variant, options } = session;
+  const revealed = pickedIdx !== null;
+
+  const handlePlay = (mode: "normal" | "slow") => {
+    const rate =
+      mode === "slow" ? 0.78 : language === "JP" ? 0.94 : 0.96;
+    const started = speakText(variant.audioText, language, {
+      rate,
+      onStart: () => setPlayingMode(mode),
+      onEnd: () => setPlayingMode((cur) => (cur === mode ? null : cur)),
+    });
+    if (!started) {
+      setPlayingMode(null);
+    }
+  };
+
+  const handlePick = (idx: number) => {
+    if (revealed) return;
+    setPickedIdx(idx);
+    onAnswered(Boolean(options[idx]?.correct));
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Minimal audio-first player: clean Listen button + quiet Play slowly link */}
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-5 text-center">
+        <button
+          type="button"
+          onClick={() => handlePlay("normal")}
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+        >
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <span>{playingMode === "normal" ? "Playing..." : "Listen"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handlePlay("slow")}
+          className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+        >
+          {playingMode === "slow" ? "Playing slowly..." : "Play slowly"}
+        </button>
+      </div>
+
+      {/* Question cleanly above the 3 shuffled choices */}
+      <div className="space-y-2.5">
+        <div className="text-xs font-medium text-[var(--nook-ink)] sm:text-sm">
+          {variant.question}
+        </div>
+
+        <div className="space-y-2">
+          {options.map((opt, idx) => {
+            const isPicked = pickedIdx === idx;
+            let btnStyle =
+              "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]";
+            if (revealed) {
+              if (opt.correct) {
+                btnStyle =
+                  "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]";
+              } else if (isPicked) {
+                btnStyle =
+                  "border-[var(--nook-danger-border)] bg-[var(--nook-danger-soft)] text-[var(--nook-ink)]";
+              } else {
+                btnStyle =
+                  "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-55";
+              }
+            }
+
+            return (
+              <button
+                key={`${opt.text}-${idx}`}
+                type="button"
+                disabled={revealed}
+                onClick={() => handlePick(idx)}
+                className={`w-full rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors sm:text-sm ${btnStyle}`}
+              >
+                {opt.text}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Calm single post-answer transcript + meaning reveal */}
+      {revealed && (
+        <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-xs">
+          <div className="text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
+            {language === "JP" ? (
+              <RubyText text={variant.transcript} studiedKanji={studiedKanji} />
+            ) : (
+              variant.transcript
+            )}
+          </div>
+          <div className="leading-relaxed text-[var(--nook-ink-muted)]">
+            {variant.english}
+          </div>
+          {variant.note && (
+            <div className="pt-0.5 font-medium text-[var(--nook-accent)]">
+              {variant.note}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

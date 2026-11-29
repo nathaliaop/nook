@@ -39,6 +39,14 @@ function describeItem(item: StudyItem): { primary: string; secondary: string } {
       const p = item.payload as { targetText: string; englishGloss: string };
       return { primary: p.targetText, secondary: p.englishGloss };
     }
+    case "listen": {
+      const p = item.payload as { variants?: Array<{ question: string; transcript: string }> };
+      const first = p.variants?.[0];
+      return {
+        primary: first?.question ?? "Listening comprehension",
+        secondary: first?.transcript ?? "Listen",
+      };
+    }
   }
 }
 

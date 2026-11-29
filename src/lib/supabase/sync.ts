@@ -531,7 +531,23 @@ export async function upsertReviewStates(
   const { error } = await supabase
     .from("review_states")
     .upsert(rows, { onConflict: "user_id,item_id" });
-  if (error) throw error;
+  if (!error) return;
+
+  // If a newly bundled local seed item (e.g. Listening) hasn't been seeded into
+  // public.study_items yet (Postgres FK 23503), sync valid rows one-by-one and
+  // let the unseeded item stay safely persisted in localStorage until migration runs.
+  if (error.code === "23503") {
+    for (const row of rows) {
+      const { error: rowErr } = await supabase
+        .from("review_states")
+        .upsert(row, { onConflict: "user_id,item_id" });
+      if (rowErr && rowErr.code !== "23503") {
+        throw rowErr;
+      }
+    }
+    return;
+  }
+  throw error;
 }
 
 export async function upsertDailyEffort(
