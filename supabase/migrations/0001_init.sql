@@ -74,7 +74,7 @@ create table if not exists public.garden_active (
   user_id uuid primary key references auth.users(id) on delete cascade,
   species_id text not null default 'camellia',
   language text not null default 'JP' check (language in ('JP', 'FR')),
-  stage int not null default 0 check (stage between 0 and 3),
+  stage int not null default 0 check (stage between 0 and 6),
   updated_at timestamptz not null default now()
 );
 

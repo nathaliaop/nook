@@ -31,6 +31,7 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   getMilestoneSpecies,
+  MAX_PLANT_STAGE,
 } from "@/lib/garden";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
@@ -623,12 +624,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextActive = { ...prev.gardenActive };
     let bloomEvent: GardenBloomEvent | null = null;
 
-    if (prev.gardenActive.stage === 3) {
+    if (prev.gardenActive.stage === MAX_PLANT_STAGE) {
       bloomEvent = {
         id: createUuid(),
         speciesId: prev.gardenActive.speciesId,
         language: prev.gardenActive.language,
-        reason: "Completed 3 daily goals",
+        reason: "Completed 6 daily goals",
         bloomedAt: nowIso,
       };
       nextBlooms.unshift(bloomEvent);
@@ -838,6 +839,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       essayCredits: Math.max(0, prev.settings.essayCredits - 1),
       essayNextCreditAt: nextWeek,
     };
+
+    if (effortRes.justBloomedActivePlant) {
+      setDayJustCompleted(true);
+      setActiveBloomedSpecies(prev.gardenActive.speciesId);
+    }
 
     const nextState: NookStoreState = {
       ...prev,

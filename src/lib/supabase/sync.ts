@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import { clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -269,25 +270,27 @@ export async function loadOrBootstrapCloudState(
         dailyStageAwarded: false,
       };
 
+  const rawActiveSpecies = activeRes.data?.species_id as string | undefined;
   const gardenActive: GardenActiveState = activeRes.data
     ? {
-        speciesId: activeRes.data.species_id as BotanicalSpeciesId,
+        speciesId:
+          rawActiveSpecies && isBotanicalSpeciesId(rawActiveSpecies)
+            ? rawActiveSpecies
+            : localState.gardenActive.speciesId,
         language: activeRes.data.language as Language,
-        stage: Math.min(3, Math.max(0, Number(activeRes.data.stage ?? 0))) as
-          | 0
-          | 1
-          | 2
-          | 3,
+        stage: clampPlantStage(Number(activeRes.data.stage ?? 0)),
       }
     : localState.gardenActive;
 
-  const gardenBlooms: GardenBloomEvent[] = (bloomsRes.data ?? []).map((r) => ({
-    id: r.id as string,
-    speciesId: r.species_id as BotanicalSpeciesId,
-    language: r.language as Language,
-    reason: r.reason as string,
-    bloomedAt: r.bloomed_at as string,
-  }));
+  const gardenBlooms: GardenBloomEvent[] = (bloomsRes.data ?? [])
+    .filter((r) => isBotanicalSpeciesId(String(r.species_id)))
+    .map((r) => ({
+      id: r.id as string,
+      speciesId: r.species_id as BotanicalSpeciesId,
+      language: r.language as Language,
+      reason: r.reason as string,
+      bloomedAt: r.bloomed_at as string,
+    }));
 
   const compositions: CompositionEntry[] = (compsRes.data ?? []).map((r) => ({
     id: r.id as string,

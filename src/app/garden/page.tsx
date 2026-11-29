@@ -6,6 +6,7 @@ import {
   BOTANICAL_SPECIES,
   condenseGardenBlooms,
   getGentleDailyPhrase,
+  MAX_PLANT_STAGE,
   STAGE_LABELS,
   type CondensedSpecimen,
 } from "@/lib/garden";
@@ -24,13 +25,21 @@ export default function GardenPage() {
 
   return (
     <div className="space-y-6">
-      {/* Active Tending Plant (gentle effort phrase only, no %, no Seed catalog, no Preview next stage) */}
+      {/* Active Tending Plant (gentle effort phrase only, 7-stage Seed -> Full Bloom) */}
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
         {showActivePlant ? (
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-5">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                <StageBotanicalSvg stage={state.gardenActive.stage} className="h-16 w-16" />
+                {state.gardenActive.stage === MAX_PLANT_STAGE ? (
+                  <SpecimenSvg
+                    speciesId={state.gardenActive.speciesId}
+                    tier={1}
+                    className="h-16 w-16"
+                  />
+                ) : (
+                  <StageBotanicalSvg stage={state.gardenActive.stage} className="h-16 w-16" />
+                )}
               </div>
 
               <div className="space-y-2">
@@ -41,14 +50,14 @@ export default function GardenPage() {
                   {activeMeta.singleName}
                 </h2>
 
-                {/* 4-stage Seed -> Sprout -> Leaf -> Bloom pips */}
-                <div className="flex items-center gap-2 pt-0.5 text-xs">
+                {/* 7-stage Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom pips */}
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">
                   {STAGE_LABELS.map((label, idx) => {
                     const reached = idx <= state.gardenActive.stage;
                     return (
                       <div key={label} className="flex items-center gap-1.5">
                         <span
-                          className={`h-2 w-2 rounded-full ${
+                          className={`h-2 w-2 shrink-0 rounded-full ${
                             reached
                               ? "bg-[var(--nook-accent)]"
                               : "border border-[var(--nook-border-strong)] bg-transparent"
@@ -70,9 +79,9 @@ export default function GardenPage() {
               </div>
             </div>
 
-            <div className="text-center text-xs text-[var(--nook-ink-subtle)] sm:text-right">
+            <div className="shrink-0 text-center text-xs text-[var(--nook-ink-subtle)] sm:text-right">
               <div>Grows 1 stage per study day</div>
-              <div className="mt-0.5">Never wilts if you rest</div>
+              <div className="mt-0.5">6 study days to bloom · Never wilts</div>
             </div>
           </div>
         ) : (
@@ -83,12 +92,12 @@ export default function GardenPage() {
         )}
       </section>
 
-      {/* Condensing Botanical Collection */}
+      {/* 4-Tier Condensing Botanical Collection */}
       <section className="space-y-3">
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
           <h3 className="text-sm font-semibold text-[var(--nook-ink)]">Collection</h3>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
-            Every 3 of a kind condense into a grove, bouquet, or orchard
+            Evolves at 3, 6, and 12 of a kind
           </span>
         </div>
 
@@ -108,13 +117,18 @@ export default function GardenPage() {
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
                   <SpecimenSvg
                     speciesId={spec.speciesId}
-                    condensed={spec.isCondensed}
+                    tier={spec.tier}
                     className="h-14 w-14"
                   />
                 </div>
-                <div className="min-w-0 space-y-1">
-                  <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
-                    {spec.displayName}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                      {spec.displayName}
+                    </div>
+                    <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                      ×{spec.count}
+                    </span>
                   </div>
                   <div className="text-xs text-[var(--nook-ink-muted)]">
                     {spec.subtitle}
@@ -138,10 +152,10 @@ export default function GardenPage() {
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
                   <SpecimenSvg
                     speciesId={selectedSpecimen.speciesId}
-                    condensed={selectedSpecimen.isCondensed}
+                    tier={selectedSpecimen.tier}
                     className="h-10 w-10"
                   />
                 </div>
@@ -150,7 +164,7 @@ export default function GardenPage() {
                     {selectedSpecimen.displayName}
                   </h4>
                   <p className="text-xs text-[var(--nook-ink-muted)]">
-                    {selectedSpecimen.subtitle}
+                    Tier {selectedSpecimen.tier} of 4 · {selectedSpecimen.subtitle}
                   </p>
                 </div>
               </div>

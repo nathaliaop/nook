@@ -2,44 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BOTANICAL_SPECIES, STAGE_LABELS } from "@/lib/garden";
+import {
+  BOTANICAL_SPECIES,
+  MAX_PLANT_STAGE,
+  pickLanguageMatchedSeeds,
+  STAGE_LABELS,
+} from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
-import type { BotanicalSpeciesId, GardenActiveState } from "@/types/nook";
+import type { BotanicalSpeciesId, GardenActiveState, LanguageFilter } from "@/types/nook";
 
 interface DayCompleteCardProps {
   gardenActive: GardenActiveState;
+  langFilter: LanguageFilter;
   bloomedSpecies: BotanicalSpeciesId | null;
   onSelectNextSeed: (choice?: BotanicalSpeciesId) => void;
 }
 
-const ALL_SEED_SPECIES: BotanicalSpeciesId[] = [
-  "camellia",
-  "bamboo",
-  "moss",
-  "lavender",
-  "olive",
-  "fig",
-];
-
-function pickTwoRandomSpecies(exclude: BotanicalSpeciesId): [BotanicalSpeciesId, BotanicalSpeciesId] {
-  const pool = ALL_SEED_SPECIES.filter((id) => id !== exclude);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return [pool[0], pool[1]];
-}
-
 export function DayCompleteCard({
   gardenActive,
+  langFilter,
   bloomedSpecies,
   onSelectNextSeed,
 }: DayCompleteCardProps) {
   const router = useRouter();
   const activeMeta = BOTANICAL_SPECIES[gardenActive.speciesId];
-  const isBloomDay = bloomedSpecies !== null || gardenActive.stage === 3;
+  const isBloomDay = bloomedSpecies !== null || gardenActive.stage === MAX_PLANT_STAGE;
   const [twoChoices] = useState<[BotanicalSpeciesId, BotanicalSpeciesId]>(() =>
-    pickTwoRandomSpecies(gardenActive.speciesId)
+    pickLanguageMatchedSeeds(langFilter, gardenActive.speciesId)
   );
 
   const handlePlant = (speciesId: BotanicalSpeciesId) => {
@@ -57,7 +46,11 @@ export function DayCompleteCard({
   return (
     <div className="space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-7 text-center">
       <div className="mx-auto flex h-24 w-24 items-center justify-center">
-        <StageBotanicalSvg stage={gardenActive.stage} className="h-24 w-24" />
+        {isBloomDay ? (
+          <SpecimenSvg speciesId={gardenActive.speciesId} tier={1} className="h-24 w-24" />
+        ) : (
+          <StageBotanicalSvg stage={gardenActive.stage} className="h-24 w-24" />
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -75,7 +68,11 @@ export function DayCompleteCard({
       {isBloomDay ? (
         <div className="mx-auto max-w-sm space-y-3 pt-2">
           <div className="text-xs text-[var(--nook-ink-subtle)]">
-            Choose your next seed to plant in your Garden
+            {langFilter === "JP"
+              ? "Choose your next Japanese seed to plant"
+              : langFilter === "FR"
+                ? "Choose your next French seed to plant"
+                : "Choose your next seed to plant in your Garden"}
           </div>
           <div className="grid grid-cols-2 gap-3 text-xs">
             {twoChoices.map((id) => {
@@ -88,7 +85,7 @@ export function DayCompleteCard({
                   className="flex flex-col items-center space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
                 >
                   <div className="flex h-12 w-12 items-center justify-center">
-                    <SpecimenSvg speciesId={id} className="h-12 w-12" />
+                    <SpecimenSvg speciesId={id} tier={1} className="h-12 w-12" />
                   </div>
                   <div className="font-medium leading-tight text-[var(--nook-ink)]">
                     {meta.singleName}

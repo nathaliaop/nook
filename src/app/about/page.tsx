@@ -223,7 +223,7 @@ export default function AboutPage() {
             Living garden
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Hitting today’s quiet goal grows your active plant by one stage (max 1 stage/day). Graduating lessons and completing essays add milestone blooms, and every 3 of a kind condense into a grove, bouquet, or orchard.
+            Hitting today’s quiet goal grows your active plant by one stage (6 study days from Seed to Full Bloom, max 1 stage/day). Graduating lessons and completing essays add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
           </p>
         </div>
 

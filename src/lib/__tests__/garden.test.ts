@@ -1,14 +1,54 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALL_SPECIES_IDS,
   applyStudyEffort,
+  BOTANICAL_SPECIES,
+  clampPlantStage,
   condenseGardenBlooms,
   DAILY_EFFORT_TARGET,
+  getCondenseTier,
   getExerciseEffortPoints,
   getGentleDailyPhrase,
+  getSpeciesByLanguage,
+  MAX_PLANT_STAGE,
+  pickLanguageMatchedSeeds,
+  STAGE_LABELS,
 } from "@/lib/garden";
-import type { DailyEffortState, GardenActiveState, GardenBloomEvent } from "@/types/nook";
+import type {
+  BotanicalSpeciesId,
+  DailyEffortState,
+  GardenActiveState,
+  GardenBloomEvent,
+} from "@/types/nook";
 
-describe("Living Garden effort & condensing engine", () => {
+function makeBlooms(
+  speciesId: BotanicalSpeciesId,
+  count: number
+): GardenBloomEvent[] {
+  const language = BOTANICAL_SPECIES[speciesId].language;
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${speciesId}-${i + 1}`,
+    speciesId,
+    language,
+    reason: `Milestone #${i + 1}`,
+    bloomedAt: new Date(Date.UTC(2026, 9, 1 + i)).toISOString(),
+  }));
+}
+
+describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier condensing", () => {
+  it("contains 16 botanical species split evenly between 8 Japanese and 8 French plants", () => {
+    expect(ALL_SPECIES_IDS).toHaveLength(16);
+    expect(getSpeciesByLanguage("JP")).toHaveLength(8);
+    expect(getSpeciesByLanguage("FR")).toHaveLength(8);
+    expect(getSpeciesByLanguage("ALL")).toHaveLength(16);
+
+    for (const id of ALL_SPECIES_IDS) {
+      const meta = BOTANICAL_SPECIES[id];
+      expect(meta.tierNames).toHaveLength(4);
+      expect(meta.singleName).toBe(meta.tierNames[0]);
+    }
+  });
+
   it("assigns expected effort weights by exercise type", () => {
     expect(getExerciseEffortPoints("vocab")).toBe(5);
     expect(getExerciseEffortPoints("nuance")).toBe(5);
@@ -22,29 +62,53 @@ describe("Living Garden effort & condensing engine", () => {
     expect(DAILY_EFFORT_TARGET).toBe(220);
   });
 
-  it("caps active plant growth strictly at 1 stage per study day", () => {
-    const now = new Date("2026-11-28T15:00:00Z");
-    const daily: DailyEffortState = {
-      studyDate: "2026-11-28",
-      effortPoints: DAILY_EFFORT_TARGET - 5,
+  it("grows across 7 stages (0..6) at max 1 stage per study day and blooms on day 6", () => {
+    expect(MAX_PLANT_STAGE).toBe(6);
+    expect(STAGE_LABELS).toEqual([
+      "Seed",
+      "Sprout",
+      "Seedling",
+      "Leaves",
+      "Budding",
+      "Opening",
+      "Full Bloom",
+    ]);
+
+    let active: GardenActiveState = {
+      speciesId: "sakura",
+      language: "JP",
+      stage: 0,
+    };
+    let daily: DailyEffortState = {
+      studyDate: "2026-11-01",
+      effortPoints: 0,
       dailyStageAwarded: false,
     };
-    const active: GardenActiveState = {
-      speciesId: "camellia",
-      language: "JP",
-      stage: 1,
-    };
 
-    // Hitting DAILY_EFFORT_TARGET advances stage 1 -> 2 and marks day complete
-    const first = applyStudyEffort(daily, active, "vocab", now);
-    expect(first.justCompletedDay).toBe(true);
-    expect(first.dailyEffort.dailyStageAwarded).toBe(true);
-    expect(first.gardenActive.stage).toBe(2);
+    for (let day = 1; day <= 6; day++) {
+      const date = new Date(`2026-11-0${day}T14:00:00Z`);
+      const res = applyStudyEffort(
+        { ...daily, studyDate: `2026-11-0${day}`, effortPoints: DAILY_EFFORT_TARGET - 5, dailyStageAwarded: false },
+        active,
+        "vocab",
+        date
+      );
+      expect(res.justCompletedDay).toBe(true);
+      expect(res.gardenActive.stage).toBe(day);
+      expect(res.justBloomedActivePlant).toBe(day === 6);
 
-    // Continuing study on the same day must NOT advance stage 2 -> 3
-    const second = applyStudyEffort(first.dailyEffort, first.gardenActive, "produce", now);
-    expect(second.justCompletedDay).toBe(false);
-    expect(second.gardenActive.stage).toBe(2);
+      // Extra reps on the exact same day never double-grow the plant
+      const sameDayExtra = applyStudyEffort(res.dailyEffort, res.gardenActive, "produce", date);
+      expect(sameDayExtra.justCompletedDay).toBe(false);
+      expect(sameDayExtra.gardenActive.stage).toBe(day);
+
+      active = res.gardenActive;
+      daily = res.dailyEffort;
+    }
+
+    expect(active.stage).toBe(6);
+    expect(clampPlantStage(-2)).toBe(0);
+    expect(clampPlantStage(99)).toBe(6);
   });
 
   it("returns gentle effort phrases without percentages", () => {
@@ -55,27 +119,87 @@ describe("Living Garden effort & condensing engine", () => {
     expect(getGentleDailyPhrase(DAILY_EFFORT_TARGET)).toBe("Done for today");
   });
 
-  it("condenses 3+ blooms of the same species into groves/bouquets/orchards and filters by language", () => {
+  it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
+    expect(getCondenseTier(1)).toBe(1);
+    expect(getCondenseTier(2)).toBe(1);
+    expect(getCondenseTier(3)).toBe(2);
+    expect(getCondenseTier(5)).toBe(2);
+    expect(getCondenseTier(6)).toBe(3);
+    expect(getCondenseTier(11)).toBe(3);
+    expect(getCondenseTier(12)).toBe(4);
+    expect(getCondenseTier(52)).toBe(4);
+
     const blooms: GardenBloomEvent[] = [
-      { id: "1", speciesId: "bamboo", language: "JP", reason: "Graduated MNN L30", bloomedAt: "2026-10-01T00:00:00Z" },
-      { id: "2", speciesId: "bamboo", language: "JP", reason: "Graduated MNN L31", bloomedAt: "2026-10-15T00:00:00Z" },
-      { id: "3", speciesId: "bamboo", language: "JP", reason: "Graduated MNN L32", bloomedAt: "2026-11-01T00:00:00Z" },
-      { id: "4", speciesId: "lavender", language: "FR", reason: "Weekly Essay (FR)", bloomedAt: "2026-11-10T00:00:00Z" },
+      ...makeBlooms("lavender", 1),
+      ...makeBlooms("bamboo", 4),
+      ...makeBlooms("sakura", 8),
+      ...makeBlooms("camellia", 52),
     ];
 
     const all = condenseGardenBlooms(blooms, "ALL");
-    expect(all).toHaveLength(2);
+    expect(all).toHaveLength(4);
 
-    const bamboo = all.find((s) => s.speciesId === "bamboo")!;
-    expect(bamboo.isCondensed).toBe(true);
-    expect(bamboo.displayName).toBe("Bamboo Grove (竹林)");
-    expect(bamboo.count).toBe(3);
-
+    // Tier 1 (1x)
     const lavender = all.find((s) => s.speciesId === "lavender")!;
+    expect(lavender.tier).toBe(1);
     expect(lavender.isCondensed).toBe(false);
-    expect(lavender.subtitle).toContain("2 more");
+    expect(lavender.displayName).toBe("Lavender (Lavande)");
+    expect(lavender.count).toBe(1);
+    expect(lavender.subtitle).toContain("1 stem");
+    expect(lavender.subtitle).toContain("2 more → Lavender Bouquet");
 
+    // Tier 2 (4x)
+    const bamboo = all.find((s) => s.speciesId === "bamboo")!;
+    expect(bamboo.tier).toBe(2);
+    expect(bamboo.isCondensed).toBe(true);
+    expect(bamboo.displayName).toBe("Bamboo Cluster");
+    expect(bamboo.count).toBe(4);
+    expect(bamboo.subtitle).toContain("4 stalks");
+    expect(bamboo.subtitle).toContain("2 more → Bamboo Grove");
+
+    // Tier 3 (8x) — checks pluralization of "branch" -> "branches"
+    const sakura = all.find((s) => s.speciesId === "sakura")!;
+    expect(sakura.tier).toBe(3);
+    expect(sakura.isCondensed).toBe(true);
+    expect(sakura.displayName).toBe("Sakura Row (桜並木)");
+    expect(sakura.count).toBe(8);
+    expect(sakura.subtitle).toContain("8 branches");
+    expect(sakura.subtitle).toContain("4 more → Hanami Grove");
+
+    // Tier 4 (52x) — MUST display exact count "52 blooms", NEVER "12+"
+    const camellia = all.find((s) => s.speciesId === "camellia")!;
+    expect(camellia.tier).toBe(4);
+    expect(camellia.isCondensed).toBe(true);
+    expect(camellia.displayName).toBe("Camellia Garden (椿園)");
+    expect(camellia.count).toBe(52);
+    expect(camellia.subtitle).toContain("52 blooms");
+    expect(camellia.subtitle).not.toContain("12+");
+
+    // Language filtering
     const frOnly = condenseGardenBlooms(blooms, "FR");
     expect(frOnly.map((s) => s.speciesId)).toEqual(["lavender"]);
+  });
+
+  it("picks 2 distinct language-matched random seeds and excludes the active species", () => {
+    for (let i = 0; i < 20; i++) {
+      const jpPair = pickLanguageMatchedSeeds("JP", "camellia");
+      expect(jpPair).toHaveLength(2);
+      expect(jpPair[0]).not.toBe(jpPair[1]);
+      expect(jpPair).not.toContain("camellia");
+      expect(BOTANICAL_SPECIES[jpPair[0]].language).toBe("JP");
+      expect(BOTANICAL_SPECIES[jpPair[1]].language).toBe("JP");
+
+      const frPair = pickLanguageMatchedSeeds("FR", "lavender");
+      expect(frPair).toHaveLength(2);
+      expect(frPair[0]).not.toBe(frPair[1]);
+      expect(frPair).not.toContain("lavender");
+      expect(BOTANICAL_SPECIES[frPair[0]].language).toBe("FR");
+      expect(BOTANICAL_SPECIES[frPair[1]].language).toBe("FR");
+
+      const allPair = pickLanguageMatchedSeeds("ALL", "sakura");
+      expect(allPair).toHaveLength(2);
+      expect(allPair[0]).not.toBe(allPair[1]);
+      expect(allPair).not.toContain("sakura");
+    }
   });
 });

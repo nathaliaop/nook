@@ -151,17 +151,31 @@ export interface DailyEffortState {
 }
 
 export type BotanicalSpeciesId =
+  // Japanese Flora (JP)
   | "camellia"
   | "bamboo"
   | "moss"
+  | "sakura"
+  | "maple"
+  | "wisteria"
+  | "hydrangea"
+  | "bonsai"
+  // French Flora (FR)
   | "lavender"
   | "olive"
-  | "fig";
+  | "fig"
+  | "poppy"
+  | "grapevine"
+  | "sunflower"
+  | "rose"
+  | "mimosa";
+
+export type PlantStage = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface GardenActiveState {
   speciesId: BotanicalSpeciesId;
   language: Language;
-  stage: 0 | 1 | 2 | 3; // Seed -> Sprout -> Leaf -> Bloom
+  stage: PlantStage; // Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom
 }
 
 export interface GardenBloomEvent {
