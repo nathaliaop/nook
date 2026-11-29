@@ -37,11 +37,11 @@ interface ChatTopic {
   unitIds?: string[];
 }
 
-const TOPIC_CATEGORIES: Array<{ key: TopicCategory; label: string; note: string }> = [
-  { key: "favorites", label: "Favorites", note: "Cozy topics you already enjoy" },
-  { key: "grammar", label: "Lesson grammar", note: "Steers gently toward specific patterns" },
-  { key: "challenge", label: "Challenge", note: "DELF / ENEM / Fuvest stretch topics — save for whenever you feel ready" },
-];
+function shortGrammarTag(targetGrammar?: string): string | null {
+  if (!targetGrammar) return null;
+  const part = targetGrammar.split("·")[0]?.trim();
+  return part || null;
+}
 
 const JP_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
@@ -310,7 +310,7 @@ export function ChatPracticePanel({
   onSaveCompletedChat,
   renderFeedback,
 }: ChatPracticePanelProps) {
-  const [topicCategory, setTopicCategory] = useState<TopicCategory>("favorites");
+  const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
   const [activeCategory, setActiveCategory] = useState<TopicCategory | "custom">("favorites");
@@ -338,44 +338,51 @@ export function ChatPracticePanel({
   const composingRef = useRef(false);
 
   const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+
+  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic
   const visibleTopics = useMemo(() => {
-    const base = allTopics
-      .filter((t) => t.category === topicCategory)
-      .map((t) => ({
-        ...t,
-        isAhead:
-          t.category === "grammar" &&
-          Boolean(t.unitIds && t.unitIds.length > 0) &&
-          !t.unitIds!.every((uid) => isUnitUnlocked(unitStates, uid)),
-      }));
+    const favorites = allTopics.filter((t) => t.category === "favorites");
+    const challenges = allTopics.filter((t) => t.category === "challenge");
+    const staticGrammar = allTopics.filter((t) => t.category === "grammar");
 
-    if (topicCategory !== "grammar") return base;
-
-    const unlockedStatic = base.filter((t) => !t.isAhead);
-    const aheadStatic = base.filter((t) => t.isAhead);
-
-    if (unlockedStatic.length >= 2) {
-      return [...unlockedStatic, ...aheadStatic];
-    }
-
-    const coveredUnitIds = new Set(unlockedStatic.flatMap((t) => t.unitIds ?? []));
-    const dynamicUnlocked = buildUnlockedChatGrammarTopics({
+    const unlockedStaticGrammar = staticGrammar.filter(
+      (t) =>
+        !t.unitIds ||
+        t.unitIds.length === 0 ||
+        t.unitIds.every((uid) => isUnitUnlocked(unitStates, uid))
+    );
+    const coveredUnitIds = new Set(unlockedStaticGrammar.flatMap((t) => t.unitIds ?? []));
+    const dynamicUnlockedGrammar: ChatTopic[] = buildUnlockedChatGrammarTopics({
       units,
       unitStates,
       language,
       excludeUnitIds: coveredUnitIds,
-      maxCount: 3,
+      maxCount: 4,
     }).map((t) => ({
       ...t,
       category: "grammar" as const,
-      isAhead: false,
     }));
 
-    return [...dynamicUnlocked, ...unlockedStatic, ...aheadStatic];
-  }, [allTopics, topicCategory, units, unitStates, language]);
+    const grammarPool =
+      unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
+        ? [...unlockedStaticGrammar, ...dynamicUnlockedGrammar]
+        : staticGrammar;
 
-  const activeCategoryMeta =
-    TOPIC_CATEGORIES.find((c) => c.key === topicCategory) ?? TOPIC_CATEGORIES[0];
+    const pick = <T,>(arr: T[], idx: number): T | undefined =>
+      arr.length > 0 ? arr[((idx % arr.length) + arr.length) % arr.length] : undefined;
+
+    const fav1 = pick(favorites, topicBatch * 2);
+    const fav2 = pick(favorites, topicBatch * 2 + 1);
+    const gram1 = pick(grammarPool, topicBatch);
+    const stretch1 = pick(challenges, topicBatch);
+
+    const out: Array<ChatTopic & { tag?: string | null }> = [];
+    if (fav1) out.push({ ...fav1, tag: null });
+    if (gram1) out.push({ ...gram1, tag: shortGrammarTag(gram1.targetGrammar) });
+    if (fav2 && fav2.title !== fav1?.title) out.push({ ...fav2, tag: null });
+    if (stretch1) out.push({ ...stretch1, tag: "Stretch" });
+    return out;
+  }, [allTopics, language, topicBatch, unitStates, units]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -651,30 +658,9 @@ export function ChatPracticePanel({
   // Topic selection view (before starting a chat)
   if (!activeTopic) {
     return (
-      <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
-        {/* Calm category switcher: Favorites (default) | Lesson grammar | Challenge */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {TOPIC_CATEGORIES.map((cat) => {
-                const selected = cat.key === topicCategory;
-                return (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    onClick={() => setTopicCategory(cat.key)}
-                    className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
-                      selected
-                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
+      <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
             {langFilter === "ALL" && (
               <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
                 {(["JP", "FR"] as const).map((l) => (
@@ -693,8 +679,16 @@ export function ChatPracticePanel({
                 ))}
               </div>
             )}
+            <span className="text-[var(--nook-ink-muted)]">Pick a topic to talk through</span>
           </div>
-          <p className="text-[11px] text-[var(--nook-ink-subtle)]">{activeCategoryMeta.note}</p>
+
+          <button
+            type="button"
+            onClick={() => setTopicBatch((b) => b + 1)}
+            className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+          >
+            Refresh topics
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -714,9 +708,9 @@ export function ChatPracticePanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-[var(--nook-ink)]">{t.title}</div>
-                {t.isAhead && (
-                  <span className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-ink-subtle)]">
-                    Ahead
+                {t.tag && (
+                  <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
+                    {t.tag}
                   </span>
                 )}
               </div>
@@ -724,7 +718,7 @@ export function ChatPracticePanel({
                 {t.subtitle}
               </div>
               {t.targetGrammar && (
-                <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-accent)]">
+                <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
                   {t.targetGrammar}
                 </div>
               )}
@@ -738,6 +732,7 @@ export function ChatPracticePanel({
             value={customTopic}
             onChange={(e) => setCustomTopic(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter" && customTopic.trim()) {
                 e.preventDefault();
                 void startConversation({ title: customTopic, category: "custom" });
@@ -756,7 +751,7 @@ export function ChatPracticePanel({
             }}
             className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
           >
-            Start chat
+            Start
           </button>
         </div>
 
@@ -988,6 +983,7 @@ export function ChatPracticePanel({
                       setTypedInput(e.currentTarget.value);
                     }}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || composingRef.current) return;
                       if (e.key === "Enter" && typedInput.trim()) {
                         e.preventDefault();
                         void handleSendTyped();

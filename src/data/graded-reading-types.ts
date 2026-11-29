@@ -1,0 +1,50 @@
+import type { Language } from "@/types/nook";
+
+export type ReadingFormat = "short" | "book";
+
+export type ReadingLevelBadge =
+  | "Easy · N5"
+  | "Steady · N4"
+  | "Stretch · N3"
+  | "Easy · A2"
+  | "Steady · B1"
+  | "Stretch · B1+";
+
+export interface ReadingGlossaryEntry {
+  word: string;
+  reading?: string;
+  meaning: string;
+}
+
+export interface ReadingParagraph {
+  /**
+   * For JP: inline ruby markup (`雨[あめ]の日[ひ]に...`) so smart BKB furigana hides
+   * studied kanji and shows furigana only on unstudied kanji (or tap-to-peek).
+   * For FR: plain idiomatic French prose.
+   */
+  text: string;
+  english: string;
+}
+
+export interface ReadingChapter {
+  title: string;
+  subtitle?: string;
+  paragraphs: ReadingParagraph[];
+  glossary: ReadingGlossaryEntry[];
+}
+
+export interface GradedReadingItem {
+  id: string;
+  language: Language;
+  format: ReadingFormat;
+  title: string;
+  /** Optional ruby-annotated title for JP display */
+  titleRuby?: string;
+  englishTitle: string;
+  levelBadge: ReadingLevelBadge;
+  /** e.g. "3 min" for short reads */
+  readTimeLabel?: string;
+  /** Short 1-line blurb shown in reader header */
+  blurb: string;
+  chapters: ReadingChapter[];
+}

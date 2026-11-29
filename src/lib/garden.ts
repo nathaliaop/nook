@@ -460,8 +460,14 @@ function pluralizeUnit(noun: string, count: number): string {
   return `${noun}s`;
 }
 
-export function getExerciseEffortPoints(type: ExerciseType | "essay"): number {
+/** Finishing a graded Short Read awards +1 daily pip (20% of 220 pts), capped once per day. */
+export const SHORT_READ_EFFORT_POINTS = Math.round(DAILY_EFFORT_TARGET / 5);
+
+export function getExerciseEffortPoints(
+  type: ExerciseType | "essay" | "short_read"
+): number {
   if (type === "essay") return DAILY_EFFORT_TARGET;
+  if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
   if (
     type === "kanji" ||
     type === "cloze" ||
@@ -471,7 +477,7 @@ export function getExerciseEffortPoints(type: ExerciseType | "essay"): number {
   ) {
     return 10;
   }
-  return 5; // vocab, nuance, reading
+  return 5; // vocab, nuance, reading, listen
 }
 
 export function getGentleDailyPhrase(effortPoints: number): string {
@@ -504,7 +510,7 @@ export interface EffortUpdateResult {
 export function applyStudyEffort(
   currentDaily: DailyEffortState,
   currentActive: GardenActiveState,
-  exerciseType: ExerciseType | "essay",
+  exerciseType: ExerciseType | "essay" | "short_read",
   now: Date = new Date(),
   options?: { language?: Language }
 ): EffortUpdateResult {
@@ -742,15 +748,17 @@ export function startOfIsoWeekMs(nowMs: number): number {
 
 export function getMilestoneSpecies(
   language: Language,
-  kind: "lesson" | "essay" | "chat"
+  kind: "lesson" | "essay" | "chat" | "book"
 ): BotanicalSpeciesId {
   if (language === "JP") {
     if (kind === "lesson") return "bamboo";
     if (kind === "chat") return "hydrangea";
+    if (kind === "book") return "wisteria";
     return "moss";
   }
   if (kind === "lesson") return "olive";
   if (kind === "chat") return "mimosa";
+  if (kind === "book") return "rose";
   return "lavender";
 }
 

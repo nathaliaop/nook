@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import {
+  FR_GRADED_READINGS,
+  GRADED_READINGS,
+  JP_GRADED_READINGS,
+} from "@/data/graded-reading";
+import {
+  applyStudyEffort,
+  DAILY_EFFORT_TARGET,
+  getExerciseEffortPoints,
+  getMilestoneSpecies,
+  SHORT_READ_EFFORT_POINTS,
+} from "@/lib/garden";
+import {
+  DEFAULT_READING_PROGRESS,
+  READING_PROGRESS_STORAGE_KEY,
+  readReadingProgress,
+  stripInlineRuby,
+  writeReadingProgress,
+} from "@/lib/reading-progress";
+import type { DailyEffortState, GardenActiveState } from "@/types/nook";
+
+const RUBY_TOKEN_RE = /[\u4e00-\u9faf\u3005]+\[[^\]]+\]/g;
+const KANJI_RE = /[\u4e00-\u9faf]/;
+
+describe("Desk Graded Reading library & Garden rewards", () => {
+  it("ships 18 unique JP & FR graded readings (6 Mini-Books + 12 Short Reads) with zero unannotated JP kanji", () => {
+    expect(JP_GRADED_READINGS).toHaveLength(9);
+    expect(FR_GRADED_READINGS).toHaveLength(9);
+    expect(GRADED_READINGS).toHaveLength(18);
+
+    const seenIds = new Set<string>();
+    const books = GRADED_READINGS.filter((r) => r.format === "book");
+    const shorts = GRADED_READINGS.filter((r) => r.format === "short");
+    expect(books).toHaveLength(6);
+    expect(shorts).toHaveLength(12);
+
+    for (const item of GRADED_READINGS) {
+      expect(seenIds.has(item.id)).toBe(false);
+      seenIds.add(item.id);
+      expect(item.title.trim().length).toBeGreaterThan(2);
+      expect(item.englishTitle.trim().length).toBeGreaterThan(2);
+
+      if (item.format === "book") {
+        expect(item.chapters.length).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(item.chapters).toHaveLength(1);
+      }
+
+      if (item.language === "JP" && item.titleRuby) {
+        expect(stripInlineRuby(item.titleRuby)).toBe(item.title);
+      }
+
+      for (const ch of item.chapters) {
+        expect(ch.paragraphs.length).toBeGreaterThanOrEqual(3);
+        expect(ch.glossary.length).toBeGreaterThanOrEqual(4);
+        for (const p of ch.paragraphs) {
+          expect(p.english.trim().length).toBeGreaterThan(10);
+          if (item.language === "JP") {
+            const stripped = p.text.replace(RUBY_TOKEN_RE, "");
+            expect(
+              KANJI_RE.test(stripped),
+              `${item.id} (${ch.title}) has unannotated kanji in: "${stripped}"`
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it("awards +1 pip (44 pts, language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
+    expect(SHORT_READ_EFFORT_POINTS).toBe(44);
+    expect(getExerciseEffortPoints("short_read")).toBe(44);
+    expect(getMilestoneSpecies("JP", "book")).toBe("wisteria");
+    expect(getMilestoneSpecies("FR", "book")).toBe("rose");
+
+    const now = new Date("2026-11-29T12:00:00Z");
+    const daily: DailyEffortState = {
+      studyDate: "2026-11-29",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    const active: GardenActiveState = {
+      speciesId: "camellia",
+      language: "JP",
+      stage: 1,
+      effortInStage: 10,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 2,
+      secondaryEffortInStage: 20,
+    };
+
+    const jpShort = applyStudyEffort(daily, active, "short_read", now, { language: "JP" });
+    expect(jpShort.dailyEffort.effortPoints).toBe(44);
+    expect(jpShort.gardenActive.effortInStage).toBe(54);
+    expect(jpShort.gardenActive.secondaryEffortInStage).toBe(20);
+
+    const frShort = applyStudyEffort(
+      { ...daily, effortPoints: DAILY_EFFORT_TARGET - 20 },
+      active,
+      "short_read",
+      now,
+      { language: "FR" }
+    );
+    expect(frShort.dailyEffort.effortPoints).toBe(DAILY_EFFORT_TARGET);
+    expect(frShort.justCompletedDay).toBe(true);
+    // Shared daily cap prevents exceeding remaining 20 pts today
+    expect(frShort.gardenActive.secondaryEffortInStage).toBe(40);
+  });
+
+  it("persists reading shelf progress and chapter bookmarks cleanly", () => {
+    const map = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+    };
+
+    expect(readReadingProgress(fakeStorage)).toEqual(DEFAULT_READING_PROGRESS);
+
+    writeReadingProgress(
+      {
+        completedIds: ["jp-short-cafe"],
+        chapterProgress: { "jp-book-rainy-cat": 2 },
+        lastShortReadRewardDate: "2026-11-29",
+        rewardedBookIds: ["fr-book-lettres"],
+      },
+      fakeStorage
+    );
+
+    expect(readReadingProgress(fakeStorage)).toEqual({
+      completedIds: ["jp-short-cafe"],
+      chapterProgress: { "jp-book-rainy-cat": 2 },
+      lastShortReadRewardDate: "2026-11-29",
+      rewardedBookIds: ["fr-book-lettres"],
+    });
+
+    map.set(READING_PROGRESS_STORAGE_KEY, "not-valid-json");
+    expect(readReadingProgress(fakeStorage)).toEqual(DEFAULT_READING_PROGRESS);
+  });
+});

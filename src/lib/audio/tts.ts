@@ -6,8 +6,11 @@ export function isTtsSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+
 export function stopSpeaking(): void {
   if (!isTtsSupported()) return;
+  activeUtterance = null;
   window.speechSynthesis.cancel();
 }
 
@@ -41,11 +44,14 @@ export function speakText(
   if (voice) utter.voice = voice;
 
   if (options?.onStart) utter.onstart = options.onStart;
-  if (options?.onEnd) {
-    utter.onend = options.onEnd;
-    utter.onerror = options.onEnd;
-  }
+  const finish = () => {
+    if (activeUtterance === utter) activeUtterance = null;
+    options?.onEnd?.();
+  };
+  utter.onend = finish;
+  utter.onerror = finish;
 
+  activeUtterance = utter;
   window.speechSynthesis.speak(utter);
   return true;
 }

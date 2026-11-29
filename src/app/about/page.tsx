@@ -235,14 +235,14 @@ export default function AboutPage() {
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
-              Essays and Chat
+              Desk: Read, Essays, and Chat
             </h3>
             <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
-              AI · Invite-only
+              Read works offline · Essays &amp; Chat AI
             </span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Write a weekly composition (1 shared credit/week across JP and FR; unused weeks bank gently) or practice spoken back-and-forth conversations in Chat with calm end-of-chat feedback. Automated grading and Chat are invite-only; essay prompts still work as a local scratchpad without AI.
+            Desk gathers longer immersion in one calm tab: graded Short Reads and Tadoku-style Mini-Books with smart furigana and audio (no AI needed), weekly Essays (1 shared credit/week across JP and FR), and voice-first Chat with automatic topic mixes and calm end-of-chat feedback.
           </p>
         </div>
 
@@ -251,10 +251,10 @@ export default function AboutPage() {
             Living garden
           </h3>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            Study cards water the matching language’s active plant (JP cards water your Japanese plant and FR cards water your French plant; 6 full days of effort from Seed to Full Bloom, capped at 1 daily goal/day). Graduating lessons, finishing weekly essays, and completing 2 full chats in a week add Japanese and French botanical specimens that evolve at 3, 6, and 12 of a kind.
+            Study cards water the matching language’s active plant (JP cards water your Japanese plant and FR cards water your French plant; 6 full days of effort from Seed to Full Bloom, capped at 1 daily goal/day). Graduating lessons, finishing weekly essays, completing 2 full chats in a week, and finishing a Mini-Book (Wisteria for JP, Rose for FR) add botanical specimens that evolve at 3, 6, and 12 of a kind.
           </p>
           <p className="pt-0.5 text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
-            Daily goal: 220 effort pts from Study cards (5 pts for Vocab, Nuance, Reading, Listen · 10 pts for Kanji, Cloze, Transform, Produce, Speak).
+            Daily goal: 220 effort pts (5 pts for Vocab, Nuance, Reading, Listen · 10 pts for Kanji, Cloze, Transform, Produce, Speak · +44 pts / +1 pip for your first Short Read of the day).
           </p>
         </div>
 

@@ -55,6 +55,12 @@ import {
   syncRestoredBackupToCloud,
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
+import {
+  DEFAULT_READING_PROGRESS,
+  readReadingProgress,
+  writeReadingProgress,
+  type ReadingProgressState,
+} from "@/lib/reading-progress";
 import { applyRepUndo, UNDO_WINDOW_MS, type RepUndoSnapshot } from "@/lib/undo";
 import type {
   BotanicalSpeciesId,
@@ -190,6 +196,18 @@ interface NookContextValue {
     grading: EssayGradingResult;
     kind?: "essay" | "chat";
   }) => void;
+  readingProgress: ReadingProgressState;
+  saveReadingChapter: (readingId: string, chapterIndex: number) => void;
+  completeGradedReading: (reading: {
+    id: string;
+    title: string;
+    language: Language;
+    format: "short" | "book";
+  }) => {
+    shortReadPipAwarded: boolean;
+    bookBloomSpecies: BotanicalSpeciesId | null;
+  };
+  toggleReadingCompleted: (readingId: string, completed: boolean) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
   restoreBackupState: (restored: NookStoreState) => Promise<void>;
   cloudUser: CloudUserInfo | null;
@@ -227,9 +245,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
   const [repUndoSnapshot, setRepUndoSnapshot] = useState<RepUndoSnapshot | null>(null);
+  const [readingProgress, setReadingProgress] = useState<ReadingProgressState>(
+    () => ({ ...DEFAULT_READING_PROGRESS })
+  );
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const stateRef = useRef<NookStoreState>(state);
+  const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
@@ -412,6 +434,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setQuickOnly(savedPrefs.quickOnly);
       setCanSpeak(savedPrefs.canSpeak);
       setCanListen(savedPrefs.canListen);
+      const savedReading = readReadingProgress();
+      readingProgressRef.current = savedReading;
+      setReadingProgress(savedReading);
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -514,6 +539,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return;
     writeStudyTogglePrefs({ quickOnly, canSpeak, canListen });
   }, [quickOnly, canSpeak, canListen, hydrated]);
+
+  // Persist Graded Reading shelf & chapter progress locally
+  useEffect(() => {
+    readingProgressRef.current = readingProgress;
+    if (!hydrated) return;
+    writeReadingProgress(readingProgress);
+  }, [readingProgress, hydrated]);
 
   // Sync theme class on <html>
   useEffect(() => {
@@ -1098,6 +1130,159 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
+  const saveReadingChapter = useCallback((readingId: string, chapterIndex: number) => {
+    setReadingProgress((prev) => {
+      const next: ReadingProgressState = {
+        ...prev,
+        chapterProgress: {
+          ...prev.chapterProgress,
+          [readingId]: Math.max(0, chapterIndex),
+        },
+      };
+      readingProgressRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const toggleReadingCompleted = useCallback((readingId: string, completed: boolean) => {
+    setReadingProgress((prev) => {
+      const set = new Set(prev.completedIds);
+      if (completed) set.add(readingId);
+      else set.delete(readingId);
+      const nextChapterProgress = { ...prev.chapterProgress };
+      if (completed) delete nextChapterProgress[readingId];
+      const next: ReadingProgressState = {
+        ...prev,
+        completedIds: Array.from(set),
+        chapterProgress: nextChapterProgress,
+      };
+      readingProgressRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const completeGradedReading = useCallback(
+    (reading: {
+      id: string;
+      title: string;
+      language: Language;
+      format: "short" | "book";
+    }): {
+      shortReadPipAwarded: boolean;
+      bookBloomSpecies: BotanicalSpeciesId | null;
+    } => {
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const today = todayIsoDate(now);
+      const prevProgress = readingProgressRef.current;
+      const prevState = stateRef.current;
+
+      const completedSet = new Set(prevProgress.completedIds);
+      completedSet.add(reading.id);
+      const nextChapters = { ...prevProgress.chapterProgress };
+      delete nextChapters[reading.id];
+
+      if (reading.format === "short") {
+        const canAwardDailyPip = prevProgress.lastShortReadRewardDate !== today;
+        const nextProgress: ReadingProgressState = {
+          ...prevProgress,
+          completedIds: Array.from(completedSet),
+          chapterProgress: nextChapters,
+          lastShortReadRewardDate: canAwardDailyPip
+            ? today
+            : prevProgress.lastShortReadRewardDate,
+        };
+        readingProgressRef.current = nextProgress;
+        setReadingProgress(nextProgress);
+
+        if (!canAwardDailyPip) {
+          return { shortReadPipAwarded: false, bookBloomSpecies: null };
+        }
+
+        const effortRes = applyStudyEffort(
+          prevState.dailyEffort,
+          prevState.gardenActive,
+          "short_read",
+          now,
+          { language: reading.language }
+        );
+        const nextState: NookStoreState = {
+          ...prevState,
+          dailyEffort: effortRes.dailyEffort,
+          gardenActive: effortRes.gardenActive,
+        };
+        stateRef.current = nextState;
+        setState(nextState);
+        setClientNow(now);
+
+        if (effortRes.justCompletedDay || effortRes.justBloomedActivePlant) {
+          setDayJustCompleted(true);
+          if (effortRes.justBloomedActivePlant) {
+            const bloomedLang = effortRes.bloomedLanguages[0];
+            const bloomedPlant = getActiveGardenPlants(
+              effortRes.gardenActive,
+              bloomedLang ? [bloomedLang] : [reading.language]
+            )[0];
+            setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
+          } else {
+            setActiveBloomedSpecies(null);
+          }
+        }
+
+        persistCloudMutations([
+          { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
+          { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
+        ]);
+
+        return { shortReadPipAwarded: true, bookBloomSpecies: null };
+      }
+
+      // Mini-Book: one-time milestone specimen bloom (Wisteria for JP, Rose for FR)
+      const bloomReason = `Finished mini-book: ${reading.title}`;
+      const alreadyRewarded =
+        prevProgress.rewardedBookIds.includes(reading.id) ||
+        prevState.gardenBlooms.some((b) => b.reason === bloomReason);
+
+      const rewardedSet = new Set(prevProgress.rewardedBookIds);
+      rewardedSet.add(reading.id);
+
+      const nextProgress: ReadingProgressState = {
+        ...prevProgress,
+        completedIds: Array.from(completedSet),
+        chapterProgress: nextChapters,
+        rewardedBookIds: Array.from(rewardedSet),
+      };
+      readingProgressRef.current = nextProgress;
+      setReadingProgress(nextProgress);
+
+      if (alreadyRewarded) {
+        return { shortReadPipAwarded: false, bookBloomSpecies: null };
+      }
+
+      const speciesId = getMilestoneSpecies(reading.language, "book");
+      const bloom: GardenBloomEvent = {
+        id: createUuid(),
+        speciesId,
+        language: reading.language,
+        reason: bloomReason,
+        bloomedAt: nowIso,
+      };
+      const nextState: NookStoreState = {
+        ...prevState,
+        gardenBlooms: [bloom, ...prevState.gardenBlooms],
+      };
+      stateRef.current = nextState;
+      setState(nextState);
+
+      persistCloudMutations([
+        { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom },
+      ]);
+
+      return { shortReadPipAwarded: false, bookBloomSpecies: speciesId };
+    },
+    [persistCloudMutations]
+  );
+
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
     setState((prev) => {
       const existingIds = new Set(
@@ -1178,6 +1363,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAutoGuidedKanji,
         setTripMode,
         saveComposition,
+        readingProgress,
+        saveReadingChapter,
+        completeGradedReading,
+        toggleReadingCompleted,
         mergeSyncedDocItems,
         restoreBackupState,
         cloudUser,
