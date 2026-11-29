@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BOTANICAL_SPECIES, STAGE_LABELS } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
@@ -20,6 +21,15 @@ const ALL_SEED_SPECIES: BotanicalSpeciesId[] = [
   "fig",
 ];
 
+function pickTwoRandomSpecies(exclude: BotanicalSpeciesId): [BotanicalSpeciesId, BotanicalSpeciesId] {
+  const pool = ALL_SEED_SPECIES.filter((id) => id !== exclude);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return [pool[0], pool[1]];
+}
+
 export function DayCompleteCard({
   gardenActive,
   bloomedSpecies,
@@ -28,12 +38,13 @@ export function DayCompleteCard({
   const router = useRouter();
   const activeMeta = BOTANICAL_SPECIES[gardenActive.speciesId];
   const isBloomDay = bloomedSpecies !== null || gardenActive.stage === 3;
+  const [twoChoices] = useState<[BotanicalSpeciesId, BotanicalSpeciesId]>(() =>
+    pickTwoRandomSpecies(gardenActive.speciesId)
+  );
 
-  const handlePlant = (speciesId: BotanicalSpeciesId, openGarden: boolean) => {
+  const handlePlant = (speciesId: BotanicalSpeciesId) => {
     onSelectNextSeed(speciesId);
-    if (openGarden) {
-      router.push("/garden");
-    }
+    router.push("/garden");
   };
 
   const handleDismissNonBloom = (openGarden: boolean) => {
@@ -62,22 +73,22 @@ export function DayCompleteCard({
       </div>
 
       {isBloomDay ? (
-        <div className="mx-auto max-w-lg space-y-3 pt-2">
+        <div className="mx-auto max-w-sm space-y-3 pt-2">
           <div className="text-xs text-[var(--nook-ink-subtle)]">
             Choose your next seed to plant in your Garden
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-            {ALL_SEED_SPECIES.map((id) => {
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            {twoChoices.map((id) => {
               const meta = BOTANICAL_SPECIES[id];
               return (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => handlePlant(id, true)}
-                  className="flex flex-col items-center space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
+                  onClick={() => handlePlant(id)}
+                  className="flex flex-col items-center space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
                 >
-                  <div className="flex h-11 w-11 items-center justify-center">
-                    <SpecimenSvg speciesId={id} className="h-11 w-11" />
+                  <div className="flex h-12 w-12 items-center justify-center">
+                    <SpecimenSvg speciesId={id} className="h-12 w-12" />
                   </div>
                   <div className="font-medium leading-tight text-[var(--nook-ink)]">
                     {meta.singleName}
