@@ -23,26 +23,62 @@ describe("Curriculum seed integrity & clean starting state", () => {
       itemIds.add(item.id);
       expect(unitIds.has(item.unitId)).toBe(true);
     }
-    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(450);
+    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(2400);
   });
 
-  it("populates every unlocked unit with at least 1 study item", () => {
+  it("populates every unlocked unit with rich textbook coverage and zero seeded FR vocab", () => {
     const counts = new Map<string, number>();
+    const vocabCounts = new Map<string, number>();
+    const kanjiCounts = new Map<string, number>();
+
     for (const item of SEED_STUDY_ITEMS) {
       counts.set(item.unitId, (counts.get(item.unitId) ?? 0) + 1);
+      if (item.exerciseType === "vocab") {
+        vocabCounts.set(item.unitId, (vocabCounts.get(item.unitId) ?? 0) + 1);
+      }
+      if (item.exerciseType === "kanji") {
+        kanjiCounts.set(item.unitId, (kanjiCounts.get(item.unitId) ?? 0) + 1);
+      }
     }
 
+    // Every unlocked unit must have at least 1 study item
     for (const unit of CURRICULUM_UNITS) {
       const status = INITIAL_UNIT_STATES[unit.id] ?? "locked";
       if (status !== "locked") {
         expect(counts.get(unit.id) ?? 0, `Unit ${unit.id} missing items`).toBeGreaterThanOrEqual(1);
       }
     }
+
+    // Every MNN lesson L1–L33 has complete extracted vocabulary (>= 15 words/lesson)
+    for (let lesson = 1; lesson <= 33; lesson++) {
+      expect(
+        vocabCounts.get(`mnn-${lesson}`) ?? 0,
+        `MNN L${lesson} missing full vocab`
+      ).toBeGreaterThanOrEqual(15);
+    }
+
+    // Every BKB lesson L1–L16 has exact kanji (>= 10) AND full intro + empty-box vocab (>= 35)
+    for (let lesson = 1; lesson <= 16; lesson++) {
+      expect(
+        kanjiCounts.get(`bkb-${lesson}`) ?? 0,
+        `BKB L${lesson} missing kanji`
+      ).toBeGreaterThanOrEqual(10);
+      expect(
+        vocabCounts.get(`bkb-${lesson}`) ?? 0,
+        `BKB L${lesson} missing intro/box vocab`
+      ).toBeGreaterThanOrEqual(35);
+    }
+
+    // Zero seeded standalone French vocabulary cards (FR is grammar & speaking only)
+    const frVocab = SEED_STUDY_ITEMS.filter(
+      (i) => i.language === "FR" && i.exerciseType === "vocab"
+    );
+    expect(frVocab).toHaveLength(0);
   });
 
   it("backs every kanji card with official KanjiVG stroke geometry", () => {
     const kanjiItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji");
-    expect(kanjiItems.length).toBeGreaterThanOrEqual(170);
+    expect(kanjiItems.length).toBeGreaterThanOrEqual(193);
     for (const item of kanjiItems) {
       const payload = item.payload as KanjiPayload;
       expect(

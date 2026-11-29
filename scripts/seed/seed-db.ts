@@ -43,10 +43,14 @@ async function main() {
     source_ref: i.sourceRef ?? null,
   }));
 
-  const { error: iErr } = await supabase
-    .from("study_items")
-    .upsert(itemRows, { onConflict: "id" });
-  if (iErr) throw iErr;
+  const BATCH_SIZE = 250;
+  for (let i = 0; i < itemRows.length; i += BATCH_SIZE) {
+    const batch = itemRows.slice(i, i + BATCH_SIZE);
+    const { error: iErr } = await supabase
+      .from("study_items")
+      .upsert(batch, { onConflict: "id" });
+    if (iErr) throw iErr;
+  }
 
   console.log(`Seeded ${unitRows.length} curriculum units and ${itemRows.length} study items.`);
 }

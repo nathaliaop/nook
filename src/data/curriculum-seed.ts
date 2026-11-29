@@ -1,6 +1,7 @@
-import type { GardenBloomEvent, StudyItem } from "@/types/nook";
+import type { GardenBloomEvent, StudyItem, VocabPayload } from "@/types/nook";
 import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
 import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
+import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
 import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-full";
 import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
@@ -291,23 +292,6 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
 
   // ==================== Défi 3 U6 (Sprint) ====================
   {
-    id: "defi36-vocab-infobesite",
-    unitId: "defi-3-6",
-    language: "FR",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: "Défi 3 U6 p.87",
-    payload: {
-      word: "l’infobésité",
-      reading: "n.f. · médias",
-      meaning: "information overload",
-      contextSentence: "Pour éviter l’infobésité, je consulte les actualités une seule fois par jour.",
-      exampleSentence: "Le journalisme lent est une réponse directe à l’infobésité.",
-      exampleEnglish: "Slow journalism is a direct response to information overload.",
-      askHint: "Portmanteau of information + obésité, central to Défi 3 Unité 6 (La jungle de l’information).",
-    },
-  },
-  {
     id: "defi36-nuance-tv",
     unitId: "defi-3-6",
     language: "FR",
@@ -402,23 +386,6 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       askHint: "Subjunctive of prendre: que je prenne, tu prennes, il prenne, nous prenions, vous preniez, ils prennent.",
     },
   },
-  {
-    id: "defi35-vocab-coupdefil",
-    unitId: "defi-3-5",
-    language: "FR",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: "Défi 3 U5",
-    payload: {
-      word: "passer un coup de fil",
-      reading: "locution verbale",
-      meaning: "to make a quick phone call (téléphoner)",
-      contextSentence: "Avant Internet, on passait un coup de fil international très cher.",
-      exampleSentence: "Je te passe un coup de fil dès que j’arrive à la gare.",
-      exampleEnglish: "I’ll give you a call as soon as I get to the station.",
-      askHint: "Everyday idiomatic equivalent of téléphoner à quelqu’un.",
-    },
-  },
 
   // ==================== Défi 3 U4 (Maintenance / Trickle) ====================
   {
@@ -441,20 +408,36 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
   },
 ];
 
-export const SEED_STUDY_ITEMS: StudyItem[] = Array.from(
-  new Map(
-    [
-      ...FRONTIER_STUDY_ITEMS,
-      ...MNN_FULL_VOCAB_ITEMS,
-      ...MNN_SPEAK_ITEMS,
-      ...BKB_KANJI_STUDY_ITEMS,
-      ...DEFI_FULL_VOCAB_ITEMS,
-      ...DEFI_EXTRA_AND_SPEAK_ITEMS,
-      ...CLASS_NOTES_STUDY_ITEMS,
-      ...EARLIER_LESSONS_STUDY_ITEMS,
-    ].map((item) => [item.id, item])
-  ).values()
-);
+function deduplicateSeedItems(raw: StudyItem[]): StudyItem[] {
+  const seenIds = new Set<string>();
+  const seenVocab = new Set<string>();
+  const result: StudyItem[] = [];
+
+  for (const item of raw) {
+    if (seenIds.has(item.id)) continue;
+    if (item.exerciseType === "vocab") {
+      const p = item.payload as VocabPayload;
+      const vocabKey = `${item.unitId}::${p.word.trim()}::${p.reading.trim()}`;
+      if (seenVocab.has(vocabKey)) continue;
+      seenVocab.add(vocabKey);
+    }
+    seenIds.add(item.id);
+    result.push(item);
+  }
+  return result;
+}
+
+export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
+  ...FRONTIER_STUDY_ITEMS,
+  ...MNN_FULL_VOCAB_ITEMS,
+  ...MNN_SPEAK_ITEMS,
+  ...BKB_KANJI_STUDY_ITEMS,
+  ...BKB_ALL_VOCAB_ITEMS,
+  ...DEFI_FULL_VOCAB_ITEMS,
+  ...DEFI_EXTRA_AND_SPEAK_ITEMS,
+  ...CLASS_NOTES_STUDY_ITEMS,
+  ...EARLIER_LESSONS_STUDY_ITEMS,
+]);
 
 /**
  * Clean real starting state: zero demo trees or blooms until the learner earns them.

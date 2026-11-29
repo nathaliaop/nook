@@ -450,21 +450,4 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       askHint: "Exception: with être, keep the indefinite article (Ce n’est pas un problème).",
     },
   },
-  {
-    id: "defi14-vocab-se-detendre",
-    unitId: "defi-1-4",
-    language: "FR",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: "Défi 1 U4",
-    payload: {
-      word: "se détendre",
-      reading: "verbe pronominal",
-      meaning: "to relax, to unwind",
-      contextSentence: "Après le travail, je lis un peu pour me détendre.",
-      exampleSentence: "Le week-end, nous nous détendons au parc.",
-      exampleEnglish: "On weekends, we relax at the park.",
-      askHint: "Note: in the passé composé, all pronominal verbs use être (je me suis détendu(e)).",
-    },
-  },
 ];
