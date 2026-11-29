@@ -32,7 +32,6 @@ export function SpeakCard({
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<SpokenCheckResult | null>(null);
-  const [revealed, setRevealed] = useState(false);
   const [micUnsupported, setMicUnsupported] = useState(false);
   const [speakingTts, setSpeakingTts] = useState(false);
 
@@ -86,7 +85,6 @@ export function SpeakCard({
           language,
         });
         setResult(checked);
-        setRevealed(true);
       }
     };
 
@@ -95,10 +93,16 @@ export function SpeakCard({
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <p className="text-sm font-medium leading-relaxed text-[var(--nook-ink)] sm:text-base">
-          {payload.cue}
-        </p>
+      {/* Target phrase shown before the microphone */}
+      <div className="space-y-2 text-center">
+        <p className="text-xs text-[var(--nook-ink-subtle)]">{payload.cue}</p>
+        <div className="text-lg font-medium leading-loose text-[var(--nook-ink)] sm:text-xl">
+          {language === "JP" ? (
+            <RubyText text={payload.targetText} studiedKanji={studiedKanji} />
+          ) : (
+            payload.targetText
+          )}
+        </div>
         <p className="text-xs text-[var(--nook-ink-muted)]">{payload.englishGloss}</p>
       </div>
 
@@ -137,7 +141,7 @@ export function SpeakCard({
 
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
-            Browser microphone recognition isn’t available here — say the phrase aloud and tap “Reveal target” to self-check.
+            Browser microphone recognition isn’t available here — say the phrase aloud and mark Wrong or Right below.
           </p>
         )}
 
@@ -158,91 +162,48 @@ export function SpeakCard({
             {result.feedback}
           </div>
         )}
-
-        {revealed && (
-          <div className="w-full space-y-1 border-t border-[var(--nook-border)] pt-3 text-center">
-            <div className="text-base font-medium leading-loose text-[var(--nook-ink)]">
-              {language === "JP" ? (
-                <RubyText text={payload.targetText} studiedKanji={studiedKanji} />
-              ) : (
-                payload.targetText
-              )}
-            </div>
-            {payload.readingHint && (
-              <div className="text-xs text-[var(--nook-accent)]">{payload.readingHint}</div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Footer actions */}
       <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-        {!revealed ? (
-          <>
-            <span className="text-xs text-[var(--nook-ink-subtle)]">
-              Uncheck “Can speak” above to pause voice cards
-            </span>
-            <button
-              type="button"
-              onClick={() => setRevealed(true)}
-              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
-            >
-              Reveal target
-            </button>
-          </>
-        ) : result ? (
-          <>
-            <button
-              type="button"
-              onClick={onOpenAsk}
-              aria-expanded={askOpen}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                askOpen
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              {askOpen ? "Close" : "Ask"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onGrade(result.passed)}
-              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-            >
-              Continue
-            </button>
-          </>
+        <button
+          type="button"
+          onClick={onOpenAsk}
+          aria-expanded={askOpen}
+          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+            askOpen
+              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+              : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+          }`}
+        >
+          {askOpen ? "Close" : "Ask"}
+        </button>
+
+        {result ? (
+          <button
+            type="button"
+            onClick={() => onGrade(result.passed)}
+            className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+          >
+            Continue
+          </button>
         ) : (
-          <>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onOpenAsk}
-              aria-expanded={askOpen}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                askOpen
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-              }`}
+              onClick={() => onGrade(false)}
+              className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
             >
-              {askOpen ? "Close" : "Ask"}
+              Wrong
             </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onGrade(false)}
-                className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
-              >
-                Wrong
-              </button>
-              <button
-                type="button"
-                onClick={() => onGrade(true)}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-              >
-                Right
-              </button>
-            </div>
-          </>
+            <button
+              type="button"
+              onClick={() => onGrade(true)}
+              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+            >
+              Right
+            </button>
+          </div>
         )}
       </div>
     </div>
