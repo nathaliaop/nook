@@ -75,11 +75,8 @@ export function DayCompleteCard({
     router.push("/garden");
   };
 
-  const handleDismissNonBloom = (openGarden: boolean) => {
+  const handleDismissNonBloom = () => {
     onSelectNextSeed();
-    if (openGarden) {
-      router.push("/garden");
-    }
   };
 
   return (
@@ -120,7 +117,7 @@ export function DayCompleteCard({
         <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
           {isBloomDay
             ? "Added to your greenhouse. Plant a fresh seed whenever you’re ready."
-            : "You hit today’s goal. Close the tab guilt-free, or keep studying if you’re in flow."}
+            : "You hit today’s goal. Your garden is tended for today."}
         </p>
       </div>
 
@@ -128,6 +125,7 @@ export function DayCompleteCard({
         <div className="mx-auto max-w-sm space-y-3 pt-2">
           {isDualBloom && pickedJp && (
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs text-[var(--nook-accent)]">
+              <SpecimenSvg speciesId={pickedJp} tier={1} className="h-4 w-4 shrink-0" />
               <span>Japanese: {BOTANICAL_SPECIES[pickedJp].singleName}</span>
               <button
                 type="button"
@@ -157,10 +155,10 @@ export function DayCompleteCard({
                   key={id}
                   type="button"
                   onClick={() => handlePickSeed(id)}
-                  className="flex flex-col items-center space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
+                  className="flex flex-col items-center space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center">
-                    <SpecimenSvg speciesId={id} tier={1} className="h-12 w-12" />
+                  <div className="flex h-16 w-16 items-center justify-center">
+                    <SpecimenSvg speciesId={id} tier={1} className="h-16 w-16" />
                   </div>
                   <div className="font-medium leading-tight text-[var(--nook-ink)]">
                     {meta.singleName}
@@ -172,20 +170,13 @@ export function DayCompleteCard({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="flex items-center justify-start pt-2">
           <button
             type="button"
-            onClick={() => handleDismissNonBloom(true)}
-            className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+            onClick={handleDismissNonBloom}
+            className="text-xs text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
           >
-            Open Garden
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDismissNonBloom(false)}
-            className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-          >
-            Keep studying
+            ← Keep studying
           </button>
         </div>
       )}

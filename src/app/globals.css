@@ -107,25 +107,6 @@ body {
   opacity: 1;
 }
 
-@keyframes nookPipGrow {
-  0%,
-  100% {
-    opacity: 0.38;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.78;
-    transform: scale(1.1);
-  }
-}
-
 .nook-pip-growing {
-  animation: nookPipGrow 2.1s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nook-pip-growing {
-    animation: none;
-    opacity: 0.6;
-  }
+  opacity: 0.55;
 }
