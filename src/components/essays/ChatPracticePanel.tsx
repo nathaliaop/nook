@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { speakText } from "@/lib/audio/tts";
 import {
@@ -253,6 +254,7 @@ interface ChatPracticePanelProps {
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
   isSignedIn: boolean;
+  userEmail?: string | null;
   onSaveCompletedChat: (entry: {
     language: Language;
     prompt: string;
@@ -276,6 +278,7 @@ export function ChatPracticePanel({
   aiAllowed,
   aiStatusLoaded,
   isSignedIn,
+  userEmail,
   onSaveCompletedChat,
   renderFeedback,
 }: ChatPracticePanelProps) {
@@ -564,18 +567,12 @@ export function ChatPracticePanel({
 
   if (aiStatusLoaded && !aiAllowed) {
     return (
-      <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-        <div className="text-sm font-semibold text-[var(--nook-ink)]">
-          Spoken conversation practice
-        </div>
-        <p>
-          <span className="font-medium text-[var(--nook-ink)]">
-            AI conversation practice is invite-only on this instance.
-          </span>{" "}
-          {isSignedIn
-            ? "Your account isn’t on the AI allowlist."
-            : "Sign in via Settings with an approved account to practice live back-and-forth conversations."}
-        </p>
+      <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
+        <AiInviteNotice
+          featureName="Spoken conversation practice"
+          isSignedIn={isSignedIn}
+          userEmail={userEmail}
+        />
       </div>
     );
   }
