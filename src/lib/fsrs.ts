@@ -336,21 +336,27 @@ export function buildStudyQueue(params: {
     return interleaveTier(sorted);
   }
 
-  // Group into calm priority tiers, then apply language-aware interleaving per tier
-  const sprintActive: StudyItem[] = [];
-  const sprintMastered: StudyItem[] = [];
+  // Group into calm priority tiers — ONLY items genuinely due right now (or unseen trickle).
+  // Cards already mastered in Sprint (>= 4x Right) and cards whose FSRS due date is in the
+  // future are excluded from the default stream so you can truly reach "All caught up for now".
+  const sprintDue: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
   const trickle: StudyItem[] = [];
-  const futureMaint: StudyItem[] = [];
 
   for (const item of eligible) {
     const status = params.unitStates[item.unitId] ?? "locked";
     const rev = params.reviewStates[item.id];
     if (status === "sprint") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
-        sprintMastered.push(item);
+        continue; // Already mastered in Sprint; waits for unit graduation
+      }
+      if (!rev || rev.sprintRightCount === 0) {
+        sprintDue.push(item);
       } else {
-        sprintActive.push(item);
+        const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
+        if (dueMs <= now.getTime()) {
+          sprintDue.push(item);
+        }
       }
     } else if (!rev || rev.isBacklogTrickle) {
       trickle.push(item);
@@ -358,14 +364,12 @@ export function buildStudyQueue(params: {
       const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
       if (dueMs <= now.getTime()) {
         dueMaint.push(item);
-      } else {
-        futureMaint.push(item);
       }
     }
   }
 
   // Recently missed Sprint items stay at the front of their exercise bucket
-  sprintActive.sort((a, b) => {
+  sprintDue.sort((a, b) => {
     const lapseA = params.reviewStates[a.id]?.lapseCount ?? 0;
     const lapseB = params.reviewStates[b.id]?.lapseCount ?? 0;
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
@@ -379,19 +383,60 @@ export function buildStudyQueue(params: {
     return orderB - orderA;
   });
 
-  futureMaint.sort((a, b) => {
-    const dueA = hydrateCard(params.reviewStates[a.id].fsrsCard).due.getTime();
-    const dueB = hydrateCard(params.reviewStates[b.id].fsrsCard).due.getTime();
-    return dueA - dueB;
-  });
-
   return [
-    ...interleaveTier(sprintActive),
-    ...interleaveTier(sprintMastered),
+    ...interleaveTier(sprintDue),
     ...interleaveTier(dueMaint),
     ...interleaveTier(trickle),
-    ...interleaveTier(futureMaint),
   ];
+}
+
+/**
+ * Find the earliest upcoming review timestamp across all unlocked cards
+ * scheduled in the future (or deferred), used for the calm "All caught up" state.
+ */
+export function getNextDueDate(params: {
+  unitStates: Record<string, UnitStatus>;
+  items: StudyItem[];
+  reviewStates: Record<string, ReviewState>;
+  langFilter: LanguageFilter;
+  quickOnly: boolean;
+  canSpeak?: boolean;
+  now?: Date;
+}): Date | null {
+  const now = params.now ?? new Date();
+  const today = todayIsoDate(now);
+  let earliestMs = Infinity;
+
+  for (const item of params.items) {
+    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+    if (params.quickOnly && !item.isQuickEligible) continue;
+    if (params.canSpeak === false && item.exerciseType === "speak") continue;
+
+    const status = params.unitStates[item.unitId] ?? "locked";
+    if (status === "locked") continue;
+
+    const rev = params.reviewStates[item.id];
+    if (!rev) continue;
+
+    if (rev.deferredUntil && rev.deferredUntil > today) {
+      const deferMs = new Date(`${rev.deferredUntil}T00:00:00`).getTime();
+      if (deferMs > now.getTime() && deferMs < earliestMs) {
+        earliestMs = deferMs;
+      }
+      continue;
+    }
+
+    if (status === "sprint" && rev.sprintRightCount >= SPRINT_MASTERY_THRESHOLD) {
+      continue;
+    }
+
+    const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
+    if (dueMs > now.getTime() && dueMs < earliestMs) {
+      earliestMs = dueMs;
+    }
+  }
+
+  return Number.isFinite(earliestMs) ? new Date(earliestMs) : null;
 }
 
 /**

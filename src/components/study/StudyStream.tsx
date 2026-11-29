@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { toHiragana } from "wanakana";
 import { useNook } from "@/context/NookProvider";
 import { speakText } from "@/lib/audio/tts";
@@ -53,11 +54,37 @@ function ListenButton({ text, language, label = "Listen" }: { text: string; lang
   );
 }
 
+function formatNextDue(nextDue: Date, nowMs: number): string {
+  const diffMs = nextDue.getTime() - nowMs;
+  if (diffMs <= 0) return "shortly";
+  const diffMins = Math.round(diffMs / 60000);
+  if (diffMins < 60) {
+    return diffMins <= 1 ? "in 1 minute" : `in ${diffMins} minutes`;
+  }
+  const nowDate = new Date(nowMs);
+  const sameDay =
+    nextDue.getFullYear() === nowDate.getFullYear() &&
+    nextDue.getMonth() === nowDate.getMonth() &&
+    nextDue.getDate() === nowDate.getDate();
+  if (sameDay) {
+    return `today at ${nextDue.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  }
+  const tomorrow = new Date(nowMs + 24 * 60 * 60 * 1000);
+  const isTomorrow =
+    nextDue.getFullYear() === tomorrow.getFullYear() &&
+    nextDue.getMonth() === tomorrow.getMonth() &&
+    nextDue.getDate() === tomorrow.getDate();
+  if (isTomorrow) return "tomorrow";
+  return `on ${nextDue.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+}
+
 export function StudyStream() {
   const {
     state,
+    nowMs,
     units,
     studyQueue,
+    nextDueDate,
     weakSpots,
     quickOnly,
     setQuickOnly,
@@ -131,9 +158,11 @@ export function StudyStream() {
     setAskQuestion("");
   };
 
-  const advance = () => {
+  const advance = (incrementCursor: boolean) => {
     resetLocalCard();
-    setCursor((c) => (studyQueue.length > 0 ? (c + 1) % studyQueue.length : 0));
+    if (incrementCursor) {
+      setCursor((c) => (studyQueue.length > 0 ? (c + 1) % studyQueue.length : 0));
+    }
   };
 
   const handleGrade = (isRight: boolean, customMsg?: string) => {
@@ -146,10 +175,13 @@ export function StudyStream() {
         : isRight
           ? "Right · Saved."
           : "Wrong · Saved to Weak spots & requeued.");
+    // In the default stream, a Right answer schedules the card into the future so it leaves
+    // studyQueue immediately; keep cursor steady so we don't skip the next card.
+    const itemStaysInQueue = !isRight || Boolean(focusUnitId);
     setToastMsg(msg);
     setTimeout(() => {
       setToastMsg(null);
-      advance();
+      advance(itemStaysInQueue);
     }, 650);
   };
 
@@ -160,7 +192,7 @@ export function StudyStream() {
     setToastMsg("Deferred to tomorrow.");
     setTimeout(() => {
       setToastMsg(null);
-      advance();
+      advance(false);
     }, 550);
   };
 
@@ -360,16 +392,39 @@ export function StudyStream() {
 
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
-        <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-10 text-center text-sm text-[var(--nook-ink-muted)]">
-          No active cards in this filter.{" "}
-          {focusUnit && (
-            <button
-              type="button"
-              onClick={() => setFocusUnitId(null)}
-              className="text-[var(--nook-accent)] underline"
-            >
-              Return to full stream
-            </button>
+        <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
+          {focusUnit ? (
+            <>
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                No active cards in {focusUnit.code} with this filter.
+              </div>
+              <button
+                type="button"
+                onClick={() => setFocusUnitId(null)}
+                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] hover:opacity-90"
+              >
+                Return to full stream
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="text-base font-semibold text-[var(--nook-ink)]">
+                All caught up for now
+              </div>
+              <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                {nextDueDate
+                  ? `Every active Sprint and due Maintenance card is done. Your next review is due ${formatNextDue(nextDueDate, nowMs)}.`
+                  : "Every active card in this filter is mastered or scheduled ahead."}
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/lessons"
+                  className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+                >
+                  Open Lessons to unlock or review early
+                </Link>
+              </div>
+            </>
           )}
         </div>
       ) : (

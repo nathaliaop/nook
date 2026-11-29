@@ -3,6 +3,7 @@ import {
   buildStudyQueue,
   createInitialReviewState,
   deferReviewToTomorrow,
+  getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
@@ -336,5 +337,69 @@ describe("FSRS binary scheduler & queue", () => {
     expect(firstSixFr.filter((i) => i.exerciseType === "cloze")).toHaveLength(2);
     expect(firstSixFr.filter((i) => i.exerciseType === "nuance")).toHaveLength(2);
     expect(firstSixFr.filter((i) => i.exerciseType === "vocab")).toHaveLength(2);
+  });
+
+  it("excludes mastered Sprint cards and future-due FSRS cards from default stream, while allowing focusUnitId early practice", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "sprint",
+      "mnn-32": "maintenance",
+    };
+
+    // Grade all JP Sprint + Maintenance items Right at `now`
+    const revSprint1 = gradeBinaryReview(undefined, "item-jp-vocab", true, { now }); // 1x Right, due in future
+    let revSprintMastered: ReviewState | undefined;
+    for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i++) {
+      revSprintMastered = gradeBinaryReview(revSprintMastered, "item-jp-transform", true, { now });
+    }
+    const revMaintFuture = gradeBinaryReview(
+      createInitialReviewState("item-jp-old", { isBacklogTrickle: true, now }),
+      "item-jp-old",
+      true,
+      { isBacklogTrickle: true, now }
+    );
+
+    const reviewStates = {
+      "item-jp-vocab": revSprint1,
+      "item-jp-transform": revSprintMastered!,
+      "item-jp-old": revMaintFuture,
+    };
+
+    // Default Study stream should be completely empty ("All caught up for now")
+    const defaultQueue = buildStudyQueue({
+      units,
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(defaultQueue).toEqual([]);
+
+    // Next due date should report the earliest upcoming FSRS review timestamp
+    const nextDue = getNextDueDate({
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(nextDue).not.toBeNull();
+    expect(nextDue!.getTime()).toBeGreaterThan(now.getTime());
+
+    // Explicitly focusing a lesson still lets the learner practice early
+    const focused = buildStudyQueue({
+      units,
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      quickOnly: false,
+      focusUnitId: "mnn-32",
+      now,
+    });
+    expect(focused.map((i) => i.id)).toEqual(["item-jp-old"]);
   });
 });

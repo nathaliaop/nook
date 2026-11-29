@@ -20,6 +20,7 @@ import {
   buildStudyQueue,
   createInitialReviewState,
   deferReviewToTomorrow,
+  getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
@@ -155,6 +156,7 @@ interface NookContextValue {
   activeBloomedSpecies: BotanicalSpeciesId | null;
   dismissDayCompleteAndPlant: (choice: "surprise" | BotanicalSpeciesId) => void;
   studyQueue: StudyItem[];
+  nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
   recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
   deferItem: (itemId: string) => void;
@@ -482,6 +484,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const nextDueDate = useMemo(
+    () =>
+      getNextDueDate({
+        unitStates: state.unitStates,
+        items: allItems,
+        reviewStates: state.reviewStates,
+        langFilter,
+        quickOnly,
+        canSpeak,
+        now: clientNow,
+      }),
+    [state.unitStates, allItems, state.reviewStates, langFilter, quickOnly, canSpeak, clientNow]
+  );
+
   const weakSpots = useMemo(
     () => getWeakSpots(allItems, state.reviewStates, state.unitStates, langFilter),
     [allItems, state.reviewStates, state.unitStates, langFilter]
@@ -511,6 +527,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const recordRep = (item: StudyItem, isRight: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
+    setClientNow(now);
     const nowIso = now.toISOString();
     const unitStatus = prev.unitStates[item.unitId] ?? "locked";
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
@@ -879,6 +896,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         activeBloomedSpecies,
         dismissDayCompleteAndPlant,
         studyQueue,
+        nextDueDate,
         weakSpots,
         recordRep,
         deferItem,
