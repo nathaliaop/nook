@@ -102,7 +102,7 @@ export default function LessonsPage() {
                     <div
                       key={unit.id}
                       onClick={() => handleOpenLesson(unit)}
-                      className={`flex items-center justify-between gap-4 px-5 py-3.5 transition-colors ${
+                      className={`flex flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                         isSprint
                           ? "cursor-pointer bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                           : isStudied
@@ -110,10 +110,10 @@ export default function LessonsPage() {
                             : "opacity-65"
                       }`}
                     >
-                      <div className="flex min-w-0 items-center gap-3.5">
+                      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
                         <input
                           type="checkbox"
-                          className="nook-check"
+                          className="nook-check mt-0.5 sm:mt-0"
                           checked={isStudied}
                           aria-label={`Mark ${unit.code} ${unit.title} as studied`}
                           onClick={(e) => e.stopPropagation()}
@@ -121,8 +121,8 @@ export default function LessonsPage() {
                             toggleUnitStudied(unit.id, e.target.checked)
                           }
                         />
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
                             <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
                               {unit.code}
                             </span>
@@ -132,7 +132,7 @@ export default function LessonsPage() {
                       </div>
 
                       {isSprint && stats.total > 0 && (
-                        <div className="flex shrink-0 items-center gap-2.5">
+                        <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                           <span className="text-xs font-medium text-[var(--nook-accent)]">
                             {stats.mastered}/{stats.total} mastered
                           </span>

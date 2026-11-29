@@ -5,6 +5,40 @@ import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import type { LanguageFilter } from "@/types/nook";
 
+function TabIcon({ href }: { href: string }) {
+  if (href === "/") {
+    return (
+      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="M7 10h10M7 14h6" />
+      </svg>
+    );
+  }
+  if (href === "/lessons") {
+    return (
+      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      </svg>
+    );
+  }
+  if (href === "/essays") {
+    return (
+      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22v-9" />
+      <path d="M12 13c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z" />
+      <path d="M12 16c4 0 6.5-2.2 6.5-6-4 0-6.5 2.2-6.5 6z" />
+    </svg>
+  );
+}
+
 export function TopNav() {
   const pathname = usePathname();
   const { state, langFilter, setLangFilter, toggleTheme, setTripMode } = useNook();
@@ -22,12 +56,18 @@ export function TopNav() {
     { href: "/garden", label: "Garden" },
   ];
 
+  const isTabActive = (href: string) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname.startsWith(href) ||
+        (href === "/lessons" && pathname.startsWith("/weak-spots"));
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
           {/* Left: Clean wordmark (no dot) + All | JP | FR */}
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
               nook
             </Link>
@@ -53,14 +93,10 @@ export function TopNav() {
             </div>
           </div>
 
-          {/* Center: 4 calm nav tabs */}
-          <nav className="flex items-center gap-1 overflow-x-auto text-sm font-medium">
+          {/* Center (Desktop >= 640px): 4 calm nav tabs */}
+          <nav className="hidden items-center gap-1 text-sm font-medium sm:flex">
             {navTabs.map((tab) => {
-              const active =
-                tab.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(tab.href) ||
-                    (tab.href === "/lessons" && pathname.startsWith("/weak-spots"));
+              const active = isTabActive(tab.href);
               return (
                 <Link
                   key={tab.href}
@@ -78,7 +114,7 @@ export function TopNav() {
           </nav>
 
           {/* Right: Uniform-weight SVG Info (About) + Moon/Sun + Gear (Settings) */}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {tripActive && (
               <Link
                 href="/settings"
@@ -145,20 +181,46 @@ export function TopNav() {
 
       {tripActive && (
         <div className="border-b border-[var(--nook-border)] bg-[var(--nook-warn-soft)]">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2 text-xs">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2 text-xs">
             <span className="font-medium text-[var(--nook-warn)]">
               Trip / Pause mode is active — reviews are frozen with zero backlog penalty.
             </span>
             <button
               type="button"
               onClick={() => setTripMode(false)}
-              className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
+              className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
             >
               Resume
             </button>
           </div>
         </div>
       )}
+
+      {/* Native Bottom Tab Bar (Mobile < 640px only) */}
+      <nav
+        aria-label="Primary navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--nook-border)] bg-[var(--nook-surface)]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+          {navTabs.map((tab) => {
+            const active = isTabActive(tab.href);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 transition-colors ${
+                  active
+                    ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                    : "font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                <TabIcon href={tab.href} />
+                <span className="text-[11px] leading-tight">{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

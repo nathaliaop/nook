@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0D0E11",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-[var(--nook-bg)] text-[var(--nook-ink)]">
         <NookProvider>
           <TopNav />
-          <main className="mx-auto w-full max-w-3xl px-4 py-7">{children}</main>
+          <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">{children}</main>
         </NookProvider>
       </body>
     </html>
