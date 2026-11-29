@@ -204,10 +204,12 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     }
   });
 
-  it("provides 3 steady botanical facts per species and rotates only when growing that species again", () => {
+  it("provides 8 unique steady botanical facts per species (128 total) and rotates only when growing that species again", () => {
     for (const id of ALL_SPECIES_IDS) {
-      expect(BOTANICAL_SPECIES[id].facts).toHaveLength(3);
-      for (const fact of BOTANICAL_SPECIES[id].facts) {
+      const facts = BOTANICAL_SPECIES[id].facts;
+      expect(facts).toHaveLength(8);
+      expect(new Set(facts).size).toBe(8);
+      for (const fact of facts) {
         expect(fact.trim().length).toBeGreaterThan(20);
       }
     }
@@ -217,11 +219,11 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(fact1WithOtherSpecies).toBe(fact1); // Unrelated blooms never change your active plant's fact
 
     const fact2 = getActivePlantFact("camellia", makeBlooms("camellia", 1));
-    const fact3 = getActivePlantFact("camellia", makeBlooms("camellia", 2));
-    const factWrap = getActivePlantFact("camellia", makeBlooms("camellia", 3));
+    const fact8 = getActivePlantFact("camellia", makeBlooms("camellia", 7));
+    const factWrap = getActivePlantFact("camellia", makeBlooms("camellia", 8));
 
     expect(fact2).not.toBe(fact1);
-    expect(fact3).not.toBe(fact2);
+    expect(fact8).not.toBe(fact1);
     expect(factWrap).toBe(fact1);
   });
 });

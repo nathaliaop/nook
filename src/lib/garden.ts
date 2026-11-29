@@ -34,7 +34,7 @@ export interface BotanicalSpeciesMeta {
   condensedName: string; // Tier 2 (3-5x)
   tierNames: readonly [string, string, string, string]; // Tiers 1..4
   unitNoun: string; // e.g. "stalk", "stem", "tree", "bloom"
-  facts: readonly [string, string, string];
+  facts: readonly string[];
 }
 
 export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta> = {
@@ -55,6 +55,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "The kanji 椿 combines tree (木) and spring (春) — camellias bloom brightly right as winter gives way to spring.",
       "Tsubaki oil pressed from camellia seeds has been used in Japan for centuries to care for hair and wooden combs.",
       "Camellia flowers drop whole from the branch rather than petal by petal, leaving quiet crimson spots on winter moss.",
+      "Camellia sinensis — a close botanical cousin of Japanese camellia — is the very plant that gives us green tea and matcha.",
+      "Izu Ōshima, a volcanic island south of Tokyo, holds over three million wild camellias and hosts an annual Tsubaki Festival.",
+      "In traditional Japanese tea rooms (chashitsu), a single winter camellia bud in a bamboo vase is prized for wabi-sabi simplicity.",
+      "Unlike spring flowers pollinated by bees, winter-blooming tsubaki rely heavily on small green songbirds called mejiro (white-eyes).",
+      "Camellia wood is so dense and fine-grained that Japanese artisans traditionally carved it into chess pieces, combs, and woodblocks.",
     ],
   },
   bamboo: {
@@ -73,6 +78,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "In Japan, bamboo (竹) joins pine and plum in Shōchikubai (松竹梅) — a classic trio symbolizing resilience and flexibility.",
       "Bamboo spends years building a quiet underground root network before shooting skyward in a single spring.",
       "The sound of wind rustling through Kyoto’s Arashiyama bamboo grove is officially listed among Japan’s 100 Soundscapes.",
+      "Botanically, bamboo isn’t a tree at all — it’s the tallest member of the grass family, with hollow, jointed stems.",
+      "The oldest surviving Japanese folktale, Taketori Monogatari (“The Tale of the Bamboo Cutter”), begins with a glowing stalk of bamboo.",
+      "Young bamboo shoots (takenoko, 筍) are a beloved spring delicacy, often simmered gently with rice into takenoko-gohan.",
+      "Traditional matcha whisks (chasen) are carved from a single piece of dried bamboo split into up to 120 hair-thin tines.",
+      "During Tanabata every July, people write wishes on colorful paper strips (tanzaku) and hang them on leafy bamboo branches.",
     ],
   },
   moss: {
@@ -91,6 +101,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Kyoto’s Saihō-ji, the famous “Moss Temple” (苔寺), is home to more than 120 velvety varieties of moss.",
       "Moss has no true roots — it drinks mist and rainwater straight through its tiny leaves, thriving in cool shade.",
       "Kokedama (苔玉, moss balls) grew out of Edo-period bonsai art as a gentle, pot-free way to display forest plants.",
+      "Mosses are among the oldest land plants on Earth, quietly carpeting damp rocks for over 400 million years.",
+      "In Japanese aesthetics, moss growing over weathered garden stone embodies sabi — beauty deepened by time and patience.",
+      "Moss can dry out almost completely in drought and spring back to bright emerald green minutes after a gentle rain.",
+      "Japan’s national anthem, Kimigayo, even mentions moss growing thick over pebbles as a poetic image of enduring peace.",
+      "A lush patch of forest moss can hold up to twenty times its dry weight in water, acting like a tiny living sponge.",
     ],
   },
   sakura: {
@@ -109,6 +124,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Each spring, Japan tracks the sakura-zensen (桜前線) — the cherry blossom front moving north from Okinawa to Hokkaido.",
       "The Japanese word for a snowstorm of falling cherry petals is sakura-fubuki (桜吹雪).",
       "Sakura petals and leaves are lightly salted and used to wrap sakura-mochi, a classic spring sweet.",
+      "Most ornamental cherry trees in Japan are Somei Yoshino — genetically identical clones grafted since the late Edo period.",
+      "Viewing cherry blossoms illuminated at night is called yozakura (夜桜), a favorite quiet ritual in temple gardens.",
+      "When petals drift across a river and collect into pink ribbons on the water, Japanese poetry calls it hana-ikada (“flower raft”).",
+      "Japan’s 100-yen coin features a cluster of sakura blossoms, echoing how deeply spring renewal marks the school and work calendar.",
+      "Pickled cherry blossoms steeped in hot water make sakura-yu, a fragrant pale-pink tea traditionally served at weddings.",
     ],
   },
   maple: {
@@ -127,6 +147,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Momijigari (紅葉狩り, literally “hunting red leaves”) is Japan’s autumn counterpart to spring cherry-blossom viewing.",
       "Crisp autumn nights paired with sunny days trigger the deepest scarlet pigments in Japanese maple leaves.",
       "The kanji 紅葉 can be read both momiji (Japanese maple) and kōyō (autumn foliage across the mountains).",
+      "In Osaka’s Minoh Park, real autumn maple leaves are preserved in salt for a year and fried into sweet, crisp momiji tempura.",
+      "Hiroshima’s famous maple-leaf-shaped sponge cake, momiji manjū, was inspired by the crimson trees of Miyajima Island.",
+      "Japanese maple seeds grow in tiny winged pairs called samaras that spin gently like miniature helicopters on autumn breezes.",
+      "In Kyoto, late-November evening illuminations at temples like Eikandō reflect glowing crimson maples across dark ponds.",
+      "Classical Japanese kimono artisans named dozens of subtle seasonal shades after maple transitions, from wakakaede (young green) to deep crimson.",
     ],
   },
   wisteria: {
@@ -145,6 +170,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Japanese wisteria (藤) vines naturally coil clockwise, whereas Chinese wisteria coils counter-clockwise.",
       "The ancient Great Wisteria at Ashikaga Flower Park is over 150 years old and spreads across a huge canopy.",
       "Fuji (藤) appears in dozens of classic Japanese surnames — including Satō (佐藤) and Katō (加藤).",
+      "In The Tale of Genji, Lady Fujitsubo (“Wisteria Courtyard”) is named after the palace pavilion where wisteria trailed outside.",
+      "Botanically, wisteria belongs to the pea and bean family — after blooming, its vines grow long velvety seed pods.",
+      "Traditional Japanese wisteria trellises (fujidana) are built overhead so visitors can look up through fragrant lavender curtains.",
+      "In classical kabuki dance, Fuji Musume (“The Wisteria Maiden”) depicts the spirit of a painting stepping out beneath trailing vines.",
+      "A single mature Japanese wisteria flower cluster (raceme) can grow over a meter long and opens gradually from top to tip.",
     ],
   },
   hydrangea: {
@@ -163,6 +193,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Ajisai (紫陽花) are the signature blooms of Japan’s June rainy season (梅雨 / tsuyu), glowing brightest in the drizzle.",
       "Hydrangea blossoms shift color depending on soil pH — acidic soil turns them cool blue, while alkaline soil leans pink.",
       "Kamakura’s Meigetsu-in is affectionately nicknamed Ajisai-dera (“Hydrangea Temple”) for its misty blue hillside paths.",
+      "The Japanese name ajisai is thought to come from azusai (“gathering of true indigo”), referring to its clustered blue florets.",
+      "Because hydrangea clusters gently shift hue as they mature, old Japanese poetry sometimes nicknamed them nanahenge (“seven transformations”).",
+      "Most of what looks like colorful petals on a hydrangea are actually modified leaves called sepals protecting tiny true flowers at the center.",
+      "Japanese hydrangea species native to mountain slopes inspired European plant hunters in the 1800s and shaped gardens worldwide.",
+      "On rainy June mornings in Kyoto and Kamakura, temple stone steps framed by dripping blue ajisai are a classic seasonal postcard.",
     ],
   },
   bonsai: {
@@ -181,6 +216,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "The word bonsai (盆栽) literally means “planted in a shallow tray” — the same 盆 used for serving trays.",
       "Because pines stay evergreen through winter snow, matsu (松) symbolizes patience, longevity, and quiet steadiness.",
       "Some Japanese pine bonsai have been tended across multiple generations and are over 400 years old.",
+      "In Japanese wordplay, matsu (松, pine) shares its sound with matsu (待つ, to wait), inspiring centuries of poetic puns.",
+      "Bonsai trees aren’t genetically dwarf species — they are full-sized pines kept miniature through careful root and needle pruning.",
+      "Japanese black pine (kuromatsu) and five-needle white pine (goyōmatsu) are two of the most treasured species in traditional bonsai.",
+      "Every traditional Noh theater stage has a single gnarled pine tree (kagami-ita) painted on the back wall as its timeless backdrop.",
+      "Every New Year in Japan, kadomatsu (gate pines) are placed by doorways to welcome good fortune for the coming year.",
     ],
   },
 
@@ -201,6 +241,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "The word lavande traces back to Latin lavare (“to wash”) — Romans scented their bathwater with its blossoms.",
       "In Provence, true fine lavender grows high in the hills above 800 meters and turns the plateaus violet every July.",
       "Dried lavender sachets have tucked into French linen cupboards for generations to keep sheets crisp and fragrant.",
+      "Bees foraging on Provençal lavender fields produce miel de lavande — a pale, floral honey prized across France.",
+      "Every August, hill towns like Sault celebrate la Fête de la Lavande with sickle-harvesting contests and fragrant markets.",
+      "Lavender belongs to the mint family (Lamiaceae), which is why its stems are gently square if you roll one between your fingers.",
+      "In traditional Provençal herb blends (herbes de Provence), a small pinch of lavender buds adds floral warmth alongside thyme and rosemary.",
+      "The Valensole Plateau in Haute-Provence is so iconic in bloom that golden wheat fields often sit right beside rows of deep violet lavender.",
     ],
   },
   olive: {
@@ -219,6 +264,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Ancient Greeks brought olive trees to Marseille around 600 BCE, shaping southern France’s hills and cuisine ever since.",
       "An olive tree’s silvery undersides reflect intense Mediterranean sunlight to keep the tree cool in dry summers.",
       "Olive trees can live for over a thousand years — even gnarled ancient trunks still send out tender silver-green shoots.",
+      "Vincent van Gogh painted fifteen luminous canvases of olive groves while living in Saint-Rémy-de-Provence in 1889.",
+      "A small Provençal village, Nyons, was the very first olive oil region in France to earn protected AOC status.",
+      "Green and black olives grow on the exact same tree — green ones are picked early in autumn, while black ones ripen longer in the sun.",
+      "Traditional Marseille soap (savon de Marseille) has been crafted with Provençal olive oil since the Middle Ages.",
+      "In Provençal dialect and folklore, the olivier is called the tree of patience because a newly planted sapling takes years before its first generous harvest.",
     ],
   },
   fig: {
@@ -237,6 +287,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "The Violette de Solliès, grown in the Var region of Provence, is France’s prized AOC-protected sweet dark fig.",
       "King Louis XIV adored figs so much that his gardener grew over 700 potted fig trees in the Versailles Orangerie.",
       "A fig isn’t technically a single fruit — it’s an inverted cluster of hundreds of tiny hidden flowers inside.",
+      "Many southern French fig trees are bifère — meaning they gift two distinct harvests a year, in early summer and early autumn.",
+      "Warm Mediterranean afternoons release a green, milky-woody scent from fig leaves themselves, inspiring beloved French perfumes.",
+      "The French idiom « mi-figue, mi-raisin » (“half fig, half grape”) describes mixed feelings — partly pleased, partly hesitant.",
+      "Across rural Provence, fig trees were traditionally planted near stone farmhouse doors for their wide, cool summer shade.",
+      "Baked figs paired with warm goat cheese (chèvre) and thyme honey are a quintessential late-summer French table pairing.",
     ],
   },
   poppy: {
@@ -255,6 +310,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "The French name coquelicot comes from the bright red comb of a rooster (coq) — and echoes its crow!",
       "Claude Monet’s beloved 1873 painting Les Coquelicots captured wild red poppies blooming in the fields near Argenteuil.",
       "Poppy seeds can rest quietly in the earth for decades before sprouting the moment a meadow is turned to sunlight.",
+      "In Nemours, south of Paris, confectioners have crafted floral red bonbons au coquelicot from wild poppy petals since 1850.",
+      "Wild poppy buds droop gently downward like shy lanterns before lifting upright the morning their crinkled petals unfold.",
+      "Because their paper-thin petals wilt almost immediately when picked, French gardeners say coquelicots belong strictly to open fields.",
+      "In French wedding anniversaries, eight years of marriage is playfully celebrated as les noces de coquelicot.",
+      "Every May and June across Normandy and the Loire, scarlet coquelicots dot golden wheat fields alongside blue cornflowers (bleuets).",
     ],
   },
   grapevine: {
@@ -273,6 +333,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "In French vineyards, les vendanges (the autumn grape harvest) has been a festive community ritual for centuries.",
       "Winemakers often plant roses at the end of each vine row — not just for beauty, but as an early warning for mildew.",
       "The French idea of terroir celebrates how soil, slope, rain, and sunshine give every hillside’s grapes their own character.",
+      "Spring sap dripping from freshly pruned vines is poetically called les pleurs de la vigne (“the tears of the vine”).",
+      "In Burgundy, centuries-old walled vineyards called climats were inscribed as a UNESCO World Heritage site in 2015.",
+      "Grapevines actually prefer rocky, sun-baked slopes — slight stress encourages deeper roots and more concentrated fruit.",
+      "Each autumn after harvest, Burgundy and Champagne hillsides shift from green to patchwork stripes of gold, copper, and crimson.",
+      "The tiny curly tendrils a vine uses to grip its wooden trellis are called vrilles in French — the same word used for a corkscrew spin.",
     ],
   },
   sunflower: {
@@ -291,6 +356,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Tournesol literally means “turns with the sun” — young buds track the sun from east to west each day before settling east.",
       "In summer, the golden tournesol fields of Occitanie and the Loire Valley stretch for miles along country roads.",
       "A single sunflower head isn’t one flower — its center holds up to 2,000 tiny spiral florets arranged in Fibonacci patterns.",
+      "While living in Arles in southern France, Vincent van Gogh painted his famous series of Tournesols to welcome Paul Gauguin.",
+      "Once a sunflower finishes opening, it stops tracking the sky and faces east permanently so morning sun warms bees faster.",
+      "In Tintin comics (a Franco-Belgian classic), the brilliantly eccentric scientist Professor Calculus is named Professeur Tournesol!",
+      "Sunflowers originally traveled to Europe from the Americas in the 1500s and quickly became a staple of sunny southwestern France.",
+      "Farmers love planting sunflowers because their deep taproots loosen dry summer soil and shelter pollinators across huge meadows.",
     ],
   },
   rose: {
@@ -309,6 +379,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "In Grasse, the perfume capital of France, Rose de Mai petals are hand-picked at dawn in May before the sun fades their scent.",
       "It takes roughly 350 kilograms of fresh Rose de Grasse petals to yield a single kilogram of rose concrete for perfumery.",
       "Empress Joséphine created one of the world’s first great roseraies at Château de Malmaison, collecting over 250 rose varieties.",
+      "Grasse’s century-old savoir-faire in growing jasmine and roses for perfume was recognized by UNESCO as Intangible Cultural Heritage.",
+      "The French expression « voir la vie en rose » (“to see life through rose-colored glasses”) became timeless through Édith Piaf’s song.",
+      "Rose de Mai is also called Rosa centifolia — literally the “hundred-petaled rose” — for its lush, tightly layered blossoms.",
+      "In Antoine de Saint-Exupéry’s Le Petit Prince, the Little Prince’s beloved flower is a proud, tender rose on his tiny asteroid.",
+      "French pastry chefs infuse delicate eau de rose into macarons, madeleines, and summer raspberry tarts.",
     ],
   },
   mimosa: {
@@ -327,6 +402,11 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "Every January through March, the 130 km Route du Mimosa turns the French Riviera hills bright winter gold.",
       "Mimosa arrived on the Côte d’Azur from Australia in the 1800s and loved the mild coastal winters so much it stayed.",
       "Its honeyed, powdery scent is celebrated each February in towns like Mandelieu-la-Napoule during the Fête du Mimosa.",
+      "In France, a bright armful of winter mimosa is nicknamed « le soleil d’hiver » (“the winter sun”) for brightening gray February days.",
+      "Each fluffy yellow pom-pom isn’t one petal, but dozens of tiny golden stamens clustered into a weightless sphere.",
+      "Florists on the Riviera gently “force” cut mimosa branches in warm, humid rooms (forceries) so their puffs open all at once.",
+      "Mimosa blossoms are harvested in Provence not just for bouquets, but also for Grasse perfumery and delicate winter flower syrups.",
+      "On Bormes-les-Mimosas’s hillside alleys, over ninety different varieties of mimosa bloom in waves from December into spring.",
     ],
   },
 };
