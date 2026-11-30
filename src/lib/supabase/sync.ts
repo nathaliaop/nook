@@ -241,12 +241,34 @@ export function isMisfiledPreGraceEffortRow(
   const todayHasProgress =
     Number(todayRow.effort_points ?? 0) > 0 || Boolean(todayRow.daily_stage_awarded);
   if (!todayHasProgress) return false;
-  if (yesterdayRow?.daily_stage_awarded) return false;
 
   const updatedAt = new Date(todayRow.updated_at);
   if (Number.isNaN(updatedAt.getTime())) return false;
+  const updatedBrtDate = todayIsoDate(updatedAt);
+
+  // 1) Row stamped with `calendarToday` while `updated_at` was still on an earlier Brasília day
+  //    (happened under the old UTC rollover between 21:00–23:59 BRT yesterday).
+  if (updatedBrtDate < calendarToday) {
+    return true;
+  }
+
+  // 2) Row written between 00:00–03:59 BRT while yesterday was not genuinely completed on yesterday's BRT date.
+  const yesterdayUpdatedAt = yesterdayRow?.updated_at ? new Date(yesterdayRow.updated_at) : null;
+  const yesterdayUpdatedBrtDate =
+    yesterdayUpdatedAt && !Number.isNaN(yesterdayUpdatedAt.getTime())
+      ? todayIsoDate(yesterdayUpdatedAt)
+      : null;
+  const yesterdayCalendarDate = yesterdayRow?.study_date ?? null;
+  const yesterdayActuallyCompleted = Boolean(
+    yesterdayRow?.daily_stage_awarded &&
+      (!yesterdayUpdatedBrtDate ||
+        !yesterdayCalendarDate ||
+        yesterdayUpdatedBrtDate >= yesterdayCalendarDate)
+  );
+  if (yesterdayActuallyCompleted) return false;
+
   return (
-    todayIsoDate(updatedAt) === calendarToday &&
+    updatedBrtDate === calendarToday &&
     getBrasiliaHour(updatedAt) < DAY_GRACE_CUTOFF_HOUR_BRT
   );
 }

@@ -673,14 +673,8 @@ export function StudyStream() {
   const customOptionCount =
     (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
 
-  const renderToggleCheckboxes = (vertical = false) => (
-    <div
-      className={
-        vertical
-          ? "flex flex-col gap-2.5"
-          : "hidden flex-wrap items-center gap-x-4 gap-y-2 sm:flex sm:gap-x-5"
-      }
-    >
+  const renderToggleCheckboxes = () => (
+    <div className="flex flex-col gap-2.5">
       <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
         <input
           type="checkbox"
@@ -739,10 +733,9 @@ export function StudyStream() {
 
   return (
     <section className="space-y-5">
-      {/* Minimalist utility row: mobile Options popover / desktop inline toggles + Five pips daily goal */}
+      {/* Minimalist utility row: Options popover (desktop + mobile) + Saved pill + Five pips daily goal */}
       <div className="flex items-center justify-between gap-3 text-xs">
-        {/* Mobile (< 640px): compact Options pill with floating popover */}
-        <div ref={optionsMenuRef} className="relative sm:hidden">
+        <div ref={optionsMenuRef} className="relative">
           <button
             type="button"
             onClick={() => setOptionsOpen((v) => !v)}
@@ -759,13 +752,10 @@ export function StudyStream() {
 
           {optionsOpen && (
             <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3.5 shadow-xl">
-              {renderToggleCheckboxes(true)}
+              {renderToggleCheckboxes()}
             </div>
           )}
         </div>
-
-        {/* Desktop (>= 640px): inline toggles on one row */}
-        {renderToggleCheckboxes(false)}
 
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           {effectiveSavedMode ? (

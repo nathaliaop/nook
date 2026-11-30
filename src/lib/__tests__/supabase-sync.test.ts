@@ -250,14 +250,19 @@ describe("Supabase cloud sync mappers", () => {
       dailyStageAwarded: false,
     });
 
-    // 4) Legitimate head start at 00:43 BRT AFTER completing yesterday is preserved
+    // 4) Legitimate head start at 00:43 BRT AFTER genuinely completing yesterday on yesterday BRT is preserved
     const validEarlyStart = [
-      { study_date: "2026-11-29", effort_points: 300, daily_stage_awarded: true },
+      {
+        study_date: "2026-11-29",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-29T22:00:00.000Z", // 19:00 BRT on Nov 29
+      },
       {
         study_date: "2026-11-30",
         effort_points: 300,
         daily_stage_awarded: true,
-        updated_at: "2026-11-30T03:43:00.000Z",
+        updated_at: "2026-11-30T03:43:00.000Z", // 00:43 BRT on Nov 30
       },
     ];
     expect(isMisfiledPreGraceEffortRow(validEarlyStart[1], validEarlyStart[0], "2026-11-30")).toBe(
@@ -267,6 +272,52 @@ describe("Supabase cloud sync mappers", () => {
       studyDate: "2026-11-30",
       effortPoints: 300,
       dailyStageAwarded: true,
+    });
+
+    // 5) Old UTC bug: Sunday 21:43 BRT (2026-11-30T00:43Z) stamped as 2026-11-30 even when 2026-11-29 was also done -> heals to fresh 2026-11-30!
+    const utcShiftedEvening = [
+      {
+        study_date: "2026-11-29",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-29T00:30:00.000Z", // 21:30 BRT on Nov 28!
+      },
+      {
+        study_date: "2026-11-30",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-30T00:43:00.000Z", // 21:43 BRT on Nov 29!
+      },
+    ];
+    expect(
+      isMisfiledPreGraceEffortRow(utcShiftedEvening[1], utcShiftedEvening[0], "2026-11-30")
+    ).toBe(true);
+    expect(selectCloudDailyEffort(utcShiftedEvening, afternoon)).toEqual({
+      studyDate: "2026-11-30",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    });
+
+    // 6) Cascaded UTC bug: Saturday 21:30 BRT shifted to 2026-11-29 + Sunday 00:43 BRT shifted to 2026-11-30 -> heals to fresh 2026-11-30!
+    const cascadedUtc = [
+      {
+        study_date: "2026-11-29",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-29T00:30:00.000Z", // 21:30 BRT on Nov 28
+      },
+      {
+        study_date: "2026-11-30",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-30T03:43:00.000Z", // 00:43 BRT on Nov 30
+      },
+    ];
+    expect(isMisfiledPreGraceEffortRow(cascadedUtc[1], cascadedUtc[0], "2026-11-30")).toBe(true);
+    expect(selectCloudDailyEffort(cascadedUtc, afternoon)).toEqual({
+      studyDate: "2026-11-30",
+      effortPoints: 0,
+      dailyStageAwarded: false,
     });
   });
 });
