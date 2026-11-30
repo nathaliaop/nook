@@ -29,7 +29,7 @@ function getEssayModel(): string {
   return (
     process.env.OPENROUTER_ESSAY_MODEL ??
     process.env.LLM_ESSAY_MODEL ??
-    "anthropic/claude-3.5-sonnet"
+    "google/gemini-2.5-flash"
   );
 }
 
@@ -68,6 +68,37 @@ export class AiUpstreamError extends Error {
 
 const DEFAULT_AI_TIMEOUT_MS = 30_000;
 
+async function requestOpenRouterCompletion(params: {
+  apiKey: string;
+  model: string;
+  system: string;
+  user: string;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+}): Promise<Response> {
+  // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
+  const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
+  return fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
+      "X-Title": "nook",
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: [
+        { role: "system", content: params.system },
+        { role: "user", content: params.user },
+      ],
+      ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
+      temperature: 0.3,
+    }),
+    signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
+  });
+}
+
 async function callOpenRouter(params: {
   model: string;
   system: string;
@@ -82,25 +113,7 @@ async function callOpenRouter(params: {
 
   let res: Response;
   try {
-    res = await fetch(OPENROUTER_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
-        "X-Title": "nook",
-      },
-      body: JSON.stringify({
-        model: params.model,
-        messages: [
-          { role: "system", content: params.system },
-          { role: "user", content: params.user },
-        ],
-        ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
-        temperature: 0.3,
-      }),
-      signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
-    });
+    res = await requestOpenRouterCompletion({ apiKey, ...params });
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiUpstreamError(
@@ -108,6 +121,20 @@ async function callOpenRouter(params: {
         ? "AI took too long to respond — please try again in a moment."
         : "Could not reach the AI service right now — please try again."
     );
+  }
+
+  // If a secondary/essay model returns an error (e.g. deprecated slug or provider hiccup), fall back cleanly to the fast model
+  const fastModel = getFastModel();
+  if (!res.ok && params.model !== fastModel) {
+    try {
+      res = await requestOpenRouterCompletion({
+        apiKey,
+        ...params,
+        model: fastModel,
+      });
+    } catch {
+      // Keep original non-OK error handling below
+    }
   }
 
   if (!res.ok) {
