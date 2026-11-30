@@ -333,7 +333,7 @@ export function StudyStream() {
     };
   }, [hydrated, canListen, currentItem, dayJustCompleted]);
 
-  // Subtle desktop keyboard shortcuts: Space to reveal, 1/2 for Wrong/Right, Enter to continue, Z to undo
+  // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
@@ -382,12 +382,12 @@ export function StudyStream() {
       }
 
       if (isTapReveal && revealed) {
-        if (e.key === "1") {
+        if (e.key === "ArrowLeft") {
           e.preventDefault();
           handleGrade(false);
           return;
         }
-        if (e.key === "2") {
+        if (e.key === "ArrowRight") {
           e.preventDefault();
           handleGrade(true);
           return;
@@ -1313,13 +1313,6 @@ export function StudyStream() {
                               ? t.common.reveal
                               : t.common.check}
                         </span>
-                        {!evaluating &&
-                          (currentItem.exerciseType === "vocab" ||
-                            currentItem.exerciseType === "reading") && (
-                            <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                              Space
-                            </kbd>
-                          )}
                       </button>
                     )
                   ) : currentItem.exerciseType === "vocab" ||
@@ -1332,7 +1325,7 @@ export function StudyStream() {
                       >
                         <span>{t.common.wrong}</span>
                         <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                          1
+                          ←
                         </kbd>
                       </button>
                       <button
@@ -1342,7 +1335,7 @@ export function StudyStream() {
                       >
                         <span>{t.common.right}</span>
                         <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                          2
+                          →
                         </kbd>
                       </button>
                     </div>

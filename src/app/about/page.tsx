@@ -348,11 +348,11 @@ export default function AboutPage() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
-                1
+                ←
               </kbd>
               <span>/</span>
               <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
-                2
+                →
               </kbd>
             </span>
             <span>{locale === "pt" ? "Errei / Acertei" : "Wrong / Right"}</span>
