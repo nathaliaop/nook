@@ -38,31 +38,19 @@ export function AiInviteNotice({
   const requestHref = buildRequestHref(userEmail);
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-      <div className="space-y-1">
-        <div className="text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? `${featureName} é por convite` : `${featureName} is invite-only`}
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3.5 text-xs text-[var(--nook-ink-muted)]">
+      <div className="min-w-0 space-y-0.5">
+        <div className="text-sm font-medium text-[var(--nook-ink)]">
+          {isPt ? `${featureName} · por convite` : `${featureName} · invite-only`}
         </div>
-        {isSignedIn ? (
-          <p>
-            {isPt
-              ? `Você entrou${userEmail ? ` como ${userEmail}` : ""}, mas esta conta ainda não está na lista de acesso à IA. Peça à pessoa responsável por esta instância do nook para liberar seu e-mail.${extraNote ? ` ${extraNote}` : ""}`
-              : `You’re signed in${userEmail ? ` as ${userEmail}` : ""}, but this account isn’t on the AI allowlist yet. Ask the host of this nook instance to add your email for AI access.${extraNote ? ` ${extraNote}` : ""}`}
-          </p>
-        ) : (
-          <p>
-            {isPt
-              ? `Entre primeiro na sua conta e peça acesso à lista de IA para liberar ${featureName.toLowerCase()}.${extraNote ? ` ${extraNote}` : ""}`
-              : `Sign in first, then request allowlist access from the host of this nook instance to unlock ${featureName.toLowerCase()}.${extraNote ? ` ${extraNote}` : ""}`}
-          </p>
-        )}
+        {extraNote && <p className="text-xs text-[var(--nook-ink-subtle)]">{extraNote}</p>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {!isSignedIn && (
           <Link
             href="/settings"
-            className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
           >
             {isPt ? "Entrar" : "Sign in"}
           </Link>
@@ -72,13 +60,13 @@ export function AiInviteNotice({
             href={requestHref}
             target={requestHref.startsWith("http") ? "_blank" : undefined}
             rel={requestHref.startsWith("http") ? "noreferrer" : undefined}
-            className={`inline-flex items-center rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${
               isSignedIn
                 ? "bg-[var(--nook-accent)] font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                 : "border border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
             }`}
           >
-            {isPt ? "Solicitar acesso à IA" : "Request allowlist access"}
+            {isPt ? "Solicitar acesso" : "Request access"}
           </a>
         )}
       </div>

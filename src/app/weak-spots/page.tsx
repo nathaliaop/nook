@@ -64,33 +64,21 @@ export default function WeakSpotsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <Link
           href="/lessons"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
-          ← {locale === "pt" ? "Voltar para Lições" : "Back to Lessons"}
+          ← {locale === "pt" ? "Lições" : "Lessons"}
         </Link>
       </div>
 
-      <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.lessons.weakSpots}</h1>
-        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {locale === "pt"
-            ? "Itens errados repetidamente nas lições desbloqueadas. Treine uma lição com calma quando quiser."
-            : "Items you’ve missed repeatedly across unlocked lessons. Drill a lesson calmly whenever you feel ready."}
-        </p>
-      </div>
+      <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.lessons.weakSpots}</h1>
 
       {weakSpots.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
-          <p className="text-sm font-medium text-[var(--nook-ink)]">
-            {locale === "pt" ? "Nenhum ponto de atenção agora" : "No weak spots right now"}
-          </p>
-          <p className="mt-1 text-xs text-[var(--nook-ink-muted)]">
-            {t.lessons.weakSpotsEmpty}
-          </p>
+        <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
+          {locale === "pt" ? "Nenhum ponto de atenção agora." : "No weak spots right now."}
         </div>
       ) : (
         <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">

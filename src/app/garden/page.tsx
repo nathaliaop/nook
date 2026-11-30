@@ -110,33 +110,13 @@ export default function GardenPage() {
                     </div>
                   </div>
                 </div>
-
-                <div className="shrink-0 text-center text-xs text-[var(--nook-ink-subtle)] sm:text-right">
-                  <div>
-                    {locale === "pt"
-                      ? "Cresce 1 estágio por dia de estudo"
-                      : "Grows 1 stage per study day"}
-                  </div>
-                  <div className="mt-0.5">
-                    {locale === "pt"
-                      ? "6 dias para florescer · Nunca murcha"
-                      : "6 study days to bloom · Never wilts"}
-                  </div>
-                </div>
               </div>
             );
           })()
         ) : visibleActivePlants.length === 2 ? (
           <div className="space-y-4">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-              <div className="text-xs font-medium text-[var(--nook-accent)]">
-                {t.garden.tendingNow} · {dailyPhrase}
-              </div>
-              <div className="text-xs text-[var(--nook-ink-subtle)]">
-                {locale === "pt"
-                  ? "Cartões de JP regam JP · Cartões de FR regam FR · Nunca murcha"
-                  : "JP cards water JP · FR cards water FR · Never wilts"}
-              </div>
+            <div className="text-xs font-medium text-[var(--nook-accent)]">
+              {t.garden.tendingNow} · {dailyPhrase}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

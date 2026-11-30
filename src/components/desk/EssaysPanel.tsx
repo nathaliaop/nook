@@ -546,25 +546,20 @@ export function EssaysPanel() {
             placeholder={
               activeLang === "JP"
                 ? locale === "pt"
-                  ? "Escreva livremente em japonês (romaji vira hiragana automaticamente)..."
-                  : "Write freely in Japanese (romaji auto-converts to hiragana)..."
+                  ? "Escreva em japonês..."
+                  : "Write in Japanese..."
                 : locale === "pt"
-                  ? "Escreva livremente em francês..."
-                  : "Write freely in French..."
+                  ? "Escreva em francês..."
+                  : "Write in French..."
             }
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
           {aiStatusLoaded && !aiAllowed && (
             <AiInviteNotice
-              featureName={locale === "pt" ? "Correção de redações por IA" : "AI essay grading"}
+              featureName={locale === "pt" ? "Correção com IA" : "AI grading"}
               isSignedIn={Boolean(cloudUser)}
               userEmail={cloudUser?.email}
-              extraNote={
-                locale === "pt"
-                  ? "Você ainda pode usar os temas e sugestões gramaticais aqui como rascunho — seus textos ficam salvos localmente."
-                  : "You can still use the prompts and grammar nudges here as a quiet scratchpad — drafts save locally."
-              }
             />
           )}
 

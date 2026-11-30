@@ -52,28 +52,17 @@ export default function LessonsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Transparent sage-green Weak spots card at the top */}
+    <div className="space-y-5">
+      {/* Compact sage-green Weak spots row */}
       <Link
         href="/weak-spots"
-        className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-4 transition-colors hover:bg-[var(--nook-accent-row)]"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-3.5 transition-colors hover:bg-[var(--nook-accent-row)]"
       >
-        <div className="space-y-0.5">
-          <div className="text-sm font-semibold text-[var(--nook-accent)]">
-            {t.lessons.weakSpots}
-          </div>
-          <div className="text-xs text-[var(--nook-ink-muted)]">
-            {weakSpots.length === 0
-              ? locale === "pt"
-                ? "Tudo estável por enquanto"
-                : "Everything looks steady right now"
-              : locale === "pt"
-                ? `${weakSpots.length} ${weakSpots.length === 1 ? "item" : "itens"} que você errou recentemente`
-                : `${weakSpots.length} ${weakSpots.length === 1 ? "item" : "items"} you’ve missed recently`}
-          </div>
-        </div>
+        <span className="text-sm font-medium text-[var(--nook-accent)]">
+          {t.lessons.weakSpots}
+        </span>
         <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-          {locale === "pt" ? "Revisar →" : "Review →"}
+          {weakSpots.length > 0 ? `${weakSpots.length} →` : "→"}
         </span>
       </Link>
 

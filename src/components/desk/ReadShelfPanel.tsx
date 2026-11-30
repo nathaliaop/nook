@@ -432,12 +432,7 @@ export function ReadShelfPanel() {
                 }
                 className="min-h-[120px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
               />
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--nook-ink-subtle)]">
-                  {isPt
-                    ? "Salvo localmente · funciona offline com áudio e definições."
-                    : "Saved locally · works offline with audio slider and word popovers."}
-                </span>
+              <div className="flex justify-end text-xs">
                 <button
                   type="button"
                   disabled={!pasteBody.trim()}
@@ -450,14 +445,9 @@ export function ReadShelfPanel() {
             </div>
           ) : aiStatusLoaded && !aiAllowed ? (
             <AiInviteNotice
-              featureName={isPt ? "Geração de histórias com IA" : "AI story generation"}
+              featureName={isPt ? "Gerar leitura (IA)" : "AI story generator"}
               isSignedIn={Boolean(cloudUser)}
               userEmail={cloudUser?.email}
-              extraNote={
-                isPt
-                  ? "Você ainda pode colar qualquer texto em japonês ou francês na aba Colar texto."
-                  : "You can still paste any Japanese or French text offline under Paste text."
-              }
             />
           ) : (
             <div className="space-y-3">
@@ -482,18 +472,11 @@ export function ReadShelfPanel() {
                 value={genTopic}
                 onChange={(e) => setGenTopic(e.target.value)}
                 placeholder={
-                  isPt
-                    ? "Tema específico opcional (ex.: um gato em Kyoto, trabalho remoto)..."
-                    : "Optional topic idea (e.g. a rainy train in Kyoto, a cozy bakery mystery)..."
+                  isPt ? "Tema opcional..." : "Optional topic..."
                 }
                 className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--nook-ink-subtle)]">
-                  {isPt
-                    ? "Usa suas lições liberadas e pontos de atenção."
-                    : "Tailored to your unlocked lessons and weak spots."}
-                </span>
+              <div className="flex justify-end text-xs">
                 <button
                   type="button"
                   disabled={generating}
