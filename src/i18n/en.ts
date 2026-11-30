@@ -447,28 +447,28 @@ export const EN_MESSAGES: Messages = {
   },
   about: {
     title: "About",
-    subtitle: "Japanese & French spaced repetition — zero streaks, zero guilt.",
+    subtitle: "Japanese and French spaced repetition — zero streaks, zero guilt.",
     exerciseTypesHeading: "Exercise types",
     includedInQuick: "Quick only",
     fullSession: "Full session",
-    sprintAndMaintenanceTitle: "Sprint & Maintenance",
+    sprintAndMaintenanceTitle: "Sprint and Maintenance",
     sprintAndMaintenanceBody:
-      "Active lessons graduate to FSRS Maintenance after 4× Right; older units trickle in quietly.",
+      "Active lessons graduate to FSRS Maintenance after 4× Right. Older units trickle in quietly.",
     weakSpotsTitle: "Weak spots",
     weakSpotsBody:
       "Cards missed twice gather at the top of Lessons for focused review.",
     deskTitle: "Desk",
-    deskBadge: "Read offline · Essays & Chat AI",
+    deskBadge: "Read offline · Essays and Chat AI",
     deskBody:
-      "Graded Short Reads & Mini-Books offline, plus weekly Essays and voice Chat with AI.",
+      "Graded Short Reads and Mini-Books offline, plus weekly Essays and voice Chat with AI.",
     livingGardenTitle: "Living garden",
     livingGardenBody:
-      "Daily study grows your JP & FR plants (6 days to Full Bloom). Plants never wilt.",
+      "Daily study grows your JP and FR plants (6 days to Full Bloom). Plants never wilt.",
     livingGardenEffortNote:
       "220 pts/day · 5 pts quick · 10 pts active · +110 pts first Short Read.",
     togglesTitle: "Study filters",
     togglesBody:
-      "Quick only skips typed cards; toggle Can speak or Can listen anytime.",
+      "Quick only skips typed cards. Toggle Can speak or Can listen anytime.",
     tripTitle: "Trip mode",
     tripBody:
       "Pause in Settings to shift all FSRS due dates cleanly forward.",

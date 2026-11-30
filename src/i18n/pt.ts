@@ -230,7 +230,7 @@ export const PT_MESSAGES: Messages = {
     fullSession: "Sessão completa",
     sprintAndMaintenanceTitle: "Sprint e Manutenção",
     sprintAndMaintenanceBody:
-      "Lições ativas passam à Manutenção FSRS após 4 acertos; lições antigas entram aos poucos.",
+      "Lições ativas passam à Manutenção FSRS após 4 acertos. Lições antigas entram aos poucos.",
     weakSpotsTitle: "Pontos de atenção",
     weakSpotsBody:
       "Cartões errados duas vezes aparecem no topo de Lições.",
@@ -245,7 +245,7 @@ export const PT_MESSAGES: Messages = {
       "220 pts/dia · 5 pts rápido · 10 pts ativo · +110 pts na 1ª leitura curta.",
     togglesTitle: "Filtros de estudo",
     togglesBody:
-      "Só rápidos pula digitados; desative Posso falar ou Posso ouvir quando precisar.",
+      "Só rápidos pula digitados. Desative Posso falar ou Posso ouvir quando precisar.",
     tripTitle: "Modo viagem",
     tripBody:
       "Pause em Ajustes para empurrar todas as datas do FSRS para frente.",
