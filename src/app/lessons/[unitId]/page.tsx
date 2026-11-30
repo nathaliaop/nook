@@ -15,6 +15,12 @@ import {
   drawDrillRound,
   FORMATION_DRILL_ROUND_SIZE,
 } from "@/lib/formation-drill";
+import {
+  DEFI_SUB_LESSON_COUNT,
+  getDefiSubLessonLabel,
+  getDefiSubLessons,
+  getUnlockedDefiLessonIndices,
+} from "@/lib/defi-lessons";
 import { getUnitMasteryStats, isAiOnlyExerciseType } from "@/lib/fsrs";
 import {
   getStudiedBkbKanjiSet,
@@ -468,6 +474,7 @@ function LessonRecapContent() {
     weakSpots,
     aiAllowed,
     toggleUnitStudied,
+    toggleDefiLessonStudied,
     getLessonKaiwaAudioUrl,
   } = useNook();
   const { t, locale } = useMessages();
@@ -649,11 +656,31 @@ function LessonRecapContent() {
     );
   }
 
+  const status = state.unitStates[unit.id] ?? "locked";
+  const isLocked = status === "locked";
+  const isSprint = status === "sprint";
+  const isDefi = unit.track === "defi";
+  const defiSubLessons = isDefi ? getDefiSubLessons(unit.id, unitItems) : [];
+  const defiUnlockedIndices = isDefi
+    ? getUnlockedDefiLessonIndices(unit.id, status, state.settings.defiUnlockedLessons)
+    : [];
+  const practiceItems =
+    isDefi && defiUnlockedIndices.length > 0 && defiUnlockedIndices.length < DEFI_SUB_LESSON_COUNT
+      ? (() => {
+          const allowed = new Set(
+            defiSubLessons
+              .filter((sub) => defiUnlockedIndices.includes(sub.index))
+              .flatMap((sub) => sub.itemIds)
+          );
+          return unitItems.filter((item) => allowed.has(item.id));
+        })()
+      : unitItems;
+
   if (practicing) {
     return (
       <LessonPracticeDeck
         unit={unit}
-        items={unitItems}
+        items={practiceItems}
         studiedKanji={studiedKanji}
         autoGuidedKanji={state.settings.autoGuidedKanji}
         aiAllowed={aiAllowed}
@@ -664,11 +691,9 @@ function LessonRecapContent() {
     );
   }
 
-  const status = state.unitStates[unit.id] ?? "locked";
-  const isLocked = status === "locked";
-  const isSprint = status === "sprint";
   const stats = getUnitMasteryStats(unit.id, unitItems, state.reviewStates, {
     aiEnabled: aiAllowed,
+    defiUnlockedLessons: state.settings.defiUnlockedLessons,
   });
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
@@ -713,7 +738,7 @@ function LessonRecapContent() {
             </h1>
           </div>
 
-          {isLocked && (
+          {isLocked && !isDefi && (
             <button
               type="button"
               onClick={() => toggleUnitStudied(unit.id, true)}
@@ -724,6 +749,61 @@ function LessonRecapContent() {
           )}
         </div>
       </div>
+
+      {/* Défi per-lesson checklist (1 double-page spread per class) */}
+      {isDefi && (
+        <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--nook-border)] px-5 py-3">
+            <h2 className="text-xs font-semibold text-[var(--nook-ink)]">
+              {isPt ? "Lições desta unidade" : "Lessons in this unit"}
+            </h2>
+            <span className="font-mono text-xs text-[var(--nook-ink-muted)]">
+              {defiUnlockedIndices.length}/{DEFI_SUB_LESSON_COUNT}
+            </span>
+          </div>
+          <div className="divide-y divide-[var(--nook-border)]">
+            {defiSubLessons.map((sub) => {
+              const checked = defiUnlockedIndices.includes(sub.index);
+              return (
+                <label
+                  key={sub.index}
+                  className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3 text-xs transition-colors hover:bg-[var(--nook-surface-2)]/50"
+                >
+                  <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                    <input
+                      type="checkbox"
+                      className="nook-check mt-0.5 sm:mt-0"
+                      checked={checked}
+                      onChange={(e) =>
+                        toggleDefiLessonStudied(unit.id, sub.index, e.target.checked)
+                      }
+                    />
+                    <div className="min-w-0">
+                      <span
+                        className={
+                          checked
+                            ? "font-medium text-[var(--nook-ink)]"
+                            : "text-[var(--nook-ink-muted)]"
+                        }
+                      >
+                        {getDefiSubLessonLabel(sub, locale)}
+                      </span>
+                      {sub.topic && (
+                        <span className="ml-2 text-[11px] text-[var(--nook-ink-subtle)]">
+                          · {sub.topic}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                    {sub.itemIds.length}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Optional MNN Kaiwa audio player */}
       {kaiwaAudioUrl && (

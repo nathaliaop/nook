@@ -1,4 +1,10 @@
 import { createEmptyCard, fsrs, Rating, type Card } from "ts-fsrs";
+import {
+  buildLockedDefiItemIdSet,
+  DEFI_SUB_LESSON_COUNT,
+  getUnlockedDefiLessonIndices,
+  isDefiUnitId,
+} from "./defi-lessons";
 import type {
   CurriculumUnit,
   LanguageFilter,
@@ -135,14 +141,22 @@ export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
   reviewStates: Record<string, ReviewState>,
-  options?: { aiEnabled?: boolean }
+  options?: { aiEnabled?: boolean; defiUnlockedLessons?: Record<string, number[]> }
 ): { mastered: number; total: number; isComplete: boolean } {
   const aiEnabled = options?.aiEnabled ?? true;
+  const lockedDefiIds = options?.defiUnlockedLessons
+    ? buildLockedDefiItemIdSet(
+        allItems,
+        { [unitId]: "sprint" },
+        options.defiUnlockedLessons
+      )
+    : null;
   const unitItems = allItems.filter(
     (i) =>
       i.unitId === unitId &&
       !isStudyStreamExcludedType(i.exerciseType) &&
-      (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
+      (aiEnabled || !isAiOnlyExerciseType(i.exerciseType)) &&
+      (!lockedDefiIds || !lockedDefiIds.has(i.id))
   );
   const total = unitItems.length;
   if (total === 0) return { mastered: 0, total: 0, isComplete: false };
@@ -151,7 +165,12 @@ export function getUnitMasteryStats(
     (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
   ).length;
 
-  return { mastered, total, isComplete: mastered >= total };
+  const allSubLessonsUnlocked =
+    !isDefiUnitId(unitId) ||
+    getUnlockedDefiLessonIndices(unitId, "sprint", options?.defiUnlockedLessons).length >=
+      DEFI_SUB_LESSON_COUNT;
+
+  return { mastered, total, isComplete: allSubLessonsUnlocked && mastered >= total };
 }
 
 /**
@@ -403,11 +422,15 @@ export function buildStudyQueue(params: {
   canListen?: boolean;
   aiEnabled?: boolean;
   focusUnitId?: string | null;
+  defiUnlockedLessons?: Record<string, number[]>;
   now?: Date;
 }): StudyItem[] {
   const now = params.now ?? new Date();
   const today = todayIsoDate(now);
   const unitMap = new Map(params.units.map((u) => [u.id, u]));
+  const lockedDefiIds = params.defiUnlockedLessons
+    ? buildLockedDefiItemIdSet(params.items, params.unitStates, params.defiUnlockedLessons)
+    : null;
 
   const eligible = params.items.filter((item) => {
     if (isStudyStreamExcludedType(item.exerciseType)) {
@@ -434,6 +457,7 @@ export function buildStudyQueue(params: {
 
     const status = params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") return false;
+    if (lockedDefiIds && lockedDefiIds.has(item.id)) return false;
 
     const rev = params.reviewStates[item.id];
     if (rev?.deferredUntil && rev.deferredUntil > today) {
@@ -517,10 +541,14 @@ export function getNextDueDate(params: {
   canSpeak?: boolean;
   canListen?: boolean;
   aiEnabled?: boolean;
+  defiUnlockedLessons?: Record<string, number[]>;
   now?: Date;
 }): Date | null {
   const now = params.now ?? new Date();
   const today = todayIsoDate(now);
+  const lockedDefiIds = params.defiUnlockedLessons
+    ? buildLockedDefiItemIdSet(params.items, params.unitStates, params.defiUnlockedLessons)
+    : null;
   let earliestMs = Infinity;
 
   for (const item of params.items) {
@@ -533,6 +561,7 @@ export function getNextDueDate(params: {
 
     const status = params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
+    if (lockedDefiIds && lockedDefiIds.has(item.id)) continue;
 
     const rev = params.reviewStates[item.id];
     if (!rev) continue;
@@ -566,15 +595,19 @@ export function getWeakSpots(
   reviewStates: Record<string, ReviewState>,
   unitStates: Record<string, UnitStatus>,
   langFilter: LanguageFilter = "ALL",
-  options?: { aiEnabled?: boolean }
+  options?: { aiEnabled?: boolean; defiUnlockedLessons?: Record<string, number[]> }
 ): Array<{ item: StudyItem; review: ReviewState }> {
   const aiEnabled = options?.aiEnabled ?? true;
+  const lockedDefiIds = options?.defiUnlockedLessons
+    ? buildLockedDefiItemIdSet(items, unitStates, options.defiUnlockedLessons)
+    : null;
   return items
     .filter((item) => {
       if (isStudyStreamExcludedType(item.exerciseType)) return false;
       if (langFilter !== "ALL" && item.language !== langFilter) return false;
       if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) return false;
       if ((unitStates[item.unitId] ?? "locked") === "locked") return false;
+      if (lockedDefiIds && lockedDefiIds.has(item.id)) return false;
       const rev = reviewStates[item.id];
       return Boolean(rev && rev.lapseCount >= 2);
     })

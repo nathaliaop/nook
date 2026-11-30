@@ -462,6 +462,11 @@ export async function loadOrBootstrapCloudState(
           (settingsRes.data.essay_next_credit_at as string) ??
           localState.settings.essayNextCreditAt,
         lastDocsSyncedAt: latestDocSyncIso,
+        defiUnlockedLessons:
+          settingsRes.data.defi_unlocked_lessons &&
+          typeof settingsRes.data.defi_unlocked_lessons === "object"
+            ? (settingsRes.data.defi_unlocked_lessons as Record<string, number[]>)
+            : localState.settings.defiUnlockedLessons,
       }
     : localState.settings;
 
@@ -791,21 +796,37 @@ export async function upsertUserSettings(
     updated_at: new Date().toISOString(),
   };
 
+  const withLocale = {
+    ...baseRow,
+    ui_locale: settings.uiLocale ?? "pt",
+  };
+
   const { error } = await supabase.from("user_settings").upsert(
     {
-      ...baseRow,
-      ui_locale: settings.uiLocale ?? "pt",
+      ...withLocale,
+      defi_unlocked_lessons: settings.defiUnlockedLessons ?? {},
     },
     { onConflict: "user_id" }
   );
 
   if (error) {
     const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (msg.includes("ui_locale")) {
+    if (msg.includes("defi_unlocked_lessons") || msg.includes("ui_locale")) {
+      const retryRow = msg.includes("ui_locale") ? baseRow : withLocale;
       const fallback = await supabase
         .from("user_settings")
-        .upsert(baseRow, { onConflict: "user_id" });
-      if (fallback.error) throw fallback.error;
+        .upsert(retryRow, { onConflict: "user_id" });
+      if (fallback.error) {
+        const msg2 = `${fallback.error.message ?? ""} ${fallback.error.details ?? ""}`.toLowerCase();
+        if (msg2.includes("ui_locale")) {
+          const baseFallback = await supabase
+            .from("user_settings")
+            .upsert(baseRow, { onConflict: "user_id" });
+          if (baseFallback.error) throw baseFallback.error;
+          return;
+        }
+        throw fallback.error;
+      }
       return;
     }
     throw error;

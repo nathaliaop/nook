@@ -240,6 +240,8 @@ export interface UserSettings {
   essayCredits: number;
   essayNextCreditAt: string;
   lastDocsSyncedAt: string | null;
+  /** Partial sub-lesson indices (0..3) unlocked for Défi units; omitted means all 4 lessons unlocked when unit isn't locked. */
+  defiUnlockedLessons?: Record<string, number[]>;
 }
 
 export interface NookStoreState {

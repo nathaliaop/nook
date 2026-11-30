@@ -57,6 +57,7 @@ import {
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
+import { computeDefiSubLessonToggle, isDefiUnitId } from "@/lib/defi-lessons";
 import { readCustomReadings, writeCustomReadings } from "@/lib/custom-readings";
 import {
   DEFAULT_READING_PROGRESS,
@@ -201,6 +202,7 @@ interface NookContextValue {
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (unitId: string, studied: boolean) => void;
+  toggleDefiLessonStudied: (unitId: string, lessonIndex: number, studied: boolean) => void;
   toggleTheme: () => void;
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
@@ -702,6 +704,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canListen,
         aiEnabled: aiAllowed,
         focusUnitId,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
         now: clientNow,
       }),
     [
@@ -715,6 +718,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canListen,
       aiAllowed,
       focusUnitId,
+      state.settings.defiUnlockedLessons,
       clientNow,
     ]
   );
@@ -730,6 +734,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canSpeak,
         canListen,
         aiEnabled: aiAllowed,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
         now: clientNow,
       }),
     [
@@ -741,6 +746,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canSpeak,
       canListen,
       aiAllowed,
+      state.settings.defiUnlockedLessons,
       clientNow,
     ]
   );
@@ -749,8 +755,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     () =>
       getWeakSpots(allItems, state.reviewStates, state.unitStates, langFilter, {
         aiEnabled: aiAllowed,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
       }),
-    [allItems, state.reviewStates, state.unitStates, langFilter, aiAllowed]
+    [
+      allItems,
+      state.reviewStates,
+      state.unitStates,
+      langFilter,
+      aiAllowed,
+      state.settings.defiUnlockedLessons,
+    ]
   );
 
   const refreshFromCloud = useCallback(async () => {
@@ -795,6 +809,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (unitStatus === "sprint" && isRight) {
       const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates, {
         aiEnabled: aiAllowed,
+        defiUnlockedLessons: prev.settings.defiUnlockedLessons,
       });
       if (stats.isComplete) {
         nextUnitStates[item.unitId] = "maintenance";
@@ -1093,16 +1108,76 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const toggleUnitStudied = (unitId: string, studied: boolean) => {
     const prev = stateRef.current;
     const status = studied ? "sprint" : "locked";
+    const nowIso = new Date().toISOString();
+    let nextSettings = prev.settings;
+    let settingsChanged = false;
+
+    if (isDefiUnitId(unitId) && prev.settings.defiUnlockedLessons?.[unitId] !== undefined) {
+      const nextMap = { ...prev.settings.defiUnlockedLessons };
+      delete nextMap[unitId];
+      nextSettings = { ...prev.settings, defiUnlockedLessons: nextMap };
+      settingsChanged = true;
+    }
+
     const nextState: NookStoreState = {
       ...prev,
       unitStates: { ...prev.unitStates, [unitId]: status },
+      settings: nextSettings,
     };
     stateRef.current = nextState;
     setState(nextState);
 
-    persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_unit", unitId, status },
-    ]);
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_unit", unitId, status },
+    ];
+    if (settingsChanged) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+      });
+    }
+    persistCloudMutations(mutations);
+  };
+
+  const toggleDefiLessonStudied = (unitId: string, lessonIndex: number, studied: boolean) => {
+    const prev = stateRef.current;
+    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    const nowIso = new Date().toISOString();
+    const { nextStatus, nextDefiUnlockedLessons } = computeDefiSubLessonToggle({
+      unitId,
+      lessonIndex,
+      checked: studied,
+      currentStatus,
+      currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+    });
+
+    const nextSettings = {
+      ...prev.settings,
+      defiUnlockedLessons: nextDefiUnlockedLessons,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      unitStates: { ...prev.unitStates, [unitId]: nextStatus },
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+    ];
+    if (nextStatus !== currentStatus) {
+      mutations.unshift({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId,
+        status: nextStatus,
+      });
+    }
+    persistCloudMutations(mutations);
   };
 
   const toggleTheme = () => {
@@ -1677,6 +1752,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         deferItem,
         editItem,
         toggleUnitStudied,
+        toggleDefiLessonStudied,
         toggleTheme,
         setShowAllLang,
         setAutoGuidedKanji,
