@@ -231,6 +231,20 @@ export interface CompositionEntry {
 
 export type UiLocale = "en" | "pt";
 
+export interface SavedForLaterState {
+  /** Effective Brasília study date (YYYY-MM-DD) the cards were saved on; folds back into normal stream on the next study day. */
+  date: string;
+  ids: string[];
+}
+
+export interface WeeklyDocSyncSchedule {
+  enabled: boolean;
+  /** Day of week in Brasília time: 0 = Sunday, 1 = Monday, ..., 3 = Wednesday, ..., 6 = Saturday. */
+  dayOfWeek: number;
+  /** Hour of day (0..23) in Brasília time (America/Sao_Paulo). */
+  hourBrt: number;
+}
+
 export interface UserSettings {
   theme: "dark" | "light";
   uiLocale?: UiLocale;
@@ -242,6 +256,10 @@ export interface UserSettings {
   lastDocsSyncedAt: string | null;
   /** Partial sub-lesson indices (0..3) unlocked for Défi units; omitted means all 4 lessons unlocked when unit isn't locked. */
   defiUnlockedLessons?: Record<string, number[]>;
+  /** Cards stashed for later during the current study day (synced across devices; auto-resets on the next study day). */
+  savedForLater?: SavedForLaterState;
+  /** Personal weekly Google Docs auto-sync schedule (day & hour in Brasília time). */
+  weeklyDocSync?: WeeklyDocSyncSchedule;
 }
 
 export interface NookStoreState {

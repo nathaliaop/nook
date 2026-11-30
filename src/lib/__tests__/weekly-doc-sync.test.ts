@@ -120,4 +120,43 @@ describe("Google Service Account & weekly Docs sync config", () => {
       })
     ).toEqual([]);
   });
+
+  it("evaluates customizable weekly auto-sync day & hour in Brasília time without double-syncing", async () => {
+    const {
+      DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE,
+      getBrasiliaDayOfWeek,
+      sanitizeWeeklyDocSyncSchedule,
+      shouldRunWeeklyDocSyncNow,
+    } = await import("@/lib/doc-sync-schedule");
+
+    // 2026-12-02 is Wednesday; 12:00 BRT === 15:00 UTC
+    const wedNoonBrt = new Date("2026-12-02T15:00:00Z");
+    const wedEveningBrt = new Date("2026-12-02T21:00:00Z"); // 18:00 BRT
+    const thuNoonBrt = new Date("2026-12-03T15:00:00Z");
+
+    expect(getBrasiliaDayOfWeek(wedNoonBrt)).toBe(3); // Wednesday
+    expect(DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE).toEqual({ enabled: true, dayOfWeek: 3, hourBrt: 12 });
+
+    // Default schedule triggers Wednesday 12:00 BRT, not Wednesday 18:00 BRT, not Thursday
+    expect(shouldRunWeeklyDocSyncNow(undefined, wedNoonBrt)).toBe(true);
+    expect(shouldRunWeeklyDocSyncNow(undefined, wedEveningBrt)).toBe(false);
+    expect(shouldRunWeeklyDocSyncNow(undefined, thuNoonBrt)).toBe(false);
+
+    // Custom schedule (Wed 18:00 BRT) matches hourly at 18:00 BRT and skips if already synced today
+    const custom = sanitizeWeeklyDocSyncSchedule({ enabled: true, dayOfWeek: 3, hourBrt: 18 });
+    expect(shouldRunWeeklyDocSyncNow(custom, wedEveningBrt)).toBe(true);
+    expect(
+      shouldRunWeeklyDocSyncNow(custom, wedEveningBrt, {
+        lastSyncedAt: "2026-12-02T15:05:00Z", // earlier same BRT day
+      })
+    ).toBe(false);
+
+    // Daily Vercel Hobby fallback matches day-of-week regardless of hour
+    expect(shouldRunWeeklyDocSyncNow(custom, wedNoonBrt, { matchHour: false })).toBe(true);
+
+    // Disabled schedule never runs
+    expect(
+      shouldRunWeeklyDocSyncNow({ enabled: false, dayOfWeek: 3, hourBrt: 12 }, wedNoonBrt)
+    ).toBe(false);
+  });
 });

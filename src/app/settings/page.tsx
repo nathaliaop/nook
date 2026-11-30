@@ -10,6 +10,7 @@ import {
   type BackupSummary,
 } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
+import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -31,9 +32,11 @@ export default function SettingsPage() {
     setShowAllLang,
     setAutoGuidedKanji,
     setTripMode,
+    setWeeklyDocSync,
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
+    weeklyDocSyncEligible,
     syncStatus,
     syncError,
     pendingOfflineCount,
@@ -508,6 +511,68 @@ export default function SettingsPage() {
               {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
             </button>
           </div>
+
+          {weeklyDocSyncEligible && (() => {
+            const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
+            const dayLabels = isPt
+              ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+              : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--nook-border)] pt-2.5">
+                <span className="text-xs text-[var(--nook-ink-muted)]">
+                  {isPt ? "Sincronização automática" : "Weekly auto-sync"}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={isPt ? "Dia da sincronização semanal" : "Weekly sync day"}
+                    value={schedule.enabled ? String(schedule.dayOfWeek) : "off"}
+                    onChange={(e) => {
+                      if (e.target.value === "off") {
+                        setWeeklyDocSync({ ...schedule, enabled: false });
+                      } else {
+                        setWeeklyDocSync({
+                          ...schedule,
+                          enabled: true,
+                          dayOfWeek: Number(e.target.value),
+                        });
+                      }
+                    }}
+                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                  >
+                    <option value="off">{isPt ? "Desativado" : "Off"}</option>
+                    {dayLabels.map((label, idx) => (
+                      <option key={label} value={String(idx)}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+
+                  {schedule.enabled && (
+                    <select
+                      aria-label={
+                        isPt ? "Horário da sincronização (Brasília)" : "Weekly sync time (Brasília)"
+                      }
+                      value={String(schedule.hourBrt)}
+                      onChange={(e) =>
+                        setWeeklyDocSync({
+                          ...schedule,
+                          enabled: true,
+                          hourBrt: Number(e.target.value),
+                        })
+                      }
+                      className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={String(h)}>
+                          {String(h).padStart(2, "0")}:00 BRT
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {syncMessage && (
             <div

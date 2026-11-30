@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  addSavedForLaterForDate,
   addSavedForLaterId,
+  getActiveSavedForLaterIds,
   parseSavedForLaterIds,
+  removeSavedForLaterForDate,
   removeSavedForLaterId,
+  sanitizeSavedForLaterState,
 } from "@/lib/saved-for-later";
 
 describe("Saved for later queue helpers", () => {
@@ -20,8 +24,6 @@ describe("Saved for later queue helpers", () => {
   it("adds and removes item IDs immutably without duplicates", () => {
     const step1 = addSavedForLaterId([], "jp-speak-1");
     expect(step1).toEqual(["jp-speak-1"]);
-
-    // Duplicate add is a no-op
     expect(addSavedForLaterId(step1, "jp-speak-1")).toBe(step1);
 
     const step2 = addSavedForLaterId(step1, "fr-listen-2");
@@ -29,8 +31,36 @@ describe("Saved for later queue helpers", () => {
 
     const step3 = removeSavedForLaterId(step2, "jp-speak-1");
     expect(step3).toEqual(["fr-listen-2"]);
-
-    // Removing absent ID is a no-op
     expect(removeSavedForLaterId(step3, "missing")).toBe(step3);
+  });
+
+  it("scopes saved cards to the active study day and auto-folds back on the next study day", () => {
+    const savedToday = addSavedForLaterForDate(undefined, "jp-speak-1", "2026-11-30");
+    const withSecond = addSavedForLaterForDate(savedToday, "fr-speak-2", "2026-11-30");
+
+    // Same study day -> cards stay in Saved queue
+    expect(getActiveSavedForLaterIds(withSecond, "2026-11-30")).toEqual([
+      "jp-speak-1",
+      "fr-speak-2",
+    ]);
+
+    // Next study day -> automatically returns [] so cards rejoin the normal stream
+    expect(getActiveSavedForLaterIds(withSecond, "2026-12-01")).toEqual([]);
+
+    // Saving a new card on the next day discards stale IDs from yesterday
+    const freshNextDay = addSavedForLaterForDate(withSecond, "jp-listen-3", "2026-12-01");
+    expect(freshNextDay).toEqual({ date: "2026-12-01", ids: ["jp-listen-3"] });
+
+    // Removing the last saved card clears the state cleanly
+    expect(removeSavedForLaterForDate(freshNextDay, "jp-listen-3", "2026-12-01")).toBeUndefined();
+  });
+
+  it("sanitizes cloud/backup SavedForLaterState payloads", () => {
+    expect(sanitizeSavedForLaterState({})).toBeUndefined();
+    expect(sanitizeSavedForLaterState({ date: "bad-date", ids: ["a"] })).toBeUndefined();
+    expect(sanitizeSavedForLaterState({ date: "2026-11-30", ids: [] })).toBeUndefined();
+    expect(
+      sanitizeSavedForLaterState({ date: "2026-11-30", ids: ["a", "b", "a", 123] })
+    ).toEqual({ date: "2026-11-30", ids: ["a", "b"] });
   });
 });

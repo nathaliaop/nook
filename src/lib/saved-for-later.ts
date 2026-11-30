@@ -1,22 +1,50 @@
+import type { SavedForLaterState } from "@/types/nook";
+
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function dedupeIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry === "string" && entry.trim() && !seen.has(entry)) {
+      seen.add(entry);
+      out.push(entry);
+    }
+  }
+  return out;
+}
 
 export function parseSavedForLaterIds(raw: string | null): string[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const entry of parsed) {
-      if (typeof entry === "string" && entry.trim() && !seen.has(entry)) {
-        seen.add(entry);
-        out.push(entry);
-      }
-    }
-    return out;
+    return dedupeIds(JSON.parse(raw) as unknown);
   } catch {
     return [];
   }
+}
+
+export function sanitizeSavedForLaterState(raw: unknown): SavedForLaterState | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as { date?: unknown; ids?: unknown };
+  if (typeof obj.date !== "string" || !ISO_DATE_RE.test(obj.date)) return undefined;
+  const ids = dedupeIds(obj.ids);
+  if (ids.length === 0) return undefined;
+  return { date: obj.date, ids };
+}
+
+/**
+ * Return the active saved-for-later item IDs for the current effective study day.
+ * Any cards saved on an earlier study day automatically fold back into the regular stream.
+ */
+export function getActiveSavedForLaterIds(
+  saved: SavedForLaterState | undefined,
+  activeStudyDate: string
+): string[] {
+  if (!saved || saved.date !== activeStudyDate) return [];
+  return saved.ids;
 }
 
 export function addSavedForLaterId(current: string[], itemId: string): string[] {
@@ -29,7 +57,30 @@ export function removeSavedForLaterId(current: string[], itemId: string): string
   return current.filter((id) => id !== itemId);
 }
 
-export function readSavedForLaterIds(): string[] {
+export function addSavedForLaterForDate(
+  current: SavedForLaterState | undefined,
+  itemId: string,
+  activeStudyDate: string
+): SavedForLaterState {
+  const baseIds = current && current.date === activeStudyDate ? current.ids : [];
+  return {
+    date: activeStudyDate,
+    ids: addSavedForLaterId(baseIds, itemId),
+  };
+}
+
+export function removeSavedForLaterForDate(
+  current: SavedForLaterState | undefined,
+  itemId: string,
+  activeStudyDate: string
+): SavedForLaterState | undefined {
+  if (!current || current.date !== activeStudyDate) return undefined;
+  const nextIds = removeSavedForLaterId(current.ids, itemId);
+  return nextIds.length > 0 ? { date: activeStudyDate, ids: nextIds } : undefined;
+}
+
+/** Read any legacy pre-sync localStorage saved-for-later IDs for one-time migration. */
+export function readLegacySavedForLaterIds(): string[] {
   if (typeof window === "undefined") return [];
   try {
     return parseSavedForLaterIds(window.localStorage.getItem(SAVED_FOR_LATER_KEY));
@@ -38,15 +89,11 @@ export function readSavedForLaterIds(): string[] {
   }
 }
 
-export function writeSavedForLaterIds(ids: string[]): void {
+export function clearLegacySavedForLaterIds(): void {
   if (typeof window === "undefined") return;
   try {
-    if (ids.length === 0) {
-      window.localStorage.removeItem(SAVED_FOR_LATER_KEY);
-    } else {
-      window.localStorage.setItem(SAVED_FOR_LATER_KEY, JSON.stringify(ids));
-    }
+    window.localStorage.removeItem(SAVED_FOR_LATER_KEY);
   } catch {
-    // Ignore quota or storage access errors
+    // Ignore storage access errors
   }
 }

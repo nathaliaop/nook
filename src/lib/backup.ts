@@ -1,6 +1,8 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { sanitizeCustomReadings } from "@/lib/custom-readings";
 import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
+import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import type {
@@ -233,6 +235,9 @@ export function parseBackupPayload(
     }
   }
 
+  const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
+  const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
+
   const settings: UserSettings = {
     theme:
       rawSettings.theme === "light" || rawSettings.theme === "dark"
@@ -267,6 +272,8 @@ export function parseBackupPayload(
         ? rawSettings.lastDocsSyncedAt
         : null,
     ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
+    ...(savedForLater ? { savedForLater } : {}),
+    ...(weeklyDocSync ? { weeklyDocSync } : {}),
   };
 
   const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)

@@ -65,10 +65,11 @@ import {
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
 import {
-  addSavedForLaterId,
-  readSavedForLaterIds,
-  removeSavedForLaterId,
-  writeSavedForLaterIds,
+  addSavedForLaterForDate,
+  clearLegacySavedForLaterIds,
+  getActiveSavedForLaterIds,
+  readLegacySavedForLaterIds,
+  removeSavedForLaterForDate,
 } from "@/lib/saved-for-later";
 import {
   buildLockedDefiItemIdSet,
@@ -103,6 +104,7 @@ import type {
   ReviewState,
   StudyItem,
   UiLocale,
+  WeeklyDocSyncSchedule,
 } from "@/types/nook";
 
 const STORAGE_KEY = "nook_v1_state";
@@ -228,6 +230,7 @@ interface NookContextValue {
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setTripMode: (enabled: boolean) => void;
+  setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (entry: {
     language: Language;
     prompt: string;
@@ -258,6 +261,7 @@ interface NookContextValue {
   ) => Promise<void>;
   cloudUser: CloudUserInfo | null;
   aiAllowed: boolean;
+  weeklyDocSyncEligible: boolean;
   aiStatusLoaded: boolean;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
@@ -278,6 +282,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [remoteItems, setRemoteItems] = useState<StudyItem[]>([]);
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
   const [aiAllowed, setAiAllowed] = useState(false);
+  const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -288,7 +293,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [canSpeak, setCanSpeak] = useState(true);
   const [canListen, setCanListen] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
-  const [savedForLaterIds, setSavedForLaterIds] = useState<string[]>([]);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
@@ -342,15 +346,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/ai/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { allowed: false }))
-      .then((data: { allowed?: boolean }) => {
+      .then((res) => (res.ok ? res.json() : { allowed: false, weeklyDocSyncEligible: false }))
+      .then((data: { allowed?: boolean; weeklyDocSyncEligible?: boolean }) => {
         if (cancelled) return;
         setAiAllowed(Boolean(data.allowed));
+        setWeeklyDocSyncEligible(Boolean(data.weeklyDocSyncEligible));
         setAiStatusLoaded(true);
       })
       .catch(() => {
         if (cancelled) return;
         setAiAllowed(false);
+        setWeeklyDocSyncEligible(false);
         setAiStatusLoaded(true);
       });
     return () => {
@@ -515,10 +521,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             },
             liveNow.getTime()
           );
+          const legacySaved = readLegacySavedForLaterIds();
+          if (legacySaved.length > 0 && !merged.settings.savedForLater) {
+            const activeDate = resolveEffectiveStudyDate(merged.dailyEffort, liveNow);
+            merged.settings = {
+              ...merged.settings,
+              savedForLater: { date: activeDate, ids: legacySaved },
+            };
+            clearLegacySavedForLaterIds();
+          }
           stateRef.current = merged;
           setState(merged);
         } else {
           const fresh = buildDefaultState(liveNow);
+          const legacySaved = readLegacySavedForLaterIds();
+          if (legacySaved.length > 0) {
+            const activeDate = resolveEffectiveStudyDate(fresh.dailyEffort, liveNow);
+            fresh.settings = {
+              ...fresh.settings,
+              savedForLater: { date: activeDate, ids: legacySaved },
+            };
+            clearLegacySavedForLaterIds();
+          }
           stateRef.current = fresh;
           setState(fresh);
         }
@@ -554,7 +578,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const savedCustom = readCustomReadings();
       customReadingsRef.current = savedCustom;
       setCustomReadings(savedCustom);
-      setSavedForLaterIds(readSavedForLaterIds());
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -1209,21 +1232,90 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const saveForLater = useCallback((itemId: string) => {
-    setSavedForLaterIds((prev) => {
-      const next = addSavedForLaterId(prev, itemId);
-      if (next !== prev) writeSavedForLaterIds(next);
-      return next;
-    });
-  }, []);
+  const savedForLaterIds = useMemo(
+    () => getActiveSavedForLaterIds(state.settings.savedForLater, todayKey),
+    [state.settings.savedForLater, todayKey]
+  );
 
-  const removeFromSavedForLater = useCallback((itemId: string) => {
-    setSavedForLaterIds((prev) => {
-      const next = removeSavedForLaterId(prev, itemId);
-      if (next !== prev) writeSavedForLaterIds(next);
-      return next;
-    });
-  }, []);
+  const saveForLater = useCallback(
+    (itemId: string) => {
+      const prev = stateRef.current;
+      const now = new Date();
+      const activeDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const nextSaved = addSavedForLaterForDate(prev.settings.savedForLater, itemId, activeDate);
+      const nextSettings = {
+        ...prev.settings,
+        savedForLater: nextSaved,
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      setClientNow(now);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: now.toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const removeFromSavedForLater = useCallback(
+    (itemId: string) => {
+      const prev = stateRef.current;
+      const now = new Date();
+      const activeDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const nextSaved = removeSavedForLaterForDate(
+        prev.settings.savedForLater,
+        itemId,
+        activeDate
+      );
+      const nextSettings = { ...prev.settings };
+      if (nextSaved) {
+        nextSettings.savedForLater = nextSaved;
+      } else {
+        delete nextSettings.savedForLater;
+      }
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      setClientNow(now);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: now.toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const setWeeklyDocSync = useCallback(
+    (schedule: WeeklyDocSyncSchedule) => {
+      const prev = stateRef.current;
+      const nextSettings = {
+        ...prev.settings,
+        weeklyDocSync: schedule,
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
 
   const deferItem = (itemId: string) => {
     const prev = stateRef.current;
@@ -1924,6 +2016,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setShowAllLang,
         setAutoGuidedKanji,
         setTripMode,
+        setWeeklyDocSync,
         saveComposition,
         readingProgress,
         customReadings,
@@ -1937,6 +2030,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         restoreBackupState,
         cloudUser,
         aiAllowed,
+        weeklyDocSyncEligible,
         aiStatusLoaded,
         syncStatus,
         syncError,

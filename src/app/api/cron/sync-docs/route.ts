@@ -3,6 +3,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { resolveWeeklyDocSyncTargets, runDocsSyncForUser } from "@/lib/doc-sync-runner";
 import {
+  sanitizeWeeklyDocSyncSchedule,
+  shouldRunWeeklyDocSyncNow,
+} from "@/lib/doc-sync-schedule";
+import {
   fetchGoogleServiceAccountAccessToken,
   GOOGLE_DOCS_READONLY_SCOPE,
   isGoogleServiceAccountConfigured,
@@ -86,15 +90,10 @@ export async function GET(req: Request) {
     });
   }
 
-  let accessToken: string;
-  try {
-    accessToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unable to authenticate Google Service Account." },
-      { status: 502 }
-    );
-  }
+  const reqUrl = new URL(req.url);
+  const forceRun = reqUrl.searchParams.get("force") === "1";
+  const isDailyFallback = reqUrl.searchParams.get("source") === "daily";
+  const now = new Date();
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -105,9 +104,37 @@ export async function GET(req: Request) {
     new Set(targets.map((t) => t.email))
   );
 
+  // Check which target users are due right now based on their saved Settings schedule (default: Wed 12:00 BRT)
+  const matchedIds = Array.from(userIdsByEmail.values());
+  const scheduleByUserId = new Map<string, ReturnType<typeof sanitizeWeeklyDocSyncSchedule>>();
+  const latestSyncByUserId = new Map<string, string>();
+
+  if (matchedIds.length > 0 && !forceRun) {
+    const [settingsRes, cursorsRes] = await Promise.all([
+      admin.from("user_settings").select("user_id, weekly_doc_sync").in("user_id", matchedIds),
+      admin.from("doc_sync_cursors").select("user_id, last_synced_at").in("user_id", matchedIds),
+    ]);
+
+    if (!settingsRes.error && Array.isArray(settingsRes.data)) {
+      for (const row of settingsRes.data as Array<{ user_id: string; weekly_doc_sync?: unknown }>) {
+        scheduleByUserId.set(row.user_id, sanitizeWeeklyDocSyncSchedule(row.weekly_doc_sync));
+      }
+    }
+    if (!cursorsRes.error && Array.isArray(cursorsRes.data)) {
+      for (const row of cursorsRes.data as Array<{ user_id: string; last_synced_at?: string | null }>) {
+        if (!row.last_synced_at) continue;
+        const prev = latestSyncByUserId.get(row.user_id);
+        if (!prev || row.last_synced_at > prev) {
+          latestSyncByUserId.set(row.user_id, row.last_synced_at);
+        }
+      }
+    }
+  }
+
+  let accessToken: string | null = null;
   const results: Array<{
     email: string;
-    status: "synced" | "user_not_found" | "error";
+    status: "synced" | "skipped_schedule" | "user_not_found" | "error";
     docsChecked?: number;
     newlyAddedCount?: number;
     error?: string;
@@ -118,6 +145,35 @@ export async function GET(req: Request) {
     if (!userId) {
       results.push({ email: target.email, status: "user_not_found" });
       continue;
+    }
+
+    if (!forceRun) {
+      const userSchedule = scheduleByUserId.get(userId);
+      const lastSyncedAt = latestSyncByUserId.get(userId) ?? null;
+      const isDue = shouldRunWeeklyDocSyncNow(userSchedule, now, {
+        lastSyncedAt,
+        matchHour: !isDailyFallback,
+      });
+      if (!isDue) {
+        results.push({ email: target.email, status: "skipped_schedule" });
+        continue;
+      }
+    }
+
+    if (!accessToken) {
+      try {
+        accessToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
+      } catch (err) {
+        return NextResponse.json(
+          {
+            error:
+              err instanceof Error
+                ? err.message
+                : "Unable to authenticate Google Service Account.",
+          },
+          { status: 502 }
+        );
+      }
     }
 
     const outcome = await runDocsSyncForUser({
@@ -141,7 +197,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    syncedAt: new Date().toISOString(),
+    syncedAt: now.toISOString(),
     results,
   });
 }

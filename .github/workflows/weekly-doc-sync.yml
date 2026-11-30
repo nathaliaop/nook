@@ -1,0 +1,23 @@
+name: Weekly Google Docs Auto-Sync
+
+on:
+  schedule:
+    # Runs at the top of every hour so any custom Brasília day + hour chosen in Settings triggers on time
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-doc-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Nook cron endpoint (if CRON_SECRET is configured)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.NOOK_SITE_URL || 'https://nook-garden.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is not set in GitHub Actions yet — skipping."
+            exit 0
+          fi
+          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "${SITE_URL}/api/cron/sync-docs"
+          echo ""

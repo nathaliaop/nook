@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
+import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
+import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
   getBrasiliaHour,
@@ -598,6 +600,14 @@ export async function loadOrBootstrapCloudState(
           typeof settingsRes.data.defi_unlocked_lessons === "object"
             ? (settingsRes.data.defi_unlocked_lessons as Record<string, number[]>)
             : localState.settings.defiUnlockedLessons,
+        savedForLater:
+          "saved_for_later" in settingsRes.data
+            ? sanitizeSavedForLaterState(settingsRes.data.saved_for_later)
+            : localState.settings.savedForLater,
+        weeklyDocSync:
+          "weekly_doc_sync" in settingsRes.data
+            ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
+            : localState.settings.weeklyDocSync,
       }
     : localState.settings;
 
@@ -916,7 +926,7 @@ export async function upsertUserSettings(
   userId: string,
   settings: UserSettings
 ) {
-  const baseRow = {
+  const row: Record<string, unknown> = {
     user_id: userId,
     theme: settings.theme,
     show_all_lang: settings.showAllLang,
@@ -925,42 +935,32 @@ export async function upsertUserSettings(
     essay_credits: settings.essayCredits,
     essay_next_credit_at: settings.essayNextCreditAt,
     updated_at: new Date().toISOString(),
-  };
-
-  const withLocale = {
-    ...baseRow,
     ui_locale: settings.uiLocale ?? "pt",
+    defi_unlocked_lessons: settings.defiUnlockedLessons ?? {},
+    saved_for_later: settings.savedForLater ?? {},
+    weekly_doc_sync: settings.weeklyDocSync ?? {},
   };
 
-  const { error } = await supabase.from("user_settings").upsert(
-    {
-      ...withLocale,
-      defi_unlocked_lessons: settings.defiUnlockedLessons ?? {},
-    },
-    { onConflict: "user_id" }
-  );
+  const optionalCols = [
+    "saved_for_later",
+    "weekly_doc_sync",
+    "defi_unlocked_lessons",
+    "ui_locale",
+  ] as const;
 
-  if (error) {
+  for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
+    const { error } = await supabase.from("user_settings").upsert({ ...row }, { onConflict: "user_id" });
+    if (!error) return;
+
     const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (msg.includes("defi_unlocked_lessons") || msg.includes("ui_locale")) {
-      const retryRow = msg.includes("ui_locale") ? baseRow : withLocale;
-      const fallback = await supabase
-        .from("user_settings")
-        .upsert(retryRow, { onConflict: "user_id" });
-      if (fallback.error) {
-        const msg2 = `${fallback.error.message ?? ""} ${fallback.error.details ?? ""}`.toLowerCase();
-        if (msg2.includes("ui_locale")) {
-          const baseFallback = await supabase
-            .from("user_settings")
-            .upsert(baseRow, { onConflict: "user_id" });
-          if (baseFallback.error) throw baseFallback.error;
-          return;
-        }
-        throw fallback.error;
+    let stripped = false;
+    for (const col of optionalCols) {
+      if (col in row && msg.includes(col)) {
+        delete row[col];
+        stripped = true;
       }
-      return;
     }
-    throw error;
+    if (!stripped) throw error;
   }
 }
 
