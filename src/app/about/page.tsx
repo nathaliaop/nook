@@ -262,16 +262,57 @@ export default function AboutPage() {
       </section>
 
       {/* Living garden points */}
-      <section className="space-y-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
-        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
-          {t.about.livingGardenTitle}
-        </h2>
-        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {t.about.livingGardenBody}
-        </p>
-        <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
-          {t.about.livingGardenEffortNote}
-        </p>
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.about.livingGardenTitle}
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt"
+              ? "6 dias até florir · Nunca murcham"
+              : "6 days to bloom · Never wilts"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "Cartões rápidos" : "Quick cards"}
+            </span>
+            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+              5 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "Cartões ativos" : "Active cards"}
+            </span>
+            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+              10 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "Limite diário de cartões" : "Daily card cap"}
+            </span>
+            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+              220 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "1ª leitura curta do dia (à parte)"
+                : "1st Short Read / day (separate)"}
+            </span>
+            <span className="font-mono text-xs font-medium text-[var(--nook-accent)]">
+              +110 pts
+            </span>
+          </div>
+        </div>
       </section>
 
       {/* Keyboard shortcuts */}
