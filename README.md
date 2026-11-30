@@ -12,18 +12,18 @@ A calm, local-first Japanese & French spaced-repetition study PWA built around r
 
 | Study | Lessons | Desk · Read |
 | :---: | :---: | :---: |
-| ![nook Study view on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-study.png) | ![nook Lessons view on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-lessons.png) | ![nook Desk Read shelf on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-desk-read.png) |
+| ![nook Study view on mobile](https://nook-garden.vercel.app/screenshots/mobile-study.png) | ![nook Lessons view on mobile](https://nook-garden.vercel.app/screenshots/mobile-lessons.png) | ![nook Desk Read shelf on mobile](https://nook-garden.vercel.app/screenshots/mobile-desk-read.png) |
 
 | Graded Reader | Living Garden | Settings (BR / EN) |
 | :---: | :---: | :---: |
-| ![nook Graded Reader on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-reader.png) | ![nook Living Garden on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-garden.png) | ![nook Settings on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-settings.png) |
+| ![nook Graded Reader on mobile](https://nook-garden.vercel.app/screenshots/mobile-reader.png) | ![nook Living Garden on mobile](https://nook-garden.vercel.app/screenshots/mobile-garden.png) | ![nook Settings on mobile](https://nook-garden.vercel.app/screenshots/mobile-settings.png) |
 
 ---
 
 ## What’s Included
 
 - **97 curriculum units & 4,492 curated cards** (*Minna no Nihongo* L1–L50, *Basic Kanji Book Vol. 1* L1–L22, *Défi 1–3* U1–U9) plus **75 lesson recaps** with interactive formation quick drills.
-- **Direct JP→PT & FR→PT localization**: Built-in **Brazilian Portuguese** (default) and **English** switcher in Settings (`Português | English`), with 100% direct overlays lazy-loaded on demand (zero runtime translation cost).
+- **Direct JP→PT & FR→PT localization**: Built-in **Brazilian Portuguese** (default) and **English** switcher in Settings (`BR | EN`), with 100% direct overlays lazy-loaded on demand (zero runtime translation cost).
 - **Binary FSRS + language-tailored cadence**: Powered by `ts-fsrs` with simple **Wrong / Right** grading. Japanese runs 40% Vocab / 40% Kanji / 20% active Grammar (with smart furigana hiding based on unlocked BKB kanji); French prioritizes Cloze conjugation + active Transform/Nuance alongside curated Défi 1–3 vocabulary and Listening.
 - **KanjiVG stroke-order canvas**: 331 kanji backed by KanjiVG stroke geometries with Freestyle, Guided, and Paper modes.
 - **Desk → Read, Essays & Chat**:

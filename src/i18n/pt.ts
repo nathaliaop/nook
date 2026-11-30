@@ -223,31 +223,31 @@ export const PT_MESSAGES: Messages = {
     restoreBackup: "Restaurar",
   },
   about: {
-    title: "Sobre o nook",
-    subtitle: "Um espaço calmo e sem distrações para revisar japonês e francês no seu ritmo.",
+    title: "Sobre",
+    subtitle: "Repetição espaçada de japonês e francês — sem ofensivas, sem culpa.",
     exerciseTypesHeading: "Tipos de exercício",
-    includedInQuick: "Incluído em Só rápidos",
+    includedInQuick: "Só rápidos",
     fullSession: "Sessão completa",
     sprintAndMaintenanceTitle: "Sprint e Manutenção",
     sprintAndMaintenanceBody:
-      "Lições ativas ficam em Sprint até cada cartão atingir 4 acertos seguidos, passando depois para a Manutenção FSRS. Lições antigas já estudadas entram aos poucos da mais recente para a mais antiga e saltam 30+ dias ao acertar de primeira.",
+      "Lições ativas passam à Manutenção FSRS após 4 acertos; lições antigas entram aos poucos.",
     weakSpotsTitle: "Pontos de atenção",
     weakSpotsBody:
-      "Cartões errados duas ou mais vezes se reúnem discretamente no topo de Lições para você revisar gramática ou kanji difíceis quando quiser.",
-    deskTitle: "Mesa: Ler, Redações e Conversa",
+      "Cartões errados duas vezes aparecem no topo de Lições.",
+    deskTitle: "Mesa",
     deskBadge: "Leitura offline · Redações e Conversa IA",
     deskBody:
-      "A Mesa reúne práticas mais longas em uma única aba: leituras curtas e minilivros no estilo Tadoku com furigana inteligente e áudio (sem precisar de IA), Redações semanais (1 crédito compartilhado/semana entre JP e FR) e Conversa por voz com temas automáticos e feedback tranquilo ao final.",
+      "Leituras curtas e minilivros offline, além de Redações semanais e Conversa por voz com IA.",
     livingGardenTitle: "Jardim vivo",
     livingGardenBody:
-      "Cartões de estudo regam a planta do idioma correspondente (cartões de JP regam sua planta japonesa e cartões de FR regam sua planta francesa; 6 dias cheios de esforço da Semente até Em flor, com teto de 1 meta diária por dia). Concluir lições, redações semanais, 2 conversas completas na semana ou um minilivro (Glicínia para JP, Rosa para FR) também adiciona espécies. Cada espécie da sua Estufa evolui em 3, 6 e 12 unidades.",
+      "O estudo diário faz suas plantas de JP e FR crescerem (6 dias até florir). Nunca murcham.",
     livingGardenEffortNote:
-      "Meta diária: 220 pts de esforço (5 pts para Vocabulário, Nuance, Leitura, Escuta · 10 pts para Kanji, Lacuna, Reescrita, Produção, Fala · +110 pts / ½ estágio para a primeira leitura curta do dia).",
-    togglesTitle: "Só rápidos, Posso falar e Posso ouvir",
+      "220 pts/dia · 5 pts rápido · 10 pts ativo · +110 pts na 1ª leitura curta.",
+    togglesTitle: "Filtros de estudo",
     togglesBody:
-      "Ative Só rápidos na tela Estudar quando estiver em movimento (mantém Vocabulário, Nuance, Leitura, Escuta, Fala e Kanji; pausa exercícios digitados). Desmarque Posso falar ou Posso ouvir sempre que estiver em um lugar silencioso.",
-    tripTitle: "Modo viagem / pausa",
+      "Só rápidos pula digitados; desative Posso falar ou Posso ouvir quando precisar.",
+    tripTitle: "Modo viagem",
     tripBody:
-      "Vai viajar? Ative o Modo viagem / pausa em Ajustes e todas as datas do FSRS avançam limpas quando você voltar.",
+      "Pause em Ajustes para empurrar todas as datas do FSRS para frente.",
   },
 };

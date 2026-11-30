@@ -446,31 +446,31 @@ export const EN_MESSAGES: Messages = {
     restoreBackup: "Restore",
   },
   about: {
-    title: "About nook",
-    subtitle: "A calm, clutter-free space to review Japanese and French at your own pace.",
+    title: "About",
+    subtitle: "Japanese & French spaced repetition — zero streaks, zero guilt.",
     exerciseTypesHeading: "Exercise types",
-    includedInQuick: "Included in Quick only",
+    includedInQuick: "Quick only",
     fullSession: "Full session",
-    sprintAndMaintenanceTitle: "Sprint and Maintenance",
+    sprintAndMaintenanceTitle: "Sprint & Maintenance",
     sprintAndMaintenanceBody:
-      "Active lessons sit in Sprint until every item reaches 4× Right, then automatically graduate to calm FSRS Maintenance. Older completed lessons trickle in reverse-chronologically and jump 30+ days out on first-sight Right.",
+      "Active lessons graduate to FSRS Maintenance after 4× Right; older units trickle in quietly.",
     weakSpotsTitle: "Weak spots",
     weakSpotsBody:
-      "Cards you miss twice or more gather quietly at the top of Lessons so you can revisit tricky grammar or kanji intentionally whenever you want.",
-    deskTitle: "Desk: Read, Essays, and Chat",
-    deskBadge: "Read works offline · Essays & Chat AI",
+      "Cards missed twice gather at the top of Lessons for focused review.",
+    deskTitle: "Desk",
+    deskBadge: "Read offline · Essays & Chat AI",
     deskBody:
-      "Desk gathers longer immersion in one calm tab: graded Short Reads and Tadoku-style Mini-Books with smart furigana and audio (no AI needed), weekly Essays (1 shared credit/week across JP and FR), and voice-first Chat with automatic topic mixes and calm end-of-chat feedback.",
+      "Graded Short Reads & Mini-Books offline, plus weekly Essays and voice Chat with AI.",
     livingGardenTitle: "Living garden",
     livingGardenBody:
-      "Study cards water the matching language’s active plant (JP cards water your Japanese plant and FR cards water your French plant; 6 full days of effort from Seed to Full Bloom, capped at 1 daily goal/day). Graduating lessons, finishing weekly essays, completing 2 full chats in a week, and finishing a Mini-Book (Wisteria for JP, Rose for FR) also add botanical specimens. Every species in your Greenhouse evolves at 3, 6, and 12 of a kind.",
+      "Daily study grows your JP & FR plants (6 days to Full Bloom). Plants never wilt.",
     livingGardenEffortNote:
-      "Daily goal: 220 effort pts (5 pts for Vocab, Nuance, Reading, Listen · 10 pts for Kanji, Cloze, Transform, Produce, Speak · +110 pts / ½ stage for your first Short Read of the day).",
-    togglesTitle: "Quick only, Can speak, and Can listen",
+      "220 pts/day · 5 pts quick · 10 pts active · +110 pts first Short Read.",
+    togglesTitle: "Study filters",
     togglesBody:
-      "Toggle Quick only on the Study page when you’re on the go (keeps Vocab, Nuance, Reading, Listen, Speak, and Kanji; pauses longer typed exercises). Uncheck Can speak or Can listen whenever you’re studying somewhere quiet.",
-    tripTitle: "Pause / Trip mode",
+      "Quick only skips typed cards; toggle Can speak or Can listen anytime.",
+    tripTitle: "Trip mode",
     tripBody:
-      "Heading out of town? Flip Pause / Trip mode in Settings and all FSRS review timestamps shift cleanly forward when you return.",
+      "Pause in Settings to shift all FSRS due dates cleanly forward.",
   },
 };
