@@ -623,32 +623,7 @@ export function GradedReaderView({
             : `Finished! A ${speciesName} bloomed in your Garden.`,
         bloomSpecies: res.bookBloomSpecies,
       });
-      return;
     }
-
-    if (res.shortReadPipAwarded) {
-      const langWord = reading.language === "JP" ? t.common.japanese : t.common.french;
-      setCompletionBanner({
-        message:
-          locale === "pt"
-            ? `Marcado como lido — sua planta de ${langWord.toLowerCase()} foi regada (+½ estágio hoje).`
-            : `Marked as read — watered your ${langWord} plant (+½ stage today).`,
-        bloomSpecies: null,
-      });
-      return;
-    }
-
-    setCompletionBanner({
-      message:
-        locale === "pt"
-          ? isBook
-            ? "Minilivro marcado como lido."
-            : "Marcado como lido."
-          : isBook
-            ? "Mini-book marked as read."
-            : "Marked as read.",
-      bloomSpecies: null,
-    });
   };
 
   const hasAnyTranslation = useMemo(
@@ -1145,7 +1120,7 @@ export function GradedReaderView({
         {/* Footer chapter navigation / single-chapter tracking / finish */}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
           <div className="flex flex-wrap items-center gap-2.5">
-            {isBook && chapterIdx > 0 ? (
+            {isBook && chapterIdx > 0 && (
               <button
                 type="button"
                 onClick={() => goToChapter(chapterIdx - 1)}
@@ -1153,18 +1128,7 @@ export function GradedReaderView({
               >
                 ← {t.desk.prevChapter}
               </button>
-            ) : isCompleted ? (
-              <button
-                type="button"
-                onClick={() => {
-                  toggleReadingCompleted(reading.id, false);
-                  setCompletionBanner(null);
-                }}
-                className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-              >
-                {t.desk.moveBackToUnread}
-              </button>
-            ) : null}
+            )}
 
             {isBook && !isCompleted && (
               <button
@@ -1209,19 +1173,27 @@ export function GradedReaderView({
               >
                 {t.desk.nextChapter} →
               </button>
-            ) : isCompleted && !completionBanner ? (
-              <span className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)]">
+            ) : isCompleted ? (
+              <button
+                type="button"
+                onClick={() => {
+                  toggleReadingCompleted(reading.id, false);
+                  setCompletionBanner(null);
+                }}
+                title={t.desk.moveBackToUnread}
+                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
                 {t.desk.readBadge}
-              </span>
-            ) : !completionBanner ? (
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={handleFinish}
-                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
               >
                 {isBook ? t.desk.finishMiniBook : t.desk.markAsRead}
               </button>
-            ) : null}
+            )}
           </div>
         </footer>
       </article>

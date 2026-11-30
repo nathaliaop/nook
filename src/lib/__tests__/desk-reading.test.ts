@@ -108,21 +108,21 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     };
 
     const jpShort = applyStudyEffort(daily, active, "short_read", now, { language: "JP" });
-    expect(jpShort.dailyEffort.effortPoints).toBe(110);
+    expect(jpShort.dailyEffort.effortPoints).toBe(0);
     expect(jpShort.gardenActive.effortInStage).toBe(120);
     expect(jpShort.gardenActive.secondaryEffortInStage).toBe(20);
 
     const frShort = applyStudyEffort(
-      { ...daily, effortPoints: DAILY_EFFORT_TARGET - 20 },
+      { ...daily, effortPoints: DAILY_EFFORT_TARGET, dailyStageAwarded: true },
       active,
       "short_read",
       now,
       { language: "FR" }
     );
     expect(frShort.dailyEffort.effortPoints).toBe(DAILY_EFFORT_TARGET);
-    expect(frShort.justCompletedDay).toBe(true);
-    // Shared daily cap prevents exceeding remaining 20 pts today
-    expect(frShort.gardenActive.secondaryEffortInStage).toBe(40);
+    expect(frShort.justCompletedDay).toBe(false);
+    // Counts separately outside the 220 pts/day study card cap
+    expect(frShort.gardenActive.secondaryEffortInStage).toBe(130);
   });
 
   it("persists reading shelf progress, chapter bookmarks, and completed chapters cleanly", () => {

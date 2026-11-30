@@ -502,7 +502,8 @@ export interface EffortUpdateResult {
 
 /**
  * Apply effort points to today's daily goal and water the matching language's active plant.
- * - Shared daily cap = DAILY_EFFORT_TARGET (220 pts/day total across JP + FR) so continuing past 100% never double-grows.
+ * - Study cards share a daily cap of DAILY_EFFORT_TARGET (220 pts/day total across JP + FR) so continuing past 100% never double-grows.
+ * - First graded Short Read of the day awards SHORT_READ_EFFORT_POINTS (110 pts / half a stage) separately outside the 220 pts/day card cap (capped once per day via lastShortReadRewardDate).
  * - Language-matched watering: JP cards water your JP plant; FR cards water your FR plant.
  *   Each stage takes DAILY_EFFORT_TARGET (220) effort pts in that language (6 full days of effort = 1 bloom, fair for 1 or 2 languages).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
@@ -522,9 +523,12 @@ export function applyStudyEffort(
 
   const prevEffort = daily.effortPoints;
   const delta = getExerciseEffortPoints(exerciseType);
+  const isSeparateShortReadBonus = exerciseType === "short_read";
   const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
-  const effectiveDelta = Math.min(delta, remainingToday);
-  daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
+  const effectiveDelta = isSeparateShortReadBonus ? delta : Math.min(delta, remainingToday);
+  if (!isSeparateShortReadBonus) {
+    daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
+  }
 
   let justCompletedDay = false;
   let justBloomedActivePlant = false;
@@ -577,7 +581,7 @@ export function applyStudyEffort(
       }
     }
 
-    if (daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
+    if (!isSeparateShortReadBonus && daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
       daily.dailyStageAwarded = true;
       justCompletedDay = true;
     }

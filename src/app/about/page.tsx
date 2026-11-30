@@ -197,35 +197,6 @@ export default function AboutPage() {
   const previews = getExercisePreviews(locale);
   const current = previews.find((e) => e.type === activeType) ?? previews[0];
 
-  const rows = [
-    {
-      title: t.about.sprintAndMaintenanceTitle,
-      body: t.about.sprintAndMaintenanceBody,
-    },
-    {
-      title: t.about.weakSpotsTitle,
-      body: t.about.weakSpotsBody,
-    },
-    {
-      title: t.about.deskTitle,
-      badge: t.about.deskBadge,
-      body: t.about.deskBody,
-    },
-    {
-      title: t.about.livingGardenTitle,
-      body: t.about.livingGardenBody,
-      note: t.about.livingGardenEffortNote,
-    },
-    {
-      title: t.about.togglesTitle,
-      body: t.about.togglesBody,
-    },
-    {
-      title: t.about.tripTitle,
-      body: t.about.tripBody,
-    },
-  ];
-
   return (
     <div className="space-y-4">
       <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.about.title}</h1>
@@ -290,22 +261,17 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Reference rows — grouped like Settings */}
-      <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        {rows.map((row) => (
-          <div key={row.title} className="space-y-1 px-5 py-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-medium text-[var(--nook-ink)]">{row.title}</h3>
-              {row.badge && (
-                <span className="text-[11px] text-[var(--nook-ink-subtle)]">{row.badge}</span>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">{row.body}</p>
-            {row.note && (
-              <p className="text-[11px] text-[var(--nook-ink-subtle)]">{row.note}</p>
-            )}
-          </div>
-        ))}
+      {/* Living garden points */}
+      <section className="space-y-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+          {t.about.livingGardenTitle}
+        </h2>
+        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          {t.about.livingGardenBody}
+        </p>
+        <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
+          {t.about.livingGardenEffortNote}
+        </p>
       </section>
 
       {/* Keyboard shortcuts */}
