@@ -1087,11 +1087,29 @@ export function ChatPracticePanel({
   return (
     <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
       {/* Chat Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--nook-border)] pb-3 text-xs">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 font-medium text-[var(--nook-accent)]">
-            {language}
-          </span>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--nook-border)] pb-3 text-xs">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={resetChat}
+            title={isPt ? "Voltar aos temas" : "Back to topics"}
+            aria-label={isPt ? "Voltar aos temas" : "Back to topics"}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+          </button>
           <div className="min-w-0">
             <div className="truncate font-semibold text-[var(--nook-ink)]">{activeTopic}</div>
             {activeGrammar && (
@@ -1102,7 +1120,7 @@ export function ChatPracticePanel({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -1168,13 +1186,6 @@ export function ChatPracticePanel({
                   : "Wrap up"}
             </button>
           )}
-          <button
-            type="button"
-            onClick={resetChat}
-            className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-          >
-            {isPt ? "Novo tema" : "New topic"}
-          </button>
         </div>
       </div>
 
