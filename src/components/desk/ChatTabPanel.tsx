@@ -80,7 +80,7 @@ export function ChatTabPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Sub-mode: Practice | Archive */}
+      {/* Sub-mode: Chat | Archive */}
       <div className="flex items-center gap-3 text-xs">
         {(["practice", "archive"] as const).map((mode) => (
           <button
@@ -93,7 +93,7 @@ export function ChatTabPanel() {
                 : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            {mode === "practice" ? t.desk.practice : `${t.desk.archive} (${visibleChats.length})`}
+            {mode === "practice" ? t.desk.chat : `${t.desk.archive} (${visibleChats.length})`}
           </button>
         ))}
       </div>

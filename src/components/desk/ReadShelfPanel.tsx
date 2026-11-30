@@ -157,6 +157,15 @@ export function ReadShelfPanel() {
     [allReadings, openReadingId]
   );
 
+  const archivedCount = useMemo(
+    () =>
+      allReadings.filter(
+        (item) =>
+          (langFilter === "ALL" || item.language === langFilter) && completedSet.has(item.id)
+      ).length,
+    [allReadings, completedSet, langFilter]
+  );
+
   const visibleItems = useMemo(() => {
     const byLang = allReadings.filter(
       (item) => langFilter === "ALL" || item.language === langFilter
@@ -356,31 +365,23 @@ export function ReadShelfPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Clean shelf bar: To read | Read + Add text */}
+      {/* Sub-mode: Read | Archive + Add text */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 font-medium">
-          <button
-            type="button"
-            onClick={() => setShelfTab("unread")}
-            className={`rounded-md px-3 py-1 transition-colors ${
-              shelfTab === "unread"
-                ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {t.desk.toRead}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShelfTab("read")}
-            className={`rounded-md px-3 py-1 transition-colors ${
-              shelfTab === "read"
-                ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {t.desk.readDone}
-          </button>
+        <div className="flex items-center gap-3">
+          {(["unread", "read"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setShelfTab(tab)}
+              className={`transition-colors ${
+                shelfTab === tab
+                  ? "font-semibold text-[var(--nook-ink)]"
+                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              {tab === "unread" ? t.desk.read : `${t.desk.archive} (${archivedCount})`}
+            </button>
+          ))}
         </div>
 
         <button
