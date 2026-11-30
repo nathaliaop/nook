@@ -12,11 +12,11 @@ A calm, local-first Japanese & French spaced-repetition study PWA built around r
 
 | Study | Lessons | Desk · Read |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-study.png" alt="nook Study view on mobile" width="240" /> | <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-lessons.png" alt="nook Lessons view on mobile" width="240" /> | <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-desk-read.png" alt="nook Desk Read shelf on mobile" width="240" /> |
+| ![nook Study view on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-study.png) | ![nook Lessons view on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-lessons.png) | ![nook Desk Read shelf on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-desk-read.png) |
 
 | Graded Reader | Living Garden | Settings (BR / EN) |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-reader.png" alt="nook Graded Reader on mobile" width="240" /> | <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-garden.png" alt="nook Living Garden on mobile" width="240" /> | <img src="https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-settings.png" alt="nook Settings on mobile" width="240" /> |
+| ![nook Graded Reader on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-reader.png) | ![nook Living Garden on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-garden.png) | ![nook Settings on mobile](https://raw.githubusercontent.com/nathaliaop/nook/main/docs/screenshots/mobile-settings.png) |
 
 ---
 
