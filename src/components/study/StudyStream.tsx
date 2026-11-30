@@ -312,22 +312,14 @@ export function StudyStream() {
   }, [resetLocalCard, undoLastRep]);
 
   // Auto-play audio on study cards when "Can listen" is enabled:
-  // - FR Vocab: on card front (reinforces pronunciation without spoiling kanji)
-  // - JP Vocab & Reading: on reveal (preserves reading recall before flip)
+  // - Vocab (JP & FR): plays immediately on card front (and never cuts off on Reveal)
   // (Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard)
   useEffect(() => {
     if (!canListen || !currentItem || dayJustCompleted) return;
     let textToSpeak: string | null = null;
     if (currentItem.exerciseType === "vocab") {
       const p = currentItem.payload as VocabPayload;
-      if (currentItem.language === "FR" && !revealed) {
-        textToSpeak = p.word;
-      } else if (currentItem.language === "JP" && revealed) {
-        textToSpeak = p.word;
-      }
-    } else if (currentItem.exerciseType === "reading" && revealed) {
-      const p = currentItem.payload as ReadingPayload;
-      textToSpeak = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
+      textToSpeak = p.word;
     }
     if (!textToSpeak) return;
     const spoken = textToSpeak;
@@ -338,7 +330,7 @@ export function StudyStream() {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [canListen, currentItem, dayJustCompleted, revealed]);
+  }, [canListen, currentItem, dayJustCompleted]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, 1/2 for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
@@ -1275,12 +1267,32 @@ export function StudyStream() {
 
               {/* Footer Actions (non-Kanji, non-Speak) */}
               {(revealed ||
+                aiAllowed ||
                 (currentItem.exerciseType !== "nuance" &&
                   currentItem.exerciseType !== "listen")) && (
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
+                  {aiAllowed ? (
+                    <button
+                      type="button"
+                      onClick={() => setAskOpen((o) => !o)}
+                      aria-expanded={askOpen}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        askOpen
+                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                          : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                      }`}
+                    >
+                      {askOpen ? t.common.close : t.common.ask}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+
                   {!revealed ? (
-                    <>
+                    currentItem.exerciseType === "nuance" ||
+                    currentItem.exerciseType === "listen" ? (
                       <span />
+                    ) : (
                       <button
                         type="button"
                         disabled={evaluating}
@@ -1308,64 +1320,44 @@ export function StudyStream() {
                             </kbd>
                           )}
                       </button>
-                    </>
-                  ) : (
-                  <>
-                    {aiAllowed ? (
-                      <button
-                        type="button"
-                        onClick={() => setAskOpen((o) => !o)}
-                        aria-expanded={askOpen}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                          askOpen
-                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                            : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                        }`}
-                      >
-                        {askOpen ? t.common.close : t.common.ask}
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    {currentItem.exerciseType === "vocab" ||
+                    )
+                  ) : currentItem.exerciseType === "vocab" ||
                     currentItem.exerciseType === "reading" ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleGrade(false)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
-                        >
-                          <span>{t.common.wrong}</span>
-                          <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                            1
-                          </kbd>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleGrade(true)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-                        >
-                          <span>{t.common.right}</span>
-                          <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                            2
-                          </kbd>
-                        </button>
-                      </div>
-                    ) : (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={handleContinueAutoGraded}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                        onClick={() => handleGrade(false)}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
                       >
-                        <span>{t.common.continue}</span>
+                        <span>{t.common.wrong}</span>
                         <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                          ↵
+                          1
                         </kbd>
                       </button>
-                    )}
-                  </>
-                )}
-              </div>
+                      <button
+                        type="button"
+                        onClick={() => handleGrade(true)}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                      >
+                        <span>{t.common.right}</span>
+                        <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                          2
+                        </kbd>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleContinueAutoGraded}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                    >
+                      <span>{t.common.continue}</span>
+                      <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
+                        ↵
+                      </kbd>
+                    </button>
+                  )}
+                </div>
               )}
             </>
           )}

@@ -235,25 +235,11 @@ export function KanjiCanvas({
 
         <button
           type="button"
-          onClick={() => {
-            setMode(mode === "guided" ? "freestyle" : "guided");
-            setStrokes([]);
-            setFreestyleChecked(false);
-            setFreestylePassed(false);
-          }}
-          className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
-            mode === "guided"
-              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
-              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-          }`}
+          disabled={strokes.length === 0}
+          onClick={clearCanvas}
+          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {mode === "guided"
-            ? locale === "pt"
-              ? "Guia ativo"
-              : "Guided on"
-            : locale === "pt"
-              ? "Guia"
-              : "Guided"}
+          {t.common.clear}
         </button>
       </div>
 
@@ -271,23 +257,53 @@ export function KanjiCanvas({
             className="block h-full w-full touch-none cursor-crosshair"
           />
         </div>
-        <div className="flex items-center gap-4 text-xs text-[var(--nook-ink-muted)]">
+        <div className="grid w-full grid-cols-3 items-center">
           <button
             type="button"
             disabled={strokes.length === 0}
             onClick={undoLastStroke}
-            className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={t.common.undo}
+            title={t.common.undo}
+            className="justify-self-start inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-35"
           >
-            {t.common.undo}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
           </button>
           <button
             type="button"
-            disabled={strokes.length === 0}
-            onClick={clearCanvas}
-            className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => {
+              setMode(mode === "guided" ? "freestyle" : "guided");
+              setStrokes([]);
+              setFreestyleChecked(false);
+              setFreestylePassed(false);
+            }}
+            className={`justify-self-center rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+              mode === "guided"
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            }`}
           >
-            {t.common.clear}
+            {mode === "guided"
+              ? locale === "pt"
+                ? "Guia ativo"
+                : "Guided on"
+              : locale === "pt"
+                ? "Guia"
+                : "Guided"}
           </button>
+          <span aria-hidden="true" />
         </div>
         {feedback && (
           <div
@@ -381,7 +397,22 @@ export function KanjiCanvas({
           </>
         ) : (
           <>
-            <span />
+            {onOpenAsk ? (
+              <button
+                type="button"
+                onClick={onOpenAsk}
+                aria-expanded={askOpen}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  askOpen
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                {askOpen ? t.common.close : t.common.ask}
+              </button>
+            ) : (
+              <span />
+            )}
             <button
               type="button"
               onClick={checkFreestyle}
