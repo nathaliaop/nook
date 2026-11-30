@@ -24,13 +24,17 @@ import {
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
+  isAiOnlyExerciseType,
+  isStudyStreamExcludedType,
   shiftReviewsForTripResume,
   todayIsoDate,
 } from "@/lib/fsrs";
 import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
+  DAILY_EFFORT_TARGET,
   getActiveGardenPlants,
+  getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getStudiedLanguages,
   isCompletedChatEntry,
@@ -57,7 +61,11 @@ import {
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
-import { computeDefiSubLessonToggle, isDefiUnitId } from "@/lib/defi-lessons";
+import {
+  buildLockedDefiItemIdSet,
+  computeDefiSubLessonToggle,
+  isDefiUnitId,
+} from "@/lib/defi-lessons";
 import { readCustomReadings, writeCustomReadings } from "@/lib/custom-readings";
 import {
   DEFAULT_READING_PROGRESS,
@@ -90,6 +98,7 @@ import type {
 
 const STORAGE_KEY = "nook_v1_state";
 const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
+const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
 export interface CloudUserInfo {
@@ -285,6 +294,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
+  const dailyPlantWaterRef = useRef<{ date: string; JP: number; FR: number }>({
+    date: "",
+    JP: 0,
+    FR: 0,
+  });
+  const lastAppliedPlantWaterRef = useRef<{
+    date: string;
+    language: Language;
+    applied: number;
+  } | null>(null);
 
   const enqueueCloudWork = useCallback((task: () => Promise<void>): Promise<void> => {
     const next = cloudWriteChainRef.current.then(task, task);
@@ -294,6 +313,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const clearRepUndo = useCallback(() => {
     repUndoRef.current = null;
+    lastAppliedPlantWaterRef.current = null;
     setRepUndoSnapshot(null);
   }, []);
 
@@ -499,6 +519,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       try {
         const dismissed = window.localStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
         if (dismissed) setDismissedDayDate(dismissed);
+        const rawWater = window.localStorage.getItem(DAILY_PLANT_WATER_KEY);
+        if (rawWater) {
+          const parsed = JSON.parse(rawWater) as { date?: string; JP?: number; FR?: number };
+          if (parsed?.date === todayIsoDate(liveNow)) {
+            dailyPlantWaterRef.current = {
+              date: parsed.date,
+              JP: Number(parsed.JP) || 0,
+              FR: Number(parsed.FR) || 0,
+            };
+          }
+        }
       } catch {
         // Ignore storage access errors
       }
@@ -827,13 +858,71 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const today = todayIsoDate(now);
+    const lockedDefiIds = prev.settings.defiUnlockedLessons
+      ? buildLockedDefiItemIdSet(allItems, prev.unitStates, prev.settings.defiUnlockedLessons)
+      : null;
+    let unlockedJp = 0;
+    let unlockedFr = 0;
+    let totalJp = 0;
+    let totalFr = 0;
+    for (const candidate of allItems) {
+      if (isStudyStreamExcludedType(candidate.exerciseType)) continue;
+      if (!aiAllowed && isAiOnlyExerciseType(candidate.exerciseType)) continue;
+      if (candidate.language === "JP") totalJp += 1;
+      else totalFr += 1;
+      if ((prev.unitStates[candidate.unitId] ?? "locked") === "locked") continue;
+      if (lockedDefiIds && lockedDefiIds.has(candidate.id)) continue;
+      if (candidate.language === "JP") unlockedJp += 1;
+      else unlockedFr += 1;
+    }
+    const cardCountsForRatio =
+      unlockedJp > 0 && unlockedFr > 0
+        ? { JP: unlockedJp, FR: unlockedFr }
+        : { JP: totalJp, FR: totalFr };
+    const plantWateringMultiplier = getLanguageWateringMultiplier(
+      item.language,
+      unlockedJp > 0 && unlockedFr > 0
+        ? cardCountsForRatio
+        : unlockedJp > 0 || unlockedFr > 0
+          ? { JP: unlockedJp, FR: unlockedFr }
+          : cardCountsForRatio
+    );
+    if (dailyPlantWaterRef.current.date !== today) {
+      dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
+    }
+    const remainingLanguagePlantCap = Math.max(
+      0,
+      DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language]
+    );
+
     const effortRes = applyStudyEffort(
       prev.dailyEffort,
       prev.gardenActive,
       item.exerciseType,
       now,
-      { language: item.language }
+      {
+        language: item.language,
+        plantWateringMultiplier,
+        remainingLanguagePlantCap,
+      }
     );
+
+    if (effortRes.appliedPlantEffort > 0) {
+      dailyPlantWaterRef.current = {
+        ...dailyPlantWaterRef.current,
+        date: today,
+        [item.language]: dailyPlantWaterRef.current[item.language] + effortRes.appliedPlantEffort,
+      };
+      try {
+        window.localStorage.setItem(
+          DAILY_PLANT_WATER_KEY,
+          JSON.stringify(dailyPlantWaterRef.current)
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+    }
 
     const undoSnapshot: RepUndoSnapshot = {
       itemId: item.id,
@@ -876,6 +965,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     repUndoRef.current = undoSnapshot;
+    lastAppliedPlantWaterRef.current =
+      effortRes.appliedPlantEffort > 0
+        ? { date: today, language: item.language, applied: effortRes.appliedPlantEffort }
+        : null;
     setRepUndoSnapshot(undoSnapshot);
 
     const mutations: OfflineMutation[] = [
@@ -912,7 +1005,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const snap = repUndoRef.current;
     if (!snap) return null;
 
+    const appliedWater = lastAppliedPlantWaterRef.current;
     clearRepUndo();
+
+    if (appliedWater && dailyPlantWaterRef.current.date === appliedWater.date) {
+      dailyPlantWaterRef.current = {
+        ...dailyPlantWaterRef.current,
+        [appliedWater.language]: Math.max(
+          0,
+          dailyPlantWaterRef.current[appliedWater.language] - appliedWater.applied
+        ),
+      };
+      try {
+        window.localStorage.setItem(
+          DAILY_PLANT_WATER_KEY,
+          JSON.stringify(dailyPlantWaterRef.current)
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+    }
 
     const now = new Date();
     const nowIso = now.toISOString();

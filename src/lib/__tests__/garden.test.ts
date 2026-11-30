@@ -12,6 +12,7 @@ import {
   getCondenseTier,
   getExerciseEffortPoints,
   getGentleDailyPhrase,
+  getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getSpeciesByLanguage,
   getStudiedLanguages,
@@ -67,7 +68,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("produce")).toBe(10);
     expect(getExerciseEffortPoints("speak")).toBe(10);
     expect(getExerciseEffortPoints("essay")).toBe(DAILY_EFFORT_TARGET);
-    expect(DAILY_EFFORT_TARGET).toBe(220);
+    expect(DAILY_EFFORT_TARGET).toBe(300);
   });
 
   it("grows across 7 stages (0..6) at max 1 stage per study day and blooms on day 6", () => {
@@ -301,7 +302,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
   });
 
   it("waters JP and FR plants independently by card language at the exact same fair 1-bloom-per-6-days rate", () => {
-    // 50/50 split: 110 JP pts + 110 FR pts per day = 220 shared daily cap
+    // 50/50 split: 150 JP pts + 150 FR pts per day = 300 shared daily cap
     let active: GardenActiveState = {
       speciesId: "camellia",
       language: "JP",
@@ -319,19 +320,19 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
 
     for (let day = 1; day <= 12; day++) {
       const date = new Date(`2026-11-${String(day).padStart(2, "0")}T14:00:00Z`);
-      // 11 JP kanji cards (110 pts) + 11 FR cloze cards (110 pts)
-      for (let i = 0; i < 11; i++) {
+      // 15 JP kanji cards (150 pts) + 15 FR cloze cards (150 pts)
+      for (let i = 0; i < 15; i++) {
         const rJp = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
         daily = rJp.dailyEffort;
         active = rJp.gardenActive;
       }
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 15; i++) {
         const rFr = applyStudyEffort(daily, active, "cloze", date, { language: "FR" });
         daily = rFr.dailyEffort;
         active = rFr.gardenActive;
       }
 
-      // Extra reps past 220 on the same day never double-water either plant
+      // Extra reps past 300 on the same day never double-water either plant
       const extra = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
       expect(extra.gardenActive).toEqual(active);
     }
@@ -357,7 +358,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     };
     for (let day = 1; day <= 6; day++) {
       const date = new Date(`2026-12-0${day}T14:00:00Z`);
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 30; i++) {
         const res = applyStudyEffort(jpOnlyDaily, jpOnlyActive, "kanji", date, { language: "JP" });
         jpOnlyDaily = res.dailyEffort;
         jpOnlyActive = res.gardenActive;
@@ -369,5 +370,81 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       { speciesId: "sakura", language: "JP", stage: 6 },
       { speciesId: "poppy", language: "FR", stage: 0 },
     ]);
+  });
+
+  it("scales plant watering proportionally to each language's card-count share and caps single-language growth at 1 stage/day", () => {
+    // 80% JP / 20% FR card ratio -> JP gets 1.25x, FR gets 5x
+    const counts = { JP: 800, FR: 200 };
+    const jpMult = getLanguageWateringMultiplier("JP", counts);
+    const frMult = getLanguageWateringMultiplier("FR", counts);
+    expect(jpMult).toBeCloseTo(1.25, 4);
+    expect(frMult).toBeCloseTo(5, 4);
+    expect(getLanguageWateringMultiplier("JP", { JP: 500, FR: 0 })).toBe(1);
+
+    let active: GardenActiveState = {
+      speciesId: "camellia",
+      language: "JP",
+      stage: 0,
+      effortInStage: 0,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 0,
+      secondaryEffortInStage: 0,
+    };
+    let daily: DailyEffortState = {
+      studyDate: "2026-12-10",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    const date = new Date("2026-12-10T14:00:00Z");
+
+    // Balanced 300-pt All-mode session: 24 JP active cards (240 raw pts) + 6 FR active cards (60 raw pts)
+    let jpCap = DAILY_EFFORT_TARGET;
+    let frCap = DAILY_EFFORT_TARGET;
+    for (let i = 0; i < 24; i++) {
+      const r = applyStudyEffort(daily, active, "kanji", date, {
+        language: "JP",
+        plantWateringMultiplier: jpMult,
+        remainingLanguagePlantCap: jpCap,
+      });
+      daily = r.dailyEffort;
+      active = r.gardenActive;
+      jpCap -= r.appliedPlantEffort;
+    }
+    for (let i = 0; i < 6; i++) {
+      const r = applyStudyEffort(daily, active, "cloze", date, {
+        language: "FR",
+        plantWateringMultiplier: frMult,
+        remainingLanguagePlantCap: frCap,
+      });
+      daily = r.dailyEffort;
+      active = r.gardenActive;
+      frCap -= r.appliedPlantEffort;
+    }
+
+    // Both plants advance 1 full stage together on the same 300-pt day!
+    expect(daily.effortPoints).toBe(300);
+    expect(active.stage).toBe(1);
+    expect(active.secondaryStage).toBe(1);
+
+    // Even on an FR-only day (30 FR cards = 300 raw pts) with 5x multiplier, per-language cap prevents insta-blooming (> 1 stage/day)
+    let frOnlyDaily: DailyEffortState = {
+      studyDate: "2026-12-11",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    let frOnlyCap = DAILY_EFFORT_TARGET;
+    const nextDay = new Date("2026-12-11T14:00:00Z");
+    for (let i = 0; i < 30; i++) {
+      const r = applyStudyEffort(frOnlyDaily, active, "cloze", nextDay, {
+        language: "FR",
+        plantWateringMultiplier: frMult,
+        remainingLanguagePlantCap: frOnlyCap,
+      });
+      frOnlyDaily = r.dailyEffort;
+      active = r.gardenActive;
+      frOnlyCap -= r.appliedPlantEffort;
+    }
+    expect(active.secondaryStage).toBe(2);
+    expect(active.secondaryEffortInStage).toBe(0);
   });
 });

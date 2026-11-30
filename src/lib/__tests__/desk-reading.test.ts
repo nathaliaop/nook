@@ -90,9 +90,9 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     }
   });
 
-  it("awards half a plant stage (110 pts, language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
-    expect(SHORT_READ_EFFORT_POINTS).toBe(110);
-    expect(getExerciseEffortPoints("short_read")).toBe(110);
+  it("awards half a plant stage (150 pts, language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
+    expect(SHORT_READ_EFFORT_POINTS).toBe(150);
+    expect(getExerciseEffortPoints("short_read")).toBe(150);
     expect(getMilestoneSpecies("JP", "book")).toBe("wisteria");
     expect(getMilestoneSpecies("FR", "book")).toBe("rose");
 
@@ -114,7 +114,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
 
     const jpShort = applyStudyEffort(daily, active, "short_read", now, { language: "JP" });
     expect(jpShort.dailyEffort.effortPoints).toBe(0);
-    expect(jpShort.gardenActive.effortInStage).toBe(120);
+    expect(jpShort.gardenActive.effortInStage).toBe(160);
     expect(jpShort.gardenActive.secondaryEffortInStage).toBe(20);
 
     const frShort = applyStudyEffort(
@@ -126,8 +126,8 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     );
     expect(frShort.dailyEffort.effortPoints).toBe(DAILY_EFFORT_TARGET);
     expect(frShort.justCompletedDay).toBe(false);
-    // Counts separately outside the 220 pts/day study card cap
-    expect(frShort.gardenActive.secondaryEffortInStage).toBe(130);
+    // Counts separately outside the 300 pts/day study card cap
+    expect(frShort.gardenActive.secondaryEffortInStage).toBe(170);
   });
 
   it("persists reading shelf progress, chapter bookmarks, and completed chapters cleanly", () => {

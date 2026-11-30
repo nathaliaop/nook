@@ -10,7 +10,8 @@ import type {
 } from "@/types/nook";
 import { todayIsoDate } from "./fsrs";
 
-export const DAILY_EFFORT_TARGET = 220;
+export const DAILY_EFFORT_TARGET = 300;
+export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
 export const CONDENSE_THRESHOLDS = [1, 3, 6, 12] as const;
 export const CONDENSE_THRESHOLD = 3; // Tier 2 condensing threshold
@@ -489,6 +490,27 @@ export function getGentleDailyPhrase(effortPoints: number): string {
   return "Quiet today";
 }
 
+/**
+ * Compute how much a study card in `language` waters its matching plant when studying
+ * both JP and FR proportionally to their card counts:
+ * - e.g. if JP has 85% of cards and FR has 15%, JP gets ~1.18x and FR gets ~6.67x,
+ *   so completing a balanced 300-pt day in All mode waters BOTH plants ~1 full stage/day.
+ * - If only one language has cards, returns 1.
+ */
+export function getLanguageWateringMultiplier(
+  language: Language,
+  cardCounts?: { JP: number; FR: number }
+): number {
+  if (!cardCounts) return 1;
+  const jp = Math.max(0, cardCounts.JP);
+  const fr = Math.max(0, cardCounts.FR);
+  const total = jp + fr;
+  if (total <= 0 || jp === 0 || fr === 0) return 1;
+  const share = (language === "JP" ? jp : fr) / total;
+  if (share <= 0) return 1;
+  return Math.min(MAX_PLANT_WATERING_MULTIPLIER, 1 / share);
+}
+
 export interface EffortUpdateResult {
   dailyEffort: DailyEffortState;
   gardenActive: GardenActiveState;
@@ -498,14 +520,17 @@ export interface EffortUpdateResult {
   advancedLanguages: Language[];
   /** Languages whose active plant reached Full Bloom on this rep. */
   bloomedLanguages: Language[];
+  /** Watering points actually added to the target language's active plant on this rep. */
+  appliedPlantEffort: number;
 }
 
 /**
  * Apply effort points to today's daily goal and water the matching language's active plant.
- * - Study cards share a daily cap of DAILY_EFFORT_TARGET (220 pts/day total across JP + FR) so continuing past 100% never double-grows.
- * - First graded Short Read of the day awards SHORT_READ_EFFORT_POINTS (110 pts / half a stage) separately outside the 220 pts/day card cap (capped once per day via lastShortReadRewardDate).
- * - Language-matched watering: JP cards water your JP plant; FR cards water your FR plant.
- *   Each stage takes DAILY_EFFORT_TARGET (220) effort pts in that language (6 full days of effort = 1 bloom, fair for 1 or 2 languages).
+ * - Study cards share a daily cap of DAILY_EFFORT_TARGET (300 pts/day total across JP + FR) so continuing past 100% never double-grows.
+ * - First graded Short Read or chapter of the day awards SHORT_READ_EFFORT_POINTS (150 pts / half a stage) separately outside the 300 pts/day card cap (capped once per day via lastShortReadRewardDate).
+ * - Language-matched proportional watering: JP cards water your JP plant and FR cards water your FR plant,
+ *   scaled by each language's card-count share so both plants grow ~1 full stage per balanced daily session
+ *   (and capped at 300 watering pts/day per plant from study cards so a single-language day never insta-blooms).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */
 export function applyStudyEffort(
@@ -513,7 +538,11 @@ export function applyStudyEffort(
   currentActive: GardenActiveState,
   exerciseType: ExerciseType | "essay" | "short_read",
   now: Date = new Date(),
-  options?: { language?: Language }
+  options?: {
+    language?: Language;
+    plantWateringMultiplier?: number;
+    remainingLanguagePlantCap?: number;
+  }
 ): EffortUpdateResult {
   const today = todayIsoDate(now);
   const daily: DailyEffortState =
@@ -530,6 +559,20 @@ export function applyStudyEffort(
     daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
   }
 
+  const multiplier =
+    !isSeparateShortReadBonus &&
+    options?.plantWateringMultiplier &&
+    options.plantWateringMultiplier > 0
+      ? options.plantWateringMultiplier
+      : 1;
+  const scaledPlantDelta = isSeparateShortReadBonus
+    ? effectiveDelta
+    : Math.round(effectiveDelta * multiplier);
+  const plantDelta =
+    !isSeparateShortReadBonus && options?.remainingLanguagePlantCap !== undefined
+      ? Math.min(scaledPlantDelta, Math.max(0, options.remainingLanguagePlantCap))
+      : scaledPlantDelta;
+
   let justCompletedDay = false;
   let justBloomedActivePlant = false;
   const advancedLanguages: Language[] = [];
@@ -538,13 +581,15 @@ export function applyStudyEffort(
 
   const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
   const targetLang = options?.language;
+  let appliedPlantEffort = 0;
 
   if (targetLang) {
     // Language-matched watering mode
-    if (effectiveDelta > 0) {
+    if (plantDelta > 0) {
+      appliedPlantEffort = plantDelta;
       if (targetLang === primaryLang) {
         let stage = nextActive.stage;
-        let effort = (nextActive.effortInStage ?? 0) + effectiveDelta;
+        let effort = (nextActive.effortInStage ?? 0) + plantDelta;
         while (stage < MAX_PLANT_STAGE && effort >= DAILY_EFFORT_TARGET) {
           effort -= DAILY_EFFORT_TARGET;
           stage = clampPlantStage(stage + 1);
@@ -565,7 +610,7 @@ export function applyStudyEffort(
             : DEFAULT_ACTIVE_SPECIES_BY_LANG[targetLang];
         nextActive.secondarySpeciesId = companionSpecies;
         let stage = nextActive.secondaryStage ?? 0;
-        let effort = (nextActive.secondaryEffortInStage ?? 0) + effectiveDelta;
+        let effort = (nextActive.secondaryEffortInStage ?? 0) + plantDelta;
         while (stage < MAX_PLANT_STAGE && effort >= DAILY_EFFORT_TARGET) {
           effort -= DAILY_EFFORT_TARGET;
           stage = clampPlantStage(stage + 1);
@@ -589,6 +634,7 @@ export function applyStudyEffort(
     // Legacy single-plant caller without explicit card language
     daily.dailyStageAwarded = true;
     justCompletedDay = true;
+    appliedPlantEffort = DAILY_EFFORT_TARGET;
     if (nextActive.stage < MAX_PLANT_STAGE) {
       nextActive.stage = clampPlantStage(nextActive.stage + 1);
       advancedLanguages.push(primaryLang);
@@ -606,6 +652,7 @@ export function applyStudyEffort(
     justBloomedActivePlant,
     advancedLanguages,
     bloomedLanguages,
+    appliedPlantEffort,
   };
 }
 

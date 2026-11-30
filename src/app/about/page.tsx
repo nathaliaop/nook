@@ -269,8 +269,8 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "1 estágio = 220 pts · 6 estágios até florir · Nunca murcham"
-              : "1 stage = 220 pts · 6 stages to bloom · Never wilts"}
+              ? "1 estágio = 300 pts · 6 estágios até florir · Nunca murcham"
+              : "1 stage = 300 pts · 6 stages to bloom · Never wilts"}
           </span>
         </div>
 
@@ -298,7 +298,7 @@ export default function AboutPage() {
               {locale === "pt" ? "Limite diário de cartões" : "Daily card cap"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              220 pts
+              300 pts
             </span>
           </div>
 
@@ -309,7 +309,7 @@ export default function AboutPage() {
                 : "First short reading or chapter (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +110 pts
+              +150 pts
             </span>
           </div>
 
