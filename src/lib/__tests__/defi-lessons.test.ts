@@ -3,8 +3,9 @@ import { CURRICULUM_UNITS, SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import {
   buildLockedDefiItemIdSet,
   computeDefiSubLessonToggle,
-  DEFI_SUB_LESSON_COUNT,
+  getDefiSubLessonCount,
   getDefiSubLessons,
+  getTotalDefiLessonCount,
   getUnlockedDefiLessonIndices,
 } from "@/lib/defi-lessons";
 import {
@@ -16,8 +17,8 @@ import {
 } from "@/lib/fsrs";
 import type { ReviewState, UnitStatus } from "@/types/nook";
 
-describe("Défi per-lesson sub-unit unlocking", () => {
-  it("partitions every Défi unit (1–3) cleanly into 4 non-empty lessons covering 100% of active items", () => {
+describe("Défi grammar-point lesson structure", () => {
+  it("maps every Défi unit (1–3) cleanly onto its real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi").sort(
       (a, b) => a.sortOrder - b.sortOrder
     );
@@ -28,13 +29,16 @@ describe("Défi per-lesson sub-unit unlocking", () => {
       const unitItems = SEED_STUDY_ITEMS.filter(
         (i) => i.unitId === unit.id && !isStudyStreamExcludedType(i.exerciseType)
       );
+      const expectedCount = getDefiSubLessonCount(unit.id);
       const subLessons = getDefiSubLessons(unit.id, unitItems);
-      expect(subLessons).toHaveLength(DEFI_SUB_LESSON_COUNT);
+      expect(subLessons).toHaveLength(expectedCount);
 
       const seen = new Set<string>();
       for (const sub of subLessons) {
         allLessonNumbers.push(sub.globalLessonNumber);
         expect(sub.code).toBe(`L${sub.globalLessonNumber}`);
+        // Every Défi lesson MUST have an actual grammar topic (no generic Dossier 1/2 filler rows)
+        expect(sub.topic && sub.topic.trim().length > 0, `${unit.id} L${sub.globalLessonNumber} missing grammar topic`).toBe(true);
         expect(sub.itemIds.length, `${unit.id} lesson ${sub.index} should not be empty`).toBeGreaterThan(0);
         for (const id of sub.itemIds) {
           expect(seen.has(id), `Duplicate item ${id} in ${unit.id}`).toBe(false);
@@ -43,17 +47,25 @@ describe("Défi per-lesson sub-unit unlocking", () => {
       }
       expect(seen.size).toBe(unitItems.length);
     }
-    expect(allLessonNumbers).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+    const total = getTotalDefiLessonCount();
+    expect(total).toBe(54);
+    expect(allLessonNumbers).toEqual(Array.from({ length: total }, (_, i) => i + 1));
   });
 
-  it("preserves full unlock for existing studied Défi units with no partial override", () => {
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2, 3]);
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1, 2, 3]);
+  it("preserves full unlock for existing studied Défi units and clamps legacy 4-slot indices cleanly", () => {
+    // defi-3-6 has 2 grammar-point lessons (La voix passive + Le discours rapporté au passé)
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1]);
     expect(getUnlockedDefiLessonIndices("defi-3-6", "locked", undefined)).toEqual([]);
+    // Legacy indices from earlier 4-slot layout clamp cleanly without losing progress
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [0, 1, 2] })).toEqual([0, 1]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [2] })).toEqual([1]);
+    // defi-3-8 has 4 grammar-point lessons
+    expect(getUnlockedDefiLessonIndices("defi-3-8", "sprint", undefined)).toEqual([0, 1, 2, 3]);
   });
 
-  it("toggles individual sub-lessons cleanly across locked, partial, and full states", () => {
-    // Locked -> check lesson 0 => sprint with [0]
+  it("toggles individual grammar-point lessons cleanly across locked, partial, and full states", () => {
+    // defi-3-6 has 2 lessons: [0, 1]
     const s1 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 0,
@@ -64,32 +76,29 @@ describe("Défi per-lesson sub-unit unlocking", () => {
     expect(s1.nextStatus).toBe("sprint");
     expect(s1.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0]);
 
-    // Partial [0] -> check lessons 1, 2, 3 => full unit (partial entry cleared)
-    let state = s1;
-    for (const idx of [1, 2, 3]) {
-      state = computeDefiSubLessonToggle({
-        unitId: "defi-3-6",
-        lessonIndex: idx,
-        checked: true,
-        currentStatus: state.nextStatus,
-        currentDefiUnlockedLessons: state.nextDefiUnlockedLessons,
-      });
-    }
-    expect(state.nextStatus).toBe("sprint");
-    expect(state.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
+    // Checking lesson 1 completes all 2/2 lessons -> partial entry cleared
+    const s2 = computeDefiSubLessonToggle({
+      unitId: "defi-3-6",
+      lessonIndex: 1,
+      checked: true,
+      currentStatus: s1.nextStatus,
+      currentDefiUnlockedLessons: s1.nextDefiUnlockedLessons,
+    });
+    expect(s2.nextStatus).toBe("sprint");
+    expect(s2.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
 
-    // Full -> uncheck lesson 3 => [0, 1, 2]
+    // Unchecking lesson 1 from full -> partial [0]
     const s3 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
-      lessonIndex: 3,
+      lessonIndex: 1,
       checked: false,
       currentStatus: "sprint",
-      currentDefiUnlockedLessons: state.nextDefiUnlockedLessons,
+      currentDefiUnlockedLessons: s2.nextDefiUnlockedLessons,
     });
     expect(s3.nextStatus).toBe("sprint");
-    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0, 1, 2]);
+    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0]);
 
-    // Single remaining lesson [0] -> uncheck => locked & cleared
+    // Unchecking the last remaining lesson [0] -> locked & cleared
     const s4 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 0,
@@ -126,7 +135,7 @@ describe("Défi per-lesson sub-unit unlocking", () => {
     });
     expect(new Set(queue.map((i) => i.id))).toEqual(new Set(subLessons[0].itemIds));
 
-    // Mastering all cards in Lesson 1 should NOT graduate the full unit while Lessons 2–4 remain locked
+    // Mastering all cards in Lesson 1 should NOT graduate the full unit while Lesson 2 remains locked
     const reviews: Record<string, ReviewState> = {};
     for (const id of subLessons[0].itemIds) {
       let rev: ReviewState | undefined;

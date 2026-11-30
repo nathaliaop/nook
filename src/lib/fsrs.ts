@@ -1,7 +1,7 @@
 import { createEmptyCard, fsrs, Rating, type Card } from "ts-fsrs";
 import {
   buildLockedDefiItemIdSet,
-  DEFI_SUB_LESSON_COUNT,
+  getDefiSubLessonCount,
   getUnlockedDefiLessonIndices,
   isDefiUnitId,
 } from "./defi-lessons";
@@ -234,7 +234,7 @@ export function getUnitMasteryStats(
   const allSubLessonsUnlocked =
     !isDefiUnitId(unitId) ||
     getUnlockedDefiLessonIndices(unitId, "sprint", options?.defiUnlockedLessons).length >=
-      DEFI_SUB_LESSON_COUNT;
+      getDefiSubLessonCount(unitId);
 
   return { mastered, total, isComplete: allSubLessonsUnlocked && mastered >= total };
 }

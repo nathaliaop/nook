@@ -1,12 +1,10 @@
+import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getLessonRecap, type LessonRecap } from "@/data/lesson-recaps";
 import type { StudyItem, UiLocale, UnitStatus } from "@/types/nook";
 
-export const DEFI_SUB_LESSON_COUNT = 4;
-export const ALL_DEFI_SUB_LESSONS: ReadonlyArray<number> = [0, 1, 2, 3];
-
 export interface DefiSubLesson {
   index: number;
-  /** Continuous lesson number across Défi 1–3 (1..100). */
+  /** Continuous lesson number across Défi 1–3 (1..54). */
   globalLessonNumber: number;
   code: string;
   labelEn: string;
@@ -17,23 +15,50 @@ export interface DefiSubLesson {
   itemIds: string[];
 }
 
-const DEFI_BOOK_UNIT_OFFSETS: Record<number, number> = {
-  1: 0, // Défi 1: U1–U8 -> L1–L32
-  2: 8, // Défi 2: U1–U8 -> L33–L64
-  3: 16, // Défi 3: U1–U9 -> L65–L100
-};
-
 export function isDefiUnitId(unitId: string): boolean {
   return unitId.startsWith("defi-");
 }
 
+/**
+ * Number of real grammar-point lessons inside a Défi unit (1..4).
+ * Découvrir warm-ups and S'approprier les mots reviews are bundled into these
+ * grammar-point lessons rather than listed as separate generic "Dossier" rows.
+ */
+export function getDefiSubLessonCount(
+  unitId: string,
+  recapOverride?: LessonRecap | null
+): number {
+  const recap = recapOverride !== undefined ? recapOverride : getLessonRecap(unitId);
+  return Math.max(1, recap?.grammarPoints.length ?? 1);
+}
+
+const DEFI_UNIT_LESSON_OFFSETS: Map<string, number> = (() => {
+  const map = new Map<string, number>();
+  const ordered = CURRICULUM_UNITS.filter((u) => u.track === "defi").sort(
+    (a, b) => a.sortOrder - b.sortOrder
+  );
+  let offset = 0;
+  for (const unit of ordered) {
+    map.set(unit.id, offset);
+    offset += getDefiSubLessonCount(unit.id);
+  }
+  return map;
+})();
+
+export function getTotalDefiLessonCount(): number {
+  let total = 0;
+  for (const unit of CURRICULUM_UNITS) {
+    if (unit.track === "defi") {
+      total += getDefiSubLessonCount(unit.id);
+    }
+  }
+  return total;
+}
+
 export function getDefiGlobalLessonNumber(unitId: string, subIndex: number): number {
-  const match = /^defi-(\d+)-(\d+)$/.exec(unitId);
-  if (!match) return subIndex + 1;
-  const book = Number(match[1]);
-  const unitNum = Number(match[2]);
-  const bookOffset = DEFI_BOOK_UNIT_OFFSETS[book] ?? 0;
-  return (bookOffset + Math.max(0, unitNum - 1)) * DEFI_SUB_LESSON_COUNT + subIndex + 1;
+  const offset = DEFI_UNIT_LESSON_OFFSETS.get(unitId);
+  if (offset === undefined) return subIndex + 1;
+  return offset + subIndex + 1;
 }
 
 function normalizeForMatch(text: string): string {
@@ -60,7 +85,6 @@ function extractKeywords(pattern: string): string[] {
     "sont",
     "plus",
     "moins",
-    "dans",
     "verbes",
     "pronoms",
     "articles",
@@ -88,32 +112,11 @@ function itemSearchBlob(item: StudyItem): string {
   return normalizeForMatch(parts.filter((v) => typeof v === "string").join(" "));
 }
 
-function mapGrammarTopicsToLessons(recap?: LessonRecap | null): Array<string | undefined> {
-  const topics: Array<string | undefined> = [undefined, undefined, undefined, undefined];
-  const gps = recap?.grammarPoints ?? [];
-  if (gps.length === 1) {
-    topics[0] = gps[0].pattern;
-  } else if (gps.length === 2) {
-    topics[0] = gps[0].pattern;
-    topics[2] = gps[1].pattern;
-  } else if (gps.length === 3) {
-    topics[0] = gps[0].pattern;
-    topics[1] = gps[1].pattern;
-    topics[2] = gps[2].pattern;
-  } else if (gps.length >= 4) {
-    topics[0] = gps[0].pattern;
-    topics[1] = gps[1].pattern;
-    topics[2] = gps[2].pattern;
-    topics[3] = gps[3].pattern;
-  }
-  return topics;
-}
-
 /**
- * Partition a Défi unit's study items deterministically across its 4 double-page class lessons:
- * - Dossier 1 · Lesson 1, Dossier 1 · Lesson 2, Dossier 2 · Lesson 1, Dossier 2 · Lesson 2
- * Each lesson receives an even share of the unit's vocabulary plus active grammar/listening/speaking cards,
- * keeping grammar items aligned to their matching topic's dossier whenever keywords match.
+ * Partition a Défi unit's study items deterministically across its real grammar-point lessons
+ * (1..4 lessons per unit, 1 per grammar point in the unit recap).
+ * Découvrir warm-ups and S'approprier les mots review vocabulary are bundled into these lessons
+ * so every lesson row has a concrete theme + grammar point with zero generic "Dossier" filler rows.
  */
 export function getDefiSubLessons(
   unitId: string,
@@ -121,32 +124,36 @@ export function getDefiSubLessons(
   recapOverride?: LessonRecap | null
 ): DefiSubLesson[] {
   const recap = recapOverride !== undefined ? recapOverride : getLessonRecap(unitId);
-  const topics = mapGrammarTopicsToLessons(recap);
-  const buckets: string[][] = [[], [], [], []];
+  const gps = recap?.grammarPoints ?? [];
+  const lessonCount = Math.max(1, gps.length);
+  const topics: Array<string | undefined> = Array.from(
+    { length: lessonCount },
+    (_, i) => gps[i]?.pattern
+  );
+  const buckets: string[][] = Array.from({ length: lessonCount }, () => []);
 
   const activeItems = unitItems.filter((i) => i.unitId === unitId && i.exerciseType !== "reading");
   const vocabItems = activeItems.filter((i) => i.exerciseType === "vocab");
   const practiceItems = activeItems.filter((i) => i.exerciseType !== "vocab");
 
-  // 1. Evenly split vocabulary across the 4 lessons in syllabus order (typically 4 words per class)
+  // 1. Evenly bundle unit vocabulary (including Découvrir / S'approprier les mots) across the grammar lessons
   vocabItems.forEach((item, idx) => {
     const slot = Math.min(
-      DEFI_SUB_LESSON_COUNT - 1,
-      Math.floor((idx * DEFI_SUB_LESSON_COUNT) / Math.max(1, vocabItems.length))
+      lessonCount - 1,
+      Math.floor((idx * lessonCount) / Math.max(1, vocabItems.length))
     );
     buckets[slot].push(item.id);
   });
 
-  // 2. Assign non-vocab practice items: align to matching grammar topic dossier while keeping counts balanced
+  // 2. Align non-vocab practice items to their matching grammar point while keeping counts balanced
   const topicKeywordGroups = topics.map((t) => (t ? extractKeywords(t) : []));
-  const practiceCounts = [0, 0, 0, 0];
+  const practiceCounts = Array.from({ length: lessonCount }, () => 0);
 
-  const pickBalancedSlot = (preferred: number[]): number => {
-    const candidates = preferred.length > 0 ? preferred : [0, 1, 2, 3];
-    let best = candidates[0];
-    for (const c of candidates) {
-      if (practiceCounts[c] < practiceCounts[best]) {
-        best = c;
+  const pickBalancedSlot = (): number => {
+    let best = 0;
+    for (let i = 1; i < lessonCount; i++) {
+      if (practiceCounts[i] < practiceCounts[best]) {
+        best = i;
       }
     }
     return best;
@@ -157,7 +164,7 @@ export function getDefiSubLessons(
     let bestTopicSlot = -1;
     let bestScore = 0;
 
-    for (let slot = 0; slot < DEFI_SUB_LESSON_COUNT; slot++) {
+    for (let slot = 0; slot < lessonCount; slot++) {
       const kws = topicKeywordGroups[slot];
       if (kws.length === 0) continue;
       let score = 0;
@@ -170,27 +177,14 @@ export function getDefiSubLessons(
       }
     }
 
-    let chosen: number;
-    if (bestTopicSlot >= 0) {
-      // For 2-topic units (topics at 0 and 2), allow spreading across the matching Dossier's 2 lessons
-      const dossierSlots =
-        topics[1] === undefined && bestTopicSlot === 0
-          ? [0, 1]
-          : topics[3] === undefined && bestTopicSlot === 2
-            ? [2, 3]
-            : [bestTopicSlot];
-      chosen = pickBalancedSlot(dossierSlots);
-    } else {
-      chosen = pickBalancedSlot([0, 1, 2, 3]);
-    }
-
+    const chosen = bestTopicSlot >= 0 ? bestTopicSlot : pickBalancedSlot();
     buckets[chosen].push(item.id);
     practiceCounts[chosen] += 1;
   }
 
-  return ALL_DEFI_SUB_LESSONS.map((index) => {
+  return Array.from({ length: lessonCount }, (_, index) => {
     const num = getDefiGlobalLessonNumber(unitId, index);
-    const dossierNum = index < 2 ? 1 : 2;
+    const dossierNum = index < Math.ceil(lessonCount / 2) ? 1 : 2;
     return {
       index,
       globalLessonNumber: num,
@@ -210,9 +204,10 @@ export function getDefiSubLessonLabel(lesson: DefiSubLesson, locale: UiLocale): 
 }
 
 /**
- * Resolve which sub-lesson indices (0..3) are currently unlocked for a Défi unit.
+ * Resolve which sub-lesson indices (0..count-1) are currently unlocked for a Défi unit.
  * - If unitStatus is "locked" -> []
- * - If defiUnlockedLessons[unitId] is undefined -> all 4 lessons [0, 1, 2, 3] (full backward compatibility)
+ * - If defiUnlockedLessons[unitId] is undefined -> all lessons in the unit (full backward compatibility)
+ * - Clamps legacy indices from the earlier 4-slot layout cleanly into 0..count-1 so progress is never lost
  */
 export function getUnlockedDefiLessonIndices(
   unitId: string,
@@ -220,16 +215,19 @@ export function getUnlockedDefiLessonIndices(
   defiUnlockedLessons?: Record<string, number[]>
 ): number[] {
   if (!unitStatus || unitStatus === "locked") return [];
+  const count = getDefiSubLessonCount(unitId);
   const custom = defiUnlockedLessons?.[unitId];
-  if (custom === undefined) return [...ALL_DEFI_SUB_LESSONS];
-  return Array.from(
-    new Set(custom.filter((n) => Number.isInteger(n) && n >= 0 && n < DEFI_SUB_LESSON_COUNT))
-  ).sort((a, b) => a - b);
+  if (custom === undefined) {
+    return Array.from({ length: count }, (_, i) => i);
+  }
+  const valid = custom.filter((n) => Number.isInteger(n) && n >= 0);
+  if (valid.length === 0) return [];
+  return Array.from(new Set(valid.map((n) => Math.min(n, count - 1)))).sort((a, b) => a - b);
 }
 
 /**
  * Build a Set of item IDs that are currently locked because their Défi unit is only partially studied.
- * Units that are fully unlocked (all 4 lessons or no partial entry) add nothing to this set.
+ * Units that are fully unlocked (all lessons or no partial entry) add nothing to this set.
  */
 export function buildLockedDefiItemIdSet(
   items: StudyItem[],
@@ -244,7 +242,7 @@ export function buildLockedDefiItemIdSet(
     const status = unitStates[unitId] ?? "locked";
     if (status === "locked") return false;
     const unlocked = getUnlockedDefiLessonIndices(unitId, status, defiUnlockedLessons);
-    return unlocked.length < DEFI_SUB_LESSON_COUNT;
+    return unlocked.length < getDefiSubLessonCount(unitId);
   });
 
   if (partialUnitIds.length === 0) return locked;
@@ -273,7 +271,7 @@ export function buildLockedDefiItemIdSet(
 }
 
 /**
- * Toggle a single sub-lesson (0..3) inside a Défi unit, returning the next unit status and
+ * Toggle a single grammar-point lesson inside a Défi unit, returning the next unit status and
  * updated defiUnlockedLessons map.
  */
 export function computeDefiSubLessonToggle(params: {
@@ -287,6 +285,7 @@ export function computeDefiSubLessonToggle(params: {
   nextDefiUnlockedLessons: Record<string, number[]>;
 } {
   const { unitId, lessonIndex, checked, currentStatus, currentDefiUnlockedLessons } = params;
+  const count = getDefiSubLessonCount(unitId);
   const currentUnlocked = new Set(
     getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons)
   );
@@ -295,7 +294,7 @@ export function computeDefiSubLessonToggle(params: {
   else currentUnlocked.delete(lessonIndex);
 
   const sorted = Array.from(currentUnlocked)
-    .filter((n) => n >= 0 && n < DEFI_SUB_LESSON_COUNT)
+    .filter((n) => n >= 0 && n < count)
     .sort((a, b) => a - b);
 
   const nextMap: Record<string, number[]> = { ...(currentDefiUnlockedLessons ?? {}) };
@@ -305,7 +304,7 @@ export function computeDefiSubLessonToggle(params: {
     return { nextStatus: "locked", nextDefiUnlockedLessons: nextMap };
   }
 
-  if (sorted.length >= DEFI_SUB_LESSON_COUNT) {
+  if (sorted.length >= count) {
     delete nextMap[unitId];
     return {
       nextStatus: currentStatus === "maintenance" ? "maintenance" : "sprint",

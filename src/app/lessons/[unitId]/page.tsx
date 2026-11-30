@@ -17,7 +17,6 @@ import {
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
-  DEFI_SUB_LESSON_COUNT,
   getDefiSubLessonLabel,
   getDefiSubLessons,
   getUnlockedDefiLessonIndices,
@@ -690,7 +689,7 @@ function LessonRecapContent() {
     ? getUnlockedDefiLessonIndices(unit.id, status, state.settings.defiUnlockedLessons)
     : [];
   const practiceItems =
-    isDefi && defiUnlockedIndices.length > 0 && defiUnlockedIndices.length < DEFI_SUB_LESSON_COUNT
+    isDefi && defiUnlockedIndices.length > 0 && defiUnlockedIndices.length < defiSubLessons.length
       ? (() => {
           const allowed = new Set(
             defiSubLessons
@@ -775,7 +774,7 @@ function LessonRecapContent() {
         </div>
       </div>
 
-      {/* Défi per-lesson checklist (1 double-page spread per class) */}
+      {/* Défi per-lesson checklist (1 grammar-point lesson per row) */}
       {isDefi && (
         <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--nook-border)] px-5 py-3">
@@ -783,7 +782,7 @@ function LessonRecapContent() {
               {isPt ? "Lições desta unidade" : "Lessons in this unit"}
             </h2>
             <span className="font-mono text-xs text-[var(--nook-ink-muted)]">
-              {defiUnlockedIndices.length}/{DEFI_SUB_LESSON_COUNT}
+              {defiUnlockedIndices.length}/{defiSubLessons.length}
             </span>
           </div>
           <div className="divide-y divide-[var(--nook-border)]">
