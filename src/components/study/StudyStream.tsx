@@ -604,9 +604,6 @@ export function StudyStream() {
             }`}
           >
             <span>{locale === "pt" ? "Opções" : "Options"}</span>
-            {customOptionCount > 0 && (
-              <span className="font-mono text-[11px]">· {customOptionCount}</span>
-            )}
           </button>
 
           {optionsOpen && (
