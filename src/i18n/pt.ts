@@ -242,7 +242,7 @@ export const PT_MESSAGES: Messages = {
     livingGardenBody:
       "O estudo diário faz suas plantas de JP e FR crescerem (6 dias até florir). Nunca murcham.",
     livingGardenEffortNote:
-      "300 pts/dia com cartões (5 pts rápido, 10 pts ativo). A 1ª leitura curta do dia soma +150 pts à parte, fora do limite diário.",
+      "300 pts/dia com cartões (5 pts rápido, 10 pts ativo). A 1ª leitura curta do dia soma +100 pts à parte, fora do limite diário.",
     togglesTitle: "Filtros de estudo",
     togglesBody:
       "Só rápidos pula digitados. Desative Posso falar ou Posso ouvir quando precisar.",

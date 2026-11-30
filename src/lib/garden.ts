@@ -461,8 +461,8 @@ function pluralizeUnit(noun: string, count: number): string {
   return `${noun}s`;
 }
 
-/** Finishing a graded Short Read awards half a plant stage (110 pts / 50% of 220 pts), capped once per day. */
-export const SHORT_READ_EFFORT_POINTS = Math.round(DAILY_EFFORT_TARGET / 2);
+/** Finishing a graded Short Read or chapter awards +100 pts (1/3 of a 300-pt plant stage), capped once per day. */
+export const SHORT_READ_EFFORT_POINTS = 100;
 
 export function getExerciseEffortPoints(
   type: ExerciseType | "essay" | "short_read"

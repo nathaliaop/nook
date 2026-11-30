@@ -309,7 +309,7 @@ export default function AboutPage() {
                 : "First short reading or chapter (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +150 pts
+              +100 pts
             </span>
           </div>
 

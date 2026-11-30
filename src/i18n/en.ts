@@ -465,7 +465,7 @@ export const EN_MESSAGES: Messages = {
     livingGardenBody:
       "Daily study grows your JP and FR plants (6 days to Full Bloom). Plants never wilt.",
     livingGardenEffortNote:
-      "300 pts/day from cards (5 pts quick, 10 pts active). First Short Read of the day adds +150 pts separately outside the daily cap.",
+      "300 pts/day from cards (5 pts quick, 10 pts active). First Short Read of the day adds +100 pts separately outside the daily cap.",
     togglesTitle: "Study filters",
     togglesBody:
       "Quick only skips typed cards. Toggle Can speak or Can listen anytime.",
