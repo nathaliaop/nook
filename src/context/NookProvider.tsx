@@ -88,6 +88,7 @@ import type {
 } from "@/types/nook";
 
 const STORAGE_KEY = "nook_v1_state";
+const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
 export interface CloudUserInfo {
@@ -168,6 +169,7 @@ export function buildDefaultState(
 
 interface NookContextValue {
   state: NookStoreState;
+  hydrated: boolean;
   uiLocale: UiLocale;
   setUiLocale: (locale: UiLocale) => void;
   nowMs: number;
@@ -264,6 +266,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [canListen, setCanListen] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
+  const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
   const [repUndoSnapshot, setRepUndoSnapshot] = useState<RepUndoSnapshot | null>(null);
   const [readingProgress, setReadingProgress] = useState<ReadingProgressState>(
@@ -491,6 +494,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setQuickOnly(savedPrefs.quickOnly);
       setCanSpeak(savedPrefs.canSpeak);
       setCanListen(savedPrefs.canListen);
+      try {
+        const dismissed = window.localStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
+        if (dismissed) setDismissedDayDate(dismissed);
+      } catch {
+        // Ignore storage access errors
+      }
       const savedReading = readReadingProgress();
       readingProgressRef.current = savedReading;
       setReadingProgress(savedReading);
@@ -930,6 +939,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [units, state.unitStates, langFilter]
   );
 
+  const todayKey = todayIsoDate(clientNow);
+  const hasPendingActiveBloom = useMemo(
+    () =>
+      getActiveGardenPlants(state.gardenActive, studiedLanguages).some(
+        (p) => p.stage === MAX_PLANT_STAGE
+      ),
+    [state.gardenActive, studiedLanguages]
+  );
+  const hasUndismissedDayComplete =
+    hydrated &&
+    state.dailyEffort.studyDate === todayKey &&
+    state.dailyEffort.dailyStageAwarded &&
+    dismissedDayDate !== todayKey;
+  const effectiveDayJustCompleted =
+    dayJustCompleted ||
+    hasPendingActiveBloom ||
+    (hasUndismissedDayComplete && !focusUnitId);
+
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -938,6 +965,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
+    const dismissedDate = todayIsoDate(now);
     const nextBlooms = [...prev.gardenBlooms];
     let nextActive: GardenActiveState = { ...prev.gardenActive };
     const createdBlooms: GardenBloomEvent[] = [];
@@ -996,6 +1024,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
+    setDismissedDayDate(dismissedDate);
+    try {
+      window.localStorage.setItem(DAY_COMPLETE_DISMISSED_KEY, dismissedDate);
+    } catch {
+      // Ignore storage write errors
+    }
 
     if (createdBlooms.length > 0) {
       persistCloudMutations([
@@ -1550,6 +1584,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setClientNow(new Date());
       setDayJustCompleted(false);
       setActiveBloomedSpecies(null);
+      setDismissedDayDate(null);
+      try {
+        window.localStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
+      } catch {
+        // Ignore storage write errors
+      }
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
       if (reading?.readingProgress || reading?.customReadings) {
@@ -1606,6 +1646,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     <NookContext.Provider
       value={{
         state,
+        hydrated,
         uiLocale,
         setUiLocale,
         nowMs: clientNow.getTime(),
@@ -1622,7 +1663,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setCanListen,
         focusUnitId,
         setFocusUnitId,
-        dayJustCompleted,
+        dayJustCompleted: effectiveDayJustCompleted,
         activeBloomedSpecies,
         dismissDayCompleteAndPlant,
         studyQueue,

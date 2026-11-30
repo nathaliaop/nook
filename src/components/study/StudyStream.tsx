@@ -89,6 +89,7 @@ export function StudyStream() {
   const { t, locale } = useMessages();
   const {
     state,
+    hydrated,
     nowMs,
     units,
     allItems,
@@ -315,7 +316,7 @@ export function StudyStream() {
   // - Vocab (JP & FR): plays immediately on card front (and never cuts off on Reveal)
   // (Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard)
   useEffect(() => {
-    if (!canListen || !currentItem || dayJustCompleted) return;
+    if (!hydrated || !canListen || !currentItem || dayJustCompleted) return;
     let textToSpeak: string | null = null;
     if (currentItem.exerciseType === "vocab") {
       const p = currentItem.payload as VocabPayload;
@@ -330,7 +331,7 @@ export function StudyStream() {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [canListen, currentItem, dayJustCompleted]);
+  }, [hydrated, canListen, currentItem, dayJustCompleted]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, 1/2 for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
