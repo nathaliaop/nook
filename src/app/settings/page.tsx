@@ -10,6 +10,7 @@ import {
   type BackupSummary,
 } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
+import { todayIsoDate } from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const {
     state,
     hydrated,
+    nowMs,
     uiLocale,
     setUiLocale,
     units,
@@ -31,6 +33,7 @@ export default function SettingsPage() {
     setShowAllLang,
     setAutoGuidedKanji,
     setTripMode,
+    resetTodayGoal,
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
@@ -375,6 +378,30 @@ export default function SettingsPage() {
             {tripActive ? t.settings.resumeReviews : t.settings.pauseReviews}
           </button>
         </div>
+
+        {/* Reset today's daily goal (e.g. after studying past midnight) */}
+        {state.dailyEffort.studyDate === todayIsoDate(new Date(nowMs)) &&
+          (state.dailyEffort.effortPoints > 0 || state.dailyEffort.dailyStageAwarded) && (
+            <div className="flex items-center justify-between gap-4 px-5 py-4">
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-medium text-[var(--nook-ink)]">
+                  {isPt ? "Meta de hoje" : "Today’s goal"}
+                </div>
+                <p className="text-xs text-[var(--nook-ink-subtle)]">
+                  {isPt
+                    ? `${state.dailyEffort.effortPoints} pts registrados hoje · revisões e plantas são mantidas`
+                    : `${state.dailyEffort.effortPoints} pts logged today · reviews and plants stay untouched`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetTodayGoal}
+                className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              >
+                {isPt ? "Reiniciar hoje" : "Reset today"}
+              </button>
+            </div>
+          )}
       </section>
 
       {/* Multi-device Cloud Sync + Offline Queue Status */}

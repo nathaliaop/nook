@@ -203,6 +203,7 @@ interface NookContextValue {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
+  resetTodayGoal: () => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
@@ -1102,6 +1103,43 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     hasPendingActiveBloom ||
     (hasUndismissedDayComplete && !focusUnitId);
 
+  const resetTodayGoal = () => {
+    clearRepUndo();
+    const prev = stateRef.current;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const today = todayIsoDate(now);
+    const freshEffort = {
+      studyDate: today,
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      dailyEffort: freshEffort,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+    setClientNow(now);
+    setDayJustCompleted(false);
+    setActiveBloomedSpecies(null);
+    setDismissedDayDate(null);
+    dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
+    try {
+      window.localStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
+      window.localStorage.setItem(
+        DAILY_PLANT_WATER_KEY,
+        JSON.stringify(dailyPlantWaterRef.current)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: freshEffort },
+    ]);
+  };
+
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -1871,6 +1909,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         dayJustCompleted: effectiveDayJustCompleted,
         activeBloomedSpecies,
         dismissDayCompleteAndPlant,
+        resetTodayGoal,
         studyQueue,
         nextDueDate,
         weakSpots,
