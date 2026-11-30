@@ -1,10 +1,10 @@
 import { toKana } from "wanakana";
 
 /**
- * Live romaji -> hiragana conversion for Japanese writing boxes (e.g. Essays).
- * - Converts typed romaji strictly to hiragana (never guesses kanji).
+ * Live romaji -> hiragana / katakana conversion for Japanese writing boxes across Nook.
+ * - Lowercase romaji converts to hiragana; UPPERCASE romaji converts to katakana (never guesses kanji).
  * - Preserves any kanji and katakana already in the text untouched.
- * - Keeps cursor position intact when editing in the middle of a paragraph.
+ * - Keeps cursor position intact when editing in the middle of a sentence or paragraph.
  */
 export function convertJapaneseRomajiAtCaret(
   rawValue: string,
@@ -13,7 +13,7 @@ export function convertJapaneseRomajiAtCaret(
   const safeCaret = Math.max(0, Math.min(caretIndex, rawValue.length));
   const before = rawValue.slice(0, safeCaret);
   const after = rawValue.slice(safeCaret);
-  const convertedBefore = toKana(before, { IMEMode: "toHiragana" });
+  const convertedBefore = toKana(before, { IMEMode: true });
   return {
     value: convertedBefore + after,
     nextCaret: convertedBefore.length,
@@ -21,7 +21,7 @@ export function convertJapaneseRomajiAtCaret(
 }
 
 /**
- * Finalize any remaining romaji (including a trailing "n" -> "ん") into hiragana
+ * Finalize any remaining romaji (including a trailing "n" -> "ん" / "N" -> "ン") into kana
  * while preserving kanji and katakana intact.
  */
 export function finalizeJapaneseRomaji(text: string): string {

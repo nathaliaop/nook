@@ -93,4 +93,28 @@ describe("OpenRouter AI client resilience & JSON parsing", () => {
     expect(resPt.feedback).toContain("Escreva uma frase");
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("filters out capitalization-only and punctuation-only nitpicks from spoken Chat feedback", async () => {
+    const { filterSpokenChatCorrections } = await import("@/lib/ai/openrouter");
+    const filtered = filterSpokenChatCorrections([
+      {
+        original: "Salut, j'ai lu le petit prince",
+        suggestion: "Salut, j'ai lu Le Petit Prince",
+        note: "Use capitalization when referring to specific book titles.",
+      },
+      {
+        original: "Je suis allé au cinema hier",
+        suggestion: "Je suis allé au cinéma hier.",
+        note: "Add period and accent.",
+      },
+      {
+        original: "J'ai beaucoup aimé le livre parce que c'est bon",
+        suggestion: "J'ai beaucoup aimé ce livre parce qu'il est touchant",
+        note: "More natural phrasing than 'c'est bon' for a book.",
+      },
+    ]);
+
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].suggestion).toContain("touchant");
+  });
 });

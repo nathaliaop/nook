@@ -15,6 +15,7 @@ import {
   drawDrillRound,
   FORMATION_DRILL_ROUND_SIZE,
 } from "@/lib/formation-drill";
+import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   DEFI_SUB_LESSON_COUNT,
   getDefiSubLessonLabel,
@@ -116,8 +117,10 @@ function FormationQuickDrill({
 
   const handleCheck = () => {
     if (!current || !input.trim()) return;
+    const finalInput = language === "JP" ? finalizeJapaneseRomaji(input) : input;
+    if (finalInput !== input) setInput(finalInput);
     const res = checkFormationAnswerWithDetail(
-      input,
+      finalInput,
       current.accepted,
       language,
       current.displayAnswer
@@ -227,7 +230,29 @@ function FormationQuickDrill({
                 type="text"
                 value={input}
                 disabled={checked !== null}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const isComposing = Boolean(
+                    (e.nativeEvent as InputEvent | undefined)?.isComposing
+                  );
+                  if (language !== "JP" || isComposing) {
+                    setInput(raw);
+                    return;
+                  }
+                  const target = e.currentTarget;
+                  const caret = target.selectionStart ?? raw.length;
+                  const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+                  setInput(value);
+                  if (value !== raw) {
+                    requestAnimationFrame(() => {
+                      try {
+                        target.setSelectionRange(nextCaret, nextCaret);
+                      } catch {
+                        // Ignore selection errors
+                      }
+                    });
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                   if (e.key === "Enter") {

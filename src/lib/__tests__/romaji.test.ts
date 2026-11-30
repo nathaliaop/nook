@@ -27,6 +27,13 @@ describe("Japanese romaji -> hiragana live conversion", () => {
     expect(res.nextCaret).toBe(5);
   });
 
+  it("converts UPPERCASE romaji to katakana while keeping lowercase as hiragana", () => {
+    expect(convertJapaneseRomajiAtCaret("KO-HI- wo nomimasu", 18).value).toBe(
+      "コーヒー を のみます"
+    );
+    expect(finalizeJapaneseRomaji("PASOKON wo tsukaimasu")).toBe("パソコン を つかいます");
+  });
+
   it("flushes trailing romaji including single n on finalize", () => {
     expect(finalizeJapaneseRomaji("ashitaha ame ga furu kamoshiremasen")).toBe(
       "あしたは あめ が ふる かもしれません"

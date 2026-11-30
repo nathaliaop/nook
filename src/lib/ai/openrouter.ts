@@ -736,6 +736,32 @@ export async function runConversationTurn(params: {
  * Generate a calm post-conversation feedback recap (naturalness, delivery/pronunciation,
  * 2-4 gentle phrasing upgrades, patterns used).
  */
+function normalizeSpokenForDiff(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\p{P}\p{S}\s]+/gu, "");
+}
+
+/**
+ * Filter out spoken-chat corrections that only differ in capitalization, punctuation,
+ * spacing, or diacritics (transcription artifacts rather than spoken errors).
+ */
+export function filterSpokenChatCorrections(
+  corrections: Array<{ original: string; suggestion: string; note: string }>
+): Array<{ original: string; suggestion: string; note: string }> {
+  const capitalizationOnlyRe = /\b(capitaliz|majuscul|mai[úu]scul|punctuat|pontua[çc][ãa]o)\b/i;
+  return corrections.filter((c) => {
+    if (!c || typeof c.original !== "string" || typeof c.suggestion !== "string") return false;
+    const normOrig = normalizeSpokenForDiff(c.original);
+    const normSugg = normalizeSpokenForDiff(c.suggestion);
+    if (normOrig && normOrig === normSugg) return false;
+    if (capitalizationOnlyRe.test(c.note ?? "") && normOrig === normSugg) return false;
+    return true;
+  });
+}
+
 export async function summarizeConversationFeedback(params: {
   language: Language;
   topic: string;
@@ -757,7 +783,7 @@ export async function summarizeConversationFeedback(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
-    system: `You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue. Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
+    system: `You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
@@ -770,6 +796,9 @@ export async function summarizeConversationFeedback(params: {
 
   const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
   const rawScore = Number(parsed.accuracyScore);
+  const cleanedCorrections = Array.isArray(parsed.corrections)
+    ? filterSpokenChatCorrections(parsed.corrections).slice(0, 4)
+    : [];
   return {
     accuracyScore: Math.max(
       0,
@@ -780,7 +809,7 @@ export async function summarizeConversationFeedback(params: {
       (isPt
         ? "Conversa fluida e natural — você conduziu o diálogo com tranquilidade."
         : "Warm, natural exchange — you kept the conversation flowing smoothly."),
-    corrections: Array.isArray(parsed.corrections) ? parsed.corrections.slice(0, 4) : [],
+    corrections: cleanedCorrections,
     patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
     // Spoken voice chats are transcribed by the AI, so written kanji/kana checks are disabled.
     kanjiUsed: [],

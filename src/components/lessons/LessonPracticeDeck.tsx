@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { checkClozeAnswer } from "@/lib/formation-drill";
+import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
@@ -189,12 +190,41 @@ export function LessonPracticeDeck({
     setIndex((i) => i + 1);
   };
 
+  const handleTypedInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const raw = e.target.value;
+    if (evalError) setEvalError(null);
+    const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
+    if (currentItem?.language !== "JP" || isComposing) {
+      setTextInput(raw);
+      return;
+    }
+    const target = e.currentTarget;
+    const caret = target.selectionStart ?? raw.length;
+    const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+    setTextInput(value);
+    if (value !== raw) {
+      requestAnimationFrame(() => {
+        try {
+          target.setSelectionRange(nextCaret, nextCaret);
+        } catch {
+          // Ignore selection errors
+        }
+      });
+    }
+  };
+
   const checkTypedCard = async () => {
     if (!currentItem) return;
+    const finalInput =
+      currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
+    if (finalInput !== textInput) setTextInput(finalInput);
+
     if (currentItem.exerciseType === "cloze") {
       const p = currentItem.payload as ClozePayload;
       const match = checkClozeAnswer({
-        userInput: textInput,
+        userInput: finalInput,
         acceptedAnswers: p.acceptedAnswers,
         language: currentItem.language,
         answerDisplay: p.answerDisplay,
@@ -222,7 +252,7 @@ export function LessonPracticeDeck({
           body: JSON.stringify({
             language: currentItem.language,
             cue: p.cue,
-            userAnswer: textInput,
+            userAnswer: finalInput,
             sampleAnswer: p.sampleAnswer,
             requiredKeywords: p.requiredKeywords,
             explanation: p.explanation,
@@ -671,7 +701,7 @@ export function LessonPracticeDeck({
                         <input
                           type="text"
                           value={textInput}
-                          onChange={(e) => setTextInput(e.target.value)}
+                          onChange={handleTypedInputChange}
                           onKeyDown={(e) => {
                             if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                             if (e.key === "Enter" && !revealed) void checkTypedCard();
@@ -736,10 +766,7 @@ export function LessonPracticeDeck({
                     <textarea
                       rows={3}
                       value={textInput}
-                      onChange={(e) => {
-                        setTextInput(e.target.value);
-                        if (evalError) setEvalError(null);
-                      }}
+                      onChange={handleTypedInputChange}
                       placeholder={p.placeholder}
                       className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />

@@ -159,4 +159,62 @@ describe("Google Service Account & weekly Docs sync config", () => {
       shouldRunWeeklyDocSyncNow({ enabled: false, dayOfWeek: 3, hourBrt: 12 }, wedNoonBrt)
     ).toBe(false);
   });
+
+  it("deduplicates extracted Google Docs cards against curriculum lessons and prior syncs while preserving homophones and reflexives", async () => {
+    const { deduplicateExtractedDocItems } = await import("@/lib/doc-sync-runner");
+    const { SEED_STUDY_ITEMS } = await import("@/data/curriculum-seed");
+
+    const mkVocab = (
+      id: string,
+      language: "JP" | "FR",
+      word: string,
+      reading = "",
+      meaning = "test"
+    ) => ({
+      id,
+      unitId: language === "JP" ? "mnn-33" : "defi-3-u6",
+      language,
+      exerciseType: "vocab" as const,
+      isQuickEligible: true,
+      payload: {
+        word,
+        reading,
+        meaning,
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    });
+
+    const existing = [
+      ...SEED_STUDY_ITEMS,
+      mkVocab("existing-jp-kumo", "JP", "雲", "くも", "cloud"),
+      mkVocab("existing-jp-taberu", "JP", "食べる", "たべる", "to eat"),
+      mkVocab("existing-fr-jardin", "FR", "le jardin", "", "garden"),
+      mkVocab("existing-fr-passer", "FR", "passer", "", "to pass / spend"),
+    ];
+
+    const extracted = [
+      // Duplicate JP kanji word
+      mkVocab("doc-1", "JP", "食べる", "たべる", "to eat"),
+      // Duplicate JP kana-only entry matching existing reading
+      mkVocab("doc-2", "JP", "たべる", "たべる", "to eat"),
+      // Duplicate already present in SEED_STUDY_ITEMS (MNN curriculum) -> skipped!
+      mkVocab("doc-mnn", "JP", "箸", "はし", "chopsticks"),
+      // Different JP homophone kanji (蜘蛛 vs 雲, both くも) MUST be kept
+      mkVocab("doc-3", "JP", "蜘蛛", "くも", "spider"),
+      // Duplicate FR noun with different article + parenthetical gender note
+      mkVocab("doc-4", "FR", "Un jardin (m.)", "", "garden"),
+      // Distinct reflexive FR verb (se passer != passer) MUST be kept
+      mkVocab("doc-5", "FR", "se passer", "", "to happen"),
+      // Duplicate within the same batch (accent/case variant) -> second copy skipped
+      mkVocab("doc-6", "FR", "être à l'heure", "", "to be on time"),
+      mkVocab("doc-7", "FR", "Etre a l'heure !", "", "to be on time"),
+      // Genuinely new JP expression not in MNN/BKB -> kept
+      mkVocab("doc-8", "JP", "木漏れ日", "こもれび", "sunlight filtering through leaves"),
+    ];
+
+    const result = deduplicateExtractedDocItems(extracted, existing);
+    expect(result.map((i) => i.id)).toEqual(["doc-3", "doc-5", "doc-6", "doc-8"]);
+  });
 });
