@@ -789,12 +789,14 @@ export function isCompletedChatEntry(entry: {
 }
 
 export function startOfIsoWeekMs(nowMs: number): number {
-  const d = new Date(nowMs);
-  const day = d.getDay(); // 0 = Sun, 1 = Mon, ...
-  const diffToMonday = day === 0 ? 6 : day - 1;
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - diffToMonday);
-  return d.getTime();
+  const [y, m, d] = todayIsoDate(new Date(nowMs)).split("-").map(Number);
+  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sun, 1 = Mon, ...
+  const diffToMonday = utcDay === 0 ? 6 : utcDay - 1;
+  const mondayUtc = new Date(Date.UTC(y, m - 1, d - diffToMonday));
+  const my = mondayUtc.getUTCFullYear();
+  const mm = String(mondayUtc.getUTCMonth() + 1).padStart(2, "0");
+  const md = String(mondayUtc.getUTCDate()).padStart(2, "0");
+  return new Date(`${my}-${mm}-${md}T00:00:00-03:00`).getTime();
 }
 
 export function getMilestoneSpecies(

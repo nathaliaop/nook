@@ -279,12 +279,10 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getMilestoneSpecies("FR", "essay")).toBe("lavender");
     expect(getMilestoneSpecies("FR", "chat")).toBe("mimosa");
 
-    // Sunday -> rolls back 6 days to Monday 00:00 local time
-    const sunday = new Date(2026, 10, 29, 15, 30, 0); // Sun Nov 29, 2026
-    const weekStart = new Date(startOfIsoWeekMs(sunday.getTime()));
-    expect(weekStart.getDay()).toBe(1); // Monday
-    expect(weekStart.getDate()).toBe(23);
-    expect(weekStart.getHours()).toBe(0);
+    // Sunday -> rolls back 6 days to Monday 00:00 Brasília time (UTC-3)
+    const sunday = new Date("2026-11-29T15:30:00-03:00"); // Sun Nov 29, 2026 BRT
+    const weekStartMs = startOfIsoWeekMs(sunday.getTime());
+    expect(weekStartMs).toBe(new Date("2026-11-23T00:00:00-03:00").getTime());
 
     // Early-ended chat (3 turns) does NOT count toward weekly goal; 4-turn chat does
     const makeTranscript = (turns: number) =>

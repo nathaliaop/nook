@@ -20,20 +20,34 @@ const scheduler = fsrs({
   maximum_interval: 365,
 });
 
-function formatLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
+export const NOOK_TIMEZONE = "America/Sao_Paulo";
+
+const BRASILIA_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: NOOK_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Format a Date as YYYY-MM-DD in Brasília time (America/Sao_Paulo — day rolls over at 00:00 BRT). */
+export function todayIsoDate(now: Date = new Date()): string {
+  const parts = BRASILIA_DATE_FMT.formatToParts(now);
+  const y = parts.find((p) => p.type === "year")?.value ?? String(now.getUTCFullYear());
+  const m =
+    parts.find((p) => p.type === "month")?.value ??
+    String(now.getUTCMonth() + 1).padStart(2, "0");
+  const d =
+    parts.find((p) => p.type === "day")?.value ?? String(now.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
-export function todayIsoDate(now: Date = new Date()): string {
-  return formatLocalIsoDate(now);
-}
-
 export function tomorrowIsoDate(now: Date = new Date()): string {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return formatLocalIsoDate(next);
+  const [y, m, d] = todayIsoDate(now).split("-").map(Number);
+  const nextUtc = new Date(Date.UTC(y, m - 1, d + 1));
+  const ny = nextUtc.getUTCFullYear();
+  const nm = String(nextUtc.getUTCMonth() + 1).padStart(2, "0");
+  const nd = String(nextUtc.getUTCDate()).padStart(2, "0");
+  return `${ny}-${nm}-${nd}`;
 }
 
 export function createInitialReviewState(
@@ -567,7 +581,7 @@ export function getNextDueDate(params: {
     if (!rev) continue;
 
     if (rev.deferredUntil && rev.deferredUntil > today) {
-      const deferMs = new Date(`${rev.deferredUntil}T00:00:00`).getTime();
+      const deferMs = new Date(`${rev.deferredUntil}T00:00:00-03:00`).getTime();
       if (deferMs > now.getTime() && deferMs < earliestMs) {
         earliestMs = deferMs;
       }

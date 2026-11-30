@@ -9,6 +9,8 @@ import {
   gradeBinaryReview,
   shiftReviewsForTripResume,
   SPRINT_MASTERY_THRESHOLD,
+  todayIsoDate,
+  tomorrowIsoDate,
 } from "@/lib/fsrs";
 import type { CurriculumUnit, ReviewState, StudyItem, UnitStatus } from "@/types/nook";
 
@@ -666,5 +668,17 @@ describe("FSRS binary scheduler & queue", () => {
     expect(q1to3.slice(0, 4).filter((c) => c.language === "FR")).toHaveLength(3);
     expect(q1to3.slice(4, 8).filter((c) => c.language === "JP")).toHaveLength(1);
     expect(q1to3.slice(4, 8).filter((c) => c.language === "FR")).toHaveLength(3);
+  });
+
+  it("rolls study days over at midnight Brasília time (America/Sao_Paulo, UTC-3)", () => {
+    // 2026-11-29 23:59:59 BRT === 2026-11-30 02:59:59 UTC
+    const justBeforeMidnightBrt = new Date("2026-11-30T02:59:59Z");
+    expect(todayIsoDate(justBeforeMidnightBrt)).toBe("2026-11-29");
+    expect(tomorrowIsoDate(justBeforeMidnightBrt)).toBe("2026-11-30");
+
+    // 2026-11-30 00:00:00 BRT === 2026-11-30 03:00:00 UTC
+    const midnightBrt = new Date("2026-11-30T03:00:00Z");
+    expect(todayIsoDate(midnightBrt)).toBe("2026-11-30");
+    expect(tomorrowIsoDate(midnightBrt)).toBe("2026-12-01");
   });
 });
