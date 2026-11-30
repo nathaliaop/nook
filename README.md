@@ -10,11 +10,11 @@ A calm, local-first Japanese & French spaced-repetition study PWA built around r
 
 ## Mobile Screenshots
 
-| Study | Lessons | Desk · Read |
+| Study | Lessons | Desk |
 | :---: | :---: | :---: |
 | ![nook Study view on mobile](https://nook-garden.vercel.app/screenshots/mobile-study.png) | ![nook Lessons view on mobile](https://nook-garden.vercel.app/screenshots/mobile-lessons.png) | ![nook Desk Read shelf on mobile](https://nook-garden.vercel.app/screenshots/mobile-desk-read.png) |
 
-| Graded Reader | Living Garden | Settings (BR / EN) |
+| Graded Reader | Living Garden | Settings |
 | :---: | :---: | :---: |
 | ![nook Graded Reader on mobile](https://nook-garden.vercel.app/screenshots/mobile-reader.png) | ![nook Living Garden on mobile](https://nook-garden.vercel.app/screenshots/mobile-garden.png) | ![nook Settings on mobile](https://nook-garden.vercel.app/screenshots/mobile-settings.png) |
 
