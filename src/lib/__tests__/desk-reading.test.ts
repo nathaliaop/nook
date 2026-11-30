@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { CURRICULUM_UNITS } from "@/data/curriculum-units";
+import { FR_ESSAY_PROMPTS, JP_ESSAY_PROMPTS } from "@/data/essay-prompts";
 import {
   FR_GRADED_READINGS,
   GRADED_READINGS,
@@ -30,18 +32,21 @@ const RUBY_TOKEN_RE = /[\u4e00-\u9faf\u3005]+\[[^\]]+\]/g;
 const KANJI_RE = /[\u4e00-\u9faf]/;
 
 describe("Desk Graded Reading library & Garden rewards", () => {
-  it("ships 32 unique JP & FR graded readings (14 Mini-Books + 18 Short Reads, incl. 4 classics) with zero unannotated JP kanji", () => {
-    expect(JP_GRADED_READINGS).toHaveLength(16);
-    expect(FR_GRADED_READINGS).toHaveLength(16);
-    expect(GRADED_READINGS).toHaveLength(32);
+  it("ships 56 unique JP & FR graded readings (26 Mini-Books + 30 Short Reads, incl. 12 classics) with zero unannotated JP kanji", () => {
+    expect(JP_GRADED_READINGS).toHaveLength(28);
+    expect(FR_GRADED_READINGS).toHaveLength(28);
+    expect(GRADED_READINGS).toHaveLength(56);
 
     const seenIds = new Set<string>();
     const books = GRADED_READINGS.filter((r) => r.format === "book");
     const shorts = GRADED_READINGS.filter((r) => r.format === "short");
     const classics = GRADED_READINGS.filter((r) => r.origin === "classic");
-    expect(books).toHaveLength(14);
-    expect(shorts).toHaveLength(18);
-    expect(classics).toHaveLength(4);
+    expect(books).toHaveLength(26);
+    expect(shorts).toHaveLength(30);
+    expect(classics).toHaveLength(12);
+
+    const totalChapters = GRADED_READINGS.reduce((sum, r) => sum + r.chapters.length, 0);
+    expect(totalChapters).toBe(120);
 
     for (const classic of classics) {
       expect(classic.author && classic.author.trim().length > 2).toBe(true);
@@ -199,5 +204,38 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     const jpKanaTokens = tokenizeTextWithGlossary("お店のひさしの下でそっと見ました。", "JP", jpLookup);
     expect(jpKanaTokens.some((tok) => tok.text === "ひさし" && tok.entry?.meaning.includes("awning"))).toBe(true);
     expect(jpKanaTokens.some((tok) => tok.text === "そっと" && tok.entry?.meaning.includes("gently"))).toBe(true);
+  });
+
+  it("ships 52 weekly essay prompts (26 JP + 26 FR) with valid curriculum nudges and EN/PT glosses", () => {
+    expect(JP_ESSAY_PROMPTS).toHaveLength(26);
+    expect(FR_ESSAY_PROMPTS).toHaveLength(26);
+
+    const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
+
+    for (const prompt of JP_ESSAY_PROMPTS) {
+      expect(prompt.tokens.length).toBeGreaterThan(2);
+      expect(prompt.nudges.length).toBeGreaterThanOrEqual(2);
+      for (const tok of prompt.tokens) {
+        if ("word" in tok) {
+          expect(tok.word.trim().length).toBeGreaterThan(0);
+          expect(tok.reading.trim().length).toBeGreaterThan(0);
+          expect(tok.meaning.trim().length).toBeGreaterThan(0);
+          expect(tok.meaningPt.trim().length).toBeGreaterThan(0);
+        } else {
+          expect(KANJI_RE.test(tok.text)).toBe(false);
+        }
+      }
+      for (const nudge of prompt.nudges) {
+        expect(validUnitIds.has(nudge.unitId), `Unknown JP nudge unitId: ${nudge.unitId}`).toBe(true);
+      }
+    }
+
+    for (const prompt of FR_ESSAY_PROMPTS) {
+      expect(prompt.text.trim().length).toBeGreaterThan(20);
+      expect(prompt.nudges.length).toBeGreaterThanOrEqual(2);
+      for (const nudge of prompt.nudges) {
+        expect(validUnitIds.has(nudge.unitId), `Unknown FR nudge unitId: ${nudge.unitId}`).toBe(true);
+      }
+    }
   });
 });

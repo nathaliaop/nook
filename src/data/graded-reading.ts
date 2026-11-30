@@ -1,11 +1,18 @@
 import { CLASSIC_GRADED_READINGS } from "./graded-reading-classics";
 import { FR_GRADED_READINGS as FR_CORE_READINGS } from "./graded-reading-fr";
+import { FR_GRADED_READINGS_WAVE3 } from "./graded-reading-fr-wave3";
 import { JP_GRADED_READINGS as JP_CORE_READINGS } from "./graded-reading-jp";
+import { JP_GRADED_READINGS_WAVE3 } from "./graded-reading-jp-wave3";
 import { ORIGINAL_GRADED_READINGS_2 } from "./graded-reading-originals-2";
 import type { GradedReadingItem } from "./graded-reading-types";
 
 export * from "./graded-reading-types";
-export { CLASSIC_GRADED_READINGS, ORIGINAL_GRADED_READINGS_2 };
+export {
+  CLASSIC_GRADED_READINGS,
+  FR_GRADED_READINGS_WAVE3,
+  JP_GRADED_READINGS_WAVE3,
+  ORIGINAL_GRADED_READINGS_2,
+};
 
 const JP_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "JP");
 const FR_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "FR");
@@ -16,12 +23,14 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
   ...JP_CORE_READINGS,
   ...JP_EXPANSION_ORIGINALS,
   ...JP_CLASSICS,
+  ...JP_GRADED_READINGS_WAVE3,
 ];
 
 export const FR_GRADED_READINGS: GradedReadingItem[] = [
   ...FR_CORE_READINGS,
   ...FR_EXPANSION_ORIGINALS,
   ...FR_CLASSICS,
+  ...FR_GRADED_READINGS_WAVE3,
 ];
 
 /**

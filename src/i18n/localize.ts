@@ -146,11 +146,15 @@ export function loadGradedReadingPtOverlays(): Promise<void> {
     readingPtPromise = Promise.all([
       import("./overlays/pt-units-and-reading"),
       import("./overlays/pt-reading-expansion"),
+      import("./overlays/pt-reading-wave3-jp"),
+      import("./overlays/pt-reading-wave3-fr"),
     ])
-      .then(([baseReading, expandedReading]) => {
+      .then(([baseReading, expandedReading, wave3JpReading, wave3FrReading]) => {
         readingPtOverlays = {
           ...baseReading.PT_GRADED_READING_OVERLAYS,
           ...expandedReading.PT_GRADED_READING_EXPANSION_OVERLAYS,
+          ...wave3JpReading.PT_GRADED_READING_WAVE3_JP_OVERLAYS,
+          ...wave3FrReading.PT_GRADED_READING_WAVE3_FR_OVERLAYS,
         };
         readingPtLoaded = true;
       })

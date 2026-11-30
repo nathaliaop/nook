@@ -10,144 +10,18 @@ import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import {
   buildUnlockedCurriculumProfile,
   selectUnlockedGrammarNudges,
-  type GrammarNudgeLink,
 } from "@/lib/curriculum-context";
+import {
+  FR_ESSAY_PROMPTS,
+  JP_ESSAY_PROMPTS,
+  type StructuredFrEssayPrompt,
+  type StructuredJpEssayPrompt,
+} from "@/data/essay-prompts";
 import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
 import type { EssayGradingResult, Language, UiLocale } from "@/types/nook";
-
-type PromptToken =
-  | { text: string }
-  | { word: string; reading: string; meaning: string; meaningPt: string };
-
-interface StructuredJpEssayPrompt {
-  tokens: PromptToken[];
-  nudges: GrammarNudgeLink[];
-}
-
-interface StructuredFrEssayPrompt {
-  text: string;
-  nudges: GrammarNudgeLink[];
-}
-
-const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
-  {
-    tokens: [
-      { word: "最近", reading: "さいきん", meaning: "recently, lately", meaningPt: "recentemente, ultimamente" },
-      { text: "あった" },
-      { word: "少し", reading: "すこし", meaning: "a little, slightly", meaningPt: "um pouco" },
-      { word: "困った", reading: "こまった", meaning: "troubling, difficult (from 困る)", meaningPt: "difícil, que deu trabalho (de 困る)" },
-      { word: "出来事", reading: "できごと", meaning: "incident, event, happening", meaningPt: "acontecimento, episódio" },
-      { text: "と、どう" },
-      { word: "解決", reading: "かいけつ", meaning: "solution, resolution (〜する: to solve)", meaningPt: "solução, resolução (〜する: resolver)" },
-      { text: "したかについて" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
-      { text: "ください。" },
-    ],
-    nudges: [
-      { label: "〜てしまいました", unitId: "mnn-29", unitCode: "MNN L29" },
-      { label: "〜たほうがいいです", unitId: "mnn-32", unitCode: "MNN L32" },
-    ],
-  },
-  {
-    tokens: [
-      { word: "休み", reading: "やすみ", meaning: "holiday, day off", meaningPt: "folga, feriado, descanso" },
-      { text: "の" },
-      { word: "日", reading: "ひ", meaning: "day", meaningPt: "dia" },
-      { text: "に" },
-      { word: "友達", reading: "ともだち", meaning: "friend", meaningPt: "amigo(a)" },
-      { text: "や" },
-      { word: "家族", reading: "かぞく", meaning: "family", meaningPt: "família" },
-      { text: "とどこへ" },
-      { word: "行きたい", reading: "いきたい", meaning: "want to go (from 行く)", meaningPt: "quer ir (de 行く)" },
-      { text: "ですか。" },
-      { word: "予定", reading: "よてい", meaning: "plan, schedule", meaningPt: "plano, programação" },
-      { text: "や" },
-      { word: "理由", reading: "りゆう", meaning: "reason", meaningPt: "motivo, razão" },
-      { text: "を" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
-      { text: "ください。" },
-    ],
-    nudges: [
-      { label: "〜ようと思っています", unitId: "mnn-31", unitCode: "MNN L31" },
-      { label: "もし〜たら", unitId: "mnn-25", unitCode: "MNN L25" },
-    ],
-  },
-  {
-    tokens: [
-      { word: "毎日", reading: "まいにち", meaning: "every day", meaningPt: "todos os dias" },
-      { word: "続けている", reading: "つづけている", meaning: "continuing, keeping up (from 続ける)", meaningPt: "mantendo, continuando (de 続ける)" },
-      { word: "小さな", reading: "ちいさな", meaning: "small, little", meaningPt: "pequeno(a)" },
-      { word: "習慣", reading: "しゅうかん", meaning: "habit, custom", meaningPt: "hábito, costume" },
-      { text: "について" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
-      { text: "ください。" },
-    ],
-    nudges: [
-      { label: "〜ようにしています", unitId: "mnn-36", unitCode: "MNN L36" },
-      { label: "〜ながら", unitId: "mnn-28", unitCode: "MNN L28" },
-    ],
-  },
-  {
-    tokens: [
-      { word: "最近", reading: "さいきん", meaning: "recently, lately", meaningPt: "recentemente, ultimamente" },
-      { word: "見た", reading: "みた", meaning: "watched, saw (from 見る)", meaningPt: "assistiu, viu (de 見る)" },
-      { word: "映画", reading: "えいが", meaning: "movie, film", meaningPt: "filme" },
-      { text: "や" },
-      { word: "読んだ", reading: "よんだ", meaning: "read (past of 読む)", meaningPt: "leu (passado de 読む)" },
-      { word: "本", reading: "ほん", meaning: "book", meaningPt: "livro" },
-      { text: "について" },
-      { word: "紹介", reading: "しょうかい", meaning: "introduction (〜する: to introduce)", meaningPt: "apresentação (〜する: apresentar, indicar)" },
-      { text: "してください。" },
-    ],
-    nudges: [
-      { label: "〜と思います", unitId: "mnn-21", unitCode: "MNN L21" },
-      { label: "〜ので", unitId: "mnn-39", unitCode: "MNN L39" },
-    ],
-  },
-  {
-    tokens: [
-      { word: "将来", reading: "しょうらい", meaning: "future", meaningPt: "futuro" },
-      { text: "の" },
-      { word: "夢", reading: "ゆめ", meaning: "dream", meaningPt: "sonho" },
-      { text: "や、これから" },
-      { word: "挑戦", reading: "ちょうせん", meaning: "challenge (〜する: to try / take on)", meaningPt: "desafio (〜する: tentar, encarar um desafio)" },
-      { text: "したいことについて" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
-      { text: "ください。" },
-    ],
-    nudges: [
-      { label: "〜つもりです・予定です", unitId: "mnn-31", unitCode: "MNN L31" },
-      { label: "〜ために", unitId: "mnn-42", unitCode: "MNN L42" },
-    ],
-  },
-];
-
-const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
-  {
-    text: "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ?",
-    nudges: [
-      { label: "bien que + subjonctif", unitId: "defi-3-5", unitCode: "Défi 3 U5" },
-      { label: "en + gérondif", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
-    ],
-  },
-  {
-    text: "Racontez un changement récent dans votre routine et ce qu’il vous a apporté.",
-    nudges: [
-      { label: "imparfait vs passé composé", unitId: "defi-3-1", unitCode: "Défi 3 U1" },
-      { label: "plus-que-parfait", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
-    ],
-  },
-  {
-    text: "Pensez-vous qu’il vaut mieux vivre dans une grande ville ou près de la nature ? Nuancez votre réponse.",
-    nudges: [
-      { label: "la mise en relief", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
-      { label: "si + imparfait → conditionnel", unitId: "defi-3-3", unitCode: "Défi 3 U3" },
-    ],
-  },
-];
 
 function jpPromptToPlainText(prompt: StructuredJpEssayPrompt): string {
   return prompt.tokens.map((t) => ("text" in t ? t.text : t.word)).join("");
@@ -391,8 +265,10 @@ export function EssaysPanel() {
     }
   }, [activeLang, promptIdx, draftsLoaded]);
 
-  const currentJpPrompt = JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
-  const currentFrPrompt = FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
+  const currentJpPrompt: StructuredJpEssayPrompt =
+    JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
+  const currentFrPrompt: StructuredFrEssayPrompt =
+    FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
   const currentPromptText =
     activeLang === "JP" ? jpPromptToPlainText(currentJpPrompt) : currentFrPrompt.text;
   const currentNudges = selectUnlockedGrammarNudges({
