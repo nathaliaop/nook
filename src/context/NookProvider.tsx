@@ -65,6 +65,12 @@ import {
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
 import {
+  addSavedForLaterId,
+  readSavedForLaterIds,
+  removeSavedForLaterId,
+  writeSavedForLaterIds,
+} from "@/lib/saved-for-later";
+import {
   buildLockedDefiItemIdSet,
   computeDefiSubLessonToggle,
   isDefiUnitId,
@@ -211,6 +217,9 @@ interface NookContextValue {
   recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
   lastRepUndo: { itemId: string; isRight: boolean } | null;
   undoLastRep: () => string | null;
+  savedForLaterIds: string[];
+  saveForLater: (itemId: string) => void;
+  removeFromSavedForLater: (itemId: string) => void;
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (unitId: string, studied: boolean) => void;
@@ -279,6 +288,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [canSpeak, setCanSpeak] = useState(true);
   const [canListen, setCanListen] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
+  const [savedForLaterIds, setSavedForLaterIds] = useState<string[]>([]);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
@@ -544,6 +554,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const savedCustom = readCustomReadings();
       customReadingsRef.current = savedCustom;
       setCustomReadings(savedCustom);
+      setSavedForLaterIds(readSavedForLaterIds());
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -1197,6 +1208,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
     }
   };
+
+  const saveForLater = useCallback((itemId: string) => {
+    setSavedForLaterIds((prev) => {
+      const next = addSavedForLaterId(prev, itemId);
+      if (next !== prev) writeSavedForLaterIds(next);
+      return next;
+    });
+  }, []);
+
+  const removeFromSavedForLater = useCallback((itemId: string) => {
+    setSavedForLaterIds((prev) => {
+      const next = removeSavedForLaterId(prev, itemId);
+      if (next !== prev) writeSavedForLaterIds(next);
+      return next;
+    });
+  }, []);
 
   const deferItem = (itemId: string) => {
     const prev = stateRef.current;
@@ -1886,6 +1913,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? { itemId: repUndoSnapshot.itemId, isRight: repUndoSnapshot.isRight }
           : null,
         undoLastRep,
+        savedForLaterIds,
+        saveForLater,
+        removeFromSavedForLater,
         deferItem,
         editItem,
         toggleUnitStudied,

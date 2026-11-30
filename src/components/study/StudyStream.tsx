@@ -29,6 +29,7 @@ import type {
   ProducePayload,
   ReadingPayload,
   SpeakPayload,
+  StudyItem,
   TransformPayload,
   UiLocale,
   VocabPayload,
@@ -112,12 +113,19 @@ export function StudyStream() {
     recordRep,
     lastRepUndo,
     undoLastRep,
+    savedForLaterIds,
+    saveForLater,
+    removeFromSavedForLater,
     getLessonKaiwaAudioUrl,
     cloudUser,
     aiAllowed,
   } = useNook();
 
   const [cursor, setCursor] = useState(0);
+  const [savedMode, setSavedMode] = useState(false);
+  const [cardMenuOpen, setCardMenuOpen] = useState(false);
+  const cardMenuRef = useRef<HTMLDivElement | null>(null);
+  const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
   const pinnedHydratedKeyRef = useRef<string | null>(null);
@@ -162,12 +170,49 @@ export function StudyStream() {
     };
   }, [optionsOpen]);
 
+  useEffect(() => {
+    if (!cardMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (cardMenuRef.current && !cardMenuRef.current.contains(e.target as Node)) {
+        setCardMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCardMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [cardMenuOpen]);
+
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const itemById = useMemo(() => new Map(allItems.map((item) => [item.id, item])), [allItems]);
+  const savedItems = useMemo(
+    () =>
+      savedForLaterIds
+        .map((id) => itemById.get(id))
+        .filter(
+          (item): item is StudyItem =>
+            item !== undefined && (langFilter === "ALL" || item.language === langFilter)
+        ),
+    [savedForLaterIds, itemById, langFilter]
+  );
+  const savedIdSet = useMemo(() => new Set(savedForLaterIds), [savedForLaterIds]);
+  const effectiveSavedMode = savedMode && savedItems.length > 0;
+  const regularQueue = useMemo(
+    () => studyQueue.filter((item) => !savedIdSet.has(item.id)),
+    [studyQueue, savedIdSet]
+  );
+  const activeQueue = effectiveSavedMode ? savedItems : regularQueue;
+
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
-  const studyCardStorageKey = `nook_study_card_${langFilter}_${focusUnitId ?? "all"}`;
+  const studyCardStorageKey = `nook_study_card_${langFilter}_${focusUnitId ?? "all"}_${effectiveSavedMode ? "saved" : "stream"}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -188,18 +233,18 @@ export function StudyStream() {
   }, [studyCardStorageKey]);
 
   const activeIndex = useMemo(() => {
-    if (studyQueue.length === 0) return 0;
+    if (activeQueue.length === 0) return 0;
     if (pendingUndoItemId) {
-      const idx = studyQueue.findIndex((item) => item.id === pendingUndoItemId);
+      const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
       if (idx >= 0) return idx;
     }
     if (pinnedItemId) {
-      const idx = studyQueue.findIndex((item) => item.id === pinnedItemId);
+      const idx = activeQueue.findIndex((item) => item.id === pinnedItemId);
       if (idx >= 0) return idx;
     }
-    return cursor % studyQueue.length;
-  }, [studyQueue, pendingUndoItemId, pinnedItemId, cursor]);
-  const currentItem = studyQueue.length > 0 ? studyQueue[activeIndex] : null;
+    return cursor % activeQueue.length;
+  }, [activeQueue, pendingUndoItemId, pinnedItemId, cursor]);
+  const currentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   useEffect(() => {
@@ -236,6 +281,7 @@ export function StudyStream() {
     setAskOpen(false);
     setAskAnswer("");
     setAskQuestion("");
+    setCardMenuOpen(false);
   }, []);
 
   const advance = useCallback(
@@ -244,12 +290,12 @@ export function StudyStream() {
       setPinnedItemId(null);
       resetLocalCard();
       if (incrementCursor) {
-        setCursor(studyQueue.length > 0 ? (activeIndex + 1) % studyQueue.length : 0);
+        setCursor(activeQueue.length > 0 ? (activeIndex + 1) % activeQueue.length : 0);
       } else {
         setCursor(activeIndex);
       }
     },
-    [activeIndex, resetLocalCard, studyQueue.length]
+    [activeIndex, resetLocalCard, activeQueue.length]
   );
 
   useEffect(() => {
@@ -267,9 +313,20 @@ export function StudyStream() {
       if (!currentItem) return;
       setPendingUndoItemId(null);
       const { unitGraduated } = recordRep(currentItem, isRight);
+
+      if (effectiveSavedMode) {
+        setLastSavedUndoId(currentItem.id);
+        removeFromSavedForLater(currentItem.id);
+        if (savedItems.length <= 1) {
+          setSavedMode(false);
+        }
+      } else {
+        setLastSavedUndoId(null);
+      }
+
       // In the default stream, a Right answer schedules the card into the future so it leaves
-      // studyQueue immediately; keep cursor steady so we don't skip the next card.
-      const itemStaysInQueue = !isRight || Boolean(focusUnitId);
+      // activeQueue immediately; in saved mode, any graded card leaves savedItems immediately.
+      const itemStaysInQueue = !effectiveSavedMode && (!isRight || Boolean(focusUnitId));
 
       const msg =
         customMsg ??
@@ -287,8 +344,36 @@ export function StudyStream() {
       setToastMsg(msg);
       setPendingAdvance({ incrementCursor: itemStaysInQueue });
     },
-    [advance, currentItem, focusUnitId, locale, recordRep]
+    [
+      advance,
+      currentItem,
+      effectiveSavedMode,
+      focusUnitId,
+      locale,
+      recordRep,
+      removeFromSavedForLater,
+      savedItems.length,
+    ]
   );
+
+  const handleSaveCurrentForLater = useCallback(() => {
+    if (!currentItem) return;
+    stopAllAudio();
+    setCardMenuOpen(false);
+    saveForLater(currentItem.id);
+    advance(false);
+  }, [advance, currentItem, saveForLater]);
+
+  const handleUnsaveCurrent = useCallback(() => {
+    if (!currentItem) return;
+    stopAllAudio();
+    setCardMenuOpen(false);
+    removeFromSavedForLater(currentItem.id);
+    if (savedItems.length <= 1) {
+      setSavedMode(false);
+    }
+    advance(false);
+  }, [advance, currentItem, removeFromSavedForLater, savedItems.length]);
 
   const handleContinueAutoGraded = useCallback(() => {
     if (!currentItem) return;
@@ -308,9 +393,14 @@ export function StudyStream() {
     setToastMsg(null);
     const undoneId = undoLastRep();
     if (!undoneId) return;
+    if (lastSavedUndoId === undoneId) {
+      saveForLater(undoneId);
+      setSavedMode(true);
+      setLastSavedUndoId(null);
+    }
     resetLocalCard();
     setPendingUndoItemId(undoneId);
-  }, [resetLocalCard, undoLastRep]);
+  }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
 
   // Auto-play audio on study cards when "Can listen" is enabled:
   // - Vocab (JP & FR): plays immediately on card front (and never cuts off on Reveal)
@@ -677,8 +767,53 @@ export function StudyStream() {
         {/* Desktop (>= 640px): inline toggles on one row */}
         {renderToggleCheckboxes(false)}
 
-        <div className="flex shrink-0 items-center gap-2.5">
-          {focusUnit && (
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          {effectiveSavedMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                stopAllAudio();
+                setSavedMode(false);
+                setCursor(0);
+                resetLocalCard();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+            >
+              <span>{locale === "pt" ? "← Voltar ao fluxo" : "← Back to stream"}</span>
+            </button>
+          ) : savedItems.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                stopAllAudio();
+                setSavedMode(true);
+                setCursor(0);
+                resetLocalCard();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+              <span>
+                {locale === "pt"
+                  ? `Salvos · ${savedItems.length} →`
+                  : `Saved for later · ${savedItems.length} →`}
+              </span>
+            </button>
+          ) : null}
+
+          {focusUnit && !effectiveSavedMode && (
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs text-[var(--nook-accent)]">
               <span>{focusUnit.code}</span>
               <button
@@ -741,7 +876,7 @@ export function StudyStream() {
       </div>
 
       {/* Optional Lesson Kaiwa Audio Player (from private Supabase Storage mnn-audio bucket) */}
-      {focusUnit && kaiwaAudio && kaiwaAudio.unitId === focusUnit.id && (
+      {focusUnit && !effectiveSavedMode && kaiwaAudio && kaiwaAudio.unitId === focusUnit.id && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5">
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
             {focusUnit.code} · {locale === "pt" ? "Áudio Kaiwa" : "Kaiwa audio"}
@@ -753,7 +888,7 @@ export function StudyStream() {
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
-          {focusUnit ? (
+          {focusUnit && !effectiveSavedMode ? (
             <>
               <div className="text-sm font-medium text-[var(--nook-ink)]">
                 {locale === "pt"
@@ -802,6 +937,34 @@ export function StudyStream() {
                 )}
               </div>
             </>
+          ) : savedItems.length > 0 ? (
+            <>
+              <div className="text-base font-semibold text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? `${savedItems.length} ${savedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
+                  : `${savedItems.length} ${savedItems.length === 1 ? "card" : "cards"} saved for later`}
+              </div>
+              <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                {locale === "pt"
+                  ? "Os outros cartões estão em dia. Quando estiver pronto, revise os cartões que você salvou."
+                  : "All other cards are caught up. Whenever you’re ready, knock out the cards you saved for later."}
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSavedMode(true);
+                    setCursor(0);
+                    resetLocalCard();
+                  }}
+                  className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                >
+                  {locale === "pt"
+                    ? `Estudar salvos (${savedItems.length}) →`
+                    : `Study saved cards (${savedItems.length}) →`}
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <div className="text-base font-semibold text-[var(--nook-ink)]">
@@ -837,6 +1000,13 @@ export function StudyStream() {
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
+              {effectiveSavedMode && (
+                <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                  {locale === "pt"
+                    ? `Salvo · ${savedItems.length}`
+                    : `Saved · ${savedItems.length}`}
+                </span>
+              )}
               <Link
                 href={`/lessons/${currentItem.unitId}`}
                 title={
@@ -853,6 +1023,70 @@ export function StudyStream() {
                     ? "Manut."
                     : "Maint"}
               </Link>
+            </div>
+
+            {/* Universal ··· card overflow menu (all card types including Speak & Listen) */}
+            <div ref={cardMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setCardMenuOpen((o) => !o)}
+                aria-expanded={cardMenuOpen}
+                aria-haspopup="menu"
+                aria-label={locale === "pt" ? "Opções do cartão" : "Card options"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="12" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="19" cy="12" r="2" />
+                </svg>
+              </button>
+
+              {cardMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-20 mt-1.5 min-w-[188px] rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1.5 shadow-xl"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={
+                      effectiveSavedMode ? handleUnsaveCurrent : handleSaveCurrentForLater
+                    }
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-left text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-[var(--nook-accent)]"
+                    >
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>
+                      {effectiveSavedMode
+                        ? locale === "pt"
+                          ? "Remover dos salvos"
+                          : "Remove from saved"
+                        : locale === "pt"
+                          ? "Salvar para depois"
+                          : "Save for later"}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
