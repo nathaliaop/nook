@@ -228,10 +228,7 @@ export default function AboutPage() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-0.5">
-        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.about.title}</h1>
-        <p className="text-xs text-[var(--nook-ink-muted)]">{t.about.subtitle}</p>
-      </div>
+      <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.about.title}</h1>
 
       {/* Exercise types */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
