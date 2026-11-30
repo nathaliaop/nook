@@ -604,4 +604,67 @@ describe("FSRS binary scheduler & queue", () => {
       "speak",
     ]);
   });
+
+  it("interleaves JP and FR proportionally to their card counts in ALL mode", () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    const makeCard = (id: string, language: "JP" | "FR"): StudyItem => ({
+      id,
+      unitId: language === "JP" ? "mnn-33" : "defi-35",
+      language,
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: items[0].payload,
+    });
+
+    // 8 JP : 2 FR (4:1 ratio) -> 4 JP & 1 FR in every 5-card slice
+    const q4to1 = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint", "defi-35": "sprint" },
+      items: [
+        ...Array.from({ length: 8 }, (_, i) => makeCard(`jp-${i}`, "JP")),
+        ...Array.from({ length: 2 }, (_, i) => makeCard(`fr-${i}`, "FR")),
+      ],
+      reviewStates: {},
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(q4to1.slice(0, 5).filter((c) => c.language === "JP")).toHaveLength(4);
+    expect(q4to1.slice(0, 5).filter((c) => c.language === "FR")).toHaveLength(1);
+    expect(q4to1.slice(5, 10).filter((c) => c.language === "JP")).toHaveLength(4);
+    expect(q4to1.slice(5, 10).filter((c) => c.language === "FR")).toHaveLength(1);
+
+    // 3 JP : 3 FR (1:1 ratio) -> clean alternation
+    const q1to1 = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint", "defi-35": "sprint" },
+      items: [
+        ...Array.from({ length: 3 }, (_, i) => makeCard(`jp-${i}`, "JP")),
+        ...Array.from({ length: 3 }, (_, i) => makeCard(`fr-${i}`, "FR")),
+      ],
+      reviewStates: {},
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(q1to1.map((c) => c.language)).toEqual(["JP", "FR", "JP", "FR", "JP", "FR"]);
+
+    // 2 JP : 6 FR (1:3 ratio) -> 1 JP & 3 FR in every 4-card slice
+    const q1to3 = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint", "defi-35": "sprint" },
+      items: [
+        ...Array.from({ length: 2 }, (_, i) => makeCard(`jp-${i}`, "JP")),
+        ...Array.from({ length: 6 }, (_, i) => makeCard(`fr-${i}`, "FR")),
+      ],
+      reviewStates: {},
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(q1to3.slice(0, 4).filter((c) => c.language === "JP")).toHaveLength(1);
+    expect(q1to3.slice(0, 4).filter((c) => c.language === "FR")).toHaveLength(3);
+    expect(q1to3.slice(4, 8).filter((c) => c.language === "JP")).toHaveLength(1);
+    expect(q1to3.slice(4, 8).filter((c) => c.language === "FR")).toHaveLength(3);
+  });
 });

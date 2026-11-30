@@ -347,15 +347,23 @@ function interleaveTier(tierItems: StudyItem[]): StudyItem[] {
   if (jpOrdered.length === 0) return frOrdered;
   if (frOrdered.length === 0) return jpOrdered;
 
-  // In ALL mode, weave 4 JP cards per 1 FR card (80% JP / 20% FR) while preserving each language's internal ratio
+  // In ALL mode, weave JP and FR proportionally to their card counts (smooth midpoint distribution)
+  // while preserving each language's internal exercise-type cadence.
   const out: StudyItem[] = [];
+  const jpTotal = jpOrdered.length;
+  const frTotal = frOrdered.length;
   let ji = 0;
   let fi = 0;
-  while (ji < jpOrdered.length || fi < frOrdered.length) {
-    for (let k = 0; k < 4 && ji < jpOrdered.length; k++) {
+  while (ji < jpTotal || fi < frTotal) {
+    if (fi >= frTotal) {
       out.push(jpOrdered[ji++]);
+    } else if (ji >= jpTotal) {
+      out.push(frOrdered[fi++]);
+    } else if ((2 * ji + 1) * frTotal <= (2 * fi + 1) * jpTotal) {
+      out.push(jpOrdered[ji++]);
+    } else {
+      out.push(frOrdered[fi++]);
     }
-    if (fi < frOrdered.length) out.push(frOrdered[fi++]);
   }
   return out;
 }
