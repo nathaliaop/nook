@@ -8,6 +8,7 @@ import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { getLocalizedDailyPhrase } from "@/i18n/pt-garden";
+import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { speakText } from "@/lib/audio/tts";
 import {
   getStudiedBkbKanjiSet,
@@ -264,6 +265,7 @@ export function StudyStream() {
   }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
 
   const handleUndo = useCallback(() => {
+    stopAllAudio();
     setPendingAdvance(null);
     setToastMsg(null);
     const undoneId = undoLastRep();
@@ -271,6 +273,35 @@ export function StudyStream() {
     resetLocalCard();
     setPendingUndoItemId(undoneId);
   }, [resetLocalCard, undoLastRep]);
+
+  // Auto-play audio on study cards when "Can listen" is enabled:
+  // - FR Vocab: on card front (reinforces pronunciation without spoiling kanji)
+  // - JP Vocab & Reading: on reveal (preserves reading recall before flip)
+  // (Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard)
+  useEffect(() => {
+    if (!canListen || !currentItem || dayJustCompleted) return;
+    let textToSpeak: string | null = null;
+    if (currentItem.exerciseType === "vocab") {
+      const p = currentItem.payload as VocabPayload;
+      if (currentItem.language === "FR" && !revealed) {
+        textToSpeak = p.word;
+      } else if (currentItem.language === "JP" && revealed) {
+        textToSpeak = p.word;
+      }
+    } else if (currentItem.exerciseType === "reading" && revealed) {
+      const p = currentItem.payload as ReadingPayload;
+      textToSpeak = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
+    }
+    if (!textToSpeak) return;
+    const spoken = textToSpeak;
+    const timer = window.setTimeout(() => {
+      speakText(spoken, currentItem.language);
+    }, 160);
+    return () => {
+      window.clearTimeout(timer);
+      stopAllAudio();
+    };
+  }, [canListen, currentItem, dayJustCompleted, revealed]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, 1/2 for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
@@ -812,6 +843,7 @@ export function StudyStream() {
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
               aiAllowed={aiAllowed}
+              autoPlay={canListen}
               onGrade={handleGrade}
               askOpen={askOpen}
               onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}

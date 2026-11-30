@@ -22,6 +22,7 @@ interface SpeakCardProps {
   payload: SpeakPayload;
   studiedKanji: Set<string>;
   aiAllowed?: boolean;
+  autoPlay?: boolean;
   onGrade: (isRight: boolean) => void;
   onOpenAsk?: () => void;
   askOpen?: boolean;
@@ -40,6 +41,7 @@ export function SpeakCard({
   payload,
   studiedKanji,
   aiAllowed = false,
+  autoPlay = true,
   onGrade,
   onOpenAsk,
   askOpen = false,
@@ -63,8 +65,19 @@ export function SpeakCard({
 
   useEffect(() => {
     mountedRef.current = true;
+    const autoTimer =
+      autoPlay && isTtsSupported()
+        ? window.setTimeout(() => {
+            if (!mountedRef.current) return;
+            speakText(payload.targetText, language, {
+              onStart: () => setSpeakingTts(true),
+              onEnd: () => setSpeakingTts(false),
+            });
+          }, 180)
+        : null;
     return () => {
       mountedRef.current = false;
+      if (autoTimer !== null) window.clearTimeout(autoTimer);
       stopSpeaking();
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
@@ -77,7 +90,7 @@ export function SpeakCard({
       }
       browserRecRef.current = null;
     };
-  }, []);
+  }, [autoPlay, language, payload.targetText]);
 
   const handlePlayTarget = () => {
     if (!isTtsSupported()) return;

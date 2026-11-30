@@ -81,10 +81,26 @@ export function ListenCard({
   const [playingMode, setPlayingMode] = useState<null | "normal" | "slow">(null);
 
   useEffect(() => {
+    if (!session) return;
+    const rate = language === "JP" ? 0.96 : 0.98;
+    const objectKey = itemId
+      ? getListeningAudioKey(language, itemId, session.variantIndex)
+      : null;
+    const timer = window.setTimeout(() => {
+      playCachedAudioOrTts({
+        objectKey,
+        fallbackText: session.variant.audioText,
+        language,
+        rate,
+        onStart: () => setPlayingMode("normal"),
+        onEnd: () => setPlayingMode((cur) => (cur === "normal" ? null : cur)),
+      });
+    }, 180);
     return () => {
+      window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, []);
+  }, [itemId, language, session]);
 
   if (!session) return null;
   const { variant, variantIndex, options } = session;
