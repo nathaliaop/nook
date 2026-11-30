@@ -279,7 +279,7 @@ export default function AboutPage() {
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt" ? "Cartões rápidos" : "Quick cards"}
             </span>
-            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               5 pts
             </span>
           </div>
@@ -288,7 +288,7 @@ export default function AboutPage() {
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt" ? "Cartões ativos" : "Active cards"}
             </span>
-            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               10 pts
             </span>
           </div>
@@ -297,7 +297,7 @@ export default function AboutPage() {
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt" ? "Limite diário de cartões" : "Daily card cap"}
             </span>
-            <span className="font-mono text-xs font-medium text-[var(--nook-ink)]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               220 pts
             </span>
           </div>
@@ -308,7 +308,7 @@ export default function AboutPage() {
                 ? "1ª leitura curta do dia (à parte)"
                 : "1st Short Read / day (separate)"}
             </span>
-            <span className="font-mono text-xs font-medium text-[var(--nook-accent)]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +110 pts
             </span>
           </div>

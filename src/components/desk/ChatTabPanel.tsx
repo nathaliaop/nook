@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -28,6 +28,33 @@ export function ChatTabPanel() {
   } = useNook();
 
   const [tab, setTab] = useState<"practice" | "archive">("practice");
+
+  useEffect(() => {
+    const syncView = () => {
+      const view = new URLSearchParams(window.location.search).get("view");
+      setTab(view === "archive" ? "archive" : "practice");
+    };
+    syncView();
+    window.addEventListener("popstate", syncView);
+    return () => window.removeEventListener("popstate", syncView);
+  }, []);
+
+  const handleSelectMode = (mode: "practice" | "archive") => {
+    if (mode === tab) return;
+    setTab(mode);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "chat");
+      if (mode === "archive") {
+        url.searchParams.set("view", "archive");
+      } else {
+        url.searchParams.delete("view");
+      }
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
+  };
 
   const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
 
@@ -59,7 +86,7 @@ export function ChatTabPanel() {
           <button
             key={mode}
             type="button"
-            onClick={() => setTab(mode)}
+            onClick={() => handleSelectMode(mode)}
             className={`transition-colors ${
               tab === mode
                 ? "font-semibold text-[var(--nook-ink)]"

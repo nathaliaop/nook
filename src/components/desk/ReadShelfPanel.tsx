@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { useNook } from "@/context/NookProvider";
 import {
@@ -45,12 +45,60 @@ export function ReadShelfPanel() {
 
   const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
+  const pushedStoryRef = useRef(false);
   const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
     () => getCachedGradedReadings() ?? []
   );
   const [ptReadingReady, setPtReadingReady] = useState(() =>
     areGradedReadingPtOverlaysLoaded()
   );
+
+  // Sync open story with URL ?story=<id> so mobile OS back / swipe-back closes the story cleanly
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const storyId = new URLSearchParams(window.location.search).get("story");
+      setOpenReadingId(storyId);
+      if (!storyId) {
+        pushedStoryRef.current = false;
+      }
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
+
+  const openStory = useCallback((id: string) => {
+    setOpenReadingId(id);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "read");
+      url.searchParams.set("story", id);
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      pushedStoryRef.current = true;
+    } catch {
+      // Ignore history API errors
+    }
+  }, []);
+
+  const closeStory = useCallback(() => {
+    try {
+      const hasStoryParam = new URLSearchParams(window.location.search).has("story");
+      if (pushedStoryRef.current && hasStoryParam) {
+        pushedStoryRef.current = false;
+        window.history.back();
+        return;
+      }
+      if (hasStoryParam) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("story");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      }
+    } catch {
+      // Ignore history API errors
+    }
+    pushedStoryRef.current = false;
+    setOpenReadingId(null);
+  }, []);
 
   // Add-text inline drawer (Paste text offline OR AI generate for my level)
   const [addOpen, setAddOpen] = useState(false);
@@ -157,7 +205,7 @@ export function ReadShelfPanel() {
     setComposerError(null);
     setAddOpen(false);
     setShelfTab("unread");
-    setOpenReadingId(created.id);
+    openStory(created.id);
   };
 
   const handleGenerateStory = async () => {
@@ -242,7 +290,7 @@ export function ReadShelfPanel() {
       setGenTopic("");
       setAddOpen(false);
       setShelfTab("unread");
-      setOpenReadingId(created.id);
+      openStory(created.id);
     } catch (err) {
       setComposerError(
         err instanceof Error
@@ -258,7 +306,7 @@ export function ReadShelfPanel() {
 
   const handleDeleteCustom = (id: string) => {
     deleteCustomReading(id);
-    setOpenReadingId(null);
+    closeStory();
   };
 
   if (openReading) {
@@ -269,7 +317,7 @@ export function ReadShelfPanel() {
         reading={openReading}
         initialChapterIndex={savedChapter}
         isCompleted={completedSet.has(openReading.id)}
-        onBack={() => setOpenReadingId(null)}
+        onBack={closeStory}
         onDeleteCustom={
           openReading.origin === "custom"
             ? () => handleDeleteCustom(openReading.id)
@@ -536,7 +584,7 @@ export function ReadShelfPanel() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setOpenReadingId(item.id)}
+                onClick={() => openStory(item.id)}
                 className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">

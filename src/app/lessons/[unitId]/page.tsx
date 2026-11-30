@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
@@ -474,8 +474,52 @@ function LessonRecapContent() {
   const isPt = locale === "pt";
 
   const [practicing, setPracticing] = useState(false);
+  const pushedPracticeRef = useRef(false);
   const [selectedKanjiIdx, setSelectedKanjiIdx] = useState(0);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string | null } | null>(null);
+
+  useEffect(() => {
+    const syncPractice = () => {
+      const active = new URLSearchParams(window.location.search).get("practice") === "1";
+      setPracticing(active);
+      if (!active) pushedPracticeRef.current = false;
+    };
+    syncPractice();
+    window.addEventListener("popstate", syncPractice);
+    return () => window.removeEventListener("popstate", syncPractice);
+  }, []);
+
+  const enterPractice = () => {
+    setPracticing(true);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("practice", "1");
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      pushedPracticeRef.current = true;
+    } catch {
+      // Ignore history API errors
+    }
+  };
+
+  const exitPractice = () => {
+    try {
+      const hasParam = new URLSearchParams(window.location.search).has("practice");
+      if (pushedPracticeRef.current && hasParam) {
+        pushedPracticeRef.current = false;
+        window.history.back();
+        return;
+      }
+      if (hasParam) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("practice");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      }
+    } catch {
+      // Ignore history API errors
+    }
+    pushedPracticeRef.current = false;
+    setPracticing(false);
+  };
 
   // Remember this lesson inside the Lessons tab across tab switches (Essays <-> Lessons, Study <-> Lessons)
   useEffect(() => {
@@ -615,7 +659,7 @@ function LessonRecapContent() {
         aiAllowed={aiAllowed}
         weakSpotLabels={langWeakSpotLabels}
         unlockedBoundary={unlockedBoundary}
-        onBackToRecap={() => setPracticing(false)}
+        onBackToRecap={exitPractice}
       />
     );
   }
@@ -818,7 +862,7 @@ function LessonRecapContent() {
 
           <button
             type="button"
-            onClick={() => setPracticing(true)}
+            onClick={enterPractice}
             className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
           >
             {t.lessons.practiceLesson}

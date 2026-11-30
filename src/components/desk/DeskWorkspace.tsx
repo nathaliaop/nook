@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { useMessages } from "@/i18n/useMessages";
@@ -15,10 +15,44 @@ import { ReadShelfPanel } from "./ReadShelfPanel";
 
 export type DeskTab = "read" | "essays" | "chat";
 
+function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
+  const raw = new URLSearchParams(search).get("tab");
+  if (raw === "read" || raw === "essays" || raw === "chat") return raw;
+  return fallback;
+}
+
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
   const { state, nowMs } = useNook();
   const { t } = useMessages();
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
+  const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
+
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setActiveTab(initialTab);
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveTab(parseDeskTabFromSearch(window.location.search, "read"));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const handleSelectTab = (nextTab: DeskTab) => {
+    if (nextTab === activeTab) return;
+    setActiveTab(nextTab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", nextTab);
+      url.searchParams.delete("story");
+      url.searchParams.delete("view");
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors in restricted environments
+    }
+  };
 
   const deskTabs: Array<{ key: DeskTab; label: string }> = [
     { key: "read", label: t.desk.read },
@@ -49,7 +83,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => handleSelectTab(tab.key)}
                 className={`rounded-lg px-3.5 py-1.5 transition-colors ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"

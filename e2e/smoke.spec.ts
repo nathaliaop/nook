@@ -188,6 +188,12 @@ test.describe("nook E2E smoke suite", () => {
         page.evaluate(() => (window as unknown as { __ttsCalls: string[] }).__ttsCalls.length)
       )
       .toBeGreaterThan(0);
+
+    // Browser Back (mobile swipe-back) should close the open story and return to the Read shelf
+    expect(page.url()).toContain("story=");
+    await page.goBack();
+    await expect.poll(() => page.url()).not.toContain("story=");
+    await expect(firstReadingCard).toBeVisible();
   });
 
   test("5. activates production Service Worker and reopens app shell cleanly offline", async ({

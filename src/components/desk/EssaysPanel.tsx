@@ -283,6 +283,33 @@ export function EssaysPanel() {
     cloudUser,
   } = useNook();
   const [tab, setTab] = useState<"write" | "archive">("write");
+
+  useEffect(() => {
+    const syncView = () => {
+      const view = new URLSearchParams(window.location.search).get("view");
+      setTab(view === "archive" ? "archive" : "write");
+    };
+    syncView();
+    window.addEventListener("popstate", syncView);
+    return () => window.removeEventListener("popstate", syncView);
+  }, []);
+
+  const handleSelectMode = (mode: "write" | "archive") => {
+    if (mode === tab) return;
+    setTab(mode);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "essays");
+      if (mode === "archive") {
+        url.searchParams.set("view", "archive");
+      } else {
+        url.searchParams.delete("view");
+      }
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
+  };
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const [draftsLoaded, setDraftsLoaded] = useState(false);
@@ -456,7 +483,7 @@ export function EssaysPanel() {
             <button
               key={mode}
               type="button"
-              onClick={() => setTab(mode)}
+              onClick={() => handleSelectMode(mode)}
               className={`transition-colors ${
                 tab === mode
                   ? "font-semibold text-[var(--nook-ink)]"

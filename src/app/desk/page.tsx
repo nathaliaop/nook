@@ -10,7 +10,7 @@ function DeskPageInner() {
   const initialTab: DeskTab =
     rawTab === "essays" || rawTab === "chat" || rawTab === "read" ? rawTab : "read";
 
-  return <DeskWorkspace key={initialTab} initialTab={initialTab} />;
+  return <DeskWorkspace initialTab={initialTab} />;
 }
 
 export default function DeskPage() {

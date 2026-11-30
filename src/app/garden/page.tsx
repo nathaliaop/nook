@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import {
   getLocalizedDailyPhrase,
@@ -23,7 +23,8 @@ import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg
 export default function GardenPage() {
   const { state, nowMs, langFilter, studiedLanguages } = useNook();
   const { t, locale } = useMessages();
-  const [selectedSpecimen, setSelectedSpecimen] = useState<CondensedSpecimen | null>(null);
+  const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
+  const pushedSpecimenRef = useRef(false);
 
   const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
   const visibleActivePlants =
@@ -36,6 +37,53 @@ export default function GardenPage() {
   const dailyPhrase = getLocalizedDailyPhrase(todayEffortPts, locale);
   const stageLabels = getLocalizedStageLabels(locale);
   const specimens = condenseGardenBlooms(state.gardenBlooms, langFilter);
+
+  useEffect(() => {
+    const syncSpecimen = () => {
+      const id = new URLSearchParams(window.location.search).get("specimen");
+      setSelectedSpeciesId(id);
+      if (!id) pushedSpecimenRef.current = false;
+    };
+    syncSpecimen();
+    window.addEventListener("popstate", syncSpecimen);
+    return () => window.removeEventListener("popstate", syncSpecimen);
+  }, []);
+
+  const openSpecimen = useCallback((spec: CondensedSpecimen) => {
+    setSelectedSpeciesId(spec.speciesId);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("specimen", spec.speciesId);
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      pushedSpecimenRef.current = true;
+    } catch {
+      // Ignore history API errors
+    }
+  }, []);
+
+  const closeSpecimen = useCallback(() => {
+    try {
+      const hasParam = new URLSearchParams(window.location.search).has("specimen");
+      if (pushedSpecimenRef.current && hasParam) {
+        pushedSpecimenRef.current = false;
+        window.history.back();
+        return;
+      }
+      if (hasParam) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("specimen");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      }
+    } catch {
+      // Ignore history API errors
+    }
+    pushedSpecimenRef.current = false;
+    setSelectedSpeciesId(null);
+  }, []);
+
+  const selectedSpecimen = selectedSpeciesId
+    ? specimens.find((s) => s.speciesId === selectedSpeciesId) ?? null
+    : null;
 
   return (
     <div className="space-y-6">
@@ -219,7 +267,7 @@ export default function GardenPage() {
                 <button
                   key={spec.speciesId}
                   type="button"
-                  onClick={() => setSelectedSpecimen(spec)}
+                  onClick={() => openSpecimen(spec)}
                   className="flex items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
                 >
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
@@ -253,7 +301,7 @@ export default function GardenPage() {
       {selectedSpecimen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onClick={() => setSelectedSpecimen(null)}
+          onClick={closeSpecimen}
         >
           <div
             className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 shadow-xl"
@@ -291,7 +339,7 @@ export default function GardenPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedSpecimen(null)}
+                onClick={closeSpecimen}
                 className="rounded-lg px-2 py-1 text-xs text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
               >
                 {t.common.close}
