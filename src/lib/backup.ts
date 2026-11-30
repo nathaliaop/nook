@@ -212,6 +212,27 @@ export function parseBackupPayload(
 
   // Sanitize settings
   const rawSettings = isRecord(rawState.settings) ? rawState.settings : {};
+  let defiUnlockedLessons: Record<string, number[]> | undefined;
+  if (isRecord(rawSettings.defiUnlockedLessons)) {
+    const cleanedMap: Record<string, number[]> = {};
+    for (const [unitId, val] of Object.entries(rawSettings.defiUnlockedLessons)) {
+      if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
+      const validIndices = Array.from(
+        new Set(
+          val
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+        )
+      ).sort((a, b) => a - b);
+      if (validIndices.length > 0 && validIndices.length < 4) {
+        cleanedMap[unitId] = validIndices;
+      }
+    }
+    if (Object.keys(cleanedMap).length > 0) {
+      defiUnlockedLessons = cleanedMap;
+    }
+  }
+
   const settings: UserSettings = {
     theme:
       rawSettings.theme === "light" || rawSettings.theme === "dark"
@@ -245,6 +266,7 @@ export function parseBackupPayload(
       typeof rawSettings.lastDocsSyncedAt === "string"
         ? rawSettings.lastDocsSyncedAt
         : null,
+    ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
   };
 
   const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)

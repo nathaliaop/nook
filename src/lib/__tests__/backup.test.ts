@@ -75,6 +75,7 @@ describe("JSON Backup & Restore", () => {
       secondaryEffortInStage: 140,
     };
     sample.settings.uiLocale = "pt";
+    sample.settings.defiUnlockedLessons = { "defi-3-6": [0, 1] };
     const defaults = makeSampleState();
     defaults.settings.theme = "dark";
     defaults.gardenActive = { speciesId: "camellia", language: "JP", stage: 0 };
@@ -100,6 +101,7 @@ describe("JSON Backup & Restore", () => {
     });
     expect(parsed.state.settings.theme).toBe("light");
     expect(parsed.state.settings.uiLocale).toBe("pt");
+    expect(parsed.state.settings.defiUnlockedLessons).toEqual({ "defi-3-6": [0, 1] });
     expect(parsed.state.reviewStates["mnn-33-vocab-1"].fsrsCard.due).toBeInstanceOf(Date);
     expect(parsed.state.reviewStates["mnn-33-vocab-1"].sprintRightCount).toBe(2);
   });

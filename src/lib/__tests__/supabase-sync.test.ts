@@ -168,4 +168,42 @@ describe("Supabase cloud sync mappers", () => {
       "user_custom_readings:delete",
     ]);
   });
+
+  it("gracefully falls back in upsertUserSettings when defi_unlocked_lessons or ui_locale columns are not yet migrated", async () => {
+    const { upsertUserSettings } = await import("@/lib/supabase/sync");
+    const attemptedPayloads: Array<Record<string, unknown>> = [];
+
+    const fakeSupabase = {
+      from: () => ({
+        upsert: async (row: Record<string, unknown>) => {
+          attemptedPayloads.push(row);
+          if ("defi_unlocked_lessons" in row) {
+            return { error: { message: 'column "defi_unlocked_lessons" of relation "user_settings" does not exist' } };
+          }
+          if ("ui_locale" in row) {
+            return { error: { message: 'column "ui_locale" of relation "user_settings" does not exist' } };
+          }
+          return { error: null };
+        },
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await upsertUserSettings(fakeSupabase, "user-1", {
+      theme: "dark",
+      uiLocale: "pt",
+      showAllLang: true,
+      autoGuidedKanji: true,
+      tripModeStartedAt: null,
+      essayCredits: 1,
+      essayNextCreditAt: "2026-12-06T00:00:00Z",
+      lastDocsSyncedAt: null,
+      defiUnlockedLessons: { "defi-3-6": [0] },
+    });
+
+    expect(attemptedPayloads).toHaveLength(3);
+    expect("defi_unlocked_lessons" in attemptedPayloads[0]).toBe(true);
+    expect("defi_unlocked_lessons" in attemptedPayloads[1]).toBe(false);
+    expect("ui_locale" in attemptedPayloads[1]).toBe(true);
+    expect("ui_locale" in attemptedPayloads[2]).toBe(false);
+  });
 });
