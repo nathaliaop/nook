@@ -21,12 +21,19 @@ const scheduler = fsrs({
 });
 
 export const NOOK_TIMEZONE = "America/Sao_Paulo";
+export const DAY_GRACE_CUTOFF_HOUR_BRT = 4;
 
 const BRASILIA_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
   timeZone: NOOK_TIMEZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
+});
+
+const BRASILIA_HOUR_FMT = new Intl.DateTimeFormat("en-US", {
+  timeZone: NOOK_TIMEZONE,
+  hour: "2-digit",
+  hourCycle: "h23",
 });
 
 /** Format a Date as YYYY-MM-DD in Brasília time (America/Sao_Paulo — day rolls over at 00:00 BRT). */
@@ -41,6 +48,24 @@ export function todayIsoDate(now: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Current hour (0–23) in Brasília time (America/Sao_Paulo). */
+export function getBrasiliaHour(now: Date = new Date()): number {
+  const raw = BRASILIA_HOUR_FMT.format(now);
+  const parsed = Number.parseInt(raw, 10);
+  if (Number.isNaN(parsed)) return now.getUTCHours();
+  return parsed === 24 ? 0 : parsed;
+}
+
+/** Yesterday's YYYY-MM-DD in Brasília time. */
+export function previousIsoDate(now: Date = new Date()): string {
+  const [y, m, d] = todayIsoDate(now).split("-").map(Number);
+  const prevUtc = new Date(Date.UTC(y, m - 1, d - 1));
+  const py = prevUtc.getUTCFullYear();
+  const pm = String(prevUtc.getUTCMonth() + 1).padStart(2, "0");
+  const pd = String(prevUtc.getUTCDate()).padStart(2, "0");
+  return `${py}-${pm}-${pd}`;
+}
+
 export function tomorrowIsoDate(now: Date = new Date()): string {
   const [y, m, d] = todayIsoDate(now).split("-").map(Number);
   const nextUtc = new Date(Date.UTC(y, m - 1, d + 1));
@@ -48,6 +73,33 @@ export function tomorrowIsoDate(now: Date = new Date()): string {
   const nm = String(nextUtc.getUTCMonth() + 1).padStart(2, "0");
   const nd = String(nextUtc.getUTCDate()).padStart(2, "0");
   return `${ny}-${nm}-${nd}`;
+}
+
+/**
+ * Effective study date (YYYY-MM-DD in Brasília time) with a conditional 00:00–04:00 BRT grace window:
+ * - 04:00–23:59 BRT: always the current calendar date.
+ * - 00:00–03:59 BRT:
+ *   - If the previous calendar day was already completed (`dailyStageAwarded`), or today has already started,
+ *     the next day starts right at 00:00 midnight BRT.
+ *   - Otherwise, the previous calendar day remains open until 04:00 BRT so late-night study still finishes yesterday.
+ */
+export function resolveEffectiveStudyDate(
+  currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
+  now: Date = new Date()
+): string {
+  const calendarToday = todayIsoDate(now);
+  if (getBrasiliaHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) {
+    return calendarToday;
+  }
+
+  const calendarYesterday = previousIsoDate(now);
+  if (currentDaily?.studyDate === calendarToday) {
+    return calendarToday;
+  }
+  if (currentDaily?.studyDate === calendarYesterday && currentDaily.dailyStageAwarded) {
+    return calendarToday;
+  }
+  return calendarYesterday;
 }
 
 export function createInitialReviewState(

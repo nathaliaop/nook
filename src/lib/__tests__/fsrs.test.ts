@@ -3,10 +3,13 @@ import {
   buildStudyQueue,
   createInitialReviewState,
   deferReviewToTomorrow,
+  getBrasiliaHour,
   getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
+  previousIsoDate,
+  resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   SPRINT_MASTERY_THRESHOLD,
   todayIsoDate,
@@ -679,6 +682,36 @@ describe("FSRS binary scheduler & queue", () => {
     // 2026-11-30 00:00:00 BRT === 2026-11-30 03:00:00 UTC
     const midnightBrt = new Date("2026-11-30T03:00:00Z");
     expect(todayIsoDate(midnightBrt)).toBe("2026-11-30");
+    expect(previousIsoDate(midnightBrt)).toBe("2026-11-29");
     expect(tomorrowIsoDate(midnightBrt)).toBe("2026-12-01");
+    expect(getBrasiliaHour(midnightBrt)).toBe(0);
+    expect(getBrasiliaHour(new Date("2026-11-30T06:59:59Z"))).toBe(3);
+    expect(getBrasiliaHour(new Date("2026-11-30T07:00:00Z"))).toBe(4);
+  });
+
+  it("applies conditional 00:00–04:00 BRT grace buffer via resolveEffectiveStudyDate", () => {
+    const at0043Brt = new Date("2026-11-30T03:43:00Z");
+    const at0359Brt = new Date("2026-11-30T06:59:00Z");
+    const at0400Brt = new Date("2026-11-30T07:00:00Z");
+
+    // Unfinished yesterday stays on 2026-11-29 through 03:59 BRT
+    const unfinishedYesterday = { studyDate: "2026-11-29", effortPoints: 180, dailyStageAwarded: false };
+    expect(resolveEffectiveStudyDate(unfinishedYesterday, at0043Brt)).toBe("2026-11-29");
+    expect(resolveEffectiveStudyDate(unfinishedYesterday, at0359Brt)).toBe("2026-11-29");
+    expect(resolveEffectiveStudyDate(unfinishedYesterday, at0400Brt)).toBe("2026-11-30");
+
+    // No effort logged yesterday -> still counts toward yesterday before 04:00 BRT
+    expect(resolveEffectiveStudyDate(null, at0043Brt)).toBe("2026-11-29");
+    expect(
+      resolveEffectiveStudyDate({ studyDate: "2026-11-28", effortPoints: 300, dailyStageAwarded: true }, at0043Brt)
+    ).toBe("2026-11-29");
+
+    // Already completed yesterday -> immediately rolls to 2026-11-30 at midnight BRT
+    const completedYesterday = { studyDate: "2026-11-29", effortPoints: 300, dailyStageAwarded: true };
+    expect(resolveEffectiveStudyDate(completedYesterday, at0043Brt)).toBe("2026-11-30");
+
+    // Already started today -> stays on today
+    const startedToday = { studyDate: "2026-11-30", effortPoints: 40, dailyStageAwarded: false };
+    expect(resolveEffectiveStudyDate(startedToday, at0043Brt)).toBe("2026-11-30");
   });
 });

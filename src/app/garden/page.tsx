@@ -17,7 +17,7 @@ import {
   MAX_PLANT_STAGE,
   type CondensedSpecimen,
 } from "@/lib/garden";
-import { todayIsoDate } from "@/lib/fsrs";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 
 export default function GardenPage() {
@@ -31,7 +31,7 @@ export default function GardenPage() {
     langFilter === "ALL"
       ? activePlants
       : activePlants.filter((p) => p.language === langFilter);
-  const todayKey = todayIsoDate(new Date(nowMs));
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const todayEffortPts =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyPhrase = getLocalizedDailyPhrase(todayEffortPts, locale);

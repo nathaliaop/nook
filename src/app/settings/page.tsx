@@ -10,7 +10,6 @@ import {
   type BackupSummary,
 } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
-import { todayIsoDate } from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -24,7 +23,6 @@ export default function SettingsPage() {
   const {
     state,
     hydrated,
-    nowMs,
     uiLocale,
     setUiLocale,
     units,
@@ -33,7 +31,6 @@ export default function SettingsPage() {
     setShowAllLang,
     setAutoGuidedKanji,
     setTripMode,
-    resetTodayGoal,
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
@@ -379,29 +376,6 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        {/* Reset today's daily goal (e.g. after studying past midnight) */}
-        {state.dailyEffort.studyDate === todayIsoDate(new Date(nowMs)) &&
-          (state.dailyEffort.effortPoints > 0 || state.dailyEffort.dailyStageAwarded) && (
-            <div className="flex items-center justify-between gap-4 px-5 py-4">
-              <div className="min-w-0 space-y-0.5">
-                <div className="text-sm font-medium text-[var(--nook-ink)]">
-                  {isPt ? "Meta de hoje" : "Today’s goal"}
-                </div>
-                <p className="text-xs text-[var(--nook-ink-subtle)]">
-                  {isPt
-                    ? `${state.dailyEffort.effortPoints} pts registrados hoje · revisões e plantas são mantidas`
-                    : `${state.dailyEffort.effortPoints} pts logged today · reviews and plants stay untouched`}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={resetTodayGoal}
-                className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-              >
-                {isPt ? "Reiniciar hoje" : "Reset today"}
-              </button>
-            </div>
-          )}
       </section>
 
       {/* Multi-device Cloud Sync + Offline Queue Status */}
@@ -603,7 +577,14 @@ export default function SettingsPage() {
               <button
                 type="button"
                 disabled={restoringBackup}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  if (dailySnapshots.length > 0) {
+                    setSnapshotsOpen((o) => !o);
+                  } else {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                aria-expanded={dailySnapshots.length > 0 ? snapshotsOpen : undefined}
                 className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
               >
                 {t.settings.restoreBackup}
@@ -611,74 +592,74 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {dailySnapshots.length > 0 && (
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setSnapshotsOpen((o) => !o)}
-                aria-expanded={snapshotsOpen}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-              >
-                <span>
-                  {isPt
-                    ? `Cópias diárias salvas (${dailySnapshots.length})`
-                    : `Saved daily snapshots (${dailySnapshots.length})`}
+          {snapshotsOpen && dailySnapshots.length > 0 && (
+            <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--nook-ink)]">
+                  {isPt ? "Restaurar uma cópia" : "Choose a backup to restore"}
                 </span>
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className={`transition-transform ${snapshotsOpen ? "rotate-180" : ""}`}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={restoringBackup}
+                    onClick={() => {
+                      setSnapshotsOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                  >
+                    {isPt ? "Escolher arquivo .json…" : "Upload .json file…"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSnapshotsOpen(false)}
+                    className="text-[11px] text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                  >
+                    {isPt ? "Fechar" : "Close"}
+                  </button>
+                </div>
+              </div>
 
-              {snapshotsOpen && (
-                <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                  {dailySnapshots.map((snap) => (
-                    <div
-                      key={snap.date}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="font-mono font-medium text-[var(--nook-ink)]">
-                          {snap.date}
-                        </div>
-                        <div className="text-[11px] text-[var(--nook-ink-subtle)]">
-                          {snap.summary.studiedUnitCount}{" "}
-                          {isPt ? "lições" : "lessons"} · {snap.summary.reviewCount}{" "}
-                          {isPt ? "revisões" : "reviews"} · {snap.summary.bloomCount}{" "}
-                          {isPt ? "flores" : "blooms"}
-                        </div>
+              <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                {dailySnapshots.map((snap) => (
+                  <div
+                    key={snap.date}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-mono font-medium text-[var(--nook-ink)]">
+                        {snap.date}
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadDailySnapshot(snap)}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-                        >
-                          {t.settings.downloadBackup}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={restoringBackup}
-                          onClick={() => handleSelectDailySnapshot(snap)}
-                          className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-                        >
-                          {t.settings.restoreBackup}
-                        </button>
+                      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
+                        {snap.summary.studiedUnitCount}{" "}
+                        {isPt ? "lições" : "lessons"} · {snap.summary.reviewCount}{" "}
+                        {isPt ? "revisões" : "reviews"} · {snap.summary.bloomCount}{" "}
+                        {isPt ? "flores" : "blooms"}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadDailySnapshot(snap)}
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                      >
+                        {t.settings.downloadBackup}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={restoringBackup}
+                        onClick={() => {
+                          setSnapshotsOpen(false);
+                          handleSelectDailySnapshot(snap);
+                        }}
+                        className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+                      >
+                        {t.settings.restoreBackup}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

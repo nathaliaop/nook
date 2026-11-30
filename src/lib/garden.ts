@@ -8,7 +8,7 @@ import type {
   LanguageFilter,
   PlantStage,
 } from "@/types/nook";
-import { todayIsoDate } from "./fsrs";
+import { resolveEffectiveStudyDate, todayIsoDate } from "./fsrs";
 
 export const DAILY_EFFORT_TARGET = 300;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
@@ -544,7 +544,7 @@ export function applyStudyEffort(
     remainingLanguagePlantCap?: number;
   }
 ): EffortUpdateResult {
-  const today = todayIsoDate(now);
+  const today = resolveEffectiveStudyDate(currentDaily, now);
   const daily: DailyEffortState =
     currentDaily.studyDate === today
       ? { ...currentDaily }

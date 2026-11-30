@@ -26,6 +26,8 @@ import {
   gradeBinaryReview,
   isAiOnlyExerciseType,
   isStudyStreamExcludedType,
+  previousIsoDate,
+  resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   todayIsoDate,
 } from "@/lib/fsrs";
@@ -153,7 +155,7 @@ export function buildDefaultState(
     unitStates: { ...INITIAL_UNIT_STATES },
     reviewStates,
     dailyEffort: {
-      studyDate: todayIsoDate(now),
+      studyDate: resolveEffectiveStudyDate(null, now),
       effortPoints: 0,
       dailyStageAwarded: false,
     },
@@ -203,7 +205,6 @@ interface NookContextValue {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
-  resetTodayGoal: () => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
@@ -521,10 +522,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       try {
         const dismissed = window.localStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
         if (dismissed) setDismissedDayDate(dismissed);
+        const today = todayIsoDate(liveNow);
+        const yesterday = previousIsoDate(liveNow);
         const rawWater = window.localStorage.getItem(DAILY_PLANT_WATER_KEY);
         if (rawWater) {
           const parsed = JSON.parse(rawWater) as { date?: string; JP?: number; FR?: number };
-          if (parsed?.date === todayIsoDate(liveNow)) {
+          if (parsed?.date === today || parsed?.date === yesterday) {
             dailyPlantWaterRef.current = {
               date: parsed.date,
               JP: Number(parsed.JP) || 0,
@@ -877,7 +880,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const today = todayIsoDate(now);
+    const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
     const lockedDefiIds = prev.settings.defiUnlockedLessons
       ? buildLockedDefiItemIdSet(allItems, prev.unitStates, prev.settings.defiUnlockedLessons)
       : null;
@@ -1085,7 +1088,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [units, state.unitStates, langFilter]
   );
 
-  const todayKey = todayIsoDate(clientNow);
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
   const hasPendingActiveBloom = useMemo(
     () =>
       getActiveGardenPlants(state.gardenActive, studiedLanguages).some(
@@ -1103,43 +1106,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     hasPendingActiveBloom ||
     (hasUndismissedDayComplete && !focusUnitId);
 
-  const resetTodayGoal = () => {
-    clearRepUndo();
-    const prev = stateRef.current;
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const today = todayIsoDate(now);
-    const freshEffort = {
-      studyDate: today,
-      effortPoints: 0,
-      dailyStageAwarded: false,
-    };
-    const nextState: NookStoreState = {
-      ...prev,
-      dailyEffort: freshEffort,
-    };
-    stateRef.current = nextState;
-    setState(nextState);
-    setClientNow(now);
-    setDayJustCompleted(false);
-    setActiveBloomedSpecies(null);
-    setDismissedDayDate(null);
-    dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
-    try {
-      window.localStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
-      window.localStorage.setItem(
-        DAILY_PLANT_WATER_KEY,
-        JSON.stringify(dailyPlantWaterRef.current)
-      );
-    } catch {
-      // Ignore storage errors
-    }
-
-    persistCloudMutations([
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: freshEffort },
-    ]);
-  };
-
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -1148,7 +1114,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
-    const dismissedDate = todayIsoDate(now);
+    const dismissedDate =
+      prev.dailyEffort.dailyStageAwarded && prev.dailyEffort.studyDate
+        ? prev.dailyEffort.studyDate
+        : resolveEffectiveStudyDate(prev.dailyEffort, now);
     const nextBlooms = [...prev.gardenBlooms];
     let nextActive: GardenActiveState = { ...prev.gardenActive };
     const createdBlooms: GardenBloomEvent[] = [];
@@ -1634,7 +1603,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     (readingId: string, chapterIndex: number, language?: Language) => {
       const now = new Date();
       const nowIso = now.toISOString();
-      const today = todayIsoDate(now);
+      const prevState = stateRef.current;
+      const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
       const prev = readingProgressRef.current;
       const existing = new Set(prev.completedChapters[readingId] ?? []);
       const markingRead = !existing.has(chapterIndex);
@@ -1674,7 +1644,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const prevState = stateRef.current;
       const effortRes = applyStudyEffort(
         prevState.dailyEffort,
         prevState.gardenActive,
@@ -1726,9 +1695,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     } => {
       const now = new Date();
       const nowIso = now.toISOString();
-      const today = todayIsoDate(now);
       const prevProgress = readingProgressRef.current;
       const prevState = stateRef.current;
+      const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
 
       const completedSet = new Set(prevProgress.completedIds);
       completedSet.add(reading.id);
@@ -1909,7 +1878,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         dayJustCompleted: effectiveDayJustCompleted,
         activeBloomedSpecies,
         dismissDayCompleteAndPlant,
-        resetTodayGoal,
         studyQueue,
         nextDueDate,
         weakSpots,

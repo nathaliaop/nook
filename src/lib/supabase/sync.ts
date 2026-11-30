@@ -1,7 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
-import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import {
+  DAY_GRACE_CUTOFF_HOUR_BRT,
+  getBrasiliaHour,
+  hydrateCard,
+  previousIsoDate,
+  todayIsoDate,
+} from "@/lib/fsrs";
 import {
   BOTANICAL_SPECIES,
   clampPlantStage,
@@ -212,6 +218,116 @@ export interface CloudLoadResult {
   bootstrappedNewAccount: boolean;
 }
 
+export interface DbDailyEffortRow {
+  study_date: string;
+  effort_points?: number | null;
+  daily_stage_awarded?: boolean | null;
+  updated_at?: string | null;
+}
+
+/**
+ * Detect a `daily_effort` row for `calendarToday` that was written between 00:00–03:59 BRT
+ * while `calendarYesterday` was still unfinished (e.g. from before the 4 AM grace buffer existed).
+ * Under the conditional 00:00–04:00 BRT grace rule, such progress belonged to `calendarYesterday`.
+ */
+export function isMisfiledPreGraceEffortRow(
+  todayRow: DbDailyEffortRow | undefined,
+  yesterdayRow: DbDailyEffortRow | undefined,
+  calendarToday: string
+): boolean {
+  if (!todayRow || !todayRow.updated_at) return false;
+  const todayHasProgress =
+    Number(todayRow.effort_points ?? 0) > 0 || Boolean(todayRow.daily_stage_awarded);
+  if (!todayHasProgress) return false;
+  if (yesterdayRow?.daily_stage_awarded) return false;
+
+  const updatedAt = new Date(todayRow.updated_at);
+  if (Number.isNaN(updatedAt.getTime())) return false;
+  return (
+    todayIsoDate(updatedAt) === calendarToday &&
+    getBrasiliaHour(updatedAt) < DAY_GRACE_CUTOFF_HOUR_BRT
+  );
+}
+
+/**
+ * Resolve the active daily_effort state from recent Supabase rows (`[yesterday, today]`),
+ * matching the conditional 00:00–04:00 BRT grace buffer:
+ * - If today already has valid recorded progress (or it's >= 04:00 BRT), use today.
+ * - Between 00:00–03:59 BRT:
+ *   - If yesterday was already completed (`daily_stage_awarded`), start today fresh at 00:00.
+ *   - If yesterday is still unfinished, keep yesterday open until 04:00 BRT.
+ *   - If neither row exists yet, count late-night study toward yesterday.
+ */
+export function selectCloudDailyEffort(
+  rows: DbDailyEffortRow[],
+  now: Date = new Date()
+): DailyEffortState {
+  const calendarToday = todayIsoDate(now);
+  const calendarYesterday = previousIsoDate(now);
+  const rawTodayRow = rows.find((r) => r.study_date === calendarToday);
+  const rawYesterdayRow = rows.find((r) => r.study_date === calendarYesterday);
+
+  const misfiled = isMisfiledPreGraceEffortRow(rawTodayRow, rawYesterdayRow, calendarToday);
+  const todayRow = misfiled ? undefined : rawTodayRow;
+  const yesterdayRow: DbDailyEffortRow | undefined = misfiled
+    ? {
+        study_date: calendarYesterday,
+        effort_points: Math.max(
+          Number(rawYesterdayRow?.effort_points ?? 0),
+          Number(rawTodayRow?.effort_points ?? 0)
+        ),
+        daily_stage_awarded: Boolean(rawTodayRow?.daily_stage_awarded),
+      }
+    : rawYesterdayRow;
+
+  const todayHasProgress = Boolean(
+    todayRow && (Number(todayRow.effort_points ?? 0) > 0 || Boolean(todayRow.daily_stage_awarded))
+  );
+
+  if (todayHasProgress && todayRow) {
+    return {
+      studyDate: todayRow.study_date,
+      effortPoints: Number(todayRow.effort_points ?? 0),
+      dailyStageAwarded: Boolean(todayRow.daily_stage_awarded),
+    };
+  }
+
+  if (getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT) {
+    if (yesterdayRow) {
+      if (yesterdayRow.daily_stage_awarded) {
+        return {
+          studyDate: calendarToday,
+          effortPoints: 0,
+          dailyStageAwarded: false,
+        };
+      }
+      return {
+        studyDate: yesterdayRow.study_date,
+        effortPoints: Number(yesterdayRow.effort_points ?? 0),
+        dailyStageAwarded: false,
+      };
+    }
+    if (todayRow) {
+      return {
+        studyDate: todayRow.study_date,
+        effortPoints: 0,
+        dailyStageAwarded: false,
+      };
+    }
+    return {
+      studyDate: calendarYesterday,
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+  }
+
+  return {
+    studyDate: calendarToday,
+    effortPoints: Number(todayRow?.effort_points ?? 0),
+    dailyStageAwarded: Boolean(todayRow?.daily_stage_awarded),
+  };
+}
+
 export async function loadOrBootstrapCloudState(
   supabase: SupabaseClient,
   userId: string,
@@ -220,7 +336,9 @@ export async function loadOrBootstrapCloudState(
   localReading?: LocalReadingSnapshot
 ): Promise<CloudLoadResult> {
   void knownItemIds;
-  const today = todayIsoDate();
+  const now = new Date();
+  const today = todayIsoDate(now);
+  const yesterday = previousIsoDate(now);
 
   const [
     unitsRes,
@@ -257,8 +375,7 @@ export async function loadOrBootstrapCloudState(
       .from("daily_effort")
       .select("*")
       .eq("user_id", userId)
-      .eq("study_date", today)
-      .maybeSingle(),
+      .in("study_date", [yesterday, today]),
     supabase.from("garden_active").select("*").eq("user_id", userId).maybeSingle(),
     fetchAllPagedRows<Record<string, unknown>>((from, to) =>
       supabase
@@ -369,17 +486,31 @@ export async function loadOrBootstrapCloudState(
     reviewStates[row.item_id] = mapDbReviewRowToState(row);
   }
 
-  const dailyEffort: DailyEffortState = effortRes.data
-    ? {
-        studyDate: effortRes.data.study_date as string,
-        effortPoints: Number(effortRes.data.effort_points ?? 0),
-        dailyStageAwarded: Boolean(effortRes.data.daily_stage_awarded),
-      }
-    : {
-        studyDate: today,
-        effortPoints: 0,
-        dailyStageAwarded: false,
-      };
+  const effortRows = (effortRes.data ?? []) as DbDailyEffortRow[];
+  const dailyEffort: DailyEffortState = selectCloudDailyEffort(effortRows, now);
+  const rawTodayEffortRow = effortRows.find((r) => r.study_date === today);
+  const rawYesterdayEffortRow = effortRows.find((r) => r.study_date === yesterday);
+  if (isMisfiledPreGraceEffortRow(rawTodayEffortRow, rawYesterdayEffortRow, today) && rawTodayEffortRow) {
+    const healedYesterday: DailyEffortState = {
+      studyDate: yesterday,
+      effortPoints: Math.max(
+        Number(rawYesterdayEffortRow?.effort_points ?? 0),
+        Number(rawTodayEffortRow.effort_points ?? 0)
+      ),
+      dailyStageAwarded: Boolean(rawTodayEffortRow.daily_stage_awarded),
+    };
+    const clearedToday: DailyEffortState = {
+      studyDate: today,
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    void Promise.all([
+      upsertDailyEffort(supabase, userId, healedYesterday),
+      upsertDailyEffort(supabase, userId, clearedToday),
+    ]).catch(() => {
+      // Best-effort cleanup; selectCloudDailyEffort already returns the healed state
+    });
+  }
 
   const rawActiveRow = activeRes.data as {
     species_id?: string | null;

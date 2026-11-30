@@ -445,4 +445,50 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(active.secondaryStage).toBe(2);
     expect(active.secondaryEffortInStage).toBe(0);
   });
+
+  it("keeps unfinished previous day open until 04:00 BRT, while starting a new day at 00:00 BRT if yesterday was already finished", () => {
+    const active: GardenActiveState = {
+      speciesId: "camellia",
+      language: "JP",
+      stage: 0,
+      effortInStage: 0,
+    };
+
+    // 2026-11-30 00:43 BRT === 2026-11-30 03:43 UTC
+    const lateNight = new Date("2026-11-30T03:43:00Z");
+
+    // 1) Yesterday (2026-11-29) was unfinished at 290 pts -> finishing at 00:43 BRT completes 2026-11-29
+    const unfinishedYesterday: DailyEffortState = {
+      studyDate: "2026-11-29",
+      effortPoints: 290,
+      dailyStageAwarded: false,
+    };
+    const resFinishYesterday = applyStudyEffort(unfinishedYesterday, active, "cloze", lateNight, {
+      language: "JP",
+    });
+    expect(resFinishYesterday.dailyEffort.studyDate).toBe("2026-11-29");
+    expect(resFinishYesterday.dailyEffort.effortPoints).toBe(300);
+    expect(resFinishYesterday.dailyEffort.dailyStageAwarded).toBe(true);
+    expect(resFinishYesterday.justCompletedDay).toBe(true);
+
+    // 2) Now that 2026-11-29 is already completed, studying again at 00:45 BRT starts 2026-11-30 immediately
+    const resStartTodayEarly = applyStudyEffort(
+      resFinishYesterday.dailyEffort,
+      resFinishYesterday.gardenActive,
+      "vocab",
+      new Date("2026-11-30T03:45:00Z"),
+      { language: "JP" }
+    );
+    expect(resStartTodayEarly.dailyEffort.studyDate).toBe("2026-11-30");
+    expect(resStartTodayEarly.dailyEffort.effortPoints).toBe(5);
+    expect(resStartTodayEarly.dailyEffort.dailyStageAwarded).toBe(false);
+
+    // 3) At 04:00 BRT, even an unfinished 2026-11-29 rolls over cleanly to a fresh 2026-11-30
+    const fourAmBrt = new Date("2026-11-30T07:00:00Z");
+    const resAfterCutoff = applyStudyEffort(unfinishedYesterday, active, "vocab", fourAmBrt, {
+      language: "JP",
+    });
+    expect(resAfterCutoff.dailyEffort.studyDate).toBe("2026-11-30");
+    expect(resAfterCutoff.dailyEffort.effortPoints).toBe(5);
+  });
 });

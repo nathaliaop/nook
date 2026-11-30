@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
-import { todayIsoDate } from "@/lib/fsrs";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -569,7 +569,7 @@ export function StudyStream() {
     return st !== "locked";
   });
 
-  const todayKey = todayIsoDate(new Date(nowMs));
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const todayEffort =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));

@@ -206,4 +206,67 @@ describe("Supabase cloud sync mappers", () => {
     expect("ui_locale" in attemptedPayloads[1]).toBe(true);
     expect("ui_locale" in attemptedPayloads[2]).toBe(false);
   });
+
+  it("resolves cloud daily_effort rows with the conditional 00:00–04:00 BRT grace buffer and heals misfiled pre-grace rows", async () => {
+    const { isMisfiledPreGraceEffortRow, selectCloudDailyEffort } = await import(
+      "@/lib/supabase/sync"
+    );
+
+    // 00:43 BRT on 2026-11-30 (03:43 UTC)
+    const lateNight = new Date("2026-11-30T03:43:00Z");
+    // 14:30 BRT on 2026-11-30 (17:30 UTC)
+    const afternoon = new Date("2026-11-30T17:30:00Z");
+
+    // 1) Unfinished yesterday stays open before 04:00 BRT
+    expect(
+      selectCloudDailyEffort(
+        [{ study_date: "2026-11-29", effort_points: 180, daily_stage_awarded: false }],
+        lateNight
+      )
+    ).toEqual({ studyDate: "2026-11-29", effortPoints: 180, dailyStageAwarded: false });
+
+    // 2) Completed yesterday rolls immediately to today at 00:00 BRT
+    expect(
+      selectCloudDailyEffort(
+        [{ study_date: "2026-11-29", effort_points: 300, daily_stage_awarded: true }],
+        lateNight
+      )
+    ).toEqual({ studyDate: "2026-11-30", effortPoints: 0, dailyStageAwarded: false });
+
+    // 3) Misfiled pre-grace row: 2026-11-30 completed at 00:43 BRT while 2026-11-29 wasn't completed -> heals to fresh 2026-11-30!
+    const misfiledRows = [
+      { study_date: "2026-11-29", effort_points: 120, daily_stage_awarded: false },
+      {
+        study_date: "2026-11-30",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-30T03:43:00.000Z", // 00:43 BRT
+      },
+    ];
+    expect(isMisfiledPreGraceEffortRow(misfiledRows[1], misfiledRows[0], "2026-11-30")).toBe(true);
+    expect(selectCloudDailyEffort(misfiledRows, afternoon)).toEqual({
+      studyDate: "2026-11-30",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    });
+
+    // 4) Legitimate head start at 00:43 BRT AFTER completing yesterday is preserved
+    const validEarlyStart = [
+      { study_date: "2026-11-29", effort_points: 300, daily_stage_awarded: true },
+      {
+        study_date: "2026-11-30",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-30T03:43:00.000Z",
+      },
+    ];
+    expect(isMisfiledPreGraceEffortRow(validEarlyStart[1], validEarlyStart[0], "2026-11-30")).toBe(
+      false
+    );
+    expect(selectCloudDailyEffort(validEarlyStart, afternoon)).toEqual({
+      studyDate: "2026-11-30",
+      effortPoints: 300,
+      dailyStageAwarded: true,
+    });
+  });
 });
