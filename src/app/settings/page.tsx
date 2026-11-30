@@ -37,7 +37,6 @@ export default function SettingsPage() {
     syncStatus,
     syncError,
     pendingOfflineCount,
-    refreshFromCloud,
     signOutCloud,
   } = useNook();
   const { t } = useMessages();
@@ -416,23 +415,13 @@ export default function SettingsPage() {
           </div>
 
           {cloudUser && (
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                disabled={syncStatus === "syncing"}
-                onClick={() => void refreshFromCloud()}
-                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-              >
-                {syncStatus === "syncing" ? t.settings.syncing : t.settings.syncNow}
-              </button>
-              <button
-                type="button"
-                onClick={() => void signOutCloud()}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-              >
-                {t.settings.signOut}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void signOutCloud()}
+              className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+            >
+              {t.settings.signOut}
+            </button>
           )}
         </div>
 
