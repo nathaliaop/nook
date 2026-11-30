@@ -324,7 +324,7 @@ export function ChatPracticePanel({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [sending, setSending] = useState(false);
   const [wrapping, setWrapping] = useState(false);
-  const [autoPlayVoice, setAutoPlayVoice] = useState(false);
+  const [autoPlayVoice, setAutoPlayVoice] = useState(true);
   const [speakingMsgIdx, setSpeakingMsgIdx] = useState<number | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
