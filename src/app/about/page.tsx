@@ -55,6 +55,24 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         exampleDetail: "Escreva 止 — ordem e direção verificadas na hora.",
       },
       {
+        type: "speak",
+        label: "Fala",
+        quickEligible: true,
+        summary: "Fale em voz alta com áudio modelo (reconhecimento local ou IA).",
+        exampleTag: "MNN L33 · Fala",
+        exampleFront: "田中さんは今席を外しています。",
+        exampleDetail: "Ouça a frase modelo, toque para falar e confira.",
+      },
+      {
+        type: "listen",
+        label: "Escuta",
+        quickEligible: true,
+        summary: "Compreensão em áudio com clipes variados e opção devagar.",
+        exampleTag: "MNN L32 · Escuta",
+        exampleFront: "O que a pessoa está sugerindo?",
+        exampleDetail: "Ouça primeiro, escolha e veja a transcrição.",
+      },
+      {
         type: "cloze",
         label: "Lacuna",
         quickEligible: false,
@@ -82,24 +100,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         exampleTag: "Défi 3 U4 · Produção",
         exampleFront: "Escreva uma frase usando en + gérondif.",
         exampleDetail: "J’apprends beaucoup en lisant un peu chaque matin.",
-      },
-      {
-        type: "speak",
-        label: "Fala",
-        quickEligible: true,
-        summary: "Fale em voz alta com áudio modelo (reconhecimento local ou IA).",
-        exampleTag: "MNN L33 · Fala",
-        exampleFront: "田中さんは今席を外しています。",
-        exampleDetail: "Ouça a frase modelo, toque para falar e confira.",
-      },
-      {
-        type: "listen",
-        label: "Escuta",
-        quickEligible: true,
-        summary: "Compreensão em áudio com clipes variados e opção devagar.",
-        exampleTag: "MNN L32 · Escuta",
-        exampleFront: "O que a pessoa está sugerindo?",
-        exampleDetail: "Ouça primeiro, escolha e veja a transcrição.",
       },
     ];
   }
@@ -142,6 +142,24 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       exampleDetail: "Draw 止 — stroke order and direction checked automatically.",
     },
     {
+      type: "speak",
+      label: "Speak",
+      quickEligible: true,
+      summary: "Speak aloud with model audio (browser speech or AI).",
+      exampleTag: "MNN L33 · Speak",
+      exampleFront: "田中さんは今席を外しています。",
+      exampleDetail: "Listen to the model phrase, tap to speak, and verify.",
+    },
+    {
+      type: "listen",
+      label: "Listen",
+      quickEligible: true,
+      summary: "Audio-first comprehension with rotating clips and slow playback.",
+      exampleTag: "MNN L32 · Listen",
+      exampleFront: "What is the speaker suggesting?",
+      exampleDetail: "Listen first, pick the match, then reveal the transcript.",
+    },
+    {
       type: "cloze",
       label: "Cloze",
       quickEligible: false,
@@ -169,24 +187,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       exampleTag: "Défi 3 U4 · Produce",
       exampleFront: "Write one sentence using en + gérondif.",
       exampleDetail: "J’apprends beaucoup en lisant un peu chaque matin.",
-    },
-    {
-      type: "speak",
-      label: "Speak",
-      quickEligible: true,
-      summary: "Speak aloud with model audio (browser speech or AI).",
-      exampleTag: "MNN L33 · Speak",
-      exampleFront: "田中さんは今席を外しています。",
-      exampleDetail: "Listen to the model phrase, tap to speak, and verify.",
-    },
-    {
-      type: "listen",
-      label: "Listen",
-      quickEligible: true,
-      summary: "Audio-first comprehension with rotating clips and slow playback.",
-      exampleTag: "MNN L32 · Listen",
-      exampleFront: "What is the speaker suggesting?",
-      exampleDetail: "Listen first, pick the match, then reveal the transcript.",
     },
   ];
 }
@@ -261,7 +261,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Living garden points */}
+      {/* Garden points & milestones */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-[var(--nook-ink)]">
@@ -305,11 +305,29 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "1ª leitura curta do dia (à parte)"
-                : "1st Short Read / day (separate)"}
+                ? "Primeira leitura curta ou capítulo (1× por dia)"
+                : "First short reading or chapter (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +110 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "Redação semanal" : "Weekly essay"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
+              {locale === "pt" ? "+1 flor" : "+1 bloom"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
+              {locale === "pt" ? "+1 flor" : "+1 bloom"}
             </span>
           </div>
         </div>

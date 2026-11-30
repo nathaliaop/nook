@@ -1133,7 +1133,9 @@ export function GradedReaderView({
             {isBook && !isCompleted && (
               <button
                 type="button"
-                onClick={() => toggleReadingChapterCompleted(reading.id, chapterIdx)}
+                onClick={() =>
+                  toggleReadingChapterCompleted(reading.id, chapterIdx, reading.language)
+                }
                 className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                   isCurrentChapterRead
                     ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"

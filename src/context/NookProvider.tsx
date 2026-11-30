@@ -225,7 +225,7 @@ interface NookContextValue {
     bookBloomSpecies: BotanicalSpeciesId | null;
   };
   toggleReadingCompleted: (readingId: string, completed: boolean) => void;
-  toggleReadingChapterCompleted: (readingId: string, chapterIndex: number) => void;
+  toggleReadingChapterCompleted: (readingId: string, chapterIndex: number, language?: Language) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
   restoreBackupState: (
     restored: NookStoreState,
@@ -1354,13 +1354,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleReadingChapterCompleted = useCallback(
-    (readingId: string, chapterIndex: number) => {
+    (readingId: string, chapterIndex: number, language?: Language) => {
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const today = todayIsoDate(now);
       const prev = readingProgressRef.current;
       const existing = new Set(prev.completedChapters[readingId] ?? []);
-      if (existing.has(chapterIndex)) {
-        existing.delete(chapterIndex);
-      } else {
+      const markingRead = !existing.has(chapterIndex);
+      if (markingRead) {
         existing.add(chapterIndex);
+      } else {
+        existing.delete(chapterIndex);
       }
       const sorted = Array.from(existing).sort((a, b) => a - b);
       const nextCompletedChapters = { ...prev.completedChapters };
@@ -1369,19 +1373,65 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } else {
         delete nextCompletedChapters[readingId];
       }
+
+      const canAwardDailyPip =
+        markingRead && Boolean(language) && prev.lastShortReadRewardDate !== today;
+
       const next: ReadingProgressState = {
         ...prev,
         completedChapters: nextCompletedChapters,
+        lastShortReadRewardDate: canAwardDailyPip ? today : prev.lastShortReadRewardDate,
       };
       readingProgressRef.current = next;
       setReadingProgress(next);
+
+      if (!canAwardDailyPip || !language) {
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_reading_progress",
+            progress: next,
+          },
+        ]);
+        return;
+      }
+
+      const prevState = stateRef.current;
+      const effortRes = applyStudyEffort(
+        prevState.dailyEffort,
+        prevState.gardenActive,
+        "short_read",
+        now,
+        { language }
+      );
+      const nextState: NookStoreState = {
+        ...prevState,
+        dailyEffort: effortRes.dailyEffort,
+        gardenActive: effortRes.gardenActive,
+      };
+      stateRef.current = nextState;
+      setState(nextState);
+      setClientNow(now);
+
+      if (effortRes.justBloomedActivePlant) {
+        setDayJustCompleted(true);
+        const bloomedLang = effortRes.bloomedLanguages[0];
+        const bloomedPlant = getActiveGardenPlants(
+          effortRes.gardenActive,
+          bloomedLang ? [bloomedLang] : [language]
+        )[0];
+        setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
+      }
+
       persistCloudMutations([
         {
           id: createUuid(),
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
           kind: "upsert_reading_progress",
           progress: next,
         },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
       ]);
     },
     [persistCloudMutations]
@@ -1408,94 +1458,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextChapters = { ...prevProgress.chapterProgress };
       delete nextChapters[reading.id];
 
-      if (reading.format === "short") {
-        const canAwardDailyPip = prevProgress.lastShortReadRewardDate !== today;
-        const nextProgress: ReadingProgressState = {
-          ...prevProgress,
-          completedIds: Array.from(completedSet),
-          chapterProgress: nextChapters,
-          lastShortReadRewardDate: canAwardDailyPip
-            ? today
-            : prevProgress.lastShortReadRewardDate,
-        };
-        readingProgressRef.current = nextProgress;
-        setReadingProgress(nextProgress);
-
-        if (!canAwardDailyPip) {
-          persistCloudMutations([
-            {
-              id: createUuid(),
-              createdAt: nowIso,
-              kind: "upsert_reading_progress",
-              progress: nextProgress,
-            },
-          ]);
-          return { shortReadPipAwarded: false, bookBloomSpecies: null };
-        }
-
-        const effortRes = applyStudyEffort(
-          prevState.dailyEffort,
-          prevState.gardenActive,
-          "short_read",
-          now,
-          { language: reading.language }
-        );
-        const nextState: NookStoreState = {
-          ...prevState,
-          dailyEffort: effortRes.dailyEffort,
-          gardenActive: effortRes.gardenActive,
-        };
-        stateRef.current = nextState;
-        setState(nextState);
-        setClientNow(now);
-
-        if (effortRes.justCompletedDay || effortRes.justBloomedActivePlant) {
-          setDayJustCompleted(true);
-          if (effortRes.justBloomedActivePlant) {
-            const bloomedLang = effortRes.bloomedLanguages[0];
-            const bloomedPlant = getActiveGardenPlants(
-              effortRes.gardenActive,
-              bloomedLang ? [bloomedLang] : [reading.language]
-            )[0];
-            setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
-          } else {
-            setActiveBloomedSpecies(null);
-          }
-        }
-
-        persistCloudMutations([
-          {
-            id: createUuid(),
-            createdAt: nowIso,
-            kind: "upsert_reading_progress",
-            progress: nextProgress,
-          },
-          { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
-          { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-        ]);
-
-        return { shortReadPipAwarded: true, bookBloomSpecies: null };
-      }
-
-      // Mini-Book: one-time milestone specimen bloom (Wisteria for JP, Rose for FR)
-      const bloomReason = `Finished mini-book: ${reading.title}`;
-      const alreadyRewarded =
-        prevProgress.rewardedBookIds.includes(reading.id) ||
-        prevState.gardenBlooms.some((b) => b.reason === bloomReason);
-
-      const rewardedSet = new Set(prevProgress.rewardedBookIds);
-      rewardedSet.add(reading.id);
-
+      // Both Short Reads and Mini-Book chapters share the once-a-day +110 pts reading bonus (separate from the 220 card cap)
+      const canAwardDailyPip = prevProgress.lastShortReadRewardDate !== today;
       const nextProgress: ReadingProgressState = {
         ...prevProgress,
         completedIds: Array.from(completedSet),
         chapterProgress: nextChapters,
-        rewardedBookIds: Array.from(rewardedSet),
+        lastShortReadRewardDate: canAwardDailyPip
+          ? today
+          : prevProgress.lastShortReadRewardDate,
       };
       readingProgressRef.current = nextProgress;
       setReadingProgress(nextProgress);
 
-      if (alreadyRewarded) {
+      if (!canAwardDailyPip) {
         persistCloudMutations([
           {
             id: createUuid(),
@@ -1507,20 +1483,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return { shortReadPipAwarded: false, bookBloomSpecies: null };
       }
 
-      const speciesId = getMilestoneSpecies(reading.language, "book");
-      const bloom: GardenBloomEvent = {
-        id: createUuid(),
-        speciesId,
-        language: reading.language,
-        reason: bloomReason,
-        bloomedAt: nowIso,
-      };
+      const effortRes = applyStudyEffort(
+        prevState.dailyEffort,
+        prevState.gardenActive,
+        "short_read",
+        now,
+        { language: reading.language }
+      );
       const nextState: NookStoreState = {
         ...prevState,
-        gardenBlooms: [bloom, ...prevState.gardenBlooms],
+        dailyEffort: effortRes.dailyEffort,
+        gardenActive: effortRes.gardenActive,
       };
       stateRef.current = nextState;
       setState(nextState);
+      setClientNow(now);
+
+      if (effortRes.justBloomedActivePlant) {
+        setDayJustCompleted(true);
+        const bloomedLang = effortRes.bloomedLanguages[0];
+        const bloomedPlant = getActiveGardenPlants(
+          effortRes.gardenActive,
+          bloomedLang ? [bloomedLang] : [reading.language]
+        )[0];
+        setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
+      }
 
       persistCloudMutations([
         {
@@ -1529,10 +1516,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_reading_progress",
           progress: nextProgress,
         },
-        { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
       ]);
 
-      return { shortReadPipAwarded: false, bookBloomSpecies: speciesId };
+      return { shortReadPipAwarded: true, bookBloomSpecies: null };
     },
     [persistCloudMutations]
   );
