@@ -337,9 +337,127 @@ export function ChatPracticePanel({
   const startingMicRef = useRef(false);
   const mountedRef = useRef(true);
   const sessionGenRef = useRef(0);
+  const draftHydratedRef = useRef(false);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
+
+  const draftStorageKey = `nook_chat_draft_${language}`;
+
+  const clearSavedDraft = () => {
+    try {
+      window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  // Restore any in-progress chat draft for this language across tab switches or reloads
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const raw = window.localStorage.getItem(draftStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            activeTopic?: unknown;
+            activeGrammar?: unknown;
+            activeCategory?: unknown;
+            messages?: unknown;
+            pronunciationNotes?: unknown;
+            userTurnCount?: unknown;
+            turnLimit?: unknown;
+            shouldWrapUp?: unknown;
+          };
+          if (
+            typeof parsed.activeTopic === "string" &&
+            parsed.activeTopic.trim() &&
+            Array.isArray(parsed.messages) &&
+            parsed.messages.length > 0
+          ) {
+            const validMessages = parsed.messages.filter(
+              (m): m is ChatMessage =>
+                Boolean(m) &&
+                typeof m === "object" &&
+                ((m as ChatMessage).role === "assistant" || (m as ChatMessage).role === "user") &&
+                typeof (m as ChatMessage).text === "string"
+            );
+            if (validMessages.length > 0) {
+              setActiveTopic(parsed.activeTopic);
+              setActiveGrammar(
+                typeof parsed.activeGrammar === "string" ? parsed.activeGrammar : undefined
+              );
+              const cat = parsed.activeCategory;
+              setActiveCategory(
+                cat === "favorites" || cat === "grammar" || cat === "challenge" || cat === "custom"
+                  ? cat
+                  : "favorites"
+              );
+              setMessages(validMessages);
+              setPronunciationNotes(
+                Array.isArray(parsed.pronunciationNotes)
+                  ? parsed.pronunciationNotes.filter((n): n is string => typeof n === "string")
+                  : []
+              );
+              const inferredTurns = validMessages.filter((m) => m.role === "user").length;
+              setUserTurnCount(
+                typeof parsed.userTurnCount === "number" ? parsed.userTurnCount : inferredTurns
+              );
+              setTurnLimit(
+                typeof parsed.turnLimit === "number" && parsed.turnLimit >= MAX_TURNS
+                  ? parsed.turnLimit
+                  : MAX_TURNS
+              );
+              setShouldWrapUp(Boolean(parsed.shouldWrapUp));
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed local draft
+      } finally {
+        draftHydratedRef.current = true;
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftStorageKey]);
+
+  // Persist active in-progress chat draft after every turn
+  useEffect(() => {
+    if (!draftHydratedRef.current) return;
+    if (recap || !activeTopic || messages.length === 0) return;
+    try {
+      window.localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          activeTopic,
+          activeGrammar,
+          activeCategory,
+          messages,
+          pronunciationNotes,
+          userTurnCount,
+          turnLimit,
+          shouldWrapUp,
+          savedAt: new Date().toISOString(),
+        })
+      );
+    } catch {
+      // Ignore quota / storage errors
+    }
+  }, [
+    draftStorageKey,
+    activeTopic,
+    activeGrammar,
+    activeCategory,
+    messages,
+    pronunciationNotes,
+    userTurnCount,
+    turnLimit,
+    shouldWrapUp,
+    recap,
+  ]);
 
   const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
 
@@ -407,6 +525,7 @@ export function ChatPracticePanel({
 
   const resetChat = () => {
     sessionGenRef.current += 1;
+    clearSavedDraft();
     stopSpeaking();
     setSpeakingMsgIdx(null);
     recorderRef.current?.cancel();
@@ -737,6 +856,7 @@ export function ChatPracticePanel({
         );
       }
       setRecap(data);
+      clearSavedDraft();
       const formattedTranscript = messages
         .map((m) => `${m.role === "assistant" ? "nook" : "You"}: ${m.text}`)
         .join("\n");
@@ -928,6 +1048,22 @@ export function ChatPracticePanel({
             )}
             <span className="hidden sm:inline">{isPt ? "Ler auto" : "Auto-read"}</span>
           </button>
+          {!recap && !recording && userTurnCount >= 1 && (
+            <button
+              type="button"
+              disabled={sending || wrapping}
+              onClick={() => void handleWrapUp()}
+              className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-40"
+            >
+              {wrapping
+                ? isPt
+                  ? "Salvando..."
+                  : "Wrapping..."
+                : isPt
+                  ? "Encerrar"
+                  : "Wrap up"}
+            </button>
+          )}
           <button
             type="button"
             onClick={resetChat}
@@ -1117,8 +1253,8 @@ export function ChatPracticePanel({
                       : "Tap to speak"}
               </div>
 
-              {/* Quiet utility row: Type instead (left) & End & view feedback (right) */}
-              <div className="flex w-full items-center justify-between pt-1 text-xs text-[var(--nook-ink-subtle)]">
+              {/* Quiet utility row: Type instead */}
+              <div className="flex w-full items-center justify-center pt-1 text-xs text-[var(--nook-ink-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowTypeFallback((v) => !v)}
@@ -1132,25 +1268,6 @@ export function ChatPracticePanel({
                       ? "Digitar em vez de falar"
                       : "Type instead"}
                 </button>
-
-                {!recording && userTurnCount >= 2 ? (
-                  <button
-                    type="button"
-                    disabled={sending || wrapping}
-                    onClick={() => void handleWrapUp()}
-                    className="transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
-                  >
-                    {wrapping
-                      ? isPt
-                        ? "Preparando feedback..."
-                        : "Preparing feedback..."
-                      : isPt
-                        ? "Encerrar e ver feedback"
-                        : "End & view feedback"}
-                  </button>
-                ) : (
-                  <span />
-                )}
               </div>
 
               {/* Collapsible typing fallback (hidden by default) */}
