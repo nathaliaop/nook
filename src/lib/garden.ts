@@ -722,7 +722,7 @@ export function getActiveGardenPlants(
 }
 
 export const WEEKLY_CHAT_GOAL = 2;
-export const MIN_COMPLETED_CHAT_TURNS = 8;
+export const MIN_COMPLETED_CHAT_TURNS = 4;
 
 export function countChatUserTurns(transcript: string): number {
   if (!transcript) return 0;

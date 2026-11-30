@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  defineWordInContext,
   runConversationTurn,
   summarizeConversationFeedback,
 } from "@/lib/ai/openrouter";
@@ -22,7 +23,7 @@ const turnSchema = z.object({
   userAudioBase64: z.string().max(4_000_000).optional(),
   userText: z.string().max(2000).optional(),
   turnNumber: z.number().int().min(0).max(40),
-  maxTurns: z.number().int().min(3).max(40).default(8),
+  maxTurns: z.number().int().min(3).max(40).default(4),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
@@ -37,7 +38,15 @@ const recapSchema = z.object({
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
-const payloadSchema = z.discriminatedUnion("action", [turnSchema, recapSchema]);
+const defineSchema = z.object({
+  action: z.literal("define"),
+  language: z.enum(["JP", "FR"]),
+  word: z.string().trim().min(1).max(60),
+  sentence: z.string().trim().min(1).max(1200),
+  uiLocale: z.enum(["en", "pt"]).optional(),
+});
+
+const payloadSchema = z.discriminatedUnion("action", [turnSchema, recapSchema, defineSchema]);
 
 export async function POST(req: Request) {
   const auth = await requireAllowedAiUser();
@@ -45,6 +54,16 @@ export async function POST(req: Request) {
 
   try {
     const body = payloadSchema.parse(await req.json());
+
+    if (body.action === "define") {
+      const gloss = await defineWordInContext({
+        language: body.language,
+        word: body.word,
+        sentence: body.sentence,
+        uiLocale: body.uiLocale,
+      });
+      return NextResponse.json(gloss);
+    }
 
     if (body.action === "turn") {
       const result = await runConversationTurn({

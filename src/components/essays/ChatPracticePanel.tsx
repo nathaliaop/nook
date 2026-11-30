@@ -18,15 +18,18 @@ import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
+import { localizeStudyItem } from "@/i18n/localize";
 import type {
   CurriculumUnit,
   EssayGradingResult,
   Language,
+  StudyItem,
   UnitStatus,
+  VocabPayload,
 } from "@/types/nook";
 
 export const CHAT_PROMPT_PREFIX = "[Chat] ";
-const MAX_TURNS = 8;
+const MAX_TURNS = 4;
 
 type TopicCategory = "favorites" | "grammar" | "challenge";
 
@@ -269,8 +272,57 @@ interface ChatMessage {
   text: string;
 }
 
+interface WordGloss {
+  msgIdx: number;
+  word: string;
+  baseWord: string;
+  reading?: string;
+  meaning: string;
+  loading?: boolean;
+}
+
+function segmentChatWords(
+  text: string,
+  language: Language
+): Array<{ text: string; isWord: boolean }> {
+  const clean = text.replace(/\[[^\]\s]{1,24}\]/g, "");
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    try {
+      const seg = new Intl.Segmenter(language === "JP" ? "ja" : "fr", {
+        granularity: "word",
+      });
+      const out: Array<{ text: string; isWord: boolean }> = [];
+      for (const part of seg.segment(clean)) {
+        const isPureNumber = /^[0-9０-９]+$/.test(part.segment);
+        out.push({
+          text: part.segment,
+          isWord: Boolean(part.isWordLike) && !isPureNumber,
+        });
+      }
+      return out;
+    } catch {
+      // Fallback below
+    }
+  }
+  const regex =
+    language === "JP"
+      ? /([\u4e00-\u9fff々]+|[\u3040-\u309f]+|[\u30a0-\u30ffー]+)/g
+      : /([A-Za-zÀ-ÿœŒæÆ'-]+)/g;
+  const out: Array<{ text: string; isWord: boolean }> = [];
+  let last = 0;
+  for (const m of clean.matchAll(regex)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out.push({ text: clean.slice(last, idx), isWord: false });
+    out.push({ text: m[0], isWord: true });
+    last = idx + m[0].length;
+  }
+  if (last < clean.length) out.push({ text: clean.slice(last), isWord: false });
+  return out;
+}
+
 interface ChatPracticePanelProps {
   language: Language;
+  allItems?: StudyItem[];
   studiedKanji: Set<string>;
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
@@ -296,6 +348,7 @@ function formatSeconds(sec: number): string {
 
 export function ChatPracticePanel({
   language,
+  allItems = [],
   studiedKanji,
   units,
   unitStates,
@@ -326,6 +379,7 @@ export function ChatPracticePanel({
   const [wrapping, setWrapping] = useState(false);
   const [autoPlayVoice, setAutoPlayVoice] = useState(true);
   const [speakingMsgIdx, setSpeakingMsgIdx] = useState<number | null>(null);
+  const [activeGloss, setActiveGloss] = useState<WordGloss | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -345,6 +399,114 @@ export function ChatPracticePanel({
   const ttsAbortRef = useRef<AbortController | null>(null);
   const ttsGenRef = useRef(0);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const glossCacheRef = useRef<Map<string, { baseWord: string; reading?: string; meaning: string }>>(
+    new Map()
+  );
+  const glossGenRef = useRef(0);
+
+  // Instant offline lookup map from the built-in 4,492-card JP/FR catalog
+  const localVocabMap = useMemo(() => {
+    const map = new Map<string, { baseWord: string; reading?: string; meaning: string }>();
+    for (const rawItem of allItems) {
+      if (rawItem.language !== language || rawItem.exerciseType !== "vocab") continue;
+      const item = localizeStudyItem(rawItem, locale);
+      const p = item.payload as VocabPayload;
+      if (!p.word || !p.meaning) continue;
+      const entry = {
+        baseWord: p.word,
+        reading: p.reading && p.reading !== p.word ? p.reading : undefined,
+        meaning: p.meaning,
+      };
+      const normWord =
+        language === "FR"
+          ? p.word.replace(/^(le |la |l’|l'|les |un |une |des |se |s’|s')/i, "").trim().toLowerCase()
+          : p.word.replace(/[～〜・]/g, "").trim();
+      if (normWord && !map.has(normWord)) map.set(normWord, entry);
+      if (language === "JP" && p.reading) {
+        const normReading = p.reading.replace(/[～〜・]/g, "").trim();
+        if (normReading && !map.has(normReading)) map.set(normReading, entry);
+      }
+    }
+    return map;
+  }, [allItems, language, locale]);
+
+  const handleTapWord = async (msgIdx: number, word: string, sentence: string) => {
+    const cleaned = word.trim();
+    if (!cleaned) return;
+    if (activeGloss && activeGloss.msgIdx === msgIdx && activeGloss.word === cleaned) {
+      setActiveGloss(null);
+      return;
+    }
+
+    const normKey = language === "FR" ? cleaned.toLowerCase() : cleaned;
+    const cacheKey = `${language}:${locale}:${normKey}`;
+    const cached = glossCacheRef.current.get(cacheKey);
+    if (cached) {
+      setActiveGloss({ msgIdx, word: cleaned, ...cached });
+      return;
+    }
+
+    // 1. Try instant 0ms offline lookup from built-in catalog
+    const localHit = localVocabMap.get(normKey);
+    if (localHit) {
+      glossCacheRef.current.set(cacheKey, localHit);
+      setActiveGloss({ msgIdx, word: cleaned, ...localHit });
+      return;
+    }
+
+    // 2. Context-aware fast AI lookup via /api/ai/chat (action: "define")
+    const gen = ++glossGenRef.current;
+    setActiveGloss({
+      msgIdx,
+      word: cleaned,
+      baseWord: cleaned,
+      meaning: "...",
+      loading: true,
+    });
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "define",
+          language,
+          word: cleaned,
+          sentence,
+          uiLocale: locale,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        baseWord?: string;
+        reading?: string;
+        meaning?: string;
+      };
+      if (!mountedRef.current || glossGenRef.current !== gen) return;
+      if (!res.ok || !data.meaning) {
+        setActiveGloss({
+          msgIdx,
+          word: cleaned,
+          baseWord: cleaned,
+          meaning: isPt ? "Indisponível offline" : "Unavailable offline",
+        });
+        return;
+      }
+      const resolved = {
+        baseWord: data.baseWord?.trim() || cleaned,
+        reading: data.reading?.trim() || undefined,
+        meaning: data.meaning.trim(),
+      };
+      glossCacheRef.current.set(cacheKey, resolved);
+      setActiveGloss({ msgIdx, word: cleaned, ...resolved });
+    } catch {
+      if (!mountedRef.current || glossGenRef.current !== gen) return;
+      setActiveGloss({
+        msgIdx,
+        word: cleaned,
+        baseWord: cleaned,
+        meaning: isPt ? "Indisponível offline" : "Unavailable offline",
+      });
+    }
+  };
 
   const stopChatVoice = () => {
     ttsGenRef.current += 1;
@@ -632,6 +794,7 @@ export function ChatPracticePanel({
     clearSavedDraft();
     stopChatVoice();
     setSpeakingMsgIdx(null);
+    setActiveGloss(null);
     recorderRef.current?.cancel();
     recorderRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
@@ -1191,51 +1354,114 @@ export function ChatPracticePanel({
 
       {/* Conversation Bubbles */}
       <div className="space-y-3">
-        {messages.map((msg, idx) => (
-          <div
-            key={idx}
-            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-          >
+        {messages.map((msg, idx) => {
+          const glossHere = activeGloss?.msgIdx === idx ? activeGloss : null;
+          return (
             <div
-              className={`max-w-[88%] space-y-1.5 rounded-2xl border px-4 py-3 text-sm leading-loose ${
-                msg.role === "user"
-                  ? "rounded-tr-sm border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-                  : "rounded-tl-sm border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
-              }`}
+              key={idx}
+              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
-              <div>
-                {language === "JP" ? (
-                  <RubyText text={msg.text} studiedKanji={studiedKanji} />
-                ) : (
-                  msg.text
+              <div
+                className={`max-w-[88%] space-y-1.5 rounded-2xl border px-4 py-3 text-sm leading-loose ${
+                  msg.role === "user"
+                    ? "rounded-tr-sm border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                    : "rounded-tl-sm border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
+                }`}
+              >
+                <div>
+                  {msg.role === "assistant" ? (
+                    segmentChatWords(msg.text, language).map((seg, sIdx) => {
+                      if (!seg.isWord) {
+                        return <span key={sIdx}>{seg.text}</span>;
+                      }
+                      const isSelected =
+                        glossHere !== null && glossHere.word === seg.text.trim();
+                      return (
+                        <button
+                          key={sIdx}
+                          type="button"
+                          onClick={() => void handleTapWord(idx, seg.text, msg.text)}
+                          className={`inline rounded px-0.5 text-left transition-colors ${
+                            isSelected
+                              ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                              : "hover:bg-[var(--nook-surface-2)]"
+                          }`}
+                        >
+                          {language === "JP" ? (
+                            <RubyText text={seg.text} studiedKanji={studiedKanji} />
+                          ) : (
+                            seg.text
+                          )}
+                        </button>
+                      );
+                    })
+                  ) : language === "JP" ? (
+                    <RubyText text={msg.text} studiedKanji={studiedKanji} />
+                  ) : (
+                    msg.text
+                  )}
+                </div>
+
+                {glossHere && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1.5 text-xs leading-snug">
+                    <div className="min-w-0">
+                      <span className="font-medium text-[var(--nook-ink)]">
+                        {glossHere.baseWord}
+                      </span>
+                      {glossHere.reading && glossHere.reading !== glossHere.baseWord && (
+                        <span className="ml-1 text-[var(--nook-ink-subtle)]">
+                          ({glossHere.reading})
+                        </span>
+                      )}
+                      <span className="mx-1.5 text-[var(--nook-ink-subtle)]">—</span>
+                      <span
+                        className={
+                          glossHere.loading
+                            ? "text-[var(--nook-ink-subtle)]"
+                            : "text-[var(--nook-ink-muted)]"
+                        }
+                      >
+                        {glossHere.meaning}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveGloss(null)}
+                      aria-label={t.common.close}
+                      className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
+                {msg.role === "assistant" && (
+                  <div className="flex items-center gap-2 text-[11px] text-[var(--nook-ink-subtle)]">
+                    <span>nook</span>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (speakingMsgIdx === idx) {
+                          stopChatVoice();
+                          setSpeakingMsgIdx(null);
+                          return;
+                        }
+                        setSpeakingMsgIdx(idx);
+                        playChatVoice(msg.text, () =>
+                          setSpeakingMsgIdx((cur) => (cur === idx ? null : cur))
+                        );
+                      }}
+                      className="underline decoration-dotted hover:text-[var(--nook-ink)]"
+                    >
+                      {speakingMsgIdx === idx ? t.common.stop : t.common.listen}
+                    </button>
+                  </div>
                 )}
               </div>
-              {msg.role === "assistant" && (
-                <div className="flex items-center gap-2 text-[11px] text-[var(--nook-ink-subtle)]">
-                  <span>nook</span>
-                  <span>·</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (speakingMsgIdx === idx) {
-                        stopChatVoice();
-                        setSpeakingMsgIdx(null);
-                        return;
-                      }
-                      setSpeakingMsgIdx(idx);
-                      playChatVoice(msg.text, () =>
-                        setSpeakingMsgIdx((cur) => (cur === idx ? null : cur))
-                      );
-                    }}
-                    className="underline decoration-dotted hover:text-[var(--nook-ink)]"
-                  >
-                    {speakingMsgIdx === idx ? t.common.stop : t.common.listen}
-                  </button>
-                </div>
-              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
         {sending && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]">

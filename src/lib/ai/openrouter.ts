@@ -788,6 +788,59 @@ export async function summarizeConversationFeedback(params: {
   };
 }
 
+/**
+ * Fast context-aware single-word gloss for tap-to-define inside Chat bubbles.
+ */
+export async function defineWordInContext(params: {
+  language: Language;
+  word: string;
+  sentence: string;
+  uiLocale?: UiLocale;
+}): Promise<{ baseWord: string; reading: string; meaning: string }> {
+  const isPt = params.uiLocale === "pt";
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI dictionary is not configured on this server.");
+  }
+
+  const targetLang = params.language === "JP" ? "Japanese" : "French";
+  const glossLang = isPt ? "Brazilian Portuguese (PT-BR)" : "concise English";
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    jsonMode: true,
+    timeoutMs: 12_000,
+    system: [
+      `You are a concise ${targetLang} dictionary helper.`,
+      `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
+      params.language === "JP"
+        ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる; empty string if already kana-only)."
+        : "For French, put the lemma in baseWord (include un/une for nouns, e.g. un renard, or infinitive for verbs, e.g. prévoir) and leave reading as an empty string.",
+      'Return strict JSON: {"baseWord": string, "reading": string, "meaning": string}.',
+    ].join(" "),
+    user: JSON.stringify({
+      word: params.word,
+      sentence: params.sentence,
+    }),
+  });
+
+  const parsed = parseAiJson<{
+    baseWord?: string;
+    reading?: string;
+    meaning?: string;
+  }>(raw);
+
+  return {
+    baseWord: (parsed.baseWord ?? params.word).trim() || params.word,
+    reading: typeof parsed.reading === "string" ? parsed.reading.trim() : "",
+    meaning:
+      typeof parsed.meaning === "string" && parsed.meaning.trim()
+        ? parsed.meaning.trim()
+        : isPt
+          ? "Sem definição encontrada."
+          : "No definition found.",
+  };
+}
+
 export interface SpokenAudioEvaluation {
   transcript: string;
   passed: boolean;

@@ -102,6 +102,7 @@ export function ChatTabPanel() {
         <ChatPracticePanel
           key={activeLang}
           language={activeLang}
+          allItems={allItems}
           studiedKanji={studiedKanji}
           units={units}
           unitStates={state.unitStates}

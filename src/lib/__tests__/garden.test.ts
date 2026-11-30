@@ -285,7 +285,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(weekStart.getDate()).toBe(23);
     expect(weekStart.getHours()).toBe(0);
 
-    // Early-ended chat (3 turns) does NOT count toward weekly goal; 8-turn chat does
+    // Early-ended chat (3 turns) does NOT count toward weekly goal; 4-turn chat does
     const makeTranscript = (turns: number) =>
       Array.from({ length: turns }, (_, i) => `nook: Q${i + 1}\nYou: A${i + 1}`).join("\n");
     expect(countChatUserTurns(makeTranscript(3))).toBe(3);
@@ -293,10 +293,10 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       isCompletedChatEntry({ prompt: "[Chat] Cats", essayText: makeTranscript(3) })
     ).toBe(false);
     expect(
-      isCompletedChatEntry({ prompt: "[Chat] Cats", essayText: makeTranscript(8) })
+      isCompletedChatEntry({ prompt: "[Chat] Cats", essayText: makeTranscript(4) })
     ).toBe(true);
     expect(
-      isCompletedChatEntry({ prompt: "Regular essay", essayText: makeTranscript(8) })
+      isCompletedChatEntry({ prompt: "Regular essay", essayText: makeTranscript(4) })
     ).toBe(false);
   });
 
