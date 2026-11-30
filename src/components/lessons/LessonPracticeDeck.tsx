@@ -8,6 +8,7 @@ import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { ListenCard } from "@/components/study/ListenCard";
 import { RubyText } from "@/components/study/RubyText";
 import { SpeakCard } from "@/components/study/SpeakCard";
+import { useMessages } from "@/i18n/useMessages";
 import type {
   ClozePayload,
   CurriculumUnit,
@@ -21,18 +22,6 @@ import type {
   TransformPayload,
   VocabPayload,
 } from "@/types/nook";
-
-const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
-  vocab: "Vocab",
-  nuance: "Nuance",
-  reading: "Reading",
-  kanji: "Kanji",
-  cloze: "Cloze",
-  transform: "Transform",
-  produce: "Produce",
-  speak: "Speak",
-  listen: "Listen",
-};
 
 type PracticeFilter = "all" | "vocab" | "kanji" | "grammar";
 
@@ -103,31 +92,34 @@ export function LessonPracticeDeck({
   unlockedBoundary,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+
   const availableFilters = useMemo(() => {
     const groups = new Set(items.map(classifyItem));
     const list: Array<{ key: PracticeFilter; label: string }> = [
-      { key: "all", label: `All (${items.length})` },
+      { key: "all", label: `${t.lessons.all} (${items.length})` },
     ];
     if (groups.has("vocab")) {
       list.push({
         key: "vocab",
-        label: `Vocab (${items.filter((i) => classifyItem(i) === "vocab").length})`,
+        label: `${t.exerciseTypes.vocab} (${items.filter((i) => classifyItem(i) === "vocab").length})`,
       });
     }
     if (groups.has("kanji")) {
       list.push({
         key: "kanji",
-        label: `Kanji (${items.filter((i) => classifyItem(i) === "kanji").length})`,
+        label: `${t.lessons.kanji} (${items.filter((i) => classifyItem(i) === "kanji").length})`,
       });
     }
     if (groups.has("grammar")) {
       list.push({
         key: "grammar",
-        label: `Grammar (${items.filter((i) => classifyItem(i) === "grammar").length})`,
+        label: `${t.lessons.grammar} (${items.filter((i) => classifyItem(i) === "grammar").length})`,
       });
     }
     return list;
-  }, [items]);
+  }, [items, t.exerciseTypes.vocab, t.lessons.all, t.lessons.grammar, t.lessons.kanji]);
 
   const [filter, setFilter] = useState<PracticeFilter>("all");
   const [deck, setDeck] = useState<StudyItem[]>(() => [...items]);
@@ -234,6 +226,7 @@ export function LessonPracticeDeck({
             sampleAnswer: p.sampleAnswer,
             requiredKeywords: p.requiredKeywords,
             explanation: p.explanation,
+            uiLocale: locale,
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -245,7 +238,9 @@ export function LessonPracticeDeck({
         if (!res.ok) {
           setEvalError(
             data.error ??
-              "AI check couldn’t reach the server right now — tap Retry."
+              (isPt
+                ? "A verificação por IA não conseguiu alcançar o servidor agora — toque em Tentar novamente."
+                : "AI check couldn’t reach the server right now — tap Retry.")
           );
           return;
         }
@@ -256,7 +251,11 @@ export function LessonPracticeDeck({
         });
         setRevealed(true);
       } catch {
-        setEvalError("Network error while checking your answer — tap Retry.");
+        setEvalError(
+          isPt
+            ? "Erro de rede ao verificar sua resposta — toque em Tentar novamente."
+            : "Network error while checking your answer — tap Retry."
+        );
       } finally {
         setEvaluating(false);
       }
@@ -283,16 +282,34 @@ export function LessonPracticeDeck({
           weakSpots: weakSpotLabels,
           defaultHint,
           unlockedBoundary,
+          uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as { answer?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
       if (!res.ok) {
-        setAskAnswer(data.error ?? defaultHint ?? "Sign in with an approved account to use AI tutor.");
+        setAskAnswer(
+          data.error ??
+            defaultHint ??
+            (isPt
+              ? "Entre com uma conta aprovada para usar o tutor de IA."
+              : "Sign in with an approved account to use AI tutor.")
+        );
       } else {
-        setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
+        setAskAnswer(
+          data.answer ??
+            defaultHint ??
+            (isPt
+              ? "Foque na estrutura-alvo mostrada neste cartão."
+              : "Focus on the target structure shown on this card.")
+        );
       }
     } catch {
-      setAskAnswer(defaultHint ?? "Focus on the target structure shown on this card.");
+      setAskAnswer(
+        defaultHint ??
+          (isPt
+            ? "Foque na estrutura-alvo mostrada neste cartão."
+            : "Focus on the target structure shown on this card.")
+      );
     } finally {
       setAskLoading(false);
     }
@@ -314,7 +331,7 @@ export function LessonPracticeDeck({
           onClick={onBackToRecap}
           className="text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
-          ← Back to {unit.code} recap
+          ← {isPt ? `Voltar ao resumo (${unit.code})` : `Back to ${unit.code} recap`}
         </button>
 
         <div className="flex items-center gap-2 text-xs">
@@ -323,7 +340,7 @@ export function LessonPracticeDeck({
             onClick={() => applyFilter(filter, true)}
             className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
           >
-            Shuffle
+            {t.lessons.shuffle}
           </button>
           {deck.length > 0 && !completed && (
             <span className="font-mono text-[var(--nook-ink-subtle)]">
@@ -360,12 +377,22 @@ export function LessonPracticeDeck({
       {completed || !currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
           <div className="text-base font-semibold text-[var(--nook-ink)]">
-            {deck.length === 0 ? `No cards in ${unit.code} yet` : `Finished ${unit.code} practice`}
+            {deck.length === 0
+              ? isPt
+                ? `Ainda não há cartões em ${unit.code}`
+                : `No cards in ${unit.code} yet`
+              : isPt
+                ? `Prática de ${unit.code} concluída`
+                : `Finished ${unit.code} practice`}
           </div>
           <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
             {deck.length === 0
-              ? "Review the grammar notes in the recap above, or unlock more cards anytime."
-              : "You went through every card in this deck."}
+              ? isPt
+                ? "Revise as notas gramaticais no resumo acima ou desbloqueie mais cartões quando quiser."
+                : "Review the grammar notes in the recap above, or unlock more cards anytime."
+              : isPt
+                ? "Você passou por todos os cartões deste baralho."
+                : "You went through every card in this deck."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             {deck.length > 0 && (
@@ -374,7 +401,7 @@ export function LessonPracticeDeck({
                 onClick={() => applyFilter(filter, true)}
                 className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
               >
-                Practice again
+                {t.lessons.practiceAgain}
               </button>
             )}
             <button
@@ -382,7 +409,7 @@ export function LessonPracticeDeck({
               onClick={onBackToRecap}
               className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             >
-              Back to recap
+              {t.lessons.backToRecap}
             </button>
           </div>
         </div>
@@ -391,7 +418,7 @@ export function LessonPracticeDeck({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
-                {TYPE_LABELS[currentItem.exerciseType]}
+                {t.exerciseTypes[currentItem.exerciseType]}
               </span>
               <span className="text-xs text-[var(--nook-ink-muted)]">
                 {unit.code} · {unit.title}
@@ -423,7 +450,8 @@ export function LessonPracticeDeck({
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${index}`}
+                  key={`${currentItem.id}-${index}-${locale}`}
+                  itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
                   studiedKanji={studiedKanji}
@@ -645,6 +673,7 @@ export function LessonPracticeDeck({
                           value={textInput}
                           onChange={(e) => setTextInput(e.target.value)}
                           onKeyDown={(e) => {
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                             if (e.key === "Enter" && !revealed) void checkTypedCard();
                           }}
                           placeholder="type..."
@@ -676,9 +705,9 @@ export function LessonPracticeDeck({
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `Correct — watch the accent: ${evalResult.accentHint}`
-                              : "Exact match"
-                            : `Expected: ${p.answerDisplay}`}
+                              ? `${t.study.correct} — ${t.study.watchAccent.toLowerCase()}: ${evalResult.accentHint}`
+                              : t.study.correct
+                            : `${t.study.expected}: ${p.answerDisplay}`}
                         </div>
                         <div className="text-[var(--nook-ink)]">{evalResult.feedback}</div>
                       </div>
@@ -723,7 +752,7 @@ export function LessonPracticeDeck({
                           onClick={() => void checkTypedCard()}
                           className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] disabled:opacity-50"
                         >
-                          {evaluating ? "Checking..." : "Retry"}
+                          {evaluating ? t.common.checking : t.common.retry}
                         </button>
                       </div>
                     )}
@@ -743,11 +772,12 @@ export function LessonPracticeDeck({
                                 : "text-[var(--nook-warn)]"
                             }`}
                           >
-                            {evalResult.passed ? "Natural" : "Review pattern"}
+                            {evalResult.passed ? t.study.natural : t.study.reviewPattern}
                           </span>
                           <ListenChip
                             text={evalResult.modelAnswer ?? p.sampleAnswer}
                             language={currentItem.language}
+                            label={t.common.listen}
                           />
                         </div>
                         <div className="leading-loose text-[var(--nook-ink)]">
@@ -780,7 +810,7 @@ export function LessonPracticeDeck({
                         : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                     }`}
                   >
-                    {askOpen ? "Close" : "Ask"}
+                    {askOpen ? t.common.close : t.common.ask}
                   </button>
                 ) : (
                   <span />
@@ -797,12 +827,12 @@ export function LessonPracticeDeck({
                         onClick={() => void checkTypedCard()}
                         className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                       >
-                        {evaluating ? "Checking..." : "Check answer"}
+                        {evaluating ? t.common.checking : t.common.check}
                       </button>
                     ) : currentItem.exerciseType === "nuance" ||
                       currentItem.exerciseType === "listen" ? (
                       <span className="text-xs text-[var(--nook-ink-subtle)]">
-                        Choose an option above
+                        {isPt ? "Escolha uma opção acima" : "Choose an option above"}
                       </span>
                     ) : (
                       <button
@@ -810,7 +840,7 @@ export function LessonPracticeDeck({
                         onClick={() => setRevealed(true)}
                         className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
                       >
-                        Show answer
+                        {t.common.reveal}
                       </button>
                     )
                   ) : isAutoGraded ? (
@@ -826,7 +856,7 @@ export function LessonPracticeDeck({
                       }}
                       className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
                     >
-                      Continue
+                      {t.common.continue}
                     </button>
                   ) : (
                     <>
@@ -835,14 +865,14 @@ export function LessonPracticeDeck({
                         onClick={() => handleAdvance(true)}
                         className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                       >
-                        Again
+                        {isPt ? "De novo" : "Again"}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAdvance(false)}
                         className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
                       >
-                        Next
+                        {isPt ? "Próximo" : "Next"}
                       </button>
                     </>
                   )}
@@ -853,10 +883,12 @@ export function LessonPracticeDeck({
 
           {aiAllowed && askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm">
-              <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
+              <div className="text-xs font-medium text-[var(--nook-accent)]">
+                {t.study.askNookTitle}
+              </div>
               {(askLoading || askAnswer) && (
                 <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
-                  {askLoading ? "Thinking..." : askAnswer}
+                  {askLoading ? t.study.thinking : askAnswer}
                 </p>
               )}
               <div className="space-y-2">
@@ -865,13 +897,14 @@ export function LessonPracticeDeck({
                   value={askQuestion}
                   onChange={(e) => setAskQuestion(e.target.value)}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
                       e.preventDefault();
                       void openAskHint(askQuestion);
                       setAskQuestion("");
                     }
                   }}
-                  placeholder="Ask anything about this card (e.g. nuance, grammar, particles)..."
+                  placeholder={t.study.askPlaceholder}
                   className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                 />
                 <div className="flex items-center justify-end">
@@ -883,9 +916,9 @@ export function LessonPracticeDeck({
                       void openAskHint(askQuestion);
                       setAskQuestion("");
                     }}
-                    className="rounded-lg bg-[var(--nook-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                    className="rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                   >
-                    {askLoading ? "Asking..." : "Send"}
+                    {askLoading ? t.common.asking : t.common.send}
                   </button>
                 </div>
               </div>

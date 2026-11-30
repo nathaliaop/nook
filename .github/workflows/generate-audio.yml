@@ -1,0 +1,78 @@
+name: Generate & Upload Neural Audio
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "TTS provider (edge is free; openai needs OPENAI_API_KEY; google needs GOOGLE_TTS_API_KEY)"
+        type: choice
+        default: edge
+        options:
+          - edge
+          - openai
+          - google
+      only:
+        description: "Which clips to generate"
+        type: choice
+        default: all
+        options:
+          - all
+          - reading
+          - listening
+      lang:
+        description: "Language filter"
+        type: choice
+        default: all
+        options:
+          - all
+          - jp
+          - fr
+      force:
+        description: "Overwrite existing files in Supabase Storage"
+        type: boolean
+        default: false
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install edge-tts (when provider is edge)
+        if: ${{ inputs.provider == 'edge' }}
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install edge-tts
+
+      - name: Generate and upload neural .mp3 clips to Supabase Storage
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          ARGS="--provider ${{ inputs.provider }} --upload"
+          if [ "${{ inputs.only }}" != "all" ]; then
+            ARGS="$ARGS --only ${{ inputs.only }}"
+          fi
+          if [ "${{ inputs.lang }}" != "all" ]; then
+            ARGS="$ARGS --lang ${{ inputs.lang }}"
+          fi
+          if [ "${{ inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          pnpm audio:generate $ARGS

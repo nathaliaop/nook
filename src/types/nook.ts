@@ -229,8 +229,11 @@ export interface CompositionEntry {
   createdAt: string;
 }
 
+export type UiLocale = "en" | "pt";
+
 export interface UserSettings {
   theme: "dark" | "light";
+  uiLocale?: UiLocale;
   showAllLang: boolean;
   autoGuidedKanji: boolean;
   tripModeStartedAt: string | null;

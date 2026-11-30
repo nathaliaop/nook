@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/i18n/useMessages";
 import type { EssayGradingResult, Language } from "@/types/nook";
 
 export function GradingFeedback({
@@ -11,12 +12,15 @@ export function GradingFeedback({
   grading: EssayGradingResult;
   isSpokenChat?: boolean;
 }) {
+  const { locale } = useMessages();
+  const isPt = locale === "pt";
+
   return (
     <div className="space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] p-5 text-sm">
       <div className="flex items-center justify-between gap-4">
         <div className="font-semibold text-[var(--nook-ink)]">Feedback</div>
         <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--nook-accent)]">
-          Naturalness {grading.accuracyScore}/100
+          {isPt ? "Naturalidade" : "Naturalness"} {grading.accuracyScore}/100
         </div>
       </div>
 
@@ -27,7 +31,7 @@ export function GradingFeedback({
       {grading.corrections.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium text-[var(--nook-ink)]">
-            Gentle suggestions
+            {isPt ? "Sugestões suaves" : "Gentle suggestions"}
           </div>
           <div className="space-y-2">
             {grading.corrections.map((c, idx) => (
@@ -48,7 +52,7 @@ export function GradingFeedback({
 
       <div className="space-y-1.5">
         <div className="text-xs font-medium text-[var(--nook-ink)]">
-          Grammar patterns used
+          {isPt ? "Estruturas usadas" : "Grammar patterns used"}
         </div>
         {grading.patternsUsed.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
@@ -63,7 +67,9 @@ export function GradingFeedback({
           </div>
         ) : (
           <p className="text-xs text-[var(--nook-ink-subtle)]">
-            None tagged specifically — try weaving in a target pattern next time.
+            {isPt
+              ? "Nenhuma estrutura marcada especificamente — tente incluir um padrão-alvo da próxima vez."
+              : "None tagged specifically — try weaving in a target pattern next time."}
           </p>
         )}
       </div>
@@ -72,7 +78,7 @@ export function GradingFeedback({
         <>
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-[var(--nook-ink)]">
-              Kanji used ({grading.kanjiUsed.length})
+              {isPt ? "Kanji usados" : "Kanji used"} ({grading.kanjiUsed.length})
             </div>
             {grading.kanjiUsed.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -86,13 +92,17 @@ export function GradingFeedback({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[var(--nook-ink-subtle)]">No kanji detected.</p>
+              <p className="text-xs text-[var(--nook-ink-subtle)]">
+                {isPt ? "Nenhum kanji detectado." : "No kanji detected."}
+              </p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-[var(--nook-ink)]">
-              Kanji you’ve already studied, written in hiragana
+              {isPt
+                ? "Kanji já estudados escritos em hiragana"
+                : "Kanji you’ve already studied, written in hiragana"}
             </div>
             {grading.kanaForLearnedKanji.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -108,7 +118,9 @@ export function GradingFeedback({
               </div>
             ) : (
               <p className="text-xs text-[var(--nook-ink-muted)]">
-                None — you used every studied kanji cleanly.
+                {isPt
+                  ? "Nenhum — você usou todos os kanji estudados direitinho."
+                  : "None — you used every studied kanji cleanly."}
               </p>
             )}
           </div>

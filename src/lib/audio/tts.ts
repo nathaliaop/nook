@@ -7,6 +7,22 @@ export function isTtsSupported(): boolean {
 }
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerAttached = false;
+
+function refreshVoices(): SpeechSynthesisVoice[] {
+  if (!isTtsSupported()) return [];
+  const list = window.speechSynthesis.getVoices();
+  if (list.length > 0) cachedVoices = list;
+  if (!voicesListenerAttached) {
+    voicesListenerAttached = true;
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => {
+      const updated = window.speechSynthesis.getVoices();
+      if (updated.length > 0) cachedVoices = updated;
+    });
+  }
+  return cachedVoices.length > 0 ? cachedVoices : list;
+}
 
 export function stopSpeaking(): void {
   if (!isTtsSupported()) return;
@@ -14,18 +30,65 @@ export function stopSpeaking(): void {
   window.speechSynthesis.cancel();
 }
 
+export function scoreVoiceForLanguage(
+  voice: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService" | "default">,
+  language: Language
+): number {
+  const lang = voice.lang.toLowerCase();
+  const prefix = language === "JP" ? "ja" : "fr";
+  if (!lang.startsWith(prefix)) return -1000;
+
+  let score = 0;
+  const name = voice.name;
+
+  // Prefer primary locale variants (ja-JP, fr-FR) over secondary regional variants unless higher quality
+  if (language === "JP" && lang === "ja-jp") score += 10;
+  if (language === "FR" && lang === "fr-fr") score += 10;
+
+  // Tier 1: Neural / Natural / Premium / Enhanced / Siri voices
+  if (/natural|neural|online/i.test(name)) score += 120;
+  if (/premium/i.test(name)) score += 110;
+  if (/enhanced/i.test(name)) score += 95;
+  if (/siri/i.test(name)) score += 90;
+
+  // High-quality named voices (Edge Neural, macOS/iOS modern voices, Google)
+  if (language === "JP") {
+    if (/nanami|keita|shiori|mayu|daichi|naoki/i.test(name)) score += 80;
+    if (/google/i.test(name)) score += 70;
+    if (/o-ren|hattori/i.test(name)) score += 45;
+    if (/kyoko|otoya/i.test(name)) score += 30;
+  } else {
+    if (/denise|henri|eloise|vivienne|remy|brigitte/i.test(name)) score += 80;
+    if (/google/i.test(name)) score += 70;
+    if (/audrey|am[eé]lie|aur[eé]lie/i.test(name)) score += 45;
+    if (/thomas|marie/i.test(name)) score += 30;
+  }
+
+  // Penalize robotic / compact / novelty voices
+  if (/compact|espeak|festival|eloquence|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(name)) {
+    score -= 100;
+  }
+
+  if (voice.default) score += 2;
+  return score;
+}
+
 function pickBestVoice(language: Language): SpeechSynthesisVoice | null {
-  if (!isTtsSupported()) return null;
-  const voices = window.speechSynthesis.getVoices();
+  const voices = refreshVoices();
   const prefix = language === "JP" ? "ja" : "fr";
   const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
   if (matching.length === 0) return null;
 
-  // Prefer enhanced / natural local voices (e.g. Kyoko, Hattori, Amélie, Thomas, Google)
-  const preferred = matching.find((v) =>
-    /kyoko|o-ren|hattori|am[eé]lie|thomas|audrey|google|natural|enhanced/i.test(v.name)
-  );
-  return preferred ?? matching[0];
+  let best = matching[0];
+  let bestScore = scoreVoiceForLanguage(best, language);
+  for (let i = 1; i < matching.length; i++) {
+    const s = scoreVoiceForLanguage(matching[i], language);
+    if (s > bestScore) {
+      best = matching[i];
+      bestScore = s;
+    }
+  }
+  return best;
 }
 
 export function speakText(

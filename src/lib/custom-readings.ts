@@ -1,0 +1,208 @@
+import type {
+  GradedReadingItem,
+  ReadingGlossaryEntry,
+  ReadingLevelBadge,
+  ReadingParagraph,
+} from "@/data/graded-reading-types";
+import type { Language } from "@/types/nook";
+
+export const CUSTOM_READINGS_STORAGE_KEY = "nook_custom_readings_v1";
+
+function isValidLevelBadge(v: unknown): v is ReadingLevelBadge {
+  return (
+    v === "Easy · N5" ||
+    v === "Steady · N4" ||
+    v === "Stretch · N3" ||
+    v === "Easy · A2" ||
+    v === "Steady · B1" ||
+    v === "Stretch · B1+"
+  );
+}
+
+function sanitizeGlossary(raw: unknown): ReadingGlossaryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ReadingGlossaryEntry[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const word = typeof obj.word === "string" ? obj.word.trim() : "";
+    const meaning = typeof obj.meaning === "string" ? obj.meaning.trim() : "";
+    const reading = typeof obj.reading === "string" ? obj.reading.trim() : undefined;
+    if (word && meaning) {
+      out.push(reading ? { word, reading, meaning } : { word, meaning });
+    }
+  }
+  return out;
+}
+
+function sanitizeParagraphs(raw: unknown): ReadingParagraph[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ReadingParagraph[] = [];
+  for (const p of raw) {
+    if (!p || typeof p !== "object") continue;
+    const obj = p as Record<string, unknown>;
+    const text = typeof obj.text === "string" ? obj.text.trim() : "";
+    const english = typeof obj.english === "string" ? obj.english.trim() : "";
+    if (text) out.push({ text, english });
+  }
+  return out;
+}
+
+export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | null {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const obj = item as Record<string, unknown>;
+  const id = typeof obj.id === "string" ? obj.id.trim() : "";
+  const language = obj.language === "JP" || obj.language === "FR" ? obj.language : null;
+  const title = typeof obj.title === "string" ? obj.title.trim() : "";
+  const englishTitle = typeof obj.englishTitle === "string" ? obj.englishTitle.trim() : "";
+  const chaptersRaw = Array.isArray(obj.chapters) ? obj.chapters : [];
+  if (!id || !language || !title || chaptersRaw.length === 0) return null;
+
+  const chapters = chaptersRaw
+    .map((ch) => {
+      if (!ch || typeof ch !== "object") return null;
+      const cObj = ch as Record<string, unknown>;
+      const paragraphs = sanitizeParagraphs(cObj.paragraphs);
+      if (paragraphs.length === 0) return null;
+      return {
+        title: typeof cObj.title === "string" && cObj.title.trim() ? cObj.title.trim() : title,
+        titleRuby:
+          typeof cObj.titleRuby === "string" && cObj.titleRuby.trim()
+            ? cObj.titleRuby.trim()
+            : undefined,
+        subtitle:
+          typeof cObj.subtitle === "string" && cObj.subtitle.trim()
+            ? cObj.subtitle.trim()
+            : undefined,
+        paragraphs,
+        glossary: sanitizeGlossary(cObj.glossary),
+      };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  if (chapters.length === 0) return null;
+
+  return {
+    id,
+    language,
+    format: chapters.length > 1 ? "book" : "short",
+    origin: "custom",
+    author:
+      typeof obj.author === "string" && obj.author.trim() ? obj.author.trim() : undefined,
+    title,
+    titleRuby:
+      typeof obj.titleRuby === "string" && obj.titleRuby.trim()
+        ? obj.titleRuby.trim()
+        : undefined,
+    englishTitle: englishTitle || (language === "JP" ? "Custom Japanese text" : "Custom French text"),
+    levelBadge: isValidLevelBadge(obj.levelBadge)
+      ? obj.levelBadge
+      : language === "JP"
+        ? "Steady · N4"
+        : "Steady · B1",
+    readTimeLabel:
+      typeof obj.readTimeLabel === "string" && obj.readTimeLabel.trim()
+        ? obj.readTimeLabel.trim()
+        : "3 min",
+    blurb: typeof obj.blurb === "string" ? obj.blurb.trim() : "",
+    chapters,
+  };
+}
+
+export function sanitizeCustomReadings(raw: unknown): GradedReadingItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: GradedReadingItem[] = [];
+  for (const item of raw) {
+    const clean = sanitizeCustomReadingItem(item);
+    if (!clean || seen.has(clean.id)) continue;
+    seen.add(clean.id);
+    out.push(clean);
+  }
+  return out;
+}
+
+export function readCustomReadings(
+  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
+    ? window.localStorage
+    : undefined
+): GradedReadingItem[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(CUSTOM_READINGS_STORAGE_KEY);
+    if (!raw) return [];
+    return sanitizeCustomReadings(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeCustomReadings(
+  items: GradedReadingItem[],
+  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
+    ? window.localStorage
+    : undefined
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(CUSTOM_READINGS_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/**
+ * Convert user-pasted Japanese or French text into a clean GradedReadingItem
+ * that works offline inside GradedReaderView (with audio slider + word popovers).
+ */
+export function buildPastedReadingItem(params: {
+  language: Language;
+  title?: string;
+  rawText: string;
+  nowMs?: number;
+}): GradedReadingItem {
+  const cleaned = params.rawText.replace(/\r\n/g, "\n").trim();
+  const blocks = cleaned
+    .split(/\n{2,}/)
+    .map((b) => b.replace(/\n+/g, params.language === "JP" ? "" : " ").trim())
+    .filter(Boolean);
+
+  const paragraphs: ReadingParagraph[] = (blocks.length > 0 ? blocks : [cleaned]).map((text) => ({
+    text,
+    english: "",
+  }));
+
+  const firstLine = paragraphs[0]?.text ?? "";
+  const derivedTitle =
+    params.title?.trim() ||
+    (firstLine.length > 28 ? `${firstLine.slice(0, 28).trim()}…` : firstLine) ||
+    (params.language === "JP" ? "マイテキスト" : "Texte personnel");
+
+  const charCount = paragraphs.reduce((acc, p) => acc + p.text.length, 0);
+  const estMins = Math.max(
+    1,
+    Math.round(charCount / (params.language === "JP" ? 240 : 750))
+  );
+
+  const stamp = params.nowMs ?? Date.now();
+  const rand = Math.random().toString(36).slice(2, 7);
+
+  return {
+    id: `custom-${params.language.toLowerCase()}-${stamp}-${rand}`,
+    language: params.language,
+    format: "short",
+    origin: "custom",
+    title: derivedTitle,
+    englishTitle: params.language === "JP" ? "Pasted Japanese text" : "Pasted French text",
+    levelBadge: params.language === "JP" ? "Steady · N4" : "Steady · B1",
+    readTimeLabel: `${estMins} min`,
+    blurb: "",
+    chapters: [
+      {
+        title: derivedTitle,
+        paragraphs,
+        glossary: [],
+      },
+    ],
+  };
+}

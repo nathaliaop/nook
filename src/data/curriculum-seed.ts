@@ -3,9 +3,11 @@ import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
 import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
 import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
+import { DEFI_CONJUGATION_ITEMS } from "./seed-defi-conjugation";
 import { DEFI_EXERCISES_1 } from "./seed-defi-exercises-1";
 import { DEFI_EXERCISES_2 } from "./seed-defi-exercises-2";
 import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-full";
+import { DEFI_EXTRA_LISTENING_ITEMS } from "./seed-defi-listening-2";
 import { EARLIER_LESSONS_STUDY_ITEMS } from "./seed-earlier-lessons";
 import { SEED_LISTENING_ITEMS } from "./seed-listening";
 import { MNN_EXERCISES_1 } from "./seed-mnn-exercises-1";
@@ -409,7 +411,9 @@ export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
   ...BKB_KANJI_STUDY_ITEMS,
   ...BKB_ALL_VOCAB_ITEMS,
   ...DEFI_FULL_VOCAB_ITEMS,
+  ...DEFI_EXTRA_LISTENING_ITEMS,
   ...DEFI_EXTRA_AND_SPEAK_ITEMS,
+  ...DEFI_CONJUGATION_ITEMS,
   ...DEFI_EXERCISES_1,
   ...DEFI_EXERCISES_2,
   ...CLASS_NOTES_STUDY_ITEMS,

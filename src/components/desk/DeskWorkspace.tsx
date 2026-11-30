@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
+import { useMessages } from "@/i18n/useMessages";
 import {
   isCompletedChatEntry,
   startOfIsoWeekMs,
@@ -14,15 +15,16 @@ import { ReadShelfPanel } from "./ReadShelfPanel";
 
 export type DeskTab = "read" | "essays" | "chat";
 
-const DESK_TABS: Array<{ key: DeskTab; label: string }> = [
-  { key: "read", label: "Read" },
-  { key: "essays", label: "Essays" },
-  { key: "chat", label: "Chat" },
-];
-
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
   const { state, nowMs } = useNook();
+  const { t } = useMessages();
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
+
+  const deskTabs: Array<{ key: DeskTab; label: string }> = [
+    { key: "read", label: t.desk.read },
+    { key: "essays", label: t.desk.essays },
+    { key: "chat", label: t.desk.chat },
+  ];
 
   const credits = state.settings.essayCredits;
 
@@ -41,7 +43,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       {/* Desk top switcher: Read | Essays | Chat + contextual quiet right status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
-          {DESK_TABS.map((tab) => {
+          {deskTabs.map((tab) => {
             const active = activeTab === tab.key;
             return (
               <button
@@ -65,11 +67,11 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
           <div className="text-xs text-[var(--nook-ink-muted)]">
             {credits > 0 ? (
               <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
-                {credits} {credits === 1 ? "credit" : "credits"} ready
+                {t.desk.creditReady(credits)}
               </span>
             ) : (
               <span>
-                Next unlocks in {daysUntilCredit(state.settings.essayNextCreditAt, nowMs)} days
+                {t.desk.nextCreditDays(daysUntilCredit(state.settings.essayNextCreditAt, nowMs))}
               </span>
             )}
           </div>
@@ -96,11 +98,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                   : ""
               }
             >
-              {chatsThisWeek > WEEKLY_CHAT_GOAL
-                ? `${chatsThisWeek} this week ✓`
-                : chatsThisWeek === WEEKLY_CHAT_GOAL
-                  ? `${chatsThisWeek} of ${WEEKLY_CHAT_GOAL} this week ✓`
-                  : `${chatsThisWeek} of ${WEEKLY_CHAT_GOAL} this week`}
+              {t.desk.thisWeek(chatsThisWeek, WEEKLY_CHAT_GOAL)}
             </span>
           </div>
         )}

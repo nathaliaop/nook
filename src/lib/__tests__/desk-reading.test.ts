@@ -18,22 +18,34 @@ import {
   stripInlineRuby,
   writeReadingProgress,
 } from "@/lib/reading-progress";
+import {
+  buildReadingWordLookup,
+  lookupJpKanjiDefinition,
+  splitChapterIntoAudioChunks,
+  tokenizeTextWithGlossary,
+} from "@/lib/reading-helpers";
 import type { DailyEffortState, GardenActiveState } from "@/types/nook";
 
 const RUBY_TOKEN_RE = /[\u4e00-\u9faf\u3005]+\[[^\]]+\]/g;
 const KANJI_RE = /[\u4e00-\u9faf]/;
 
 describe("Desk Graded Reading library & Garden rewards", () => {
-  it("ships 18 unique JP & FR graded readings (6 Mini-Books + 12 Short Reads) with zero unannotated JP kanji", () => {
-    expect(JP_GRADED_READINGS).toHaveLength(9);
-    expect(FR_GRADED_READINGS).toHaveLength(9);
-    expect(GRADED_READINGS).toHaveLength(18);
+  it("ships 32 unique JP & FR graded readings (14 Mini-Books + 18 Short Reads, incl. 4 classics) with zero unannotated JP kanji", () => {
+    expect(JP_GRADED_READINGS).toHaveLength(16);
+    expect(FR_GRADED_READINGS).toHaveLength(16);
+    expect(GRADED_READINGS).toHaveLength(32);
 
     const seenIds = new Set<string>();
     const books = GRADED_READINGS.filter((r) => r.format === "book");
     const shorts = GRADED_READINGS.filter((r) => r.format === "short");
-    expect(books).toHaveLength(6);
-    expect(shorts).toHaveLength(12);
+    const classics = GRADED_READINGS.filter((r) => r.origin === "classic");
+    expect(books).toHaveLength(14);
+    expect(shorts).toHaveLength(18);
+    expect(classics).toHaveLength(4);
+
+    for (const classic of classics) {
+      expect(classic.author && classic.author.trim().length > 2).toBe(true);
+    }
 
     for (const item of GRADED_READINGS) {
       expect(seenIds.has(item.id)).toBe(false);
@@ -52,6 +64,11 @@ describe("Desk Graded Reading library & Garden rewards", () => {
       }
 
       for (const ch of item.chapters) {
+        if (item.language === "JP" && item.format === "book") {
+          expect(ch.titleRuby, `${item.id} (${ch.title}) missing titleRuby`).toBeTruthy();
+          expect(stripInlineRuby(ch.titleRuby!)).toBe(ch.title);
+          expect(KANJI_RE.test(ch.titleRuby!.replace(RUBY_TOKEN_RE, ""))).toBe(false);
+        }
         expect(ch.paragraphs.length).toBeGreaterThanOrEqual(3);
         expect(ch.glossary.length).toBeGreaterThanOrEqual(4);
         for (const p of ch.paragraphs) {
@@ -68,9 +85,9 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     }
   });
 
-  it("awards +1 pip (44 pts, language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
-    expect(SHORT_READ_EFFORT_POINTS).toBe(44);
-    expect(getExerciseEffortPoints("short_read")).toBe(44);
+  it("awards half a plant stage (110 pts, language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
+    expect(SHORT_READ_EFFORT_POINTS).toBe(110);
+    expect(getExerciseEffortPoints("short_read")).toBe(110);
     expect(getMilestoneSpecies("JP", "book")).toBe("wisteria");
     expect(getMilestoneSpecies("FR", "book")).toBe("rose");
 
@@ -91,8 +108,8 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     };
 
     const jpShort = applyStudyEffort(daily, active, "short_read", now, { language: "JP" });
-    expect(jpShort.dailyEffort.effortPoints).toBe(44);
-    expect(jpShort.gardenActive.effortInStage).toBe(54);
+    expect(jpShort.dailyEffort.effortPoints).toBe(110);
+    expect(jpShort.gardenActive.effortInStage).toBe(120);
     expect(jpShort.gardenActive.secondaryEffortInStage).toBe(20);
 
     const frShort = applyStudyEffort(
@@ -108,7 +125,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(frShort.gardenActive.secondaryEffortInStage).toBe(40);
   });
 
-  it("persists reading shelf progress and chapter bookmarks cleanly", () => {
+  it("persists reading shelf progress, chapter bookmarks, and completed chapters cleanly", () => {
     const map = new Map<string, string>();
     const fakeStorage = {
       getItem: (k: string) => map.get(k) ?? null,
@@ -123,6 +140,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
       {
         completedIds: ["jp-short-cafe"],
         chapterProgress: { "jp-book-rainy-cat": 2 },
+        completedChapters: { "jp-book-rainy-cat": [0, 1] },
         lastShortReadRewardDate: "2026-11-29",
         rewardedBookIds: ["fr-book-lettres"],
       },
@@ -132,11 +150,54 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(readReadingProgress(fakeStorage)).toEqual({
       completedIds: ["jp-short-cafe"],
       chapterProgress: { "jp-book-rainy-cat": 2 },
+      completedChapters: { "jp-book-rainy-cat": [0, 1] },
       lastShortReadRewardDate: "2026-11-29",
       rewardedBookIds: ["fr-book-lettres"],
     });
 
     map.set(READING_PROGRESS_STORAGE_KEY, "not-valid-json");
     expect(readReadingProgress(fakeStorage)).toEqual(DEFAULT_READING_PROGRESS);
+  });
+
+  it("splits JP and FR chapters into sentence chunks for resume and scrubbing", () => {
+    const jpBook = JP_GRADED_READINGS[0];
+    const jpChunks = splitChapterIntoAudioChunks(jpBook.chapters[0].paragraphs, "JP");
+    expect(jpChunks.length).toBeGreaterThanOrEqual(8);
+    expect(jpChunks[0].paragraphIndex).toBe(0);
+    expect(jpChunks[0].text).not.toContain("[");
+
+    const frBook = FR_GRADED_READINGS[0];
+    const frChunks = splitChapterIntoAudioChunks(frBook.chapters[0].paragraphs, "FR");
+    expect(frChunks.length).toBeGreaterThanOrEqual(8);
+    expect(frChunks[0].paragraphIndex).toBe(0);
+  });
+
+  it("matches glossary words and conjugated French verbs for tap-to-define popovers", () => {
+    const frChapter = FR_GRADED_READINGS[0].chapters[1];
+    const frLookup = buildReadingWordLookup({
+      language: "FR",
+      glossary: frChapter.glossary,
+      allItems: [],
+    });
+    const frTokens = tokenizeTextWithGlossary(
+      "Camille guette l’horizon et ferme les volets.",
+      "FR",
+      frLookup
+    );
+    expect(frTokens.some((tok) => tok.text === "guette" && tok.entry?.word === "guetter")).toBe(true);
+    expect(frTokens.some((tok) => tok.entry?.word === "les volets")).toBe(true);
+
+    const jpChapter = JP_GRADED_READINGS[0].chapters[0];
+    const jpLookup = buildReadingWordLookup({
+      language: "JP",
+      glossary: jpChapter.glossary,
+      allItems: [],
+    });
+    expect(lookupJpKanjiDefinition("文房具屋", "があります", jpLookup)?.meaning).toBe(
+      "stationery shop"
+    );
+    const jpKanaTokens = tokenizeTextWithGlossary("お店のひさしの下でそっと見ました。", "JP", jpLookup);
+    expect(jpKanaTokens.some((tok) => tok.text === "ひさし" && tok.entry?.meaning.includes("awning"))).toBe(true);
+    expect(jpKanaTokens.some((tok) => tok.text === "そっと" && tok.entry?.meaning.includes("gently"))).toBe(true);
   });
 });

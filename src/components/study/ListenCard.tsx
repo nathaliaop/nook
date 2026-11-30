@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { speakText, stopSpeaking } from "@/lib/audio/tts";
+import {
+  getListeningAudioKey,
+  playCachedAudioOrTts,
+  stopAllAudio,
+} from "@/lib/audio/cached-audio";
 import { RubyText } from "@/components/study/RubyText";
+import { useMessages } from "@/i18n/useMessages";
 import type { Language, ListenClipVariant, ListenPayload } from "@/types/nook";
 
 export interface ShuffledListenOption {
@@ -11,6 +16,7 @@ export interface ShuffledListenOption {
 }
 
 export interface ActiveListenSession {
+  variantIndex: number;
   variant: ListenClipVariant;
   options: ShuffledListenOption[];
 }
@@ -46,10 +52,11 @@ export function buildListenSession(
     [{ text: variant.correctAnswer, correct: true }, ...wrongPool],
     rng
   );
-  return { variant, options };
+  return { variantIndex: variantIdx, variant, options };
 }
 
 interface ListenCardProps {
+  itemId?: string;
   payload: ListenPayload;
   language: Language;
   studiedKanji: Set<string>;
@@ -59,12 +66,14 @@ interface ListenCardProps {
 }
 
 export function ListenCard({
+  itemId,
   payload,
   language,
   studiedKanji,
   repIndex,
   onAnswered,
 }: ListenCardProps) {
+  const { t, locale } = useMessages();
   const [session] = useState<ActiveListenSession | null>(() =>
     buildListenSession(payload, repIndex)
   );
@@ -73,18 +82,24 @@ export function ListenCard({
 
   useEffect(() => {
     return () => {
-      stopSpeaking();
+      stopAllAudio();
     };
   }, []);
 
   if (!session) return null;
-  const { variant, options } = session;
+  const { variant, variantIndex, options } = session;
   const revealed = pickedIdx !== null;
 
   const handlePlay = (mode: "normal" | "slow") => {
     const rate =
-      mode === "slow" ? 0.78 : language === "JP" ? 0.94 : 0.96;
-    const started = speakText(variant.audioText, language, {
+      mode === "slow" ? 0.8 : language === "JP" ? 0.96 : 0.98;
+    const objectKey = itemId
+      ? getListeningAudioKey(language, itemId, variantIndex)
+      : null;
+    const started = playCachedAudioOrTts({
+      objectKey,
+      fallbackText: variant.audioText,
+      language,
       rate,
       onStart: () => setPlayingMode(mode),
       onEnd: () => setPlayingMode((cur) => (cur === mode ? null : cur)),
@@ -122,7 +137,13 @@ export function ListenCard({
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
           </svg>
-          <span>{playingMode === "normal" ? "Playing..." : "Listen"}</span>
+          <span>
+            {playingMode === "normal"
+              ? locale === "pt"
+                ? "Tocando..."
+                : "Playing..."
+              : t.common.listen}
+          </span>
         </button>
 
         <button
@@ -130,7 +151,11 @@ export function ListenCard({
           onClick={() => handlePlay("slow")}
           className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
         >
-          {playingMode === "slow" ? "Playing slowly..." : "Play slowly"}
+          {playingMode === "slow"
+            ? locale === "pt"
+              ? "Tocando devagar..."
+              : "Playing slowly..."
+            : t.common.playSlowly}
         </button>
       </div>
 

@@ -96,4 +96,76 @@ describe("Supabase cloud sync mappers", () => {
     expect(fetched[0].id).toBe("row-0");
     expect(fetched[total - 1].id).toBe("row-2449");
   });
+
+  it("detects missing-relation Postgres/PostgREST errors and tolerates pre-migration reading sync", async () => {
+    const { isMissingRelationError, replayOfflineMutation } = await import(
+      "@/lib/supabase/sync"
+    );
+    expect(isMissingRelationError({ code: "42P01" })).toBe(true);
+    expect(isMissingRelationError({ code: "PGRST205" })).toBe(true);
+    expect(
+      isMissingRelationError({ message: 'relation "public.user_reading_progress" does not exist' })
+    ).toBe(true);
+    expect(isMissingRelationError({ code: "23505", message: "duplicate key" })).toBe(false);
+
+    const calls: Array<{ table: string; op: string; payload?: unknown }> = [];
+    const fakeSupabase = {
+      from: (table: string) => ({
+        upsert: async (payload: unknown) => {
+          calls.push({ table, op: "upsert", payload });
+          return { error: null };
+        },
+        delete: () => ({
+          eq: () => ({
+            eq: async () => {
+              calls.push({ table, op: "delete" });
+              return { error: { code: "PGRST205", message: "Could not find the table" } };
+            },
+          }),
+        }),
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await replayOfflineMutation(fakeSupabase, "user-1", {
+      id: "m1",
+      createdAt: "2026-11-29T12:00:00Z",
+      kind: "upsert_reading_progress",
+      progress: {
+        completedIds: ["jp-short-1"],
+        chapterProgress: { "jp-book-1": 2 },
+        completedChapters: { "jp-book-1": [0, 1] },
+        lastShortReadRewardDate: "2026-11-29",
+        rewardedBookIds: [],
+      },
+    });
+    await replayOfflineMutation(fakeSupabase, "user-1", {
+      id: "m2",
+      createdAt: "2026-11-29T12:00:01Z",
+      kind: "upsert_custom_reading",
+      reading: {
+        id: "custom-jp-1",
+        language: "JP",
+        format: "short",
+        origin: "custom",
+        title: "マイメモ",
+        englishTitle: "My note",
+        levelBadge: "Steady · N4",
+        readTimeLabel: "2 min",
+        blurb: "",
+        chapters: [{ title: "マイメモ", paragraphs: [{ text: "今日は晴れです。", english: "" }], glossary: [] }],
+      },
+    });
+    await replayOfflineMutation(fakeSupabase, "user-1", {
+      id: "m3",
+      createdAt: "2026-11-29T12:00:02Z",
+      kind: "delete_custom_reading",
+      readingId: "custom-jp-1",
+    });
+
+    expect(calls.map((c) => `${c.table}:${c.op}`)).toEqual([
+      "user_reading_progress:upsert",
+      "user_custom_readings:upsert",
+      "user_custom_readings:delete",
+    ]);
+  });
 });

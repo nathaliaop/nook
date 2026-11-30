@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  getLocalizedSpeciesName,
+  getLocalizedStageLabel,
+} from "@/i18n/pt-garden";
+import { useMessages } from "@/i18n/useMessages";
+import {
   BOTANICAL_SPECIES,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
-  STAGE_LABELS,
 } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import type { BotanicalSpeciesId, GardenActiveState, Language } from "@/types/nook";
@@ -29,6 +33,7 @@ export function DayCompleteCard({
   onSelectNextSeed,
 }: DayCompleteCardProps) {
   const router = useRouter();
+  const { t, locale } = useMessages();
   const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
   const bloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
   const isBloomDay = bloomingPlants.length > 0 || bloomedSpecies !== null;
@@ -54,10 +59,11 @@ export function DayCompleteCard({
   const currentChoices = activeStepLang === "JP" ? jpChoices : frChoices;
 
   const displayedPlants = isBloomDay && bloomingPlants.length > 0 ? bloomingPlants : activePlants;
+  const joinWord = locale === "pt" ? " e " : " and ";
   const bloomNamesHeadline =
     bloomingPlants.length === 2
-      ? `${BOTANICAL_SPECIES[bloomingPlants[0].speciesId].singleName} and ${BOTANICAL_SPECIES[bloomingPlants[1].speciesId].singleName}`
-      : BOTANICAL_SPECIES[singleBloomingPlant.speciesId].singleName;
+      ? `${getLocalizedSpeciesName(bloomingPlants[0].speciesId, locale, 1)}${joinWord}${getLocalizedSpeciesName(bloomingPlants[1].speciesId, locale, 1)}`
+      : getLocalizedSpeciesName(singleBloomingPlant.speciesId, locale, 1);
 
   const handlePickSeed = (speciesId: BotanicalSpeciesId) => {
     if (!isDualBloom) {
@@ -96,7 +102,7 @@ export function DayCompleteCard({
             </div>
             {displayedPlants.length === 2 && !isBloomDay && (
               <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                {plant.language} · {STAGE_LABELS[plant.stage]}
+                {plant.language} · {getLocalizedStageLabel(plant.stage, locale)}
               </span>
             )}
           </div>
@@ -105,19 +111,20 @@ export function DayCompleteCard({
 
       <div className="space-y-1.5">
         <div className="text-xs font-medium text-[var(--nook-accent)]">
-          {isBloomDay ? "Full Bloom" : "Day complete"}
+          {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
         </div>
         <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
           {isBloomDay
-            ? `Your ${bloomNamesHeadline} bloomed`
+            ? t.study.celebration.bloomedHeadline(bloomNamesHeadline)
             : activePlants.length === 2
-              ? "You tended your garden today"
-              : `Your ${BOTANICAL_SPECIES[activePlants[0].speciesId].singleName} reached ${STAGE_LABELS[activePlants[0].stage]}`}
+              ? t.study.celebration.tendedToday
+              : t.study.celebration.reachedStage(
+                  getLocalizedSpeciesName(activePlants[0].speciesId, locale, 1),
+                  getLocalizedStageLabel(activePlants[0].stage, locale)
+                )}
         </h3>
         <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {isBloomDay
-            ? "Added to your greenhouse. Plant a fresh seed whenever you’re ready."
-            : "You hit today’s goal. Your garden is tended for today."}
+          {isBloomDay ? t.study.celebration.bloomSub : t.study.celebration.dayCompleteSub}
         </p>
       </div>
 
@@ -126,13 +133,15 @@ export function DayCompleteCard({
           {isDualBloom && pickedJp && (
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs text-[var(--nook-accent)]">
               <SpecimenSvg speciesId={pickedJp} tier={1} className="h-4 w-4 shrink-0" />
-              <span>Japanese: {BOTANICAL_SPECIES[pickedJp].singleName}</span>
+              <span>
+                {t.common.japanese}: {getLocalizedSpeciesName(pickedJp, locale, 1)}
+              </span>
               <button
                 type="button"
                 onClick={() => setPickedJp(null)}
                 className="underline decoration-current/50 underline-offset-2 hover:opacity-80"
               >
-                Change
+                {t.study.celebration.change}
               </button>
             </div>
           )}
@@ -140,11 +149,11 @@ export function DayCompleteCard({
           <div className="text-xs text-[var(--nook-ink-subtle)]">
             {isDualBloom
               ? pickedJp === null
-                ? "Step 1 of 2 · Choose your next Japanese seed"
-                : "Step 2 of 2 · Choose your next French seed"
+                ? t.study.celebration.step1Jp
+                : t.study.celebration.step2Fr
               : activeStepLang === "JP"
-                ? "Choose your next Japanese seed to plant"
-                : "Choose your next French seed to plant"}
+                ? t.study.celebration.chooseJpSeed
+                : t.study.celebration.chooseFrSeed}
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -161,7 +170,7 @@ export function DayCompleteCard({
                     <SpecimenSvg speciesId={id} tier={1} className="h-16 w-16" />
                   </div>
                   <div className="font-medium leading-tight text-[var(--nook-ink)]">
-                    {meta.singleName}
+                    {getLocalizedSpeciesName(id, locale, 1)}
                   </div>
                   <div className="text-[var(--nook-ink-subtle)]">{meta.language}</div>
                 </button>
@@ -176,7 +185,7 @@ export function DayCompleteCard({
             onClick={handleDismissNonBloom}
             className="text-xs text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
           >
-            ← Keep studying
+            ← {t.study.celebration.keepStudying}
           </button>
         </div>
       )}

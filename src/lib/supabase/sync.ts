@@ -1,10 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { GradedReadingItem } from "@/data/graded-reading-types";
+import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
 import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
 import {
   BOTANICAL_SPECIES,
   clampPlantStage,
   isBotanicalSpeciesId,
 } from "@/lib/garden";
+import {
+  DEFAULT_READING_PROGRESS,
+  hasAnyReadingProgress,
+  sanitizeReadingProgress,
+  type ReadingProgressState,
+} from "@/lib/reading-progress";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -22,6 +30,15 @@ import type {
   UnitStatus,
   UserSettings,
 } from "@/types/nook";
+
+export function isMissingRelationError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: unknown; message?: unknown; details?: unknown };
+  const code = typeof err.code === "string" ? err.code : "";
+  if (code === "42P01" || code === "PGRST205") return true;
+  const msg = `${typeof err.message === "string" ? err.message : ""} ${typeof err.details === "string" ? err.details : ""}`.toLowerCase();
+  return msg.includes("does not exist") || msg.includes("could not find the table");
+}
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -181,10 +198,17 @@ export async function fetchAllPagedRows<T>(
   return all;
 }
 
+export interface LocalReadingSnapshot {
+  readingProgress: ReadingProgressState;
+  customReadings: GradedReadingItem[];
+}
+
 export interface CloudLoadResult {
   catalogUnits: CurriculumUnit[];
   catalogItems: StudyItem[];
   statePatch: Partial<NookStoreState>;
+  readingProgress?: ReadingProgressState;
+  customReadings?: GradedReadingItem[];
   bootstrappedNewAccount: boolean;
 }
 
@@ -192,7 +216,8 @@ export async function loadOrBootstrapCloudState(
   supabase: SupabaseClient,
   userId: string,
   localState: NookStoreState,
-  knownItemIds?: Set<string>
+  knownItemIds?: Set<string>,
+  localReading?: LocalReadingSnapshot
 ): Promise<CloudLoadResult> {
   void knownItemIds;
   const today = todayIsoDate();
@@ -208,6 +233,8 @@ export async function loadOrBootstrapCloudState(
     allCompRows,
     settingsRes,
     docCursorsRes,
+    readingProgressOutcome,
+    customReadingsOutcome,
   ] = await Promise.all([
     supabase.from("curriculum_units").select("*"),
     fetchAllPagedRows<DbStudyItemRow>((from, to) =>
@@ -254,7 +281,46 @@ export async function loadOrBootstrapCloudState(
       .from("doc_sync_cursors")
       .select("synced_block_hashes, last_synced_at")
       .eq("user_id", userId),
+    supabase
+      .from("user_reading_progress")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then((res) => {
+        if (res.error) {
+          if (isMissingRelationError(res.error)) {
+            return { available: false as const, row: null };
+          }
+          throw res.error;
+        }
+        return {
+          available: true as const,
+          row: (res.data ?? null) as Record<string, unknown> | null,
+        };
+      }),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("user_custom_readings")
+        .select("id, payload, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    )
+      .then((rows) => ({ available: true as const, rows }))
+      .catch((err) => {
+        if (isMissingRelationError(err)) {
+          return { available: false as const, rows: [] as Array<Record<string, unknown>> };
+        }
+        throw err;
+      }),
   ]);
+
+  if (unitsRes.error) throw unitsRes.error;
+  if (unitStatesRes.error) throw unitStatesRes.error;
+  if (effortRes.error) throw effortRes.error;
+  if (activeRes.error) throw activeRes.error;
+  if (settingsRes.error) throw settingsRes.error;
+  if (docCursorsRes.error) throw docCursorsRes.error;
 
   const catalogUnits = (unitsRes.data ?? []).map((r) =>
     mapDbUnitRow(r as DbCurriculumUnitRow)
@@ -283,7 +349,7 @@ export async function loadOrBootstrapCloudState(
 
   // First time signing in on a fresh Supabase user -> push current local progress up cleanly
   if (!hasCloudAccountData) {
-    await bootstrapNewCloudUser(supabase, userId, localState);
+    await bootstrapNewCloudUser(supabase, userId, localState, localReading);
     return {
       catalogUnits,
       catalogItems,
@@ -384,6 +450,10 @@ export async function loadOrBootstrapCloudState(
   const settings: UserSettings = settingsRes.data
     ? {
         theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
+        uiLocale:
+          settingsRes.data.ui_locale === "pt" || settingsRes.data.ui_locale === "en"
+            ? settingsRes.data.ui_locale
+            : (localState.settings.uiLocale ?? "pt"),
         showAllLang: Boolean(settingsRes.data.show_all_lang),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         tripModeStartedAt: (settingsRes.data.trip_mode_started_at as string | null) ?? null,
@@ -394,6 +464,54 @@ export async function loadOrBootstrapCloudState(
         lastDocsSyncedAt: latestDocSyncIso,
       }
     : localState.settings;
+
+  let readingProgress: ReadingProgressState | undefined;
+  let customReadings: GradedReadingItem[] | undefined;
+
+  if (readingProgressOutcome.available || customReadingsOutcome.available) {
+    const cloudHasReadingRow = Boolean(readingProgressOutcome.row);
+    const cloudCustomReadings: GradedReadingItem[] = [];
+    for (const row of customReadingsOutcome.rows) {
+      const clean = sanitizeCustomReadingItem(row.payload);
+      if (clean) cloudCustomReadings.push(clean);
+    }
+
+    const firstReadingMigration =
+      readingProgressOutcome.available &&
+      !cloudHasReadingRow &&
+      cloudCustomReadings.length === 0 &&
+      Boolean(
+        localReading &&
+          (hasAnyReadingProgress(localReading.readingProgress) ||
+            localReading.customReadings.length > 0)
+      );
+
+    if (firstReadingMigration && localReading) {
+      // First sync after running migration 0012: push existing device-local reading state
+      // up to Postgres so neither reading progress nor custom stories are lost.
+      await Promise.all([
+        upsertReadingProgress(supabase, userId, localReading.readingProgress),
+        upsertCustomReadingsBatch(supabase, userId, localReading.customReadings),
+      ]);
+      readingProgress = localReading.readingProgress;
+      customReadings = localReading.customReadings;
+    } else {
+      if (readingProgressOutcome.available) {
+        readingProgress = readingProgressOutcome.row
+          ? sanitizeReadingProgress({
+              completedIds: readingProgressOutcome.row.completed_ids,
+              chapterProgress: readingProgressOutcome.row.chapter_progress,
+              completedChapters: readingProgressOutcome.row.completed_chapters,
+              lastShortReadRewardDate: readingProgressOutcome.row.last_short_read_reward_date,
+              rewardedBookIds: readingProgressOutcome.row.rewarded_book_ids,
+            })
+          : { ...DEFAULT_READING_PROGRESS };
+      }
+      if (customReadingsOutcome.available) {
+        customReadings = cloudCustomReadings;
+      }
+    }
+  }
 
   return {
     catalogUnits,
@@ -408,6 +526,8 @@ export async function loadOrBootstrapCloudState(
       settings,
       extraItems: extraItemsFromDocs,
     },
+    ...(readingProgress ? { readingProgress } : {}),
+    ...(customReadings ? { customReadings } : {}),
     bootstrappedNewAccount: false,
   };
 }
@@ -415,7 +535,8 @@ export async function loadOrBootstrapCloudState(
 async function bootstrapNewCloudUser(
   supabase: SupabaseClient,
   userId: string,
-  localState: NookStoreState
+  localState: NookStoreState,
+  localReading?: LocalReadingSnapshot
 ): Promise<void> {
   const nowIso = new Date().toISOString();
 
@@ -429,7 +550,7 @@ async function bootstrapNewCloudUser(
   const allReviews = Object.values(localState.reviewStates);
 
   const bloomRows = localState.gardenBlooms.map((b) => ({
-    ...(isUuid(b.id) ? { id: b.id } : {}),
+    id: isUuid(b.id) ? b.id : createUuid(),
     user_id: userId,
     species_id: b.speciesId,
     language: b.language,
@@ -438,7 +559,7 @@ async function bootstrapNewCloudUser(
   }));
 
   const compRows = localState.compositions.map((c) => ({
-    ...(isUuid(c.id) ? { id: c.id } : {}),
+    id: isUuid(c.id) ? c.id : createUuid(),
     user_id: userId,
     language: c.language,
     prompt: c.prompt,
@@ -452,19 +573,94 @@ async function bootstrapNewCloudUser(
     upsertGardenActive(supabase, userId, localState.gardenActive),
     upsertDailyEffort(supabase, userId, localState.dailyEffort),
     unitRows.length > 0
-      ? supabase.from("user_unit_states").upsert(unitRows, { onConflict: "user_id,unit_id" })
+      ? supabase
+          .from("user_unit_states")
+          .upsert(unitRows, { onConflict: "user_id,unit_id" })
+          .then(({ error }) => {
+            if (error) throw error;
+          })
       : Promise.resolve(),
     upsertReviewStates(supabase, userId, allReviews),
-    bloomRows.length > 0 ? supabase.from("garden_blooms").insert(bloomRows) : Promise.resolve(),
-    compRows.length > 0 ? supabase.from("compositions").insert(compRows) : Promise.resolve(),
+    bloomRows.length > 0
+      ? supabase
+          .from("garden_blooms")
+          .upsert(bloomRows, { onConflict: "id", ignoreDuplicates: true })
+          .then(({ error }) => {
+            if (error) throw error;
+          })
+      : Promise.resolve(),
+    compRows.length > 0
+      ? supabase
+          .from("compositions")
+          .upsert(compRows, { onConflict: "id", ignoreDuplicates: true })
+          .then(({ error }) => {
+            if (error) throw error;
+          })
+      : Promise.resolve(),
+    localReading
+      ? upsertReadingProgress(supabase, userId, localReading.readingProgress)
+      : Promise.resolve(),
+    localReading && localReading.customReadings.length > 0
+      ? upsertCustomReadingsBatch(supabase, userId, localReading.customReadings)
+      : Promise.resolve(),
   ]);
+}
+
+const REVIEW_BATCH_SIZE = 200;
+
+async function pruneStaleUserRows(
+  supabase: SupabaseClient,
+  table:
+    | "review_states"
+    | "garden_blooms"
+    | "compositions"
+    | "user_unit_states"
+    | "user_custom_readings",
+  keyColumn: "item_id" | "id" | "unit_id",
+  userId: string,
+  keepKeys: Set<string>,
+  options?: { ignoreMissingRelation?: boolean }
+): Promise<void> {
+  let rows: Array<Record<string, unknown>>;
+  try {
+    rows = await fetchAllPagedRows<Record<string, unknown>>(async (from, to) => {
+      const { data, error } = await supabase
+        .from(table)
+        .select(keyColumn)
+        .eq("user_id", userId)
+        .order(keyColumn, { ascending: true })
+        .range(from, to);
+      return { data: (data ?? null) as unknown as Array<Record<string, unknown>> | null, error };
+    });
+  } catch (err) {
+    if (options?.ignoreMissingRelation && isMissingRelationError(err)) return;
+    throw err;
+  }
+
+  const existingKeys = rows
+    .map((row) => row[keyColumn])
+    .filter((v): v is string => typeof v === "string" && !keepKeys.has(v));
+
+  for (let i = 0; i < existingKeys.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = existingKeys.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error: delError } = await supabase
+      .from(table)
+      .delete()
+      .eq("user_id", userId)
+      .in(keyColumn, chunk);
+    if (delError) {
+      if (options?.ignoreMissingRelation && isMissingRelationError(delError)) return;
+      throw delError;
+    }
+  }
 }
 
 export async function syncRestoredBackupToCloud(
   supabase: SupabaseClient,
   userId: string,
   restoredState: NookStoreState,
-  validItemIds?: Set<string>
+  validItemIds?: Set<string>,
+  restoredReading?: LocalReadingSnapshot
 ): Promise<void> {
   void validItemIds;
   const nowIso = new Date().toISOString();
@@ -483,15 +679,23 @@ export async function syncRestoredBackupToCloud(
     upsertGardenActive(supabase, userId, restoredState.gardenActive),
     upsertDailyEffort(supabase, userId, restoredState.dailyEffort),
     unitRows.length > 0
-      ? supabase.from("user_unit_states").upsert(unitRows, { onConflict: "user_id,unit_id" })
+      ? supabase
+          .from("user_unit_states")
+          .upsert(unitRows, { onConflict: "user_id,unit_id" })
+          .then(({ error }) => {
+            if (error) throw error;
+          })
+      : Promise.resolve(),
+    restoredReading
+      ? upsertReadingProgress(supabase, userId, restoredReading.readingProgress)
+      : Promise.resolve(),
+    restoredReading
+      ? upsertCustomReadingsBatch(supabase, userId, restoredReading.customReadings)
       : Promise.resolve(),
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
-  const BATCH_SIZE = 200;
-  for (let i = 0; i < allReviews.length; i += BATCH_SIZE) {
-    await upsertReviewStates(supabase, userId, allReviews.slice(i, i + BATCH_SIZE));
-  }
+  await upsertReviewStates(supabase, userId, allReviews);
 
   // Upsert blooms and compositions by UUID without duplicating existing entries
   const bloomRows = restoredState.gardenBlooms.map((b) => ({
@@ -524,6 +728,49 @@ export async function syncRestoredBackupToCloud(
       .upsert(compRows, { onConflict: "id", ignoreDuplicates: true });
     if (error) throw error;
   }
+
+  // Prune any post-backup cloud rows not present in the restored snapshot so
+  // deleted/newer rows cannot reappear on the next cloud pull.
+  await Promise.all([
+    pruneStaleUserRows(
+      supabase,
+      "review_states",
+      "item_id",
+      userId,
+      new Set(allReviews.map((r) => r.itemId))
+    ),
+    pruneStaleUserRows(
+      supabase,
+      "garden_blooms",
+      "id",
+      userId,
+      new Set(bloomRows.map((b) => b.id))
+    ),
+    pruneStaleUserRows(
+      supabase,
+      "compositions",
+      "id",
+      userId,
+      new Set(compRows.map((c) => c.id))
+    ),
+    pruneStaleUserRows(
+      supabase,
+      "user_unit_states",
+      "unit_id",
+      userId,
+      new Set(unitRows.map((u) => u.unit_id))
+    ),
+    restoredReading
+      ? pruneStaleUserRows(
+          supabase,
+          "user_custom_readings",
+          "id",
+          userId,
+          new Set(restoredReading.customReadings.map((r) => r.id)),
+          { ignoreMissingRelation: true }
+        )
+      : Promise.resolve(),
+  ]);
 }
 
 // ==================== Targeted Incremental Upserts ====================
@@ -533,20 +780,36 @@ export async function upsertUserSettings(
   userId: string,
   settings: UserSettings
 ) {
+  const baseRow = {
+    user_id: userId,
+    theme: settings.theme,
+    show_all_lang: settings.showAllLang,
+    auto_guided_kanji: settings.autoGuidedKanji,
+    trip_mode_started_at: settings.tripModeStartedAt,
+    essay_credits: settings.essayCredits,
+    essay_next_credit_at: settings.essayNextCreditAt,
+    updated_at: new Date().toISOString(),
+  };
+
   const { error } = await supabase.from("user_settings").upsert(
     {
-      user_id: userId,
-      theme: settings.theme,
-      show_all_lang: settings.showAllLang,
-      auto_guided_kanji: settings.autoGuidedKanji,
-      trip_mode_started_at: settings.tripModeStartedAt,
-      essay_credits: settings.essayCredits,
-      essay_next_credit_at: settings.essayNextCreditAt,
-      updated_at: new Date().toISOString(),
+      ...baseRow,
+      ui_locale: settings.uiLocale ?? "pt",
     },
     { onConflict: "user_id" }
   );
-  if (error) throw error;
+
+  if (error) {
+    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+    if (msg.includes("ui_locale")) {
+      const fallback = await supabase
+        .from("user_settings")
+        .upsert(baseRow, { onConflict: "user_id" });
+      if (fallback.error) throw fallback.error;
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function upsertUnitState(
@@ -577,26 +840,32 @@ export async function upsertReviewStates(
 ) {
   if (reviews.length === 0) return;
   const rows = reviews.map((r) => mapStateToDbReviewRow(userId, r));
-  const { error } = await supabase
-    .from("review_states")
-    .upsert(rows, { onConflict: "user_id,item_id" });
-  if (!error) return;
 
-  // If a newly bundled local seed item (e.g. Listening) hasn't been seeded into
-  // public.study_items yet (Postgres FK 23503), sync valid rows one-by-one and
-  // let the unseeded item stay safely persisted in localStorage until migration runs.
-  if (error.code === "23503") {
-    for (const row of rows) {
-      const { error: rowErr } = await supabase
-        .from("review_states")
-        .upsert(row, { onConflict: "user_id,item_id" });
-      if (rowErr && rowErr.code !== "23503") {
-        throw rowErr;
+  // Chunk into batches of 200 so Trip Mode resume & first-login bootstrap stay
+  // well within PostgREST payload size limits.
+  for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error } = await supabase
+      .from("review_states")
+      .upsert(chunk, { onConflict: "user_id,item_id" });
+    if (!error) continue;
+
+    // If a newly bundled local seed item (e.g. Listening) hasn't been seeded into
+    // public.study_items yet (Postgres FK 23503), sync valid rows one-by-one and
+    // let the unseeded item stay safely persisted in localStorage until migration runs.
+    if (error.code === "23503") {
+      for (const row of chunk) {
+        const { error: rowErr } = await supabase
+          .from("review_states")
+          .upsert(row, { onConflict: "user_id,item_id" });
+        if (rowErr && rowErr.code !== "23503") {
+          throw rowErr;
+        }
       }
+      continue;
     }
-    return;
+    throw error;
   }
-  throw error;
 }
 
 export async function upsertDailyEffort(
@@ -667,14 +936,17 @@ export async function insertGardenBloom(
   userId: string,
   bloom: GardenBloomEvent
 ) {
-  const { error } = await supabase.from("garden_blooms").insert({
-    ...(isUuid(bloom.id) ? { id: bloom.id } : {}),
-    user_id: userId,
-    species_id: bloom.speciesId,
-    language: bloom.language,
-    reason: bloom.reason,
-    bloomed_at: bloom.bloomedAt,
-  });
+  const { error } = await supabase.from("garden_blooms").upsert(
+    {
+      id: isUuid(bloom.id) ? bloom.id : createUuid(),
+      user_id: userId,
+      species_id: bloom.speciesId,
+      language: bloom.language,
+      reason: bloom.reason,
+      bloomed_at: bloom.bloomedAt,
+    },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
   if (error) throw error;
 }
 
@@ -683,15 +955,18 @@ export async function insertComposition(
   userId: string,
   comp: CompositionEntry
 ) {
-  const { error } = await supabase.from("compositions").insert({
-    ...(isUuid(comp.id) ? { id: comp.id } : {}),
-    user_id: userId,
-    language: comp.language,
-    prompt: comp.prompt,
-    essay_text: comp.essayText,
-    grading: comp.grading,
-    created_at: comp.createdAt,
-  });
+  const { error } = await supabase.from("compositions").upsert(
+    {
+      id: isUuid(comp.id) ? comp.id : createUuid(),
+      user_id: userId,
+      language: comp.language,
+      prompt: comp.prompt,
+      essay_text: comp.essayText,
+      grading: comp.grading,
+      created_at: comp.createdAt,
+    },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
   if (error) throw error;
 }
 
@@ -720,6 +995,103 @@ export async function deleteGardenBloom(
     .eq("user_id", userId)
     .eq("id", bloomId);
   if (error) throw error;
+}
+
+export async function upsertReadingProgress(
+  supabase: SupabaseClient,
+  userId: string,
+  progress: ReadingProgressState
+) {
+  const clean = sanitizeReadingProgress(progress);
+  const { error } = await supabase.from("user_reading_progress").upsert(
+    {
+      user_id: userId,
+      completed_ids: clean.completedIds,
+      chapter_progress: clean.chapterProgress,
+      completed_chapters: clean.completedChapters,
+      last_short_read_reward_date: clean.lastShortReadRewardDate,
+      rewarded_book_ids: clean.rewardedBookIds,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" }
+  );
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
+}
+
+export async function upsertCustomReading(
+  supabase: SupabaseClient,
+  userId: string,
+  reading: GradedReadingItem
+) {
+  const clean = sanitizeCustomReadingItem(reading);
+  if (!clean) return;
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from("user_custom_readings").upsert(
+    {
+      id: clean.id,
+      user_id: userId,
+      language: clean.language,
+      payload: clean,
+      updated_at: nowIso,
+    },
+    { onConflict: "user_id,id" }
+  );
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
+}
+
+export async function upsertCustomReadingsBatch(
+  supabase: SupabaseClient,
+  userId: string,
+  readings: GradedReadingItem[]
+) {
+  const cleanItems = readings
+    .map((r) => sanitizeCustomReadingItem(r))
+    .filter((r): r is GradedReadingItem => r !== null);
+  if (cleanItems.length === 0) return;
+
+  const baseMs = Date.now();
+  // Preserve newest-first display order by assigning descending created_at timestamps
+  const rows = cleanItems.map((clean, idx) => ({
+    id: clean.id,
+    user_id: userId,
+    language: clean.language,
+    payload: clean,
+    created_at: new Date(baseMs - idx * 1000).toISOString(),
+    updated_at: new Date(baseMs).toISOString(),
+  }));
+
+  for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error } = await supabase
+      .from("user_custom_readings")
+      .upsert(chunk, { onConflict: "user_id,id" });
+    if (error) {
+      if (isMissingRelationError(error)) return;
+      throw error;
+    }
+  }
+}
+
+export async function deleteCustomReading(
+  supabase: SupabaseClient,
+  userId: string,
+  readingId: string
+) {
+  const { error } = await supabase
+    .from("user_custom_readings")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", readingId);
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
 }
 
 export async function replayOfflineMutation(
@@ -754,6 +1126,15 @@ export async function replayOfflineMutation(
       return;
     case "upsert_settings":
       await upsertUserSettings(supabase, userId, mutation.settings);
+      return;
+    case "upsert_reading_progress":
+      await upsertReadingProgress(supabase, userId, mutation.progress);
+      return;
+    case "upsert_custom_reading":
+      await upsertCustomReading(supabase, userId, mutation.reading);
+      return;
+    case "delete_custom_reading":
+      await deleteCustomReading(supabase, userId, mutation.readingId);
       return;
   }
 }

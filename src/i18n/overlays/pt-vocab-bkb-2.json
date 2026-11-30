@@ -1,0 +1,2033 @@
+{
+  "bkb16-vocab-souchou": [
+    "início da manhã, madrugada",
+    "Amanhã pretendo pegar o trem bem cedo de manhã.",
+    "Composto on'yomi de 早 (そう) + 朝 (ちょう). Compare com o kun'yomi 朝早い (あさはやい)."
+  ],
+  "bkb14-vocab-chikoku": [
+    "atraso",
+    "Vou sair mais cedo para não chegar atrasado à reunião.",
+    "Compare as três leituras de 遅: 遅い (おそい), 遅れる (おくれる), 遅刻 (ちこく)."
+  ],
+  "bkb-16-v-healthy-fine-1": [
+    "saudável, disposto, bem",
+    "Meu avô tem oitenta anos, mas é muito disposto."
+  ],
+  "bkb-16-v-new-year-s-day-2": [
+    "Dia de Ano-Novo (1º de janeiro)",
+    "Na manhã do Dia de Ano-Novo, minha família come ozoni."
+  ],
+  "bkb-16-v-a-feeling-3": [
+    "sentimento, sensação",
+    "Fui aprovado e estou transbordando de alegria."
+  ],
+  "bkb-16-v-weather-4": [
+    "tempo, clima",
+    "Hoje o tempo está bom, então lavei roupa."
+  ],
+  "bkb-16-v-a-mood-a-state-of-mi-5": [
+    "disposição, humor, estado de espírito",
+    "Depois de descansar um pouco, me senti melhor."
+  ],
+  "bkb-16-v-sickness-6": [
+    "doença, enfermidade",
+    "Para evitar doenças, durmo bem todos os dias."
+  ],
+  "bkb-16-v-to-exist-to-have-7": [
+    "existir, haver, ter",
+    "Esta cidade tem uma longa história."
+  ],
+  "bkb-16-v-powerful-8": [
+    "forte, influente, favorito",
+    "Ela é uma forte candidata ao título no próximo campeonato."
+  ],
+  "bkb-16-v-famous-9": [
+    "famoso",
+    "Este é um parque famoso pelas cerejeiras."
+  ],
+  "bkb-16-v-to-possess-10": [
+    "possuir, deter",
+    "Este museu de arte possui inúmeras pinturas valiosas."
+  ],
+  "bkb-16-v-a-name-11": [
+    "nome",
+    "Por favor, escreva seu nome no canto superior direito da folha."
+  ],
+  "bkb-16-v-famous-places-12": [
+    "ponto turístico famoso, lugar célebre",
+    "Visitei os lugares famosos pelas folhas de outono em Quioto."
+  ],
+  "bkb-16-v-nagoya-13": [
+    "Nagoya",
+    "Passei duas noites em Nagoya a trabalho."
+  ],
+  "bkb-16-v-special-products-14": [
+    "especialidade local, produto típico",
+    "Comi a especialidade local no destino da viagem."
+  ],
+  "bkb-16-v-a-parent-15": [
+    "pai ou mãe, pais",
+    "Tomo cuidado para não preocupar meus pais."
+  ],
+  "bkb-16-v-intimate-friendly-16": [
+    "íntimo, próximo",
+    "Convidei apenas amigos próximos para o casamento."
+  ],
+  "bkb-16-v-father-17": [
+    "pai",
+    "O pai dele é professor do ensino fundamental."
+  ],
+  "bkb-16-v-kind-18": [
+    "gentil, atencioso",
+    "Uma pessoa gentil me guiou até a estação."
+  ],
+  "bkb-16-v-to-cut-19": [
+    "cortar",
+    "Cortei o papel ao meio com a tesoura."
+  ],
+  "bkb-16-v-a-ticket-20": [
+    "bilhete, passagem",
+    "Comprei na máquina automática a passagem até Tóquio."
+  ],
+  "bkb-16-v-a-postage-stamp-21": [
+    "selo (postal)",
+    "Colei um selo no envelope e coloquei na caixa de correio."
+  ],
+  "bkb-16-v-important-22": [
+    "importante, precioso",
+    "O tempo que passo com a família é muito importante."
+  ],
+  "bkb-16-v-a-letter-news-23": [
+    "notícias, carta",
+    "Recebi ótimas notícias de um amigo que mora no exterior."
+  ],
+  "bkb-16-v-air-mail-24": [
+    "correio aéreo",
+    "Quero enviar esta carta para os Estados Unidos por correio aéreo."
+  ],
+  "bkb-16-v-convenient-25": [
+    "conveniente, prático",
+    "Um apartamento perto da estação é prático para ir ao trabalho."
+  ],
+  "bkb-16-v-a-toilet-26": [
+    "banheiro",
+    "O banheiro da estação fica à direita das catracas."
+  ],
+  "bkb-16-v-left-handed-27": [
+    "canhoto",
+    "Meu irmão mais novo é canhoto, então segura os hashis com a mão esquerda."
+  ],
+  "bkb-16-v-interest-28": [
+    "juros",
+    "Rendeu um pouco de juros no meu depósito bancário."
+  ],
+  "bkb-16-v-advantageous-29": [
+    "vantajoso",
+    "Saber idiomas é uma vantagem na hora de procurar emprego."
+  ],
+  "bkb-16-v-to-use-30": [
+    "usar, utilizar",
+    "Uso o metrô todos os dias para ir à escola."
+  ],
+  "bkb-16-v-inconvenient-31": [
+    "inconveniente, pouco prático",
+    "Como passam poucos ônibus, é um pouco inconveniente."
+  ],
+  "bkb-16-v-to-lack-to-be-short--32": [
+    "faltar, escassear",
+    "No verão, às vezes falta água."
+  ],
+  "bkb-16-v-unlucky-33": [
+    "azarado, infeliz",
+    "Que azar chover bem no dia em que não levei guarda-chuva."
+  ],
+  "bkb-16-v-unkind-34": [
+    "pouco atencioso, indelicado",
+    "Aquela explicação é confusa e pouco atenciosa."
+  ],
+  "bkb-16-v-young-35": [
+    "jovem",
+    "O professor ainda é jovem e cheio de energia."
+  ],
+  "bkb-16-v-a-young-man-36": [
+    "jovem, rapaz",
+    "Aquele café faz sucesso entre os jovens da região."
+  ],
+  "bkb-16-v-youthfulness-37": [
+    "juventude",
+    "A juventude e a alegria dela me deram ânimo."
+  ],
+  "bkb-16-v-early-38": [
+    "cedo, adiantado",
+    "Amanhã pretendo pegar um trem mais cedo."
+  ],
+  "bkb-16-v-early-soon-40": [
+    "cedo, logo, depressa",
+    "Tomara que seu resfriado melhore logo."
+  ],
+  "bkb-16-v-busy-41": [
+    "ocupado, corrido",
+    "Dezembro é o mês mais corrido do ano no trabalho."
+  ],
+  "bkb-16-v-very-busy-42": [
+    "muito ocupado, atarefado",
+    "A rotina está muito corrida, mas continuo cuidando da minha saúde."
+  ],
+  "bkb-16-v-uneasy-43": [
+    "inseguro, ansioso, apreensivo",
+    "Estou um pouco apreensivo porque é minha primeira prova."
+  ],
+  "bkb-16-v-disadvantageous-44": [
+    "desvantajoso",
+    "Com o vento forte contra nós, nosso time ficou em desvantagem."
+  ],
+  "bkb-16-v-sea-mail-45": [
+    "correio marítimo",
+    "Enviei a encomenda pesada por correio marítimo, que é mais barato."
+  ],
+  "bkb-16-v-mail-46": [
+    "correio, correspondência",
+    "Verifiquei à tarde se a correspondência tinha chegado."
+  ],
+  "bkb-16-v-quick-delivery-47": [
+    "entrega expressa (takkyubin)",
+    "Mandei a mala grande para o hotel por entrega expressa."
+  ],
+  "bkb-16-v-a-young-woman-48": [
+    "mulher jovem, moça",
+    "Uma moça me atendeu com muita gentileza no guichê."
+  ],
+  "bkb-16-v-early-time-49": [
+    "horário cedo, cedo",
+    "Se for cedo, dá para entrar sem reserva."
+  ],
+  "bkb-15-v-a-friend-1": [
+    "amigo",
+    "Amigo de verdade é quem ajuda nos momentos difíceis."
+  ],
+  "bkb-15-v-a-friend-2": [
+    "amigo",
+    "Vou ao cinema com amigos no fim de semana."
+  ],
+  "bkb-15-v-a-friend-3": [
+    "amigo",
+    "Almocei com um amigo dos tempos de faculdade depois de muito tempo."
+  ],
+  "bkb-15-v-friendship-4": [
+    "amizade",
+    "A amizade dos dois já dura mais de vinte anos."
+  ],
+  "bkb-15-v-one-s-own-father-5": [
+    "pai (próprio)",
+    "Meu pai acorda às seis da manhã todos os dias e lê o jornal."
+  ],
+  "bkb-15-v-father-6": [
+    "pai (forma educada)",
+    "Seu pai está bem?"
+  ],
+  "bkb-15-v-male-parent-7": [
+    "pai (genitor)",
+    "Ele é um pai carinhoso de três filhos."
+  ],
+  "bkb-15-v-parents-8": [
+    "pais (pai e mãe)",
+    "Nas férias de verão, viajei com meus pais para uma estância termal."
+  ],
+  "bkb-15-v-one-s-own-mother-9": [
+    "mãe (própria)",
+    "A comida que minha mãe faz é a mais gostosa."
+  ],
+  "bkb-15-v-mother-10": [
+    "mãe (forma educada)",
+    "Por favor, mande lembranças à sua mãe."
+  ],
+  "bkb-15-v-female-parent-11": [
+    "mãe (genitora)",
+    "A mãe acompanha sempre o crescimento dos filhos."
+  ],
+  "bkb-15-v-one-s-motherland-12": [
+    "terra natal, pátria",
+    "Quando me formar, pretendo voltar ao meu país de origem para trabalhar."
+  ],
+  "bkb-15-v-one-s-elder-brother-13": [
+    "irmão mais velho (próprio)",
+    "Meu irmão mais velho trabalha em uma empresa em Nagoya."
+  ],
+  "bkb-15-v-brothers-14": [
+    "irmãos",
+    "Quantos irmãos você tem?"
+  ],
+  "bkb-15-v-elder-brother-15": [
+    "irmão mais velho (forma educada)",
+    "Seu irmão mais velho é universitário?"
+  ],
+  "bkb-15-v-guardians-16": [
+    "pais e responsáveis",
+    "Muitos pais e responsáveis vieram assistir à gincana esportiva."
+  ],
+  "bkb-15-v-one-s-elder-sister-17": [
+    "irmã mais velha (própria)",
+    "Minha irmã mais velha trabalha dando aulas de piano."
+  ],
+  "bkb-15-v-sisters-18": [
+    "irmãs",
+    "Aquelas duas irmãs são muito parecidas."
+  ],
+  "bkb-15-v-elder-sister-19": [
+    "irmã mais velha (forma educada)",
+    "Sua irmã mais velha é uma pessoa muito gentil."
+  ],
+  "bkb-15-v-one-s-younger-brothe-20": [
+    "irmão mais novo",
+    "Meu irmão mais novo está no ensino médio e faz parte do clube de futebol."
+  ],
+  "bkb-15-v-sons-children-21": [
+    "filhos, jovens",
+    "Existe uma escola para os filhos de funcionários que trabalham no exterior."
+  ],
+  "bkb-15-v-a-pupil-a-disciple-22": [
+    "discípulo, aprendiz",
+    "Ele se tornou aprendiz de um ceramista famoso."
+  ],
+  "bkb-15-v-one-s-younger-sister-23": [
+    "irmã mais nova",
+    "Minha irmã mais nova desenha muito bem."
+  ],
+  "bkb-15-v-one-s-husband-24": [
+    "marido",
+    "Meu marido está em viagem de negócios em Osaka agora."
+  ],
+  "bkb-15-v-a-married-couple-25": [
+    "casal (marido e mulher)",
+    "O casal que mora ao lado se dá muito bem."
+  ],
+  "bkb-15-v-madam-mrs-26": [
+    "senhora, esposa (formal)",
+    "A esposa do presidente também compareceu à festa."
+  ],
+  "bkb-15-v-one-s-wife-27": [
+    "esposa",
+    "Fiz as compras de domingo junto com a minha esposa."
+  ],
+  "bkb-15-v-husband-and-wife-mr--28": [
+    "casal, Sr. e Sra.",
+    "Convidamos o casal Suzuki para jantar."
+  ],
+  "bkb-15-v-he-29": [
+    "ele",
+    "Ele fala japonês e inglês fluentemente."
+  ],
+  "bkb-15-v-she-30": [
+    "ela",
+    "Ela é uma pessoa alegre que está sempre sorrindo."
+  ],
+  "bkb-15-v-they-31": [
+    "eles",
+    "Eles foram colegas de turma no mesmo colégio."
+  ],
+  "bkb-15-v-chief-main-32": [
+    "principal",
+    "A principal atividade econômica desta cidade é a agricultura."
+  ],
+  "bkb-15-v-a-master-one-s-husba-33": [
+    "marido (próprio); dono, chefe",
+    "Meu marido gosta de cuidar do jardim nos dias de folga."
+  ],
+  "bkb-15-v-an-owner-34": [
+    "dono, proprietário",
+    "Encontraram o dono da carteira perdida."
+  ],
+  "bkb-15-v-deep-inside-35": [
+    "fundo, interior, parte mais interna",
+    "A sala de reuniões fica bem no fundo do corredor."
+  ],
+  "bkb-15-v-other-s-wife-madam-36": [
+    "esposa (de outra pessoa), senhora",
+    "A esposa do Sr. Yamada cozinha muito bem."
+  ],
+  "bkb-15-v-other-s-wife-madam-p-37": [
+    "esposa (de outra pessoa, formal), senhora",
+    "Por favor, transmita minhas lembranças à sua esposa também."
+  ],
+  "bkb-15-v-a-parents-associatio-38": [
+    "associação de pais",
+    "No próximo sábado haverá uma reunião da associação de pais na escola."
+  ],
+  "bkb-15-v-a-parents-associatio-39": [
+    "associação de pais e responsáveis",
+    "Minha mãe foi à escola para participar da reunião de pais."
+  ],
+  "bkb-15-v-mrs-tanaka-40": [
+    "Sra. Tanaka",
+    "Encontrei a Sra. Tanaka no concerto."
+  ],
+  "bkb-15-v-mrs-tanaka-41": [
+    "esposa do Sr. Tanaka",
+    "A esposa do Sr. Tanaka é uma pessoa muito gentil."
+  ],
+  "bkb-15-v-prof-yamamoto-s-pupi-42": [
+    "discípulo do professor Yamamoto",
+    "Ele se tornou discípulo do professor Yamamoto há dez anos."
+  ],
+  "bkb-15-v-my-father-s-friend-43": [
+    "amigo do meu pai",
+    "Hoje um amigo do meu pai vem nos visitar em casa."
+  ],
+  "bkb-15-v-main-language-44": [
+    "idioma principal, língua principal",
+    "Qual é o idioma principal desta região?"
+  ],
+  "bkb-15-v-one-s-mother-tongue-45": [
+    "língua materna",
+    "É muito interessante falar idiomas além da língua materna."
+  ],
+  "bkb-14-v-near-1": [
+    "perto, próximo",
+    "Minha casa é perto, a cinco minutos a pé da estação."
+  ],
+  "bkb-14-v-near-2": [
+    "perto, proximidades",
+    "Perto da universidade há um restaurante barato."
+  ],
+  "bkb-14-v-the-neighborhood-3": [
+    "vizinhança, bairro",
+    "Todas as manhãs caminho trinta minutos pelo bairro."
+  ],
+  "bkb-14-v-far-4": [
+    "longe, distante",
+    "O aeroporto fica um pouco longe do centro da cidade."
+  ],
+  "bkb-14-v-far-5": [
+    "longe, à distância",
+    "Em dias de céu limpo, dá para ver o Monte Fuji ao longe."
+  ],
+  "bkb-14-v-a-picnic-6": [
+    "excursão, passeio escolar",
+    "As crianças estão ansiosas pela excursão de amanhã."
+  ],
+  "bkb-14-v-fast-7": [
+    "rápido, veloz",
+    "O trem-bala japonês é muito rápido."
+  ],
+  "bkb-14-v-speed-8": [
+    "velocidade",
+    "O tufão está avançando para o norte em velocidade lenta."
+  ],
+  "bkb-14-v-express-delivery-9": [
+    "entrega expressa, sedex",
+    "Como era uma carta urgente, enviei por entrega expressa."
+  ],
+  "bkb-14-v-late-slow-10": [
+    "tarde; lento, devagar",
+    "Ontem à noite voltei tarde para casa."
+  ],
+  "bkb-14-v-to-delay-11": [
+    "atrasar, ficar atrasado",
+    "O avião atrasou uma hora por causa da nevasca."
+  ],
+  "bkb-14-v-to-come-late-12": [
+    "chegar atrasado",
+    "Dormi demais e cheguei atrasado à aula."
+  ],
+  "bkb-14-v-a-way-a-street-13": [
+    "caminho, rua, estrada",
+    "Seguindo reto por esta rua, há uma agência dos correios."
+  ],
+  "bkb-14-v-waterworks-14": [
+    "água encanada, abastecimento de água",
+    "Depois de lavar as mãos, feche a torneira da água."
+  ],
+  "bkb-14-v-a-footpath-a-sidewal-15": [
+    "calçada, passeio",
+    "Por favor, ande pela calçada porque é perigoso."
+  ],
+  "bkb-14-v-a-roadway-16": [
+    "pista, via para veículos",
+    "Tomamos cuidado para que as crianças não corram para a pista."
+  ],
+  "bkb-14-v-blue-17": [
+    "azul",
+    "Hoje o céu está azulíssimo e o dia está ótimo."
+  ],
+  "bkb-14-v-a-green-light-18": [
+    "sinal verde",
+    "Atravesso a faixa de pedestres depois que o sinal fica verde."
+  ],
+  "bkb-14-v-a-young-man-19": [
+    "jovem, rapaz",
+    "Um rapaz gentil carregou a bagagem para mim."
+  ],
+  "bkb-14-v-fine-weather-20": [
+    "tempo bom, céu limpo, sol",
+    "Segundo a previsão do tempo, amanhã fará sol."
+  ],
+  "bkb-14-v-to-clear-up-21": [
+    "clarear, abrir o tempo",
+    "A chuva deve parar à tarde e o tempo vai abrir."
+  ],
+  "bkb-14-v-fine-weather-22": [
+    "céu limpo, tempo claro",
+    "O dia da gincana esportiva foi de céu limpo, sem uma única nuvem."
+  ],
+  "bkb-14-v-quiet-23": [
+    "silencioso, tranquilo",
+    "Gosto de ler livros em cafeterias tranquilas."
+  ],
+  "bkb-14-v-to-become-quiet-24": [
+    "acalmar-se, ficar em silêncio",
+    "Quando o professor entrou na sala, todos ficaram em silêncio."
+  ],
+  "bkb-14-v-to-stand-still-25": [
+    "ficar parado, permanecer imóvel",
+    "Vou tirar a foto, então fique imóvel por três segundos."
+  ],
+  "bkb-14-v-a-temple-26": [
+    "templo (budista)",
+    "Em Nara há muitos templos antigos."
+  ],
+  "bkb-14-v-todaiji-temple-27": [
+    "Templo Todai-ji",
+    "No ano passado, visitei o Templo Todai-ji em Nara com amigos."
+  ],
+  "bkb-14-v-to-hold-to-own-28": [
+    "segurar, levar, possuir",
+    "Parece que vai chover, então vou sair levando guarda-chuva."
+  ],
+  "bkb-14-v-one-s-property-29": [
+    "pertences, objetos pessoais",
+    "Ao descer do trem, confira seus pertences."
+  ],
+  "bkb-14-v-to-continue-30": [
+    "manter, sustentar, continuar",
+    "É importante manter a prática diária de exercícios."
+  ],
+  "bkb-14-v-a-feeling-31": [
+    "sensação, sentimento",
+    "A brisa fresca da manhã é muito agradável."
+  ],
+  "bkb-14-v-luggage-a-package-32": [
+    "bagagem, encomenda",
+    "Chegou uma encomenda grande da casa dos meus pais."
+  ],
+  "bkb-14-v-hand-luggage-33": [
+    "bagagem de mão",
+    "Por favor, coloque a bagagem de mão embaixo do assento."
+  ],
+  "bkb-14-v-to-pack-34": [
+    "fazer as malas, empacotar",
+    "Vou empacotar as coisas no fim de semana para a mudança."
+  ],
+  "bkb-14-v-a-song-35": [
+    "canção, música",
+    "Aprendi uma canção antiga japonesa."
+  ],
+  "bkb-14-v-to-sing-36": [
+    "cantar",
+    "Cantamos a música de parabéns juntos com muita alegria."
+  ],
+  "bkb-14-v-a-singer-37": [
+    "cantor, cantora",
+    "Minha irmã mais velha foi ao show de um cantor famoso."
+  ],
+  "bkb-14-v-the-national-anthem-38": [
+    "hino nacional",
+    "Antes da partida, tocou o hino nacional de ambos os países."
+  ],
+  "bkb-14-v-a-rich-person-39": [
+    "pessoa rica, rico",
+    "Quem mora naquela casa enorme é rico."
+  ],
+  "bkb-14-v-a-quiet-person-40": [
+    "pessoa quieta, pessoa tranquila",
+    "O Sr. Sato é uma pessoa muito tranquila."
+  ],
+  "bkb-13-v-wide-1": [
+    "amplo, espaçoso, largo",
+    "Este parque é muito amplo."
+  ],
+  "bkb-13-v-width-2": [
+    "amplitude, largura, área",
+    "Medi a área do quarto."
+  ],
+  "bkb-13-v-hiroshima-3": [
+    "Hiroshima",
+    "No mês que vem vou a Hiroshima de trem-bala."
+  ],
+  "bkb-13-v-an-advertisement-4": [
+    "anúncio, propaganda, publicidade",
+    "Vi na estação o anúncio de um filme novo."
+  ],
+  "bkb-13-v-a-shop-5": [
+    "loja, estabelecimento",
+    "Há uma loja pequena perto da estação."
+  ],
+  "bkb-13-v-a-store-clerk-6": [
+    "atendente, balconista, vendedor",
+    "Perguntei o preço ao atendente."
+  ],
+  "bkb-13-v-a-book-store-7": [
+    "livraria",
+    "Comprei um dicionário em uma livraria grande."
+  ],
+  "bkb-13-v-a-main-store-8": [
+    "matriz, loja principal",
+    "A matriz desse banco fica em Tóquio."
+  ],
+  "bkb-13-v-once-9": [
+    "uma vez",
+    "Por favor, repita mais uma vez devagar."
+  ],
+  "bkb-13-v-next-time-10": [
+    "próxima vez, neste próximo",
+    "Vamos nos encontrar no próximo domingo."
+  ],
+  "bkb-13-v-temperature-11": [
+    "temperatura",
+    "A temperatura da sala está um pouco alta."
+  ],
+  "bkb-13-v-speed-12": [
+    "velocidade",
+    "Aqui, por favor, reduza a velocidade do carro."
+  ],
+  "bkb-13-v-sickness-13": [
+    "doença",
+    "Faltei três dias à escola por causa de doença."
+  ],
+  "bkb-13-v-a-sick-person-14": [
+    "doente, enfermo",
+    "Preparei um mingau de arroz quentinho para o doente."
+  ],
+  "bkb-13-v-a-hospital-15": [
+    "hospital",
+    "Como estou com febre, vou ao hospital à tarde."
+  ],
+  "bkb-13-v-to-be-tired-16": [
+    "cansar-se",
+    "Caminhei bastante, então fiquei um pouco cansado."
+  ],
+  "bkb-13-v-tiredness-17": [
+    "cansaço, fadiga",
+    "Tomei um banho bem quente para aliviar o cansaço do dia."
+  ],
+  "bkb-13-v-painful-18": [
+    "dolorido, doendo",
+    "Minha garganta está doendo desde ontem."
+  ],
+  "bkb-13-v-to-ache-19": [
+    "doer",
+    "Em dias de chuva, cicatrizes antigas doem."
+  ],
+  "bkb-13-v-a-painkiller-20": [
+    "analgésico",
+    "Como estava com dor de dente, tomei um analgésico."
+  ],
+  "bkb-13-v-a-headache-21": [
+    "dor de cabeça",
+    "Estou com uma dor de cabeça forte desde cedo."
+  ],
+  "bkb-13-v-a-book-shop-22": [
+    "livraria",
+    "Passei na livraria em frente à estação no caminho de volta."
+  ],
+  "bkb-13-v-a-butcher-23": [
+    "açougue",
+    "Comprei carne bovina no açougue da rua comercial."
+  ],
+  "bkb-13-v-the-roof-24": [
+    "terraço, cobertura",
+    "Do terraço da loja de departamentos dá para ver a cidade."
+  ],
+  "bkb-13-v-a-country-25": [
+    "país",
+    "Qual é a estação do ano agora no seu país?"
+  ],
+  "bkb-13-v-a-national-universit-26": [
+    "universidade nacional",
+    "Meu irmão mais velho estuda na universidade nacional de Osaka."
+  ],
+  "bkb-13-v-a-foreigner-27": [
+    "estrangeiro",
+    "Há muitos turistas estrangeiros em Quioto."
+  ],
+  "bkb-13-v-to-turn-28": [
+    "girar, virar (transitivo)",
+    "Girando a chave para a direita, a porta abre."
+  ],
+  "bkb-13-v-to-go-round-29": [
+    "girar, dar a volta (intransitivo)",
+    "A Terra gira em torno do Sol."
+  ],
+  "bkb-13-v-once-30": [
+    "uma vez",
+    "Jogo tênis uma vez por semana."
+  ],
+  "bkb-13-v-to-fall-into-trouble-31": [
+    "ficar em apuros, passar aperto",
+    "Esqueci a carteira e fiquei em um apuro enorme."
+  ],
+  "bkb-13-v-difficult-32": [
+    "difícil, árduo",
+    "É difícil resolver esse problema."
+  ],
+  "bkb-13-v-to-open-33": [
+    "abrir (intransitivo)",
+    "O banco abre às nove da manhã."
+  ],
+  "bkb-13-v-to-open-34": [
+    "abrir (livro, evento, etc.)",
+    "Por favor, abram o livro didático na página dez."
+  ],
+  "bkb-13-v-to-open-a-meeting-35": [
+    "abrir uma reunião, iniciar sessão",
+    "Declaramos aberta a reunião neste momento."
+  ],
+  "bkb-13-v-to-open-a-store-36": [
+    "abrir uma loja, inaugurar",
+    "Na semana que vem vai inaugurar uma padaria nova."
+  ],
+  "bkb-13-v-to-close-37": [
+    "fechar (intransitivo)",
+    "A biblioteca fecha às oito da noite."
+  ],
+  "bkb-13-v-to-close-38": [
+    "fechar (olhos, livro, etc.)",
+    "Feche os olhos e descanse um pouco."
+  ],
+  "bkb-13-v-to-close-a-meeting-39": [
+    "encerrar uma reunião, encerrar sessão",
+    "A cerimônia foi encerrada às cinco horas."
+  ],
+  "bkb-13-v-to-close-a-store-40": [
+    "fechar a loja, encerrar o expediente",
+    "Esta loja fecha às nove da noite."
+  ],
+  "bkb-13-v-to-open-41": [
+    "abrir (transitivo)",
+    "Está calor, posso abrir a janela?"
+  ],
+  "bkb-13-v-to-close-42": [
+    "fechar (transitivo)",
+    "Antes de sair, feche bem a porta."
+  ],
+  "bkb-13-v-a-fish-shop-43": [
+    "peixaria",
+    "Na peixaria em frente à estação o peixe fresco é barato."
+  ],
+  "bkb-13-v-a-liquor-shop-44": [
+    "loja de bebidas",
+    "Comprei duas garrafas de saquê na loja de bebidas da esquina."
+  ],
+  "bkb-13-v-a-chemist-s-shop-45": [
+    "farmácia, drogaria",
+    "Fui à farmácia comprar remédio para resfriado."
+  ],
+  "bkb-13-v-a-branch-store-46": [
+    "filial",
+    "No ano que vem será aberta uma nova filial em Fukuoka."
+  ],
+  "bkb-13-v-a-stand-47": [
+    "quiosque, banca",
+    "Comprei chá e jornal no quiosque da plataforma."
+  ],
+  "bkb-13-v-a-headache-48": [
+    "estar com dor de cabeça",
+    "Estou com um pouco de dor de cabeça, então vou dormir cedo."
+  ],
+  "bkb-13-v-a-foreign-language-49": [
+    "língua estrangeira, idioma estrangeiro",
+    "Estudo duas línguas estrangeiras na universidade."
+  ],
+  "bkb-12-v-one-s-home-1": [
+    "casa, residência (forma educada)",
+    "Ontem visitei a casa do professor."
+  ],
+  "bkb-12-v-my-house-2": [
+    "própria casa, residência",
+    "Hoje estou trabalhando em casa."
+  ],
+  "bkb-12-v-housing-3": [
+    "moradia, habitação, residência",
+    "Esta região é um bairro residencial tranquilo."
+  ],
+  "bkb-12-v-to-go-home-4": [
+    "voltar para casa",
+    "Meu pai costuma voltar para casa por volta das oito horas."
+  ],
+  "bkb-12-v-a-guest-a-customer-5": [
+    "cliente, visitante, convidado",
+    "Aquele restaurante está sempre cheio de clientes."
+  ],
+  "bkb-12-v-a-passenger-6": [
+    "passageiro",
+    "O trem da manhã fica lotado de passageiros."
+  ],
+  "bkb-12-v-a-classroom-7": [
+    "sala de aula",
+    "Os alunos estão esperando o professor na sala de aula."
+  ],
+  "bkb-12-v-an-office-a-seminar--8": [
+    "sala de pesquisa, laboratório, gabinete de professor",
+    "À tarde vou à sala do professor."
+  ],
+  "bkb-12-v-indoor-9": [
+    "ambiente interno, interior",
+    "Como estava chovendo, treinamos em ambiente fechado."
+  ],
+  "bkb-12-v-a-house-10": [
+    "casa",
+    "Há uma casa branca perto do mar."
+  ],
+  "bkb-12-v-a-family-11": [
+    "família",
+    "Minha família tem quatro pessoas."
+  ],
+  "bkb-12-v-a-landlord-12": [
+    "proprietário, senhorio",
+    "O proprietário do prédio é muito gentil."
+  ],
+  "bkb-12-v-england-13": [
+    "Reino Unido, Inglaterra",
+    "No ano que vem quero fazer intercâmbio na Inglaterra."
+  ],
+  "bkb-12-v-english-language-14": [
+    "inglês, língua inglesa",
+    "Escuto inglês no rádio todos os dias."
+  ],
+  "bkb-12-v-an-english-japanese--15": [
+    "dicionário inglês-japonês",
+    "Procurei as palavras que não sabia no dicionário inglês-japonês."
+  ],
+  "bkb-12-v-medicine-16": [
+    "remédio, medicamento",
+    "Por favor, tome este remédio depois das refeições."
+  ],
+  "bkb-12-v-eye-lotion-17": [
+    "colírio",
+    "Meus olhos ficaram cansados, então pinguei colírio."
+  ],
+  "bkb-12-v-a-chemist-s-shop-18": [
+    "farmácia, drogaria",
+    "Comprei remédio para resfriado na farmácia em frente à estação."
+  ],
+  "bkb-12-v-a-pharmacy-19": [
+    "farmácia",
+    "Há uma farmácia ao lado do hospital."
+  ],
+  "bkb-12-v-to-meet-20": [
+    "encontrar-se com, ver",
+    "No fim de semana vou encontrar um velho amigo."
+  ],
+  "bkb-12-v-a-company-21": [
+    "empresa",
+    "Minha irmã mais velha trabalha em uma grande empresa em Tóquio."
+  ],
+  "bkb-12-v-conversation-22": [
+    "conversação, conversa",
+    "Minha conversação em japonês foi melhorando aos poucos."
+  ],
+  "bkb-12-v-now-23": [
+    "agora",
+    "Estou fazendo a lição de casa agora."
+  ],
+  "bkb-12-v-this-year-24": [
+    "este ano",
+    "O verão deste ano foi muito quente."
+  ],
+  "bkb-12-v-this-month-25": [
+    "este mês",
+    "Este mês estou muito ocupado."
+  ],
+  "bkb-12-v-today-26": [
+    "hoje",
+    "Hoje o tempo está ótimo, não é?"
+  ],
+  "bkb-12-v-snow-27": [
+    "neve",
+    "Está nevando bastante desde ontem à noite."
+  ],
+  "bkb-12-v-a-snowy-country-28": [
+    "região de neve, país nevado",
+    "No inverno quero viajar para uma região com bastante neve."
+  ],
+  "bkb-12-v-a-cloud-29": [
+    "nuvem",
+    "Nuvens brancas flutuam no céu."
+  ],
+  "bkb-12-v-electricity-an-elect-30": [
+    "eletricidade, luz",
+    "O quarto está escuro, vamos acender a luz."
+  ],
+  "bkb-12-v-a-telephone-31": [
+    "telefone",
+    "Quando chegar à estação, me ligue."
+  ],
+  "bkb-12-v-an-electric-train-32": [
+    "trem",
+    "Vou de trem para a universidade todos os dias."
+  ],
+  "bkb-12-v-to-sell-33": [
+    "vender",
+    "Naquela loja vendem peixe fresco."
+  ],
+  "bkb-12-v-a-sales-counter-34": [
+    "seção de vendas, balcão",
+    "A seção de calçados fica no terceiro andar."
+  ],
+  "bkb-12-v-a-stand-a-stall-35": [
+    "quiosque, banca",
+    "Comprei jornal e água no quiosque da estação."
+  ],
+  "bkb-12-v-this-week-36": [
+    "esta semana",
+    "Vou a um concerto no sábado desta semana."
+  ],
+  "bkb-12-v-an-english-person-37": [
+    "britânico, inglês",
+    "O professor de inglês é britânico."
+  ],
+  "bkb-12-v-to-buy-38": [
+    "comprar",
+    "Comprei um romance novo na livraria."
+  ],
+  "bkb-12-v-rain-39": [
+    "chuva",
+    "Talvez chova à tarde."
+  ],
+  "bkb-12-v-my-house-40": [
+    "minha casa",
+    "Minha casa fica a dez minutos a pé da estação."
+  ],
+  "bkb-12-v-to-go-home-41": [
+    "voltar para casa",
+    "Parece que vai chover, então vou voltar cedo para casa."
+  ],
+  "bkb-12-v-a-guest-room-42": [
+    "quarto de hóspedes, apartamento (de hotel)",
+    "Os quartos deste hotel são muito limpos."
+  ],
+  "bkb-17-v-to-come-out-go-out-1": [
+    "sair",
+    "Saio de casa todas as manhãs às sete e meia."
+  ],
+  "bkb-17-v-to-put-out-take-out-2": [
+    "tirar, colocar para fora, entregar",
+    "Tirei o livro de inglês da mochila."
+  ],
+  "bkb-17-v-an-exit-3": [
+    "saída",
+    "Vamos nos encontrar na saída leste da estação."
+  ],
+  "bkb-17-v-to-go-out-4": [
+    "sair (de casa ou do trabalho)",
+    "O gerente saiu agora."
+  ],
+  "bkb-17-v-to-enter-5": [
+    "entrar",
+    "Por favor, entre pela entrada."
+  ],
+  "bkb-17-v-to-put-into-6": [
+    "colocar dentro, inserir",
+    "Por favor, insira o bilhete aqui."
+  ],
+  "bkb-17-v-to-enter-a-school-7": [
+    "ingressar em uma escola ou universidade",
+    "Na primavera do ano que vem vou ingressar na universidade."
+  ],
+  "bkb-17-v-to-ride-8": [
+    "pegar (transporte), subir em, andar de",
+    "Vou para a empresa de trem todos os dias."
+  ],
+  "bkb-17-v-a-passenger-9": [
+    "passageiro",
+    "O trem da manhã tem muitos passageiros."
+  ],
+  "bkb-17-v-to-get-on-a-train-or-b-10": [
+    "embarcar (em trem ou ônibus)",
+    "Por favor, compre a passagem antes de embarcar."
+  ],
+  "bkb-17-v-to-get-off-11": [
+    "descer (de veículo), desembarcar",
+    "Vou descer do trem na próxima estação."
+  ],
+  "bkb-17-v-to-fall-rain-snow-12": [
+    "cair (chuva, neve)",
+    "Está caindo uma chuva fria desde cedo."
+  ],
+  "bkb-17-v-to-arrive-13": [
+    "chegar",
+    "Finalmente cheguei em casa às onze horas."
+  ],
+  "bkb-17-v-to-wear-14": [
+    "vestir, usar (roupa da parte de cima)",
+    "Como está frio, estou vestindo um casaco quentinho."
+  ],
+  "bkb-17-v-to-arrive-15": [
+    "chegar (a um destino)",
+    "O avião chegou conforme o previsto."
+  ],
+  "bkb-17-v-a-kimono-16": [
+    "quimono",
+    "Vesti um quimono azul no Ano-Novo."
+  ],
+  "bkb-17-v-to-cross-17": [
+    "atravessar",
+    "Olho bem para os dois lados antes de atravessar a rua."
+  ],
+  "bkb-17-v-to-pass-something-over-18": [
+    "entregar, passar (algo a alguém)",
+    "Entreguei o formulário de inscrição na recepção."
+  ],
+  "bkb-17-v-to-visit-or-go-to-the-19": [
+    "ir aos Estados Unidos, viajar para os EUA",
+    "Meu irmão mais velho vai aos Estados Unidos no mês que vem para pesquisar."
+  ],
+  "bkb-17-v-to-pass-through-20": [
+    "passar por",
+    "Este ônibus passa em frente à universidade?"
+  ],
+  "bkb-17-v-to-commute-21": [
+    "frequentar, ir e voltar regularmente (escola, trabalho)",
+    "Vou para a escola de bicicleta todos os dias."
+  ],
+  "bkb-17-v-traffic-22": [
+    "transporte, trânsito, tráfego",
+    "O transporte nesta região é muito prático."
+  ],
+  "bkb-17-v-to-commute-to-school-23": [
+    "ir à escola ou universidade regularmente",
+    "Levo uma hora de trem para ir à escola."
+  ],
+  "bkb-17-v-to-run-24": [
+    "correr",
+    "Todas as manhãs corro trinta minutos no parque."
+  ],
+  "bkb-17-v-a-runner-25": [
+    "corredor",
+    "Muitos corredores estão correndo em direção à linha de chegada."
+  ],
+  "bkb-17-v-to-walk-26": [
+    "andar, caminhar",
+    "Leva quinze minutos andando devagar até a estação."
+  ],
+  "bkb-17-v-to-progress-27": [
+    "progredir, evoluir, avançar",
+    "Praticando todos os dias, meu japonês evoluiu bastante."
+  ],
+  "bkb-17-v-a-pedestrian-28": [
+    "pedestre",
+    "Esta rua tem muitos pedestres, então tenha cuidado."
+  ],
+  "bkb-17-v-a-sidewalk-pavement-29": [
+    "calçada",
+    "Por segurança, vamos andar pela calçada."
+  ],
+  "bkb-17-v-to-stop-intransitive-30": [
+    "parar (intransitivo)",
+    "O carro parou diante do sinal vermelho."
+  ],
+  "bkb-17-v-closed-to-traffic-31": [
+    "interditado ao trânsito, fechado para circulação",
+    "Esta rua está interditada por causa de obras."
+  ],
+  "bkb-17-v-to-cancel-discontinue-32": [
+    "cancelar, suspender",
+    "A excursão foi cancelada por causa da chuva."
+  ],
+  "bkb-17-v-to-move-33": [
+    "mover-se, funcionar",
+    "O computador parou de funcionar de repente."
+  ],
+  "bkb-17-v-to-act-behave-34": [
+    "agir, atuar",
+    "É melhor pensar bem antes de agir."
+  ],
+  "bkb-17-v-a-car-automobile-35": [
+    "automóvel, carro",
+    "Nesta fábrica eles produzem carros elétricos."
+  ],
+  "bkb-17-v-an-animal-36": [
+    "animal",
+    "Ele gosta de animais e trabalha no zoológico."
+  ],
+  "bkb-17-v-to-work-37": [
+    "trabalhar",
+    "Trabalho em uma loja perto da estação."
+  ],
+  "bkb-17-v-labor-38": [
+    "trabalho, mão de obra",
+    "Está aumentando o número de empresas que reduzem a jornada de trabalho."
+  ],
+  "bkb-17-v-a-laborer-worker-39": [
+    "trabalhador, operário",
+    "É importante proteger a segurança dos trabalhadores."
+  ],
+  "bkb-17-v-to-come-in-go-inside-40": [
+    "entrar (para dentro)",
+    "Começou a chover, vamos entrar."
+  ],
+  "bkb-17-v-to-go-out-41": [
+    "sair (para fora)",
+    "O tempo está tão bom, vamos dar uma volta lá fora?"
+  ],
+  "bkb-17-v-to-arrive-at-the-stati-42": [
+    "chegar à estação",
+    "Devo chegar à estação antes das nove horas."
+  ],
+  "bkb-17-v-to-cross-a-street-43": [
+    "atravessar a rua",
+    "Por favor, atravesse a rua na faixa de pedestres."
+  ],
+  "bkb-17-v-to-get-on-a-bus-44": [
+    "pegar o ônibus",
+    "Vou pegar o ônibus em frente à estação para voltar para casa."
+  ],
+  "bkb-17-v-to-get-off-a-bus-45": [
+    "descer do ônibus",
+    "Por favor, desça do ônibus em frente ao hospital."
+  ],
+  "bkb-17-v-to-walk-on-a-street-46": [
+    "andar pela rua",
+    "Conversamos enquanto caminhávamos por uma rua tranquila."
+  ],
+  "bkb-17-v-to-wear-a-swimsuit-47": [
+    "vestir roupa de banho",
+    "Vesti a roupa de banho antes de ir para a praia."
+  ],
+  "bkb-17-v-to-attend-48": [
+    "comparecer, participar",
+    "Todos vão comparecer à reunião de amanhã."
+  ],
+  "bkb-17-v-an-entrance-49": [
+    "entrada",
+    "Encontrei meus amigos na entrada do museu de arte."
+  ],
+  "bkb-17-v-a-train-ticket-50": [
+    "passagem, bilhete de embarque",
+    "Comprei a passagem na máquina automática."
+  ],
+  "bkb-18-v-the-right-1": [
+    "direita",
+    "A empresa fica à direita do hospital."
+  ],
+  "bkb-18-v-the-right-hand-2": [
+    "mão direita",
+    "Seguro o lápis com a mão direita para escrever."
+  ],
+  "bkb-18-v-the-right-side-3": [
+    "lado direito",
+    "Por favor, não ande pelo lado direito da rua."
+  ],
+  "bkb-18-v-right-and-left-4": [
+    "esquerda e direita, ambos os lados",
+    "Vamos olhar bem para a esquerda e para a direita antes de atravessar."
+  ],
+  "bkb-18-v-the-left-5": [
+    "esquerda",
+    "Vire à esquerda na próxima esquina."
+  ],
+  "bkb-18-v-the-left-hand-6": [
+    "mão esquerda",
+    "Estou segurando uma bagagem pesada na mão esquerda."
+  ],
+  "bkb-18-v-the-left-side-7": [
+    "lado esquerdo",
+    "Há uma escada do lado esquerdo do elevador."
+  ],
+  "bkb-18-v-the-east-8": [
+    "leste",
+    "O sol nasce no leste."
+  ],
+  "bkb-18-v-the-east-gate-east-exi-9": [
+    "saída leste",
+    "Vamos nos encontrar na saída leste da estação de Shinjuku."
+  ],
+  "bkb-18-v-tokyo-10": [
+    "Tóquio",
+    "Na semana que vem viajo a Tóquio a trabalho."
+  ],
+  "bkb-18-v-the-kanto-region-11": [
+    "região de Kanto",
+    "Parece que fará sol na região de Kanto a partir de amanhã."
+  ],
+  "bkb-18-v-the-west-12": [
+    "oeste",
+    "No fim da tarde, o céu a oeste fica avermelhado."
+  ],
+  "bkb-18-v-the-west-gate-west-exi-13": [
+    "saída oeste",
+    "O ponto de ônibus fica na saída oeste."
+  ],
+  "bkb-18-v-the-western-countries-14": [
+    "Ocidente, países ocidentais",
+    "Estudo história ocidental na universidade."
+  ],
+  "bkb-18-v-the-kansai-region-15": [
+    "região de Kansai",
+    "Osaka e Quioto ficam na região de Kansai."
+  ],
+  "bkb-18-v-the-north-16": [
+    "norte",
+    "No inverno sopra um vento frio vindo do norte."
+  ],
+  "bkb-18-v-the-north-gate-north-e-17": [
+    "saída norte",
+    "Abriu um café novo na saída norte da estação."
+  ],
+  "bkb-18-v-north-america-18": [
+    "América do Norte",
+    "O número de turistas vindos da América do Norte aumenta ano após ano."
+  ],
+  "bkb-18-v-hokkaido-19": [
+    "Hokkaido",
+    "Quero viajar para Hokkaido nas férias de verão."
+  ],
+  "bkb-18-v-the-south-20": [
+    "sul",
+    "Este quarto fica voltado para o sul e é muito iluminado."
+  ],
+  "bkb-18-v-the-south-gate-south-e-21": [
+    "saída sul",
+    "Logo ao sair pela saída sul há uma livraria."
+  ],
+  "bkb-18-v-south-america-22": [
+    "América do Sul",
+    "Vieram muitos estudantes intercambistas da América do Sul."
+  ],
+  "bkb-18-v-north-and-south-23": [
+    "norte e sul",
+    "O Japão é um país insular alongado de norte a sul."
+  ],
+  "bkb-18-v-outside-24": [
+    "fora, lado de fora",
+    "Está frio lá fora, então é melhor vestir um casaco."
+  ],
+  "bkb-18-v-a-foreign-country-25": [
+    "exterior, país estrangeiro",
+    "É muito divertido conhecer a cultura de outros países."
+  ],
+  "bkb-18-v-surgery-department-26": [
+    "cirurgia (departamento médico)",
+    "Como me machuquei, fui ao setor de cirurgia do hospital."
+  ],
+  "bkb-18-v-inside-inner-side-27": [
+    "lado interno, parte de dentro",
+    "Por favor, aguarde atrás da linha branca."
+  ],
+  "bkb-18-v-one-s-own-wife-humble-28": [
+    "esposa (própria, forma modesta)",
+    "Vou viajar para Quioto com minha esposa."
+  ],
+  "bkb-18-v-domestic-the-interior-29": [
+    "nacional, dentro do país",
+    "Este ano quero conhecer fontes termais pelo país."
+  ],
+  "bkb-18-v-internal-medicine-30": [
+    "clínica médica",
+    "Como estou com febre, passei na clínica médica do hospital."
+  ],
+  "bkb-18-v-a-room-31": [
+    "quarto, cômodo",
+    "Meu quarto fica no segundo andar e é silencioso."
+  ],
+  "bkb-18-v-a-part-a-section-32": [
+    "parte, trecho",
+    "Tirei dúvidas com o professor sobre a parte que não entendi."
+  ],
+  "bkb-18-v-a-station-33": [
+    "estação (de trem)",
+    "Construíram um prédio residencial novo em frente à estação."
+  ],
+  "bkb-18-v-a-station-employee-34": [
+    "funcionário da estação",
+    "Perdi minha passagem, então falei com um funcionário da estação."
+  ],
+  "bkb-18-v-the-stationmaster-35": [
+    "chefe da estação",
+    "O chefe da estação está cumprimentando os passageiros na plataforma."
+  ],
+  "bkb-18-v-a-company-36": [
+    "empresa",
+    "Depois de me formar na universidade, entrei em uma empresa japonesa."
+  ],
+  "bkb-18-v-the-president-of-a-com-37": [
+    "presidente (de empresa)",
+    "O presidente está conversando na sala de reuniões agora."
+  ],
+  "bkb-18-v-society-38": [
+    "sociedade",
+    "Estudo sociologia na pós-graduação."
+  ],
+  "bkb-18-v-a-shinto-shrine-39": [
+    "santuário xintoísta",
+    "No Ano-Novo fui com minha família a um santuário xintoísta próximo."
+  ],
+  "bkb-18-v-a-hospital-40": [
+    "hospital",
+    "Meu olho esquerdo está doendo, então vou ao hospital."
+  ],
+  "bkb-18-v-a-graduate-school-41": [
+    "pós-graduação",
+    "A partir do ano que vem vou continuar minha pesquisa na pós-graduação."
+  ],
+  "bkb-18-v-to-be-hospitalized-42": [
+    "ser internado, internar-se",
+    "Meu avô está internado há uma semana, desde a semana passada."
+  ],
+  "bkb-18-v-the-outside-43": [
+    "lado de fora, parte externa",
+    "Por favor, escreva o nome em letras grandes do lado de fora da caixa."
+  ],
+  "bkb-18-v-the-right-leg-right-fo-44": [
+    "pé direito, perna direita",
+    "Caí na escada e machuquei o pé direito."
+  ],
+  "bkb-18-v-north-south-east-and-w-45": [
+    "pontos cardeais (leste, oeste, sul e norte)",
+    "Ao olhar um mapa, sempre confiro os pontos cardeais."
+  ],
+  "bkb-18-v-southeast-asia-46": [
+    "Sudeste Asiático",
+    "No ano que vem pretendo viajar pelos países do Sudeste Asiático."
+  ],
+  "bkb-18-v-the-northeast-tohoku-47": [
+    "nordeste, região de Tohoku",
+    "A região de Tohoku tem muitas comidas deliciosas."
+  ],
+  "bkb-18-v-central-america-48": [
+    "América Central",
+    "Um amigo visitou uma fazenda de café na América Central."
+  ],
+  "bkb-18-v-the-orient-the-east-49": [
+    "Oriente",
+    "Estou pesquisando as diferenças entre a arquitetura oriental e a ocidental."
+  ],
+  "bkb-18-v-overseas-50": [
+    "exterior, fora do país",
+    "Trabalhar no exterior sempre foi o meu sonho."
+  ],
+  "bkb-18-v-the-department-of-lite-51": [
+    "Faculdade de Letras",
+    "Minha irmã mais velha estudou literatura japonesa na Faculdade de Letras."
+  ],
+  "bkb-18-v-a-tennis-club-52": [
+    "clube de tênis",
+    "Na época do ensino médio, eu fazia parte do clube de tênis."
+  ],
+  "bkb-18-v-a-newspaper-company-53": [
+    "empresa jornalística, jornal",
+    "Ele trabalha como repórter em um jornal de Tóquio."
+  ],
+  "bkb-19-v-underground-1": [
+    "subsolo, subterrâneo",
+    "Há uma seção de alimentos no subsolo da loja de departamentos."
+  ],
+  "bkb-19-v-a-locality-a-district-2": [
+    "região, interior",
+    "Nesta região neva bastante quando chega o inverno."
+  ],
+  "bkb-19-v-a-map-3": [
+    "mapa",
+    "Procurei uma loja perto da estação olhando o mapa."
+  ],
+  "bkb-19-v-land-4": [
+    "terreno, terra",
+    "No centro de Tóquio o preço dos terrenos é altíssimo."
+  ],
+  "bkb-19-v-iron-5": [
+    "ferro",
+    "Esta ponte é feita de ferro resistente."
+  ],
+  "bkb-19-v-a-subway-6": [
+    "metrô",
+    "Em dias de chuva é muito prático ir ao trabalho de metrô."
+  ],
+  "bkb-19-v-a-railroad-railway-7": [
+    "ferrovia, rede ferroviária",
+    "As ferrovias japonesas são famosas pela pontualidade."
+  ],
+  "bkb-19-v-a-private-railroad-8": [
+    "ferrovia privada, linha de trem privada",
+    "Um amigo mora perto de uma estação de trem privada."
+  ],
+  "bkb-19-v-a-factory-9": [
+    "fábrica",
+    "Do outro lado do rio há uma grande fábrica de automóveis."
+  ],
+  "bkb-19-v-construction-10": [
+    "obra, construção",
+    "Começou a obra de um prédio novo em frente à estação."
+  ],
+  "bkb-19-v-engineering-11": [
+    "engenharia",
+    "Meu irmão mais velho se especializa em engenharia elétrica na universidade."
+  ],
+  "bkb-19-v-industry-12": [
+    "indústria",
+    "Esta cidade tem desde antigamente uma forte indústria tradicional."
+  ],
+  "bkb-19-v-a-place-location-13": [
+    "lugar, local",
+    "Enviei por e-mail o local e o horário do encontro."
+  ],
+  "bkb-19-v-a-square-plaza-14": [
+    "praça",
+    "No domingo haverá um festival de música na praça em frente à estação."
+  ],
+  "bkb-19-v-a-case-situation-15": [
+    "caso, situação",
+    "Em caso de chuva, a partida será cancelada."
+  ],
+  "bkb-19-v-a-playground-sports-gr-16": [
+    "campo de esportes, pátio esportivo",
+    "As crianças estão correndo no campo de esportes da escola."
+  ],
+  "bkb-19-v-books-17": [
+    "livros, publicações",
+    "Li um livro em silêncio na sala de leitura da escola."
+  ],
+  "bkb-19-v-a-weather-map-18": [
+    "mapa meteorológico, carta do tempo",
+    "Confiro o tempo de amanhã olhando o mapa meteorológico no noticiário."
+  ],
+  "bkb-19-v-a-library-19": [
+    "biblioteca",
+    "Nos fins de semana costumo estudar na biblioteca municipal."
+  ],
+  "bkb-19-v-an-embassy-20": [
+    "embaixada",
+    "Fui à embaixada para solicitar o visto."
+  ],
+  "bkb-19-v-a-movie-theater-21": [
+    "cinema",
+    "Assisti a um filme francês no cinema novo."
+  ],
+  "bkb-19-v-a-park-22": [
+    "parque",
+    "Na época das cerejeiras, fazemos hanami no parque com a família."
+  ],
+  "bkb-19-v-public-school-institut-23": [
+    "público (escola, instituição)",
+    "Meu filho estuda na escola primária pública da vizinhança."
+  ],
+  "bkb-19-v-to-open-to-the-public-24": [
+    "abrir ao público, tornar público",
+    "Esse museu de arte abre o jardim ao público apenas na primavera e no outono."
+  ],
+  "bkb-19-v-a-zoo-25": [
+    "zoológico",
+    "No feriado levei as crianças ao zoológico."
+  ],
+  "bkb-19-v-an-amusement-park-26": [
+    "parque de diversões",
+    "Nas férias de verão, passei o dia inteiro me divertindo no parque de diversões com amigos."
+  ],
+  "bkb-19-v-to-live-reside-27": [
+    "morar, residir",
+    "Quero morar em uma cidade tranquila e arborizada."
+  ],
+  "bkb-19-v-inhabitants-residents-28": [
+    "moradores, habitantes",
+    "Os moradores da região se reuniram para fazer um mutirão de limpeza."
+  ],
+  "bkb-19-v-an-address-29": [
+    "endereço",
+    "Por favor, escreva seu nome e endereço nesta folha."
+  ],
+  "bkb-19-v-housing-residence-30": [
+    "moradia, habitação, residência",
+    "Ao sul da estação estende-se um bairro residencial tranquilo."
+  ],
+  "bkb-19-v-a-place-31": [
+    "lugar, local",
+    "Este é um lugar com uma vista lindíssima, não é?"
+  ],
+  "bkb-19-v-a-kitchen-32": [
+    "cozinha",
+    "Minha mãe está preparando o jantar na cozinha."
+  ],
+  "bkb-19-v-a-research-institute-33": [
+    "instituto de pesquisa",
+    "Minha irmã mais velha trabalha no instituto de pesquisas médicas da universidade."
+  ],
+  "bkb-19-v-a-number-34": [
+    "número",
+    "Quando chamarem seu número na recepção, por favor dirija-se ao guichê."
+  ],
+  "bkb-19-v-a-police-box-35": [
+    "posto policial (koban)",
+    "Como me perdi no caminho, perguntei no posto policial em frente à estação."
+  ],
+  "bkb-19-v-a-tv-or-radio-program-36": [
+    "programa (de TV ou rádio)",
+    "Fico esperando ansiosamente o programa de culinária todo domingo."
+  ],
+  "bkb-19-v-the-most-no-1-37": [
+    "o mais, em primeiro lugar, número um",
+    "Entre as estações do ano, o outono é a de que eu mais gosto."
+  ],
+  "bkb-19-v-a-sign-a-symbol-38": [
+    "símbolo, sinal",
+    "Nos mapas são usados diversos símbolos."
+  ],
+  "bkb-19-v-a-traffic-light-39": [
+    "semáforo, sinal de trânsito",
+    "Vire à direita no segundo semáforo."
+  ],
+  "bkb-19-v-a-telephone-number-40": [
+    "número de telefone",
+    "Anotei o número de telefone para casos de emergência."
+  ],
+  "bkb-19-v-a-convenient-place-41": [
+    "lugar prático, lugar conveniente",
+    "Moro em um lugar prático, perto da estação e fácil para fazer compras."
+  ],
+  "bkb-19-v-a-house-number-street-42": [
+    "número do endereço, número do imóvel",
+    "Você escreveu corretamente até o número do endereço no envelope?"
+  ],
+  "bkb-19-v-a-quiet-place-43": [
+    "lugar silencioso, lugar tranquilo",
+    "Quando quero me concentrar, estudo em um lugar silencioso."
+  ],
+  "bkb-19-v-room-no-1-44": [
+    "sala número 1, quarto número 1",
+    "A reunião será realizada na sala número 1, no terceiro andar."
+  ],
+  "bkb-19-v-a-sales-counter-depart-45": [
+    "seção de vendas, departamento",
+    "A seção de calçados fica no quarto andar."
+  ],
+  "bkb-19-v-a-parking-lot-car-park-46": [
+    "estacionamento",
+    "Há um estacionamento amplo atrás do supermercado."
+  ],
+  "bkb-19-v-a-neighbor-47": [
+    "vizinho",
+    "Quando me mudei, fui cumprimentar os vizinhos."
+  ],
+  "bkb-19-v-a-station-square-48": [
+    "praça em frente à estação",
+    "Vamos nos encontrar na praça em frente à estação."
+  ],
+  "bkb-19-v-a-public-school-49": [
+    "escola pública",
+    "Nesta região há três escolas públicas."
+  ],
+  "bkb-19-v-an-extension-lecture-p-50": [
+    "curso de extensão, palestra aberta ao público",
+    "No fim de semana participei de uma palestra aberta ao público na universidade."
+  ],
+  "bkb-20-v-a-city-1": [
+    "cidade, município",
+    "Eu moro na cidade de Tsukuba."
+  ],
+  "bkb-20-v-a-mayor-2": [
+    "prefeito",
+    "O prefeito discursou na cerimônia de inauguração do parque novo."
+  ],
+  "bkb-20-v-a-citizen-city-residen-3": [
+    "cidadão, munícipe",
+    "Qualquer pessoa pode usar a biblioteca municipal gratuitamente."
+  ],
+  "bkb-20-v-a-market-4": [
+    "mercado, feira",
+    "Fui bem cedo ao mercado e comprei peixe fresco."
+  ],
+  "bkb-20-v-a-town-5": [
+    "cidade, bairro, município pequeno",
+    "Esta cidade é linda porque ainda preserva construções antigas."
+  ],
+  "bkb-20-v-downtown-traditional-l-6": [
+    "centro antigo, bairro tradicional popular (shitamachi)",
+    "Gosto de passear pelos bairros tradicionais populares de Tóquio."
+  ],
+  "bkb-20-v-a-town-headman-town-ma-7": [
+    "prefeito (de cidade pequena)",
+    "O prefeito ouviu atentamente a opinião dos moradores."
+  ],
+  "bkb-20-v-a-village-8": [
+    "vila, aldeia, povoado",
+    "Cresci em uma pequena vila cercada por montanhas."
+  ],
+  "bkb-20-v-a-farm-village-rural-v-9": [
+    "vila rural, povoado agrícola",
+    "Nas férias de verão visitei a vila rural onde moram meus avós."
+  ],
+  "bkb-20-v-a-village-office-10": [
+    "prefeitura da vila",
+    "Fui à prefeitura da vila pegar os documentos necessários."
+  ],
+  "bkb-20-v-a-ward-11": [
+    "distrito, subprefeitura",
+    "Tóquio tem vinte e três distritos."
+  ],
+  "bkb-20-v-to-distinguish-12": [
+    "distinguir, separar, diferenciar",
+    "Separamos o lixo combustível do lixo não combustível na hora de descartar."
+  ],
+  "bkb-20-v-a-ward-office-13": [
+    "subprefeitura, administração distrital",
+    "Ao se mudar, é preciso registrar a mudança na subprefeitura em até duas semanas."
+  ],
+  "bkb-20-v-a-district-14": [
+    "distrito, zona, área",
+    "Esta região é tranquila e muito boa de se morar."
+  ],
+  "bkb-20-v-a-big-city-urban-city-15": [
+    "cidade, metrópole, centro urbano",
+    "Nas grandes cidades o transporte público é bem desenvolvido."
+  ],
+  "bkb-20-v-an-urban-area-big-city-16": [
+    "cidade grande, área urbana",
+    "Aos poucos fui me acostumando à vida na cidade grande."
+  ],
+  "bkb-20-v-tokyo-metropolis-17": [
+    "Metrópole de Tóquio",
+    "O Sr. Maeda mora dentro de Tóquio."
+  ],
+  "bkb-20-v-osaka-prefecture-18": [
+    "Província de Osaka",
+    "A Província de Osaka é famosa por ter muitas comidas deliciosas."
+  ],
+  "bkb-20-v-kyoto-prefecture-19": [
+    "Província de Quioto",
+    "A Província de Quioto tem muitos templos históricos."
+  ],
+  "bkb-20-v-the-government-20": [
+    "governo",
+    "O governo anunciou uma nova política ambiental."
+  ],
+  "bkb-20-v-a-prefecture-21": [
+    "província",
+    "O Japão tem quarenta e três províncias (ken)."
+  ],
+  "bkb-20-v-a-prefectural-office-22": [
+    "sede do governo provincial",
+    "A sede do governo provincial fica no centro da cidade."
+  ],
+  "bkb-20-v-an-island-23": [
+    "ilha",
+    "Peguei um barco e atravessei até uma ilha linda."
+  ],
+  "bkb-20-v-an-island-nation-24": [
+    "país insular",
+    "O Japão é um país insular cercado pelo mar."
+  ],
+  "bkb-20-v-a-peninsula-25": [
+    "península",
+    "No fim de semana fui passear de carro pela Península de Izu."
+  ],
+  "bkb-20-v-kyoto-26": [
+    "Quioto",
+    "No outono, as folhas vermelhas em Quioto ficam lindíssimas."
+  ],
+  "bkb-20-v-to-go-up-to-tokyo-27": [
+    "ir para Tóquio, mudar-se para Tóquio",
+    "Aos dezoito anos, mudei-me para Tóquio para cursar a universidade."
+  ],
+  "bkb-20-v-mr-mrs-ms-formal-honor-28": [
+    "Sr., Sra. (tratamento formal)",
+    "Escrevi cuidadosamente \"Sr. Tanaka\" na frente do envelope."
+  ],
+  "bkb-20-v-various-29": [
+    "vários, diversos",
+    "Neste mercado encontram-se ingredientes de vários países."
+  ],
+  "bkb-20-v-appearance-state-of-af-30": [
+    "situação, estado, aparência",
+    "Liguei para saber como estava a minha família."
+  ],
+  "bkb-20-v-mode-style-format-31": [
+    "estilo, formato, padrão",
+    "Tenho interesse nos estilos arquitetônicos antigos do Japão."
+  ],
+  "bkb-20-v-ibaraki-prefecture-32": [
+    "Província de Ibaraki",
+    "A cidade de Tsukuba fica na Província de Ibaraki."
+  ],
+  "bkb-20-v-tsukuba-city-33": [
+    "cidade de Tsukuba",
+    "A cidade de Tsukuba abriga muitos institutos de pesquisa."
+  ],
+  "bkb-20-v-a-village-headman-vill-34": [
+    "prefeito (de vila)",
+    "O prefeito da vila discursou no festival local."
+  ],
+  "bkb-20-v-the-governor-of-tokyo-35": [
+    "governador de Tóquio",
+    "O governador de Tóquio explicou o novo plano na televisão."
+  ],
+  "bkb-20-v-the-governor-of-a-pref-36": [
+    "governador (de província)",
+    "O governador falou sobre a importância do turismo."
+  ],
+  "bkb-20-v-a-city-office-city-hal-37": [
+    "prefeitura",
+    "Retirei o comprovante de residência na prefeitura."
+  ],
+  "bkb-20-v-a-town-office-38": [
+    "prefeitura (de cidade pequena)",
+    "A prefeitura fica bem perto da estação."
+  ],
+  "bkb-20-v-the-tokyo-metropolitan-39": [
+    "Governo Metropolitano de Tóquio",
+    "Deu para ver o Monte Fuji do mirante do Governo Metropolitano de Tóquio, em Shinjuku."
+  ],
+  "bkb-20-v-hiroshima-prefecture-40": [
+    "Província de Hiroshima",
+    "Miyajima, na Província de Hiroshima, é famosa como Patrimônio Mundial."
+  ],
+  "bkb-20-v-the-japanese-governmen-41": [
+    "governo japonês",
+    "O governo japonês está ampliando o apoio a estudantes estrangeiros."
+  ],
+  "bkb-20-v-the-izu-peninsula-42": [
+    "Península de Izu",
+    "A Península de Izu tem fontes termais e vistas do mar maravilhosas."
+  ],
+  "bkb-20-v-a-division-classificat-43": [
+    "classificação, divisão, categoria",
+    "Vamos conferir a classificação do lixo antes de jogar fora."
+  ],
+  "bkb-21-v-to-practice-1": [
+    "praticar, treinar",
+    "Pratico a pronúncia todos os dias ouvindo áudios."
+  ],
+  "bkb-21-v-to-learn-from-someone-2": [
+    "aprender (com alguém), ter aulas de",
+    "Faço aulas de piano desde criança."
+  ],
+  "bkb-21-v-to-learn-study-3": [
+    "aprender, estudar",
+    "Procuro estudar kanji um pouquinho todos os dias."
+  ],
+  "bkb-21-v-a-habit-a-custom-4": [
+    "hábito, costume",
+    "No Japão existe o costume de enviar cartões de Ano-Novo."
+  ],
+  "bkb-21-v-to-study-5": [
+    "estudar",
+    "Todas as noites estudo japonês na biblioteca."
+  ],
+  "bkb-21-v-strong-6": [
+    "forte",
+    "Hoje está soprando um vento forte desde cedo."
+  ],
+  "bkb-21-v-to-emphasize-7": [
+    "enfatizar, destacar, reforçar",
+    "O professor enfatizou a importância de manter a constância todos os dias."
+  ],
+  "bkb-21-v-to-study-to-research-8": [
+    "pesquisar",
+    "Entrei na pós-graduação e estou pesquisando questões ambientais."
+  ],
+  "bkb-21-v-to-train-undergo-train-9": [
+    "fazer treinamento, capacitar-se",
+    "Os novos funcionários passam por um mês de treinamento em Tóquio."
+  ],
+  "bkb-21-v-a-researcher-10": [
+    "pesquisador, pesquisadora",
+    "Ela é uma pesquisadora excelente que trabalha na universidade."
+  ],
+  "bkb-21-v-registered-mail-regist-11": [
+    "carta registrada, correspondência registrada",
+    "Como eram documentos importantes, enviei por carta registrada."
+  ],
+  "bkb-21-v-to-study-abroad-12": [
+    "estudar no exterior, fazer intercâmbio",
+    "No ano que vem pretendo estudar na França por um ano."
+  ],
+  "bkb-21-v-quality-13": [
+    "qualidade",
+    "Acho que qualidade é mais importante do que quantidade."
+  ],
+  "bkb-21-v-nature-character-prope-14": [
+    "temperamento, natureza, característica",
+    "Aquela pessoa tem sempre assunto e um temperamento alegre."
+  ],
+  "bkb-21-v-to-ask-a-question-15": [
+    "fazer uma pergunta, perguntar",
+    "Se houver algo que não entendeu, pergunte sem cerimônia."
+  ],
+  "bkb-21-v-to-make-inquiries-16": [
+    "entrar em contato para tirar dúvidas, consultar",
+    "Liguei para perguntar sobre os horários exatos."
+  ],
+  "bkb-21-v-to-visit-17": [
+    "visitar",
+    "Visitei a casa de um professor que me ajudou muito."
+  ],
+  "bkb-21-v-a-question-written-exa-18": [
+    "questão, pergunta (de prova)",
+    "Leia o texto a seguir e responda às questões abaixo."
+  ],
+  "bkb-21-v-a-question-a-problem-19": [
+    "questão, problema, exercício",
+    "Não sei a resposta deste exercício."
+  ],
+  "bkb-21-v-a-topic-20": [
+    "assunto, tema, tópico",
+    "Agora esse filme novo virou o grande assunto do momento."
+  ],
+  "bkb-21-v-homework-21": [
+    "lição de casa, tarefa",
+    "Todas as noites tenho muita lição de casa e fico ocupado."
+  ],
+  "bkb-21-v-a-title-22": [
+    "título",
+    "Você lembra o título deste livro?"
+  ],
+  "bkb-21-v-to-answer-23": [
+    "responder",
+    "Respondi com calma às perguntas da entrevista."
+  ],
+  "bkb-21-v-to-reply-24": [
+    "responder (a uma mensagem ou pedido)",
+    "Quando recebo um e-mail, respondo o quanto antes."
+  ],
+  "bkb-21-v-an-answer-25": [
+    "resposta",
+    "As respostas dos exercícios estão no final do livro didático."
+  ],
+  "bkb-21-v-a-dormitory-lodging-26": [
+    "alojamento, dormitório",
+    "Moro no alojamento da universidade com outros estudantes estrangeiros."
+  ],
+  "bkb-21-v-to-stay-at-a-hotel-inn-27": [
+    "hospedar-se",
+    "Em Quioto fiquei hospedado duas noites em um ryokan antigo."
+  ],
+  "bkb-21-v-review-of-lessons-28": [
+    "revisão (de estudos)",
+    "Antes de dormir, reviso os kanjis que aprendi hoje."
+  ],
+  "bkb-21-v-the-title-of-the-book-29": [
+    "título do livro",
+    "Olhei o título do livro e achei que parecia interessante."
+  ],
+  "bkb-21-v-a-student-dormitory-30": [
+    "alojamento estudantil, moradia universitária",
+    "O alojamento estudantil fica a cinco minutos a pé do campus."
+  ],
+  "bkb-21-v-to-learn-english-31": [
+    "aprender inglês, fazer aulas de inglês",
+    "Faço aulas de inglês desde o ensino fundamental."
+  ],
+  "bkb-21-v-to-answer-a-question-32": [
+    "responder a uma pergunta",
+    "O professor respondeu com atenção às perguntas dos alunos."
+  ],
+  "bkb-21-v-to-practice-kanji-33": [
+    "praticar kanji",
+    "Pratico kanji no caderno todos os dias."
+  ],
+  "bkb-21-v-to-study-japanese-34": [
+    "estudar japonês",
+    "Estudo japonês para ler romances japoneses."
+  ],
+  "bkb-21-v-biology-35": [
+    "biologia",
+    "Minha irmã mais nova pesquisa biologia na universidade."
+  ],
+  "bkb-21-v-an-international-stude-36": [
+    "estudante estrangeiro, intercambista",
+    "Nesta universidade há estudantes estrangeiros do mundo inteiro."
+  ],
+  "bkb-21-v-a-practice-problem-exe-37": [
+    "exercício de fixação, questão prática",
+    "Antes da prova resolvi todos os exercícios de prática."
+  ],
+  "bkb-21-v-a-study-group-seminar-38": [
+    "grupo de estudos, seminário, simpósio",
+    "No próximo sábado haverá um grupo de estudos de língua japonesa."
+  ],
+  "bkb-22-v-politics-1": [
+    "política",
+    "Aprendo sobre a política japonesa assistindo aos noticiários."
+  ],
+  "bkb-22-v-administration-2": [
+    "administração pública, gestão",
+    "Busca-se uma administração pública clara e acessível para os cidadãos."
+  ],
+  "bkb-22-v-to-cure-heal-3": [
+    "curar, tratar",
+    "Não é possível curar uma doença apenas com remédios."
+  ],
+  "bkb-22-v-to-govern-rule-over-4": [
+    "governar, administrar",
+    "Governar um país em paz não é uma tarefa simples."
+  ],
+  "bkb-22-v-a-politician-5": [
+    "político",
+    "O avô dela foi um político famoso."
+  ],
+  "bkb-22-v-meiji-era-name-6": [
+    "Meiji (era histórica)",
+    "Na Era Meiji, a modernização do Japão avançou rapidamente."
+  ],
+  "bkb-22-v-to-pass-through-go-thr-7": [
+    "passar por, atravessar (tempo, processo)",
+    "Depois de um longo período de preparação, abrimos a loja."
+  ],
+  "bkb-22-v-economy-8": [
+    "economia",
+    "Estudo economia internacional na universidade."
+  ],
+  "bkb-22-v-to-manage-run-a-busine-9": [
+    "administrar, gerir (um negócio)",
+    "Meu tio administra uma pequena pousada tradicional em Quioto."
+  ],
+  "bkb-22-v-to-finish-be-settled-10": [
+    "terminar, concluir-se, resolver-se",
+    "A reunião da manhã finalmente terminou."
+  ],
+  "bkb-22-v-economics-11": [
+    "ciências econômicas, economia",
+    "Meu irmão mais velho assiste com dedicação às aulas da faculdade de economia."
+  ],
+  "bkb-22-v-to-pay-back-repay-12": [
+    "quitar, reembolsar, pagar de volta",
+    "Estou pagando o empréstimo estudantil aos poucos todos os meses."
+  ],
+  "bkb-22-v-history-13": [
+    "história",
+    "Aquele castelo tem quatrocentos anos de história."
+  ],
+  "bkb-22-v-one-s-educational-back-14": [
+    "formação acadêmica, histórico escolar",
+    "Preencho a formação acadêmica e a experiência profissional na ficha de candidatura."
+  ],
+  "bkb-22-v-a-r-sum-curriculum-vit-15": [
+    "currículo",
+    "Escrevi o currículo com capricho antes da entrevista."
+  ],
+  "bkb-22-v-historical-science-his-16": [
+    "historiografia, estudos históricos",
+    "Pesquiso historiografia japonesa na pós-graduação."
+  ],
+  "bkb-22-v-japanese-history-17": [
+    "história do Japão",
+    "No ensino médio, a aula de história do Japão era a minha favorita."
+  ],
+  "bkb-22-v-modern-history-18": [
+    "história moderna",
+    "Peguei emprestado na biblioteca um livro de história moderna europeia."
+  ],
+  "bkb-22-v-to-bring-up-raise-19": [
+    "criar, cultivar",
+    "Cultivo ervas e flores na varanda."
+  ],
+  "bkb-22-v-education-20": [
+    "educação",
+    "Conversamos em família sobre a educação das crianças."
+  ],
+  "bkb-22-v-physical-education-p-e-21": [
+    "educação física",
+    "Gosto mais da aula de educação física do que de matemática."
+  ],
+  "bkb-22-v-chemistry-22": [
+    "química",
+    "Os experimentos de química no ensino médio eram muito divertidos."
+  ],
+  "bkb-22-v-culture-23": [
+    "cultura",
+    "Antes de viajar para o exterior, é bom conhecer a cultura do país."
+  ],
+  "bkb-22-v-modernization-24": [
+    "modernização",
+    "Escrevi um trabalho sobre a modernização na Era Meiji."
+  ],
+  "bkb-22-v-to-modernize-25": [
+    "modernizar",
+    "Modernizaram o prédio antigo da estação para deixá-lo mais prático."
+  ],
+  "bkb-22-v-physics-26": [
+    "física",
+    "Meu irmão mais novo pesquisa física na pós-graduação."
+  ],
+  "bkb-22-v-to-cook-27": [
+    "cozinhar",
+    "Nos fins de semana cozinho usando legumes frescos."
+  ],
+  "bkb-22-v-a-reason-28": [
+    "motivo, razão",
+    "Expliquei honestamente o motivo do atraso."
+  ],
+  "bkb-22-v-geography-academic-fie-29": [
+    "geografia (ciência geográfica)",
+    "Faço geografia na universidade e estudo mapas."
+  ],
+  "bkb-22-v-science-30": [
+    "ciência",
+    "Com o avanço da ciência, a vida ficou mais prática."
+  ],
+  "bkb-22-v-a-textbook-31": [
+    "livro didático",
+    "Este livro didático de história tem fotos muito claras."
+  ],
+  "bkb-22-v-to-count-32": [
+    "contar",
+    "Feche os olhos e conte de um a dez."
+  ],
+  "bkb-22-v-number-amount-33": [
+    "número, quantidade",
+    "Vamos conferir mais uma vez o número de participantes."
+  ],
+  "bkb-22-v-mathematics-34": [
+    "matemática",
+    "A lição de casa está na página cinquenta e três do livro de matemática."
+  ],
+  "bkb-22-v-several-people-35": [
+    "algumas pessoas, vários",
+    "No local já haviam chegado alguns estudantes."
+  ],
+  "bkb-22-v-medical-science-medici-36": [
+    "medicina",
+    "Ela estuda medicina para salvar vidas."
+  ],
+  "bkb-22-v-a-doctor-37": [
+    "médico, médica",
+    "Meu irmão mais velho se formou na faculdade de medicina e tornou-se clínico geral."
+  ],
+  "bkb-22-v-a-doctor-s-office-clin-38": [
+    "clínica médica, consultório",
+    "Fiz um check-up em uma pequena clínica em frente à estação."
+  ],
+  "bkb-22-v-geography-39": [
+    "geografia",
+    "Quero fazer intercâmbio no Canadá para estudar geografia."
+  ],
+  "bkb-22-v-a-figure-numeral-numbe-40": [
+    "algarismo, número, dígito",
+    "Por favor, preencha a tabela com os números corretos."
+  ],
+  "bkb-22-v-the-meiji-era-41": [
+    "Era Meiji",
+    "Gosto de ler romances da Era Meiji."
+  ],
+  "bkb-22-v-to-rule-over-the-count-42": [
+    "governar o país",
+    "Ao longo da história, muitos líderes governaram o país."
+  ],
+  "bkb-22-v-to-run-a-company-43": [
+    "administrar uma empresa, gerir uma empresa",
+    "Um amigo dirige uma empresa de design em Tóquio."
+  ],
+  "bkb-22-v-to-change-44": [
+    "mudar, alterar-se, transformar-se",
+    "A paisagem da montanha muda muito conforme a estação do ano."
+  ],
+  "bkb-22-v-learning-scholarship-s-45": [
+    "estudos, conhecimento acadêmico, erudição",
+    "Leio todos os dias para aprofundar meus estudos."
+  ],
+  "bkb-22-v-economic-power-financi-46": [
+    "poder econômico, capacidade financeira",
+    "Meu objetivo é construir uma base financeira estável."
+  ],
+  "bkb13-vocab-kisetsu": [
+    "fresco, ameno / quentinho, agradável",
+    "A primavera é agradável e tem um clima ameno.",
+    "Quarteto de temperaturas do clima: 暑い (quente) · 暖かい (ameno, quentinho) · 涼しい (fresco) · 寒い (frio)."
+  ]
+}

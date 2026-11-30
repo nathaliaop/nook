@@ -23,6 +23,7 @@ const turnSchema = z.object({
   userText: z.string().max(2000).optional(),
   turnNumber: z.number().int().min(0).max(40),
   maxTurns: z.number().int().min(3).max(40).default(8),
+  uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
 const recapSchema = z.object({
@@ -33,6 +34,7 @@ const recapSchema = z.object({
   unlockedBoundary: z.string().max(300).optional(),
   turns: z.array(turnMessageSchema).min(2).max(60),
   pronunciationNotes: z.array(z.string().max(400)).max(40).default([]),
+  uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
 const payloadSchema = z.discriminatedUnion("action", [turnSchema, recapSchema]);
@@ -56,6 +58,7 @@ export async function POST(req: Request) {
         userText: body.userText,
         turnNumber: body.turnNumber,
         maxTurns: body.maxTurns,
+        uiLocale: body.uiLocale,
       });
       return NextResponse.json(result);
     }
@@ -67,12 +70,21 @@ export async function POST(req: Request) {
       unlockedBoundary: body.unlockedBoundary,
       turns: body.turns,
       pronunciationNotes: body.pronunciationNotes,
+      uiLocale: body.uiLocale,
     });
     return NextResponse.json(recap);
   } catch (err) {
+    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+      return NextResponse.json({ error: "Invalid conversation payload." }, { status: 400 });
+    }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unable to continue conversation." },
-      { status: 400 }
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Unable to continue conversation right now — please try again.",
+      },
+      { status: 503 }
     );
   }
 }

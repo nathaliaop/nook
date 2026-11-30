@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
 import type { LanguageFilter } from "@/types/nook";
 
 const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
@@ -45,6 +46,7 @@ function TabIcon({ href }: { href: string }) {
 export function TopNav() {
   const pathname = usePathname();
   const { state, langFilter, setLangFilter, toggleTheme, setTripMode } = useNook();
+  const { t } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
@@ -78,10 +80,10 @@ export function TopNav() {
     : ["JP", "FR"];
 
   const navTabs = [
-    { href: "/", label: "Study" },
-    { href: "/lessons", label: "Lessons" },
-    { href: "/desk", label: "Desk" },
-    { href: "/garden", label: "Garden" },
+    { href: "/", label: t.nav.study },
+    { href: "/lessons", label: t.nav.lessons },
+    { href: "/desk", label: t.nav.desk },
+    { href: "/garden", label: t.nav.garden },
   ];
 
   const isInsideLessonDetail = pathname.startsWith("/lessons/");
@@ -136,7 +138,7 @@ export function TopNav() {
                         : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                     }`}
                   >
-                    {opt === "ALL" ? "All" : opt}
+                    {opt === "ALL" ? t.nav.all : opt}
                   </button>
                 );
               })}
@@ -171,14 +173,14 @@ export function TopNav() {
                 href="/settings"
                 className="mr-1 rounded-md bg-[var(--nook-warn-soft)] px-2 py-1 text-xs font-medium text-[var(--nook-warn)]"
               >
-                Paused
+                {t.nav.paused}
               </Link>
             )}
 
             <Link
               href={pathname === "/about" ? "/" : "/about"}
-              aria-label="About nook"
-              title="About nook"
+              aria-label={t.nav.about}
+              title={t.nav.about}
               className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
                 pathname === "/about"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
@@ -195,8 +197,8 @@ export function TopNav() {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle color theme"
-              title="Toggle Dark / Light mode"
+              aria-label={t.nav.toggleTheme}
+              title={t.nav.toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
             >
               {isDark ? (
@@ -213,8 +215,8 @@ export function TopNav() {
 
             <Link
               href={pathname === "/settings" ? "/" : "/settings"}
-              aria-label="Settings"
-              title="Settings"
+              aria-label={t.nav.settings}
+              title={t.nav.settings}
               className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
                 pathname === "/settings"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
@@ -234,14 +236,14 @@ export function TopNav() {
         <div className="border-b border-[var(--nook-border)] bg-[var(--nook-warn-soft)]">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2 text-xs">
             <span className="font-medium text-[var(--nook-warn)]">
-              Trip / Pause mode is active — reviews are frozen with zero backlog penalty.
+              {t.nav.tripBanner}
             </span>
             <button
               type="button"
               onClick={() => setTripMode(false)}
               className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
             >
-              Resume
+              {t.nav.resume}
             </button>
           </div>
         </div>

@@ -28,10 +28,17 @@ export function parseRubySegments(annotated: string): ReadingSegment[] {
 }
 
 /**
+ * Strip inline ruby annotations (`漢字[かんじ]` -> `漢字`) for TTS/audio synthesis or plain length calculation.
+ */
+export function stripInlineRuby(annotated: string): string {
+  return annotated.replace(RUBY_TOKEN_RE, "$1");
+}
+
+/**
  * Extract unique CJK kanji characters from a Japanese string (or inline ruby string).
  */
 export function extractKanjiList(text: string): string[] {
-  const plain = text.replace(RUBY_TOKEN_RE, "$1");
+  const plain = stripInlineRuby(text);
   const matches = plain.match(KANJI_CHAR_RE);
   return matches ? Array.from(new Set(matches)) : [];
 }

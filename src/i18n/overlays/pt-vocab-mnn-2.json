@@ -1,0 +1,2121 @@
+{
+  "mnn-12-v-easy-simple-1": [
+    "fácil, simples",
+    "Esta questão é fácil.",
+    "Adjetivo -na (簡単な)."
+  ],
+  "mnn-12-v-near-close-2": [
+    "perto, próximo",
+    "Minha casa fica perto da estação.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-far-3": [
+    "longe, distante",
+    "O aeroporto fica longe daqui.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-fast-early-4": [
+    "rápido; cedo",
+    "O trem-bala é muito rápido.",
+    "Adjetivo -i. 速い = rápido; 早い = cedo."
+  ],
+  "mnn-12-v-slow-late-5": [
+    "devagar, lento; tarde",
+    "O ônibus é mais lento do que o trem.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-many-much-6": [
+    "muito, numeroso",
+    "Aos domingos há muita gente.",
+    "Adjetivo -i. Muito usado como 人が多い."
+  ],
+  "mnn-12-v-few-little-7": [
+    "pouco, escasso",
+    "De manhã há pouca gente no parque.",
+    "Adjetivo -i. Muito usado como 人が少ない."
+  ],
+  "mnn-12-v-warm-8": [
+    "quente, ameno, morno",
+    "Hoje está quentinho e agradável.",
+    "Adjetivo -i. 暖かい = clima; 温かい = comida, bebida ou coração."
+  ],
+  "mnn-12-v-cool-weather-9": [
+    "fresco (clima)",
+    "O outono é fresco.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-sweet-10": [
+    "doce",
+    "Este bolo está um pouco doce demais.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-spicy-hot-11": [
+    "picante, apimentado",
+    "O curry tailandês é picante.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-heavy-12": [
+    "pesado",
+    "Esta mala é muito pesada.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-light-in-weight-13": [
+    "leve (peso)",
+    "O computador novo é leve.",
+    "Adjetivo -i."
+  ],
+  "mnn-12-v-to-prefer-good-14": [
+    "preferir; bom",
+    "Você prefere café ou chá preto?",
+    "Usado como 〜がいい para expressar preferência."
+  ],
+  "mnn-12-v-season-15": [
+    "estação do ano",
+    "De qual estação do ano você gosta mais?"
+  ],
+  "mnn-12-v-spring-16": [
+    "primavera",
+    "Na primavera, as cerejeiras florescem."
+  ],
+  "mnn-12-v-summer-17": [
+    "verão",
+    "O verão no Japão é muito quente."
+  ],
+  "mnn-12-v-autumn-fall-18": [
+    "outono",
+    "No outono, as folhas vermelhas são lindas."
+  ],
+  "mnn-12-v-winter-19": [
+    "inverno",
+    "No inverno, eu esquio em Hokkaido."
+  ],
+  "mnn-12-v-weather-20": [
+    "tempo, clima",
+    "Como vai estar o tempo amanhã?"
+  ],
+  "mnn-12-v-rain-rainy-21": [
+    "chuva, chuvoso",
+    "Ontem choveu."
+  ],
+  "mnn-12-v-snow-22": [
+    "neve",
+    "Há muita neve na montanha."
+  ],
+  "mnn-12-v-cloudy-23": [
+    "nublado",
+    "Hoje está nublado."
+  ],
+  "mnn-12-v-hotel-24": [
+    "hotel",
+    "Fiquei hospedado em um hotel perto da estação."
+  ],
+  "mnn-12-v-airport-25": [
+    "aeroporto",
+    "Vou para o aeroporto de ônibus."
+  ],
+  "mnn-12-v-sea-ocean-26": [
+    "mar, oceano",
+    "Nadei no mar nas férias de verão."
+  ],
+  "mnn-12-v-world-27": [
+    "mundo",
+    "Qual é a montanha mais alta do mundo?"
+  ],
+  "mnn-12-v-party-28": [
+    "festa",
+    "No sábado vou fazer uma festa em casa.",
+    "パーティーをする = dar/fazer uma festa."
+  ],
+  "mnn-12-v-festival-29": [
+    "festival",
+    "No verão há um festival.",
+    "Também usado sem お como 祭り (まつり)."
+  ],
+  "mnn-12-v-sukiyaki-beef-and-ve-30": [
+    "sukiyaki (cozido japonês de carne bovina e legumes)",
+    "Comi sukiyaki pela primeira vez no Japão."
+  ],
+  "mnn-12-v-sashimi-sliced-raw-f-31": [
+    "sashimi (peixe cru fatiado)",
+    "Você gosta mais de sashimi ou de tempurá?"
+  ],
+  "mnn-12-v-sushi-32": [
+    "sushi",
+    "Eu gosto mais de sushi do que de qualquer outra coisa.",
+    "Também usado sem お como すし."
+  ],
+  "mnn-12-v-tempura-deep-fried-s-33": [
+    "tempurá (frutos do mar e legumes empanados e fritos)",
+    "Tempurá de camarão é delicioso."
+  ],
+  "mnn-12-v-pork-34": [
+    "carne de porco",
+    "Comprei carne de porco no supermercado."
+  ],
+  "mnn-12-v-chicken-meat-35": [
+    "carne de frango",
+    "Gosto de curry de frango."
+  ],
+  "mnn-12-v-beef-36": [
+    "carne bovina, carne de boi",
+    "Coloca-se carne bovina no sukiyaki."
+  ],
+  "mnn-12-v-lemon-37": [
+    "limão",
+    "Você coloca limão no chá preto?"
+  ],
+  "mnn-12-v-ikebana-flower-arran-38": [
+    "ikebana, arranjo floral japonês",
+    "Minha mãe pratica ikebana.",
+    "生け花をする = fazer arranjos florais (ikebana)."
+  ],
+  "mnn-12-v-maple-red-autumn-lea-39": [
+    "bordo japonês, folhas vermelhas de outono",
+    "As folhas de outono de Quioto são muito famosas."
+  ],
+  "mnn-12-v-which-one-of-two-40": [
+    "qual (entre dois)",
+    "Você gosta mais de cachorro ou de gato?",
+    "Usado ao escolher entre duas opções."
+  ],
+  "mnn-12-v-both-41": [
+    "ambos, os dois",
+    "Ambos são deliciosos."
+  ],
+  "mnn-12-v-the-most-number-one-42": [
+    "o mais, em primeiro lugar",
+    "Entre os esportes, o que eu mais gosto é futebol."
+  ],
+  "mnn-12-v-by-far-much-more-43": [
+    "muito mais, de longe",
+    "Hokkaido é muito maior do que Tóquio."
+  ],
+  "mnn-12-v-for-the-first-time-44": [
+    "pela primeira vez",
+    "Andei de trem-bala pela primeira vez."
+  ],
+  "mnn-12-v-i-m-home-45": [
+    "Cheguei! / Estou em casa",
+    "Cheguei, acabei de voltar.",
+    "Cumprimento dito ao retornar para casa."
+  ],
+  "mnn-12-v-welcome-home-46": [
+    "Bem-vindo(a) de volta",
+    "Bem-vindo de volta. Bom trabalho hoje.",
+    "Resposta a ただいま."
+  ],
+  "mnn-12-v-wow-what-a-crowd-47": [
+    "Nossa, quanta gente!",
+    "Nossa, quanta gente! Não dá nem para andar."
+  ],
+  "mnn-12-v-i-am-tired-48": [
+    "Estou cansado(a)",
+    "Andei muito e fiquei cansado.",
+    "Passado de 疲れる usado para descrever o estado atual de cansaço."
+  ],
+  "mnn-12-v-gion-festival-famous-49": [
+    "Festival de Gion (famoso festival de Quioto)",
+    "Em julho, fui ver o Festival de Gion."
+  ],
+  "mnn-12-v-hong-kong-50": [
+    "Hong Kong",
+    "A culinária de Hong Kong é deliciosa."
+  ],
+  "mnn-12-v-singapore-51": [
+    "Singapura",
+    "Singapura faz calor o ano inteiro."
+  ],
+  "mnn12-vocab-nohouga": [
+    "B é mais [adj.] do que A",
+    "Gosto mais do inverno do que do verão.",
+    "Lembre-se: より marca a referência da comparação; のほうが marca o escolhido."
+  ],
+  "mnn-13-v-to-play-enjoy-onesel-1": [
+    "brincar, se divertir, sair para passear",
+    "No fim de semana, vou sair com meus amigos.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-13-v-to-swim-2": [
+    "nadar",
+    "Nado na piscina todas as manhãs.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-13-v-to-go-to-meet-welcom-3": [
+    "ir buscar, receber (alguém)",
+    "Vou ao aeroporto buscar minha mãe.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-13-v-to-get-tired-4": [
+    "cansar-se, ficar cansado",
+    "Hoje fiquei muito cansado no trabalho.",
+    "Verbo do Grupo II. Use o passado 疲れました para dizer 'estou cansado'."
+  ],
+  "mnn-13-v-to-get-married-5": [
+    "casar-se",
+    "No ano que vem, vou me casar com a minha namorada.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-13-v-to-go-shopping-6": [
+    "fazer compras",
+    "Faço compras na loja de departamentos.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-13-v-to-have-a-meal-dine-7": [
+    "fazer uma refeição, comer",
+    "Vou fazer uma refeição no restaurante com amigos.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-13-v-to-take-a-walk-8": [
+    "passear a pé, dar uma caminhada",
+    "Todas as manhãs, caminho pelo parque.",
+    "Verbo do Grupo III. Usa を para o lugar onde se caminha (公園を散歩する)."
+  ],
+  "mnn-13-v-hard-tough-terrible-9": [
+    "difícil, trabalhoso, puxado",
+    "A mudança deu muito trabalho.",
+    "Adjetivo -na (大変な)."
+  ],
+  "mnn-13-v-to-want-something-10": [
+    "querer (algo)",
+    "Quero uma câmera nova.",
+    "Adjetivo -i. Usa が para o objeto desejado."
+  ],
+  "mnn-13-v-wide-spacious-11": [
+    "amplo, espaçoso, largo",
+    "Este quarto é muito espaçoso.",
+    "Adjetivo -i."
+  ],
+  "mnn-13-v-narrow-cramped-small-12": [
+    "estreito, apertado, pequeno (espaço)",
+    "As ruas do Japão são um pouco estreitas.",
+    "Adjetivo -i."
+  ],
+  "mnn-13-v-swimming-pool-13": [
+    "piscina",
+    "No verão, vou à piscina municipal."
+  ],
+  "mnn-13-v-river-14": [
+    "rio",
+    "Perto de casa há um rio bonito."
+  ],
+  "mnn-13-v-fine-arts-15": [
+    "artes plásticas, belas-artes",
+    "Estudo belas-artes na universidade."
+  ],
+  "mnn-13-v-fishing-16": [
+    "pesca, pescaria",
+    "No domingo, vou pescar no mar.",
+    "釣りをする = pescar."
+  ],
+  "mnn-13-v-skiing-17": [
+    "esqui",
+    "Quero ir esquiar no inverno.",
+    "スキーをする = esquiar."
+  ],
+  "mnn-13-v-weekend-18": [
+    "fim de semana",
+    "O que você vai fazer no fim de semana?"
+  ],
+  "mnn-13-v-new-year-19": [
+    "Ano-Novo",
+    "No Ano-Novo, encontro minha família.",
+    "Também usado sem お como 正月 (しょうがつ)."
+  ],
+  "mnn-13-v-about-around-time-20": [
+    "por volta de, cerca de (horário)",
+    "Volto para casa por volta das 7 horas.",
+    "Usado para momentos aproximados no tempo."
+  ],
+  "mnn-13-v-something-21": [
+    "algo, alguma coisa",
+    "Quero beber alguma coisa gelada."
+  ],
+  "mnn-13-v-somewhere-22": [
+    "algum lugar",
+    "Você vai a algum lugar nas férias de verão?"
+  ],
+  "mnn-13-v-to-get-thirsty-23": [
+    "ficar com sede",
+    "Estou com sede, então vou beber água.",
+    "Use o passado のどがかわきました para dizer que está com sede."
+  ],
+  "mnn-13-v-to-get-hungry-24": [
+    "ficar com fome",
+    "Deu fome, né? Vamos comer alguma coisa.",
+    "Use o passado おなかがすきました para dizer que está com fome."
+  ],
+  "mnn-13-v-let-s-do-that-25": [
+    "Vamos fazer isso",
+    "\"Não quer descansar um pouco?\" \"Sim, vamos fazer isso.\"",
+    "Usado para concordar com uma sugestão."
+  ],
+  "mnn-13-v-may-i-take-your-orde-26": [
+    "Qual será o seu pedido?",
+    "Bem-vindo! Qual será o seu pedido?"
+  ],
+  "mnn-13-v-set-meal-27": [
+    "prato feito, refeição completa (teishoku)",
+    "Hoje no almoço vou pedir o prato feito de peixe."
+  ],
+  "mnn-13-v-gyudon-beef-bowl-28": [
+    "gyudon (tigela de arroz com carne bovina)",
+    "Um gyudon, por favor."
+  ],
+  "mnn-13-v-please-wait-a-moment-29": [
+    "Aguarde um momento, por favor",
+    "Vou verificar agora mesmo. Aguarde um momento, por favor.",
+    "少々 é opcional."
+  ],
+  "mnn-13-v-to-be-polite-form-of-30": [
+    "ser (forma muito polida de です)",
+    "Aqui está o seu prato feito.",
+    "Equivalente muito polido de です."
+  ],
+  "mnn-13-v-separately-31": [
+    "separadamente, à parte",
+    "A conta separada, por favor."
+  ],
+  "mnn-14-v-to-turn-on-1": [
+    "ligar, acender",
+    "Como está escuro, acenda a luz, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-14-v-to-turn-off-extingui-2": [
+    "desligar, apagar",
+    "Desligo a TV antes de dormir.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-open-3": [
+    "abrir",
+    "Como está calor, posso abrir a janela?",
+    "Verbo do Grupo II."
+  ],
+  "mnn-14-v-to-close-shut-4": [
+    "fechar",
+    "Feche a porta, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-14-v-to-hurry-5": [
+    "apressar-se",
+    "Não temos tempo, então vamos nos apressar.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-wait-6": [
+    "esperar",
+    "Espere um pouco, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-hold-carry-7": [
+    "segurar, carregar, ter",
+    "Posso carregar essa bagagem para você?",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-take-pass-to-some-8": [
+    "pegar, passar (para alguém)",
+    "Com licença, pode me passar o sal, por favor?",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-help-with-a-task-9": [
+    "ajudar (em uma tarefa)",
+    "Vou ajudar no preparo do jantar.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-call-10": [
+    "chamar",
+    "Posso chamar um táxi?",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-speak-talk-11": [
+    "falar, conversar",
+    "Por favor, fale um pouco mais devagar.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-use-12": [
+    "usar, utilizar",
+    "Posso usar este computador?",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-stop-park-13": [
+    "parar, estacionar",
+    "Estacione o carro ali, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-14-v-to-show-14": [
+    "mostrar",
+    "Mostre o passaporte, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-14-v-to-tell-inform-e-g-a-15": [
+    "dizer, informar, ensinar (ex.: endereço)",
+    "Por favor, me diga seu endereço e telefone.",
+    "Verbo do Grupo II. Usa を (住所を教える)."
+  ],
+  "mnn-14-v-to-sit-down-16": [
+    "sentar-se",
+    "Por favor, sente-se aqui.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-stand-up-17": [
+    "ficar em pé, levantar-se",
+    "Fiquei em pé o tempo todo dentro do trem.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-14-v-to-enter-a-place-18": [
+    "entrar (em um lugar)",
+    "Vamos entrar naquela cafeteria.",
+    "Verbo do Grupo I. Usa に (喫茶店に入る)."
+  ],
+  "mnn-14-v-to-go-out-of-leave-a-19": [
+    "sair (de um lugar)",
+    "Saio de casa todos os dias às 8 horas.",
+    "Verbo do Grupo II. Usa を (喫茶店を出る)."
+  ],
+  "mnn-14-v-to-fall-rain-snow-20": [
+    "cair (chuva, neve)",
+    "Está chovendo agora.",
+    "Verbo do Grupo I. Usado com が (雨が降る)."
+  ],
+  "mnn-14-v-to-copy-photocopy-21": [
+    "copiar, tirar xerox",
+    "Por favor, tire 5 cópias deste material.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-14-v-electricity-light-22": [
+    "eletricidade, luz",
+    "Quando saio do quarto, apago a luz."
+  ],
+  "mnn-14-v-air-conditioner-23": [
+    "ar-condicionado",
+    "Como está calor, vamos ligar o ar-condicionado."
+  ],
+  "mnn-14-v-passport-24": [
+    "passaporte",
+    "Ao viajar para o exterior, é preciso passaporte."
+  ],
+  "mnn-14-v-name-25": [
+    "nome",
+    "Escreva seu nome aqui, por favor."
+  ],
+  "mnn-14-v-address-26": [
+    "endereço",
+    "Escrevi o endereço no envelope."
+  ],
+  "mnn-14-v-map-27": [
+    "mapa",
+    "Quer que eu desenhe o mapa até a estação?"
+  ],
+  "mnn-14-v-salt-28": [
+    "sal",
+    "Coloquei um pouco de sal na sopa."
+  ],
+  "mnn-14-v-sugar-29": [
+    "açúcar",
+    "Você coloca açúcar no café?"
+  ],
+  "mnn-14-v-question-problem-30": [
+    "questão, problema",
+    "Esta questão é um pouco difícil."
+  ],
+  "mnn-14-v-answer-31": [
+    "resposta",
+    "Escreva a resposta no quadro-negro, por favor."
+  ],
+  "mnn-14-v-how-to-read-way-of-r-32": [
+    "modo de ler, leitura",
+    "Por favor, me ensine como se lê este kanji."
+  ],
+  "mnn-14-v-how-to-way-of-ing-33": [
+    "modo de ~, como ~",
+    "Não sei como usar esta máquina.",
+    "Anexado ao radical da forma 〜ます de um verbo."
+  ],
+  "mnn-14-v-straight-34": [
+    "reto, em frente",
+    "Siga reto por esta rua, por favor."
+  ],
+  "mnn-14-v-slowly-leisurely-35": [
+    "devagar, com calma, tranquilamente",
+    "Aos domingos, descanso com calma em casa."
+  ],
+  "mnn-14-v-immediately-right-aw-36": [
+    "logo, imediatamente, já",
+    "Volto já, então espere aqui, por favor."
+  ],
+  "mnn-14-v-again-37": [
+    "de novo, novamente",
+    "Nos vemos de novo amanhã."
+  ],
+  "mnn-14-v-later-38": [
+    "mais tarde, depois",
+    "Ligo mais tarde."
+  ],
+  "mnn-14-v-a-little-more-39": [
+    "um pouco mais",
+    "Espere um pouco mais, por favor."
+  ],
+  "mnn-14-v-more-another-40": [
+    "mais ~, outro(a) ~",
+    "Mais uma xícara de café, por favor."
+  ],
+  "mnn-14-v-come-on-right-encour-41": [
+    "vamos lá!, então! (incentivando uma ação)",
+    "Vamos lá, já está na hora de partir."
+  ],
+  "mnn-14-v-oh-huh-expressing-su-42": [
+    "ué?, opa? (surpresa ou dúvida)",
+    "Ué? A chave não está aqui."
+  ],
+  "mnn-14-v-turn-right-at-the-tr-43": [
+    "Vire à direita no semáforo, por favor",
+    "Vire à direita no próximo semáforo, por favor."
+  ],
+  "mnn-14-v-i-d-like-to-pay-with-44": [
+    "Vou pagar com isto, por favor",
+    "Com licença, vou pagar com isto, por favor.",
+    "Usado ao entregar dinheiro ou cartão para pagar."
+  ],
+  "mnn-14-v-change-money-45": [
+    "troco (dinheiro)",
+    "Aqui estão 300 ienes de troco."
+  ],
+  "mnn-15-v-to-put-place-1": [
+    "colocar, pôr",
+    "Posso colocar a bagagem aqui?",
+    "Verbo do Grupo I."
+  ],
+  "mnn-15-v-to-make-produce-2": [
+    "fazer, produzir, fabricar",
+    "Esta empresa fabrica carros.",
+    "Verbo do Grupo I. 造る é usado para construções, fermentação ou fabricação em grande escala."
+  ],
+  "mnn-15-v-to-sell-3": [
+    "vender",
+    "Esta loja vende peixe fresco.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-15-v-to-get-to-know-know-4": [
+    "saber, ficar sabendo, conhecer",
+    "Você sabe o número de telefone do Sr. Tanaka?",
+    "Verbo do Grupo I. Use 知っています para 'saber' e 知りません para 'não saber'."
+  ],
+  "mnn-15-v-to-live-reside-5": [
+    "morar, residir",
+    "Eu moro em Osaka.",
+    "Verbo do Grupo I. Geralmente usado na forma 住んでいます."
+  ],
+  "mnn-15-v-to-do-research-6": [
+    "pesquisar, fazer pesquisa",
+    "Pesquiso economia japonesa na universidade.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-15-v-materials-data-docum-7": [
+    "materiais, dados, documentos",
+    "Tirei cópias dos materiais da reunião."
+  ],
+  "mnn-15-v-catalog-8": [
+    "catálogo",
+    "Posso ficar com este catálogo?"
+  ],
+  "mnn-15-v-timetable-schedule-9": [
+    "tabela de horários, quadro de horários",
+    "Estou olhando a tabela de horários dos trens."
+  ],
+  "mnn-15-v-clothes-10": [
+    "roupa, roupas",
+    "Comprei roupas novas na loja de departamentos."
+  ],
+  "mnn-15-v-products-manufacture-11": [
+    "produtos, artigos manufaturados",
+    "Os eletroeletrônicos japoneses têm boa qualidade."
+  ],
+  "mnn-15-v-software-program-12": [
+    "software, programa",
+    "Esta empresa faz software de jogos."
+  ],
+  "mnn-15-v-electronic-dictionar-13": [
+    "dicionário eletrônico",
+    "Uso o dicionário eletrônico todos os dias."
+  ],
+  "mnn-15-v-economy-economics-14": [
+    "economia",
+    "Meu irmão mais velho estudou economia na universidade."
+  ],
+  "mnn-15-v-city-hall-municipal--15": [
+    "prefeitura",
+    "À tarde, preciso ir à prefeitura."
+  ],
+  "mnn-15-v-high-school-16": [
+    "ensino médio, colégio",
+    "No ensino médio, eu jogava tênis."
+  ],
+  "mnn-15-v-dentist-17": [
+    "dentista",
+    "Como meu dente está doendo, vou ao dentista."
+  ],
+  "mnn-15-v-single-unmarried-18": [
+    "solteiro(a)",
+    "O Sr. Kimura ainda é solteiro."
+  ],
+  "mnn-15-v-i-m-sorry-excuse-me-19": [
+    "desculpe; com licença",
+    "Desculpe pelo atraso."
+  ],
+  "mnn-15-v-everyone-ladies-and--20": [
+    "pessoal, todos, senhoras e senhores",
+    "Olá a todos."
+  ],
+  "mnn-15-v-to-remember-recall-21": [
+    "lembrar-se, recordar",
+    "Quando olho esta foto, me lembro da minha família.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-15-v-to-be-honorific-form-22": [
+    "estar (forma honorífica de いる)",
+    "O professor está na sala de pesquisa?",
+    "Verbo do Grupo I (forma 〜ます irregular: いらっしゃいます). Honorífico de いる."
+  ],
+  "mnn-15-v-nipponbashi-a-shoppi-23": [
+    "Nipponbashi (região comercial em Osaka)",
+    "Comprei um dicionário eletrônico em Nipponbashi.",
+    "Lê-se にっぽんばし em Osaka (enquanto em Tóquio lê-se にほんばし)."
+  ],
+  "mnn-16-v-to-ride-get-on-a-tra-1": [
+    "pegar, embarcar, andar de (trem, ônibus etc.)",
+    "Todas as manhãs, pego o trem das 8 horas.",
+    "Verbo do Grupo I. Usa に (電車に乗る)."
+  ],
+  "mnn-16-v-to-get-off-a-train-e-2": [
+    "descer de (trem, ônibus etc.)",
+    "Vou descer do trem na próxima estação.",
+    "Verbo do Grupo II. Usa を (電車を降りる)."
+  ],
+  "mnn-16-v-to-transfer-change-t-3": [
+    "fazer baldeação, trocar de (trem, ônibus etc.)",
+    "Faço baldeação para o metrô em Umeda.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-16-v-to-take-a-shower-4": [
+    "tomar (banho de chuveiro)",
+    "Tomo uma ducha depois da corrida.",
+    "Verbo do Grupo II. Usa を (シャワーを浴びる)."
+  ],
+  "mnn-16-v-to-put-in-insert-5": [
+    "colocar dentro, inserir, pôr",
+    "Coloquei a carteira na bolsa.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-16-v-to-take-out-hand-in--6": [
+    "tirar, entregar, enviar",
+    "Vou entregar o relatório até amanhã.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-16-v-to-withdraw-money-7": [
+    "sacar (dinheiro)",
+    "Saquei dinheiro no banco.",
+    "Verbo do Grupo I. Usa を (お金を下ろす)."
+  ],
+  "mnn-16-v-to-enter-a-universit-8": [
+    "ingressar em (uma universidade)",
+    "Minha irmã mais nova vai entrar na universidade no ano que vem.",
+    "Verbo do Grupo I. Usa に (大学に入る)."
+  ],
+  "mnn-16-v-to-graduate-from-a-u-9": [
+    "formar-se em (uma universidade)",
+    "Depois de me formar na universidade, entrei nesta empresa.",
+    "Verbo do Grupo II. Usa を (大学を出る)."
+  ],
+  "mnn-16-v-to-push-press-10": [
+    "apertar, pressionar, empurrar",
+    "Aperte o botão de confirmação, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-16-v-to-drink-alcohol-11": [
+    "beber (bebida alcoólica)",
+    "Na sexta à noite, vou beber com colegas de trabalho.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-16-v-to-start-begin-12": [
+    "começar, iniciar",
+    "Vamos começar a reunião às 9 horas.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-16-v-to-tour-visit-a-plac-13": [
+    "visitar para estudo, fazer visita técnica",
+    "Na semana que vem, vou visitar uma fábrica de automóveis.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-16-v-to-make-a-phone-call-14": [
+    "telefonar, ligar",
+    "Quando chegar à estação, eu ligo.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-16-v-young-15": [
+    "jovem",
+    "Aquele professor é jovem e gentil.",
+    "Adjetivo -i."
+  ],
+  "mnn-16-v-long-16": [
+    "comprido, longo",
+    "Ela tem cabelo comprido.",
+    "Adjetivo -i."
+  ],
+  "mnn-16-v-short-17": [
+    "curto",
+    "No inverno, os dias são curtos.",
+    "Adjetivo -i."
+  ],
+  "mnn-16-v-bright-light-18": [
+    "claro, iluminado",
+    "Este quarto tem janelas grandes e é bem claro.",
+    "Adjetivo -i."
+  ],
+  "mnn-16-v-dark-19": [
+    "escuro",
+    "Ficou escuro lá fora.",
+    "Adjetivo -i."
+  ],
+  "mnn-16-v-body-health-20": [
+    "corpo, saúde",
+    "Cuide bem da sua saúde."
+  ],
+  "mnn-16-v-head-21": [
+    "cabeça",
+    "Ele é inteligente.",
+    "頭がいい = inteligente, esperto."
+  ],
+  "mnn-16-v-hair-22": [
+    "cabelo",
+    "Ontem cortei o cabelo."
+  ],
+  "mnn-16-v-face-23": [
+    "rosto, cara",
+    "Acordo de manhã e lavo o rosto."
+  ],
+  "mnn-16-v-eye-24": [
+    "olho",
+    "Aquele cachorro tem olhos grandes."
+  ],
+  "mnn-16-v-ear-25": [
+    "orelha, ouvido",
+    "Coelhos têm orelhas compridas."
+  ],
+  "mnn-16-v-nose-26": [
+    "nariz",
+    "Elefantes têm a tromba comprida."
+  ],
+  "mnn-16-v-mouth-27": [
+    "boca",
+    "Abra bem a boca, por favor."
+  ],
+  "mnn-16-v-tooth-28": [
+    "dente",
+    "Escovo os dentes depois de comer."
+  ],
+  "mnn-16-v-stomach-belly-29": [
+    "barriga, estômago",
+    "Estou com dor de barriga."
+  ],
+  "mnn-16-v-leg-foot-30": [
+    "perna, pé",
+    "Andei muito e estou com os pés doendo."
+  ],
+  "mnn-16-v-height-stature-31": [
+    "estatura, altura",
+    "O Sr. Yamada é alto.",
+    "背が高い = alto; 背が低い = baixo."
+  ],
+  "mnn-16-v-service-32": [
+    "serviço, atendimento",
+    "Este hotel tem um bom atendimento."
+  ],
+  "mnn-16-v-jogging-33": [
+    "corrida leve, cooper",
+    "Corro no parque todas as manhãs.",
+    "ジョギングをする = correr, fazer cooper."
+  ],
+  "mnn-16-v-shower-34": [
+    "chuveiro, ducha",
+    "Tomei banho de chuveiro de manhã."
+  ],
+  "mnn-16-v-green-greenery-35": [
+    "verde, vegetação, área verde",
+    "Esta cidade tem muito verde e é tranquila."
+  ],
+  "mnn-16-v-buddhist-temple-36": [
+    "templo budista",
+    "Em Quioto há muitos templos antigos.",
+    "Também usado sem お como 寺 (てら)."
+  ],
+  "mnn-16-v-shinto-shrine-37": [
+    "santuário xintoísta",
+    "Fui a um santuário no Ano-Novo."
+  ],
+  "mnn-16-v-number-38": [
+    "número ~",
+    "Pegue o ônibus número 16, por favor."
+  ],
+  "mnn-16-v-how-in-what-way-39": [
+    "como, de que maneira",
+    "Como se vai até a estação?"
+  ],
+  "mnn-16-v-which-of-three-or-mo-40": [
+    "qual ~ (entre três ou mais)",
+    "Qual pessoa é a Sra. Sato?",
+    "Sempre seguido de um substantivo; usado para 3 ou mais opções."
+  ],
+  "mnn-16-v-which-one-of-three-o-41": [
+    "qual (entre três ou mais)",
+    "Qual é a sua bolsa?",
+    "Usado para 3 ou mais opções."
+  ],
+  "mnn-16-v-that-s-amazing-wonde-42": [
+    "Que incrível!, Maravilhoso!",
+    "Seu japonês é muito bom. Que incrível!"
+  ],
+  "mnn-16-v-i-still-have-a-long--43": [
+    "Ainda tenho muito que aprender",
+    "Não, ainda falta muito.",
+    "Resposta modesta a um elogio; geralmente precedida de いいえ、."
+  ],
+  "mnn-16-v-are-you-making-a-wit-44": [
+    "Vai fazer um saque?",
+    "Pois não. Vai fazer um saque?"
+  ],
+  "mnn-16-v-first-of-all-45": [
+    "primeiro, antes de tudo",
+    "Primeiro, aperte aqui, por favor."
+  ],
+  "mnn-16-v-next-after-that-46": [
+    "em seguida, depois",
+    "Em seguida, digite a senha, por favor."
+  ],
+  "mnn-16-v-atm-card-cash-card-47": [
+    "cartão bancário, cartão de saque",
+    "Insira o cartão bancário aqui, por favor."
+  ],
+  "mnn-16-v-pin-personal-identif-48": [
+    "senha (pessoal/bancária)",
+    "Acabei esquecendo a senha."
+  ],
+  "mnn-16-v-amount-of-money-49": [
+    "valor, quantia",
+    "Digite o valor e aperte confirmar."
+  ],
+  "mnn-16-v-confirmation-50": [
+    "confirmação, conferência",
+    "Confiro a bagagem antes de partir.",
+    "確認する = confirmar, conferir."
+  ],
+  "mnn-16-v-button-51": [
+    "botão",
+    "Aperte o botão vermelho, por favor."
+  ],
+  "mnn-16-v-jr-japan-railways-52": [
+    "JR (Japan Railways)",
+    "Vou de Osaka a Quioto pela JR."
+  ],
+  "mnn-16-v-snow-festival-53": [
+    "Festival da Neve",
+    "Em fevereiro, vi o Festival da Neve de Sapporo."
+  ],
+  "mnn-16-v-bandung-indonesia-54": [
+    "Bandung (Indonésia)",
+    "Bandung é uma cidade da Indonésia."
+  ],
+  "mnn-16-v-franconia-franken-ge-55": [
+    "Francônia / Franken (Alemanha)",
+    "A Francônia é famosa pelos vinhos alemães."
+  ],
+  "mnn-16-v-veracruz-mexico-56": [
+    "Veracruz (México)",
+    "Veracruz é uma cidade portuária do México."
+  ],
+  "mnn-16-v-umeda-a-district-in--57": [
+    "Umeda (região de Osaka)",
+    "Fiz compras com amigos em Umeda."
+  ],
+  "mnn-17-v-to-memorize-remember-1": [
+    "decorar, memorizar, aprender",
+    "Todos os dias decoro 10 kanjis novos.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-17-v-to-forget-2": [
+    "esquecer",
+    "Não se esqueça do passaporte, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-17-v-to-lose-3": [
+    "perder",
+    "Ontem perdi minha carteira.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-17-v-to-pay-4": [
+    "pagar",
+    "Preciso pagar em dinheiro.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-17-v-to-give-back-return-5": [
+    "devolver",
+    "Tenho que devolver o livro até sexta-feira.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-17-v-to-go-out-6": [
+    "sair (de casa, para passear ou resolver algo)",
+    "Aos domingos saio com a minha família.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-17-v-to-take-off-clothes--7": [
+    "tirar (roupas, calçados etc.)",
+    "Tire os sapatos aqui, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-17-v-to-take-something-8": [
+    "levar (algo)",
+    "Parece que vai chover, então vou levar o guarda-chuva.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-17-v-to-bring-something-9": [
+    "trazer (algo)",
+    "Traga o dicionário amanhã, por favor.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-17-v-to-worry-10": [
+    "preocupar-se",
+    "Está tudo bem, não se preocupe.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-17-v-to-work-overtime-11": [
+    "fazer hora extra",
+    "Hoje preciso fazer hora extra até as 8.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-17-v-to-go-on-a-business--12": [
+    "viajar a trabalho, viajar a negócios",
+    "Na semana que vem, vou viajar a trabalho para Tóquio.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-17-v-to-take-medicine-13": [
+    "tomar (remédio)",
+    "Preciso tomar o remédio após cada refeição.",
+    "Verbo do Grupo I. Usa を (薬を飲む)."
+  ],
+  "mnn-17-v-to-take-a-bath-14": [
+    "tomar banho (de banheira/ofurô)",
+    "Como estou com febre, hoje não vou tomar banho de ofurô.",
+    "Verbo do Grupo I. Usa に (おふろに入る)."
+  ],
+  "mnn-17-v-important-precious-15": [
+    "importante, precioso",
+    "A saúde é o mais importante.",
+    "Adjetivo -na (大切な)."
+  ],
+  "mnn-17-v-all-right-okay-no-pr-16": [
+    "tudo bem, sem problemas",
+    "Já estou bem, então não há problema.",
+    "Adjetivo -na (大丈夫な)."
+  ],
+  "mnn-17-v-dangerous-17": [
+    "perigoso",
+    "Aqui é perigoso, por favor não entre.",
+    "Adjetivo -i."
+  ],
+  "mnn-17-v-no-smoking-18": [
+    "proibido fumar",
+    "Neste restaurante é proibido fumar em todas as áreas."
+  ],
+  "mnn-17-v-health-insurance-car-19": [
+    "carteirinha do seguro de saúde",
+    "Quando vou ao hospital, levo a carteirinha do seguro de saúde.",
+    "Muitas vezes abreviado para 保険証 (ほけんしょう)."
+  ],
+  "mnn-17-v-fever-20": [
+    "febre",
+    "Estou com febre desde ontem à noite."
+  ],
+  "mnn-17-v-illness-sickness-21": [
+    "doença",
+    "Faltei à escola por doença."
+  ],
+  "mnn-17-v-medicine-22": [
+    "remédio, medicamento",
+    "Peguei remédio para resfriado no hospital."
+  ],
+  "mnn-17-v-bath-23": [
+    "banho (de banheira/ofurô)",
+    "Todos os dias tomo banho de ofurô antes de dormir.",
+    "Também usado sem お como ふろ."
+  ],
+  "mnn-17-v-jacket-coat-outerwea-24": [
+    "casaco, jaqueta, agasalho",
+    "Como está frio, vou vestir um casaco."
+  ],
+  "mnn-17-v-underwear-25": [
+    "roupa íntima",
+    "Separei roupas íntimas para a viagem."
+  ],
+  "mnn-17-v-two-or-three-days-26": [
+    "dois ou três dias",
+    "Descanse bem por dois ou três dias."
+  ],
+  "mnn-17-v-two-or-three-with-a--27": [
+    "dois ou três ~ (com contador)",
+    "Comprei duas ou três maçãs.",
+    "Usado antes de um sufixo contador."
+  ],
+  "mnn-17-v-by-time-limit-deadli-28": [
+    "até ~ (prazo limite)",
+    "Entregue o relatório até sábado, por favor.",
+    "Indica um prazo limite."
+  ],
+  "mnn-17-v-therefore-so-29": [
+    "portanto, por isso",
+    "Tenho prova amanhã. Por isso, vou estudar hoje à noite."
+  ],
+  "mnn-17-v-what-s-the-matter-wh-30": [
+    "O que houve?, O que aconteceu?",
+    "Você parece pálido. O que aconteceu?"
+  ],
+  "mnn-17-v-throat-31": [
+    "garganta",
+    "Minha garganta está doendo desde de manhã."
+  ],
+  "mnn-17-v-my-hurts-have-a-pain-32": [
+    "[meu/minha ~] dói, estar com dor em [~]",
+    "Estou com dor de cabeça desde ontem.",
+    "痛い (いたい) é um adjetivo -i que significa 'dolorido/que dói'."
+  ],
+  "mnn-17-v-a-cold-33": [
+    "resfriado",
+    "Peguei um resfriado."
+  ],
+  "mnn-17-v-and-then-furthermore-34": [
+    "e além disso, depois disso",
+    "Minha garganta está doendo. Além disso, também estou com febre."
+  ],
+  "mnn-17-v-take-care-of-yoursel-35": [
+    "Melhoras!, Cuide-se bem",
+    "Descanse bem. Melhoras!",
+    "Dito a alguém que está doente ou machucado."
+  ],
+  "mnn-18-v-to-be-able-to-can-1": [
+    "poder, conseguir, saber fazer",
+    "Eu sei um pouco de japonês.",
+    "Verbo do Grupo II. Usa が."
+  ],
+  "mnn-18-v-to-wash-2": [
+    "lavar",
+    "Lavo as mãos antes das refeições.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-18-v-to-play-a-stringed-i-3": [
+    "tocar (instrumento de cordas ou piano)",
+    "Minha irmã mais velha sabe tocar piano.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-18-v-to-sing-4": [
+    "cantar",
+    "Cantei músicas japonesas no karaokê.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-18-v-to-collect-gather-5": [
+    "colecionar, reunir, juntar",
+    "Meu hobby é colecionar selos antigos.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-18-v-to-throw-away-6": [
+    "jogar fora, descartar",
+    "Não jogue lixo aqui, por favor.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-18-v-to-exchange-change-7": [
+    "trocar, cambiar",
+    "Troquei dólares por ienes no aeroporto.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-18-v-to-drive-8": [
+    "dirigir",
+    "Eu sei dirigir carro.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-18-v-to-reserve-book-9": [
+    "reservar, fazer reserva",
+    "Reservei o hotel pela internet.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-18-v-piano-10": [
+    "piano",
+    "Quando criança, eu fazia aulas de piano."
+  ],
+  "mnn-18-v-meter-s-11": [
+    "~ metro(s)",
+    "Consigo nadar 100 metros."
+  ],
+  "mnn-18-v-cash-12": [
+    "dinheiro (em espécie)",
+    "Posso pagar em dinheiro?"
+  ],
+  "mnn-18-v-hobby-13": [
+    "hobby, passatempo",
+    "Qual é o seu hobby?"
+  ],
+  "mnn-18-v-diary-14": [
+    "diário",
+    "Todas as noites, escrevo no diário antes de dormir."
+  ],
+  "mnn-18-v-prayer-15": [
+    "oração, reza",
+    "Faço uma oração antes das refeições.",
+    "お祈りをする = orar, rezar."
+  ],
+  "mnn-18-v-section-manager-16": [
+    "chefe de seção, gerente de seção",
+    "Mostrei o relatório ao chefe de seção."
+  ],
+  "mnn-18-v-department-manager-17": [
+    "gerente de departamento, diretor de departamento",
+    "O gerente de departamento está viajando a trabalho agora."
+  ],
+  "mnn-18-v-company-president-18": [
+    "presidente (de empresa)",
+    "O hobby do presidente é golfe."
+  ],
+  "mnn-18-v-animal-19": [
+    "animal",
+    "Entre os animais, o que eu mais gosto é gato."
+  ],
+  "mnn-18-v-horse-20": [
+    "cavalo",
+    "Andei a cavalo na fazenda."
+  ],
+  "mnn-18-v-internet-21": [
+    "internet",
+    "Leio notícias pela internet."
+  ],
+  "mnn-18-v-especially-particula-22": [
+    "especialmente, particularmente",
+    "Gosto de frutas. Especialmente de maçã."
+  ],
+  "mnn-18-v-really-wow-expressin-23": [
+    "nossa!, puxa!, sério? (expressando surpresa)",
+    "Nossa, isso é incrível!"
+  ],
+  "mnn-18-v-that-s-interesting-24": [
+    "Que interessante!",
+    "Você coleciona desenhos de cavalos? Que interessante!"
+  ],
+  "mnn-18-v-not-easily-used-with-25": [
+    "não facilmente, dificilmente (com verbos negativos)",
+    "No Japão não é fácil ver cavalos.",
+    "Usado com verbos na negativa no sentido de 'dificilmente / quase não'."
+  ],
+  "mnn-18-v-really-is-that-true-26": [
+    "Sério?, É verdade?",
+    "Sério? Com certeza quero ver."
+  ],
+  "mnn-18-v-by-all-means-definit-27": [
+    "com certeza, sem falta, faça questão de",
+    "Da próxima vez, venha nos visitar em casa sem falta."
+  ],
+  "mnn-18-v-furusato-hometown-ti-28": [
+    "Furusato (\"Terra Natal\", famosa canção japonesa)",
+    "Cantamos \"Furusato\" na aula de música."
+  ],
+  "mnn-18-v-the-beatles-29": [
+    "The Beatles",
+    "Meu pai gosta das músicas dos Beatles."
+  ],
+  "mnn-18-v-akihabara-a-district-30": [
+    "Akihabara (bairro de Tóquio)",
+    "Comprei uma câmera nova em Akihabara."
+  ],
+  "mnn-19-v-to-climb-to-go-up-1": [
+    "subir, escalar",
+    "Já subi o Monte Fuji uma vez.",
+    "Verbo do Grupo I. Também escrito 上る (subir); usa に (山に登る)."
+  ],
+  "mnn-19-v-to-stay-at-a-hotel-2": [
+    "hospedar-se, pernoitar (em hotel)",
+    "Fiquei hospedado dois dias em um hotel em Quioto.",
+    "Verbo do Grupo I. Usa に para o local de hospedagem (ホテルに泊まる)."
+  ],
+  "mnn-19-v-to-clean-a-room-3": [
+    "limpar, fazer limpeza (em um cômodo)",
+    "No fim de semana, limpo o quarto.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-19-v-to-wash-clothes-to-d-4": [
+    "lavar roupa",
+    "Aos domingos, lavo roupa, faço limpeza e coisas assim.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-19-v-to-become-5": [
+    "tornar-se, ficar, virar",
+    "Logo vai chegar a primavera.",
+    "Verbo do Grupo I. Vem após に (substantivo/adjetivo -na) ou く (adjetivo -i)."
+  ],
+  "mnn-19-v-sleepy-6": [
+    "com sono, sonolento",
+    "Como não dormi bem ontem, estou com muito sono.",
+    "Adjetivo -i."
+  ],
+  "mnn-19-v-strong-7": [
+    "forte",
+    "Hoje o vento está forte.",
+    "Adjetivo -i."
+  ],
+  "mnn-19-v-weak-8": [
+    "fraco",
+    "Sou fraco para bebida alcoólica.",
+    "Adjetivo -i."
+  ],
+  "mnn-19-v-practice-9": [
+    "prática, treino",
+    "Pratico piano todos os dias.",
+    "練習(を)する significa 'praticar, treinar'."
+  ],
+  "mnn-19-v-golf-10": [
+    "golfe",
+    "Já joguei golfe com o presidente da empresa.",
+    "ゴルフをする significa 'jogar golfe'."
+  ],
+  "mnn-19-v-sumo-wrestling-11": [
+    "sumô",
+    "Assisti a sumô na televisão.",
+    "相撲をする significa 'lutar sumô'."
+  ],
+  "mnn-19-v-tea-ceremony-12": [
+    "cerimônia do chá",
+    "Aprendi cerimônia do chá no Japão.",
+    "Nesta lição, refere-se à cerimônia do chá japonesa (também significa chá verde)."
+  ],
+  "mnn-19-v-day-date-13": [
+    "dia, data",
+    "Nos dias de folga, assisto a filmes."
+  ],
+  "mnn-19-v-condition-state-14": [
+    "condição, estado",
+    "Hoje estou me sentindo bem de saúde.",
+    "Usado para o estado de saúde ou de máquinas (調子がいい/悪い)."
+  ],
+  "mnn-19-v-once-one-time-15": [
+    "uma vez",
+    "Quero ir a Hokkaido pelo menos uma vez."
+  ],
+  "mnn-19-v-not-once-never-16": [
+    "nenhuma vez, nunca",
+    "Nunca andei a cavalo nenhuma vez.",
+    "Usado com verbos na negativa."
+  ],
+  "mnn-19-v-gradually-little-by--17": [
+    "aos poucos, gradualmente",
+    "Foi ficando mais quente aos poucos.",
+    "Frequentemente usado junto com 〜なる."
+  ],
+  "mnn-19-v-soon-shortly-18": [
+    "em breve, logo, já já",
+    "O trem já vai chegar."
+  ],
+  "mnn-19-v-thank-you-expressing-19": [
+    "graças a você / felizmente (agradecendo apoio ou preocupação)",
+    "Graças a você, já me recuperei.",
+    "Expressão polida usada para agradecer o apoio ou os bons votos de alguém."
+  ],
+  "mnn-19-v-but-however-20": [
+    "mas, porém, contudo",
+    "Japonês é difícil. Mas é interessante.",
+    "Usado no início da frase."
+  ],
+  "mnn-19-v-cheers-bottoms-up-21": [
+    "Saúde!, Tim-tim!",
+    "Pessoal, vamos brindar! Saúde!",
+    "De 会話 (Conversação)."
+  ],
+  "mnn-19-v-diet-22": [
+    "dieta, regime",
+    "Estou fazendo dieta desde o mês passado.",
+    "ダイエットをする significa 'fazer dieta' (de 会話)."
+  ],
+  "mnn-19-v-excessive-impossible-23": [
+    "exagerado, excessivo, impossível",
+    "Dietas exageradas fazem mal à saúde.",
+    "Adjetivo -na (de 会話)."
+  ],
+  "mnn-19-v-good-for-one-s-healt-24": [
+    "bom para a saúde, faz bem ao corpo",
+    "Caminhar todos os dias faz bem para a saúde.",
+    "Expressão de 会話."
+  ],
+  "mnn-19-v-tokyo-skytree-tv-and-25": [
+    "Tokyo Skytree (torre de TV e observação em Tóquio)",
+    "Você já subiu na Tokyo Skytree?",
+    "Ponto turístico famoso de Tóquio."
+  ],
+  "mnn-19-v-katsushika-hokusai-f-26": [
+    "Katsushika Hokusai (famoso pintor e gravurista do período Edo, 1760–1849)",
+    "Vi obras de Katsushika Hokusai no museu de arte.",
+    "Artista histórico japonês de ukiyo-e."
+  ],
+  "mnn-20-v-to-need-to-require-e-1": [
+    "precisar de, necessitar de (ex.: visto)",
+    "Precisa de visto para ir aos Estados Unidos?",
+    "Verbo do Grupo I (não Grupo II como 居る 'existir/estar'). Usa が (ビザが要る)."
+  ],
+  "mnn-20-v-to-check-to-look-up--2": [
+    "pesquisar, procurar, verificar",
+    "Procuro no dicionário as palavras que não conheço.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-20-v-to-repair-to-fix-3": [
+    "consertar, reparar",
+    "Consertei a bicicleta quebrada.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-20-v-i-me-informal-equiva-4": [
+    "eu (equivalente informal de わたし, usado por homens)",
+    "Eu também vou junto.",
+    "Pronome informal masculino de primeira pessoa."
+  ],
+  "mnn-20-v-you-informal-equival-5": [
+    "você (equivalente informal de あなた, usado com iguais ou mais novos)",
+    "Você está livre amanhã?",
+    "Pronome informal de segunda pessoa."
+  ],
+  "mnn-20-v-mr-familiar-name-suf-6": [
+    "~ (sufixo informal para nomes, equivalente a 〜さん, comum para meninos ou subordinados)",
+    "O Sato joga futebol muito bem.",
+    "Sufixo informal para nomes."
+  ],
+  "mnn-20-v-yes-yeah-informal-eq-7": [
+    "sim, aham (equivalente informal de はい)",
+    "Sim, entendi.",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-no-nope-informal-equ-8": [
+    "não (equivalente informal de いいえ)",
+    "Não, ainda não comi.",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-word-language-9": [
+    "palavra, língua, idioma",
+    "Decorei dez palavras novas.",
+    "Também escrito 言葉."
+  ],
+  "mnn-20-v-kimono-traditional-j-10": [
+    "quimono (vestimenta tradicional japonesa)",
+    "Vesti quimono no Ano-Novo."
+  ],
+  "mnn-20-v-visa-11": [
+    "visto",
+    "Preciso tirar o visto antes da viagem."
+  ],
+  "mnn-20-v-beginning-start-12": [
+    "começo, início",
+    "Vou voltar para o meu país no início do mês que vem."
+  ],
+  "mnn-20-v-end-finish-13": [
+    "fim, final",
+    "Há uma prova no final deste mês."
+  ],
+  "mnn-20-v-this-way-here-inform-14": [
+    "este lado, por aqui, este (equivalente informal de こちら)",
+    "Este bolo aqui está mais gostoso.",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-that-way-there-near--15": [
+    "esse lado, aí (equivalente informal de そちら)",
+    "Como está o tempo aí?",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-that-way-over-there--16": [
+    "aquele lado, lá (equivalente informal de あちら)",
+    "A estação é para lá.",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-which-one-of-two-whi-17": [
+    "qual (entre dois), qual lado (equivalente informal de どちら)",
+    "Café ou chá preto, qual você prefere?",
+    "Linguagem informal."
+  ],
+  "mnn-20-v-all-together-everyon-18": [
+    "todos juntos, em grupo",
+    "Vamos fazer um churrasco todos juntos no fim de semana."
+  ],
+  "mnn-20-v-but-although-informa-19": [
+    "mas, embora (equivalente informal de が)",
+    "Quero ir, mas não tenho tempo.",
+    "Conjunção informal."
+  ],
+  "mnn-20-v-i-m-full-20": [
+    "Estou satisfeito(a) / Estou cheio(a).",
+    "Comi muito, já estou satisfeito.",
+    "Expressão fixa; a forma simples é おなかがいっぱいだ."
+  ],
+  "mnn-20-v-if-you-like-if-you-w-21": [
+    "se você quiser, se não se importar",
+    "Se você quiser, vamos comer juntos?",
+    "De 会話 (Conversação)."
+  ],
+  "mnn-20-v-various-in-many-ways-22": [
+    "várias coisas, de várias maneiras (advérbio)",
+    "Ele me ensinou várias coisas sobre o Japão.",
+    "Usado adverbialmente sem な nem に (de 会話)."
+  ],
+  "mnn-21-v-to-think-1": [
+    "achar, pensar",
+    "Acho que vai chover amanhã.",
+    "Verbo do Grupo I. Segue uma oração na forma simples + と (〜と思う)."
+  ],
+  "mnn-21-v-to-say-2": [
+    "dizer, falar",
+    "O Sr. Tanaka disse que vai faltar na semana que vem.",
+    "Verbo do Grupo I. Frequentemente usado com a partícula de citação と."
+  ],
+  "mnn-21-v-to-win-3": [
+    "vencer, ganhar",
+    "O time do Japão venceu a partida.",
+    "Verbo do Grupo I. Usa に para a partida ou o adversário."
+  ],
+  "mnn-21-v-to-lose-to-be-defeat-4": [
+    "perder, ser derrotado",
+    "Acabamos perdendo a partida de ontem.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-21-v-to-be-held-to-take-p-5": [
+    "realizar-se, acontecer, haver (ex.: festival)",
+    "No mês que vem, haverá um festival nesta cidade.",
+    "Verbo do Grupo I. Usado para eventos programados (お祭りがある)."
+  ],
+  "mnn-21-v-to-be-useful-6": [
+    "ser útil",
+    "Este dicionário é muito útil para os estudos.",
+    "Locução verbal do Grupo I."
+  ],
+  "mnn-21-v-to-move-to-work-of-a-7": [
+    "mover-se, funcionar (máquina)",
+    "Este relógio não funciona mais.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-21-v-to-quit-a-company-to-8": [
+    "sair (da empresa), pedir demissão, parar",
+    "Pretendo sair da empresa no mês que vem.",
+    "Verbo do Grupo II. Usa を (会社をやめる)."
+  ],
+  "mnn-21-v-to-be-careful-to-pay-9": [
+    "tomar cuidado, prestar atenção",
+    "Ao atravessar a rua, tome cuidado com os carros.",
+    "Locução verbal do Grupo II. Usa に."
+  ],
+  "mnn-21-v-to-study-abroad-10": [
+    "estudar no exterior, fazer intercâmbio",
+    "Tenho planos de estudar no Japão no ano que vem.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-21-v-wasteful-useless-11": [
+    "desperdiçado, inútil, em vão",
+    "Não se deve desperdiçar energia elétrica.",
+    "Adjetivo -na."
+  ],
+  "mnn-21-v-inconvenient-12": [
+    "inconveniente, pouco prático",
+    "Aqui é longe da estação e inconveniente.",
+    "Adjetivo -na."
+  ],
+  "mnn-21-v-amazing-awful-expres-13": [
+    "incrível, impressionante, tremendo",
+    "Este robô é realmente incrível, né?",
+    "Adjetivo -i."
+  ],
+  "mnn-21-v-truth-true-14": [
+    "verdade, verdadeiro",
+    "Essa notícia é verdade?"
+  ],
+  "mnn-21-v-lie-15": [
+    "mentira",
+    "Não se deve contar mentiras."
+  ],
+  "mnn-21-v-automobile-car-16": [
+    "automóvel, carro",
+    "O Japão fabrica muitos automóveis."
+  ],
+  "mnn-21-v-transportation-traff-17": [
+    "transporte, trânsito",
+    "O transporte em Tóquio é muito conveniente."
+  ],
+  "mnn-21-v-prices-of-goods-cost-18": [
+    "preços (de mercadorias), custo de vida",
+    "Ultimamente, o custo de vida aumentou."
+  ],
+  "mnn-21-v-broadcast-announceme-19": [
+    "transmissão, exibição, anúncio",
+    "Esse programa é transmitido aos domingos à noite."
+  ],
+  "mnn-21-v-news-20": [
+    "notícias, telejornal",
+    "Assisto às notícias na TV todas as manhãs."
+  ],
+  "mnn-21-v-anime-animation-21": [
+    "anime, animação",
+    "Os animes japoneses são populares no mundo todo."
+  ],
+  "mnn-21-v-manga-comic-book-22": [
+    "mangá, história em quadrinhos",
+    "Quando criança, eu lia muito mangá."
+  ],
+  "mnn-21-v-design-23": [
+    "design",
+    "Gosto do design desta bolsa."
+  ],
+  "mnn-21-v-dream-24": [
+    "sonho",
+    "Meu sonho é me tornar médico."
+  ],
+  "mnn-21-v-genius-25": [
+    "gênio",
+    "Acho que Mozart é um gênio da música."
+  ],
+  "mnn-21-v-match-game-26": [
+    "partida, jogo",
+    "Amanhã há um jogo de futebol.",
+    "試合をする significa 'jogar uma partida'."
+  ],
+  "mnn-21-v-opinion-27": [
+    "opinião",
+    "Dei a minha opinião na reunião."
+  ],
+  "mnn-21-v-story-talk-speech-28": [
+    "história, conversa, fala",
+    "A história do professor foi muito interessante.",
+    "話をする significa 'conversar / contar uma história'."
+  ],
+  "mnn-21-v-earth-29": [
+    "Terra (planeta)",
+    "Dizem que a Terra vista do espaço é azul."
+  ],
+  "mnn-21-v-moon-30": [
+    "lua",
+    "Hoje à noite a lua está muito bonita."
+  ],
+  "mnn-21-v-recently-lately-31": [
+    "ultimamente, recentemente",
+    "Ultimamente o trabalho está muito corrido."
+  ],
+  "mnn-21-v-probably-perhaps-32": [
+    "provavelmente, talvez",
+    "Acho que ele provavelmente vai vir à festa."
+  ],
+  "mnn-21-v-surely-certainly-33": [
+    "certamente, com certeza",
+    "Acho que amanhã com certeza vai fazer sol."
+  ],
+  "mnn-21-v-really-truly-34": [
+    "realmente, de verdade",
+    "Esta comida está realmente deliciosa."
+  ],
+  "mnn-21-v-not-so-much-not-that-35": [
+    "não tanto assim (usado em frases negativas)",
+    "Hoje não está tão frio assim.",
+    "Usado em frases negativas."
+  ],
+  "mnn-21-v-about-concerning-36": [
+    "sobre ~, a respeito de ~",
+    "O que você acha da cultura japonesa?",
+    "Vem após um substantivo."
+  ],
+  "mnn-21-v-long-time-no-see-it--37": [
+    "Quanto tempo! / Faz tempo que não nos vemos.",
+    "Sr. Miller, quanto tempo! Como vai?",
+    "Cumprimento de 会話 (Conversação)."
+  ],
+  "mnn-21-v-how-about-drinking-o-38": [
+    "Que tal tomarmos ~ (ou algo assim)?",
+    "Se você quiser, que tal tomarmos um café ou algo assim?",
+    "Expressão polida de convite de 会話."
+  ],
+  "mnn-21-v-of-course-39": [
+    "claro, com certeza",
+    "Você pode me ajudar? — Sim, claro!",
+    "De 会話."
+  ],
+  "mnn-21-v-i-have-to-go-home-no-40": [
+    "Já preciso ir para casa.",
+    "Já são dez horas, então já preciso ir para casa...",
+    "Forma abreviada de もう帰らないといけない (de 会話)."
+  ],
+  "mnn-21-v-albert-einstein-1879-41": [
+    "Albert Einstein (1879–1955)",
+    "Einstein é um cientista famoso.",
+    "Personalidade histórica."
+  ],
+  "mnn-21-v-yuri-gagarin-1934196-42": [
+    "Yuri Gagarin (1934–1968)",
+    "Gagarin disse: \"A Terra é azul\".",
+    "Personalidade histórica."
+  ],
+  "mnn-21-v-galileo-galilei-1564-43": [
+    "Galileu Galilei (1564–1642)",
+    "Galileu estudou os astros.",
+    "Personalidade histórica."
+  ],
+  "mnn-21-v-rev-martin-luther-ki-44": [
+    "Reverendo Martin Luther King Jr. (1929–1968)",
+    "O discurso de Martin Luther King Jr. é conhecido no mundo todo.",
+    "Personalidade histórica."
+  ],
+  "mnn-21-v-benjamin-franklin-17-45": [
+    "Benjamin Franklin (1706–1790)",
+    "Franklin disse: \"Tempo é dinheiro\".",
+    "Personalidade histórica."
+  ],
+  "mnn-21-v-princess-kaguya-hero-46": [
+    "Princesa Kaguya (heroína do conto popular japonês 'Taketori Monogatari')",
+    "A Princesa Kaguya voltou para a lua.",
+    "Personagem do folclore japonês."
+  ],
+  "mnn-21-v-tenjin-festival-a-ma-47": [
+    "Festival Tenjin (um grande festival de Osaka)",
+    "Em julho acontece o Festival Tenjin em Osaka.",
+    "Famoso festival de Osaka."
+  ],
+  "mnn-21-v-mount-yoshino-a-moun-48": [
+    "Monte Yoshino (montanha em Nara)",
+    "O Monte Yoshino é famoso pelas cerejeiras.",
+    "Montanha na província de Nara."
+  ],
+  "mnn-21-v-kangaroo-49": [
+    "canguru",
+    "Vi cangurus na Austrália."
+  ],
+  "mnn-21-v-captain-james-cook-1-50": [
+    "Capitão James Cook (1728–1779)",
+    "O Capitão Cook é um explorador famoso.",
+    "Personalidade histórica."
+  ],
+  "mnn21-vocab-deshou": [
+    "..., não é? / ..., né? (buscando concordância)",
+    "Este bolo está gostoso, não é?",
+    "でしょう com entonação descendente = alta probabilidade (~90%). でしょう？ com entonação ascendente = confirmar algo compartilhado com o ouvinte."
+  ],
+  "mnn-22-v-to-wear-to-put-on-up-1": [
+    "vestir, usar (roupas da parte superior do corpo)",
+    "A pessoa de suéter vermelho é a Sra. Kimura.",
+    "Verbo do Grupo II. Usado para camisas, suéteres, casacos etc."
+  ],
+  "mnn-22-v-to-wear-to-put-on-sh-2": [
+    "calçar, vestir (sapatos, calças, saias)",
+    "Saí calçando sapatos novos.",
+    "Verbo do Grupo I. Usado para roupas da parte inferior do corpo e calçados."
+  ],
+  "mnn-22-v-to-wear-to-put-on-a--3": [
+    "usar, colocar (chapéu, boné)",
+    "Em dias quentes, uso chapéu.",
+    "Verbo do Grupo I. Usado para acessórios na cabeça."
+  ],
+  "mnn-22-v-to-wear-to-put-on-gl-4": [
+    "usar, colocar (óculos)",
+    "A pessoa de óculos é o Sr. Yamada.",
+    "Verbo do Grupo II. Usado com 眼鏡を (眼鏡をかける)."
+  ],
+  "mnn-22-v-to-wear-to-put-on-a--5": [
+    "usar, pôr (gravata, acessórios)",
+    "Amanhã preciso usar gravata.",
+    "Verbo do Grupo III. Usado com ネクタイを (ネクタイをする)."
+  ],
+  "mnn-22-v-to-be-born-6": [
+    "nascer",
+    "Eu nasci em Osaka.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-22-v-we-us-7": [
+    "nós",
+    "Nós estudamos na mesma universidade."
+  ],
+  "mnn-22-v-coat-8": [
+    "casaco, sobretudo",
+    "Como está frio, vou de casaco."
+  ],
+  "mnn-22-v-sweater-9": [
+    "suéter, blusa de tricô",
+    "Estou vestindo o suéter que minha mãe fez para mim."
+  ],
+  "mnn-22-v-suit-10": [
+    "terno, conjunto social",
+    "Veio uma pessoa vestindo um terno preto."
+  ],
+  "mnn-22-v-hat-cap-11": [
+    "chapéu, boné",
+    "Esse chapéu branco combina muito bem com você."
+  ],
+  "mnn-22-v-glasses-spectacles-12": [
+    "óculos",
+    "Quando leio livros, coloco óculos."
+  ],
+  "mnn-22-v-cake-13": [
+    "bolo",
+    "Este é o bolo que eu fiz ontem."
+  ],
+  "mnn-22-v-boxed-lunch-bento-14": [
+    "marmita, bentô",
+    "Todas as manhãs preparo a marmita e levo para a empresa.",
+    "Também usado sem o prefixo honorífico お como 弁当."
+  ],
+  "mnn-22-v-robot-15": [
+    "robô",
+    "Quero um robô que saiba cozinhar."
+  ],
+  "mnn-22-v-humor-16": [
+    "senso de humor, humor",
+    "Ele é uma pessoa com senso de humor."
+  ],
+  "mnn-22-v-convenience-availabi-17": [
+    "conveniência, disponibilidade",
+    "Esta sexta-feira é boa para você?",
+    "Muito usado em 都合がいい (conveniente/disponível) e 都合が悪い (inconveniente/indisponível)."
+  ],
+  "mnn-22-v-often-frequently-18": [
+    "frequentemente, muitas vezes",
+    "Na época de estudante, eu vinha muito a esta loja."
+  ],
+  "mnn-22-v-well-let-me-see-19": [
+    "hum..., deixa eu ver...",
+    "Deixa eu ver... qual era o número de telefone mesmo?",
+    "Expressão de pausa enquanto se pensa (de 練習 C)."
+  ],
+  "mnn-22-v-congratulations-happ-20": [
+    "Parabéns! / Feliz (aniversário, casamento, Ano-Novo etc.)!",
+    "Feliz aniversário!",
+    "A forma informal é おめでとう (de 練習 C)."
+  ],
+  "mnn-22-v-are-you-looking-for-21": [
+    "Está procurando ~?",
+    "Que tipo de quarto o senhor está procurando?",
+    "Expressão polida usada por atendentes (de 会話)."
+  ],
+  "mnn-22-v-well-then-in-that-ca-22": [
+    "então, nesse caso",
+    "Então, por favor, mostre-me este quarto.",
+    "Equivalente polido de じゃ (de 会話)."
+  ],
+  "mnn-22-v-this-one-polite-equi-23": [
+    "este aqui (equivalente polido de これ)",
+    "Este aqui é um apartamento a cinco minutos a pé da estação.",
+    "De 会話."
+  ],
+  "mnn-22-v-rent-for-housing-24": [
+    "aluguel (de imóvel)",
+    "O aluguel deste apartamento é de 70 mil ienes por mês.",
+    "De 会話."
+  ],
+  "mnn-22-v-kitchen-with-dining--25": [
+    "cozinha com sala de jantar (DK)",
+    "Há uma cozinha com sala de jantar bem iluminada.",
+    "De 会話."
+  ],
+  "mnn-22-v-japanese-style-room-26": [
+    "quarto em estilo japonês",
+    "Eu gosto de quartos em estilo japonês com tatame.",
+    "De 会話."
+  ],
+  "mnn-22-v-japanese-style-close-27": [
+    "armário embutido japonês (oshiire)",
+    "Guarda-se o futon no armário embutido.",
+    "De 会話."
+  ],
+  "mnn-22-v-futon-japanese-style-28": [
+    "futon (colchão tradicional japonês)",
+    "Estendo o futon no quarto em estilo japonês para dormir.",
+    "De 会話."
+  ],
+  "mnn-22-v-paris-29": [
+    "Paris",
+    "Este é o casaco que comprei em Paris.",
+    "Nome de cidade."
+  ],
+  "mnn-22-v-the-great-wall-of-ch-30": [
+    "Grande Muralha da China",
+    "No ano passado, fui à Grande Muralha da China.",
+    "Monumento famoso na China."
+  ],
+  "mnn-23-v-to-ask-e-g-a-teacher-1": [
+    "perguntar (ex.: ao professor)",
+    "Quando não entendo, pergunto ao professor.",
+    "Verbo do Grupo I. Usa に para a pessoa a quem se pergunta (先生に聞く)."
+  ],
+  "mnn-23-v-to-turn-to-rotate-2": [
+    "girar, rodar",
+    "Gire este botão para a direita, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-23-v-to-pull-3": [
+    "puxar",
+    "Quando se puxa esta alavanca, sai água.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-23-v-to-change-to-alter-4": [
+    "mudar, alterar",
+    "Talvez eu mude os planos.",
+    "Verbo transitivo do Grupo II."
+  ],
+  "mnn-23-v-to-touch-e-g-a-door-5": [
+    "tocar (ex.: em uma porta)",
+    "Ao tocar nesta porta, ela abre automaticamente.",
+    "Verbo do Grupo I. Usa に (ドアに触る)."
+  ],
+  "mnn-23-v-to-come-out-e-g-chan-6": [
+    "sair (ex.: troco de uma máquina)",
+    "Mesmo apertando o botão, o troco não sai.",
+    "Verbo do Grupo II. Usa が (お釣りが出る)."
+  ],
+  "mnn-23-v-to-walk-7": [
+    "andar, caminhar",
+    "Caminho uns quinze minutos até a estação.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-23-v-to-cross-a-bridge-ro-8": [
+    "atravessar (ponte, rua)",
+    "Atravesse aquela ponte e vire à esquerda, por favor.",
+    "Verbo do Grupo I. Usa を (橋を渡る)."
+  ],
+  "mnn-23-v-to-turn-e-g-to-the-r-9": [
+    "virar, dobrar (ex.: à direita)",
+    "Viro à direita na próxima esquina.",
+    "Verbo do Grupo I. Usa へ ou に (右へ曲がる)."
+  ],
+  "mnn-23-v-lonely-10": [
+    "solitário, com saudade",
+    "Quando me sinto solitário, ligo para a minha família.",
+    "Adjetivo -i."
+  ],
+  "mnn-23-v-hot-water-11": [
+    "água quente",
+    "Vou ferver água para fazer chá.",
+    "Também escrito 湯 sem o prefixo honorífico お."
+  ],
+  "mnn-23-v-sound-12": [
+    "som, volume",
+    "O som da TV está um pouco alto."
+  ],
+  "mnn-23-v-size-13": [
+    "tamanho",
+    "Você tem um tamanho um pouco maior?"
+  ],
+  "mnn-23-v-breakdown-malfunctio-14": [
+    "defeito, pane, quebra",
+    "A copiadora quebrou.",
+    "故障する significa 'quebrar, dar defeito'."
+  ],
+  "mnn-23-v-road-street-way-15": [
+    "rua, estrada, caminho",
+    "Seguindo reto por esta rua, há um correio."
+  ],
+  "mnn-23-v-intersection-crossro-16": [
+    "cruzamento",
+    "Houve um acidente naquele cruzamento."
+  ],
+  "mnn-23-v-traffic-light-signal-17": [
+    "semáforo, sinal",
+    "Vire à esquerda no segundo semáforo, por favor."
+  ],
+  "mnn-23-v-corner-18": [
+    "esquina",
+    "Há uma pequena floricultura na esquina."
+  ],
+  "mnn-23-v-bridge-19": [
+    "ponte",
+    "Há uma grande ponte sobre o rio."
+  ],
+  "mnn-23-v-parking-lot-car-park-20": [
+    "estacionamento",
+    "Ao lado do supermercado há um estacionamento amplo."
+  ],
+  "mnn-23-v-building-21": [
+    "prédio, edifício, construção",
+    "Aquele prédio branco é a biblioteca."
+  ],
+  "mnn-23-v-many-times-22": [
+    "muitas vezes, várias vezes",
+    "Assisti a esse filme muitas vezes."
+  ],
+  "mnn-23-v-th-ordinal-suffix-23": [
+    "sufixo ordinal (~º / ~ª)",
+    "Vire à direita na terceira esquina, por favor.",
+    "Anexa-se a contadores para indicar ordem (ex.: 二つ目 'segundo')."
+  ],
+  "mnn-23-v-prince-shotoku-57462-24": [
+    "Príncipe Shotoku (574–622)",
+    "O Príncipe Shotoku é uma figura famosa na história do Japão.",
+    "Personalidade histórica."
+  ],
+  "mnn-23-v-horyuji-temple-7th-c-25": [
+    "Templo Horyuji (templo do século VII em Nara, construído pelo Príncipe Shotoku)",
+    "Quando fui a Nara, visitei o Templo Horyuji.",
+    "Templo histórico na província de Nara."
+  ],
+  "mnn-24-v-to-give-to-me-or-my--1": [
+    "dar (para mim ou para alguém do meu grupo)",
+    "Um amigo me deu flores no meu aniversário.",
+    "Verbo do Grupo II. Usado quando alguém dá algo ao falante ou à família do falante."
+  ],
+  "mnn-24-v-to-repair-to-fix-to--2": [
+    "consertar, corrigir",
+    "O professor corrigiu a minha redação.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-24-v-to-take-someone-3": [
+    "levar (alguém)",
+    "No domingo, vou levar as crianças ao zoológico.",
+    "Locução verbal do Grupo I. Usada para pessoas ou animais."
+  ],
+  "mnn-24-v-to-bring-someone-4": [
+    "trazer (alguém)",
+    "Da próxima vez, vou trazer um amigo para casa.",
+    "Locução verbal do Grupo III (来る). Usada para pessoas ou animais."
+  ],
+  "mnn-24-v-to-escort-to-see-som-5": [
+    "levar, acompanhar, dar carona (alguém até um lugar)",
+    "Como ficou tarde, ele me levou de carro até a estação.",
+    "Verbo do Grupo I. Usa を (人を送る)."
+  ],
+  "mnn-24-v-to-introduce-6": [
+    "apresentar (alguém)",
+    "O Sr. Yamashita me apresentou o novo colega.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-24-v-to-show-around-to-gu-7": [
+    "guiar, mostrar (um lugar)",
+    "Meu amigo me guiou pelos templos de Quioto.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-24-v-to-explain-8": [
+    "explicar",
+    "Por favor, explique como usar esta máquina.",
+    "Verbo do Grupo III (する)."
+  ],
+  "mnn-24-v-grandfather-old-man-9": [
+    "avô, senhor idoso",
+    "Meu avô tem oitenta anos.",
+    "Também おじいちゃん (forma carinhosa/familiar)."
+  ],
+  "mnn-24-v-grandmother-old-woma-10": [
+    "avó, senhora idosa",
+    "Minha avó cozinha muito bem.",
+    "Também おばあちゃん (forma carinhosa/familiar)."
+  ],
+  "mnn-24-v-preparation-11": [
+    "preparação, preparativo",
+    "Os preparativos para a viagem já terminaram?",
+    "準備(を)する significa 'preparar'."
+  ],
+  "mnn-24-v-moving-house-12": [
+    "mudança (de casa)",
+    "Um amigo me ajudou na mudança.",
+    "引っ越し(を)する significa 'mudar de casa'."
+  ],
+  "mnn-24-v-sweets-snacks-confec-13": [
+    "doces, salgadinhos, guloseimas",
+    "Comprei doces japoneses de lembrança.",
+    "Também 菓子 sem o prefixo honorífico お."
+  ],
+  "mnn-24-v-homestay-14": [
+    "homestay (hospedagem em casa de família)",
+    "Nas férias de verão, fiz homestay no Canadá."
+  ],
+  "mnn-24-v-all-everything-for-t-15": [
+    "tudo, todos (para coisas/fatos, não pessoas)",
+    "Terminei toda a lição de casa.",
+    "Usado para objetos e assuntos, não pessoas (use みんな para pessoas)."
+  ],
+  "mnn-24-v-by-oneself-on-one-s--16": [
+    "sozinho, por conta própria",
+    "Fiz esta mesa sozinho."
+  ],
+  "mnn-24-v-besides-in-addition--17": [
+    "além disso, mais (alguma coisa)",
+    "Há mais alguma pergunta?",
+    "De 会話 (Conversação)."
+  ],
+  "mnn-24-v-mother-s-day-18": [
+    "Dia das Mães",
+    "Dei cravos de presente no Dia das Mães."
+  ],
+  "mnn-25-v-to-think-to-consider-1": [
+    "pensar, refletir, considerar",
+    "Vou pensar bem antes de responder.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-25-v-to-arrive-2": [
+    "chegar",
+    "Quando chegar à estação, ligue para mim, por favor.",
+    "Verbo do Grupo I. Usa に para o destino."
+  ],
+  "mnn-25-v-to-grow-old-to-age-3": [
+    "envelhecer, ficar mais velho",
+    "Quando eu envelhecer, quero morar no interior.",
+    "Locução verbal do Grupo I (取る). Literalmente 'acumular anos'."
+  ],
+  "mnn-25-v-to-be-enough-to-be-s-4": [
+    "bastar, ser suficiente",
+    "Se faltar tempo, eu ajudo você.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-25-v-countryside-hometown-5": [
+    "interior, campo, cidade natal",
+    "O interior tem ar puro e é tranquilo."
+  ],
+  "mnn-25-v-chance-opportunity-6": [
+    "chance, oportunidade",
+    "Se tiver a oportunidade, quero ir ao Japão mais uma vez."
+  ],
+  "mnn-25-v-hundred-million-100--7": [
+    "cem milhões (100.000.000)",
+    "Se você tivesse cem milhões de ienes, o que gostaria de fazer?"
+  ],
+  "mnn-25-v-if-used-with-8": [
+    "se, caso (usado com 〜たら)",
+    "Se chover, a partida será cancelada.",
+    "Colocado no início de uma oração condicional com 〜たら."
+  ],
+  "mnn-25-v-meaning-9": [
+    "significado, sentido",
+    "Você sabe o significado deste kanji?"
+  ],
+  "mnn-25-v-hello-used-on-the-te-10": [
+    "alô (usado ao telefone)",
+    "Alô, é da casa do Sr. Tanaka?",
+    "Usado ao atender ou fazer uma ligação telefônica (de 練習 C)."
+  ],
+  "mnn-25-v-job-transfer-to-anot-11": [
+    "transferência de trabalho (para outra filial/escritório)",
+    "Ficou decidido que vou ser transferido para Osaka no mês que vem.",
+    "転勤する significa 'ser transferido para outro escritório' (de 会話)."
+  ],
+  "mnn-25-v-thing-matter-about-12": [
+    "coisa, assunto (〜のこと: sobre ~)",
+    "Ele me ensinou várias coisas sobre a vida no Japão.",
+    "De 会話."
+  ],
+  "mnn-25-v-free-time-leisure-13": [
+    "tempo livre, folga",
+    "Quando tiver tempo livre, venha nos visitar.",
+    "Usado aqui como substantivo (também é um adjetivo -na; de 会話)."
+  ],
+  "mnn-25-v-thank-you-for-everyt-14": [
+    "Muito obrigado(a) por tudo o que você fez por mim.",
+    "Muito obrigado por tudo até agora.",
+    "Expressão polida de agradecimento em despedidas; geralmente precedida de いろいろ (de 会話)."
+  ],
+  "mnn-25-v-to-do-one-s-best-to--15": [
+    "esforçar-se, dar o melhor de si",
+    "Vou dar o meu melhor no novo trabalho também.",
+    "Verbo do Grupo I (de 会話)."
+  ],
+  "mnn-25-v-best-wishes-please-t-16": [
+    "Fique bem! / Tudo de bom! (em despedida longa)",
+    "Cuide da sua saúde e fique bem!",
+    "Expressão de despedida usada antes de uma separação longa (de 会話)."
+  ],
+  "mnn-25-v-vietnam-17": [
+    "Vietnã",
+    "Quero viajar para o Vietnã no ano que vem.",
+    "Nome de país."
+  ]
+}

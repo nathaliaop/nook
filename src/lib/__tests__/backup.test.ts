@@ -65,6 +65,16 @@ describe("JSON Backup & Restore", () => {
 
   it("round-trips full nook state and rehydrates FSRS Date fields", () => {
     const sample = makeSampleState();
+    sample.gardenActive = {
+      speciesId: "sakura",
+      language: "JP",
+      stage: 4,
+      effortInStage: 85,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 2,
+      secondaryEffortInStage: 140,
+    };
+    sample.settings.uiLocale = "pt";
     const defaults = makeSampleState();
     defaults.settings.theme = "dark";
     defaults.gardenActive = { speciesId: "camellia", language: "JP", stage: 0 };
@@ -83,8 +93,13 @@ describe("JSON Backup & Restore", () => {
       speciesId: "sakura",
       language: "JP",
       stage: 4,
+      effortInStage: 85,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 2,
+      secondaryEffortInStage: 140,
     });
     expect(parsed.state.settings.theme).toBe("light");
+    expect(parsed.state.settings.uiLocale).toBe("pt");
     expect(parsed.state.reviewStates["mnn-33-vocab-1"].fsrsCard.due).toBeInstanceOf(Date);
     expect(parsed.state.reviewStates["mnn-33-vocab-1"].sprintRightCount).toBe(2);
   });
@@ -111,5 +126,48 @@ describe("JSON Backup & Restore", () => {
 
     expect(parsed.state.gardenActive.speciesId).toBe(defaults.gardenActive.speciesId);
     expect(parsed.state.gardenActive.stage).toBe(6);
+  });
+
+  it("round-trips optional readingProgress and customReadings in JSON backups", () => {
+    const sample = makeSampleState();
+    const payload = createBackupPayload(sample, new Date("2026-11-29T15:00:00Z"), {
+      readingProgress: {
+        completedIds: ["jp-short-1"],
+        chapterProgress: { "jp-classic-tebukuro": 1 },
+        completedChapters: { "jp-classic-tebukuro": [0] },
+        lastShortReadRewardDate: "2026-11-29",
+        rewardedBookIds: ["fr-classic-seguin"],
+      },
+      customReadings: [
+        {
+          id: "custom-fr-1",
+          language: "FR",
+          format: "short",
+          origin: "custom",
+          title: "Un café à Lyon",
+          englishTitle: "A café in Lyon",
+          levelBadge: "Steady · B1",
+          readTimeLabel: "2 min",
+          blurb: "",
+          chapters: [
+            {
+              title: "Un café à Lyon",
+              paragraphs: [{ text: "Il pleut doucement sur le Rhône.", english: "It rains softly over the Rhône." }],
+              glossary: [{ word: "doucement", meaning: "softly" }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const parsed = parseBackupPayload(JSON.stringify(payload), sample);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.readingProgress?.completedIds).toEqual(["jp-short-1"]);
+    expect(parsed.readingProgress?.chapterProgress).toEqual({ "jp-classic-tebukuro": 1 });
+    expect(parsed.readingProgress?.completedChapters).toEqual({ "jp-classic-tebukuro": [0] });
+    expect(parsed.customReadings).toHaveLength(1);
+    expect(parsed.customReadings?.[0].id).toBe("custom-fr-1");
   });
 });

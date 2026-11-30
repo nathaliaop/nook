@@ -1,11 +1,17 @@
 import type { StudyItem } from "@/types/nook";
+import { DEFI_1_VOCAB_ITEMS } from "./seed-defi-vocab-1";
+import { DEFI_2_VOCAB_ITEMS } from "./seed-defi-vocab-2";
+import { DEFI_3_VOCAB_ITEMS } from "./seed-defi-vocab-3";
 
 /**
- * Standalone seeded French vocabulary is intentionally omitted so French sessions
- * focus on grammar, nuance, structure, and speaking (plus any custom notes synced
- * live from Google Docs).
+ * Curated French vocabulary across all 25 Défi 1–3 units (16 cards/unit = 400 cards),
+ * paired with direct FR -> PT-BR overlays in src/i18n/overlays/pt-vocab-defi-*.json.
  */
-export const DEFI_FULL_VOCAB_ITEMS: StudyItem[] = [];
+export const DEFI_FULL_VOCAB_ITEMS: StudyItem[] = [
+  ...DEFI_1_VOCAB_ITEMS,
+  ...DEFI_2_VOCAB_ITEMS,
+  ...DEFI_3_VOCAB_ITEMS,
+];
 
 /**
  * Grammar, nuance, transform, produce, and speaking exercises covering every

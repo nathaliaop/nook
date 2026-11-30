@@ -17,6 +17,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     chapters: [
       {
         title: "第一章・雨の火曜日",
+        titleRuby: "第一章[だいいっしょう]・雨[あめ]の火曜日[かようび]",
         subtitle: "Chapter 1 · A Rainy Tuesday",
         paragraphs: [
           {
@@ -50,6 +51,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第二章・三時の約束",
+        titleRuby: "第二章[だいにしょう]・三時[さんじ]の約束[やくそく]",
         subtitle: "Chapter 2 · The Three O'Clock Routine",
         paragraphs: [
           {
@@ -83,6 +85,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第三章・あめちゃんの絵はがき",
+        titleRuby: "第三章[だいさんしょう]・あめちゃんの絵[え]はがき",
         subtitle: "Chapter 3 · Ame's Postcard",
         paragraphs: [
           {
@@ -116,6 +119,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第四章・雨あがりのひみつ",
+        titleRuby: "第四章[だいよんしょう]・雨[あめ]あがりのひみつ",
         subtitle: "Chapter 4 · A Secret After the Rain",
         paragraphs: [
           {
@@ -162,6 +166,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     chapters: [
       {
         title: "第一章・霧の朝と甘いにおい",
+        titleRuby: "第一章[だいいっしょう]・霧[きり]の朝[あさ]と甘[あま]いにおい",
         subtitle: "Chapter 1 · A Misty Morning and a Sweet Scent",
         paragraphs: [
           {
@@ -195,6 +200,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第二章・おじいさんの小さなオーブン",
+        titleRuby: "第二章[だいにしょう]・おじいさんの小[ちい]さなオーブン",
         subtitle: "Chapter 2 · The Old Baker's Oven",
         paragraphs: [
           {
@@ -228,6 +234,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第三章・にぎやかな日曜日の朝",
+        titleRuby: "第三章[だいさんしょう]・にぎやかな日曜日[にちようび]の朝[あさ]",
         subtitle: "Chapter 3 · A Lively Sunday Morning",
         paragraphs: [
           {
@@ -274,6 +281,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     chapters: [
       {
         title: "第一章・止まったままの針",
+        titleRuby: "第一章[だいいっしょう]・止[と]まったままの針[はり]",
         subtitle: "Chapter 1 · Frozen Hands",
         paragraphs: [
           {
@@ -307,6 +315,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第二章・図書館の手描きノート",
+        titleRuby: "第二章[だいにしょう]・図書館[としょかん]の手描[てが]きノート",
         subtitle: "Chapter 2 · The Hand-Drawn Notebook",
         paragraphs: [
           {
@@ -340,6 +349,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第三章・真鍮の鍵",
+        titleRuby: "第三章[だいさんしょう]・真鍮[しんちゅう]の鍵[かぎ]",
         subtitle: "Chapter 3 · The Brass Key",
         paragraphs: [
           {
@@ -373,6 +383,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       },
       {
         title: "第四章・港にひびく五時の鐘",
+        titleRuby: "第四章[だいよんしょう]・港[みなと]にひびく五時[ごじ]の鐘[かね]",
         subtitle: "Chapter 4 · The Five O'Clock Bell",
         paragraphs: [
           {

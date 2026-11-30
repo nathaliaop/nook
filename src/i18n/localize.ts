@@ -1,0 +1,380 @@
+import type { LessonRecap } from "@/data/lesson-recaps";
+import type {
+  ClozePayload,
+  CurriculumUnit,
+  KanjiPayload,
+  ListenPayload,
+  NuancePayload,
+  ProducePayload,
+  ReadingPayload,
+  SpeakPayload,
+  StudyItem,
+  TransformPayload,
+  UiLocale,
+  VocabPayload,
+} from "@/types/nook";
+import type {
+  GradedReadingPtOverlay,
+  LessonRecapPtOverlay,
+  StudyItemPtOverlay,
+  VocabPtTuple,
+} from "./types";
+import { PT_UNIT_TITLES } from "./overlays/pt-unit-titles";
+
+let vocabPtTuples: Record<string, VocabPtTuple> = {};
+let itemPtOverlays: Record<string, StudyItemPtOverlay> = {};
+let recapPtOverlays: Record<string, LessonRecapPtOverlay> = {};
+let readingPtOverlays: Record<string, GradedReadingPtOverlay> = {};
+
+let studyItemPtLoaded = false;
+let recapPtLoaded = false;
+let readingPtLoaded = false;
+
+let studyItemPtPromise: Promise<void> | null = null;
+let recapPtPromise: Promise<void> | null = null;
+let readingPtPromise: Promise<void> | null = null;
+
+export function areStudyItemPtOverlaysLoaded(): boolean {
+  return studyItemPtLoaded;
+}
+
+export function areLessonRecapPtOverlaysLoaded(): boolean {
+  return recapPtLoaded;
+}
+
+export function areGradedReadingPtOverlaysLoaded(): boolean {
+  return readingPtLoaded;
+}
+
+/**
+ * Dynamically load PT-BR overlays for study cards (MNN, BKB, Défi) only when
+ * locale === "pt", keeping ~900 KB of PT data out of the English JS bundle.
+ */
+export function loadStudyItemPtOverlays(): Promise<void> {
+  if (studyItemPtLoaded) return Promise.resolve();
+  if (!studyItemPtPromise) {
+    studyItemPtPromise = Promise.all([
+      import("./overlays/pt-items-mnn-1"),
+      import("./overlays/pt-items-mnn-2"),
+      import("./overlays/pt-items-defi"),
+      import("./overlays/pt-listening-defi-2"),
+      import("./overlays/pt-vocab-mnn-1.json"),
+      import("./overlays/pt-vocab-mnn-2.json"),
+      import("./overlays/pt-vocab-mnn-3.json"),
+      import("./overlays/pt-vocab-mnn-4.json"),
+      import("./overlays/pt-vocab-bkb-1.json"),
+      import("./overlays/pt-vocab-bkb-2.json"),
+      import("./overlays/pt-vocab-defi-1.json"),
+      import("./overlays/pt-vocab-defi-2.json"),
+      import("./overlays/pt-vocab-defi-3.json"),
+    ])
+      .then(
+        ([
+          mnn1Items,
+          mnn2Items,
+          defiItems,
+          defiExtraListening,
+          vocabMnn1,
+          vocabMnn2,
+          vocabMnn3,
+          vocabMnn4,
+          vocabBkb1,
+          vocabBkb2,
+          vocabDefi1,
+          vocabDefi2,
+          vocabDefi3,
+        ]) => {
+          itemPtOverlays = {
+            ...mnn1Items.PT_MNN_1_AND_KANJI_OVERLAYS,
+            ...mnn2Items.PT_MNN_2_ITEM_OVERLAYS,
+            ...defiItems.PT_DEFI_ITEM_OVERLAYS,
+            ...defiExtraListening.PT_DEFI_EXTRA_LISTENING_OVERLAYS,
+          };
+          vocabPtTuples = {
+            ...(vocabMnn1.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabMnn2.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabMnn3.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabMnn4.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabBkb1.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabBkb2.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabDefi1.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabDefi2.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabDefi3.default as unknown as Record<string, VocabPtTuple>),
+          };
+          studyItemPtLoaded = true;
+        }
+      )
+      .catch((err) => {
+        studyItemPtPromise = null;
+        throw err;
+      });
+  }
+  return studyItemPtPromise;
+}
+
+/**
+ * Dynamically load PT-BR Lesson Recap overlays only when viewing /lessons/[unitId] in PT.
+ */
+export function loadLessonRecapPtOverlays(): Promise<void> {
+  if (recapPtLoaded) return Promise.resolve();
+  if (!recapPtPromise) {
+    recapPtPromise = Promise.all([
+      import("./overlays/pt-recaps-mnn"),
+      import("./overlays/pt-recaps-defi"),
+    ])
+      .then(([mnnRecaps, defiRecaps]) => {
+        recapPtOverlays = {
+          ...mnnRecaps.PT_MNN_RECAP_OVERLAYS,
+          ...defiRecaps.PT_DEFI_RECAP_OVERLAYS,
+        };
+        recapPtLoaded = true;
+      })
+      .catch((err) => {
+        recapPtPromise = null;
+        throw err;
+      });
+  }
+  return recapPtPromise;
+}
+
+/**
+ * Dynamically load PT-BR Graded Reading overlays only when visiting Desk -> Read in PT.
+ */
+export function loadGradedReadingPtOverlays(): Promise<void> {
+  if (readingPtLoaded) return Promise.resolve();
+  if (!readingPtPromise) {
+    readingPtPromise = Promise.all([
+      import("./overlays/pt-units-and-reading"),
+      import("./overlays/pt-reading-expansion"),
+    ])
+      .then(([baseReading, expandedReading]) => {
+        readingPtOverlays = {
+          ...baseReading.PT_GRADED_READING_OVERLAYS,
+          ...expandedReading.PT_GRADED_READING_EXPANSION_OVERLAYS,
+        };
+        readingPtLoaded = true;
+      })
+      .catch((err) => {
+        readingPtPromise = null;
+        throw err;
+      });
+  }
+  return readingPtPromise;
+}
+
+export function preloadAllPtOverlays(): Promise<void> {
+  return Promise.all([
+    loadStudyItemPtOverlays(),
+    loadLessonRecapPtOverlays(),
+    loadGradedReadingPtOverlays(),
+  ]).then(() => {});
+}
+
+export function getGradedReadingPtOverlay(
+  readingId: string,
+  locale: UiLocale
+): GradedReadingPtOverlay | undefined {
+  if (locale !== "pt") return undefined;
+  return readingPtOverlays[readingId];
+}
+
+export function getStudyItemPtOverlay(itemId: string): StudyItemPtOverlay | undefined {
+  const direct = itemPtOverlays[itemId];
+  if (direct) return direct;
+  const tuple = vocabPtTuples[itemId];
+  if (!tuple) return undefined;
+  return {
+    meaning: tuple[0],
+    exampleTranslation: tuple[1],
+    ...(tuple[2] ? { askHint: tuple[2] } : {}),
+  };
+}
+
+/**
+ * Localize a curriculum unit title directly into Brazilian Portuguese when locale === "pt".
+ */
+export function localizeUnit(unit: CurriculumUnit, locale: UiLocale): CurriculumUnit {
+  if (locale !== "pt") return unit;
+  const ptTitle = PT_UNIT_TITLES[unit.id];
+  if (!ptTitle) return unit;
+  return {
+    ...unit,
+    title: ptTitle,
+  };
+}
+
+/**
+ * Apply direct JP->PT-BR / FR->PT-BR overlays to a StudyItem while preserving all
+ * target-language Japanese/French source text, accepted answers, keywords, and audio.
+ */
+export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem {
+  if (locale !== "pt") return item;
+  const overlay = getStudyItemPtOverlay(item.id);
+  if (!overlay) return item;
+
+  switch (item.exerciseType) {
+    case "vocab": {
+      const p = item.payload as VocabPayload;
+      const next: VocabPayload = {
+        ...p,
+        meaning: overlay.meaning ?? p.meaning,
+        exampleEnglish: overlay.exampleTranslation ?? p.exampleEnglish,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "kanji": {
+      const p = item.payload as KanjiPayload;
+      const next: KanjiPayload = {
+        ...p,
+        promptMeaning: overlay.promptMeaning ?? overlay.meaning ?? p.promptMeaning,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "cloze": {
+      const p = item.payload as ClozePayload;
+      const next: ClozePayload = {
+        ...p,
+        explanation: overlay.explanation ?? p.explanation,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "nuance": {
+      const p = item.payload as NuancePayload;
+      const next: NuancePayload = {
+        ...p,
+        prompt: overlay.prompt ?? p.prompt,
+        options: p.options.map((opt, idx) => ({
+          ...opt,
+          explanation: overlay.optionExplanations?.[idx] ?? opt.explanation,
+        })),
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "reading": {
+      const p = item.payload as ReadingPayload;
+      const next: ReadingPayload = {
+        ...p,
+        instruction: overlay.instruction ?? p.instruction,
+        translation: overlay.translation ?? p.translation,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "transform": {
+      const p = item.payload as TransformPayload;
+      const next: TransformPayload = {
+        ...p,
+        cue: overlay.cue ?? p.cue,
+        placeholder: overlay.placeholder ?? p.placeholder,
+        explanation: overlay.explanation ?? p.explanation,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "produce": {
+      const p = item.payload as ProducePayload;
+      const next: ProducePayload = {
+        ...p,
+        cue: overlay.cue ?? p.cue,
+        placeholder: overlay.placeholder ?? p.placeholder,
+        explanation: overlay.explanation ?? p.explanation,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "speak": {
+      const p = item.payload as SpeakPayload;
+      const next: SpeakPayload = {
+        ...p,
+        cue: overlay.cue ?? p.cue,
+        englishGloss: overlay.englishGloss ?? p.englishGloss,
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    case "listen": {
+      const p = item.payload as ListenPayload;
+      const next: ListenPayload = {
+        ...p,
+        variants: p.variants.map((v, idx) => {
+          const ov = overlay.variants?.[idx];
+          if (!ov) return v;
+          return {
+            ...v,
+            question: ov.question || v.question,
+            correctAnswer: ov.correctAnswer || v.correctAnswer,
+            distractors:
+              ov.distractors && ov.distractors.length === v.distractors.length
+                ? ov.distractors
+                : v.distractors,
+            english: ov.translation || v.english,
+            note: ov.note ?? v.note,
+          };
+        }),
+        ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
+      };
+      return { ...item, payload: next };
+    }
+
+    default:
+      return item;
+  }
+}
+
+/**
+ * Localize a LessonRecap directly into Brazilian Portuguese while preserving Japanese/French
+ * grammar patterns, formation rows, and quick drills.
+ */
+export function localizeLessonRecap(
+  unitId: string,
+  recap: LessonRecap | null,
+  locale: UiLocale
+): LessonRecap | null {
+  if (!recap || locale !== "pt") return recap;
+  const overlay = recapPtOverlays[unitId];
+  if (!overlay) return recap;
+
+  return {
+    ...recap,
+    grammarPoints: recap.grammarPoints.map((pt, idx) => {
+      const ov = overlay.grammarPoints[idx];
+      if (!ov) return pt;
+      return {
+        ...pt,
+        summary: ov.summary || pt.summary,
+        formation: pt.formation
+          ? {
+              ...pt.formation,
+              rule: ov.formation || pt.formation.rule,
+            }
+          : undefined,
+        examples: pt.examples.map((ex, exIdx) => ({
+          ...ex,
+          translation: ov.exampleTranslations[exIdx] || ex.translation,
+        })),
+      };
+    }),
+  };
+}
+
+export function getLocalizationStats() {
+  return {
+    unitTitleCount: Object.keys(PT_UNIT_TITLES).length,
+    itemOverlayCount:
+      Object.keys(itemPtOverlays).length + Object.keys(vocabPtTuples).length,
+    recapOverlayCount: Object.keys(recapPtOverlays).length,
+    gradedReadingOverlayCount: Object.keys(readingPtOverlays).length,
+  };
+}

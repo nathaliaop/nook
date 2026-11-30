@@ -14,13 +14,20 @@ const scheduler = fsrs({
   maximum_interval: 365,
 });
 
+function formatLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function todayIsoDate(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  return formatLocalIsoDate(now);
 }
 
 export function tomorrowIsoDate(now: Date = new Date()): string {
-  const next = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  return next.toISOString().slice(0, 10);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return formatLocalIsoDate(next);
 }
 
 export function createInitialReviewState(
@@ -119,6 +126,11 @@ export function isAiOnlyExerciseType(type: StudyItem["exerciseType"]): boolean {
  * When `aiEnabled` is false, AI-only cards (transform, produce) are excluded so
  * non-AI learners graduate lessons cleanly without hidden blockers.
  */
+export function isStudyStreamExcludedType(type: StudyItem["exerciseType"]): boolean {
+  // Graded reading moved to Desk -> Read (Short Reads & Mini-Books) so Study stays focused on active recall & faster Sprint graduation.
+  return type === "reading";
+}
+
 export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
@@ -127,7 +139,10 @@ export function getUnitMasteryStats(
 ): { mastered: number; total: number; isComplete: boolean } {
   const aiEnabled = options?.aiEnabled ?? true;
   const unitItems = allItems.filter(
-    (i) => i.unitId === unitId && (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
+    (i) =>
+      i.unitId === unitId &&
+      !isStudyStreamExcludedType(i.exerciseType) &&
+      (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
   );
   const total = unitItems.length;
   if (total === 0) return { mastered: 0, total: 0, isComplete: false };
@@ -169,7 +184,7 @@ export function shiftReviewsForTripResume(
 /**
  * Japanese cadence inside each priority tier:
  * 80% Word & Kanji recognition/writing (even 40% vocab + 40% kanji) and
- * 20% Grammar, Reading & Speaking (nuance, cloze, transform, reading, produce, speak).
+ * 20% Grammar & Context (biased 2:1 toward active grammar recall over Listen/Speak).
  */
 export const JP_WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar"> = [
   "vocab",
@@ -183,29 +198,36 @@ export const JP_WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar">
 export const WORD_KANJI_CADENCE = JP_WORD_KANJI_CADENCE;
 
 /**
- * French equal-weight rotation order across exercise types.
- * Because French/Portuguese cognates make standalone vocab less urgent,
- * every exercise type gets equal weight rather than biasing toward vocab.
+ * French weighted rotation order: puts Cloze (verb conjugation & forms) 3x per cycle
+ * alongside active Transform / Nuance / Produce, with Listen & Speak as lighter sprinkles.
  */
 const FR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
   "cloze",
-  "nuance",
-  "listen",
   "transform",
+  "cloze",
+  "nuance",
+  "cloze",
   "produce",
+  "listen",
   "speak",
-  "reading",
   "vocab",
 ];
 
+/**
+ * Inside JP's 20% grammar slot, bias 2:1 toward active grammar recall
+ * (Cloze, Transform, Nuance, Produce) over Listen/Speak.
+ */
 const JP_GRAMMAR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
-  "listen",
-  "nuance",
   "cloze",
-  "reading",
-  "speak",
   "transform",
+  "nuance",
   "produce",
+  "listen",
+  "cloze",
+  "transform",
+  "nuance",
+  "produce",
+  "speak",
 ];
 
 function rotateByExerciseType(
@@ -379,6 +401,9 @@ export function buildStudyQueue(params: {
   const unitMap = new Map(params.units.map((u) => [u.id, u]));
 
   const eligible = params.items.filter((item) => {
+    if (isStudyStreamExcludedType(item.exerciseType)) {
+      return false;
+    }
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) {
       return false;
     }
@@ -490,6 +515,7 @@ export function getNextDueDate(params: {
   let earliestMs = Infinity;
 
   for (const item of params.items) {
+    if (isStudyStreamExcludedType(item.exerciseType)) continue;
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
     if (params.quickOnly && !item.isQuickEligible) continue;
     if (params.canSpeak === false && item.exerciseType === "speak") continue;
@@ -536,6 +562,7 @@ export function getWeakSpots(
   const aiEnabled = options?.aiEnabled ?? true;
   return items
     .filter((item) => {
+      if (isStudyStreamExcludedType(item.exerciseType)) return false;
       if (langFilter !== "ALL" && item.language !== langFilter) return false;
       if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) return false;
       if ((unitStates[item.unitId] ?? "locked") === "locked") return false;

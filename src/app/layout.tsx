@@ -3,12 +3,25 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { NookProvider } from "@/context/NookProvider";
 import { TopNav } from "@/components/TopNav";
+import { PwaRegistrar } from "@/components/PwaRegistrar";
 
 export const metadata: Metadata = {
   title: "nook — Language Study Hub",
   description: "Personalized, anti-burnout Japanese and French study hub",
   manifest: "/manifest.json",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "nook",
+  },
 };
 
 export const viewport: Viewport = {
@@ -18,9 +31,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <body className="min-h-screen bg-[var(--nook-bg)] text-[var(--nook-ink)]">
         <NookProvider>
+          <PwaRegistrar />
           <Suspense fallback={null}>
             <TopNav />
           </Suspense>

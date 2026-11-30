@@ -1,24 +1,53 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
 import { useNook } from "@/context/NookProvider";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
-import { parseRubySegments } from "@/data/seed-helpers";
+import { parseRubySegments, stripInlineRuby } from "@/data/seed-helpers";
+import {
+  areGradedReadingPtOverlaysLoaded,
+  getGradedReadingPtOverlay,
+  loadGradedReadingPtOverlays,
+} from "@/i18n/localize";
+import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
+import { useMessages } from "@/i18n/useMessages";
+import {
+  estimateParagraphIndexForProgress,
+  formatAudioTime,
+  getCachedAudioPublicUrl,
+  getReadingAudioKey,
+  isCachedAudioKnownMissing,
+  markCachedAudioMissing,
+} from "@/lib/audio/cached-audio";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import { getStudiedBkbKanjiSet, hasUnstudiedKanji } from "@/lib/furigana";
-import { BOTANICAL_SPECIES } from "@/lib/garden";
-import { stripInlineRuby } from "@/lib/reading-progress";
-import type { BotanicalSpeciesId } from "@/types/nook";
+import {
+  buildReadingWordLookup,
+  lookupJpKanjiDefinition,
+  splitChapterIntoAudioChunks,
+  tokenizeTextWithGlossary,
+  type ReadingWordLookup,
+  type WordDefinitionEntry,
+} from "@/lib/reading-helpers";
+import type { BotanicalSpeciesId, Language } from "@/types/nook";
 
 interface GradedReaderViewProps {
   reading: GradedReadingItem;
   initialChapterIndex: number;
   isCompleted: boolean;
   onBack: () => void;
+  onDeleteCustom?: () => void;
 }
 
-function SmartReadingParagraph({
+interface ActiveWordPopover {
+  key: string;
+  entry: WordDefinitionEntry;
+  top: number;
+  left: number;
+}
+
+function InteractiveReadingParagraph({
   text,
   language,
   studiedKanji,
@@ -26,36 +55,111 @@ function SmartReadingParagraph({
   peekedKeyPrefix,
   peekedWords,
   onTogglePeek,
+  lookup,
+  activePopoverKey,
+  onSelectWord,
 }: {
   text: string;
-  language: "JP" | "FR";
+  language: Language;
   studiedKanji: Set<string>;
   showAllFurigana: boolean;
   peekedKeyPrefix: string;
   peekedWords: Record<string, boolean>;
   onTogglePeek: (key: string) => void;
+  lookup: ReadingWordLookup;
+  activePopoverKey: string | null;
+  onSelectWord: (key: string, entry: WordDefinitionEntry, el: HTMLElement) => void;
 }) {
-  const segments = useMemo(
-    () => (language === "JP" ? parseRubySegments(text) : [{ text }]),
+  const jpSegments = useMemo(
+    () => (language === "JP" ? parseRubySegments(text) : []),
     [language, text]
   );
 
-  if (language !== "JP") {
-    return <>{text}</>;
+  const frTokens = useMemo(
+    () => (language === "FR" ? tokenizeTextWithGlossary(text, "FR", lookup) : []),
+    [language, lookup, text]
+  );
+
+  if (language === "FR") {
+    return (
+      <>
+        {frTokens.map((tok, i) => {
+          if (!tok.entry) return <span key={i}>{tok.text}</span>;
+          const wordKey = `${peekedKeyPrefix}-fr-${i}`;
+          const isOpen = activePopoverKey === wordKey;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={(e) => onSelectWord(wordKey, tok.entry!, e.currentTarget)}
+              className={`cursor-pointer rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
+                isOpen
+                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
+                  : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+              }`}
+            >
+              {tok.text}
+            </button>
+          );
+        })}
+      </>
+    );
   }
 
   return (
     <>
-      {segments.map((seg, i) => {
-        if (!seg.kanji) return <span key={i}>{seg.text}</span>;
+      {jpSegments.map((seg, i) => {
+        if (!seg.kanji) {
+          const kanaTokens = tokenizeTextWithGlossary(seg.text ?? "", "JP", lookup);
+          return (
+            <span key={i}>
+              {kanaTokens.map((tok, kIdx) => {
+                if (!tok.entry) return <span key={kIdx}>{tok.text}</span>;
+                const wordKey = `${peekedKeyPrefix}-jpk-${i}-${kIdx}`;
+                const isOpen = activePopoverKey === wordKey;
+                return (
+                  <button
+                    key={kIdx}
+                    type="button"
+                    onClick={(e) => onSelectWord(wordKey, tok.entry!, e.currentTarget)}
+                    className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
+                      isOpen
+                        ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
+                        : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+                    }`}
+                  >
+                    {tok.text}
+                  </button>
+                );
+              })}
+            </span>
+          );
+        }
+
         const key = `${peekedKeyPrefix}-${i}`;
         const autoShow = showAllFurigana || hasUnstudiedKanji(seg.kanji, studiedKanji);
         const shown = autoShow || Boolean(peekedWords[key]);
+        const nextSeg = jpSegments[i + 1];
+        const followingPlain = nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+        const defEntry = lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup);
+        const isOpen = activePopoverKey === key;
+
         return (
           <ruby
             key={i}
-            onClick={() => onTogglePeek(key)}
-            className={`furi-word ${shown ? "shown" : ""}`}
+            onClick={(e) => {
+              onTogglePeek(key);
+              if (defEntry) {
+                onSelectWord(key, defEntry, e.currentTarget);
+              }
+            }}
+            className={`furi-word ${shown ? "shown" : ""} ${
+              isOpen
+                ? "rounded bg-[var(--nook-accent-soft)]"
+                : defEntry
+                  ? "hover:bg-[var(--nook-accent-soft)]/60"
+                  : ""
+            }`}
           >
             {seg.kanji}
             <rt>{seg.furigana}</rt>
@@ -71,14 +175,35 @@ export function GradedReaderView({
   initialChapterIndex,
   isCompleted,
   onBack,
+  onDeleteCustom,
 }: GradedReaderViewProps) {
   const {
     state,
     allItems,
+    readingProgress,
     saveReadingChapter,
     completeGradedReading,
     toggleReadingCompleted,
+    toggleReadingChapterCompleted,
   } = useNook();
+  const { t, locale } = useMessages();
+  const [ptReadingReady, setPtReadingReady] = useState(() =>
+    areGradedReadingPtOverlaysLoaded()
+  );
+  useEffect(() => {
+    if (locale !== "pt" || ptReadingReady) return;
+    let cancelled = false;
+    void loadGradedReadingPtOverlays().then(() => {
+      if (!cancelled) setPtReadingReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, ptReadingReady]);
+  const ptOverlay = useMemo(() => {
+    void ptReadingReady;
+    return getGradedReadingPtOverlay(reading.id, locale);
+  }, [reading.id, locale, ptReadingReady]);
 
   const isBook = reading.format === "book";
   const totalChapters = reading.chapters.length;
@@ -89,11 +214,27 @@ export function GradedReaderView({
   const [peekedWords, setPeekedWords] = useState<Record<string, boolean>>({});
   const [shownTranslations, setShownTranslations] = useState<Record<number, boolean>>({});
   const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [playingMode, setPlayingMode] = useState<"normal" | "slow" | null>(null);
   const [completionBanner, setCompletionBanner] = useState<{
     message: string;
     bloomSpecies: BotanicalSpeciesId | null;
   } | null>(null);
+
+  // Dual-engine audiobook player: prefers cached neural .mp3 from Supabase Storage,
+  // falling back automatically to sentence-chunked browser TTS when missing or offline.
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speedMode, setSpeedMode] = useState<"normal" | "slow">("normal");
+  const [audioEngine, setAudioEngine] = useState<"mp3" | "tts">("tts");
+  const [mp3Time, setMp3Time] = useState(0);
+  const [mp3Duration, setMp3Duration] = useState(0);
+  const [chunkIdx, setChunkIdx] = useState(0);
+  const mp3AudioRef = useRef<HTMLAudioElement | null>(null);
+  const mp3UrlRef = useRef<string | null>(null);
+  const playbackGenRef = useRef(0);
+  const speedRef = useRef<"normal" | "slow">("normal");
+
+  // Word definition popover state
+  const storyContainerRef = useRef<HTMLDivElement | null>(null);
+  const [activePopover, setActivePopover] = useState<ActiveWordPopover | null>(null);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -101,35 +242,351 @@ export function GradedReaderView({
   );
 
   const chapter = reading.chapters[chapterIdx] ?? reading.chapters[0];
+  const ptChapter = ptOverlay?.chapters[chapterIdx];
   const isLastChapter = chapterIdx >= totalChapters - 1;
+
+  const completedChapterSet = useMemo(
+    () => new Set(readingProgress.completedChapters[reading.id] ?? []),
+    [reading.id, readingProgress.completedChapters]
+  );
+  const isCurrentChapterRead = isCompleted || completedChapterSet.has(chapterIdx);
+
+  const audioChunks = useMemo(
+    () => splitChapterIntoAudioChunks(chapter.paragraphs, reading.language),
+    [chapter.paragraphs, reading.language]
+  );
+
+  const paragraphCharLengths = useMemo(
+    () =>
+      chapter.paragraphs.map((p) =>
+        (reading.language === "JP" ? stripInlineRuby(p.text) : p.text).trim().length
+      ),
+    [chapter.paragraphs, reading.language]
+  );
+
+  const chapterMp3Url = useMemo(() => {
+    if (reading.origin === "custom") return null;
+    const key = getReadingAudioKey(reading.language, reading.id, chapterIdx);
+    return getCachedAudioPublicUrl(key);
+  }, [chapterIdx, reading.id, reading.language, reading.origin]);
+
+  const wordLookup = useMemo(
+    () =>
+      buildReadingWordLookup({
+        language: reading.language,
+        glossary: chapter.glossary,
+        allItems,
+        ptGlossaryMeanings: ptChapter?.glossaryMeanings,
+      }),
+    [allItems, chapter.glossary, ptChapter?.glossaryMeanings, reading.language]
+  );
+
+  const teardownMp3 = useCallback(() => {
+    const audio = mp3AudioRef.current;
+    if (audio) {
+      try {
+        audio.ontimeupdate = null;
+        audio.onloadedmetadata = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      } catch {
+        // Ignore teardown errors
+      }
+      mp3AudioRef.current = null;
+      mp3UrlRef.current = null;
+    }
+  }, []);
+
+  const stopAudio = useCallback(() => {
+    playbackGenRef.current += 1;
+    if (mp3AudioRef.current) {
+      try {
+        mp3AudioRef.current.pause();
+      } catch {
+        // Ignore pause errors
+      }
+    }
+    stopSpeaking();
+    setIsPlaying(false);
+  }, []);
+
+  const speakFromChunk = useCallback(
+    (startIdx: number, mode: "normal" | "slow") => {
+      if (audioChunks.length === 0) return;
+      const clamped = Math.min(Math.max(0, startIdx), audioChunks.length - 1);
+      const gen = ++playbackGenRef.current;
+      speedRef.current = mode;
+      setAudioEngine("tts");
+      setChunkIdx(clamped);
+      setIsPlaying(true);
+
+      const playStep = (idx: number) => {
+        if (playbackGenRef.current !== gen) return;
+        const chunk = audioChunks[idx];
+        if (!chunk) {
+          setIsPlaying(false);
+          setChunkIdx(0);
+          return;
+        }
+        setChunkIdx(idx);
+        const rate =
+          speedRef.current === "slow"
+            ? 0.8
+            : reading.language === "JP"
+              ? 0.94
+              : 0.96;
+        const started = speakText(chunk.text, reading.language, {
+          rate,
+          onEnd: () => {
+            if (playbackGenRef.current !== gen) return;
+            if (idx + 1 < audioChunks.length) {
+              playStep(idx + 1);
+            } else {
+              setIsPlaying(false);
+              setChunkIdx(0);
+            }
+          },
+        });
+        if (!started && playbackGenRef.current === gen) {
+          setIsPlaying(false);
+        }
+      };
+
+      playStep(clamped);
+    },
+    [audioChunks, reading.language]
+  );
+
+  const playCachedMp3OrFallback = useCallback(
+    (mode: "normal" | "slow", startSeconds?: number) => {
+      speedRef.current = mode;
+      const desiredRate = mode === "slow" ? 0.8 : 1.0;
+
+      const canTryMp3 =
+        typeof window !== "undefined" &&
+        typeof Audio !== "undefined" &&
+        Boolean(chapterMp3Url) &&
+        !isCachedAudioKnownMissing(chapterMp3Url!) &&
+        (typeof navigator === "undefined" || navigator.onLine);
+
+      if (!canTryMp3 || !chapterMp3Url) {
+        speakFromChunk(chunkIdx, mode);
+        return;
+      }
+
+      stopSpeaking();
+      const gen = ++playbackGenRef.current;
+      let audio = mp3AudioRef.current;
+
+      if (!audio || mp3UrlRef.current !== chapterMp3Url) {
+        teardownMp3();
+        audio = new Audio();
+        audio.crossOrigin = "anonymous";
+        audio.preload = "auto";
+        audio.src = chapterMp3Url;
+        const pitched = audio as HTMLAudioElement & {
+          preservesPitch?: boolean;
+          webkitPreservesPitch?: boolean;
+        };
+        if ("preservesPitch" in pitched) pitched.preservesPitch = true;
+        if ("webkitPreservesPitch" in pitched) pitched.webkitPreservesPitch = true;
+        mp3AudioRef.current = audio;
+        mp3UrlRef.current = chapterMp3Url;
+      }
+
+      audio.playbackRate = desiredRate;
+      if (typeof startSeconds === "number" && Number.isFinite(startSeconds)) {
+        try {
+          audio.currentTime = Math.max(0, startSeconds);
+          setMp3Time(Math.max(0, startSeconds));
+        } catch {
+          // Wait until metadata loads
+        }
+      }
+
+      let startedPlaying = false;
+      let fellBack = false;
+      const fallbackToTts = (shouldBlacklist: boolean) => {
+        if (fellBack || playbackGenRef.current !== gen) return;
+        fellBack = true;
+        if (shouldBlacklist) {
+          markCachedAudioMissing(chapterMp3Url);
+        }
+        teardownMp3();
+        setMp3Time(0);
+        setMp3Duration(0);
+        speakFromChunk(chunkIdx, speedRef.current);
+      };
+
+      audio.onplaying = () => {
+        if (playbackGenRef.current !== gen) return;
+        startedPlaying = true;
+      };
+
+      audio.onloadedmetadata = () => {
+        if (playbackGenRef.current !== gen || !audio) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setMp3Duration(audio.duration);
+        }
+      };
+
+      audio.ontimeupdate = () => {
+        if (playbackGenRef.current !== gen || !audio) return;
+        setMp3Time(audio.currentTime);
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setMp3Duration(audio.duration);
+        }
+      };
+
+      audio.onended = () => {
+        if (playbackGenRef.current !== gen) return;
+        setIsPlaying(false);
+        setMp3Time(0);
+      };
+
+      audio.onerror = () => {
+        if (playbackGenRef.current !== gen) return;
+        if (!startedPlaying) {
+          fallbackToTts(true);
+        } else {
+          setIsPlaying(false);
+        }
+      };
+
+      setAudioEngine("mp3");
+      setIsPlaying(true);
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err: unknown) => {
+          const errName = err instanceof Error ? err.name : "";
+          if (errName === "AbortError") {
+            if (playbackGenRef.current === gen) setIsPlaying(false);
+            return;
+          }
+          if (!startedPlaying) {
+            fallbackToTts(errName !== "NotAllowedError");
+          }
+        });
+      }
+    },
+    [chapterMp3Url, chunkIdx, speakFromChunk, teardownMp3]
+  );
 
   useEffect(() => {
     return () => {
+      playbackGenRef.current += 1;
+      teardownMp3();
       stopSpeaking();
     };
-  }, []);
+  }, [teardownMp3]);
 
-  const fullChapterPlainText = useMemo(
-    () => chapter.paragraphs.map((p) => stripInlineRuby(p.text)).join(" "),
-    [chapter.paragraphs]
-  );
+  // Dismiss word popover on outside click
+  useEffect(() => {
+    if (!activePopover) return;
+    const handleOutside = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-nook-word-popover]")) return;
+      if (target?.closest("ruby, button")) return;
+      setActivePopover(null);
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
+  }, [activePopover]);
 
-  const handlePlay = (mode: "normal" | "slow") => {
-    if (playingMode === mode) {
-      stopSpeaking();
-      setPlayingMode(null);
+  const handleTogglePlayPause = () => {
+    if (isPlaying) {
+      // Pause: preserve exact mp3Time or chunkIdx so Play resumes cleanly
+      stopAudio();
       return;
     }
-    setPlayingMode(mode);
-    speakText(fullChapterPlainText, reading.language, {
-      rate: mode === "slow" ? 0.78 : 1.0,
-      onEnd: () => setPlayingMode(null),
-    });
+    if (audioEngine === "mp3" && mp3AudioRef.current && mp3UrlRef.current === chapterMp3Url) {
+      playCachedMp3OrFallback(speedMode);
+      return;
+    }
+    playCachedMp3OrFallback(speedMode);
+  };
+
+  const handleSpeedToggle = () => {
+    const nextSpeed = speedMode === "normal" ? "slow" : "normal";
+    setSpeedMode(nextSpeed);
+    speedRef.current = nextSpeed;
+    if (audioEngine === "mp3" && mp3AudioRef.current) {
+      // Live smooth playbackRate change with zero audio glitch!
+      mp3AudioRef.current.playbackRate = nextSpeed === "slow" ? 0.8 : 1.0;
+      return;
+    }
+    if (isPlaying) {
+      speakFromChunk(chunkIdx, nextSpeed);
+    }
+  };
+
+  const handleScrub = (nextValue: number) => {
+    if (audioEngine === "mp3" && mp3Duration > 0) {
+      const clamped = Math.min(Math.max(0, nextValue), mp3Duration);
+      setMp3Time(clamped);
+      if (mp3AudioRef.current) {
+        try {
+          mp3AudioRef.current.currentTime = clamped;
+        } catch {
+          // Ignore seek errors before ready
+        }
+      }
+      return;
+    }
+    const clamped = Math.min(Math.max(0, nextValue), Math.max(0, audioChunks.length - 1));
+    setChunkIdx(clamped);
+    if (isPlaying) {
+      speakFromChunk(clamped, speedMode);
+    }
+  };
+
+  const handleRestartAudio = () => {
+    if (audioEngine === "mp3" && mp3AudioRef.current) {
+      mp3AudioRef.current.currentTime = 0;
+      setMp3Time(0);
+      if (!isPlaying) return;
+      playCachedMp3OrFallback(speedMode, 0);
+      return;
+    }
+    if (isPlaying) {
+      speakFromChunk(0, speedMode);
+    } else {
+      setChunkIdx(0);
+    }
+  };
+
+  const handleSelectWord = (
+    key: string,
+    entry: WordDefinitionEntry,
+    el: HTMLElement
+  ) => {
+    if (activePopover?.key === key) {
+      setActivePopover(null);
+      return;
+    }
+    const container = storyContainerRef.current;
+    const box = container?.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    const top = box ? rect.bottom - box.top + 6 : 44;
+    const rawLeft = box ? rect.left - box.left : 12;
+    const maxLeft = box ? Math.max(8, box.width - 252) : 12;
+    const left = Math.max(8, Math.min(rawLeft, maxLeft));
+
+    setActivePopover({ key, entry, top, left });
   };
 
   const goToChapter = (nextIdx: number) => {
-    stopSpeaking();
-    setPlayingMode(null);
+    stopAudio();
+    teardownMp3();
+    setMp3Time(0);
+    setMp3Duration(0);
+    setAudioEngine("tts");
+    setChunkIdx(0);
+    setActivePopover(null);
     const clamped = Math.min(Math.max(0, nextIdx), totalChapters - 1);
     setChapterIdx(clamped);
     setShownTranslations({});
@@ -145,8 +602,11 @@ export function GradedReaderView({
   };
 
   const handleFinish = () => {
-    stopSpeaking();
-    setPlayingMode(null);
+    stopAudio();
+    teardownMp3();
+    setMp3Time(0);
+    setMp3Duration(0);
+    setChunkIdx(0);
     const res = completeGradedReading({
       id: reading.id,
       title: reading.title,
@@ -155,30 +615,52 @@ export function GradedReaderView({
     });
 
     if (res.bookBloomSpecies) {
-      const meta = BOTANICAL_SPECIES[res.bookBloomSpecies];
+      const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
       setCompletionBanner({
-        message: `Finished! A ${meta.singleName} bloomed in your Garden.`,
+        message:
+          locale === "pt"
+            ? `Concluído! ${speciesName} floresceu no seu Jardim.`
+            : `Finished! A ${speciesName} bloomed in your Garden.`,
         bloomSpecies: res.bookBloomSpecies,
       });
       return;
     }
 
     if (res.shortReadPipAwarded) {
+      const langWord = reading.language === "JP" ? t.common.japanese : t.common.french;
       setCompletionBanner({
-        message: `Marked as read — watered your ${reading.language === "JP" ? "Japanese" : "French"} plant (+1 pip today).`,
+        message:
+          locale === "pt"
+            ? `Marcado como lido — sua planta de ${langWord.toLowerCase()} foi regada (+½ estágio hoje).`
+            : `Marked as read — watered your ${langWord} plant (+½ stage today).`,
         bloomSpecies: null,
       });
       return;
     }
 
     setCompletionBanner({
-      message: isBook ? "Mini-book marked as read." : "Marked as read.",
+      message:
+        locale === "pt"
+          ? isBook
+            ? "Minilivro marcado como lido."
+            : "Marcado como lido."
+          : isBook
+            ? "Mini-book marked as read."
+            : "Marked as read.",
       bloomSpecies: null,
     });
   };
 
+  const hasAnyTranslation = useMemo(
+    () =>
+      chapter.paragraphs.some(
+        (p, idx) => Boolean((ptChapter?.paragraphTranslations[idx] ?? p.english).trim())
+      ),
+    [chapter.paragraphs, ptChapter?.paragraphTranslations]
+  );
+
   const allTranslationsShown =
-    chapter.paragraphs.length > 0 &&
+    hasAnyTranslation &&
     chapter.paragraphs.every((_, idx) => Boolean(shownTranslations[idx]));
 
   const toggleAllTranslations = () => {
@@ -193,6 +675,18 @@ export function GradedReaderView({
     }
   };
 
+  const hasAudioProgress =
+    audioEngine === "mp3" ? mp3Time > 0.5 : chunkIdx > 0;
+
+  const activeAudioParagraphIdx =
+    audioEngine === "mp3"
+      ? isPlaying || mp3Time > 0
+        ? estimateParagraphIndexForProgress(paragraphCharLengths, mp3Time, mp3Duration)
+        : -1
+      : isPlaying || chunkIdx > 0
+        ? (audioChunks[chunkIdx]?.paragraphIndex ?? -1)
+        : -1;
+
   return (
     <div className="space-y-4">
       {/* Top reader bar */}
@@ -200,32 +694,34 @@ export function GradedReaderView({
         <button
           type="button"
           onClick={() => {
-            stopSpeaking();
+            stopAudio();
             onBack();
           }}
           className="inline-flex items-center gap-1 text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
           <span>←</span>
-          <span>Back to shelf</span>
+          <span>{t.desk.backToShelf}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {reading.language === "JP" && (
             <button
               type="button"
               onClick={() => setShowAllFurigana((v) => !v)}
               className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
             >
-              {showAllFurigana ? "Smart furigana" : "All furigana"}
+              {showAllFurigana ? t.desk.smartFurigana : t.desk.allFurigana}
             </button>
           )}
-          <button
-            type="button"
-            onClick={toggleAllTranslations}
-            className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-          >
-            {allTranslationsShown ? "Hide English" : "Show English"}
-          </button>
+          {hasAnyTranslation && (
+            <button
+              type="button"
+              onClick={toggleAllTranslations}
+              className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+            >
+              {allTranslationsShown ? t.desk.hideTranslation : t.desk.showTranslation}
+            </button>
+          )}
         </div>
       </div>
 
@@ -235,19 +731,33 @@ export function GradedReaderView({
         <header className="space-y-3 border-b border-[var(--nook-border)] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-[var(--nook-accent)]">
-              {isBook
-                ? `Mini-book · Ch. ${chapterIdx + 1} of ${totalChapters}`
-                : `Short read · ${reading.readTimeLabel ?? "3 min"}`}
+              {reading.origin === "classic"
+                ? locale === "pt"
+                  ? `Clássico · Cap. ${chapterIdx + 1} de ${totalChapters}`
+                  : `Classic · Ch. ${chapterIdx + 1} of ${totalChapters}`
+                : reading.origin === "custom"
+                  ? `${locale === "pt" ? "Personalizado" : "Custom"} · ${reading.readTimeLabel ?? "3 min"}`
+                  : isBook
+                    ? locale === "pt"
+                      ? `${t.desk.miniBook} · Cap. ${chapterIdx + 1} de ${totalChapters}`
+                      : `${t.desk.miniBook} · Ch. ${chapterIdx + 1} of ${totalChapters}`
+                    : `${t.desk.shortRead} · ${reading.readTimeLabel ?? "3 min"}`}
             </span>
             <span className="text-[var(--nook-ink-muted)]">
-              {reading.language} · {reading.levelBadge}
+              {reading.language} ·{" "}
+              {locale === "pt"
+                ? reading.levelBadge
+                    .replace("Easy", "Leve")
+                    .replace("Steady", "Fluente")
+                    .replace("Stretch", "Desafio")
+                : reading.levelBadge}
             </span>
           </div>
 
           <div className="space-y-1">
             <h1 className="text-xl font-semibold leading-snug text-[var(--nook-ink)] sm:text-2xl">
               {reading.language === "JP" && reading.titleRuby ? (
-                <SmartReadingParagraph
+                <InteractiveReadingParagraph
                   text={reading.titleRuby}
                   language="JP"
                   studiedKanji={studiedBkbKanji}
@@ -257,87 +767,211 @@ export function GradedReaderView({
                   onTogglePeek={(key) =>
                     setPeekedWords((prev) => ({ ...prev, [key]: !prev[key] }))
                   }
+                  lookup={wordLookup}
+                  activePopoverKey={null}
+                  onSelectWord={() => {}}
                 />
               ) : (
                 reading.title
               )}
             </h1>
-            <p className="text-xs text-[var(--nook-ink-muted)]">{reading.englishTitle}</p>
+            <p className="text-xs text-[var(--nook-ink-muted)]">
+              {ptOverlay?.portugueseTitle ?? reading.englishTitle}
+              {reading.author ? (
+                <span className="text-[var(--nook-ink-subtle)]"> · {reading.author}</span>
+              ) : null}
+            </p>
           </div>
 
           {isBook && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="text-xs font-medium text-[var(--nook-ink)]">
-                {chapter.title}
-                {chapter.subtitle ? (
+              <div className="text-xs font-medium leading-loose text-[var(--nook-ink)]">
+                {reading.language === "JP" && chapter.titleRuby ? (
+                  <InteractiveReadingParagraph
+                    text={chapter.titleRuby}
+                    language="JP"
+                    studiedKanji={studiedBkbKanji}
+                    showAllFurigana={showAllFurigana}
+                    peekedKeyPrefix={`chtitle-${chapterIdx}`}
+                    peekedWords={peekedWords}
+                    onTogglePeek={(key) =>
+                      setPeekedWords((prev) => ({ ...prev, [key]: !prev[key] }))
+                    }
+                    lookup={wordLookup}
+                    activePopoverKey={null}
+                    onSelectWord={() => {}}
+                  />
+                ) : (
+                  (ptChapter?.title ?? chapter.title)
+                )}
+                {(ptChapter?.subtitle ?? chapter.subtitle) ? (
                   <span className="ml-2 font-normal text-[var(--nook-ink-subtle)]">
-                    — {chapter.subtitle}
+                    — {ptChapter?.subtitle ?? chapter.subtitle}
                   </span>
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-1">
-                {reading.chapters.map((ch, idx) => (
-                  <button
-                    key={ch.title}
-                    type="button"
-                    onClick={() => goToChapter(idx)}
-                    aria-label={`Chapter ${idx + 1}`}
-                    className={`h-6 min-w-6 rounded-md px-2 text-xs font-medium transition-colors ${
-                      idx === chapterIdx
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-1">
+                {reading.chapters.map((ch, idx) => {
+                  const chDone = isCompleted || completedChapterSet.has(idx);
+                  return (
+                    <button
+                      key={ch.title}
+                      type="button"
+                      onClick={() => goToChapter(idx)}
+                      aria-label={`${locale === "pt" ? "Capítulo" : "Chapter"} ${idx + 1}${chDone ? (locale === "pt" ? " (lido)" : " (read)") : ""}`}
+                      className={`inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md px-2 text-xs font-medium transition-colors ${
+                        idx === chapterIdx
+                          ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                          : chDone
+                            ? "text-[var(--nook-accent)]/80 hover:bg-[var(--nook-bg)]"
+                            : "text-[var(--nook-ink-muted)] hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                      }`}
+                    >
+                      <span>{idx + 1}</span>
+                      {chDone && <span className="text-[10px]">✓</span>}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* Clean Listen + quiet Play slowly bar */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => handlePlay("normal")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-            >
-              <svg
-                className="h-3.5 w-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+          {/* Play / Pause audio player with scrubbing slider + speed toggle */}
+          {audioChunks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2">
+              <button
+                type="button"
+                onClick={handleTogglePlayPause}
+                aria-label={
+                  isPlaying
+                    ? locale === "pt"
+                      ? "Pausar áudio"
+                      : "Pause audio"
+                    : hasAudioProgress
+                      ? locale === "pt"
+                        ? "Retomar áudio"
+                        : "Resume audio"
+                      : locale === "pt"
+                        ? "Tocar áudio"
+                        : "Play audio"
+                }
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--nook-accent)] px-3 py-1 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
               >
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-              </svg>
-              <span>{playingMode === "normal" ? "Stop" : "Listen"}</span>
-            </button>
+                {isPlaying ? (
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" rx="1" />
+                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  </svg>
+                ) : (
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                )}
+                <span>
+                  {isPlaying
+                    ? locale === "pt"
+                      ? "Pausar"
+                      : "Pause"
+                    : hasAudioProgress
+                      ? locale === "pt"
+                        ? "Retomar"
+                        : "Resume"
+                      : locale === "pt"
+                        ? "Ouvir"
+                        : "Play"}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handlePlay("slow")}
-              className={`text-xs underline decoration-dotted underline-offset-2 transition-colors ${
-                playingMode === "slow"
-                  ? "font-medium text-[var(--nook-accent)]"
-                  : "text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              {playingMode === "slow" ? "Stop slow" : "Play slowly"}
-            </button>
-          </div>
+              {audioEngine === "mp3" && mp3Duration > 0 ? (
+                <>
+                  <input
+                    type="range"
+                    min={0}
+                    max={mp3Duration}
+                    step={0.5}
+                    value={Math.min(mp3Time, mp3Duration)}
+                    onChange={(e) => handleScrub(Number(e.target.value))}
+                    aria-label={
+                      locale === "pt" ? "Posição do áudio" : "Audio playback position"
+                    }
+                    className="min-w-[100px] flex-1 accent-[var(--nook-accent)]"
+                  />
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
+                    {formatAudioTime(mp3Time)}/{formatAudioTime(mp3Duration)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, audioChunks.length - 1)}
+                    step={1}
+                    value={Math.min(chunkIdx, Math.max(0, audioChunks.length - 1))}
+                    onChange={(e) => handleScrub(Number(e.target.value))}
+                    aria-label={
+                      locale === "pt" ? "Posição do áudio por frase" : "Audio sentence position"
+                    }
+                    className="min-w-[100px] flex-1 accent-[var(--nook-accent)]"
+                  />
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
+                    {chunkIdx + 1}/{audioChunks.length}
+                  </span>
+                </>
+              )}
+
+              {hasAudioProgress && (
+                <button
+                  type="button"
+                  onClick={handleRestartAudio}
+                  title={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
+                  aria-label={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
+                  className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                >
+                  ↺
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleSpeedToggle}
+                className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                  speedMode === "slow"
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                }`}
+                title={
+                  speedMode === "slow"
+                    ? locale === "pt"
+                      ? "Velocidade lenta (0.8×)"
+                      : "Slow speed (0.8×)"
+                    : locale === "pt"
+                      ? "Velocidade normal (1×)"
+                      : "Normal speed (1×)"
+                }
+              >
+                {speedMode === "slow" ? "0.8×" : "1×"}
+              </button>
+            </div>
+          )}
         </header>
 
-        {/* Story paragraphs */}
-        <div className="space-y-5">
+        {/* Story paragraphs + tap-for-definition popover */}
+        <div ref={storyContainerRef} className="relative space-y-5">
           {chapter.paragraphs.map((para, pIdx) => {
             const translationVisible = Boolean(shownTranslations[pIdx]);
+            const paraTranslation = ptChapter?.paragraphTranslations[pIdx] ?? para.english;
+            const isActiveAudioPara = activeAudioParagraphIdx === pIdx;
             return (
-              <div key={pIdx} className="space-y-2">
+              <div
+                key={pIdx}
+                className={`space-y-2 transition-all ${
+                  isActiveAudioPara
+                    ? "border-l-2 border-[var(--nook-accent-border)] pl-3"
+                    : ""
+                }`}
+              >
                 <p
                   className={
                     reading.language === "JP"
@@ -345,7 +979,7 @@ export function GradedReaderView({
                       : "text-base leading-8 text-[var(--nook-ink)] sm:text-[17px]"
                   }
                 >
-                  <SmartReadingParagraph
+                  <InteractiveReadingParagraph
                     text={para.text}
                     language={reading.language}
                     studiedKanji={studiedBkbKanji}
@@ -355,36 +989,91 @@ export function GradedReaderView({
                     onTogglePeek={(key) =>
                       setPeekedWords((prev) => ({ ...prev, [key]: !prev[key] }))
                     }
+                    lookup={wordLookup}
+                    activePopoverKey={activePopover?.key ?? null}
+                    onSelectWord={handleSelectWord}
                   />
                 </p>
 
-                {translationVisible ? (
-                  <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    <p>{para.english}</p>
+                {paraTranslation.trim() ? (
+                  translationVisible ? (
+                    <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                      <p>{paraTranslation}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShownTranslations((prev) => ({ ...prev, [pIdx]: false }))
+                        }
+                        className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
+                      >
+                        {t.common.hide}
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       type="button"
                       onClick={() =>
-                        setShownTranslations((prev) => ({ ...prev, [pIdx]: false }))
+                        setShownTranslations((prev) => ({ ...prev, [pIdx]: true }))
                       }
-                      className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
+                      className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink-muted)]"
                     >
-                      Hide
+                      {t.desk.translationButton}
                     </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShownTranslations((prev) => ({ ...prev, [pIdx]: true }))
-                    }
-                    className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink-muted)]"
-                  >
-                    English
-                  </button>
-                )}
+                  )
+                ) : null}
               </div>
             );
           })}
+
+          {activePopover && (
+            <div
+              data-nook-word-popover
+              style={{ top: activePopover.top, left: activePopover.left }}
+              className="absolute z-20 w-60 max-w-[calc(100%-16px)] rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-sm font-semibold text-[var(--nook-ink)]">
+                    {activePopover.entry.word}
+                  </span>
+                  {activePopover.entry.reading &&
+                    activePopover.entry.reading !== activePopover.entry.word && (
+                      <span className="font-medium text-[var(--nook-accent)]">
+                        {activePopover.entry.reading}
+                      </span>
+                    )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAudio();
+                      speakText(activePopover.entry.word, reading.language);
+                    }}
+                    title={t.common.listen}
+                    aria-label={t.common.listen}
+                    className="rounded p-0.5 text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-accent)]"
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePopover(null)}
+                    aria-label={t.common.close}
+                    className="text-sm leading-none text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+              <div className="mt-1 leading-relaxed text-[var(--nook-ink-muted)]">
+                {activePopover.entry.meaning}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Optional expandable Key words glossary */}
@@ -395,15 +1084,17 @@ export function GradedReaderView({
               onClick={() => setGlossaryOpen((o) => !o)}
               className="flex w-full items-center justify-between text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
             >
-              <span>Key words ({chapter.glossary.length})</span>
+              <span>
+                {t.desk.keyWords} ({chapter.glossary.length})
+              </span>
               <span className="text-[var(--nook-ink-subtle)]">
-                {glossaryOpen ? "Hide" : "Show"}
+                {glossaryOpen ? t.common.hide : t.common.show}
               </span>
             </button>
 
             {glossaryOpen && (
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {chapter.glossary.map((entry) => (
+                {chapter.glossary.map((entry, gIdx) => (
                   <div
                     key={entry.word}
                     className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs"
@@ -418,7 +1109,9 @@ export function GradedReaderView({
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[var(--nook-ink-muted)]">{entry.meaning}</div>
+                    <div className="mt-0.5 text-[var(--nook-ink-muted)]">
+                      {ptChapter?.glossaryMeanings[gIdx] ?? entry.meaning}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -444,21 +1137,21 @@ export function GradedReaderView({
               onClick={onBack}
               className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-bg)]"
             >
-              Back to shelf
+              {t.desk.backToShelf}
             </button>
           </div>
         )}
 
-        {/* Footer chapter navigation / finish */}
+        {/* Footer chapter navigation / single-chapter tracking / finish */}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
-          <div>
+          <div className="flex flex-wrap items-center gap-2.5">
             {isBook && chapterIdx > 0 ? (
               <button
                 type="button"
                 onClick={() => goToChapter(chapterIdx - 1)}
                 className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
               >
-                ← Previous chapter
+                ← {t.desk.prevChapter}
               </button>
             ) : isCompleted ? (
               <button
@@ -469,10 +1162,41 @@ export function GradedReaderView({
                 }}
                 className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
               >
-                Move back to To read
+                {t.desk.moveBackToUnread}
               </button>
-            ) : (
-              <span />
+            ) : null}
+
+            {isBook && !isCompleted && (
+              <button
+                type="button"
+                onClick={() => toggleReadingChapterCompleted(reading.id, chapterIdx)}
+                className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                  isCurrentChapterRead
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                {isCurrentChapterRead
+                  ? locale === "pt"
+                    ? "Capítulo lido ✓"
+                    : "Chapter read ✓"
+                  : locale === "pt"
+                    ? "Marcar capítulo lido"
+                    : "Mark chapter read"}
+              </button>
+            )}
+
+            {onDeleteCustom && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  onDeleteCustom();
+                }}
+                className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-danger)]"
+              >
+                {locale === "pt" ? "Remover" : "Remove"}
+              </button>
             )}
           </div>
 
@@ -483,11 +1207,11 @@ export function GradedReaderView({
                 onClick={() => goToChapter(chapterIdx + 1)}
                 className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
               >
-                Next chapter →
+                {t.desk.nextChapter} →
               </button>
             ) : isCompleted && !completionBanner ? (
               <span className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)]">
-                Read ✓
+                {t.desk.readBadge}
               </span>
             ) : !completionBanner ? (
               <button
@@ -495,7 +1219,7 @@ export function GradedReaderView({
                 onClick={handleFinish}
                 className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
               >
-                {isBook ? "Finish mini-book" : "Mark as read"}
+                {isBook ? t.desk.finishMiniBook : t.desk.markAsRead}
               </button>
             ) : null}
           </div>

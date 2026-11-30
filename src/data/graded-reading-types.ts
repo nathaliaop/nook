@@ -1,6 +1,7 @@
 import type { Language } from "@/types/nook";
 
 export type ReadingFormat = "short" | "book";
+export type ReadingOrigin = "original" | "classic" | "custom";
 
 export type ReadingLevelBadge =
   | "Easy · N5"
@@ -28,6 +29,8 @@ export interface ReadingParagraph {
 
 export interface ReadingChapter {
   title: string;
+  /** Optional ruby-annotated chapter title for JP display */
+  titleRuby?: string;
   subtitle?: string;
   paragraphs: ReadingParagraph[];
   glossary: ReadingGlossaryEntry[];
@@ -37,6 +40,10 @@ export interface GradedReadingItem {
   id: string;
   language: Language;
   format: ReadingFormat;
+  /** Defaults to "original" when omitted */
+  origin?: ReadingOrigin;
+  /** Optional attribution for public-domain classics (e.g. "新美南吉 · Niimi Nankichi") */
+  author?: string;
   title: string;
   /** Optional ruby-annotated title for JP display */
   titleRuby?: string;

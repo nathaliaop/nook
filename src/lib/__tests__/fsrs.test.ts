@@ -334,9 +334,9 @@ describe("FSRS binary scheduler & queue", () => {
     });
 
     const firstSixFr = frQueue.slice(0, 6);
-    expect(firstSixFr.filter((i) => i.exerciseType === "cloze")).toHaveLength(2);
+    expect(firstSixFr.filter((i) => i.exerciseType === "cloze")).toHaveLength(3);
     expect(firstSixFr.filter((i) => i.exerciseType === "nuance")).toHaveLength(2);
-    expect(firstSixFr.filter((i) => i.exerciseType === "vocab")).toHaveLength(2);
+    expect(firstSixFr.filter((i) => i.exerciseType === "vocab")).toHaveLength(1);
   });
 
   it("excludes mastered Sprint cards and future-due FSRS cards from default stream, while allowing focusUnitId early practice", () => {
@@ -487,5 +487,121 @@ describe("FSRS binary scheduler & queue", () => {
       aiEnabled: true,
     });
     expect(aiStats).toEqual({ mastered: 1, total: 3, isComplete: false });
+  });
+
+  it("excludes reading cards from Study queue and Sprint graduation (moved to Desk -> Read)", () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    const readingCard: StudyItem = {
+      id: "mnn33-reading-excluded",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "reading",
+      isQuickEligible: true,
+      payload: {
+        instruction: "Read",
+        segments: [{ text: "テスト" }],
+        unlockedKanji: [],
+        translation: "Test",
+      },
+    };
+    const testItems = [items[0], readingCard];
+
+    const queue = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint" },
+      items: testItems,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(queue.map((i) => i.id)).toEqual([items[0].id]);
+
+    let rev: ReviewState | undefined;
+    for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i++) {
+      rev = gradeBinaryReview(rev, items[0].id, true, { now });
+    }
+    const stats = getUnitMasteryStats("mnn-33", testItems, { [items[0].id]: rev! });
+    expect(stats).toEqual({ mastered: 1, total: 1, isComplete: true });
+  });
+
+  it("prioritizes French conjugation Cloze (3x/cycle) and JP active grammar recall (2:1)", () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    const makeFr = (id: string, exerciseType: StudyItem["exerciseType"]): StudyItem => ({
+      id,
+      unitId: "defi-35",
+      language: "FR",
+      exerciseType,
+      isQuickEligible: exerciseType === "nuance" || exerciseType === "listen" || exerciseType === "speak",
+      payload: items[0].payload,
+    });
+
+    const frItems: StudyItem[] = [
+      makeFr("c1", "cloze"),
+      makeFr("c2", "cloze"),
+      makeFr("c3", "cloze"),
+      makeFr("t1", "transform"),
+      makeFr("n1", "nuance"),
+      makeFr("p1", "produce"),
+      makeFr("l1", "listen"),
+      makeFr("s1", "speak"),
+    ];
+
+    const frQueue = buildStudyQueue({
+      units,
+      unitStates: { "defi-35": "sprint" },
+      items: frItems,
+      reviewStates: {},
+      langFilter: "FR",
+      quickOnly: false,
+      now,
+    });
+    // First 6 FR cards should contain all 3 Cloze + Transform, Nuance, Produce before Listen/Speak sprinkles
+    const firstSixTypes = frQueue.slice(0, 6).map((i) => i.exerciseType);
+    expect(firstSixTypes.filter((t) => t === "cloze")).toHaveLength(3);
+    expect(firstSixTypes).toEqual(["cloze", "transform", "cloze", "nuance", "cloze", "produce"]);
+
+    // JP: keep 40% Vocab / 40% Kanji and bias the 20% grammar slot 2:1 toward active recall
+    const makeJp = (id: string, exerciseType: StudyItem["exerciseType"]): StudyItem => ({
+      id,
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType,
+      isQuickEligible: true,
+      payload: items[0].payload,
+    });
+    const jpGrammarItems: StudyItem[] = [
+      makeJp("jp-c1", "cloze"),
+      makeJp("jp-c2", "cloze"),
+      makeJp("jp-t1", "transform"),
+      makeJp("jp-t2", "transform"),
+      makeJp("jp-n1", "nuance"),
+      makeJp("jp-n2", "nuance"),
+      makeJp("jp-p1", "produce"),
+      makeJp("jp-p2", "produce"),
+      makeJp("jp-l1", "listen"),
+      makeJp("jp-s1", "speak"),
+    ];
+    const jpGrammarQueue = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint" },
+      items: jpGrammarItems,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(jpGrammarQueue.map((i) => i.exerciseType)).toEqual([
+      "cloze",
+      "transform",
+      "nuance",
+      "produce",
+      "listen",
+      "cloze",
+      "transform",
+      "nuance",
+      "produce",
+      "speak",
+    ]);
   });
 });

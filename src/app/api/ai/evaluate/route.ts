@@ -5,11 +5,12 @@ import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
-  cue: z.string().min(1),
-  userAnswer: z.string(),
-  sampleAnswer: z.string(),
-  requiredKeywords: z.array(z.string()).default([]),
-  explanation: z.string().default(""),
+  cue: z.string().min(1).max(600),
+  userAnswer: z.string().max(1500),
+  sampleAnswer: z.string().max(600),
+  requiredKeywords: z.array(z.string().max(100)).max(20).default([]),
+  explanation: z.string().max(1000).default(""),
+  uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     const result = await evaluateProductionAnswer(body);
     return NextResponse.json(result);
   } catch (err) {
-    if (err instanceof z.ZodError) {
+    if (err instanceof z.ZodError || err instanceof SyntaxError) {
       return NextResponse.json({ error: "Invalid answer payload." }, { status: 400 });
     }
     return NextResponse.json(

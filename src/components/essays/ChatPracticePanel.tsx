@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
-import { speakText } from "@/lib/audio/tts";
+import { useMessages } from "@/i18n/useMessages";
+import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import {
   buildUnlockedChatGrammarTopics,
   isUnitUnlocked,
@@ -270,8 +271,6 @@ interface ChatMessage {
 
 interface ChatPracticePanelProps {
   language: Language;
-  langFilter: "ALL" | Language;
-  onSelectLang: (lang: Language) => void;
   studiedKanji: Set<string>;
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
@@ -297,8 +296,6 @@ function formatSeconds(sec: number): string {
 
 export function ChatPracticePanel({
   language,
-  langFilter,
-  onSelectLang,
   studiedKanji,
   units,
   unitStates,
@@ -310,6 +307,8 @@ export function ChatPracticePanel({
   onSaveCompletedChat,
   renderFeedback,
 }: ChatPracticePanelProps) {
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
@@ -325,7 +324,8 @@ export function ChatPracticePanel({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [sending, setSending] = useState(false);
   const [wrapping, setWrapping] = useState(false);
-  const [autoPlayVoice, setAutoPlayVoice] = useState(true);
+  const [autoPlayVoice, setAutoPlayVoice] = useState(false);
+  const [speakingMsgIdx, setSpeakingMsgIdx] = useState<number | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -333,6 +333,10 @@ export function ChatPracticePanel({
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordSecondsRef = useRef(0);
+  const startingMicRef = useRef(false);
+  const mountedRef = useRef(true);
+  const sessionGenRef = useRef(0);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
@@ -389,18 +393,31 @@ export function ChatPracticePanel({
   }, [messages, recap]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      sessionGenRef.current += 1;
+      stopSpeaking();
       recorderRef.current?.cancel();
+      recorderRef.current = null;
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
     };
   }, []);
 
   const resetChat = () => {
+    sessionGenRef.current += 1;
+    stopSpeaking();
+    setSpeakingMsgIdx(null);
     recorderRef.current?.cancel();
     recorderRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    recordSecondsRef.current = 0;
     setRecording(false);
     setRecordSeconds(0);
+    setSending(false);
+    setWrapping(false);
     setActiveTopic(null);
     setActiveGrammar(undefined);
     setMessages([]);
@@ -419,10 +436,11 @@ export function ChatPracticePanel({
     category: TopicCategory | "custom";
     targetGrammar?: string;
   }) => {
-    if (!aiAllowed) return;
+    if (!aiAllowed || sending) return;
     const trimmed = opts.title.trim();
     if (!trimmed) return;
 
+    const gen = ++sessionGenRef.current;
     setActiveTopic(trimmed);
     setActiveCategory(opts.category);
     setActiveGrammar(opts.targetGrammar);
@@ -450,30 +468,47 @@ export function ChatPracticePanel({
           history: [],
           turnNumber: 0,
           maxTurns: MAX_TURNS,
+          uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         assistantReply?: string;
         error?: string;
       };
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
       if (!res.ok || !data.assistantReply) {
-        throw new Error(data.error ?? "Unable to start conversation right now.");
+        throw new Error(
+          data.error ??
+            (isPt
+              ? "Não foi possível iniciar a conversa agora."
+              : "Unable to start conversation right now.")
+        );
       }
       setMessages([{ role: "assistant", text: data.assistantReply }]);
       if (autoPlayVoice) {
         speakText(data.assistantReply, language);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to start conversation.");
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      setError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível iniciar a conversa."
+            : "Unable to start conversation."
+      );
       setActiveTopic(null);
       setActiveGrammar(undefined);
     } finally {
-      setSending(false);
+      if (mountedRef.current && sessionGenRef.current === gen) {
+        setSending(false);
+      }
     }
   };
 
   const submitTurnPayload = async (opts: { userAudioBase64?: string; userText?: string }) => {
     if (!activeTopic) return;
+    const gen = sessionGenRef.current;
     const nextTurn = userTurnCount + 1;
     setSending(true);
     setError(null);
@@ -494,20 +529,28 @@ export function ChatPracticePanel({
           userText: opts.userText,
           turnNumber: nextTurn,
           maxTurns: turnLimit,
+          uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         userTranscript?: string;
         assistantReply?: string;
         pronunciationNote?: string;
         shouldWrapUp?: boolean;
         error?: string;
       };
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
       if (!res.ok || !data.assistantReply) {
-        throw new Error(data.error ?? "Unable to send your reply right now.");
+        throw new Error(
+          data.error ??
+            (isPt
+              ? "Não foi possível enviar sua resposta agora."
+              : "Unable to send your reply right now.")
+        );
       }
 
-      const userLine = data.userTranscript || opts.userText || "(Spoken reply)";
+      const userLine =
+        data.userTranscript || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
       setMessages((prev) => [
         ...prev,
         { role: "user", text: userLine },
@@ -524,56 +567,111 @@ export function ChatPracticePanel({
         speakText(data.assistantReply, language);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not process your reply.");
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      setError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível processar sua resposta."
+            : "Could not process your reply."
+      );
     } finally {
-      setSending(false);
+      if (mountedRef.current && sessionGenRef.current === gen) {
+        setSending(false);
+      }
+    }
+  };
+
+  const stopAndSubmitRecording = async () => {
+    if (!recorderRef.current) return;
+    const gen = sessionGenRef.current;
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    recordSecondsRef.current = 0;
+    setRecording(false);
+    const handle = recorderRef.current;
+    recorderRef.current = null;
+    try {
+      const { base64Wav } = await handle.stop();
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      await submitTurnPayload({ userAudioBase64: base64Wav });
+    } catch (err) {
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      setError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível ler sua gravação."
+            : "Could not read your recording."
+      );
+    } finally {
+      if (mountedRef.current && sessionGenRef.current === gen) setRecordSeconds(0);
     }
   };
 
   const handleToggleMic = async () => {
+    // Always silence any active TTS immediately when the user taps the mic
+    stopSpeaking();
+    setSpeakingMsgIdx(null);
+
+    if (sending || startingMicRef.current) return;
+
     if (recording && recorderRef.current) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      setRecording(false);
-      const handle = recorderRef.current;
-      recorderRef.current = null;
-      try {
-        const { base64Wav } = await handle.stop();
-        await submitTurnPayload({ userAudioBase64: base64Wav });
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not read your recording.");
-      } finally {
-        setRecordSeconds(0);
-      }
+      await stopAndSubmitRecording();
       return;
     }
 
     if (!isVoiceRecordingSupported()) {
       setShowTypeFallback(true);
-      setError("Microphone recording isn’t available in this browser — you can type below.");
+      setError(
+        isPt
+          ? "A gravação de microfone não está disponível neste navegador — você pode digitar abaixo."
+          : "Microphone recording isn’t available in this browser — you can type below."
+      );
       return;
     }
 
+    const gen = sessionGenRef.current;
     setError(null);
+    startingMicRef.current = true;
     try {
       const handle = await startVoiceRecording();
+      if (!mountedRef.current || sessionGenRef.current !== gen) {
+        handle.cancel();
+        return;
+      }
       recorderRef.current = handle;
+      recordSecondsRef.current = 0;
       setRecording(true);
       setRecordSeconds(0);
       timerRef.current = setInterval(() => {
-        setRecordSeconds((s) => s + 1);
+        recordSecondsRef.current += 1;
+        setRecordSeconds(recordSecondsRef.current);
+        if (recordSecondsRef.current >= 45) {
+          void stopAndSubmitRecording();
+        }
       }, 1000);
     } catch (err) {
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
       setShowTypeFallback(true);
       setError(
         err instanceof Error
           ? err.message
-          : "Microphone access was blocked — you can type your reply below."
+          : isPt
+            ? "O acesso ao microfone foi bloqueado — você pode digitar sua resposta abaixo."
+            : "Microphone access was blocked — you can type your reply below."
       );
+    } finally {
+      startingMicRef.current = false;
     }
   };
 
   const handleCancelRecording = () => {
     if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    recordSecondsRef.current = 0;
     recorderRef.current?.cancel();
     recorderRef.current = null;
     setRecording(false);
@@ -599,6 +697,8 @@ export function ChatPracticePanel({
   const handleSendTyped = async () => {
     const raw = typedInput.trim();
     if (!raw || sending) return;
+    stopSpeaking();
+    setSpeakingMsgIdx(null);
     const text = language === "JP" ? finalizeJapaneseRomaji(raw) : raw;
     setTypedInput("");
     await submitTurnPayload({ userText: text });
@@ -606,6 +706,9 @@ export function ChatPracticePanel({
 
   const handleWrapUp = async () => {
     if (!activeTopic || messages.length < 2 || wrapping) return;
+    const gen = sessionGenRef.current;
+    stopSpeaking();
+    setSpeakingMsgIdx(null);
     setWrapping(true);
     setError(null);
     try {
@@ -620,11 +723,18 @@ export function ChatPracticePanel({
           unlockedBoundary,
           turns: messages,
           pronunciationNotes,
+          uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as EssayGradingResult & { error?: string };
+      const data = (await res.json().catch(() => ({}))) as EssayGradingResult & { error?: string };
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
       if (!res.ok) {
-        throw new Error(data.error ?? "Unable to generate conversation recap.");
+        throw new Error(
+          data.error ??
+            (isPt
+              ? "Não foi possível gerar o resumo da conversa."
+              : "Unable to generate conversation recap.")
+        );
       }
       setRecap(data);
       const formattedTranscript = messages
@@ -637,9 +747,18 @@ export function ChatPracticePanel({
         grading: data,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to finish conversation.");
+      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      setError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível finalizar a conversa."
+            : "Unable to finish conversation."
+      );
     } finally {
-      setWrapping(false);
+      if (mountedRef.current && sessionGenRef.current === gen) {
+        setWrapping(false);
+      }
     }
   };
 
@@ -647,7 +766,7 @@ export function ChatPracticePanel({
     return (
       <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
         <AiInviteNotice
-          featureName="Spoken conversation practice"
+          featureName={isPt ? "Prática de conversação por voz" : "Spoken conversation practice"}
           isSignedIn={isSignedIn}
           userEmail={userEmail}
         />
@@ -660,66 +779,46 @@ export function ChatPracticePanel({
     return (
       <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2.5">
-            {langFilter === "ALL" && (
-              <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
-                {(["JP", "FR"] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => onSelectLang(l)}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${
-                      language === l
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            )}
-            <span className="text-[var(--nook-ink-muted)]">Pick a topic to talk through</span>
-          </div>
+          <span className="text-[var(--nook-ink-muted)]">{t.desk.pickTopic}</span>
 
           <button
             type="button"
             onClick={() => setTopicBatch((b) => b + 1)}
             className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
           >
-            Refresh topics
+            {t.desk.refreshTopics}
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {visibleTopics.map((t) => (
+          {visibleTopics.map((topic) => (
             <button
-              key={t.title}
+              key={topic.title}
               type="button"
               disabled={sending}
               onClick={() =>
                 void startConversation({
-                  title: t.title,
-                  category: t.category,
-                  targetGrammar: t.targetGrammar,
+                  title: topic.title,
+                  category: topic.category,
+                  targetGrammar: topic.targetGrammar,
                 })
               }
               className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-[var(--nook-ink)]">{t.title}</div>
-                {t.tag && (
+                <div className="text-xs font-semibold text-[var(--nook-ink)]">{topic.title}</div>
+                {topic.tag && (
                   <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
-                    {t.tag}
+                    {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
                   </span>
                 )}
               </div>
               <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
-                {t.subtitle}
+                {topic.subtitle}
               </div>
-              {t.targetGrammar && (
+              {topic.targetGrammar && (
                 <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
-                  {t.targetGrammar}
+                  {topic.targetGrammar}
                 </div>
               )}
             </button>
@@ -732,14 +831,14 @@ export function ChatPracticePanel({
             value={customTopic}
             onChange={(e) => setCustomTopic(e.target.value)}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               if (e.key === "Enter" && customTopic.trim()) {
                 e.preventDefault();
                 void startConversation({ title: customTopic, category: "custom" });
                 setCustomTopic("");
               }
             }}
-            placeholder="Or type any topic you’d like to chat about..."
+            placeholder={t.desk.customTopicPlaceholder}
             className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
           <button
@@ -751,7 +850,7 @@ export function ChatPracticePanel({
             }}
             className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
           >
-            Start
+            {t.desk.start}
           </button>
         </div>
 
@@ -780,21 +879,61 @@ export function ChatPracticePanel({
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[var(--nook-ink-muted)]">
-            <input
-              type="checkbox"
-              className="nook-check"
-              checked={autoPlayVoice}
-              onChange={(e) => setAutoPlayVoice(e.target.checked)}
-            />
-            <span>Voice</span>
-          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !autoPlayVoice;
+              setAutoPlayVoice(next);
+              if (!next) {
+                stopSpeaking();
+                setSpeakingMsgIdx(null);
+              }
+            }}
+            title={
+              autoPlayVoice
+                ? isPt
+                  ? "Leitura automática: ativada"
+                  : "Auto-read replies: on"
+                : isPt
+                  ? "Leitura automática: desativada"
+                  : "Auto-read replies: off"
+            }
+            aria-label={
+              autoPlayVoice
+                ? isPt
+                  ? "Leitura automática ativada"
+                  : "Auto-read replies on"
+                : isPt
+                  ? "Leitura automática desativada"
+                  : "Auto-read replies off"
+            }
+            aria-pressed={autoPlayVoice}
+            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors ${
+              autoPlayVoice
+                ? "text-[var(--nook-accent)]"
+                : "text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            {autoPlayVoice ? (
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+            ) : (
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </svg>
+            )}
+            <span className="hidden sm:inline">{isPt ? "Ler auto" : "Auto-read"}</span>
+          </button>
           <button
             type="button"
             onClick={resetChat}
             className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
           >
-            New topic
+            {isPt ? "Novo tema" : "New topic"}
           </button>
         </div>
       </div>
@@ -826,10 +965,21 @@ export function ChatPracticePanel({
                   <span>·</span>
                   <button
                     type="button"
-                    onClick={() => speakText(msg.text, language)}
+                    onClick={() => {
+                      if (speakingMsgIdx === idx) {
+                        stopSpeaking();
+                        setSpeakingMsgIdx(null);
+                        return;
+                      }
+                      setSpeakingMsgIdx(idx);
+                      speakText(msg.text, language, {
+                        onEnd: () =>
+                          setSpeakingMsgIdx((cur) => (cur === idx ? null : cur)),
+                      });
+                    }}
                     className="underline decoration-dotted hover:text-[var(--nook-ink)]"
                   >
-                    Listen
+                    {speakingMsgIdx === idx ? t.common.stop : t.common.listen}
                   </button>
                 </div>
               )}
@@ -839,7 +989,7 @@ export function ChatPracticePanel({
         {sending && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]">
-              Listening & replying...
+              {isPt ? "Ouvindo e respondendo..." : "Listening & replying..."}
             </div>
           </div>
         )}
@@ -853,7 +1003,9 @@ export function ChatPracticePanel({
         <div className="space-y-4 pt-2">
           {userTurnCount < MAX_TURNS && (
             <p className="text-xs text-[var(--nook-ink-muted)]">
-              Ended early — complete a full chat to count toward your weekly goal.
+              {isPt
+                ? "Encerrada antes do fim — conclua uma conversa completa para contar na sua meta semanal."
+                : "Ended early — complete a full chat to count toward your weekly goal."}
             </p>
           )}
           {renderFeedback(language, recap)}
@@ -863,7 +1015,7 @@ export function ChatPracticePanel({
               onClick={resetChat}
               className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
             >
-              Start another chat
+              {isPt ? "Começar outra conversa" : "Start another chat"}
             </button>
           </div>
         </div>
@@ -872,7 +1024,9 @@ export function ChatPracticePanel({
           {shouldWrapUp ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <p className="text-xs text-[var(--nook-ink-muted)]">
-                Nice exchange! Ready to view your feedback recap?
+                {isPt
+                  ? "Ótima conversa! Pronta para ver seu resumo de feedback?"
+                  : "Nice exchange! Ready to view your feedback recap?"}
               </p>
               <button
                 type="button"
@@ -880,7 +1034,13 @@ export function ChatPracticePanel({
                 onClick={() => void handleWrapUp()}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
               >
-                {wrapping ? "Preparing feedback..." : "View feedback & save"}
+                {wrapping
+                  ? isPt
+                    ? "Preparando feedback..."
+                    : "Preparing feedback..."
+                  : isPt
+                    ? "Ver feedback e salvar"
+                    : "View feedback & save"}
               </button>
               <button
                 type="button"
@@ -891,7 +1051,7 @@ export function ChatPracticePanel({
                 }}
                 className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
-                Continue the conversation
+                {isPt ? "Continuar a conversa" : "Continue the conversation"}
               </button>
             </div>
           ) : (
@@ -902,7 +1062,15 @@ export function ChatPracticePanel({
                   type="button"
                   disabled={sending || wrapping}
                   onClick={() => void handleToggleMic()}
-                  aria-label={recording ? "Stop and send recording" : "Tap to speak"}
+                  aria-label={
+                    recording
+                      ? isPt
+                        ? "Parar e enviar gravação"
+                        : "Stop and send recording"
+                      : isPt
+                        ? "Toque para falar"
+                        : "Tap to speak"
+                  }
                   className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm transition-all active:scale-95 disabled:opacity-40 ${
                     recording
                       ? "bg-[var(--nook-danger)] text-white ring-4 ring-[var(--nook-danger)]/25"
@@ -930,17 +1098,23 @@ export function ChatPracticePanel({
                     onClick={handleCancelRecording}
                     className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                   >
-                    Cancel
+                    {isPt ? "Cancelar" : "Cancel"}
                   </button>
                 )}
               </div>
 
               <div className="text-xs text-[var(--nook-ink-muted)]">
                 {sending
-                  ? "Listening & replying..."
+                  ? isPt
+                    ? "Ouvindo e respondendo..."
+                    : "Listening & replying..."
                   : recording
-                    ? `Listening · ${formatSeconds(recordSeconds)} — tap mic to send`
-                    : "Tap to speak"}
+                    ? isPt
+                      ? `Gravando · ${formatSeconds(recordSeconds)} — toque no mic para enviar`
+                      : `Listening · ${formatSeconds(recordSeconds)} — tap mic to send`
+                    : isPt
+                      ? "Toque para falar"
+                      : "Tap to speak"}
               </div>
 
               {/* Quiet utility row: Type instead (left) & End & view feedback (right) */}
@@ -950,7 +1124,13 @@ export function ChatPracticePanel({
                   onClick={() => setShowTypeFallback((v) => !v)}
                   className="underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
                 >
-                  {showTypeFallback ? "Hide keyboard" : "Type instead"}
+                  {showTypeFallback
+                    ? isPt
+                      ? "Ocultar teclado"
+                      : "Hide keyboard"
+                    : isPt
+                      ? "Digitar em vez de falar"
+                      : "Type instead"}
                 </button>
 
                 {!recording && userTurnCount >= 2 ? (
@@ -960,7 +1140,13 @@ export function ChatPracticePanel({
                     onClick={() => void handleWrapUp()}
                     className="transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
                   >
-                    {wrapping ? "Preparing feedback..." : "End & view feedback"}
+                    {wrapping
+                      ? isPt
+                        ? "Preparando feedback..."
+                        : "Preparing feedback..."
+                      : isPt
+                        ? "Encerrar e ver feedback"
+                        : "End & view feedback"}
                   </button>
                 ) : (
                   <span />
@@ -983,7 +1169,7 @@ export function ChatPracticePanel({
                       setTypedInput(e.currentTarget.value);
                     }}
                     onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing || composingRef.current) return;
+                      if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
                       if (e.key === "Enter" && typedInput.trim()) {
                         e.preventDefault();
                         void handleSendTyped();
@@ -993,8 +1179,12 @@ export function ChatPracticePanel({
                     autoCorrect="off"
                     placeholder={
                       language === "JP"
-                        ? "Type in Japanese (romaji → hiragana)..."
-                        : "Type your reply in French..."
+                        ? isPt
+                          ? "Digite em japonês (romaji → hiragana)..."
+                          : "Type in Japanese (romaji → hiragana)..."
+                        : isPt
+                          ? "Digite sua resposta em francês..."
+                          : "Type your reply in French..."
                     }
                     className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                   />
@@ -1004,7 +1194,7 @@ export function ChatPracticePanel({
                     onClick={() => void handleSendTyped()}
                     className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                   >
-                    Send
+                    {t.common.send}
                   </button>
                 </div>
               )}

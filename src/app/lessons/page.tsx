@@ -1,10 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
 import { getUnitMasteryStats } from "@/lib/fsrs";
-import type { CurriculumUnit, Track } from "@/types/nook";
+import type { CurriculumUnit, StudyItem, Track } from "@/types/nook";
 
 interface TextbookSection {
   track: Track;
@@ -29,6 +31,17 @@ export default function LessonsPage() {
     aiAllowed,
     toggleUnitStudied,
   } = useNook();
+  const { t, locale } = useMessages();
+
+  const itemsByUnit = useMemo(() => {
+    const map = new Map<string, StudyItem[]>();
+    for (const item of allItems) {
+      const bucket = map.get(item.unitId);
+      if (bucket) bucket.push(item);
+      else map.set(item.unitId, [item]);
+    }
+    return map;
+  }, [allItems]);
 
   const visibleBooks = TEXTBOOKS.filter(
     (b) => langFilter === "ALL" || b.language === langFilter
@@ -47,20 +60,24 @@ export default function LessonsPage() {
       >
         <div className="space-y-0.5">
           <div className="text-sm font-semibold text-[var(--nook-accent)]">
-            Weak spots
+            {t.lessons.weakSpots}
           </div>
           <div className="text-xs text-[var(--nook-ink-muted)]">
             {weakSpots.length === 0
-              ? "Everything looks steady right now"
-              : `${weakSpots.length} ${weakSpots.length === 1 ? "item" : "items"} you’ve missed recently`}
+              ? locale === "pt"
+                ? "Tudo estável por enquanto"
+                : "Everything looks steady right now"
+              : locale === "pt"
+                ? `${weakSpots.length} ${weakSpots.length === 1 ? "item" : "itens"} que você errou recentemente`
+                : `${weakSpots.length} ${weakSpots.length === 1 ? "item" : "items"} you’ve missed recently`}
           </div>
         </div>
         <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-          Review →
+          {locale === "pt" ? "Revisar →" : "Review →"}
         </span>
       </Link>
 
-      {/* Pure textbook cards: no JP/FR prefixes, no subtitles, no badges, no Drill buttons */}
+      {/* Pure textbook cards */}
       <div className="space-y-5">
         {visibleBooks.map((book) => {
           const bookUnits = units
@@ -87,7 +104,7 @@ export default function LessonsPage() {
                   const isSprint = status === "sprint";
                   const stats = getUnitMasteryStats(
                     unit.id,
-                    allItems,
+                    itemsByUnit.get(unit.id) ?? [],
                     state.reviewStates,
                     { aiEnabled: aiAllowed }
                   );
@@ -113,7 +130,11 @@ export default function LessonsPage() {
                           type="checkbox"
                           className="nook-check mt-0.5 sm:mt-0"
                           checked={isStudied}
-                          aria-label={`Mark ${unit.code} ${unit.title} as studied`}
+                          aria-label={
+                            locale === "pt"
+                              ? `Marcar ${unit.code} ${unit.title} como estudada`
+                              : `Mark ${unit.code} ${unit.title} as studied`
+                          }
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) =>
                             toggleUnitStudied(unit.id, e.target.checked)
@@ -132,7 +153,8 @@ export default function LessonsPage() {
                       {isSprint && stats.total > 0 && (
                         <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                           <span className="text-xs font-medium text-[var(--nook-accent)]">
-                            {stats.mastered}/{stats.total} mastered
+                            {stats.mastered}/{stats.total}{" "}
+                            {locale === "pt" ? "dominados" : "mastered"}
                           </span>
                           <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                             <div

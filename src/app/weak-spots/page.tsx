@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
+import type { Messages } from "@/i18n/en";
 import type { StudyItem } from "@/types/nook";
 
-function describeItem(item: StudyItem): { primary: string; secondary: string } {
+function describeItem(item: StudyItem, t: Messages): { primary: string; secondary: string } {
   switch (item.exerciseType) {
     case "vocab": {
       const p = item.payload as { word: string; meaning: string };
@@ -13,11 +15,11 @@ function describeItem(item: StudyItem): { primary: string; secondary: string } {
     }
     case "nuance": {
       const p = item.payload as { prompt: string };
-      return { primary: p.prompt, secondary: "Nuance" };
+      return { primary: p.prompt, secondary: t.exerciseTypes.nuance };
     }
     case "reading": {
       const p = item.payload as { translation: string };
-      return { primary: p.translation, secondary: "Reading" };
+      return { primary: p.translation, secondary: t.exerciseTypes.reading };
     }
     case "kanji": {
       const p = item.payload as { fullWord: string; promptMeaning: string };
@@ -43,8 +45,8 @@ function describeItem(item: StudyItem): { primary: string; secondary: string } {
       const p = item.payload as { variants?: Array<{ question: string; transcript: string }> };
       const first = p.variants?.[0];
       return {
-        primary: first?.question ?? "Listening comprehension",
-        secondary: first?.transcript ?? "Listen",
+        primary: first?.question ?? t.exerciseTypes.listen,
+        secondary: first?.transcript ?? t.exerciseTypes.listen,
       };
     }
   }
@@ -53,6 +55,7 @@ function describeItem(item: StudyItem): { primary: string; secondary: string } {
 export default function WeakSpotsPage() {
   const router = useRouter();
   const { units, weakSpots, setFocusUnitId } = useNook();
+  const { t, locale } = useMessages();
   const unitById = new Map(units.map((u) => [u.id, u]));
 
   const handleDrill = (unitId: string) => {
@@ -67,29 +70,33 @@ export default function WeakSpotsPage() {
           href="/lessons"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
-          ← Back to Lessons
+          ← {locale === "pt" ? "Voltar para Lições" : "Back to Lessons"}
         </Link>
       </div>
 
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">Weak spots</h1>
+        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.lessons.weakSpots}</h1>
         <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          Items you’ve missed repeatedly across unlocked lessons. Drill a lesson calmly whenever you feel ready.
+          {locale === "pt"
+            ? "Itens errados repetidamente nas lições desbloqueadas. Treine uma lição com calma quando quiser."
+            : "Items you’ve missed repeatedly across unlocked lessons. Drill a lesson calmly whenever you feel ready."}
         </p>
       </div>
 
       {weakSpots.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
-          <p className="text-sm font-medium text-[var(--nook-ink)]">No weak spots right now</p>
+          <p className="text-sm font-medium text-[var(--nook-ink)]">
+            {locale === "pt" ? "Nenhum ponto de atenção agora" : "No weak spots right now"}
+          </p>
           <p className="mt-1 text-xs text-[var(--nook-ink-muted)]">
-            Cards you miss twice or more will gather here automatically.
+            {t.lessons.weakSpotsEmpty}
           </p>
         </div>
       ) : (
         <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
           {weakSpots.map(({ item, review }) => {
             const unit = unitById.get(item.unitId);
-            const { primary, secondary } = describeItem(item);
+            const { primary, secondary } = describeItem(item, t);
 
             return (
               <div
@@ -100,10 +107,12 @@ export default function WeakSpotsPage() {
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
                     <span className="font-mono">{unit?.code ?? item.unitId}</span>
                     <span>·</span>
-                    <span className="capitalize">{item.exerciseType}</span>
+                    <span>{t.exerciseTypes[item.exerciseType]}</span>
                     <span>·</span>
                     <span className="text-[var(--nook-warn)]">
-                      Missed {review.lapseCount}×
+                      {locale === "pt"
+                        ? `Errou ${review.lapseCount}×`
+                        : `Missed ${review.lapseCount}×`}
                     </span>
                   </div>
                   <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
@@ -119,7 +128,7 @@ export default function WeakSpotsPage() {
                   onClick={() => handleDrill(item.unitId)}
                   className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
                 >
-                  Drill
+                  {locale === "pt" ? "Treinar" : "Drill"}
                 </button>
               </div>
             );

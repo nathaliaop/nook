@@ -32,3 +32,6 @@ yarn-debug.log*
 pnpm-debug.log*
 .vercel
 coverage/
+test-results/
+playwright-report/
+.cache/

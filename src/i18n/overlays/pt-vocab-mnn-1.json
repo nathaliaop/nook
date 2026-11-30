@@ -1,0 +1,2478 @@
+{
+  "mnn-1-v-i-me-1": [
+    "eu",
+    "Eu sou estudante."
+  ],
+  "mnn-1-v-you-2": [
+    "você",
+    "Você é professor(a)?",
+    "Costuma ser evitado quando se conhece o nome da pessoa."
+  ],
+  "mnn-1-v-that-person-he-she-3": [
+    "aquela pessoa, ele, ela",
+    "Quem é aquela pessoa?",
+    "あの方 é a forma polida de あの人."
+  ],
+  "mnn-1-v-mr-ms-mrs-polite-nam-4": [
+    "Sr., Sra., Srta. (sufixo polido para nomes)",
+    "O Sr. Tanaka é funcionário de empresa.",
+    "Nunca é usado junto ao próprio nome."
+  ],
+  "mnn-1-v-suffix-for-a-child-s-5": [
+    "sufixo carinhoso para nomes de crianças",
+    "A pequena Hana tem cinco anos.",
+    "Usado no lugar de 〜さん para crianças."
+  ],
+  "mnn-1-v-nationality-suffix-6": [
+    "sufixo de nacionalidade",
+    "Eu sou brasileiro(a).",
+    "Anexado ao nome de um país (ex.: アメリカ人)."
+  ],
+  "mnn-1-v-teacher-instructor-7": [
+    "professor(a), instrutor(a)",
+    "A Sra. Yamada é professora de japonês.",
+    "Não é usado para se referir à própria profissão."
+  ],
+  "mnn-1-v-teacher-instructor-8": [
+    "professor(a), docente",
+    "Eu sou professor(a) do ensino médio.",
+    "Usado ao se referir à própria profissão."
+  ],
+  "mnn-1-v-student-9": [
+    "estudante, aluno(a)",
+    "Meu irmão mais novo é estudante universitário."
+  ],
+  "mnn-1-v-company-employee-10": [
+    "funcionário de empresa",
+    "Meu pai é funcionário de empresa."
+  ],
+  "mnn-1-v-employee-of-company-11": [
+    "funcionário(a) da empresa ~",
+    "Minha mãe é funcionária da Sony.",
+    "Usado com o nome de uma empresa específica (〜の社員)."
+  ],
+  "mnn-1-v-bank-employee-12": [
+    "bancário(a)",
+    "Meu irmão mais velho é bancário."
+  ],
+  "mnn-1-v-doctor-13": [
+    "médico(a)",
+    "Aquela pessoa é médica."
+  ],
+  "mnn-1-v-researcher-14": [
+    "pesquisador(a)",
+    "O Sr. Sato é pesquisador universitário."
+  ],
+  "mnn-1-v-university-college-15": [
+    "universidade, faculdade",
+    "Esta é uma universidade em Tóquio."
+  ],
+  "mnn-1-v-hospital-16": [
+    "hospital",
+    "Aquele lá é um hospital grande."
+  ],
+  "mnn-1-v-who-17": [
+    "quem",
+    "Quem é aquela pessoa?",
+    "どなた é a forma polida de だれ."
+  ],
+  "mnn-1-v-years-old-18": [
+    "~ anos (de idade)",
+    "Eu tenho 22 anos.",
+    "Contador usado para idade."
+  ],
+  "mnn-1-v-how-old-19": [
+    "quantos anos",
+    "Quantos anos você tem?",
+    "おいくつ é a forma polida de 何歳."
+  ],
+  "mnn-1-v-yes-20": [
+    "sim",
+    "Sim, isso mesmo."
+  ],
+  "mnn-1-v-no-21": [
+    "não",
+    "Não, não é isso."
+  ],
+  "mnn-1-v-nice-to-meet-you-how-22": [
+    "Prazer em conhecê-lo(a). / Muito prazer.",
+    "Muito prazer, eu sou Suzuki.",
+    "Frase de abertura ao se apresentar."
+  ],
+  "mnn-1-v-i-came-from-23": [
+    "Vim de ~.",
+    "Vim da Índia.",
+    "Usado para dizer de onde você veio."
+  ],
+  "mnn-1-v-pleased-to-meet-you-24": [
+    "Muito prazer. / Conto com a sua colaboração.",
+    "Muito prazer em conhecê-lo(a).",
+    "Frase de encerramento ao se apresentar."
+  ],
+  "mnn-1-v-excuse-me-but-25": [
+    "Com licença, mas...",
+    "Com licença, qual é o seu nome?",
+    "Usado educadamente antes de fazer perguntas pessoais."
+  ],
+  "mnn-1-v-what-is-your-name-26": [
+    "Qual é o seu nome?",
+    "Com licença, qual é o seu nome?"
+  ],
+  "mnn-1-v-this-is-mr-ms-27": [
+    "Este(a) é o(a) Sr.(a) ~.",
+    "Este é o Sr. Kim.",
+    "Usado ao apresentar alguém."
+  ],
+  "mnn-1-v-united-states-u-s-a-28": [
+    "Estados Unidos, EUA",
+    "Meu amigo veio dos Estados Unidos."
+  ],
+  "mnn-1-v-united-kingdom-u-k-29": [
+    "Reino Unido, Inglaterra",
+    "O professor é britânico."
+  ],
+  "mnn-1-v-india-30": [
+    "Índia",
+    "No mês que vem vou para a Índia."
+  ],
+  "mnn-1-v-indonesia-31": [
+    "Indonésia",
+    "Aquela pessoa é estudante da Indonésia."
+  ],
+  "mnn-1-v-south-korea-32": [
+    "Coreia do Sul",
+    "Eu gosto de comida coreana."
+  ],
+  "mnn-1-v-thailand-33": [
+    "Tailândia",
+    "No ano passado viajei para a Tailândia."
+  ],
+  "mnn-1-v-china-34": [
+    "China",
+    "O Sr. Wang veio da China."
+  ],
+  "mnn-1-v-germany-35": [
+    "Alemanha",
+    "Este é um carro alemão."
+  ],
+  "mnn-1-v-japan-36": [
+    "Japão",
+    "A comida japonesa é deliciosa."
+  ],
+  "mnn-1-v-brazil-37": [
+    "Brasil",
+    "O café do Brasil é famoso."
+  ],
+  "mnn-2-v-this-thing-near-the--1": [
+    "isto, este(a) (perto de quem fala)",
+    "Este é o meu livro."
+  ],
+  "mnn-2-v-that-thing-near-the--2": [
+    "isso, esse(a) (perto de quem ouve)",
+    "Isso é um dicionário?"
+  ],
+  "mnn-2-v-that-over-there-far--3": [
+    "aquilo, aquele(a) lá (longe de ambos)",
+    "Aquele lá é o carro do professor."
+  ],
+  "mnn-2-v-this-4": [
+    "este(a) ~",
+    "Esta bolsa é nova.",
+    "Sempre seguido de um substantivo."
+  ],
+  "mnn-2-v-that-near-listener-5": [
+    "esse(a) ~ (perto de quem ouve)",
+    "Esse jornal é de hoje?",
+    "Sempre seguido de um substantivo."
+  ],
+  "mnn-2-v-that-over-there-6": [
+    "aquele(a) ~ (lá longe)",
+    "De quem é aquele guarda-chuva lá?",
+    "Sempre seguido de um substantivo."
+  ],
+  "mnn-2-v-book-7": [
+    "livro",
+    "Leio um livro em japonês todos os dias."
+  ],
+  "mnn-2-v-dictionary-8": [
+    "dicionário",
+    "Este é um dicionário de inglês."
+  ],
+  "mnn-2-v-magazine-9": [
+    "revista",
+    "Comprei uma revista na estação."
+  ],
+  "mnn-2-v-newspaper-10": [
+    "jornal",
+    "Leio o jornal todas as manhãs."
+  ],
+  "mnn-2-v-notebook-11": [
+    "caderno",
+    "Escrevo kanji no meu caderno."
+  ],
+  "mnn-2-v-pocket-notebook-plan-12": [
+    "agenda, caderneta",
+    "Anotei meus compromissos na agenda."
+  ],
+  "mnn-2-v-business-card-13": [
+    "cartão de visitas",
+    "Este é o meu cartão de visitas."
+  ],
+  "mnn-2-v-card-14": [
+    "cartão",
+    "Eu tenho um cartão telefônico."
+  ],
+  "mnn-2-v-pencil-15": [
+    "lápis",
+    "Escrevi meu nome a lápis."
+  ],
+  "mnn-2-v-ballpoint-pen-16": [
+    "caneta esferográfica",
+    "Por favor, empreste-me uma caneta esferográfica preta."
+  ],
+  "mnn-2-v-mechanical-pencil-17": [
+    "lapiseira",
+    "Esta lapiseira é fácil de usar."
+  ],
+  "mnn-2-v-key-18": [
+    "chave",
+    "Onde está a chave do quarto?"
+  ],
+  "mnn-2-v-watch-clock-19": [
+    "relógio",
+    "Esse é um relógio suíço."
+  ],
+  "mnn-2-v-umbrella-20": [
+    "guarda-chuva",
+    "O guarda-chuva azul é meu."
+  ],
+  "mnn-2-v-bag-briefcase-21": [
+    "bolsa, pasta, mala",
+    "Há um livro dentro da bolsa."
+  ],
+  "mnn-2-v-cd-compact-disc-22": [
+    "CD",
+    "Peguei um CD emprestado com um amigo."
+  ],
+  "mnn-2-v-television-23": [
+    "televisão, TV",
+    "Assisto à televisão todas as noites."
+  ],
+  "mnn-2-v-radio-24": [
+    "rádio",
+    "Ouço rádio no carro."
+  ],
+  "mnn-2-v-camera-25": [
+    "câmera (fotográfica)",
+    "Comprei uma câmera nova."
+  ],
+  "mnn-2-v-computer-26": [
+    "computador",
+    "Esse é um computador japonês."
+  ],
+  "mnn-2-v-car-automobile-27": [
+    "carro, automóvel",
+    "Vou para a empresa de carro todos os dias."
+  ],
+  "mnn-2-v-desk-28": [
+    "escrivaninha, mesa (de estudo/trabalho)",
+    "Há um dicionário em cima da mesa."
+  ],
+  "mnn-2-v-chair-29": [
+    "cadeira",
+    "Por favor, sente-se nessa cadeira."
+  ],
+  "mnn-2-v-chocolate-30": [
+    "chocolate",
+    "Eu gosto de chocolate doce."
+  ],
+  "mnn-2-v-coffee-31": [
+    "café",
+    "Tomo café de manhã."
+  ],
+  "mnn-2-v-souvenir-gift-32": [
+    "lembrancinha, suvenir, presente (de viagem)",
+    "Comprei uma lembrancinha de Quioto."
+  ],
+  "mnn-2-v-english-language-33": [
+    "inglês, língua inglesa",
+    "Entendo um pouco de inglês."
+  ],
+  "mnn-2-v-japanese-language-34": [
+    "japonês, língua japonesa",
+    "Estudo japonês todos os dias."
+  ],
+  "mnn-2-v-language-35": [
+    "língua ~, idioma ~",
+    "Este é um livro de espanhol.",
+    "Anexado ao nome de um país."
+  ],
+  "mnn-2-v-what-36": [
+    "o quê, qual",
+    "O que é isso?",
+    "Usado antes de sons d/t/n e contadores."
+  ],
+  "mnn-2-v-so-that-s-right-37": [
+    "assim, isso mesmo",
+    "Sim, isso mesmo."
+  ],
+  "mnn-2-v-um-well-38": [
+    "hum..., com licença...",
+    "Hum, isto aqui é meu.",
+    "Interjeição de hesitação ao abordar alguém."
+  ],
+  "mnn-2-v-oh-what-39": [
+    "quê?, sério?",
+    "Quê, sério mesmo?",
+    "Usado ao ouvir algo inesperado."
+  ],
+  "mnn-2-v-please-here-you-are-40": [
+    "Por favor. / Aqui está. / Fique à vontade.",
+    "Aqui está o café. Por favor, sirva-se.",
+    "Usado ao oferecer algo."
+  ],
+  "mnn-2-v-thank-you-very-much-41": [
+    "[Muito] obrigado(a).",
+    "Muito obrigado(a)."
+  ],
+  "mnn-2-v-i-see-is-that-so-42": [
+    "Ah, entendi. / É mesmo?",
+    "Ah, entendi. Certo."
+  ],
+  "mnn-2-v-no-it-isn-t-you-re-w-43": [
+    "Não, não é. / Está enganado(a).",
+    "Não, não é. Isso é um dicionário.",
+    "Forma polida de 違う (verbo do Grupo I)."
+  ],
+  "mnn-2-v-oh-ah-44": [
+    "Ah! / Opa!",
+    "Ah, esqueci a chave!",
+    "Usado ao perceber algo de repente."
+  ],
+  "mnn-2-v-thank-you-in-advance-45": [
+    "Agradeço desde já a sua gentileza/apoio.",
+    "Sou Tanaka, acabei de chegar. Conto com a ajuda de vocês daqui para frente.",
+    "Cumprimento polido ao iniciar uma nova convivência ou relação."
+  ],
+  "mnn-2-v-pleased-to-meet-you--46": [
+    "O prazer é todo meu.",
+    "O prazer é todo meu, muito obrigado(a).",
+    "Resposta a どうぞよろしくお願いします."
+  ],
+  "mnn-3-v-here-this-place-1": [
+    "aqui, este lugar",
+    "Aqui é a sala de aula."
+  ],
+  "mnn-3-v-there-near-listener-2": [
+    "aí (perto de quem ouve)",
+    "Aí é o refeitório."
+  ],
+  "mnn-3-v-over-there-far-from--3": [
+    "ali, lá (longe de ambos)",
+    "Ali é a sala de reuniões."
+  ],
+  "mnn-3-v-where-what-place-4": [
+    "onde, que lugar",
+    "Onde fica o banheiro?"
+  ],
+  "mnn-3-v-this-way-here-polite-5": [
+    "por aqui, aqui (polido)",
+    "A recepção é por aqui.",
+    "Equivalente polido de ここ."
+  ],
+  "mnn-3-v-that-way-there-polit-6": [
+    "por aí, aí (polido)",
+    "Há um elevador por aí.",
+    "Equivalente polido de そこ."
+  ],
+  "mnn-3-v-that-way-over-there--7": [
+    "por ali, lá (polido)",
+    "Por ali fica o escritório.",
+    "Equivalente polido de あそこ."
+  ],
+  "mnn-3-v-which-way-where-poli-8": [
+    "qual lado, onde (polido)",
+    "De qual país você é?",
+    "Equivalente polido de どこ."
+  ],
+  "mnn-3-v-classroom-9": [
+    "sala de aula",
+    "A sala de aula fica no terceiro andar."
+  ],
+  "mnn-3-v-dining-hall-cafeteri-10": [
+    "refeitório, cantina",
+    "Almoço no refeitório."
+  ],
+  "mnn-3-v-office-11": [
+    "escritório",
+    "O chefe de seção está no escritório."
+  ],
+  "mnn-3-v-conference-room-meet-12": [
+    "sala de reuniões",
+    "A sala de reuniões fica no segundo andar."
+  ],
+  "mnn-3-v-reception-desk-13": [
+    "recepção",
+    "Escrevo meu nome na recepção."
+  ],
+  "mnn-3-v-lobby-14": [
+    "saguão, lobby",
+    "Vamos nos encontrar no saguão do hotel."
+  ],
+  "mnn-3-v-room-15": [
+    "quarto, sala, cômodo",
+    "Meu quarto é silencioso."
+  ],
+  "mnn-3-v-toilet-restroom-16": [
+    "banheiro, toalete",
+    "Com licença, onde fica o banheiro?",
+    "お手洗い é mais polido do que トイレ."
+  ],
+  "mnn-3-v-stairs-staircase-17": [
+    "escada",
+    "A escada fica por ali."
+  ],
+  "mnn-3-v-elevator-18": [
+    "elevador",
+    "Vou ao quinto andar de elevador."
+  ],
+  "mnn-3-v-escalator-19": [
+    "escada rolante",
+    "A escada rolante da loja de departamentos é larga."
+  ],
+  "mnn-3-v-vending-machine-20": [
+    "máquina de venda automática",
+    "Comprei água numa máquina de venda automática."
+  ],
+  "mnn-3-v-telephone-phone-call-21": [
+    "telefone, ligação",
+    "Há um telefone no saguão."
+  ],
+  "mnn-3-v-your-country-22": [
+    "[seu] país",
+    "De qual país você é?",
+    "Adiciona-se お para se referir educadamente ao país de outra pessoa."
+  ],
+  "mnn-3-v-company-23": [
+    "empresa",
+    "A empresa fica perto da estação."
+  ],
+  "mnn-3-v-house-home-24": [
+    "casa, lar",
+    "Volto para casa às seis horas."
+  ],
+  "mnn-3-v-shoes-25": [
+    "sapatos, calçados",
+    "Comprei sapatos italianos."
+  ],
+  "mnn-3-v-necktie-26": [
+    "gravata",
+    "Quanto custa esta gravata?"
+  ],
+  "mnn-3-v-wine-27": [
+    "vinho",
+    "O vinho francês é delicioso."
+  ],
+  "mnn-3-v-department-sales-cou-28": [
+    "seção, balcão de vendas",
+    "A seção de calçados fica no primeiro subsolo.",
+    "Usado para setores em lojas de departamentos."
+  ],
+  "mnn-3-v-basement-29": [
+    "subsolo, porão",
+    "A seção de vinhos fica no subsolo."
+  ],
+  "mnn-3-v-th-floor-30": [
+    "~º andar",
+    "O escritório fica no quarto andar.",
+    "3º andar lê-se さんがい; qual andar lê-se なんがい."
+  ],
+  "mnn-3-v-what-floor-31": [
+    "qual andar",
+    "Em qual andar fica a seção de câmeras?"
+  ],
+  "mnn-3-v-yen-32": [
+    "~ ienes",
+    "Este guarda-chuva custa 1.000 ienes.",
+    "Contador para a moeda japonesa."
+  ],
+  "mnn-3-v-how-much-33": [
+    "quanto (custa)",
+    "Quanto custa esta bolsa?"
+  ],
+  "mnn-3-v-hundred-34": [
+    "cem",
+    "Este pão custa 200 ienes."
+  ],
+  "mnn-3-v-thousand-35": [
+    "mil",
+    "Esse livro custa 3.000 ienes."
+  ],
+  "mnn-3-v-ten-thousand-36": [
+    "dez mil",
+    "Este computador custa 100.000 ienes."
+  ],
+  "mnn-3-v-excuse-me-37": [
+    "Com licença. / Desculpe.",
+    "Com licença, onde fica a seção de gravatas?"
+  ],
+  "mnn-3-v-thanks-38": [
+    "Obrigado(a). / Valeu.",
+    "Ah, obrigado(a).",
+    "Agradecimento informal."
+  ],
+  "mnn-3-v-welcome-may-i-help-y-39": [
+    "Bem-vindo(a)! / Pois não?",
+    "Bem-vindo(a)! O que está procurando?",
+    "Saudação de atendentes de loja para clientes."
+  ],
+  "mnn-3-v-please-show-me-40": [
+    "Por favor, mostre-me [~].",
+    "Com licença, por favor, mostre-me esse relógio."
+  ],
+  "mnn-3-v-well-then-in-that-ca-41": [
+    "então, bem, nesse caso",
+    "Então, vou levar este."
+  ],
+  "mnn-3-v-give-me-please-i-ll--42": [
+    "Por favor, me dê [~]. / Vou levar [~].",
+    "Vou levar este vinho, por favor."
+  ],
+  "mnn-3-v-italy-43": [
+    "Itália",
+    "Estes são sapatos italianos."
+  ],
+  "mnn-3-v-switzerland-44": [
+    "Suíça",
+    "A Suíça tem montanhas bonitas."
+  ],
+  "mnn-3-v-france-45": [
+    "França",
+    "Na semana que vem vou para a França."
+  ],
+  "mnn-3-v-jakarta-46": [
+    "Jacarta",
+    "Jacarta é a capital da Indonésia."
+  ],
+  "mnn-3-v-bangkok-47": [
+    "Bangcoc",
+    "Bangcoc é muito movimentada."
+  ],
+  "mnn-3-v-berlin-48": [
+    "Berlim",
+    "Meu amigo mora em Berlim."
+  ],
+  "mnn-3-v-shin-osaka-station-i-49": [
+    "Shin-Osaka (estação em Osaka)",
+    "Vou para Shin-Osaka de trem-bala.",
+    "Nome de uma grande estação ferroviária em Osaka."
+  ],
+  "mnn-4-v-to-get-up-wake-up-1": [
+    "acordar, levantar-se",
+    "Acordo às seis horas todas as manhãs.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-4-v-to-sleep-go-to-bed-2": [
+    "dormir, ir deitar",
+    "Ontem fui dormir às onze horas.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-4-v-to-work-3": [
+    "trabalhar",
+    "Trabalho das nove às cinco.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-4-v-to-take-a-rest-take--4": [
+    "descansar, tirar folga",
+    "Aos domingos descanso em casa.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-4-v-to-study-5": [
+    "estudar",
+    "Estudo japonês na biblioteca.",
+    "Verbo do Grupo III (verbo com する)."
+  ],
+  "mnn-4-v-to-finish-end-6": [
+    "terminar, acabar",
+    "A reunião termina às três horas.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-4-v-department-store-7": [
+    "loja de departamentos",
+    "A loja de departamentos funciona das dez às oito."
+  ],
+  "mnn-4-v-bank-8": [
+    "banco",
+    "O banco fecha às três horas."
+  ],
+  "mnn-4-v-post-office-9": [
+    "correios, agência dos correios",
+    "Os correios fecham aos sábados."
+  ],
+  "mnn-4-v-library-10": [
+    "biblioteca",
+    "A biblioteca fecha às segundas-feiras."
+  ],
+  "mnn-4-v-art-museum-11": [
+    "museu de arte",
+    "Fui ao museu de arte no fim de semana."
+  ],
+  "mnn-4-v-now-12": [
+    "agora",
+    "Que horas são agora?"
+  ],
+  "mnn-4-v-o-clock-13": [
+    "~ hora(s)",
+    "Agora são quatro horas.",
+    "Contador para horas (4時 = よじ, 7時 = しちじ, 9時 = くじ)."
+  ],
+  "mnn-4-v-minute-s-14": [
+    "~ minuto(s)",
+    "Saio de casa às oito e quinze.",
+    "Contador para minutos."
+  ],
+  "mnn-4-v-half-past-15": [
+    "e meia",
+    "Tomo café da manhã às sete e meia."
+  ],
+  "mnn-4-v-what-time-16": [
+    "que horas",
+    "A que horas começa o filme?"
+  ],
+  "mnn-4-v-what-minute-how-many-17": [
+    "que minuto, quantos minutos",
+    "Que horas e minutos são agora exatamente?"
+  ],
+  "mnn-4-v-a-m-morning-18": [
+    "manhã, antes do meio-dia (a.m.)",
+    "Venho para a empresa às nove da manhã."
+  ],
+  "mnn-4-v-p-m-afternoon-19": [
+    "tarde, depois do meio-dia (p.m.)",
+    "Há uma reunião a partir das duas da tarde."
+  ],
+  "mnn-4-v-morning-20": [
+    "manhã",
+    "De manhã, caminho no parque."
+  ],
+  "mnn-4-v-daytime-noon-21": [
+    "dia, meio-dia",
+    "Ao meio-dia, como no refeitório."
+  ],
+  "mnn-4-v-night-evening-22": [
+    "noite",
+    "À noite, estudo até as dez horas."
+  ],
+  "mnn-4-v-the-day-before-yeste-23": [
+    "anteontem",
+    "Anteontem houve prova."
+  ],
+  "mnn-4-v-yesterday-24": [
+    "ontem",
+    "Ontem foi folga."
+  ],
+  "mnn-4-v-today-25": [
+    "hoje",
+    "Hoje é quarta-feira."
+  ],
+  "mnn-4-v-tomorrow-26": [
+    "amanhã",
+    "Amanhã vou acordar às seis horas."
+  ],
+  "mnn-4-v-the-day-after-tomorr-27": [
+    "depois de amanhã",
+    "Depois de amanhã vou encontrar um amigo."
+  ],
+  "mnn-4-v-this-morning-28": [
+    "hoje de manhã, esta manhã",
+    "Hoje de manhã comi pão."
+  ],
+  "mnn-4-v-this-evening-tonight-29": [
+    "hoje à noite, esta noite",
+    "Hoje à noite vou assistir a um filme."
+  ],
+  "mnn-4-v-rest-holiday-day-off-30": [
+    "folga, descanso, feriado",
+    "Sábado e domingo são dias de folga."
+  ],
+  "mnn-4-v-lunchtime-lunch-brea-31": [
+    "horário de almoço, intervalo de almoço",
+    "O intervalo de almoço é do meio-dia à uma hora."
+  ],
+  "mnn-4-v-examination-test-32": [
+    "prova, exame",
+    "Na sexta-feira há prova de japonês."
+  ],
+  "mnn-4-v-meeting-conference-33": [
+    "reunião, conferência",
+    "Vamos fazer uma reunião a partir das três da tarde.",
+    "〜をする: fazer uma reunião."
+  ],
+  "mnn-4-v-movie-film-34": [
+    "filme",
+    "Ontem assisti a um filme interessante."
+  ],
+  "mnn-4-v-every-morning-35": [
+    "todas as manhãs",
+    "Tomo café todas as manhãs."
+  ],
+  "mnn-4-v-every-night-36": [
+    "todas as noites",
+    "Vou dormir às dez todas as noites."
+  ],
+  "mnn-4-v-every-day-37": [
+    "todos os dias",
+    "Pratico kanji todos os dias."
+  ],
+  "mnn-4-v-monday-38": [
+    "segunda-feira",
+    "Na segunda-feira vou para Tóquio."
+  ],
+  "mnn-4-v-tuesday-39": [
+    "terça-feira",
+    "Na terça-feira tenho três aulas."
+  ],
+  "mnn-4-v-wednesday-40": [
+    "quarta-feira",
+    "Na quarta-feira à tarde há reunião."
+  ],
+  "mnn-4-v-thursday-41": [
+    "quinta-feira",
+    "Na quinta-feira vou encontrar um amigo."
+  ],
+  "mnn-4-v-friday-42": [
+    "sexta-feira",
+    "Na sexta-feira à noite vou assistir a um filme."
+  ],
+  "mnn-4-v-saturday-43": [
+    "sábado",
+    "Aos sábados não trabalho."
+  ],
+  "mnn-4-v-sunday-44": [
+    "domingo",
+    "No domingo vou fazer compras com a família."
+  ],
+  "mnn-4-v-what-day-of-the-week-45": [
+    "que dia da semana",
+    "Que dia da semana é hoje?"
+  ],
+  "mnn-4-v-from-46": [
+    "de ~, a partir de ~",
+    "A escola começa a partir das nove horas.",
+    "Partícula que indica o ponto inicial no tempo ou no espaço."
+  ],
+  "mnn-4-v-up-to-until-47": [
+    "até ~",
+    "Fico na empresa até as cinco horas.",
+    "Partícula que indica o ponto final no tempo ou no espaço."
+  ],
+  "mnn-4-v-and-48": [
+    "e",
+    "Comi pão e ovos.",
+    "Partícula usada para conectar substantivos."
+  ],
+  "mnn-4-v-that-s-tough-isn-t-i-49": [
+    "Que puxado, hein? / Deve ser difícil, né?",
+    "Você trabalha até as dez todos os dias? Que puxado, hein!",
+    "Expressão usada para demonstrar empatia."
+  ],
+  "mnn-4-v-number-50": [
+    "número",
+    "Por favor, informe-me o seu número de telefone."
+  ],
+  "mnn-4-v-what-number-51": [
+    "qual número",
+    "Qual é o número de telefone do museu de arte?"
+  ],
+  "mnn-4-v-your-place-there-52": [
+    "aí, seu local/estabelecimento",
+    "Até que horas vocês ficam abertos aí?",
+    "Forma polida de se referir ao lado ou organização do interlocutor."
+  ],
+  "mnn-4-v-new-york-53": [
+    "Nova York",
+    "Que horas são em Nova York agora?"
+  ],
+  "mnn-4-v-beijing-54": [
+    "Pequim",
+    "Agora são nove da manhã em Pequim."
+  ],
+  "mnn-4-v-los-angeles-55": [
+    "Los Angeles",
+    "Minha irmã mais velha trabalha em Los Angeles."
+  ],
+  "mnn-4-v-london-56": [
+    "Londres",
+    "Chove muito em Londres."
+  ],
+  "mnn-5-v-to-go-1": [
+    "ir",
+    "Amanhã vou para Quioto.",
+    "Verbo do Grupo I (godan; forma て irregular: 行って)."
+  ],
+  "mnn-5-v-to-come-2": [
+    "vir",
+    "Um amigo vai vir à minha casa.",
+    "Verbo irregular (Grupo III)."
+  ],
+  "mnn-5-v-to-go-home-return-3": [
+    "voltar (para casa/país), regressar",
+    "No mês que vem volto para o meu país.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-5-v-school-4": [
+    "escola",
+    "Vou para a escola de bicicleta."
+  ],
+  "mnn-5-v-supermarket-5": [
+    "supermercado",
+    "Compro legumes e verduras no supermercado."
+  ],
+  "mnn-5-v-station-6": [
+    "estação",
+    "Vou a pé para a estação."
+  ],
+  "mnn-5-v-airplane-7": [
+    "avião",
+    "Vim para o Japão de avião."
+  ],
+  "mnn-5-v-ship-boat-8": [
+    "navio, barco",
+    "Fui para a ilha de barco."
+  ],
+  "mnn-5-v-electric-train-9": [
+    "trem (elétrico)",
+    "Vou para a empresa de trem todos os dias."
+  ],
+  "mnn-5-v-subway-underground-10": [
+    "metrô",
+    "O metrô de Tóquio é prático."
+  ],
+  "mnn-5-v-shinkansen-bullet-tr-11": [
+    "Shinkansen, trem-bala",
+    "Fui para Osaka de trem-bala."
+  ],
+  "mnn-5-v-bus-12": [
+    "ônibus",
+    "Vou ao museu de arte de ônibus."
+  ],
+  "mnn-5-v-taxi-13": [
+    "táxi",
+    "Como está chovendo, vou voltar de táxi."
+  ],
+  "mnn-5-v-bicycle-14": [
+    "bicicleta",
+    "Vou ao supermercado de bicicleta."
+  ],
+  "mnn-5-v-on-foot-15": [
+    "a pé",
+    "Vou a pé de casa até a estação.",
+    "Forma て de 歩く (verbo do Grupo I); usado sem で."
+  ],
+  "mnn-5-v-person-people-16": [
+    "pessoa, pessoas",
+    "Há muitas pessoas gentis nesta cidade."
+  ],
+  "mnn-5-v-friend-17": [
+    "amigo(a)",
+    "Fui ver um filme com um amigo."
+  ],
+  "mnn-5-v-he-boyfriend-18": [
+    "ele, namorado",
+    "Fui ao Parque de Nara com o meu namorado."
+  ],
+  "mnn-5-v-she-girlfriend-19": [
+    "ela, namorada",
+    "Ela é boa em inglês."
+  ],
+  "mnn-5-v-family-20": [
+    "família",
+    "Vou viajar com a minha família."
+  ],
+  "mnn-5-v-alone-by-oneself-21": [
+    "sozinho(a)",
+    "Vim para o Japão sozinho(a)."
+  ],
+  "mnn-5-v-last-week-22": [
+    "semana passada",
+    "Na semana passada fui para Tóquio."
+  ],
+  "mnn-5-v-this-week-23": [
+    "esta semana",
+    "Esta semana estou muito ocupado(a)."
+  ],
+  "mnn-5-v-next-week-24": [
+    "semana que vem, próxima semana",
+    "Há prova na quarta-feira da semana que vem."
+  ],
+  "mnn-5-v-last-month-25": [
+    "mês passado",
+    "No mês passado comprei um carro novo."
+  ],
+  "mnn-5-v-this-month-26": [
+    "este mês",
+    "No dia 20 deste mês vou para Osaka."
+  ],
+  "mnn-5-v-next-month-27": [
+    "mês que vem, próximo mês",
+    "No mês que vem um amigo vem para o Japão."
+  ],
+  "mnn-5-v-last-year-28": [
+    "ano passado",
+    "Vim para o Japão em setembro do ano passado."
+  ],
+  "mnn-5-v-this-year-29": [
+    "este ano",
+    "O verão deste ano está quente."
+  ],
+  "mnn-5-v-next-year-30": [
+    "ano que vem, próximo ano",
+    "No ano que vem vou me formar na universidade."
+  ],
+  "mnn-5-v-year-31": [
+    "ano ~",
+    "Vim para o Japão em 2020.",
+    "Contador para anos."
+  ],
+  "mnn-5-v-what-year-32": [
+    "em que ano, qual ano",
+    "Em que ano você nasceu?"
+  ],
+  "mnn-5-v-th-month-of-the-year-33": [
+    "mês ~ (do ano)",
+    "As cerejeiras florescem em abril.",
+    "4月 = しがつ, 7月 = しちがつ, 9月 = くがつ."
+  ],
+  "mnn-5-v-what-month-34": [
+    "qual mês, que mês",
+    "Em que mês é o seu aniversário?"
+  ],
+  "mnn-5-v-first-day-of-the-mon-35": [
+    "dia 1 do mês",
+    "Primeiro de janeiro é o Ano-Novo.",
+    "Leitura irregular de data."
+  ],
+  "mnn-5-v-2nd-day-of-the-month-36": [
+    "dia 2 do mês, dois dias",
+    "Vou viajar no dia 2 de maio.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-3rd-day-of-the-month-37": [
+    "dia 3 do mês, três dias",
+    "Três de março é o Hinamatsuri (Festival das Bonecas).",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-4th-day-of-the-month-38": [
+    "dia 4 do mês, quatro dias",
+    "O trabalho começa no dia 4 de abril.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-5th-day-of-the-month-39": [
+    "dia 5 do mês, cinco dias",
+    "Cinco de maio é o Dia das Crianças.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-6th-day-of-the-month-40": [
+    "dia 6 do mês, seis dias",
+    "Há uma reunião no dia 6.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-7th-day-of-the-month-41": [
+    "dia 7 do mês, sete dias",
+    "Sete de julho é o Tanabata.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-8th-day-of-the-month-42": [
+    "dia 8 do mês, oito dias",
+    "Volto para Tóquio no dia 8.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-9th-day-of-the-month-43": [
+    "dia 9 do mês, nove dias",
+    "Meu amigo vem no dia 9.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-10th-day-of-the-mont-44": [
+    "dia 10 do mês, dez dias",
+    "Há prova no dia 10.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-14th-day-of-the-mont-45": [
+    "dia 14 do mês, catorze dias",
+    "Catorze de fevereiro é o Dia dos Namorados (Valentine's Day).",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-20th-day-of-the-mont-46": [
+    "dia 20 do mês, vinte dias",
+    "Volto para o meu país no dia 20.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-24th-day-of-the-mont-47": [
+    "dia 24 do mês, vinte e quatro dias",
+    "Vinte e quatro de dezembro é a véspera de Natal.",
+    "Leitura irregular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-th-day-of-the-month--48": [
+    "dia ~ do mês, ~ dia(s)",
+    "Vou para Osaka no dia 15.",
+    "Contador regular para dia do mês ou duração em dias."
+  ],
+  "mnn-5-v-what-day-of-the-mont-49": [
+    "que dia do mês, quantos dias",
+    "Que dia e mês é hoje?"
+  ],
+  "mnn-5-v-when-50": [
+    "quando",
+    "Quando você veio para o Japão?"
+  ],
+  "mnn-5-v-birthday-51": [
+    "aniversário (data de nascimento)",
+    "Meu aniversário é dia 12 de agosto."
+  ],
+  "mnn-5-v-yes-it-is-that-s-rig-52": [
+    "É verdade. / Pois é.",
+    "Hoje está frio, né? — É, verdade.",
+    "Usado para concordar com o interlocutor."
+  ],
+  "mnn-5-v-thank-you-very-much-53": [
+    "[Muito] obrigado(a) (por algo concluído).",
+    "Muito obrigado(a) por ontem.",
+    "Expressão polida de gratidão no passado / por algo concluído."
+  ],
+  "mnn-5-v-you-re-welcome-don-t-54": [
+    "De nada. / Não há de quê.",
+    "Obrigado(a). — De nada."
+  ],
+  "mnn-5-v-platform-th-platform-55": [
+    "plataforma ~",
+    "O trem com destino a Quioto sai da plataforma 5.",
+    "Contador para plataformas de trem."
+  ],
+  "mnn-5-v-next-56": [
+    "próximo(a), seguinte",
+    "Vou pegar o próximo trem local."
+  ],
+  "mnn-5-v-local-train-57": [
+    "local, comum (trem)",
+    "Para Koshien, vá de trem local."
+  ],
+  "mnn-5-v-express-train-58": [
+    "expresso (trem)",
+    "Este trem é expresso?"
+  ],
+  "mnn-5-v-limited-express-trai-59": [
+    "expresso limitado (trem)",
+    "O expresso limitado é muito rápido."
+  ],
+  "mnn-5-v-koshien-town-near-os-60": [
+    "Koshien (região perto de Osaka)",
+    "Vou para Koshien de trem.",
+    "Região famosa pelo estádio perto de Osaka."
+  ],
+  "mnn-5-v-osaka-castle-61": [
+    "Castelo de Osaka",
+    "No domingo vou ver o Castelo de Osaka.",
+    "Famoso castelo em Osaka."
+  ],
+  "mnn-6-v-to-eat-1": [
+    "comer",
+    "Como pão todas as manhãs.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-6-v-to-drink-2": [
+    "beber, tomar",
+    "Bebo água gelada.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-6-v-to-smoke-a-cigarette-3": [
+    "fumar [cigarro]",
+    "Eu não fumo.",
+    "Verbo do Grupo I (godan); usado como たばこを吸う."
+  ],
+  "mnn-6-v-to-see-look-at-watch-4": [
+    "ver, olhar, assistir",
+    "À noite assisto à TV.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-6-v-to-hear-listen-5": [
+    "ouvir, escutar",
+    "Ouço música todos os dias.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-6-v-to-read-6": [
+    "ler",
+    "Leio um livro dentro do trem.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-6-v-to-write-7": [
+    "escrever",
+    "Escrevo uma carta para um amigo.",
+    "Verbo do Grupo I (godan); em hiragana também significa desenhar/pintar."
+  ],
+  "mnn-6-v-to-buy-8": [
+    "comprar",
+    "Comprei uma camisa na loja de departamentos.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-6-v-to-take-a-photograph-9": [
+    "tirar [foto]",
+    "Tirei fotos no jardim.",
+    "Verbo do Grupo I (godan); usado como 写真を撮る."
+  ],
+  "mnn-6-v-to-do-10": [
+    "fazer",
+    "Aos domingos jogo tênis.",
+    "Verbo irregular (Grupo III)."
+  ],
+  "mnn-6-v-to-meet-a-friend-11": [
+    "encontrar [um amigo]",
+    "Vou encontrar um amigo na estação.",
+    "Verbo do Grupo I (godan); usa a partícula に."
+  ],
+  "mnn-6-v-meal-cooked-rice-12": [
+    "refeição, arroz cozido",
+    "Faço as refeições com a minha família."
+  ],
+  "mnn-6-v-breakfast-13": [
+    "café da manhã",
+    "Hoje de manhã não tomei café da manhã."
+  ],
+  "mnn-6-v-lunch-14": [
+    "almoço",
+    "Almoço ao meio-dia."
+  ],
+  "mnn-6-v-dinner-supper-15": [
+    "jantar",
+    "Jantei num restaurante."
+  ],
+  "mnn-6-v-bread-16": [
+    "pão",
+    "Todas as manhãs como pão com café."
+  ],
+  "mnn-6-v-egg-17": [
+    "ovo",
+    "Comprei ovos no supermercado."
+  ],
+  "mnn-6-v-meat-18": [
+    "carne",
+    "Eu gosto mais de peixe do que de carne."
+  ],
+  "mnn-6-v-fish-19": [
+    "peixe",
+    "O peixe no Japão é delicioso."
+  ],
+  "mnn-6-v-vegetables-20": [
+    "legumes, verduras",
+    "Como bastante verdura todos os dias."
+  ],
+  "mnn-6-v-fruit-21": [
+    "fruta, frutas",
+    "De manhã como frutas."
+  ],
+  "mnn-6-v-water-22": [
+    "água",
+    "Água, por favor."
+  ],
+  "mnn-6-v-tea-green-tea-23": [
+    "chá, chá verde",
+    "Tomo chá verde quentinho."
+  ],
+  "mnn-6-v-black-tea-24": [
+    "chá preto",
+    "À tarde tomo chá preto."
+  ],
+  "mnn-6-v-milk-25": [
+    "leite",
+    "Há leite na geladeira."
+  ],
+  "mnn-6-v-juice-26": [
+    "suco",
+    "Tomei suco de laranja."
+  ],
+  "mnn-6-v-beer-27": [
+    "cerveja",
+    "Tomo cerveja depois do trabalho."
+  ],
+  "mnn-6-v-alcohol-sake-28": [
+    "bebida alcoólica, saquê",
+    "Você já tomou saquê japonês?"
+  ],
+  "mnn-6-v-tobacco-cigarette-29": [
+    "cigarro, tabaco",
+    "Por favor, não fume aqui."
+  ],
+  "mnn-6-v-letter-30": [
+    "carta",
+    "Escrevi uma carta para a minha mãe."
+  ],
+  "mnn-6-v-report-31": [
+    "relatório, trabalho (escrito)",
+    "Escrevo um relatório em japonês."
+  ],
+  "mnn-6-v-photograph-32": [
+    "foto, fotografia",
+    "Por favor, mostre-me uma foto da sua família."
+  ],
+  "mnn-6-v-video-tape-video-dec-33": [
+    "vídeo, fita de vídeo, videocassete",
+    "Assisti a um vídeo de filme em casa."
+  ],
+  "mnn-6-v-store-shop-34": [
+    "loja",
+    "O pão daquela loja é delicioso."
+  ],
+  "mnn-6-v-garden-35": [
+    "jardim, quintal",
+    "Há flores bonitas no jardim."
+  ],
+  "mnn-6-v-homework-36": [
+    "lição de casa, tarefa",
+    "Faço a lição de casa depois do jantar.",
+    "〜をする: fazer a lição de casa."
+  ],
+  "mnn-6-v-tennis-37": [
+    "tênis (esporte)",
+    "No sábado jogo tênis no parque.",
+    "〜をする: jogar tênis."
+  ],
+  "mnn-6-v-soccer-football-38": [
+    "futebol",
+    "Joguei futebol com meus amigos.",
+    "〜をする: jogar futebol."
+  ],
+  "mnn-6-v-cherry-blossom-viewi-39": [
+    "hanami, apreciação das cerejeiras",
+    "Na primavera, todos vão juntos apreciar as cerejeiras.",
+    "〜をする: ir apreciar as cerejeiras."
+  ],
+  "mnn-6-v-what-40": [
+    "o quê",
+    "O que você vai fazer amanhã?"
+  ],
+  "mnn-6-v-together-41": [
+    "junto, juntos",
+    "Vamos almoçar juntos?"
+  ],
+  "mnn-6-v-a-little-while-a-lit-42": [
+    "um pouco, um instantinho",
+    "Vamos descansar um pouco."
+  ],
+  "mnn-6-v-always-usually-43": [
+    "sempre, normalmente",
+    "Sempre estudo na biblioteca."
+  ],
+  "mnn-6-v-sometimes-44": [
+    "às vezes",
+    "Às vezes faço comida japonesa."
+  ],
+  "mnn-6-v-after-that-and-then-45": [
+    "depois disso, e então",
+    "Fiz compras. Depois disso, assisti a um filme."
+  ],
+  "mnn-6-v-yes-46": [
+    "sim, é",
+    "Sim, ótima ideia.",
+    "Equivalente conversacional mais suave de はい."
+  ],
+  "mnn-6-v-that-s-good-good-ide-47": [
+    "Que bom! / Boa ideia!",
+    "Vamos ver as cerejeiras no domingo? — Boa ideia!"
+  ],
+  "mnn-6-v-i-see-i-understand-48": [
+    "Entendi. / Combinado.",
+    "Vamos nos encontrar na estação às dez amanhã. — Combinado."
+  ],
+  "mnn-6-v-yes-what-is-it-49": [
+    "Sim? / Pois não? / O que foi?",
+    "Sr. Sato! — Sim, pois não?",
+    "Usado ao responder quando alguém chama você."
+  ],
+  "mnn-6-v-see-you-tomorrow-50": [
+    "Então, até [amanhã].",
+    "Então, até amanhã."
+  ],
+  "mnn-6-v-mexico-51": [
+    "México",
+    "Já comi comida mexicana."
+  ],
+  "mnn-7-v-to-cut-slice-1": [
+    "cortar, fatiar",
+    "Corto papel com a tesoura.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-7-v-to-send-2": [
+    "enviar, mandar",
+    "Enviei uma encomenda pelos correios.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-7-v-to-give-3": [
+    "dar",
+    "Dei flores no aniversário da minha mãe.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-7-v-to-receive-4": [
+    "receber, ganhar",
+    "Ganhei um presente de um amigo.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-7-v-to-lend-5": [
+    "emprestar",
+    "Emprestei o dicionário para um amigo.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-7-v-to-borrow-6": [
+    "pegar emprestado",
+    "Peguei um livro emprestado na biblioteca.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-7-v-to-teach-7": [
+    "ensinar",
+    "O professor me ensinou inglês.",
+    "Verbo do Grupo II (ichidan)."
+  ],
+  "mnn-7-v-to-learn-8": [
+    "aprender",
+    "Aprendo japonês com o professor Yamada.",
+    "Verbo do Grupo I (godan)."
+  ],
+  "mnn-7-v-to-make-a-telephone--9": [
+    "fazer [uma ligação], telefonar",
+    "Ligo para a minha família todas as noites.",
+    "Verbo do Grupo II (ichidan); usado como 電話をかける."
+  ],
+  "mnn-7-v-hand-10": [
+    "mão",
+    "Lavo as mãos antes das refeições."
+  ],
+  "mnn-7-v-chopsticks-11": [
+    "hashi, pauzinhos",
+    "Como arroz com hashi."
+  ],
+  "mnn-7-v-spoon-12": [
+    "colher",
+    "Como curry com colher."
+  ],
+  "mnn-7-v-knife-13": [
+    "faca",
+    "Corto a carne com faca e garfo."
+  ],
+  "mnn-7-v-fork-14": [
+    "garfo",
+    "Como macarrão com garfo."
+  ],
+  "mnn-7-v-scissors-15": [
+    "tesoura",
+    "Por favor, me empresta a tesoura."
+  ],
+  "mnn-7-v-personal-computer-pc-16": [
+    "computador (pessoal), PC",
+    "Escrevo relatórios no computador."
+  ],
+  "mnn-7-v-mobile-phone-cell-ph-17": [
+    "celular",
+    "Tirei uma foto com o celular."
+  ],
+  "mnn-7-v-e-mail-18": [
+    "e-mail",
+    "Enviei um e-mail para um amigo."
+  ],
+  "mnn-7-v-new-year-s-greeting--19": [
+    "cartão de Ano-Novo",
+    "Todos os anos escrevo um cartão de Ano-Novo para o professor."
+  ],
+  "mnn-7-v-hole-punch-20": [
+    "furador de papel",
+    "Faço furos no papel com o furador."
+  ],
+  "mnn-7-v-stapler-21": [
+    "grampeador",
+    "Onde está o grampeador?"
+  ],
+  "mnn-7-v-scotch-tape-adhesive-22": [
+    "fita adesiva, durex",
+    "Por favor, me dê um pouco de fita adesiva."
+  ],
+  "mnn-7-v-eraser-23": [
+    "borracha",
+    "Apaguei as letras com a borracha."
+  ],
+  "mnn-7-v-paper-24": [
+    "papel",
+    "Por favor, escreva seu nome no papel branco."
+  ],
+  "mnn-7-v-flower-25": [
+    "flor",
+    "Ganhei flores bonitas."
+  ],
+  "mnn-7-v-shirt-26": [
+    "camisa",
+    "Dei uma camisa branca para o meu pai."
+  ],
+  "mnn-7-v-present-gift-27": [
+    "presente",
+    "Comprei um presente de aniversário."
+  ],
+  "mnn-7-v-baggage-parcel-28": [
+    "bagagem, encomenda",
+    "Chegou uma encomenda do meu país."
+  ],
+  "mnn-7-v-money-29": [
+    "dinheiro",
+    "Saco dinheiro no banco."
+  ],
+  "mnn-7-v-ticket-30": [
+    "bilhete, passagem",
+    "Comprei uma passagem de trem na estação."
+  ],
+  "mnn-7-v-christmas-31": [
+    "Natal",
+    "No Natal faço uma festa com a família."
+  ],
+  "mnn-7-v-my-father-32": [
+    "(meu) pai",
+    "Meu pai trabalha num banco.",
+    "Termo humilde usado ao falar do próprio pai."
+  ],
+  "mnn-7-v-my-mother-33": [
+    "(minha) mãe",
+    "Minha mãe cozinha muito bem.",
+    "Termo humilde usado ao falar da própria mãe."
+  ],
+  "mnn-7-v-someone-else-s-fathe-34": [
+    "pai (de outra pessoa)",
+    "Como está o seu pai?",
+    "Também usado ao falar diretamente com o próprio pai."
+  ],
+  "mnn-7-v-someone-else-s-mothe-35": [
+    "mãe (de outra pessoa)",
+    "Você deu um presente para a sua mãe?",
+    "Também usado ao falar diretamente com a própria mãe."
+  ],
+  "mnn-7-v-already-36": [
+    "já",
+    "Você já almoçou?"
+  ],
+  "mnn-7-v-not-yet-37": [
+    "ainda não",
+    "Não, ainda não."
+  ],
+  "mnn-7-v-from-now-on-soon-38": [
+    "agora, daqui a pouco, a partir de agora",
+    "Vou almoçar agora."
+  ],
+  "mnn-7-v-what-a-nice-39": [
+    "Que lindo(a) [~]! / Que legal [~]!",
+    "Que gravata linda!"
+  ],
+  "mnn-7-v-welcome-how-nice-of--40": [
+    "Bem-vindo(a)! / Que bom que você veio!",
+    "Bem-vindo(a)! Por favor, entre.",
+    "Saudação a um visitante que chega à sua casa."
+  ],
+  "mnn-7-v-do-come-in-please-co-41": [
+    "Por favor, entre.",
+    "Vamos, por favor, entre.",
+    "Usado ao convidar uma visita a entrar em uma casa japonesa."
+  ],
+  "mnn-7-v-excuse-me-may-i-come-42": [
+    "Com licença. / Posso entrar? / Até logo.",
+    "Com licença. Desculpe o incômodo.",
+    "Usado ao entrar ou sair de um cômodo ou casa."
+  ],
+  "mnn-7-v-won-t-you-have-how-a-43": [
+    "Aceita [~]? / Que tal [~]?",
+    "Aceita um café?",
+    "Forma polida de oferecer comida ou bebida."
+  ],
+  "mnn-7-v-thank-you-for-the-fo-44": [
+    "Obrigado(a) pela refeição. (antes de comer)",
+    "Parece delicioso. Obrigado(a) pela refeição!",
+    "Dito antes de começar a comer ou beber."
+  ],
+  "mnn-7-v-thank-you-for-the-me-45": [
+    "Obrigado(a) pela refeição. / Estava ótimo. (após comer)",
+    "Obrigado(a) pela refeição. Estava delicioso.",
+    "Dito após terminar uma refeição ou bebida."
+  ],
+  "mnn-7-v-spain-46": [
+    "Espanha",
+    "No verão do ano que vem vou viajar para a Espanha."
+  ],
+  "mnn-8-v-handsome-1": [
+    "bonito, atraente",
+    "O Sr. Miller é uma pessoa bonita.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-beautiful-clean-2": [
+    "bonito(a), limpo(a)",
+    "As cerejeiras de Nara são muito bonitas.",
+    "Adjetivo -na (〜な), apesar de terminar em い."
+  ],
+  "mnn-8-v-quiet-3": [
+    "silencioso(a), calmo(a), tranquilo(a)",
+    "Este parque é muito silencioso.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-lively-bustling-4": [
+    "movimentado(a), animado(a)",
+    "Osaka é uma cidade movimentada.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-famous-5": [
+    "famoso(a)",
+    "O Kinkaku-ji é um templo famoso.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-kind-6": [
+    "gentil, prestativo(a)",
+    "O professor é muito gentil.",
+    "Adjetivo -na (〜な); não é usado para a própria família."
+  ],
+  "mnn-8-v-healthy-energetic-ch-7": [
+    "saudável, animado(a), disposto(a)",
+    "As crianças estão cheias de energia todos os dias.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-free-time-8": [
+    "livre, desocupado(a)",
+    "No domingo estou livre.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-convenient-9": [
+    "prático(a), conveniente",
+    "Esta estação é muito prática.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-fine-nice-wonderful-10": [
+    "lindo(a), maravilhoso(a), ótimo(a)",
+    "Que restaurante maravilhoso!",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-8-v-big-large-11": [
+    "grande",
+    "Há um parque grande perto da universidade.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-small-little-12": [
+    "pequeno(a)",
+    "Comprei uma bolsa pequena.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-new-13": [
+    "novo(a)",
+    "Quero um computador novo.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-old-for-things-14": [
+    "velho(a), antigo(a) (para coisas)",
+    "Em Quioto há muitos templos antigos.",
+    "Adjetivo -i; não é usado para a idade de pessoas."
+  ],
+  "mnn-8-v-good-15": [
+    "bom, boa",
+    "Hoje o tempo está bom, não é?",
+    "Adjetivo -i; conjuga-se a partir de よい (よくない, よかった)."
+  ],
+  "mnn-8-v-bad-16": [
+    "ruim, mau, má",
+    "Hoje o tempo está ruim.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-hot-17": [
+    "quente",
+    "Tóquio em agosto é muito quente.",
+    "Adjetivo -i (暑い = clima; 熱い = quente ao toque)."
+  ],
+  "mnn-8-v-cold-weather-tempera-18": [
+    "frio (clima/temperatura)",
+    "As manhãs de inverno são muito frias.",
+    "Adjetivo -i (refere-se à temperatura do ar/ambiente)."
+  ],
+  "mnn-8-v-cold-to-the-touch-19": [
+    "frio, gelado (ao toque)",
+    "Quero beber um suco gelado.",
+    "Adjetivo -i (refere-se a objetos/toque)."
+  ],
+  "mnn-8-v-difficult-20": [
+    "difícil",
+    "Kanji é muito difícil.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-easy-21": [
+    "fácil",
+    "A prova de ontem foi fácil.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-expensive-tall-high-22": [
+    "caro(a), alto(a)",
+    "O Monte Fuji é uma montanha muito alta.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-inexpensive-cheap-23": [
+    "barato(a)",
+    "Neste supermercado as verduras são baratas.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-low-24": [
+    "baixo(a)",
+    "Esta cadeira é um pouco baixa.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-interesting-funny-25": [
+    "interessante, engraçado(a)",
+    "Aquele filme foi muito interessante.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-delicious-tasty-26": [
+    "delicioso(a), gostoso(a)",
+    "O bolo desta loja é delicioso.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-busy-27": [
+    "ocupado(a), corrido(a)",
+    "Esta semana o trabalho está muito corrido.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-enjoyable-fun-28": [
+    "divertido(a), agradável",
+    "Estudar japonês é divertido.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-white-29": [
+    "branco(a)",
+    "Há um gato branco.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-black-30": [
+    "preto(a)",
+    "Comprei uma bolsa preta.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-red-31": [
+    "vermelho(a)",
+    "Há um carro vermelho estacionado.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-blue-32": [
+    "azul",
+    "Hoje o céu está azul.",
+    "Adjetivo -i."
+  ],
+  "mnn-8-v-cherry-blossom-33": [
+    "flor de cerejeira, cerejeira",
+    "As cerejeiras do Japão são muito bonitas."
+  ],
+  "mnn-8-v-mountain-34": [
+    "montanha",
+    "Dá para ver uma montanha grande pela janela."
+  ],
+  "mnn-8-v-town-city-35": [
+    "cidade, bairro",
+    "Esta é uma cidade tranquila."
+  ],
+  "mnn-8-v-food-36": [
+    "comida, alimento",
+    "A comida japonesa é deliciosa."
+  ],
+  "mnn-8-v-place-37": [
+    "lugar, local",
+    "Quioto é um lugar muito bom."
+  ],
+  "mnn-8-v-dormitory-38": [
+    "alojamento, dormitório",
+    "O alojamento da empresa é um pouco antigo."
+  ],
+  "mnn-8-v-restaurant-39": [
+    "restaurante",
+    "Há um restaurante famoso em frente à estação."
+  ],
+  "mnn-8-v-daily-life-40": [
+    "vida cotidiana, dia a dia",
+    "Como está sendo a vida no Japão?"
+  ],
+  "mnn-8-v-work-job-business-41": [
+    "trabalho, emprego, serviço",
+    "Seu trabalho está muito corrido?",
+    "〜をする: trabalhar."
+  ],
+  "mnn-8-v-how-42": [
+    "como",
+    "Como está a vida nova?"
+  ],
+  "mnn-8-v-what-kind-of-43": [
+    "que tipo de ~, como é ~",
+    "Que tipo de cidade é Nara?",
+    "Seguido de um substantivo."
+  ],
+  "mnn-8-v-very-44": [
+    "muito",
+    "Este quarto é muito espaçoso."
+  ],
+  "mnn-8-v-not-so-not-very-45": [
+    "não muito, pouco",
+    "Hoje não está muito frio.",
+    "Usado com formas negativas."
+  ],
+  "mnn-8-v-and-46": [
+    "e, além disso",
+    "Esta cidade é tranquila. E é limpa.",
+    "Usado para conectar frases ou orações."
+  ],
+  "mnn-8-v-but-47": [
+    "~, mas ~",
+    "A comida no Japão é cara, mas deliciosa."
+  ],
+  "mnn-8-v-how-are-you-48": [
+    "Como vai? / Tudo bem?",
+    "Quanto tempo! Como vai?"
+  ],
+  "mnn-8-v-well-let-me-see-49": [
+    "Bem, vejamos... / Deixe-me pensar...",
+    "Como está o trabalho? — Bem, vejamos, é corrido, mas interessante.",
+    "Usado ao fazer uma pausa para pensar antes de responder."
+  ],
+  "mnn-8-v-won-t-you-have-anoth-50": [
+    "Aceita mais uma xícara/copo de [~]?",
+    "Aceita mais uma xícara de café?"
+  ],
+  "mnn-8-v-no-thank-you-51": [
+    "[Não,] obrigado(a). / Já está ótimo.",
+    "Não, obrigado(a). Já foi suficiente.",
+    "Forma polida de recusar uma oferta."
+  ],
+  "mnn-8-v-it-s-already-isn-t-i-52": [
+    "Já é/são ~ [, não é?]",
+    "Ah, já são seis horas, né?"
+  ],
+  "mnn-8-v-it-s-almost-time-to--53": [
+    "Já está na hora de eu ir. / Já vou indo.",
+    "Já está tarde, então vou me despedindo.",
+    "Frase polida usada ao se despedir para ir embora."
+  ],
+  "mnn-8-v-not-at-all-don-t-men-54": [
+    "De forma alguma. / Imagina.",
+    "Muito obrigado(a) por hoje. — Imagina!",
+    "Resposta modesta a um agradecimento."
+  ],
+  "mnn-8-v-please-come-again-55": [
+    "Por favor, volte sempre.",
+    "Por favor, volte quando quiser.",
+    "Despedida polida dirigida a uma visita que está indo embora."
+  ],
+  "mnn-8-v-shanghai-56": [
+    "Xangai",
+    "Xangai é uma cidade muito grande."
+  ],
+  "mnn-8-v-kinkakuji-temple-the-57": [
+    "Templo Kinkaku-ji (Pavilhão Dourado)",
+    "Visitei o Templo Kinkaku-ji em Quioto."
+  ],
+  "mnn-8-v-nara-park-58": [
+    "Parque de Nara",
+    "O Parque de Nara é amplo e silencioso."
+  ],
+  "mnn-8-v-mt-fuji-59": [
+    "Monte Fuji",
+    "O Monte Fuji é a montanha mais alta do Japão."
+  ],
+  "mnn-8-v-seven-samurai-classi-60": [
+    "Os Sete Samurais (filme clássico de Akira Kurosawa)",
+    "\"Os Sete Samurais\" é um famoso filme japonês."
+  ],
+  "mnn-9-v-to-understand-1": [
+    "entender, compreender",
+    "Entendo um pouco de japonês.",
+    "Verbo do Grupo I (godan); usa a partícula が."
+  ],
+  "mnn-9-v-to-have-possess-2": [
+    "ter, possuir",
+    "Hoje não tenho tempo.",
+    "Verbo do Grupo I (godan); usa a partícula が."
+  ],
+  "mnn-9-v-to-like-3": [
+    "gostar (de)",
+    "Eu gosto de comida italiana.",
+    "Adjetivo -na (〜な); usa a partícula が."
+  ],
+  "mnn-9-v-to-dislike-4": [
+    "não gostar (de), detestar",
+    "Meu irmão mais velho não gosta de peixe.",
+    "Adjetivo -na (〜な); usa a partícula が."
+  ],
+  "mnn-9-v-good-at-skillful-5": [
+    "bom em, habilidoso(a)",
+    "Ela desenha muito bem.",
+    "Adjetivo -na (〜な); usa が; geralmente não é usado para si mesmo."
+  ],
+  "mnn-9-v-poor-at-unskillful-6": [
+    "ruim em, sem habilidade",
+    "Eu canto mal.",
+    "Adjetivo -na (〜な); usa a partícula が."
+  ],
+  "mnn-9-v-drink-beverage-7": [
+    "bebida",
+    "Comprei uma bebida gelada."
+  ],
+  "mnn-9-v-dish-cooking-8": [
+    "prato, culinária, comida",
+    "Cozinho em casa todos os dias.",
+    "〜をする: cozinhar."
+  ],
+  "mnn-9-v-sport-9": [
+    "esporte",
+    "De que tipo de esporte você gosta?",
+    "〜をする: praticar esportes."
+  ],
+  "mnn-9-v-baseball-10": [
+    "beisebol",
+    "Aos domingos jogo beisebol com amigos.",
+    "〜をする: jogar beisebol."
+  ],
+  "mnn-9-v-dance-11": [
+    "dança",
+    "Minha irmã mais nova dança bem.",
+    "〜をする: dançar."
+  ],
+  "mnn-9-v-trip-tour-travel-12": [
+    "viagem",
+    "Nas férias de verão vou viajar para Hokkaido.",
+    "〜[を]する: viajar."
+  ],
+  "mnn-9-v-music-13": [
+    "música",
+    "Quando tenho tempo livre, costumo ouvir música."
+  ],
+  "mnn-9-v-song-14": [
+    "canção, música",
+    "Gosto de músicas japonesas antigas."
+  ],
+  "mnn-9-v-classical-music-15": [
+    "música clássica",
+    "À noite estudo ouvindo música clássica."
+  ],
+  "mnn-9-v-jazz-16": [
+    "jazz",
+    "Meu pai adora jazz."
+  ],
+  "mnn-9-v-concert-17": [
+    "concerto, show",
+    "No sábado, vamos juntos a um concerto?"
+  ],
+  "mnn-9-v-karaoke-18": [
+    "karaokê",
+    "Fui ao karaokê com meus amigos."
+  ],
+  "mnn-9-v-kabuki-traditional-j-19": [
+    "kabuki (teatro tradicional japonês)",
+    "Assisti a uma peça de kabuki em Tóquio."
+  ],
+  "mnn-9-v-picture-drawing-pain-20": [
+    "quadro, desenho, pintura",
+    "Vi uma pintura famosa no museu de arte."
+  ],
+  "mnn-9-v-letter-character-21": [
+    "letra, caractere, caligrafia",
+    "A letra do professor é muito bonita."
+  ],
+  "mnn-9-v-chinese-character-ka-22": [
+    "kanji, ideograma chinês",
+    "Kanji é um pouco difícil, mas interessante."
+  ],
+  "mnn-9-v-hiragana-script-23": [
+    "hiragana",
+    "Entendo quase todo o hiragana."
+  ],
+  "mnn-9-v-katakana-script-24": [
+    "katakana",
+    "Por favor, escreva seu nome em katakana."
+  ],
+  "mnn-9-v-roman-alphabet-romaj-25": [
+    "alfabeto romano, romaji",
+    "Há romaji escrito na placa da estação."
+  ],
+  "mnn-9-v-small-change-26": [
+    "dinheiro trocado, troco",
+    "Desculpe, não tenho dinheiro trocado."
+  ],
+  "mnn-9-v-ticket-27": [
+    "ingresso, bilhete",
+    "Ganhei dois ingressos para o concerto."
+  ],
+  "mnn-9-v-time-28": [
+    "tempo",
+    "Como não tenho tempo de manhã, não leio o jornal."
+  ],
+  "mnn-9-v-something-to-do-erra-29": [
+    "compromisso, afazer",
+    "Hoje tenho um compromisso, então vou voltar cedo."
+  ],
+  "mnn-9-v-appointment-promise-30": [
+    "compromisso, promessa",
+    "Amanhã tenho um compromisso com um amigo.",
+    "〜[を]する: fazer uma promessa / combinar algo."
+  ],
+  "mnn-9-v-part-time-job-31": [
+    "trabalho de meio período, bico",
+    "Nos fins de semana trabalho meio período num restaurante.",
+    "〜をする: trabalhar em meio período."
+  ],
+  "mnn-9-v-someone-else-s-husba-32": [
+    "marido (de outra pessoa)",
+    "Em que o seu marido trabalha?",
+    "Termo respeitoso para o marido de outra pessoa."
+  ],
+  "mnn-9-v-my-husband-33": [
+    "(meu) marido",
+    "Meu marido trabalha num banco.",
+    "Usado ao se referir ao próprio marido."
+  ],
+  "mnn-9-v-someone-else-s-wife-34": [
+    "esposa (de outra pessoa)",
+    "A esposa do Sr. Tanaka é uma pessoa gentil.",
+    "Termo respeitoso para a esposa de outra pessoa."
+  ],
+  "mnn-9-v-my-wife-35": [
+    "(minha) esposa",
+    "Minha esposa toca piano muito bem.",
+    "Usado ao se referir à própria esposa."
+  ],
+  "mnn-9-v-child-36": [
+    "criança, filho(a)",
+    "Há crianças brincando no parque."
+  ],
+  "mnn-9-v-well-much-often-37": [
+    "bem, muito, frequentemente",
+    "Entendo bem inglês."
+  ],
+  "mnn-9-v-mostly-roughly-38": [
+    "quase tudo, em geral, mais ou menos",
+    "Entendo a maior parte dos jornais japoneses."
+  ],
+  "mnn-9-v-many-much-a-lot-39": [
+    "muito(s), bastante",
+    "Há muitos livros em cima da mesa."
+  ],
+  "mnn-9-v-a-little-a-few-40": [
+    "um pouco, poucos",
+    "Entendo um pouco de francês."
+  ],
+  "mnn-9-v-not-at-all-41": [
+    "nada, de jeito nenhum",
+    "Não entendo nada de alemão.",
+    "Usado em frases negativas."
+  ],
+  "mnn-9-v-early-quickly-fast-42": [
+    "cedo, rápido, depressa",
+    "Amanhã vou acordar cedo.",
+    "早く = cedo; 速く = rápido/depressa."
+  ],
+  "mnn-9-v-because-43": [
+    "porque ~, já que ~",
+    "Como está frio, vou fechar a janela.",
+    "Conjunção usada para indicar motivo ou razão."
+  ],
+  "mnn-9-v-why-44": [
+    "por quê",
+    "Por que você faltou ontem?"
+  ],
+  "mnn-9-v-please-lend-me-45": [
+    "Por favor, empreste-me.",
+    "Com licença, por favor, me empresta esse livro."
+  ],
+  "mnn-9-v-sure-certainly-all-r-46": [
+    "Claro! / Pode sim! / Tudo bem.",
+    "Posso pegar isto emprestado? — Sim, claro!"
+  ],
+  "mnn-9-v-that-s-a-pity-but-i--47": [
+    "Que pena [, mas] / Sinto muito [, mas]",
+    "Sinto muito, mas hoje tenho um compromisso."
+  ],
+  "mnn-9-v-oh-ah-48": [
+    "Ah, oh",
+    "Ah, é a Sra. Kimura, né?"
+  ],
+  "mnn-9-v-won-t-you-join-us-me-49": [
+    "Você não gostaria de vir conosco/comigo?",
+    "Amanhã à noite, você não gostaria de vir conosco?",
+    "Convite polido."
+  ],
+  "mnn-9-v-is-a-bit-difficult-50": [
+    "[~] fica um pouco difícil...",
+    "Sábado fica um pouco difícil...",
+    "Eufemismo suave usado para recusar um convite."
+  ],
+  "mnn-9-v-so-you-can-t-is-it-n-51": [
+    "Não dá? / Não pode?",
+    "Domingo não dá?"
+  ],
+  "mnn-9-v-please-ask-me-again--52": [
+    "Fica para a próxima, por favor.",
+    "Desculpe, fica para a próxima.",
+    "Recusa indireta e educada de um convite."
+  ],
+  "mnn-10-v-to-exist-be-inanimat-1": [
+    "haver, existir, estar (seres inanimados)",
+    "Há uma mesa no quarto.",
+    "Verbo do Grupo I (godan); usado para objetos e plantas."
+  ],
+  "mnn-10-v-to-exist-be-animate--2": [
+    "haver, existir, estar (seres vivos)",
+    "Há crianças no parque.",
+    "Verbo do Grupo II (ichidan); usado para pessoas e animais."
+  ],
+  "mnn-10-v-various-diverse-3": [
+    "vários(as), diversos(as)",
+    "Há várias frutas na loja.",
+    "Adjetivo -na (〜な)."
+  ],
+  "mnn-10-v-man-4": [
+    "homem",
+    "Há um homem ali."
+  ],
+  "mnn-10-v-woman-5": [
+    "mulher",
+    "Há uma mulher na recepção."
+  ],
+  "mnn-10-v-boy-6": [
+    "menino, garoto",
+    "Há dois meninos no jardim."
+  ],
+  "mnn-10-v-girl-7": [
+    "menina, garota",
+    "Aquela menina está brincando com um cachorro."
+  ],
+  "mnn-10-v-dog-8": [
+    "cachorro, cão",
+    "Há um cachorro branco no jardim."
+  ],
+  "mnn-10-v-cat-9": [
+    "gato",
+    "Há um gato embaixo da mesa."
+  ],
+  "mnn-10-v-panda-10": [
+    "panda",
+    "Há um panda no zoológico."
+  ],
+  "mnn-10-v-elephant-11": [
+    "elefante",
+    "O elefante é um animal grande e forte."
+  ],
+  "mnn-10-v-tree-wood-12": [
+    "árvore, madeira",
+    "Há uma árvore grande no parque."
+  ],
+  "mnn-10-v-thing-object-13": [
+    "coisa, objeto",
+    "Há várias coisas dentro da caixa."
+  ],
+  "mnn-10-v-battery-14": [
+    "pilha, bateria",
+    "Comprei pilhas na loja de conveniência."
+  ],
+  "mnn-10-v-box-15": [
+    "caixa",
+    "Há fotos antigas dentro dessa caixa."
+  ],
+  "mnn-10-v-switch-16": [
+    "interruptor, botão",
+    "Há um interruptor ao lado da porta."
+  ],
+  "mnn-10-v-refrigerator-17": [
+    "geladeira",
+    "Há leite e ovos dentro da geladeira."
+  ],
+  "mnn-10-v-table-18": [
+    "mesa",
+    "Há flores em cima da mesa."
+  ],
+  "mnn-10-v-bed-19": [
+    "cama",
+    "Há um relógio ao lado da cama."
+  ],
+  "mnn-10-v-shelf-20": [
+    "prateleira, estante",
+    "Há um dicionário em cima da prateleira."
+  ],
+  "mnn-10-v-door-21": [
+    "porta",
+    "Há uma caixa colocada na frente da porta."
+  ],
+  "mnn-10-v-window-22": [
+    "janela",
+    "Há uma escrivaninha perto da janela."
+  ],
+  "mnn-10-v-mailbox-postbox-23": [
+    "caixa de correio",
+    "Há uma caixa de correio vermelha em frente aos correios."
+  ],
+  "mnn-10-v-building-24": [
+    "prédio, edifício",
+    "Há um prédio alto em frente à estação."
+  ],
+  "mnn-10-v-atm-cash-machine-25": [
+    "caixa eletrônico, ATM",
+    "Há um caixa eletrônico dentro da loja de conveniência."
+  ],
+  "mnn-10-v-convenience-store-26": [
+    "loja de conveniência",
+    "Há uma loja de conveniência perto de casa."
+  ],
+  "mnn-10-v-park-27": [
+    "parque",
+    "Brinquei no parque no domingo."
+  ],
+  "mnn-10-v-coffee-shop-cafe-28": [
+    "cafeteria, café",
+    "Tomei café numa cafeteria."
+  ],
+  "mnn-10-v-store-shop-29": [
+    "loja de ~",
+    "Há uma livraria pequena perto da estação.",
+    "Sufixo que indica uma loja que vende ~."
+  ],
+  "mnn-10-v-boarding-place-stand-30": [
+    "ponto (de táxi, ônibus), local de embarque",
+    "O ponto de táxi fica na saída norte da estação."
+  ],
+  "mnn-10-v-prefecture-31": [
+    "província, prefeitura (divisão japonesa)",
+    "A província de Nara é muito bonita."
+  ],
+  "mnn-10-v-on-above-top-32": [
+    "em cima, acima, topo",
+    "Há um livro em cima da mesa."
+  ],
+  "mnn-10-v-under-below-bottom-33": [
+    "embaixo, abaixo, parte inferior",
+    "Há um gato embaixo da cadeira."
+  ],
+  "mnn-10-v-front-before-34": [
+    "frente, diante, antes",
+    "Vou esperar em frente à estação."
+  ],
+  "mnn-10-v-back-behind-35": [
+    "atrás, parte de trás",
+    "Há um parque atrás da escola."
+  ],
+  "mnn-10-v-right-36": [
+    "direita",
+    "Há uma agência dos correios à direita do banco."
+  ],
+  "mnn-10-v-left-37": [
+    "esquerda",
+    "Há um interruptor à esquerda da porta."
+  ],
+  "mnn-10-v-inside-in-38": [
+    "dentro, interior",
+    "Há maçãs dentro da caixa."
+  ],
+  "mnn-10-v-outside-39": [
+    "fora, lado de fora",
+    "Lá fora está um pouco frio."
+  ],
+  "mnn-10-v-next-next-door-40": [
+    "ao lado, vizinho",
+    "Há uma livraria ao lado da cafeteria."
+  ],
+  "mnn-10-v-near-vicinity-41": [
+    "perto, proximidades",
+    "Há um supermercado perto de casa."
+  ],
+  "mnn-10-v-between-among-42": [
+    "entre",
+    "Há uma floricultura entre a livraria e o banco."
+  ],
+  "mnn-10-v-and-so-on-43": [
+    "~, ~, entre outros",
+    "Há livros, cadernos e outras coisas dentro da bolsa.",
+    "Lista exemplos não exaustivos; など é opcional."
+  ],
+  "mnn-10-v-thank-you-very-much--44": [
+    "muito obrigado(a); com licença / desculpe",
+    "Muito obrigado(a) por me ajudar.",
+    "どうも é opcional."
+  ],
+  "mnn-10-v-fish-sauce-nam-pla-45": [
+    "molho de peixe (nam pla)",
+    "Uso molho de peixe na culinária tailandesa."
+  ],
+  "mnn-10-v-section-corner-of-a--46": [
+    "seção, setor (de uma loja)",
+    "Onde fica a seção de comidas asiáticas?"
+  ],
+  "mnn-10-v-the-bottom-the-lowes-47": [
+    "bem embaixo, a parte mais baixa",
+    "O açúcar fica bem embaixo."
+  ],
+  "mnn-10-v-tokyo-disneyland-48": [
+    "Disneylândia de Tóquio",
+    "A Disneylândia de Tóquio fica na província de Chiba."
+  ],
+  "mnn-11-v-to-have-a-child-1": [
+    "ter (filhos)",
+    "Eu tenho dois filhos.",
+    "Verbo do Grupo II. Usado com が (子どもがいる)."
+  ],
+  "mnn-11-v-to-take-time-cost-mo-2": [
+    "levar (tempo), custar (dinheiro)",
+    "Leva dez minutos de casa até a estação.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-11-v-to-take-a-day-off-be-3": [
+    "faltar, tirar folga (do trabalho)",
+    "Ontem faltei ao trabalho.",
+    "Verbo do Grupo I. Usa を (会社を休む)."
+  ],
+  "mnn-11-v-one-object-4": [
+    "um (objeto)",
+    "Por favor, me dê uma maçã.",
+    "Contador geral nativo do japonês para objetos."
+  ],
+  "mnn-11-v-two-objects-5": [
+    "dois (objetos)",
+    "Comi duas tangerinas."
+  ],
+  "mnn-11-v-three-objects-6": [
+    "três (objetos)",
+    "Há três cadeiras."
+  ],
+  "mnn-11-v-four-objects-7": [
+    "quatro (objetos)",
+    "Comprei quatro sanduíches."
+  ],
+  "mnn-11-v-five-objects-8": [
+    "cinco (objetos)",
+    "Há cinco caixas."
+  ],
+  "mnn-11-v-six-objects-9": [
+    "seis (objetos)",
+    "Comprei seis ovos."
+  ],
+  "mnn-11-v-seven-objects-10": [
+    "sete (objetos)",
+    "Há sete janelas na sala."
+  ],
+  "mnn-11-v-eight-objects-11": [
+    "oito (objetos)",
+    "Cortei o bolo em oito pedaços."
+  ],
+  "mnn-11-v-nine-objects-12": [
+    "nove (objetos)",
+    "Ainda restam nove tangerinas."
+  ],
+  "mnn-11-v-ten-objects-13": [
+    "dez (objetos)",
+    "Comprei dez maçãs.",
+    "Contador nativo para dez objetos (sem つ)."
+  ],
+  "mnn-11-v-how-many-14": [
+    "quantos(as)",
+    "Quantas maçãs há?",
+    "Também usado polidamente para perguntar a idade."
+  ],
+  "mnn-11-v-one-person-15": [
+    "uma pessoa",
+    "Há um estudante na sala de aula."
+  ],
+  "mnn-11-v-two-people-16": [
+    "duas pessoas",
+    "Tenho dois filhos."
+  ],
+  "mnn-11-v-people-counter-17": [
+    "~ pessoas (contador)",
+    "Minha família tem quatro pessoas.",
+    "Contador para pessoas (a partir de 3; 4人 lê-se よにん)."
+  ],
+  "mnn-11-v-counter-for-machines-18": [
+    "contador para máquinas, veículos etc.",
+    "Há dez computadores na empresa."
+  ],
+  "mnn-11-v-counter-for-flat-obj-19": [
+    "contador para objetos finos/planos",
+    "Comprei cinco selos.",
+    "Usado para papel, selos, camisas, pratos etc."
+  ],
+  "mnn-11-v-times-counter-20": [
+    "~ vez(es) (contador)",
+    "Assisto a filmes duas vezes por semana."
+  ],
+  "mnn-11-v-apple-21": [
+    "maçã",
+    "Esta maçã está muito doce."
+  ],
+  "mnn-11-v-mandarin-orange-tang-22": [
+    "tangerina, mexerica",
+    "No inverno costumo comer tangerina."
+  ],
+  "mnn-11-v-sandwich-23": [
+    "sanduíche",
+    "Comi um sanduíche no almoço."
+  ],
+  "mnn-11-v-curry-and-rice-24": [
+    "arroz com curry (karê)",
+    "Hoje à noite vou fazer arroz com curry.",
+    "Frequentemente abreviado para カレー."
+  ],
+  "mnn-11-v-ice-cream-25": [
+    "sorvete",
+    "Num dia quente dá vontade de tomar sorvete."
+  ],
+  "mnn-11-v-postage-stamp-26": [
+    "selo (postal)",
+    "Compro selos nos correios."
+  ],
+  "mnn-11-v-postcard-27": [
+    "cartão-postal",
+    "Enviei um cartão-postal para um amigo."
+  ],
+  "mnn-11-v-envelope-28": [
+    "envelope",
+    "Coloquei a carta no envelope."
+  ],
+  "mnn-11-v-parents-29": [
+    "pais (pai e mãe)",
+    "Meus pais moram em Osaka."
+  ],
+  "mnn-11-v-brothers-and-sisters-30": [
+    "irmãos (e irmãs)",
+    "Quantos irmãos você tem?"
+  ],
+  "mnn-11-v-my-older-brother-31": [
+    "(meu) irmão mais velho",
+    "Meu irmão mais velho é funcionário de empresa.",
+    "Termo humilde para o próprio irmão mais velho."
+  ],
+  "mnn-11-v-someone-else-s-older-32": [
+    "irmão mais velho (de outra pessoa)",
+    "Quantos anos tem o seu irmão mais velho?",
+    "Termo polido para o irmão mais velho de outra pessoa."
+  ],
+  "mnn-11-v-my-older-sister-33": [
+    "(minha) irmã mais velha",
+    "Minha irmã mais velha trabalha em Tóquio.",
+    "Termo humilde para a própria irmã mais velha."
+  ],
+  "mnn-11-v-someone-else-s-older-34": [
+    "irmã mais velha (de outra pessoa)",
+    "Como está a sua irmã mais velha?",
+    "Termo polido para a irmã mais velha de outra pessoa."
+  ],
+  "mnn-11-v-my-younger-brother-35": [
+    "(meu) irmão mais novo",
+    "Meu irmão mais novo é universitário.",
+    "Termo humilde para o próprio irmão mais novo."
+  ],
+  "mnn-11-v-someone-else-s-young-36": [
+    "irmão mais novo (de outra pessoa)",
+    "Seu irmão mais novo gosta de futebol?",
+    "Termo polido para o irmão mais novo de outra pessoa."
+  ],
+  "mnn-11-v-my-younger-sister-37": [
+    "(minha) irmã mais nova",
+    "Minha irmã mais nova toca piano bem.",
+    "Termo humilde para a própria irmã mais nova."
+  ],
+  "mnn-11-v-someone-else-s-young-38": [
+    "irmã mais nova (de outra pessoa)",
+    "Sua irmã mais nova está no ensino médio?",
+    "Termo polido para a irmã mais nova de outra pessoa."
+  ],
+  "mnn-11-v-foreign-country-39": [
+    "país estrangeiro, exterior",
+    "Quero viajar para o exterior."
+  ],
+  "mnn-11-v-international-studen-40": [
+    "estudante estrangeiro, intercambista",
+    "Há muitos estudantes estrangeiros nesta universidade."
+  ],
+  "mnn-11-v-class-41": [
+    "turma, classe",
+    "Há dez pessoas na turma de japonês."
+  ],
+  "mnn-11-v-hour-s-42": [
+    "~ hora(s) (duração)",
+    "Estudo japonês duas horas por dia.",
+    "Contador para duração em horas."
+  ],
+  "mnn-11-v-week-s-43": [
+    "~ semana(s)",
+    "Vou tirar duas semanas de férias.",
+    "Contador para duração em semanas."
+  ],
+  "mnn-11-v-month-s-44": [
+    "~ mês(es)",
+    "Estudei japonês por três meses.",
+    "Contador para duração em meses."
+  ],
+  "mnn-11-v-year-s-45": [
+    "~ ano(s)",
+    "Moro no Japão há cinco anos."
+  ],
+  "mnn-11-v-about-approximately-46": [
+    "cerca de ~, aproximadamente ~",
+    "Leva cerca de uma hora até o aeroporto."
+  ],
+  "mnn-11-v-how-long-how-much-47": [
+    "quanto tempo, quanto",
+    "Quanto tempo leva de Tóquio até Osaka?"
+  ],
+  "mnn-11-v-in-total-48": [
+    "no total, ao todo",
+    "Dá 1.500 ienes no total."
+  ],
+  "mnn-11-v-all-everyone-everyth-49": [
+    "todos, todo mundo, tudo",
+    "Todo mundo está bem."
+  ],
+  "mnn-11-v-only-just-50": [
+    "apenas ~, só ~",
+    "Minha folga é só aos domingos."
+  ],
+  "mnn-11-v-certainly-sir-ma-am-51": [
+    "Pois não. / Certamente. (muito polido)",
+    "Pois não. Aguarde um instante, por favor.",
+    "Expressão polida de atendimento que significa \"Entendido / Certamente\"."
+  ],
+  "mnn-11-v-nice-weather-isn-t-i-52": [
+    "Que tempo bom, não é?",
+    "Hoje o tempo está bom, não é?",
+    "Também usado com o prefixo polido como いいお天気ですね."
+  ],
+  "mnn-11-v-are-you-going-out-53": [
+    "Vai sair? / Está saindo?",
+    "Sr. Miller, está saindo?",
+    "Cumprimento polido para alguém que está saindo de casa."
+  ],
+  "mnn-11-v-i-m-just-going-out-t-54": [
+    "Vou só ali até ~",
+    "Sim, vou só ali nos correios."
+  ],
+  "mnn-11-v-see-you-later-have-a-55": [
+    "Até logo! / Bom passeio! (para quem sai)",
+    "Vá com cuidado, até logo!",
+    "Literalmente \"Vá e volte\"."
+  ],
+  "mnn-11-v-i-m-off-see-you-late-56": [
+    "Estou indo! / Até mais! (ao sair)",
+    "Então, estou indo!",
+    "Literalmente \"Vou e volto\"."
+  ],
+  "mnn-11-v-sea-mail-surface-mai-57": [
+    "correio marítimo",
+    "Vou enviar a encomenda por correio marítimo."
+  ],
+  "mnn-11-v-airmail-58": [
+    "correio aéreo",
+    "Quanto custa enviar para a Austrália por correio aéreo?",
+    "Também chamado de エアメール."
+  ],
+  "mnn-11-v-please-59": [
+    "por favor",
+    "Por correio aéreo, por favor.",
+    "Usado ao fazer um pedido."
+  ],
+  "mnn-11-v-australia-60": [
+    "Austrália",
+    "No mês que vem vou para a Austrália."
+  ]
+}

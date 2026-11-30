@@ -1,9 +1,28 @@
-import { FR_GRADED_READINGS } from "./graded-reading-fr";
-import { JP_GRADED_READINGS } from "./graded-reading-jp";
+import { CLASSIC_GRADED_READINGS } from "./graded-reading-classics";
+import { FR_GRADED_READINGS as FR_CORE_READINGS } from "./graded-reading-fr";
+import { JP_GRADED_READINGS as JP_CORE_READINGS } from "./graded-reading-jp";
+import { ORIGINAL_GRADED_READINGS_2 } from "./graded-reading-originals-2";
 import type { GradedReadingItem } from "./graded-reading-types";
 
 export * from "./graded-reading-types";
-export { FR_GRADED_READINGS, JP_GRADED_READINGS };
+export { CLASSIC_GRADED_READINGS, ORIGINAL_GRADED_READINGS_2 };
+
+const JP_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "JP");
+const FR_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "FR");
+const JP_CLASSICS = CLASSIC_GRADED_READINGS.filter((r) => r.language === "JP");
+const FR_CLASSICS = CLASSIC_GRADED_READINGS.filter((r) => r.language === "FR");
+
+export const JP_GRADED_READINGS: GradedReadingItem[] = [
+  ...JP_CORE_READINGS,
+  ...JP_EXPANSION_ORIGINALS,
+  ...JP_CLASSICS,
+];
+
+export const FR_GRADED_READINGS: GradedReadingItem[] = [
+  ...FR_CORE_READINGS,
+  ...FR_EXPANSION_ORIGINALS,
+  ...FR_CLASSICS,
+];
 
 /**
  * Interleave JP and FR graded readings (with Mini-Books and Short Reads mixed calmly)

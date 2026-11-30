@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
@@ -15,11 +16,11 @@ import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
-import type { EssayGradingResult, Language } from "@/types/nook";
+import type { EssayGradingResult, Language, UiLocale } from "@/types/nook";
 
 type PromptToken =
   | { text: string }
-  | { word: string; reading: string; meaning: string };
+  | { word: string; reading: string; meaning: string; meaningPt: string };
 
 interface StructuredJpEssayPrompt {
   tokens: PromptToken[];
@@ -34,15 +35,15 @@ interface StructuredFrEssayPrompt {
 const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   {
     tokens: [
-      { word: "最近", reading: "さいきん", meaning: "recently, lately" },
+      { word: "最近", reading: "さいきん", meaning: "recently, lately", meaningPt: "recentemente, ultimamente" },
       { text: "あった" },
-      { word: "少し", reading: "すこし", meaning: "a little, slightly" },
-      { word: "困った", reading: "こまった", meaning: "troubling, difficult (from 困る)" },
-      { word: "出来事", reading: "できごと", meaning: "incident, event, happening" },
+      { word: "少し", reading: "すこし", meaning: "a little, slightly", meaningPt: "um pouco" },
+      { word: "困った", reading: "こまった", meaning: "troubling, difficult (from 困る)", meaningPt: "difícil, que deu trabalho (de 困る)" },
+      { word: "出来事", reading: "できごと", meaning: "incident, event, happening", meaningPt: "acontecimento, episódio" },
       { text: "と、どう" },
-      { word: "解決", reading: "かいけつ", meaning: "solution, resolution (〜する: to solve)" },
+      { word: "解決", reading: "かいけつ", meaning: "solution, resolution (〜する: to solve)", meaningPt: "solução, resolução (〜する: resolver)" },
       { text: "したかについて" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
       { text: "ください。" },
     ],
     nudges: [
@@ -52,21 +53,21 @@ const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   },
   {
     tokens: [
-      { word: "休み", reading: "やすみ", meaning: "holiday, day off" },
+      { word: "休み", reading: "やすみ", meaning: "holiday, day off", meaningPt: "folga, feriado, descanso" },
       { text: "の" },
-      { word: "日", reading: "ひ", meaning: "day" },
+      { word: "日", reading: "ひ", meaning: "day", meaningPt: "dia" },
       { text: "に" },
-      { word: "友達", reading: "ともだち", meaning: "friend" },
+      { word: "友達", reading: "ともだち", meaning: "friend", meaningPt: "amigo(a)" },
       { text: "や" },
-      { word: "家族", reading: "かぞく", meaning: "family" },
+      { word: "家族", reading: "かぞく", meaning: "family", meaningPt: "família" },
       { text: "とどこへ" },
-      { word: "行きたい", reading: "いきたい", meaning: "want to go (from 行く)" },
+      { word: "行きたい", reading: "いきたい", meaning: "want to go (from 行く)", meaningPt: "quer ir (de 行く)" },
       { text: "ですか。" },
-      { word: "予定", reading: "よてい", meaning: "plan, schedule" },
+      { word: "予定", reading: "よてい", meaning: "plan, schedule", meaningPt: "plano, programação" },
       { text: "や" },
-      { word: "理由", reading: "りゆう", meaning: "reason" },
+      { word: "理由", reading: "りゆう", meaning: "reason", meaningPt: "motivo, razão" },
       { text: "を" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
       { text: "ください。" },
     ],
     nudges: [
@@ -76,12 +77,12 @@ const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   },
   {
     tokens: [
-      { word: "毎日", reading: "まいにち", meaning: "every day" },
-      { word: "続けている", reading: "つづけている", meaning: "continuing, keeping up (from 続ける)" },
-      { word: "小さな", reading: "ちいさな", meaning: "small, little" },
-      { word: "習慣", reading: "しゅうかん", meaning: "habit, custom" },
+      { word: "毎日", reading: "まいにち", meaning: "every day", meaningPt: "todos os dias" },
+      { word: "続けている", reading: "つづけている", meaning: "continuing, keeping up (from 続ける)", meaningPt: "mantendo, continuando (de 続ける)" },
+      { word: "小さな", reading: "ちいさな", meaning: "small, little", meaningPt: "pequeno(a)" },
+      { word: "習慣", reading: "しゅうかん", meaning: "habit, custom", meaningPt: "hábito, costume" },
       { text: "について" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
       { text: "ください。" },
     ],
     nudges: [
@@ -91,14 +92,14 @@ const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   },
   {
     tokens: [
-      { word: "最近", reading: "さいきん", meaning: "recently, lately" },
-      { word: "見た", reading: "みた", meaning: "watched, saw (from 見る)" },
-      { word: "映画", reading: "えいが", meaning: "movie, film" },
+      { word: "最近", reading: "さいきん", meaning: "recently, lately", meaningPt: "recentemente, ultimamente" },
+      { word: "見た", reading: "みた", meaning: "watched, saw (from 見る)", meaningPt: "assistiu, viu (de 見る)" },
+      { word: "映画", reading: "えいが", meaning: "movie, film", meaningPt: "filme" },
       { text: "や" },
-      { word: "読んだ", reading: "よんだ", meaning: "read (past of 読む)" },
-      { word: "本", reading: "ほん", meaning: "book" },
+      { word: "読んだ", reading: "よんだ", meaning: "read (past of 読む)", meaningPt: "leu (passado de 読む)" },
+      { word: "本", reading: "ほん", meaning: "book", meaningPt: "livro" },
       { text: "について" },
-      { word: "紹介", reading: "しょうかい", meaning: "introduction (〜する: to introduce)" },
+      { word: "紹介", reading: "しょうかい", meaning: "introduction (〜する: to introduce)", meaningPt: "apresentação (〜する: apresentar, indicar)" },
       { text: "してください。" },
     ],
     nudges: [
@@ -108,13 +109,13 @@ const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
   },
   {
     tokens: [
-      { word: "将来", reading: "しょうらい", meaning: "future" },
+      { word: "将来", reading: "しょうらい", meaning: "future", meaningPt: "futuro" },
       { text: "の" },
-      { word: "夢", reading: "ゆめ", meaning: "dream" },
+      { word: "夢", reading: "ゆめ", meaning: "dream", meaningPt: "sonho" },
       { text: "や、これから" },
-      { word: "挑戦", reading: "ちょうせん", meaning: "challenge (〜する: to try / take on)" },
+      { word: "挑戦", reading: "ちょうせん", meaning: "challenge (〜する: to try / take on)", meaningPt: "desafio (〜する: tentar, encarar um desafio)" },
       { text: "したいことについて" },
-      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)" },
+      { word: "書いて", reading: "かいて", meaning: "write (て-form of 書く)", meaningPt: "escreva (forma て de 書く)" },
       { text: "ください。" },
     ],
     nudges: [
@@ -155,7 +156,13 @@ function jpPromptToPlainText(prompt: StructuredJpEssayPrompt): string {
 const DRAFT_KEY_PREFIX = "nook_essay_draft_";
 const ESSAY_SESSION_KEY = "nook_essay_composer_session";
 
-function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
+function InteractiveJpPrompt({
+  prompt,
+  locale,
+}: {
+  prompt: StructuredJpEssayPrompt;
+  locale: UiLocale;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState<{
     idx: number;
@@ -179,7 +186,7 @@ function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
 
   const handleToggleWord = (
     idx: number,
-    tok: { word: string; reading: string; meaning: string },
+    tok: { word: string; reading: string; meaning: string; meaningPt: string },
     target: HTMLButtonElement
   ) => {
     if (active?.idx === idx) {
@@ -197,7 +204,7 @@ function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
       idx,
       word: tok.word,
       reading: tok.reading,
-      meaning: tok.meaning,
+      meaning: locale === "pt" ? tok.meaningPt : tok.meaning,
       top,
       left,
     });
@@ -242,7 +249,7 @@ function InteractiveJpPrompt({ prompt }: { prompt: StructuredJpEssayPrompt }) {
             <button
               type="button"
               onClick={() => setActive(null)}
-              aria-label="Close word gloss"
+              aria-label={locale === "pt" ? "Fechar significado" : "Close word gloss"}
               className="text-sm leading-none text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             >
               ×
@@ -263,6 +270,7 @@ export function daysUntilCredit(isoDate: string, nowMs: number): number {
 }
 
 export function EssaysPanel() {
+  const { t, locale } = useMessages();
   const {
     state,
     units,
@@ -275,9 +283,6 @@ export function EssaysPanel() {
     cloudUser,
   } = useNook();
   const [tab, setTab] = useState<"write" | "archive">("write");
-  const [selectedLang, setSelectedLang] = useState<Language>(
-    langFilter === "FR" ? "FR" : "JP"
-  );
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const [draftsLoaded, setDraftsLoaded] = useState(false);
@@ -299,8 +304,7 @@ export function EssaysPanel() {
 
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
         if (rawSession) {
-          const parsed = JSON.parse(rawSession) as { lang?: Language; promptIdx?: number };
-          if (parsed.lang === "JP" || parsed.lang === "FR") setSelectedLang(parsed.lang);
+          const parsed = JSON.parse(rawSession) as { promptIdx?: number };
           if (typeof parsed.promptIdx === "number") setPromptIdx(parsed.promptIdx);
         }
       } catch {
@@ -313,7 +317,7 @@ export function EssaysPanel() {
     };
   }, []);
 
-  const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
+  const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
   const essayText = drafts[activeLang];
   const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isComposingRef = useRef(false);
@@ -409,11 +413,17 @@ export function EssaysPanel() {
               }
             : {}),
           unlockedBoundary: profile.summary,
+          uiLocale: locale,
         }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "Unable to grade essay right now.");
+        throw new Error(
+          body.error ??
+            (locale === "pt"
+              ? "Não foi possível corrigir a redação agora."
+              : "Unable to grade essay right now.")
+        );
       }
       const grading = (await res.json()) as EssayGradingResult;
       saveComposition({
@@ -425,7 +435,13 @@ export function EssaysPanel() {
       setLatestResult({ language: activeLang, grading });
       updateEssayText("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit essay.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : locale === "pt"
+            ? "Não foi possível enviar a redação."
+            : "Failed to submit essay."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -441,14 +457,13 @@ export function EssaysPanel() {
               key={mode}
               type="button"
               onClick={() => setTab(mode)}
-              className={`capitalize transition-colors ${
+              className={`transition-colors ${
                 tab === mode
                   ? "font-semibold text-[var(--nook-ink)]"
                   : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               }`}
             >
-              {mode}
-              {mode === "archive" ? ` (${visibleArchive.length})` : ""}
+              {mode === "write" ? t.desk.write : `${t.desk.archive} (${visibleArchive.length})`}
             </button>
           ))}
         </div>
@@ -459,39 +474,15 @@ export function EssaysPanel() {
             onClick={() => setPromptIdx((i) => i + 1)}
             className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
           >
-            Another prompt
+            {t.desk.anotherPrompt}
           </button>
         )}
       </div>
 
       {tab === "write" ? (
         <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
-          {langFilter === "ALL" && (
-            <div className="flex items-center">
-              <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
-                {(["JP", "FR"] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => {
-                      setSelectedLang(l);
-                      setPromptIdx(0);
-                    }}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${
-                      activeLang === l
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {activeLang === "JP" ? (
-            <InteractiveJpPrompt key={promptIdx} prompt={currentJpPrompt} />
+            <InteractiveJpPrompt key={promptIdx} prompt={currentJpPrompt} locale={locale} />
           ) : (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)]">
               {currentFrPrompt.text}
@@ -500,7 +491,7 @@ export function EssaysPanel() {
 
           {currentNudges.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[var(--nook-ink-muted)]">Try weaving in:</span>
+              <span className="text-[var(--nook-ink-muted)]">{t.desk.tryWeavingIn}</span>
               {currentNudges.map((nudge) => (
                 <Link
                   key={`${nudge.unitId}-${nudge.label}`}
@@ -518,7 +509,7 @@ export function EssaysPanel() {
 
           {langWeakSpots.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
-              <span>Optional weak-spot nudges:</span>
+              <span>{t.desk.weakSpotNudges}</span>
               {langWeakSpots.map(({ item }) => {
                 const label =
                   item.exerciseType === "kanji"
@@ -554,27 +545,35 @@ export function EssaysPanel() {
             rows={8}
             placeholder={
               activeLang === "JP"
-                ? "Write freely in Japanese (romaji auto-converts to hiragana)..."
-                : "Write freely in French..."
+                ? locale === "pt"
+                  ? "Escreva livremente em japonês (romaji vira hiragana automaticamente)..."
+                  : "Write freely in Japanese (romaji auto-converts to hiragana)..."
+                : locale === "pt"
+                  ? "Escreva livremente em francês..."
+                  : "Write freely in French..."
             }
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
           {aiStatusLoaded && !aiAllowed && (
             <AiInviteNotice
-              featureName="AI essay grading"
+              featureName={locale === "pt" ? "Correção de redações por IA" : "AI essay grading"}
               isSignedIn={Boolean(cloudUser)}
               userEmail={cloudUser?.email}
-              extraNote="You can still use the prompts and grammar nudges here as a quiet scratchpad — drafts save locally."
+              extraNote={
+                locale === "pt"
+                  ? "Você ainda pode usar os temas e sugestões gramaticais aqui como rascunho — seus textos ficam salvos localmente."
+                  : "You can still use the prompts and grammar nudges here as a quiet scratchpad — drafts save locally."
+              }
             />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[var(--nook-ink-subtle)]">
               {activeLang === "JP"
-                ? `${essayText.trim().length} characters`
-                : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} words`}
-              {essayText.trim().length > 0 ? " · Draft saved" : ""}
+                ? `${essayText.trim().length} ${t.desk.characters}`
+                : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} ${t.desk.words}`}
+              {essayText.trim().length > 0 ? ` · ${t.desk.draftSaved}` : ""}
             </span>
 
             <button
@@ -584,12 +583,12 @@ export function EssaysPanel() {
               className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
-                ? "Grading..."
+                ? t.desk.grading
                 : aiStatusLoaded && !aiAllowed
-                  ? "AI grading is invite-only"
+                  ? t.desk.aiGradingInviteOnly
                   : credits > 0
-                    ? "Submit & grade"
-                    : "Waiting for next weekly credit"}
+                    ? t.desk.submitAndGrade
+                    : t.desk.waitingCredit}
             </button>
           </div>
 
@@ -606,7 +605,7 @@ export function EssaysPanel() {
         <div className="space-y-4">
           {visibleArchive.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-              No archived essays yet for this language filter.
+              {t.desk.noArchivedEssays}
             </div>
           ) : (
             visibleArchive.map((entry) => (
@@ -617,11 +616,14 @@ export function EssaysPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                   <span className="font-mono">
                     {entry.language} ·{" "}
-                    {new Date(entry.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
+                    {new Date(entry.createdAt).toLocaleDateString(
+                      locale === "pt" ? "pt-BR" : undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }
+                    )}
                   </span>
                   <span className="font-medium text-[var(--nook-accent)]">
                     {entry.grading.accuracyScore}/100

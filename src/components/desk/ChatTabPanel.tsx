@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
 import {
   CHAT_PROMPT_PREFIX,
   ChatPracticePanel,
@@ -14,6 +15,7 @@ import {
 import type { Language } from "@/types/nook";
 
 export function ChatTabPanel() {
+  const { t, locale } = useMessages();
   const {
     state,
     units,
@@ -26,11 +28,8 @@ export function ChatTabPanel() {
   } = useNook();
 
   const [tab, setTab] = useState<"practice" | "archive">("practice");
-  const [selectedLang, setSelectedLang] = useState<Language>(
-    langFilter === "FR" ? "FR" : "JP"
-  );
 
-  const activeLang: Language = langFilter === "ALL" ? selectedLang : langFilter;
+  const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
 
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -61,23 +60,21 @@ export function ChatTabPanel() {
             key={mode}
             type="button"
             onClick={() => setTab(mode)}
-            className={`capitalize transition-colors ${
+            className={`transition-colors ${
               tab === mode
                 ? "font-semibold text-[var(--nook-ink)]"
                 : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            {mode}
-            {mode === "archive" ? ` (${visibleChats.length})` : ""}
+            {mode === "practice" ? t.desk.practice : `${t.desk.archive} (${visibleChats.length})`}
           </button>
         ))}
       </div>
 
       {tab === "practice" ? (
         <ChatPracticePanel
+          key={activeLang}
           language={activeLang}
-          langFilter={langFilter}
-          onSelectLang={setSelectedLang}
           studiedKanji={studiedKanji}
           units={units}
           unitStates={state.unitStates}
@@ -90,14 +87,14 @@ export function ChatTabPanel() {
             saveComposition({ ...entry, kind: "chat" })
           }
           renderFeedback={(lang, grading) => (
-            <GradingFeedback language={lang} grading={grading} />
+            <GradingFeedback language={lang} grading={grading} isSpokenChat />
           )}
         />
       ) : (
         <div className="space-y-4">
           {visibleChats.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-              No archived chats yet for this language filter.
+              {t.desk.noArchivedChats}
             </div>
           ) : (
             visibleChats.map((entry) => (
@@ -108,11 +105,14 @@ export function ChatTabPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                   <span className="font-mono">
                     {entry.language} ·{" "}
-                    {new Date(entry.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
+                    {new Date(entry.createdAt).toLocaleDateString(
+                      locale === "pt" ? "pt-BR" : undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }
+                    )}
                   </span>
                   <span className="font-medium text-[var(--nook-accent)]">
                     {entry.grading.accuracyScore}/100
@@ -124,7 +124,7 @@ export function ChatTabPanel() {
                 <p className="whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                   {entry.essayText}
                 </p>
-                <GradingFeedback language={entry.language} grading={entry.grading} />
+                <GradingFeedback language={entry.language} grading={entry.grading} isSpokenChat />
               </article>
             ))
           )}

@@ -1,15 +1,100 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { useNook } from "@/context/NookProvider";
-import { GRADED_READINGS } from "@/data/graded-reading";
+import {
+  getCachedGradedReadings,
+  loadGradedReadings,
+} from "@/data/graded-reading-loader";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
+import {
+  areGradedReadingPtOverlaysLoaded,
+  getGradedReadingPtOverlay,
+  loadGradedReadingPtOverlays,
+} from "@/i18n/localize";
+import { useMessages } from "@/i18n/useMessages";
+import { buildPastedReadingItem } from "@/lib/custom-readings";
+import { summarizeUnlockedCurriculum } from "@/lib/furigana";
+import type { Language } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 
+const STORY_GENRES = [
+  { id: "cozy mystery", en: "Cozy mystery", pt: "Mistério leve" },
+  { id: "fantasy & gentle sci-fi", en: "Fantasy & Sci-fi", pt: "Fantasia e Sci-fi" },
+  { id: "slice of life", en: "Slice of life", pt: "Cotidiano" },
+  { id: "culture, tech & AI essay", en: "Culture & Tech", pt: "Cultura e Tecnologia" },
+] as const;
+
 export function ReadShelfPanel() {
-  const { langFilter, readingProgress } = useNook();
+  const {
+    state,
+    units,
+    langFilter,
+    weakSpots,
+    readingProgress,
+    customReadings,
+    addCustomReading,
+    deleteCustomReading,
+    aiAllowed,
+    aiStatusLoaded,
+    cloudUser,
+  } = useNook();
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+
   const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
+  const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
+    () => getCachedGradedReadings() ?? []
+  );
+  const [ptReadingReady, setPtReadingReady] = useState(() =>
+    areGradedReadingPtOverlaysLoaded()
+  );
+
+  // Add-text inline drawer (Paste text offline OR AI generate for my level)
+  const [addOpen, setAddOpen] = useState(false);
+  const [addMode, setAddMode] = useState<"paste" | "generate">("paste");
+  const [composerLang, setComposerLang] = useState<Language>(
+    langFilter === "FR" ? "FR" : "JP"
+  );
+  const [pasteTitle, setPasteTitle] = useState("");
+  const [pasteBody, setPasteBody] = useState("");
+  const [genGenre, setGenGenre] = useState<string>(STORY_GENRES[0].id);
+  const [genTopic, setGenTopic] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [composerError, setComposerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (builtInReadings.length === 0) {
+      void loadGradedReadings().then((items) => {
+        if (!cancelled) setBuiltInReadings(items);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [builtInReadings.length]);
+
+  useEffect(() => {
+    if (locale !== "pt" || ptReadingReady) return;
+    let cancelled = false;
+    void loadGradedReadingPtOverlays().then(() => {
+      if (!cancelled) setPtReadingReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, ptReadingReady]);
+
+  const activeComposerLang: Language =
+    langFilter === "ALL" ? composerLang : langFilter;
+
+  const allReadings = useMemo(
+    () => [...customReadings, ...builtInReadings],
+    [customReadings, builtInReadings]
+  );
 
   const completedSet = useMemo(
     () => new Set(readingProgress.completedIds),
@@ -19,30 +104,162 @@ export function ReadShelfPanel() {
   const openReading = useMemo(
     () =>
       openReadingId
-        ? GRADED_READINGS.find((r) => r.id === openReadingId) ?? null
+        ? allReadings.find((r) => r.id === openReadingId) ?? null
         : null,
-    [openReadingId]
+    [allReadings, openReadingId]
   );
 
   const visibleItems = useMemo(() => {
-    const byLang = GRADED_READINGS.filter(
+    const byLang = allReadings.filter(
       (item) => langFilter === "ALL" || item.language === langFilter
     );
     const filtered = byLang.filter((item) =>
       shelfTab === "read" ? completedSet.has(item.id) : !completedSet.has(item.id)
     );
 
-    // Put in-progress Mini-Books first on "To read", then Mini-Books & Short Reads woven calmly
     if (shelfTab === "unread") {
       return [...filtered].sort((a, b) => {
-        const aInProgress = (readingProgress.chapterProgress[a.id] ?? 0) > 0 ? 1 : 0;
-        const bInProgress = (readingProgress.chapterProgress[b.id] ?? 0) > 0 ? 1 : 0;
+        const aInProgress =
+          (readingProgress.chapterProgress[a.id] ?? 0) > 0 ||
+          (readingProgress.completedChapters[a.id]?.length ?? 0) > 0
+            ? 1
+            : 0;
+        const bInProgress =
+          (readingProgress.chapterProgress[b.id] ?? 0) > 0 ||
+          (readingProgress.completedChapters[b.id]?.length ?? 0) > 0
+            ? 1
+            : 0;
         if (aInProgress !== bInProgress) return bInProgress - aInProgress;
         return 0;
       });
     }
     return filtered;
-  }, [completedSet, langFilter, readingProgress.chapterProgress, shelfTab]);
+  }, [
+    allReadings,
+    completedSet,
+    langFilter,
+    readingProgress.chapterProgress,
+    readingProgress.completedChapters,
+    shelfTab,
+  ]);
+
+  const handleSavePasted = () => {
+    const body = pasteBody.trim();
+    if (!body) return;
+    const created = buildPastedReadingItem({
+      language: activeComposerLang,
+      title: pasteTitle,
+      rawText: body,
+    });
+    addCustomReading(created);
+    setPasteTitle("");
+    setPasteBody("");
+    setComposerError(null);
+    setAddOpen(false);
+    setShelfTab("unread");
+    setOpenReadingId(created.id);
+  };
+
+  const handleGenerateStory = async () => {
+    if (!aiAllowed || generating) return;
+    setGenerating(true);
+    setComposerError(null);
+    try {
+      const unlockedBoundary = summarizeUnlockedCurriculum(
+        units,
+        state.unitStates,
+        activeComposerLang
+      );
+      const langWeak = weakSpots
+        .filter((w) => w.item.language === activeComposerLang)
+        .slice(0, 4)
+        .map((w) =>
+          "word" in w.item.payload
+            ? w.item.payload.word
+            : "baseVerb" in w.item.payload
+              ? w.item.payload.baseVerb
+              : ""
+        )
+        .filter(Boolean);
+
+      const res = await fetch("/api/ai/generate-reading", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: activeComposerLang,
+          genre: genGenre,
+          topic: genTopic.trim() || undefined,
+          unlockedBoundary,
+          weakSpots: langWeak,
+          uiLocale: locale,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        title?: string;
+        titleRuby?: string;
+        englishTitle?: string;
+        levelBadge?: GradedReadingItem["levelBadge"];
+        readTimeLabel?: string;
+        blurb?: string;
+        paragraphs?: Array<{ text: string; english: string }>;
+        glossary?: Array<{ word: string; reading?: string; meaning: string }>;
+        error?: string;
+      };
+      if (!res.ok || !data.title || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
+        throw new Error(
+          data.error ??
+            (isPt
+              ? "Não foi possível gerar a história agora — tente novamente."
+              : "Unable to generate a story right now — please try again.")
+        );
+      }
+
+      const id = `custom-ai-${activeComposerLang.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const created: GradedReadingItem = {
+        id,
+        language: activeComposerLang,
+        format: "short",
+        origin: "custom",
+        title: data.title,
+        titleRuby: data.titleRuby,
+        englishTitle: data.englishTitle ?? data.title,
+        levelBadge:
+          data.levelBadge ??
+          (activeComposerLang === "JP" ? "Steady · N4" : "Steady · B1"),
+        readTimeLabel: data.readTimeLabel ?? "3 min",
+        blurb: data.blurb ?? "",
+        chapters: [
+          {
+            title: data.title,
+            titleRuby: data.titleRuby,
+            paragraphs: data.paragraphs,
+            glossary: data.glossary ?? [],
+          },
+        ],
+      };
+
+      addCustomReading(created);
+      setGenTopic("");
+      setAddOpen(false);
+      setShelfTab("unread");
+      setOpenReadingId(created.id);
+    } catch (err) {
+      setComposerError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Erro ao gerar história."
+            : "Failed to generate story."
+      );
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    deleteCustomReading(id);
+    setOpenReadingId(null);
+  };
 
   if (openReading) {
     const savedChapter = readingProgress.chapterProgress[openReading.id] ?? 0;
@@ -53,22 +270,45 @@ export function ReadShelfPanel() {
         initialChapterIndex={savedChapter}
         isCompleted={completedSet.has(openReading.id)}
         onBack={() => setOpenReadingId(null)}
+        onDeleteCustom={
+          openReading.origin === "custom"
+            ? () => handleDeleteCustom(openReading.id)
+            : undefined
+        }
       />
     );
   }
 
+  const localizeLevelBadge = (badge: GradedReadingItem["levelBadge"]): string => {
+    if (locale !== "pt") return badge;
+    return badge
+      .replace("Easy", "Leve")
+      .replace("Steady", "Fluente")
+      .replace("Stretch", "Desafio");
+  };
+
   const getRightBadge = (item: GradedReadingItem): string => {
-    if (completedSet.has(item.id)) return "Read ✓";
-    const savedChapter = readingProgress.chapterProgress[item.id] ?? 0;
-    if (item.format === "book" && savedChapter > 0) {
-      return `Ch. ${savedChapter + 1} of ${item.chapters.length}`;
+    if (completedSet.has(item.id)) return t.desk.readBadge;
+    if (item.format === "book") {
+      const doneCount = readingProgress.completedChapters[item.id]?.length ?? 0;
+      if (doneCount > 0) {
+        return isPt
+          ? `${doneCount}/${item.chapters.length} lidos`
+          : `${doneCount}/${item.chapters.length} read`;
+      }
+      const savedChapter = readingProgress.chapterProgress[item.id] ?? 0;
+      if (savedChapter > 0) {
+        return isPt
+          ? `Cap. ${savedChapter + 1} de ${item.chapters.length}`
+          : `Ch. ${savedChapter + 1} of ${item.chapters.length}`;
+      }
     }
-    return item.levelBadge;
+    return localizeLevelBadge(item.levelBadge);
   };
 
   return (
     <div className="space-y-4">
-      {/* Clean shelf bar: To read | Read (no counters, no bottom banner) */}
+      {/* Clean shelf bar: To read | Read + Add text */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 font-medium">
           <button
@@ -80,7 +320,7 @@ export function ReadShelfPanel() {
                 : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            To read
+            {t.desk.toRead}
           </button>
           <button
             type="button"
@@ -91,26 +331,223 @@ export function ReadShelfPanel() {
                 : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            Read
+            {t.desk.readDone}
           </button>
         </div>
 
-        <span className="text-[var(--nook-ink-muted)]">Mini-books &amp; Short reads</span>
+        <button
+          type="button"
+          onClick={() => {
+            setAddOpen((v) => !v);
+            setComposerError(null);
+          }}
+          className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            addOpen
+              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+              : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+          }`}
+        >
+          {addOpen ? t.common.close : isPt ? "+ Adicionar texto" : "+ Add text"}
+        </button>
       </div>
+
+      {/* Inline Add text / Generate story panel */}
+      {addOpen && (
+        <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="inline-flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddMode("paste");
+                  setComposerError(null);
+                }}
+                className={
+                  addMode === "paste"
+                    ? "font-semibold text-[var(--nook-ink)]"
+                    : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                }
+              >
+                {isPt ? "Colar texto" : "Paste text"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddMode("generate");
+                  setComposerError(null);
+                }}
+                className={
+                  addMode === "generate"
+                    ? "font-semibold text-[var(--nook-ink)]"
+                    : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                }
+              >
+                {isPt ? "Gerar para meu nível (IA)" : "Write for my level (AI)"}
+              </button>
+            </div>
+
+            {langFilter === "ALL" && (
+              <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
+                {(["JP", "FR"] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setComposerLang(l)}
+                    className={`rounded-md px-2 py-0.5 transition-colors ${
+                      activeComposerLang === l
+                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {addMode === "paste" ? (
+            <div className="space-y-3">
+              <input
+                type="text"
+                value={pasteTitle}
+                onChange={(e) => setPasteTitle(e.target.value)}
+                placeholder={
+                  isPt ? "Título (opcional)..." : "Title (optional)..."
+                }
+                className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+              />
+              <textarea
+                rows={5}
+                value={pasteBody}
+                onChange={(e) => setPasteBody(e.target.value)}
+                placeholder={
+                  activeComposerLang === "JP"
+                    ? isPt
+                      ? "Cole qualquer texto em japonês (NHK News Web Easy, artigo, conto)..."
+                      : "Paste any Japanese article, story, or class text (blank lines split paragraphs)..."
+                    : isPt
+                      ? "Cole qualquer texto em francês (RFI Savoirs, artigo, crônica)..."
+                      : "Paste any French article, story, or class text (blank lines split paragraphs)..."
+                }
+                className="min-h-[120px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+              />
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-[var(--nook-ink-subtle)]">
+                  {isPt
+                    ? "Salvo localmente · funciona offline com áudio e definições."
+                    : "Saved locally · works offline with audio slider and word popovers."}
+                </span>
+                <button
+                  type="button"
+                  disabled={!pasteBody.trim()}
+                  onClick={handleSavePasted}
+                  className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                >
+                  {isPt ? "Salvar e ler" : "Save & read"}
+                </button>
+              </div>
+            </div>
+          ) : aiStatusLoaded && !aiAllowed ? (
+            <AiInviteNotice
+              featureName={isPt ? "Geração de histórias com IA" : "AI story generation"}
+              isSignedIn={Boolean(cloudUser)}
+              userEmail={cloudUser?.email}
+              extraNote={
+                isPt
+                  ? "Você ainda pode colar qualquer texto em japonês ou francês na aba Colar texto."
+                  : "You can still paste any Japanese or French text offline under Paste text."
+              }
+            />
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {STORY_GENRES.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setGenGenre(g.id)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                      genGenre === g.id
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {isPt ? g.pt : g.en}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={genTopic}
+                onChange={(e) => setGenTopic(e.target.value)}
+                placeholder={
+                  isPt
+                    ? "Tema específico opcional (ex.: um gato em Kyoto, trabalho remoto)..."
+                    : "Optional topic idea (e.g. a rainy train in Kyoto, a cozy bakery mystery)..."
+                }
+                className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[var(--nook-ink-subtle)]">
+                  {isPt
+                    ? "Usa suas lições liberadas e pontos de atenção."
+                    : "Tailored to your unlocked lessons and weak spots."}
+                </span>
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={() => void handleGenerateStory()}
+                  className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
+                >
+                  {generating
+                    ? isPt
+                      ? "Escrevendo..."
+                      : "Writing..."
+                    : isPt
+                      ? "Gerar leitura"
+                      : "Write story"}
+                </button>
+              </div>
+              {composerError && (
+                <p className="text-xs text-[var(--nook-danger)]">{composerError}</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {visibleItems.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-          {shelfTab === "read"
-            ? "Stories and mini-books you finish will rest quietly here."
-            : "You’ve read everything on this shelf — revisit any favorite under Read."}
+          {builtInReadings.length === 0
+            ? isPt
+              ? "Carregando estante..."
+              : "Loading reading shelf..."
+            : shelfTab === "read"
+              ? t.desk.emptyReadShelf
+              : t.desk.emptyUnreadShelf}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div
+          data-pt-reading-ready={ptReadingReady ? "1" : "0"}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
           {visibleItems.map((item) => {
             const isBook = item.format === "book";
-            const metaLabel = isBook
-              ? `Mini-book · ${item.chapters.length} ch.`
-              : `Short · ${item.readTimeLabel ?? "3 min"}`;
+            const isClassic = item.origin === "classic";
+            const isCustom = item.origin === "custom";
+            const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
+            const kindLabel = isClassic
+              ? isPt
+                ? `Clássico · ${item.chapters.length} cap.`
+                : `Classic · ${item.chapters.length} ch.`
+              : isCustom
+                ? isPt
+                  ? `Personalizado · ${item.readTimeLabel ?? "3 min"}`
+                  : `Custom · ${item.readTimeLabel ?? "3 min"}`
+                : isBook
+                  ? `${t.desk.miniBook} · ${item.chapters.length} ${isPt ? "cap." : "ch."}`
+                  : `${t.desk.shortRead} · ${item.readTimeLabel ?? "3 min"}`;
 
             return (
               <button
@@ -122,13 +559,13 @@ export function ReadShelfPanel() {
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span
                     className={
-                      isBook
+                      isBook || isClassic
                         ? "font-medium text-[var(--nook-accent)]"
                         : "text-[var(--nook-ink-muted)]"
                     }
                   >
                     {langFilter === "ALL" ? `${item.language} · ` : ""}
-                    {metaLabel}
+                    {kindLabel}
                   </span>
                   <span className="text-[var(--nook-ink-muted)]">
                     {getRightBadge(item)}
@@ -139,7 +576,10 @@ export function ReadShelfPanel() {
                   {item.title}
                 </div>
                 <div className="text-xs text-[var(--nook-ink-muted)]">
-                  {item.englishTitle}
+                  {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                  {item.author ? (
+                    <span className="text-[var(--nook-ink-subtle)]"> · {item.author}</span>
+                  ) : null}
                 </div>
               </button>
             );

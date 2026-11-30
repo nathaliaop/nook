@@ -7,6 +7,7 @@ import {
   validateKanjiFreestyle,
   type Point,
 } from "@/lib/kanjivg";
+import { useMessages } from "@/i18n/useMessages";
 import type { KanjiPayload } from "@/types/nook";
 
 const CANVAS_SIZE = 380;
@@ -26,13 +27,16 @@ export function KanjiCanvas({
   onOpenAsk,
   askOpen = false,
 }: KanjiCanvasProps) {
+  const { t, locale } = useMessages();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
   const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [freestyleChecked, setFreestyleChecked] = useState(false);
   const [freestylePassed, setFreestylePassed] = useState(false);
+  const [themeRevision, setThemeRevision] = useState(0);
 
   const redraw = (currentStrokes: Point[][], currentMode: "freestyle" | "guided") => {
     const canvas = canvasRef.current;
@@ -90,14 +94,21 @@ export function KanjiCanvas({
       }
     }
 
-    // Render user strokes
+    // Render user strokes (including single-tap dot strokes like 丶 / top of 主)
     ctx.save();
     ctx.strokeStyle = strokeColor;
+    ctx.fillStyle = strokeColor;
     ctx.lineWidth = 8.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     for (const s of currentStrokes) {
-      if (s.length < 2) continue;
+      if (s.length === 0) continue;
+      if (s.length === 1) {
+        ctx.beginPath();
+        ctx.arc(s[0].x, s[0].y, 4.25, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
       ctx.beginPath();
       ctx.moveTo(s[0].x, s[0].y);
       for (let i = 1; i < s.length; i++) {
@@ -109,9 +120,21 @@ export function KanjiCanvas({
   };
 
   useEffect(() => {
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(() => {
+      setThemeRevision((r) => r + 1);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     redraw(strokes, mode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strokes, mode, payload.targetKanji]);
+  }, [strokes, mode, payload.targetKanji, themeRevision]);
 
   const getPos = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -122,7 +145,14 @@ export function KanjiCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Ignore secondary touches / palm rests while an active stroke is in progress
+    if (activePointerIdRef.current !== null) return;
+    activePointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without pointer capture
+    }
     const p = getPos(e);
     setDrawing(true);
     setFeedback(null);
@@ -131,7 +161,7 @@ export function KanjiCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing) return;
+    if (!drawing || activePointerIdRef.current !== e.pointerId) return;
     const p = getPos(e);
     setStrokes((prev) => {
       if (prev.length === 0) return prev;
@@ -141,7 +171,16 @@ export function KanjiCanvas({
     });
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointerIdRef.current !== e.pointerId) return;
+    activePointerIdRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
     setDrawing(false);
   };
 
@@ -164,10 +203,18 @@ export function KanjiCanvas({
     setFreestyleChecked(true);
     if (res.passed) {
       setFreestylePassed(true);
-      setFeedback("Clean match — stroke order & direction verified.");
+      setFeedback(
+        locale === "pt"
+          ? "Traçado limpo — ordem e direção verificadas."
+          : "Clean match — stroke order & direction verified."
+      );
     } else {
       setFreestylePassed(false);
-      setFeedback(res.reason ?? "Stroke order didn’t match.");
+      setFeedback(
+        locale === "pt"
+          ? "A ordem dos traços não bateu — tente de novo ou ative o guia."
+          : (res.reason ?? "Stroke order didn’t match.")
+      );
       if (autoGuided) {
         setMode("guided");
         setStrokes([]);
@@ -200,7 +247,13 @@ export function KanjiCanvas({
               : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
           }`}
         >
-          {mode === "guided" ? "Guided on" : "Guided"}
+          {mode === "guided"
+            ? locale === "pt"
+              ? "Guia ativo"
+              : "Guided on"
+            : locale === "pt"
+              ? "Guia"
+              : "Guided"}
         </button>
       </div>
 
@@ -213,6 +266,8 @@ export function KanjiCanvas({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onLostPointerCapture={handlePointerUp}
             className="block h-full w-full touch-none cursor-crosshair"
           />
         </div>
@@ -223,7 +278,7 @@ export function KanjiCanvas({
             onClick={undoLastStroke}
             className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Undo
+            {t.common.undo}
           </button>
           <button
             type="button"
@@ -231,7 +286,7 @@ export function KanjiCanvas({
             onClick={clearCanvas}
             className="underline decoration-dotted hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Clear
+            {t.common.clear}
           </button>
         </div>
         {feedback && (
@@ -262,7 +317,7 @@ export function KanjiCanvas({
                     : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                 }`}
               >
-                {askOpen ? "Close" : "Ask"}
+                {askOpen ? t.common.close : t.common.ask}
               </button>
             ) : (
               <span />
@@ -276,14 +331,14 @@ export function KanjiCanvas({
                 }}
                 className="rounded-xl border border-[var(--nook-border)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
               >
-                Try Freestyle
+                {locale === "pt" ? "Tentar livre" : "Try Freestyle"}
               </button>
               <button
                 type="button"
                 onClick={() => onGrade(resolveKanjiGrade("guided", true))}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
-                Continue
+                {t.common.continue}
               </button>
             </div>
           </>
@@ -300,7 +355,7 @@ export function KanjiCanvas({
                     : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                 }`}
               >
-                {askOpen ? "Close" : "Ask"}
+                {askOpen ? t.common.close : t.common.ask}
               </button>
             ) : (
               <span />
@@ -312,7 +367,7 @@ export function KanjiCanvas({
                   onClick={clearCanvas}
                   className="rounded-xl border border-[var(--nook-border)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
                 >
-                  Try again
+                  {t.common.retry}
                 </button>
               )}
               <button
@@ -320,7 +375,7 @@ export function KanjiCanvas({
                 onClick={() => onGrade(resolveKanjiGrade("freestyle", freestylePassed))}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
-                Continue
+                {t.common.continue}
               </button>
             </div>
           </>
@@ -332,7 +387,7 @@ export function KanjiCanvas({
               onClick={checkFreestyle}
               className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
             >
-              Check
+              {t.common.check}
             </button>
           </>
         )}

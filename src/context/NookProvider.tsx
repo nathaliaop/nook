@@ -40,6 +40,7 @@ import {
 } from "@/lib/garden";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
+  clearOfflineMutations,
   enqueueOfflineMutation,
   listOfflineMutations,
   removeOfflineMutation,
@@ -53,8 +54,10 @@ import {
   mergeCatalogUnits,
   replayOfflineMutation,
   syncRestoredBackupToCloud,
+  type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
+import { readCustomReadings, writeCustomReadings } from "@/lib/custom-readings";
 import {
   DEFAULT_READING_PROGRESS,
   readReadingProgress,
@@ -62,6 +65,13 @@ import {
   type ReadingProgressState,
 } from "@/lib/reading-progress";
 import { applyRepUndo, UNDO_WINDOW_MS, type RepUndoSnapshot } from "@/lib/undo";
+import {
+  areStudyItemPtOverlaysLoaded,
+  loadStudyItemPtOverlays,
+  localizeStudyItem,
+  localizeUnit,
+} from "@/i18n/localize";
+import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -74,6 +84,7 @@ import type {
   NookStoreState,
   ReviewState,
   StudyItem,
+  UiLocale,
 } from "@/types/nook";
 
 const STORAGE_KEY = "nook_v1_state";
@@ -143,6 +154,7 @@ export function buildDefaultState(
     compositions: [],
     settings: {
       theme: "dark",
+      uiLocale: "pt",
       showAllLang: true,
       autoGuidedKanji: true,
       tripModeStartedAt: null,
@@ -156,6 +168,8 @@ export function buildDefaultState(
 
 interface NookContextValue {
   state: NookStoreState;
+  uiLocale: UiLocale;
+  setUiLocale: (locale: UiLocale) => void;
   nowMs: number;
   units: CurriculumUnit[];
   allItems: StudyItem[];
@@ -197,6 +211,9 @@ interface NookContextValue {
     kind?: "essay" | "chat";
   }) => void;
   readingProgress: ReadingProgressState;
+  customReadings: GradedReadingItem[];
+  addCustomReading: (item: GradedReadingItem) => void;
+  deleteCustomReading: (readingId: string) => void;
   saveReadingChapter: (readingId: string, chapterIndex: number) => void;
   completeGradedReading: (reading: {
     id: string;
@@ -208,8 +225,12 @@ interface NookContextValue {
     bookBloomSpecies: BotanicalSpeciesId | null;
   };
   toggleReadingCompleted: (readingId: string, completed: boolean) => void;
+  toggleReadingChapterCompleted: (readingId: string, chapterIndex: number) => void;
   mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
-  restoreBackupState: (restored: NookStoreState) => Promise<void>;
+  restoreBackupState: (
+    restored: NookStoreState,
+    reading?: Partial<LocalReadingSnapshot>
+  ) => Promise<void>;
   cloudUser: CloudUserInfo | null;
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
@@ -248,14 +269,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [readingProgress, setReadingProgress] = useState<ReadingProgressState>(
     () => ({ ...DEFAULT_READING_PROGRESS })
   );
+  const [customReadings, setCustomReadings] = useState<GradedReadingItem[]>([]);
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const stateRef = useRef<NookStoreState>(state);
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
+  const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
+  const cloudWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
   const repUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const enqueueCloudWork = useCallback((task: () => Promise<void>): Promise<void> => {
+    const next = cloudWriteChainRef.current.then(task, task);
+    cloudWriteChainRef.current = next.catch(() => {});
+    return next;
+  }, []);
 
   const clearRepUndo = useCallback(() => {
     if (repUndoTimerRef.current) {
@@ -314,89 +345,126 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setPendingOfflineCount(queued.length);
     if (queued.length === 0) return;
 
+    let remaining = queued.length;
     for (const mut of queued) {
       await replayOfflineMutation(client, userId, mut);
       await removeOfflineMutation(mut.id);
+      remaining = Math.max(0, remaining - 1);
+      setPendingOfflineCount(remaining);
     }
-    setPendingOfflineCount(0);
   }, []);
 
-  const persistCloudMutations = useCallback((mutations: OfflineMutation[]) => {
-    const client = supabaseRef.current;
-    const user = cloudUserRef.current;
-    if (!client || !user || mutations.length === 0) return;
+  const persistCloudMutations = useCallback(
+    (mutations: OfflineMutation[]) => {
+      localMutationEpochRef.current += 1;
+      const client = supabaseRef.current;
+      const user = cloudUserRef.current;
+      if (!client || !user || mutations.length === 0) return;
 
-    const execute = async () => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        for (const m of mutations) await enqueueOfflineMutation(m);
-        const remaining = await listOfflineMutations();
-        setPendingOfflineCount(remaining.length);
-        setSyncStatus("offline");
-        return;
-      }
+      void enqueueCloudWork(async () => {
+        const activeClient = supabaseRef.current;
+        const activeUser = cloudUserRef.current;
+        if (!activeClient || !activeUser) return;
 
-      setSyncStatus("syncing");
-      setSyncError(null);
-      try {
-        for (const m of mutations) {
-          await replayOfflineMutation(client, user.id, m);
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          for (const m of mutations) await enqueueOfflineMutation(m);
+          const remaining = await listOfflineMutations();
+          setPendingOfflineCount(remaining.length);
+          setSyncStatus("offline");
+          return;
         }
-        setSyncStatus("synced");
-      } catch (err) {
-        for (const m of mutations) await enqueueOfflineMutation(m);
-        const remaining = await listOfflineMutations();
-        setPendingOfflineCount(remaining.length);
-        setSyncStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
-        setSyncError(err instanceof Error ? err.message : "Queued offline for retry");
-      }
-    };
 
-    void execute();
-  }, []);
+        setSyncStatus("syncing");
+        setSyncError(null);
+        let appliedCount = 0;
+        try {
+          // Ensure any previously queued mutations flush in strict FIFO order first
+          await flushOfflineQueue(activeClient, activeUser.id);
+          for (const m of mutations) {
+            await replayOfflineMutation(activeClient, activeUser.id, m);
+            appliedCount += 1;
+          }
+          setSyncStatus("synced");
+        } catch (err) {
+          // Only enqueue the failed mutation and any subsequent unapplied mutations
+          for (const m of mutations.slice(appliedCount)) {
+            await enqueueOfflineMutation(m);
+          }
+          const remaining = await listOfflineMutations();
+          setPendingOfflineCount(remaining.length);
+          setSyncStatus(
+            typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+          );
+          setSyncError(err instanceof Error ? err.message : "Queued offline for retry");
+        }
+      });
+    },
+    [enqueueCloudWork, flushOfflineQueue]
+  );
 
   const syncDownForUser = useCallback(
     async (client: SupabaseClient, user: CloudUserInfo) => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setSyncStatus("offline");
-        return;
-      }
-      setSyncStatus("syncing");
-      setSyncError(null);
-      try {
-        // First push any queued offline mutations before pulling latest cloud state
-        await flushOfflineQueue(client, user.id);
-
-        const res = await loadOrBootstrapCloudState(
-          client,
-          user.id,
-          stateRef.current,
-          new Set(SEED_STUDY_ITEMS.map((i) => i.id))
-        );
-        if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
-        if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
-        if (Object.keys(res.statePatch).length > 0) {
-          setState((prev) =>
-            applyWeeklyCreditAccrual(
-              {
-                ...prev,
-                ...res.statePatch,
-                settings: {
-                  ...prev.settings,
-                  ...(res.statePatch.settings ?? {}),
-                },
-              },
-              Date.now()
-            )
-          );
+      await enqueueCloudWork(async () => {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          setSyncStatus("offline");
+          return;
         }
-        lastVisibilitySyncRef.current = Date.now();
-        setSyncStatus("synced");
-      } catch (err) {
-        setSyncStatus("error");
-        setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
-      }
+        setSyncStatus("syncing");
+        setSyncError(null);
+        try {
+          // First push any queued offline mutations before pulling latest cloud state
+          await flushOfflineQueue(client, user.id);
+
+          const pullEpoch = localMutationEpochRef.current;
+          const res = await loadOrBootstrapCloudState(
+            client,
+            user.id,
+            stateRef.current,
+            new Set(SEED_STUDY_ITEMS.map((i) => i.id)),
+            {
+              readingProgress: readingProgressRef.current,
+              customReadings: customReadingsRef.current,
+            }
+          );
+          if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
+          if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
+          // Only apply cloud snapshot if no local rep/undo/backup/reading mutation occurred while the pull was in flight
+          if (localMutationEpochRef.current === pullEpoch) {
+            if (Object.keys(res.statePatch).length > 0) {
+              setState((prev) => {
+                const next = applyWeeklyCreditAccrual(
+                  {
+                    ...prev,
+                    ...res.statePatch,
+                    settings: {
+                      ...prev.settings,
+                      ...(res.statePatch.settings ?? {}),
+                    },
+                  },
+                  Date.now()
+                );
+                stateRef.current = next;
+                return next;
+              });
+            }
+            if (res.readingProgress) {
+              readingProgressRef.current = res.readingProgress;
+              setReadingProgress(res.readingProgress);
+            }
+            if (res.customReadings) {
+              customReadingsRef.current = res.customReadings;
+              setCustomReadings(res.customReadings);
+            }
+          }
+          lastVisibilitySyncRef.current = Date.now();
+          setSyncStatus("synced");
+        } catch (err) {
+          setSyncStatus("error");
+          setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
+        }
+      });
     },
-    [flushOfflineQueue]
+    [enqueueCloudWork, flushOfflineQueue]
   );
 
   // Hydrate persisted state from localStorage & sync real wall-clock time on client mount
@@ -437,6 +505,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const savedReading = readReadingProgress();
       readingProgressRef.current = savedReading;
       setReadingProgress(savedReading);
+      const savedCustom = readCustomReadings();
+      customReadingsRef.current = savedCustom;
+      setCustomReadings(savedCustom);
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -446,6 +517,36 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  // Keep clientNow fresh across midnight / overnight PWA sessions so daily goals and due queues roll over automatically
+  useEffect(() => {
+    if (!hydrated) return;
+    const refreshClock = () => {
+      const now = new Date();
+      setClientNow(now);
+      setState((prev) => {
+        const accrued = applyWeeklyCreditAccrual(prev, now.getTime());
+        if (accrued !== prev) {
+          stateRef.current = accrued;
+          return accrued;
+        }
+        return prev;
+      });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshClock();
+    };
+    window.addEventListener("focus", refreshClock);
+    document.addEventListener("visibilitychange", onVisibility);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshClock();
+    }, 60_000);
+    return () => {
+      window.removeEventListener("focus", refreshClock);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [hydrated]);
 
   // Connect Supabase Auth, multi-device Postgres sync, and offline->online auto-replay
   useEffect(() => {
@@ -547,20 +648,48 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     writeReadingProgress(readingProgress);
   }, [readingProgress, hydrated]);
 
-  // Sync theme class on <html>
+  // Persist user-pasted & AI-generated custom readings locally
+  useEffect(() => {
+    customReadingsRef.current = customReadings;
+    if (!hydrated) return;
+    writeCustomReadings(customReadings);
+  }, [customReadings, hydrated]);
+
+  const uiLocale: UiLocale = state.settings.uiLocale === "en" ? "en" : "pt";
+  const [ptItemsReady, setPtItemsReady] = useState(() => areStudyItemPtOverlaysLoaded());
+
+  // Lazy-load PT study/vocab overlays ONLY when Portuguese is active (zero bytes for EN users)
+  useEffect(() => {
+    if (!hydrated || uiLocale !== "pt" || ptItemsReady) return;
+    let cancelled = false;
+    void loadStudyItemPtOverlays().then(() => {
+      if (!cancelled) setPtItemsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, uiLocale, ptItemsReady]);
+
+  // Sync theme class and document language on <html>
   useEffect(() => {
     document.documentElement.classList.toggle("nook-light", state.settings.theme === "light");
-  }, [state.settings.theme]);
+    document.documentElement.lang = uiLocale === "pt" ? "pt-BR" : "en";
+  }, [state.settings.theme, uiLocale]);
 
   const units = useMemo(
-    () => mergeCatalogUnits(CURRICULUM_UNITS, remoteUnits).filter((u) => !u.hiddenInV1),
-    [remoteUnits]
+    () =>
+      mergeCatalogUnits(CURRICULUM_UNITS, remoteUnits)
+        .filter((u) => !u.hiddenInV1)
+        .map((u) => localizeUnit(u, uiLocale)),
+    [remoteUnits, uiLocale]
   );
 
-  const allItems = useMemo(
-    () => [...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems), ...state.extraItems],
-    [remoteItems, state.extraItems]
-  );
+  const allItems = useMemo(() => {
+    void ptItemsReady;
+    return [...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems), ...state.extraItems].map((item) =>
+      localizeStudyItem(item, uiLocale)
+    );
+  }, [remoteItems, state.extraItems, uiLocale, ptItemsReady]);
 
   const studyQueue = useMemo(
     () =>
@@ -974,6 +1103,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const setUiLocale = (locale: UiLocale) => {
+    const prev = stateRef.current;
+    if ((prev.settings.uiLocale ?? "pt") === locale) return;
+    const nextSettings = {
+      ...prev.settings,
+      uiLocale: locale,
+    };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
+  };
+
   const setShowAllLang = (v: boolean) => {
     const prev = stateRef.current;
     const nextSettings = { ...prev.settings, showAllLang: v };
@@ -1101,12 +1246,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
+    const existingNextMs = new Date(prev.settings.essayNextCreditAt).getTime();
+    const preservedNextCreditAt =
+      !Number.isNaN(existingNextMs) && existingNextMs > now.getTime()
+        ? prev.settings.essayNextCreditAt
+        : nextWeek;
+
     const nextSettings = isChat
       ? prev.settings
       : {
           ...prev.settings,
           essayCredits: Math.max(0, prev.settings.essayCredits - 1),
-          essayNextCreditAt: nextWeek,
+          essayNextCreditAt: preservedNextCreditAt,
         };
 
     const nextState: NookStoreState = {
@@ -1130,22 +1281,71 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
-  const saveReadingChapter = useCallback((readingId: string, chapterIndex: number) => {
-    setReadingProgress((prev) => {
+  const addCustomReading = useCallback(
+    (item: GradedReadingItem) => {
+      const next = [item, ...customReadingsRef.current.filter((r) => r.id !== item.id)];
+      customReadingsRef.current = next;
+      writeCustomReadings(next);
+      setCustomReadings(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_custom_reading",
+          reading: item,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const deleteCustomReading = useCallback(
+    (readingId: string) => {
+      const next = customReadingsRef.current.filter((r) => r.id !== readingId);
+      customReadingsRef.current = next;
+      writeCustomReadings(next);
+      setCustomReadings(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "delete_custom_reading",
+          readingId,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const saveReadingChapter = useCallback(
+    (readingId: string, chapterIndex: number) => {
+      const prev = readingProgressRef.current;
+      const clamped = Math.max(0, chapterIndex);
+      if (prev.chapterProgress[readingId] === clamped) return;
       const next: ReadingProgressState = {
         ...prev,
         chapterProgress: {
           ...prev.chapterProgress,
-          [readingId]: Math.max(0, chapterIndex),
+          [readingId]: clamped,
         },
       };
       readingProgressRef.current = next;
-      return next;
-    });
-  }, []);
+      setReadingProgress(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reading_progress",
+          progress: next,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
 
-  const toggleReadingCompleted = useCallback((readingId: string, completed: boolean) => {
-    setReadingProgress((prev) => {
+  const toggleReadingCompleted = useCallback(
+    (readingId: string, completed: boolean) => {
+      const prev = readingProgressRef.current;
       const set = new Set(prev.completedIds);
       if (completed) set.add(readingId);
       else set.delete(readingId);
@@ -1157,9 +1357,52 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         chapterProgress: nextChapterProgress,
       };
       readingProgressRef.current = next;
-      return next;
-    });
-  }, []);
+      setReadingProgress(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reading_progress",
+          progress: next,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const toggleReadingChapterCompleted = useCallback(
+    (readingId: string, chapterIndex: number) => {
+      const prev = readingProgressRef.current;
+      const existing = new Set(prev.completedChapters[readingId] ?? []);
+      if (existing.has(chapterIndex)) {
+        existing.delete(chapterIndex);
+      } else {
+        existing.add(chapterIndex);
+      }
+      const sorted = Array.from(existing).sort((a, b) => a - b);
+      const nextCompletedChapters = { ...prev.completedChapters };
+      if (sorted.length > 0) {
+        nextCompletedChapters[readingId] = sorted;
+      } else {
+        delete nextCompletedChapters[readingId];
+      }
+      const next: ReadingProgressState = {
+        ...prev,
+        completedChapters: nextCompletedChapters,
+      };
+      readingProgressRef.current = next;
+      setReadingProgress(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reading_progress",
+          progress: next,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
 
   const completeGradedReading = useCallback(
     (reading: {
@@ -1196,6 +1439,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setReadingProgress(nextProgress);
 
         if (!canAwardDailyPip) {
+          persistCloudMutations([
+            {
+              id: createUuid(),
+              createdAt: nowIso,
+              kind: "upsert_reading_progress",
+              progress: nextProgress,
+            },
+          ]);
           return { shortReadPipAwarded: false, bookBloomSpecies: null };
         }
 
@@ -1230,6 +1481,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
 
         persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_reading_progress",
+            progress: nextProgress,
+          },
           { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
           { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
         ]);
@@ -1256,6 +1513,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setReadingProgress(nextProgress);
 
       if (alreadyRewarded) {
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_reading_progress",
+            progress: nextProgress,
+          },
+        ]);
         return { shortReadPipAwarded: false, bookBloomSpecies: null };
       }
 
@@ -1275,6 +1540,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
 
       persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_reading_progress",
+          progress: nextProgress,
+        },
         { id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom },
       ]);
 
@@ -1284,6 +1555,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
+    localMutationEpochRef.current += 1;
     setState((prev) => {
       const existingIds = new Set(
         [...SEED_STUDY_ITEMS, ...remoteItems, ...prev.extraItems].map((i) => i.id)
@@ -1300,36 +1572,72 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const restoreBackupState = useCallback(
-    async (restored: NookStoreState) => {
+    async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
+      localMutationEpochRef.current += 1;
+      clearRepUndo();
       stateRef.current = restored;
       setState(restored);
       setClientNow(new Date());
       setDayJustCompleted(false);
       setActiveBloomedSpecies(null);
 
-      const client = supabaseRef.current;
-      const user = cloudUserRef.current;
-      if (!client || !user) return;
-
-      setSyncStatus("syncing");
-      setSyncError(null);
-      try {
-        await syncRestoredBackupToCloud(client, user.id, restored, knownCatalogItemIds);
-        lastVisibilitySyncRef.current = Date.now();
-        setSyncStatus("synced");
-      } catch (err) {
-        setSyncStatus("error");
-        setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
-        throw err;
+      let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
+      if (reading?.readingProgress || reading?.customReadings) {
+        const nextProgress = reading.readingProgress ?? readingProgressRef.current;
+        const nextCustom = reading.customReadings ?? customReadingsRef.current;
+        if (reading.readingProgress) {
+          readingProgressRef.current = nextProgress;
+          writeReadingProgress(nextProgress);
+          setReadingProgress(nextProgress);
+        }
+        if (reading.customReadings) {
+          customReadingsRef.current = nextCustom;
+          writeCustomReadings(nextCustom);
+          setCustomReadings(nextCustom);
+        }
+        restoredReadingSnapshot = {
+          readingProgress: nextProgress,
+          customReadings: nextCustom,
+        };
       }
+
+      await enqueueCloudWork(async () => {
+        // Clear any stale offline mutations so post-backup mutations cannot replay over the restored snapshot
+        await clearOfflineMutations();
+        setPendingOfflineCount(0);
+
+        const client = supabaseRef.current;
+        const user = cloudUserRef.current;
+        if (!client || !user) return;
+
+        setSyncStatus("syncing");
+        setSyncError(null);
+        try {
+          await syncRestoredBackupToCloud(
+            client,
+            user.id,
+            restored,
+            knownCatalogItemIds,
+            restoredReadingSnapshot
+          );
+          lastVisibilitySyncRef.current = Date.now();
+          setSyncStatus("synced");
+        } catch (err) {
+          setSyncStatus("error");
+          setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
+          throw err;
+        }
+      });
     },
-    [knownCatalogItemIds]
+    [clearRepUndo, enqueueCloudWork, knownCatalogItemIds]
   );
 
   return (
     <NookContext.Provider
       value={{
         state,
+        uiLocale,
+        setUiLocale,
         nowMs: clientNow.getTime(),
         units,
         allItems,
@@ -1364,9 +1672,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setTripMode,
         saveComposition,
         readingProgress,
+        customReadings,
+        addCustomReading,
+        deleteCustomReading,
         saveReadingChapter,
         completeGradedReading,
         toggleReadingCompleted,
+        toggleReadingChapterCompleted,
         mergeSyncedDocItems,
         restoreBackupState,
         cloudUser,

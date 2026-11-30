@@ -1,3 +1,5 @@
+import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { ReadingProgressState } from "@/lib/reading-progress";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -17,7 +19,10 @@ export type OfflineMutation =
   | { id: string; createdAt: string; kind: "insert_bloom"; bloom: GardenBloomEvent }
   | { id: string; createdAt: string; kind: "delete_bloom"; bloomId: string }
   | { id: string; createdAt: string; kind: "insert_composition"; comp: CompositionEntry }
-  | { id: string; createdAt: string; kind: "upsert_settings"; settings: UserSettings };
+  | { id: string; createdAt: string; kind: "upsert_settings"; settings: UserSettings }
+  | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }
+  | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }
+  | { id: string; createdAt: string; kind: "delete_custom_reading"; readingId: string };
 
 const DB_NAME = "nook_offline_sync_v1";
 const STORE_NAME = "mutations";

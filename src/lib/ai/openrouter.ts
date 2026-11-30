@@ -4,9 +4,18 @@ import {
   getBkbKanjiUnitCodeMap,
 } from "@/lib/furigana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
-import type { EssayGradingResult, Language, StudyItem } from "@/types/nook";
+import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
+  if (uiLocale === "pt") {
+    return targetLanguage === "FR"
+      ? "Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) — bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English."
+      : "Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English).";
+  }
+  return "Write all feedback, notes, and explanations in clear, concise, non-academic English.";
+}
 
 function getFastModel(): string {
   return (
@@ -50,39 +59,61 @@ export function parseAiJson<T>(raw: string): T {
   }
 }
 
+export class AiUpstreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiUpstreamError";
+  }
+}
+
+const DEFAULT_AI_TIMEOUT_MS = 30_000;
+
 async function callOpenRouter(params: {
   model: string;
   system: string;
   user: string;
   jsonMode?: boolean;
+  timeoutMs?: number;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not configured");
+    throw new AiUpstreamError("AI service is not configured on this server.");
   }
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
-      "X-Title": "nook",
-    },
-    body: JSON.stringify({
-      model: params.model,
-      messages: [
-        { role: "system", content: params.system },
-        { role: "user", content: params.user },
-      ],
-      ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
-      temperature: 0.3,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
+        "X-Title": "nook",
+      },
+      body: JSON.stringify({
+        model: params.model,
+        messages: [
+          { role: "system", content: params.system },
+          { role: "user", content: params.user },
+        ],
+        ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+        temperature: 0.3,
+      }),
+      signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    throw new AiUpstreamError(
+      isTimeout
+        ? "AI took too long to respond — please try again in a moment."
+        : "Could not reach the AI service right now — please try again."
+    );
+  }
 
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`OpenRouter error (${res.status}): ${body.slice(0, 200)}`);
+    throw new AiUpstreamError(
+      `AI service is temporarily busy (${res.status}) — please try again in a moment.`
+    );
   }
 
   const data = (await res.json()) as {
@@ -98,12 +129,16 @@ export async function evaluateProductionAnswer(params: {
   sampleAnswer: string;
   requiredKeywords: string[];
   explanation: string;
+  uiLocale?: UiLocale;
 }): Promise<{ passed: boolean; feedback: string; modelAnswer: string }> {
+  const isPt = params.uiLocale === "pt";
   const cleaned = params.userAnswer.trim();
   if (!cleaned) {
     return {
       passed: false,
-      feedback: "Write a sentence first, then check.",
+      feedback: isPt
+        ? "Escreva uma frase primeiro e depois verifique."
+        : "Write a sentence first, then check.",
       modelAnswer: params.sampleAnswer,
     };
   }
@@ -116,8 +151,7 @@ export async function evaluateProductionAnswer(params: {
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
-        system:
-          "You are nook, a calm Japanese & French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep `feedback` to 1-2 crisp, plain-English sentences without repeating the full modelAnswer. For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {\"passed\": boolean, \"feedback\": string, \"modelAnswer\": string}.",
+        system: `You are nook, a calm Japanese & French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`,
         user: JSON.stringify({
           language: params.language,
           cue: params.cue,
@@ -144,7 +178,9 @@ export async function evaluateProductionAnswer(params: {
       };
     } catch {
       throw new Error(
-        "AI grading couldn’t reach the server right now — tap Retry to check your answer."
+        isPt
+          ? "A correção por IA não conseguiu alcançar o servidor agora — toque em Tentar novamente."
+          : "AI grading couldn’t reach the server right now — tap Retry to check your answer."
       );
     }
   }
@@ -160,8 +196,12 @@ export async function evaluateProductionAnswer(params: {
   return {
     passed: matched,
     feedback: matched
-      ? `Natural & accurate. ${params.explanation}`
-      : `Review the target pattern below. ${params.explanation}`,
+      ? isPt
+        ? `Natural e correto. ${params.explanation}`
+        : `Natural & accurate. ${params.explanation}`
+      : isPt
+        ? `Revise o padrão abaixo. ${params.explanation}`
+        : `Review the target pattern below. ${params.explanation}`,
     modelAnswer: params.sampleAnswer,
   };
 }
@@ -173,7 +213,9 @@ export async function askNookTutor(params: {
   weakSpots: string[];
   defaultHint?: string;
   unlockedBoundary?: string;
+  uiLocale?: UiLocale;
 }): Promise<string> {
+  const isPt = params.uiLocale === "pt";
   const boundary =
     params.unlockedBoundary?.trim() ||
     (params.language === "JP"
@@ -184,7 +226,7 @@ export async function askNookTutor(params: {
     try {
       return await callOpenRouter({
         model: getFastModel(),
-        system: `You are nook, a calm, concise language tutor. Answer in clear, non-academic English (2-4 sentences). Respect the learner's actual unlocked curriculum (${boundary}) — avoid relying on grammar or kanji far beyond what they have unlocked unless explaining the card itself. Reference their Weak Spots only when directly relevant.`,
+        system: `You are nook, a calm, concise language tutor. ${feedbackLanguageRule(params.uiLocale, params.language)} Keep your answer to 2-4 crisp sentences. Respect the learner's actual unlocked curriculum (${boundary}) — avoid relying on grammar or kanji far beyond what they have unlocked unless explaining the card itself. Reference their Weak Spots only when directly relevant.`,
         user: `Language: ${params.language}\nUnlocked curriculum: ${boundary}\nCard: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}\nQuestion: ${params.question}`,
       });
     } catch {
@@ -197,11 +239,20 @@ export async function askNookTutor(params: {
   }
   const weakNote =
     params.weakSpots.length > 0
-      ? ` Also keep an eye on your current Weak Spot (${params.weakSpots[0]}).`
+      ? isPt
+        ? ` Fique de olho também no seu ponto de atenção atual (${params.weakSpots[0]}).`
+        : ` Also keep an eye on your current Weak Spot (${params.weakSpots[0]}).`
       : "";
-  return `${params.defaultHint ?? "Focus on the core pattern shown on this card."}${
+  return `${
+    params.defaultHint ??
+    (isPt
+      ? "Concentre-se no padrão principal mostrado neste cartão."
+      : "Focus on the core pattern shown on this card.")
+  }${
     params.question.trim()
-      ? ` Regarding "${params.question.trim()}": keep the register aligned with your unlocked lessons.`
+      ? isPt
+        ? ` Sobre "${params.question.trim()}": mantenha o registro alinhado às suas lições desbloqueadas.`
+        : ` Regarding "${params.question.trim()}": keep the register aligned with your unlocked lessons.`
       : ""
   }${weakNote}`;
 }
@@ -237,7 +288,9 @@ export async function gradeWeeklyComposition(params: {
   studiedKanji?: string[];
   studiedKanjiUnitCodes?: Record<string, string>;
   unlockedBoundary?: string;
+  uiLocale?: UiLocale;
 }): Promise<EssayGradingResult> {
+  const isPt = params.uiLocale === "pt";
   const deterministicKanji = params.language === "JP" ? extractUniqueKanji(params.essayText) : [];
   const studiedKanjiSet = new Set(
     (params.studiedKanji ?? []).map((ch) => ch.trim()).filter(Boolean)
@@ -260,8 +313,7 @@ export async function gradeWeeklyComposition(params: {
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
-        system:
-          `You are nook's Weekly Composition grader. Grade in plain, supportive English. Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}.${jpKanjiInstruction}`,
+        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
           prompt: params.prompt,
@@ -294,7 +346,9 @@ export async function gradeWeeklyComposition(params: {
 
       return {
         accuracyScore: parsed.accuracyScore ?? 90,
-        naturalnessSummary: parsed.naturalnessSummary ?? "Clear, natural writing.",
+        naturalnessSummary:
+          parsed.naturalnessSummary ??
+          (isPt ? "Texto claro e natural." : "Clear, natural writing."),
         corrections: parsed.corrections ?? [],
         patternsUsed: parsed.patternsUsed ?? [],
         kanjiUsed:
@@ -305,7 +359,9 @@ export async function gradeWeeklyComposition(params: {
       };
     } catch {
       throw new Error(
-        "AI essay grading couldn’t complete right now — your draft and weekly credit were not used. Please try submitting again."
+        isPt
+          ? "A correção da redação não pôde ser concluída agora — seu rascunho e crédito semanal continuam intactos. Tente enviar novamente."
+          : "AI essay grading couldn’t complete right now — your draft and weekly credit were not used. Please try submitting again."
       );
     }
   }
@@ -391,68 +447,63 @@ export async function extractDocItemsFromBlocks(params: {
     return [];
   }
 
-  // Cap per-sync batch to 6 newest blocks to stay snappy within serverless timeouts
-  const recentBlocks = params.blocks.slice(-6);
-  const combined = recentBlocks
+  const combined = params.blocks
     .map((b) => `[block:${b.hash}${b.sectionLabel ? ` date:${b.sectionLabel}` : ""}]\n${b.text.slice(0, 900)}`)
     .join("\n\n---\n\n");
 
-  try {
-    const raw = await callOpenRouter({
-      model: getFastModel(),
-      jsonMode: true,
-      system: [
-        "You extract concise, high-signal language flashcards from raw class notes.",
-        "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
-        "ALWAYS output plain English meanings/explanations and verify canonical Japanese readings.",
-        "Return JSON: {\"items\": [{\"blockHash\": string, \"word\": string, \"reading\": string, \"meaning\": string, \"exampleSentence\": string, \"exampleEnglish\": string, \"askHint\": string}]}",
-        "Limit to at most 8 highest-value vocabulary or expression items. Skip headers, names, and homework meta-text.",
-      ].join(" "),
-      user: JSON.stringify({
-        language: params.language,
-        docKind: params.docKind,
-        content: combined,
-      }),
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    jsonMode: true,
+    timeoutMs: 35_000,
+    system: [
+      "You extract concise, high-signal language flashcards from raw class notes.",
+      "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
+      "ALWAYS output plain English meanings/explanations and verify canonical Japanese readings.",
+      "Return JSON: {\"items\": [{\"blockHash\": string, \"word\": string, \"reading\": string, \"meaning\": string, \"exampleSentence\": string, \"exampleEnglish\": string, \"askHint\": string}]}",
+      "Limit to at most 8 highest-value vocabulary or expression items. Skip headers, names, and homework meta-text.",
+    ].join(" "),
+    user: JSON.stringify({
+      language: params.language,
+      docKind: params.docKind,
+      content: combined,
+    }),
+  });
+
+  const parsed = parseAiJson<{
+    items?: Array<{
+      blockHash?: string;
+      word?: string;
+      reading?: string;
+      meaning?: string;
+      exampleSentence?: string;
+      exampleEnglish?: string;
+      askHint?: string;
+    }>;
+  }>(raw);
+
+  const items: StudyItem[] = [];
+  for (const [idx, entry] of (parsed.items ?? []).entries()) {
+    if (!entry.word || !entry.meaning) continue;
+    const hash = entry.blockHash || params.blocks[0].hash;
+    items.push({
+      id: `doc-${params.docKind}-${hash}-${idx}`,
+      unitId: params.defaultUnitId,
+      language: params.language,
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      sourceRef: `Google Docs (${params.docKind})`,
+      payload: {
+        word: entry.word.trim(),
+        reading: (entry.reading ?? "").trim(),
+        meaning: entry.meaning.trim(),
+        contextSentence: (entry.exampleSentence ?? entry.word).trim(),
+        exampleSentence: (entry.exampleSentence ?? entry.word).trim(),
+        exampleEnglish: (entry.exampleEnglish ?? entry.meaning).trim(),
+        ...(entry.askHint ? { askHint: entry.askHint.trim() } : {}),
+      },
     });
-
-    const parsed = parseAiJson<{
-      items?: Array<{
-        blockHash?: string;
-        word?: string;
-        reading?: string;
-        meaning?: string;
-        exampleSentence?: string;
-        exampleEnglish?: string;
-        askHint?: string;
-      }>;
-    }>(raw);
-
-    const items: StudyItem[] = [];
-    for (const [idx, entry] of (parsed.items ?? []).entries()) {
-      if (!entry.word || !entry.meaning) continue;
-      const hash = entry.blockHash || recentBlocks[0].hash;
-      items.push({
-        id: `doc-${params.docKind}-${hash}-${idx}`,
-        unitId: params.defaultUnitId,
-        language: params.language,
-        exerciseType: "vocab",
-        isQuickEligible: true,
-        sourceRef: `Google Docs (${params.docKind})`,
-        payload: {
-          word: entry.word.trim(),
-          reading: (entry.reading ?? "").trim(),
-          meaning: entry.meaning.trim(),
-          contextSentence: (entry.exampleSentence ?? entry.word).trim(),
-          exampleSentence: (entry.exampleSentence ?? entry.word).trim(),
-          exampleEnglish: (entry.exampleEnglish ?? entry.meaning).trim(),
-          ...(entry.askHint ? { askHint: entry.askHint.trim() } : {}),
-        },
-      });
-    }
-    return items;
-  } catch {
-    return [];
   }
+  return items;
 }
 
 export interface ConversationTurnMessage {
@@ -466,10 +517,11 @@ async function callOpenRouterWithAudio(params: {
   userText: string;
   audioBase64Wav?: string;
   jsonMode?: boolean;
+  timeoutMs?: number;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not configured");
+    throw new AiUpstreamError("AI service is not configured on this server.");
   }
 
   const userContent = params.audioBase64Wav
@@ -485,28 +537,40 @@ async function callOpenRouterWithAudio(params: {
       ]
     : params.userText;
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
-      "X-Title": "nook",
-    },
-    body: JSON.stringify({
-      model: params.model,
-      messages: [
-        { role: "system", content: params.system },
-        { role: "user", content: userContent },
-      ],
-      ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
-      temperature: 0.4,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
+        "X-Title": "nook",
+      },
+      body: JSON.stringify({
+        model: params.model,
+        messages: [
+          { role: "system", content: params.system },
+          { role: "user", content: userContent },
+        ],
+        ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+        temperature: 0.4,
+      }),
+      signal: AbortSignal.timeout(params.timeoutMs ?? 35_000),
+    });
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    throw new AiUpstreamError(
+      isTimeout
+        ? "AI took too long to respond — please try again in a moment."
+        : "Could not reach the AI service right now — please try again."
+    );
+  }
 
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`OpenRouter error (${res.status}): ${body.slice(0, 220)}`);
+    throw new AiUpstreamError(
+      `AI service is temporarily busy (${res.status}) — please try again in a moment.`
+    );
   }
 
   const data = (await res.json()) as {
@@ -530,12 +594,14 @@ export async function runConversationTurn(params: {
   userText?: string;
   turnNumber: number;
   maxTurns: number;
+  uiLocale?: UiLocale;
 }): Promise<{
   userTranscript: string;
   assistantReply: string;
   pronunciationNote?: string;
   shouldWrapUp: boolean;
 }> {
+  const isPt = params.uiLocale === "pt";
   const isFinalTurn = params.turnNumber >= params.maxTurns;
   const normalizedTyped =
     params.userText && params.language === "JP"
@@ -567,14 +633,14 @@ export async function runConversationTurn(params: {
     `You are nook, a warm, attentive native conversation partner speaking exclusively in ${langDesc}.`,
     `Topic: "${params.topic}".`,
     styleGuidance,
-    "Stay 100% in character during the conversation. NEVER correct the learner, NEVER switch to English inside assistantReply, and NEVER give grammar commentary mid-chat.",
+    "Stay 100% in character during the conversation. NEVER correct the learner, NEVER switch to English or Portuguese inside assistantReply, and NEVER give grammar commentary mid-chat.",
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said and bring the conversation to a natural, pleasant closing goodbye (no new open-ended question)."
       : params.history.length === 0
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
         : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance.",
     params.userAudioBase64
-      ? "Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in plain English in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat."
+      ? `Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
   ].join(" ");
@@ -630,7 +696,9 @@ export async function summarizeConversationFeedback(params: {
   unlockedBoundary?: string;
   turns: ConversationTurnMessage[];
   pronunciationNotes: string[];
+  uiLocale?: UiLocale;
 }): Promise<EssayGradingResult> {
+  const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
     throw new Error("AI feedback is not configured on this server.");
   }
@@ -642,8 +710,7 @@ export async function summarizeConversationFeedback(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
-    system:
-      "You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue. Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. Give concise, warm feedback in plain English: 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {\"accuracyScore\": number (0-100), \"naturalnessSummary\": string, \"corrections\": [{\"original\": string, \"suggestion\": string, \"note\": string}], \"patternsUsed\": [string]}.",
+    system: `You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed spoken dialogue. Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines, and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
@@ -655,11 +722,17 @@ export async function summarizeConversationFeedback(params: {
   });
 
   const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
+  const rawScore = Number(parsed.accuracyScore);
   return {
-    accuracyScore: Math.max(0, Math.min(100, Number(parsed.accuracyScore ?? 86))),
+    accuracyScore: Math.max(
+      0,
+      Math.min(100, Math.round(Number.isFinite(rawScore) ? rawScore : 86))
+    ),
     naturalnessSummary:
       parsed.naturalnessSummary ??
-      "Warm, natural exchange — you kept the conversation flowing smoothly.",
+      (isPt
+        ? "Conversa fluida e natural — você conduziu o diálogo com tranquilidade."
+        : "Warm, natural exchange — you kept the conversation flowing smoothly."),
     corrections: Array.isArray(parsed.corrections) ? parsed.corrections.slice(0, 4) : [],
     patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
     // Spoken voice chats are transcribed by the AI, so written kanji/kana checks are disabled.
@@ -685,19 +758,22 @@ export async function evaluateSpokenAudio(params: {
   englishGloss?: string;
   acceptedKeywords?: string[];
   audioBase64Wav: string;
+  uiLocale?: UiLocale;
 }): Promise<SpokenAudioEvaluation> {
+  const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
     throw new Error("AI speech evaluation is not configured on this server.");
   }
 
   const langLabel = params.language === "JP" ? "Japanese" : "French";
+  const fbLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English";
   const system = [
     `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
     "Listen closely to the attached WAV recording of the learner's voice.",
     "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
     "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine; missing major clauses, speaking the wrong words, or silence is false).",
-    "3. Write `feedback` as ONE brief, warm, plain-English sentence stating how it came through.",
-    "4. Write `pronunciationTip` as ONE short, gentle plain-English tip ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string \"\".",
+    `3. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} stating how it came through.`,
+    `4. Write \`pronunciationTip\` as ONE short, gentle tip in ${fbLang} ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string "".`,
     "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",
   ].join("\n");
 
@@ -725,10 +801,16 @@ export async function evaluateSpokenAudio(params: {
     typeof parsed.feedback === "string" && parsed.feedback.trim()
       ? parsed.feedback.trim()
       : passed
-        ? "Clear and natural pronunciation!"
+        ? isPt
+          ? "Pronúncia clara e natural!"
+          : "Clear and natural pronunciation!"
         : transcript
-          ? "Close — listen once to the target phrase and try speaking it smoothly."
-          : "No speech detected — tap the microphone and try again.";
+          ? isPt
+            ? "Quase lá — ouça a frase uma vez e tente falar de forma fluida."
+            : "Close — listen once to the target phrase and try speaking it smoothly."
+          : isPt
+            ? "Nenhuma fala detectada — toque no microfone e tente novamente."
+            : "No speech detected — tap the microphone and try again.";
   const tip =
     typeof parsed.pronunciationTip === "string" && parsed.pronunciationTip.trim()
       ? parsed.pronunciationTip.trim()
@@ -739,5 +821,157 @@ export async function evaluateSpokenAudio(params: {
     passed,
     feedback,
     pronunciationTip: tip,
+  };
+}
+
+export interface GeneratedReadingOutput {
+  title: string;
+  titleRuby?: string;
+  englishTitle: string;
+  levelBadge:
+    | "Easy · N5"
+    | "Steady · N4"
+    | "Stretch · N3"
+    | "Easy · A2"
+    | "Steady · B1"
+    | "Stretch · B1+";
+  readTimeLabel: string;
+  blurb: string;
+  paragraphs: Array<{ text: string; english: string }>;
+  glossary: Array<{ word: string; reading?: string; meaning: string }>;
+}
+
+/**
+ * Generate a fresh, calm Tadoku-style Short Read calibrated to the learner's unlocked
+ * MNN / Défi curriculum and optional Weak Spots.
+ */
+export async function generateCustomReading(params: {
+  language: Language;
+  genre: string;
+  topic?: string;
+  unlockedBoundary?: string;
+  weakSpots?: string[];
+  uiLocale?: UiLocale;
+}): Promise<GeneratedReadingOutput> {
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI story generation is not configured on this server.");
+  }
+
+  const isPt = params.uiLocale === "pt";
+  const translationLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "natural English";
+  const boundaryNote = params.unlockedBoundary?.trim();
+  const weakList = (params.weakSpots ?? []).filter(Boolean).slice(0, 4);
+
+  const systemPrompt =
+    params.language === "JP"
+      ? [
+          "You are an expert Japanese Tadoku graded-reader author.",
+          `Write an engaging, calm 4-paragraph Japanese Short Read in the genre "${params.genre}"${params.topic ? ` about "${params.topic}"` : ""}.`,
+          boundaryNote
+            ? `Calibrate grammar and vocabulary to the learner's unlocked level (${boundaryNote}).`
+            : "Calibrate grammar and vocabulary to N4/N3 level.",
+          weakList.length > 0
+            ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
+            : "",
+          "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 雨[あめ]の日[ひ]に古[ふる]い喫茶店[きっさてん]へ入[はい]りました. Never leave any kanji unannotated.",
+          `Write title (plain Japanese without brackets), titleRuby (same Japanese with kanji[furigana]), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, and 6 useful glossary entries ({ word, reading, meaning } where meaning is in ${translationLang} and word matches the text without brackets).`,
+          'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy · N5" | "Steady · N4" | "Stretch · N3", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}]}.',
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : [
+          "You are an expert French graded-reader author.",
+          `Write an engaging, calm 4-paragraph French Short Read in the genre "${params.genre}"${params.topic ? ` about "${params.topic}"` : ""}.`,
+          boundaryNote
+            ? `Calibrate grammar and vocabulary to the learner's unlocked level (${boundaryNote}).`
+            : "Calibrate grammar and vocabulary to B1 level.",
+          weakList.length > 0
+            ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
+            : "",
+          `Write title (French), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, and 6 useful glossary entries ({ word, meaning } where meaning is in ${translationLang} and word appears in the story).`,
+          'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy · A2" | "Steady · B1" | "Stretch · B1+", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}]}.',
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+  const raw = await callOpenRouter({
+    model: getEssayModel(),
+    system: systemPrompt,
+    user: JSON.stringify({
+      language: params.language,
+      genre: params.genre,
+      ...(params.topic ? { topic: params.topic } : {}),
+    }),
+    jsonMode: true,
+    timeoutMs: 45_000,
+  });
+
+  const parsed = parseAiJson<Partial<GeneratedReadingOutput>>(raw);
+  const title = typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim() : "";
+  const paragraphs = Array.isArray(parsed.paragraphs)
+    ? parsed.paragraphs
+        .filter(
+          (p): p is { text: string; english: string } =>
+            Boolean(p && typeof p.text === "string" && p.text.trim())
+        )
+        .map((p) => ({
+          text: p.text.trim(),
+          english: typeof p.english === "string" ? p.english.trim() : "",
+        }))
+    : [];
+
+  if (!title || paragraphs.length === 0) {
+    throw new Error("AI could not produce a valid story right now — please try again.");
+  }
+
+  const glossary = Array.isArray(parsed.glossary)
+    ? parsed.glossary
+        .filter(
+          (g): g is { word: string; reading?: string; meaning: string } =>
+            Boolean(
+              g &&
+                typeof g.word === "string" &&
+                g.word.trim() &&
+                typeof g.meaning === "string" &&
+                g.meaning.trim()
+            )
+        )
+        .map((g) => ({
+          word: g.word.trim(),
+          ...(typeof g.reading === "string" && g.reading.trim()
+            ? { reading: g.reading.trim() }
+            : {}),
+          meaning: g.meaning.trim(),
+        }))
+    : [];
+
+  const defaultBadge = params.language === "JP" ? "Steady · N4" : "Steady · B1";
+  const validBadges =
+    params.language === "JP"
+      ? ["Easy · N5", "Steady · N4", "Stretch · N3"]
+      : ["Easy · A2", "Steady · B1", "Stretch · B1+"];
+  const levelBadge = (
+    typeof parsed.levelBadge === "string" && validBadges.includes(parsed.levelBadge)
+      ? parsed.levelBadge
+      : defaultBadge
+  ) as GeneratedReadingOutput["levelBadge"];
+
+  return {
+    title,
+    ...(params.language === "JP" && typeof parsed.titleRuby === "string" && parsed.titleRuby.trim()
+      ? { titleRuby: parsed.titleRuby.trim() }
+      : {}),
+    englishTitle:
+      typeof parsed.englishTitle === "string" && parsed.englishTitle.trim()
+        ? parsed.englishTitle.trim()
+        : title,
+    levelBadge,
+    readTimeLabel:
+      typeof parsed.readTimeLabel === "string" && parsed.readTimeLabel.trim()
+        ? parsed.readTimeLabel.trim()
+        : "3 min",
+    blurb: typeof parsed.blurb === "string" ? parsed.blurb.trim() : "",
+    paragraphs,
+    glossary,
   };
 }

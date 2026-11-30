@@ -1,0 +1,2415 @@
+{
+  "mnn-26-v-check-inspect-examin-1": [
+    "dar uma olhada, verificar, examinar",
+    "Meu computador não está funcionando bem, então poderia dar uma olhada, por favor?",
+    "Verbo do Grupo II. Escreve-se 診る quando significa examinar um paciente."
+  ],
+  "mnn-26-v-look-for-search-for-2": [
+    "procurar, buscar",
+    "Estou procurando um apartamento barato perto da estação.",
+    "Verbo do Grupo I. Também se escreve 捜す ao procurar algo perdido ou desaparecido."
+  ],
+  "mnn-26-v-be-late-for-an-appoi-3": [
+    "atrasar-se (para um horário/compromisso)",
+    "O trem parou e eu me atrasei para o horário da reunião.",
+    "Verbo do Grupo II. Frequentemente usado como 時間に遅れる."
+  ],
+  "mnn-26-v-be-in-time-for-an-ap-4": [
+    "chegar a tempo (de um horário/compromisso)",
+    "Se você se apressar, chega a tempo de pegar o último trem.",
+    "Verbo do Grupo I. Frequentemente usado como 時間に間に合う."
+  ],
+  "mnn-26-v-do-5": [
+    "fazer",
+    "Você já fez a lição de casa de hoje?",
+    "Verbo do Grupo I. Equivalente mais informal de する."
+  ],
+  "mnn-26-v-pick-up-6": [
+    "apanhar, recolher, achar (no chão)",
+    "Achei uma chave embaixo do banco do parque.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-26-v-contact-get-in-touch-7": [
+    "entrar em contato, avisar",
+    "Quando chegar ao aeroporto, entre em contato imediatamente, por favor.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-26-v-feel-well-feel-good-8": [
+    "sentir-se bem, estar disposto",
+    "Quando faço uma caminhada pela manhã, me sinto muito bem."
+  ],
+  "mnn-26-v-feel-ill-feel-unwell-9": [
+    "sentir-se mal, passar mal",
+    "Estou me sentindo um pouco mal, posso descansar um pouquinho?"
+  ],
+  "mnn-26-v-sports-day-athletic--10": [
+    "dia de esportes, gincana esportiva",
+    "No próximo domingo haverá o dia de esportes da escola primária."
+  ],
+  "mnn-26-v-bon-festival-dance-11": [
+    "dança do festival Bon (Bon Odori)",
+    "No festival de verão, dancei Bon Odori junto com todo mundo."
+  ],
+  "mnn-26-v-flea-market-12": [
+    "feira de pulgas, bazar de usados",
+    "No fim de semana, comprei livros antigos na feira de pulgas do parque."
+  ],
+  "mnn-26-v-place-location-13": [
+    "lugar, local",
+    "Vou enviar por e-mail o local e o horário da festa."
+  ],
+  "mnn-26-v-volunteer-14": [
+    "voluntário, trabalho voluntário",
+    "Todo sábado faço trabalho voluntário ensinando japonês."
+  ],
+  "mnn-26-v-wallet-purse-15": [
+    "carteira",
+    "Acabei esquecendo minha carteira dentro do trem."
+  ],
+  "mnn-26-v-garbage-trash-16": [
+    "lixo",
+    "Não jogue lixo, como embalagens de comida, no parque, por favor."
+  ],
+  "mnn-26-v-national-diet-buildi-17": [
+    "Edifício da Dieta Nacional (Parlamento do Japão)",
+    "Na semana passada, quando fui a Tóquio, visitei o Edifício da Dieta Nacional."
+  ],
+  "mnn-26-v-weekdays-18": [
+    "dias úteis, dias de semana",
+    "Este museu de arte fica mais vazio nos dias de semana."
+  ],
+  "mnn-26-v-dialect-19": [
+    "dialeto de ~",
+    "Como moro em Osaka há muito tempo, consigo falar um pouco do dialeto de Kansai.",
+    "Sufixo ligado ao nome de uma região."
+  ],
+  "mnn-26-v-next-time-another-ti-20": [
+    "da próxima vez, outra vez",
+    "Da próxima vez, venha visitar minha casa sem falta."
+  ],
+  "mnn-26-v-very-pretty-quite-21": [
+    "bastante, muito, consideravelmente",
+    "Seu japonês melhorou bastante, não é?"
+  ],
+  "mnn-26-v-directly-22": [
+    "diretamente, pessoalmente",
+    "Como é um assunto importante, vou falar diretamente com a própria pessoa."
+  ],
+  "mnn-26-v-anytime-always-23": [
+    "a qualquer hora, sempre",
+    "Se tiver alguma dúvida, pergunte a qualquer hora."
+  ],
+  "mnn-26-v-anywhere-24": [
+    "em qualquer lugar",
+    "Com um smartphone, dá para ver o mapa em qualquer lugar."
+  ],
+  "mnn-26-v-anyone-anybody-25": [
+    "qualquer pessoa, qualquer um",
+    "Qualquer pessoa pode utilizar esta biblioteca."
+  ],
+  "mnn-26-v-anything-26": [
+    "qualquer coisa, tudo",
+    "Como não tenho frescura para comer, como qualquer coisa."
+  ],
+  "mnn-26-v-like-this-near-speak-27": [
+    "um(a) ~ assim (perto de quem fala)",
+    "Muito obrigado por um presente tão lindo assim.",
+    "Modifica um substantivo diretamente."
+  ],
+  "mnn-26-v-like-that-near-liste-28": [
+    "um(a) ~ assim/desses (perto do ouvinte)",
+    "Você consegue ler até um kanji difícil assim?",
+    "Modifica um substantivo diretamente."
+  ],
+  "mnn-26-v-like-that-far-from-b-29": [
+    "um(a) ~ daqueles (longe de ambos)",
+    "Queria experimentar morar em uma cidade tranquila daquelas.",
+    "Modifica um substantivo diretamente."
+  ],
+  "mnn-26-v-be-put-in-order-be-t-30": [
+    "ficar arrumado, ser organizado (bagagem/mudança)",
+    "As caixas da mudança finalmente ficaram arrumadas.",
+    "Verbo intransitivo do Grupo I. Usado como 荷物が片づく."
+  ],
+  "mnn-26-v-put-out-take-out-the-31": [
+    "colocar para fora, tirar (o lixo)",
+    "Por favor, coloque o lixo para fora na terça-feira de manhã.",
+    "Verbo do Grupo I. Usado como ごみを出す."
+  ],
+  "mnn-26-v-burnable-garbage-32": [
+    "lixo combustível (queimável)",
+    "O lixo combustível é colocado para fora às segundas e quintas-feiras."
+  ],
+  "mnn-26-v-place-where-somethin-33": [
+    "local de depósito, área para deixar/guardar algo",
+    "O bicicletário fica atrás do prédio."
+  ],
+  "mnn-26-v-side-beside-34": [
+    "lado, ao lado",
+    "Ao lado dos correios há uma cafeteria pequena."
+  ],
+  "mnn-26-v-bottle-35": [
+    "garrafa, frasco de vidro",
+    "As garrafas vazias são lavadas antes de irem para a reciclagem."
+  ],
+  "mnn-26-v-can-36": [
+    "lata",
+    "Por favor, coloque as latas já bebidas naquela caixa ali."
+  ],
+  "mnn-26-v-gas-37": [
+    "gás",
+    "Antes de sair, verifiquei o registro principal do gás."
+  ],
+  "mnn-26-v-company-38": [
+    "companhia de ~, empresa de ~",
+    "Assim que eu me mudar, vou entrar em contato com a companhia de gás.",
+    "Sufixo; 会社 passa a se ler がいしゃ (rendaku)."
+  ],
+  "mnn-26-v-space-universe-39": [
+    "espaço, universo",
+    "Desde criança tenho muito interesse pelo espaço."
+  ],
+  "mnn-26-v-mr-ms-polite-equival-40": [
+    "Sr./Sra. ~ (forma polida de 〜さん)",
+    "Sr. Tanaka, vou acompanhá-lo agora mesmo.",
+    "Sufixo honorífico, mais polido que 〜さん."
+  ],
+  "mnn-26-v-spaceship-41": [
+    "nave espacial",
+    "Uma nova nave espacial será lançada no mês que vem."
+  ],
+  "mnn-26-v-afraid-of-scary-42": [
+    "assustador, que dá medo, ter medo de",
+    "Tenho um pouco de medo de lugares altos.",
+    "Adjetivo -i."
+  ],
+  "mnn-26-v-space-station-43": [
+    "estação espacial",
+    "Vários experimentos são realizados na Estação Espacial Internacional."
+  ],
+  "mnn-26-v-be-different-44": [
+    "ser diferente, diferir",
+    "Os costumes do dia a dia são bem diferentes entre o Japão e o meu país.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-26-v-astronaut-45": [
+    "astronauta",
+    "O sonho dele para o futuro é se tornar astronauta."
+  ],
+  "mnn-27-v-keep-a-pet-raise-an--1": [
+    "criar (um animal de estimação)",
+    "Em casa criamos dois gatos brancos.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-27-v-run-drive-along-a-ro-2": [
+    "correr, percorrer (uma estrada/caminho)",
+    "Todas as manhãs, corro trinta minutos pelo caminho à beira do rio.",
+    "Verbo do Grupo I. Usa を para o percurso (道を走る)."
+  ],
+  "mnn-27-v-be-visible-can-be-se-3": [
+    "ser visível, dar para ver (uma montanha)",
+    "Em dias ensolarados, dá para ver o Monte Fuji da janela.",
+    "Verbo do Grupo II. Usa a partícula が (山が見える)."
+  ],
+  "mnn-27-v-be-audible-can-be-he-4": [
+    "ser audível, dar para ouvir (um som)",
+    "Dá para ouvir som de piano vindo do quarto ao lado.",
+    "Verbo do Grupo II. Usa a partícula が (音が聞こえる)."
+  ],
+  "mnn-27-v-be-made-be-built-be--5": [
+    "ser construído, ficar pronto, surgir (uma estrada/loja)",
+    "Abriu um supermercado novo em frente à estação.",
+    "Verbo do Grupo II. Usado como 道ができる."
+  ],
+  "mnn-27-v-open-hold-a-class-co-6": [
+    "abrir, oferecer, dar (um curso/aula)",
+    "Nos fins de semana, dou aulas de culinária em casa.",
+    "Verbo do Grupo I. Usado como 教室を開く."
+  ],
+  "mnn-27-v-worried-anxious-7": [
+    "preocupado, ansioso",
+    "Como vou viajar sozinho para o exterior, estou um pouco preocupado.",
+    "Adjetivo -na (心配な)."
+  ],
+  "mnn-27-v-pet-8": [
+    "animal de estimação, pet",
+    "Pode criar animais de estimação neste condomínio?"
+  ],
+  "mnn-27-v-bird-9": [
+    "pássaro, ave",
+    "De manhã, um passarinho tinha pousado na árvore do jardim."
+  ],
+  "mnn-27-v-voice-bird-s-call-10": [
+    "voz, canto (de pássaro)",
+    "Dá para ouvir lá de fora o lindo canto dos pássaros."
+  ],
+  "mnn-27-v-wave-11": [
+    "onda",
+    "Hoje o vento está forte, por isso as ondas do mar estão altas."
+  ],
+  "mnn-27-v-fireworks-12": [
+    "fogos de artifício",
+    "Em agosto haverá um grande festival de fogos de artifício perto do rio."
+  ],
+  "mnn-27-v-tool-instrument-equi-13": [
+    "ferramenta, utensílio, equipamento",
+    "Os utensílios de cozinha estão guardados dentro da gaveta."
+  ],
+  "mnn-27-v-dry-cleaning-laundry-14": [
+    "lavanderia, lavagem a seco",
+    "Levei meu casaco de inverno para a lavanderia."
+  ],
+  "mnn-27-v-house-home-15": [
+    "casa, lar",
+    "Um dia quero construir uma casa com vista para o mar."
+  ],
+  "mnn-27-v-condominium-apartmen-16": [
+    "prédio residencial, condomínio de apartamentos",
+    "Moro em um prédio de apartamentos a cinco minutos a pé da estação."
+  ],
+  "mnn-27-v-kitchen-17": [
+    "cozinha",
+    "Este apartamento tem uma cozinha espaçosa e prática de usar."
+  ],
+  "mnn-27-v-class-course-18": [
+    "aula de ~, curso de ~",
+    "A partir do mês que vem vou frequentar um curso comunitário de japonês.",
+    "Sufixo."
+  ],
+  "mnn-27-v-party-room-19": [
+    "salão de festas",
+    "Aluguei um salão de festas para o aniversário de um amigo."
+  ],
+  "mnn-27-v-person-polite-equiva-20": [
+    "pessoa (forma polida de ひと)",
+    "Quem é aquela pessoa que está ali?",
+    "Equivalente honorífico de 人 (ひと)."
+  ],
+  "mnn-27-v-after-duration-of-ti-21": [
+    "daqui a ~, depois de ~ (duração de tempo)",
+    "Ligo novamente daqui a três horas.",
+    "Sufixo ligado a uma duração de tempo."
+  ],
+  "mnn-27-v-only-used-with-negat-22": [
+    "apenas ~, só ~ (usado com verbo negativo)",
+    "Só tenho mil ienes na carteira.",
+    "Sempre acompanhado de um predicado negativo."
+  ],
+  "mnn-27-v-other-23": [
+    "outro(a), outros(as)",
+    "Poderia me mostrar suéteres de outras cores também?"
+  ],
+  "mnn-27-v-clearly-24": [
+    "claramente, nitidamente",
+    "Quando coloco os óculos, consigo ver com nitidez até as letras de longe."
+  ],
+  "mnn-27-v-furniture-25": [
+    "móveis, mobília",
+    "Comprei móveis simples para o meu quarto novo."
+  ],
+  "mnn-27-v-bookshelf-bookcase-26": [
+    "estante de livros",
+    "Como meus livros aumentaram, quero uma estante grande."
+  ],
+  "mnn-27-v-someday-one-day-27": [
+    "algum dia, um dia",
+    "Penso em abrir minha própria cafeteria algum dia."
+  ],
+  "mnn-27-v-build-construct-28": [
+    "construir, erguer",
+    "Meus pais construíram esta casa há dez anos.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-27-v-wonderful-splendid-29": [
+    "maravilhoso, esplêndido, incrível",
+    "A vista do topo da montanha foi realmente maravilhosa.",
+    "Adjetivo -i."
+  ],
+  "mnn-27-v-children-30": [
+    "crianças",
+    "As crianças estão brincando animadas no parque."
+  ],
+  "mnn-27-v-favorite-like-very-m-31": [
+    "gostar muito de, adorar, favorito",
+    "Minha irmã mais nova adora bolos doces.",
+    "Adjetivo -na (大好きな)."
+  ],
+  "mnn-27-v-main-character-prota-32": [
+    "protagonista, personagem principal",
+    "O protagonista deste romance é uma pessoa muito gentil."
+  ],
+  "mnn-27-v-shape-form-33": [
+    "forma, formato",
+    "Aquela nuvem parece ter o formato de um cachorro, né?"
+  ],
+  "mnn-27-v-mysterious-strange-w-34": [
+    "misterioso, estranho, curioso",
+    "Ontem à noite tive um sonho muito misterioso.",
+    "Adjetivo -na (不思議な)."
+  ],
+  "mnn-27-v-pocket-35": [
+    "bolso",
+    "Coloquei o bilhete no bolso do casaco."
+  ],
+  "mnn-27-v-for-example-36": [
+    "por exemplo",
+    "No Japão há muitos eventos ligados às quatro estações. Por exemplo, o hanami (contemplação das cerejeiras)."
+  ],
+  "mnn-27-v-attach-put-on-someth-37": [
+    "prender, fixar, costurar, colocar (algo em um objeto maior)",
+    "Preguei na camisa o botão que tinha caído.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-27-v-freely-38": [
+    "livremente",
+    "Queria experimentar voar livremente pelo céu como um pássaro."
+  ],
+  "mnn-27-v-sky-39": [
+    "céu",
+    "Hoje o céu está azul e muito agradável."
+  ],
+  "mnn-27-v-fly-40": [
+    "voar",
+    "Um avião está voando acima das nuvens.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-27-v-old-days-ancient-tim-41": [
+    "antigamente, tempos antigos, há muito tempo",
+    "Dizem que antigamente esta região era de arrozais tranquilos."
+  ],
+  "mnn-27-v-oneself-42": [
+    "si mesmo, próprio",
+    "Eu mesmo limpo o meu próprio quarto."
+  ],
+  "mnn-27-v-future-43": [
+    "futuro",
+    "No futuro, gostaria de experimentar trabalhar no exterior."
+  ],
+  "mnn-28-v-sell-be-sold-e-g-bre-1": [
+    "vender bem, ser vendido (ex.: pão)",
+    "O pão de creme desta padaria vende muito bem todos os dias.",
+    "Verbo intransitivo do Grupo II. Usado como パンが売れる."
+  ],
+  "mnn-28-v-dance-2": [
+    "dançar",
+    "Dançamos todos juntos com animação no ritmo da música.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-28-v-chew-bite-3": [
+    "mastigar, morder",
+    "Mastigue bem a comida ao comer, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-28-v-choose-select-4": [
+    "escolher, selecionar",
+    "Escolhi um lenço bonito para o aniversário da minha mãe.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-28-v-commute-to-attend-re-5": [
+    "frequentar, ir regularmente a (ex.: universidade)",
+    "Minha irmã mais velha vai todos os dias à universidade de trem.",
+    "Verbo do Grupo I. Usado como 大学に通う."
+  ],
+  "mnn-28-v-take-notes-jot-down-6": [
+    "anotar, tomar notas",
+    "Anotei o número de telefone para não esquecer.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-28-v-serious-earnest-7": [
+    "sério, dedicado, responsável",
+    "O Sr. Yamada é muito sério e faz um trabalho caprichoso.",
+    "Adjetivo -na (まじめな)."
+  ],
+  "mnn-28-v-enthusiastic-diligen-8": [
+    "entusiasmado, dedicado, aplicado",
+    "Os alunos estão ouvindo a explicação do professor com muita atenção.",
+    "Adjetivo -na (熱心な)."
+  ],
+  "mnn-28-v-admirable-respectabl-9": [
+    "admirável, louvável, notável",
+    "Você estuda todos os dias sem faltar — realmente admirável!",
+    "Adjetivo -i."
+  ],
+  "mnn-28-v-just-right-suitable-10": [
+    "na medida certa, ideal, certinho",
+    "O tamanho deste sapato está na medida certa."
+  ],
+  "mnn-28-v-scenery-view-11": [
+    "paisagem, vista",
+    "Do quarto do hotel dava para ver uma linda vista do mar."
+  ],
+  "mnn-28-v-beauty-salon-hair-sa-12": [
+    "salão de beleza, cabeleireiro",
+    "No sábado vou cortar o cabelo no salão de beleza."
+  ],
+  "mnn-28-v-kitchen-13": [
+    "cozinha",
+    "Minha mãe está preparando o jantar na cozinha agora."
+  ],
+  "mnn-28-v-experience-14": [
+    "experiência",
+    "Você tem experiência de trabalho no exterior?",
+    "〜がある: ter experiência; 〜をする: vivenciar / passar por uma experiência."
+  ],
+  "mnn-28-v-power-strength-15": [
+    "força, poder",
+    "Como esta caixa é pesada, precisa de força."
+  ],
+  "mnn-28-v-popularity-16": [
+    "popularidade",
+    "Esta cafeteria faz muito sucesso entre os jovens.",
+    "[学生に]〜がある: ser popular (entre os estudantes)."
+  ],
+  "mnn-28-v-shape-form-17": [
+    "forma, formato",
+    "Este prato tem um formato interessante, né?"
+  ],
+  "mnn-28-v-color-18": [
+    "cor",
+    "Quando chega o outono, a cor das árvores da montanha muda para vermelho e amarelo."
+  ],
+  "mnn-28-v-taste-flavor-19": [
+    "sabor, gosto",
+    "Acho que esta sopa está um pouco sem sal."
+  ],
+  "mnn-28-v-chewing-gum-20": [
+    "chiclete, goma de mascar",
+    "Quando estou com sono, masco chiclete de menta."
+  ],
+  "mnn-28-v-goods-article-mercha-21": [
+    "mercadoria, artigo, produto",
+    "Aquela loja de departamentos tem grande variedade de produtos e boa qualidade também."
+  ],
+  "mnn-28-v-price-22": [
+    "preço",
+    "O design é lindo e o preço também é acessível, né?"
+  ],
+  "mnn-28-v-salary-23": [
+    "salário",
+    "A empresa paga o salário todo dia 25 do mês."
+  ],
+  "mnn-28-v-bonus-24": [
+    "bônus, gratificação",
+    "Comprei uma câmera nova com o bônus de verão."
+  ],
+  "mnn-28-v-game-25": [
+    "jogo, videogame",
+    "Nos dias de folga, jogo jogos online com meus amigos."
+  ],
+  "mnn-28-v-tv-radio-program-26": [
+    "programa (de TV ou rádio)",
+    "Todo domingo assisto ao meu programa de culinária favorito."
+  ],
+  "mnn-28-v-tv-drama-27": [
+    "série, novela, dorama",
+    "Assisto bastante a séries japonesas para estudar japonês."
+  ],
+  "mnn-28-v-singer-28": [
+    "cantor(a)",
+    "Ela canta muito bem e é uma cantora super famosa."
+  ],
+  "mnn-28-v-novel-29": [
+    "romance (livro)",
+    "Tenho o hábito de ler um romance por cerca de trinta minutos antes de dormir."
+  ],
+  "mnn-28-v-novelist-30": [
+    "romancista, escritor(a) de romances",
+    "Natsume Sōseki é um dos romancistas mais famosos do Japão."
+  ],
+  "mnn-28-v-ist-er-suffix-for-a--31": [
+    "sufixo para especialista ou artista (~ista, ~or)",
+    "Meu irmão mais velho pratica piano para se tornar músico.",
+    "Sufixo que indica uma pessoa dedicada a uma arte ou área de estudo."
+  ],
+  "mnn-28-v-machine-suffix-for-m-32": [
+    "máquina de ~, aparelho de ~",
+    "A máquina de lavar nova é bem silenciosa.",
+    "Sufixo que indica uma máquina ou aparelho."
+  ],
+  "mnn-28-v-my-son-33": [
+    "(meu) filho",
+    "Meu filho entrou no ensino fundamental II este ano.",
+    "Termo humilde para se referir ao próprio filho."
+  ],
+  "mnn-28-v-someone-else-s-son-34": [
+    "filho (de outra pessoa)",
+    "Quantos anos o seu filho já tem?",
+    "Termo polido para se referir ao filho de outra pessoa."
+  ],
+  "mnn-28-v-my-daughter-35": [
+    "(minha) filha",
+    "Minha filha gosta de desenhar.",
+    "Termo humilde para se referir à própria filha."
+  ],
+  "mnn-28-v-someone-else-s-daugh-36": [
+    "filha (de outra pessoa)",
+    "Ouvi dizer que a filha do Sr. Sato toca violino muito bem.",
+    "Termo polido para se referir à filha de outra pessoa."
+  ],
+  "mnn-28-v-oneself-one-s-own-37": [
+    "si mesmo, por conta própria",
+    "Quero decidir meu futuro por conta própria."
+  ],
+  "mnn-28-v-future-38": [
+    "futuro",
+    "No futuro, quero abrir a minha própria empresa."
+  ],
+  "mnn-28-v-for-a-while-a-short--39": [
+    "por um tempo, um pouquinho",
+    "Espere aqui um pouquinho, por favor."
+  ],
+  "mnn-28-v-usually-mostly-gener-40": [
+    "geralmente, na maioria das vezes",
+    "Aos domingos, geralmente fico relaxando em casa."
+  ],
+  "mnn-28-v-in-addition-moreover-41": [
+    "além disso, e ainda por cima",
+    "Este quarto é bem iluminado. Além disso, fica perto da estação e é muito prático."
+  ],
+  "mnn-28-v-so-therefore-that-s--42": [
+    "por isso, então, foi por isso que",
+    "O trânsito estava congestionado. Por isso, acabei me atrasando."
+  ],
+  "mnn-28-v-i-have-a-favor-to-as-43": [
+    "Eu teria um favor para pedir...",
+    "Com licença, eu teria um pequeno favor para pedir...",
+    "Frequentemente precedido por ちょっと."
+  ],
+  "mnn-28-v-actually-to-tell-the-44": [
+    "na verdade, para falar a verdade",
+    "Na verdade, foi decidido que serei transferido para Osaka a partir do mês que vem."
+  ],
+  "mnn-28-v-conversation-45": [
+    "conversação, conversa",
+    "Todos os dias pratico conversação em japonês com meus amigos."
+  ],
+  "mnn-28-v-hmm-well-let-me-see-46": [
+    "hmm..., bem..., deixe-me ver...",
+    "Hmm, nesse dia eu tenho um compromisso...",
+    "Interjeição usada ao hesitar ou pensar."
+  ],
+  "mnn-28-v-notice-announcement-47": [
+    "aviso, comunicado",
+    "Há um novo aviso colado no mural da entrada."
+  ],
+  "mnn-28-v-participate-join-48": [
+    "participar, juntar-se",
+    "Pretendo participar da próxima festa de intercâmbio internacional.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-28-v-date-49": [
+    "data (dia do mês)",
+    "Me avise quando a data da reunião for definida, por favor."
+  ],
+  "mnn-28-v-saturday-50": [
+    "sábado (abreviação)",
+    "O evento será realizado no dia 12 de outubro (sáb.).",
+    "Abreviação de 土曜日 (どようび)."
+  ],
+  "mnn-28-v-gymnasium-51": [
+    "ginásio de esportes, quadra coberta",
+    "Em dias de chuva, jogamos basquete no ginásio."
+  ],
+  "mnn-28-v-free-of-charge-52": [
+    "gratuito, de graça",
+    "A entrada neste parque é gratuita."
+  ],
+  "mnn-28-v-invite-ask-out-53": [
+    "convidar, chamar para sair",
+    "Convidei um amigo e fomos assistir a um filme juntos.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-28-v-event-54": [
+    "evento",
+    "Neste fim de semana haverá um evento musical na praça em frente à estação."
+  ],
+  "mnn-29-v-open-intransitive-e--1": [
+    "abrir-se, abrir (intransitivo, ex.: uma porta)",
+    "O trem parou e a porta se abriu.",
+    "Verbo intransitivo do Grupo I. Usado como ドアが開く."
+  ],
+  "mnn-29-v-close-shut-intransit-2": [
+    "fechar-se, fechar (intransitivo, ex.: uma porta)",
+    "Esta loja fecha às nove da noite.",
+    "Verbo intransitivo do Grupo I. Usado como ドアが閉まる."
+  ],
+  "mnn-29-v-turn-on-come-on-a-li-3": [
+    "acender, ligar (intransitivo, ex.: luz)",
+    "A luz do corredor ficou acesa, viu?",
+    "Verbo intransitivo do Grupo I. Usado como 電気がつく."
+  ],
+  "mnn-29-v-go-out-turn-off-a-li-4": [
+    "apagar-se, desligar (intransitivo, ex.: luz)",
+    "Com a queda de energia, a luz do quarto apagou de repente.",
+    "Verbo intransitivo do Grupo II. Usado como 電気が消える."
+  ],
+  "mnn-29-v-break-be-broken-e-g--5": [
+    "quebrar-se, estragar (ex.: uma cadeira)",
+    "A cadeira velha acabou quebrando.",
+    "Verbo intransitivo do Grupo II. Usado como いすが壊れる."
+  ],
+  "mnn-29-v-break-shatter-e-g-a--6": [
+    "quebrar-se, rachar, estilhaçar (ex.: um copo)",
+    "Acabei derrubando e o copo de vidro quebrou.",
+    "Verbo intransitivo do Grupo II. Usado como コップが割れる."
+  ],
+  "mnn-29-v-break-snap-e-g-a-tre-7": [
+    "quebrar-se, partir-se (algo comprido, ex.: galho)",
+    "Com o vento forte de ontem, um galho da árvore quebrou.",
+    "Verbo intransitivo do Grupo II. Usado como 木が折れる."
+  ],
+  "mnn-29-v-tear-rip-e-g-paper-8": [
+    "rasgar-se (ex.: papel)",
+    "Um papel importante acabou rasgando dentro da bolsa.",
+    "Verbo intransitivo do Grupo II. Usado como 紙が破れる."
+  ],
+  "mnn-29-v-get-dirty-e-g-clothe-9": [
+    "sujar-se (ex.: roupa)",
+    "Andei lá fora num dia de chuva e minha roupa branca sujou.",
+    "Verbo intransitivo do Grupo II. Usado como 服が汚れる."
+  ],
+  "mnn-29-v-be-attached-have-e-g-10": [
+    "estar preso/fixado, vir com, ter (ex.: bolso)",
+    "Este casaco tem bolsos grandes.",
+    "Verbo intransitivo do Grupo I. Usado como ポケットが付く."
+  ],
+  "mnn-29-v-come-off-come-undone-11": [
+    "soltar-se, desabotoar-se, sair (ex.: botão)",
+    "O botão de cima da sua camisa está solto, viu?",
+    "Verbo intransitivo do Grupo II. Usado como ボタンが外れる."
+  ],
+  "mnn-29-v-stop-park-e-g-a-car-12": [
+    "parar, ficar estacionado (ex.: carro)",
+    "Há um carro vermelho parado em frente à loja.",
+    "Verbo intransitivo do Grupo I. Usado como 車が止まる."
+  ],
+  "mnn-29-v-make-a-mistake-13": [
+    "errar, cometer um engano, confundir",
+    "Acabei errando a estação e descendo no lugar errado.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-29-v-drop-lose-14": [
+    "derrubar, deixar cair, perder",
+    "Acabei deixando minha carteira cair enquanto caminhava pela rua.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-29-v-be-locked-15": [
+    "estar trancado (com chave)",
+    "Verifiquei se a porta da entrada estava trancada.",
+    "Verbo intransitivo do Grupo I. Usado como かぎが掛かる."
+  ],
+  "mnn-29-v-wipe-16": [
+    "limpar (passando pano), enxugar",
+    "Limpe a mesa com uma toalha limpa, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-29-v-change-replace-17": [
+    "trocar, substituir",
+    "Troquei a lâmpada queimada por uma nova.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-29-v-tidy-up-put-in-order-18": [
+    "arrumar, organizar, guardar",
+    "Arrumei o quarto antes de as visitas chegarem.",
+    "Verbo transitivo do Grupo II."
+  ],
+  "mnn-29-v-plate-dish-19": [
+    "prato",
+    "Servi o bolo em um prato branco.",
+    "Também usado sem o prefixo polido como 皿 (さら)."
+  ],
+  "mnn-29-v-rice-bowl-20": [
+    "tigela de arroz",
+    "Por favor, sirva o arroz na tigela.",
+    "Também usado sem o prefixo polido como ちゃわん."
+  ],
+  "mnn-29-v-glass-cup-21": [
+    "copo",
+    "Um copo de água gelada, por favor."
+  ],
+  "mnn-29-v-glass-material-22": [
+    "vidro (material)",
+    "A bola bateu e quebrou o vidro da janela."
+  ],
+  "mnn-29-v-bag-sack-23": [
+    "sacola, saco",
+    "Quando faço compras no supermercado, levo minha própria sacola."
+  ],
+  "mnn-29-v-documents-papers-24": [
+    "documentos, papéis",
+    "Já deixei tiradas as cópias dos documentos necessários para a reunião."
+  ],
+  "mnn-29-v-branch-twig-25": [
+    "galho, ramo",
+    "Muitas flores lindas estão desabrochando nos galhos da cerejeira."
+  ],
+  "mnn-29-v-station-attendant-26": [
+    "funcionário da estação",
+    "Como eu não sabia como fazer a baldeação, perguntei a um funcionário da estação."
+  ],
+  "mnn-29-v-police-box-koban-27": [
+    "posto policial (kōban)",
+    "Entreguei a carteira que achei no posto policial em frente à estação."
+  ],
+  "mnn-29-v-speech-28": [
+    "discurso",
+    "Fiz um breve discurso no casamento de um amigo.",
+    "〜をする: fazer um discurso."
+  ],
+  "mnn-29-v-reply-answer-29": [
+    "resposta",
+    "Quando recebo um e-mail, respondo o mais rápido possível.",
+    "〜をする: responder, dar uma resposta."
+  ],
+  "mnn-29-v-after-you-go-ahead-p-30": [
+    "Pode passar primeiro / Vá na frente, por favor.",
+    "Eu não estou com pressa, então pode passar primeiro."
+  ],
+  "mnn-29-v-the-train-that-just--31": [
+    "o trem que acabou de sair / este trem de agora",
+    "Com licença, acabei esquecendo meu guarda-chuva no trem que acabou de sair."
+  ],
+  "mnn-29-v-lost-item-something--32": [
+    "objeto esquecido/perdido",
+    "Ao descer do trem, tome cuidado para não deixar nenhum objeto esquecido."
+  ],
+  "mnn-29-v-about-this-size-amou-33": [
+    "mais ou menos deste tamanho/quantidade",
+    "O tamanho da bolsa é mais ou menos este."
+  ],
+  "mnn-29-v-side-34": [
+    "lado de ~",
+    "Posso me sentar no assento do lado da janela?",
+    "Sufixo."
+  ],
+  "mnn-29-v-pocket-35": [
+    "bolso",
+    "O passe mensal está no bolso externo da bolsa."
+  ],
+  "mnn-29-v-around-in-the-area-o-36": [
+    "por volta de ~, nas redondezas de ~",
+    "Existe alguma casa de lámen gostosa por aqui?",
+    "Sufixo."
+  ],
+  "mnn-29-v-i-don-t-remember-37": [
+    "Não me lembro.",
+    "Não me lembro bem em qual vagão eu entrei."
+  ],
+  "mnn-29-v-overhead-luggage-rac-38": [
+    "bagageiro superior (de trem)",
+    "Coloquei a bagagem pesada no bagageiro superior."
+  ],
+  "mnn-29-v-if-i-m-not-mistaken--39": [
+    "se não me engano, acho que",
+    "Se não me engano, acho que o aniversário dele é na próxima sexta-feira."
+  ],
+  "mnn-29-v-thank-goodness-what--40": [
+    "Que bom! / Ainda bem! / Que alívio!",
+    "Ah, que alívio! Minha carteira importante foi encontrada.",
+    "Frequentemente precedido por ああ、 para expressar alívio."
+  ],
+  "mnn-29-v-earthquake-41": [
+    "terremoto",
+    "Hoje bem cedo de manhã houve um pequeno terremoto."
+  ],
+  "mnn-29-v-wall-42": [
+    "parede",
+    "Há um mapa-múndi pendurado na parede do quarto."
+  ],
+  "mnn-29-v-hands-of-a-clock-nee-43": [
+    "ponteiro (de relógio), agulha",
+    "Os ponteiros do relógio estão apontando para as doze horas."
+  ],
+  "mnn-29-v-point-to-44": [
+    "apontar para, indicar",
+    "Ele apontou a localização da estação no mapa para me ensinar.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-29-v-area-in-front-of-a-s-45": [
+    "região em frente à estação",
+    "Abriu uma livraria grande em frente à estação e ficou muito prático."
+  ],
+  "mnn-29-v-fall-down-collapse-46": [
+    "cair, tombar, desabar",
+    "Com o tufão forte, várias árvores do parque caíram.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-29-v-west-47": [
+    "oeste",
+    "Ao entardecer, o céu a oeste ganha um lindo tom alaranjado."
+  ],
+  "mnn-29-v-in-the-direction-of--48": [
+    "na direção de ~, rumo a ~",
+    "Começou a soprar um vento quente vindo da direção sul."
+  ],
+  "mnn-29-v-burn-49": [
+    "queimar, arder (intransitivo)",
+    "A lenha está queimando silenciosamente dentro da lareira.",
+    "Verbo intransitivo do Grupo II."
+  ],
+  "mnn-29-v-reporter-50": [
+    "repórter",
+    "Um repórter de TV está transmitindo a notícia direto do local."
+  ],
+  "mnn-30-v-put-up-post-paste-1": [
+    "colar, pregar, afixar",
+    "Colei um calendário novo na parede.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-30-v-hang-2": [
+    "pendurar",
+    "Há um espelho grande pendurado ao lado da entrada.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-30-v-decorate-display-3": [
+    "decorar, enfeitar, expor",
+    "Enfeitei a mesa com flores da estação.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-30-v-line-up-arrange-4": [
+    "alinhar, enfileirar, dispor",
+    "Antes da reunião, enfileirei as cadeiras na sala.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-30-v-plant-5": [
+    "plantar",
+    "Plantei bulbos de tulipa no canto do jardim.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-30-v-put-back-return-6": [
+    "devolver ao lugar, recolocar",
+    "Devolva a tesoura usada ao lugar de origem, por favor.",
+    "Verbo transitivo do Grupo I."
+  ],
+  "mnn-30-v-put-together-summari-7": [
+    "reunir, juntar, resumir, compilar",
+    "Juntei todas as coisas da viagem em uma única mochila.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-30-v-put-away-8": [
+    "guardar",
+    "Guardei os pratos lavados na prateleira.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-30-v-decide-9": [
+    "decidir, definir",
+    "Decidimos juntos o roteiro da próxima viagem.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-30-v-prepare-a-lesson-10": [
+    "estudar antecipadamente (uma aula), preparar-se para a aula",
+    "Vou estudar antecipadamente os kanjis da aula de amanhã.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-30-v-review-a-lesson-11": [
+    "revisar (uma aula/matéria)",
+    "Se revisar um pouco todos os dias a gramática aprendida, fica mais difícil de esquecer.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-30-v-leave-things-as-they-12": [
+    "deixar como está, não mexer",
+    "Como ainda vou usar, deixe os documentos em cima da mesa como estão, por favor.",
+    "Locução verbal do Grupo III."
+  ],
+  "mnn-30-v-class-lesson-13": [
+    "aula",
+    "A aula de japonês começa às nove da manhã."
+  ],
+  "mnn-30-v-lecture-14": [
+    "palestra, aula expositiva (universitária)",
+    "Assisti a uma aula de economia japonesa na universidade."
+  ],
+  "mnn-30-v-meeting-15": [
+    "reunião",
+    "Todas as manhãs fazemos uma reunião em equipe de dez minutos."
+  ],
+  "mnn-30-v-schedule-plan-16": [
+    "plano, compromisso, programação",
+    "Você tem algum compromisso neste sábado?"
+  ],
+  "mnn-30-v-notice-announcement-17": [
+    "aviso, comunicado",
+    "Chegou um aviso importante, viu?"
+  ],
+  "mnn-30-v-guidebook-18": [
+    "guia de viagem",
+    "Antes de ir a Quioto, comprei um guia de viagem e pesquisei."
+  ],
+  "mnn-30-v-calendar-19": [
+    "calendário",
+    "Já deixei o compromisso anotado no calendário para não esquecer."
+  ],
+  "mnn-30-v-poster-20": [
+    "pôster, cartaz",
+    "Há um cartaz de filme colado na parede da estação."
+  ],
+  "mnn-30-v-schedule-chart-timet-21": [
+    "quadro de horários, cronograma",
+    "Colei o cronograma deste mês na porta da geladeira."
+  ],
+  "mnn-30-v-trash-can-garbage-bi-22": [
+    "lixeira",
+    "Jogue os papéis que não precisa mais na lixeira, por favor."
+  ],
+  "mnn-30-v-doll-23": [
+    "boneca, boneco",
+    "Há uma boneca tradicional japonesa em exposição na prateleira."
+  ],
+  "mnn-30-v-flower-vase-24": [
+    "vaso de flores",
+    "Coloquei as rosas que ganhei em um vaso de vidro."
+  ],
+  "mnn-30-v-mirror-25": [
+    "espelho",
+    "Antes de sair, conferi a gravata no espelho."
+  ],
+  "mnn-30-v-drawer-26": [
+    "gaveta",
+    "Há uma caneta na gaveta de cima da escrivaninha."
+  ],
+  "mnn-30-v-front-door-entrancew-27": [
+    "hall de entrada, entrada da casa (genkan)",
+    "Nas casas japonesas, tiramos os sapatos na entrada."
+  ],
+  "mnn-30-v-hallway-corridor-28": [
+    "corredor",
+    "Por favor, não corra no corredor da escola."
+  ],
+  "mnn-30-v-wall-29": [
+    "parede",
+    "Deixo meus quadros favoritos pendurados decorando a parede branca."
+  ],
+  "mnn-30-v-pond-30": [
+    "lagoa, lago ornamental, tanque",
+    "Muitas carpas bonitas estão nadando no lago do parque."
+  ],
+  "mnn-30-v-original-place-31": [
+    "lugar original, lugar de origem",
+    "Quando terminar de ler o livro, devolva-o ao lugar original, por favor."
+  ],
+  "mnn-30-v-around-surroundings-32": [
+    "ao redor, arredores, volta",
+    "Há cerejeiras plantadas ao redor do lago."
+  ],
+  "mnn-30-v-center-middle-33": [
+    "meio, centro",
+    "Há uma mesa grande colocada no meio da sala."
+  ],
+  "mnn-30-v-corner-34": [
+    "canto (interno)",
+    "Coloquei a lixeira no canto do quarto."
+  ],
+  "mnn-30-v-still-35": [
+    "ainda",
+    "Já é abril, mas de manhã ainda faz um pouco de frio."
+  ],
+  "mnn-30-v-backpack-rucksack-36": [
+    "mochila",
+    "Comprei uma mochila leve para fazer trilhas na montanha."
+  ],
+  "mnn-30-v-emergency-bag-emerge-37": [
+    "mochila de emergência, kit de emergência",
+    "Em preparação para terremotos, deixo uma mochila de emergência pronta na entrada."
+  ],
+  "mnn-30-v-emergency-38": [
+    "emergência, situação de emergência",
+    "Vou deixar um pouco de água e comida preparados para uma situação de emergência."
+  ],
+  "mnn-30-v-live-make-a-living-39": [
+    "viver, levar a vida cotidiana",
+    "Sem eletricidade nem água, fica muito difícil viver o dia a dia.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-30-v-flashlight-40": [
+    "lanterna",
+    "Deixo uma lanterna na escrivaninha para o caso de acabar a luz."
+  ],
+  "mnn-30-v-and-so-on-41": [
+    "~ ou ~, coisas como ~ e ~",
+    "Nos dias de folga, fico lendo livros, vendo filmes e coisas assim.",
+    "Lista exemplos representativos."
+  ],
+  "mnn-30-v-round-42": [
+    "redondo",
+    "Hoje à noite a lua redonda está linda demais.",
+    "Adjetivo -i."
+  ],
+  "mnn-30-v-a-certain-one-43": [
+    "certo(a) ~, um(a) ~",
+    "Certo dia, um gato desconhecido apareceu no jardim de casa.",
+    "Modifica um substantivo diretamente."
+  ],
+  "mnn-30-v-dream-have-a-dream-44": [
+    "sonhar, ter um sonho",
+    "Ontem à noite tive um sonho divertido em que eu voava pelo céu.",
+    "Locução verbal do Grupo II."
+  ],
+  "mnn-30-v-happy-glad-45": [
+    "feliz, contente",
+    "Estou muito feliz por ter passado na prova.",
+    "Adjetivo -i."
+  ],
+  "mnn-30-v-unpleasant-disagreea-46": [
+    "desagradável, ruim, chato",
+    "Acordei cedo de manhã depois de ter um sonho ruim.",
+    "Adjetivo -na (嫌な)."
+  ],
+  "mnn-30-v-and-then-whereupon-47": [
+    "então, nisso, e aí",
+    "Abri a janela. Nisso, entrou uma brisa fresca."
+  ],
+  "mnn-30-v-wake-up-48": [
+    "acordar, despertar",
+    "Acordei às seis da manhã com o canto dos pássaros.",
+    "Locução verbal intransitiva do Grupo II."
+  ],
+  "notes-jp-nuance-sumi-kado": [
+    "canto interno (隅) vs. esquina/quina externa (角)",
+    "Por favor, vire à direita na próxima esquina.",
+    "隅 (すみ) = canto interno de um quarto/página; 角 (かど) = esquina de rua ou quina externa de uma mesa."
+  ],
+  "mnn-31-v-continue-1": [
+    "continuar, prosseguir",
+    "Mesmo voltando para o meu país, pretendo continuar estudando japonês.",
+    "Verbo transitivo do Grupo II."
+  ],
+  "mnn-31-v-find-2": [
+    "encontrar, achar",
+    "Encontrei um bom trabalho de meio período perto da universidade.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-31-v-take-a-holiday-day-o-3": [
+    "tirar (folga/férias)",
+    "No mês que vem, estou pensando em tirar cerca de uma semana de folga para viajar.",
+    "Verbo do Grupo I. Usado como 休みを取る."
+  ],
+  "mnn-31-v-take-an-exam-4": [
+    "fazer, prestar (uma prova/exame)",
+    "Estou planejando prestar o Exame de Proficiência em Língua Japonesa em dezembro.",
+    "Verbo do Grupo II. Usado como 試験を受ける."
+  ],
+  "mnn-31-v-apply-for-enroll-in-5": [
+    "inscrever-se em, solicitar",
+    "Inscrevi-me no curso de culinária pela internet.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-31-v-take-a-break-rest-6": [
+    "fazer uma pausa, descansar",
+    "Estou um pouco cansado, então vamos fazer uma pausa numa cafeteria.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-31-v-consecutive-holidays-7": [
+    "feriado prolongado, dias seguidos de folga",
+    "No feriado prolongado de maio, planejo ir a águas termais com a família."
+  ],
+  "mnn-31-v-essay-composition-8": [
+    "redação, composição",
+    "No fim de semana, escrevi uma redação intitulada “Meu sonho para o futuro”."
+  ],
+  "mnn-31-v-presentation-announc-9": [
+    "apresentação, anúncio",
+    "Na aula de amanhã vou apresentar os resultados da minha pesquisa.",
+    "〜する: fazer uma apresentação."
+  ],
+  "mnn-31-v-exhibition-10": [
+    "exposição, mostra",
+    "Está acontecendo uma exposição de fotografia no museu de arte."
+  ],
+  "mnn-31-v-wedding-ceremony-11": [
+    "cerimônia de casamento",
+    "Na semana que vem vou comparecer ao casamento de um amigo da época da faculdade."
+  ],
+  "mnn-31-v-funeral-12": [
+    "funeral, velório",
+    "Para um funeral, vamos vestidos com roupas pretas.",
+    "Também usado sem o prefixo polido como 葬式 (そうしき)."
+  ],
+  "mnn-31-v-ceremony-13": [
+    "cerimônia",
+    "A cerimônia de formatura será realizada no ginásio."
+  ],
+  "mnn-31-v-head-office-headquar-14": [
+    "matriz, sede",
+    "A sede da minha empresa fica em Marunouchi, em Tóquio."
+  ],
+  "mnn-31-v-branch-office-15": [
+    "filial",
+    "Ficou decidido que a partir do ano que vem trabalharei na filial de Osaka."
+  ],
+  "mnn-31-v-church-16": [
+    "igreja",
+    "No alto da colina há uma igreja antiga e bonita."
+  ],
+  "mnn-31-v-graduate-school-17": [
+    "pós-graduação",
+    "Quando me formar na universidade, quero pesquisar economia na pós-graduação."
+  ],
+  "mnn-31-v-zoo-18": [
+    "zoológico",
+    "No domingo levei as crianças ao zoológico."
+  ],
+  "mnn-31-v-hot-spring-spa-19": [
+    "águas termais (onsen)",
+    "Entrar em águas termais quentinhas no inverno frio é maravilhoso."
+  ],
+  "mnn-31-v-return-way-back-20": [
+    "volta, caminho de volta",
+    "Na volta do trabalho, comprei leite no supermercado."
+  ],
+  "mnn-31-v-someone-else-s-child-21": [
+    "filho(a) (de outra pessoa)",
+    "O Sr. Suzuki tem dois filhos.",
+    "Termo polido para se referir ao filho ou à filha de outra pessoa."
+  ],
+  "mnn-31-v-number-for-trains-ty-22": [
+    "número ~ (para trens, tufões, salas etc.)",
+    "Dizem que o tufão número 10 vai se aproximar de Kyushu amanhã.",
+    "Contador/sufixo para trens, tufões, quartos numerados etc."
+  ],
+  "mnn-31-v-in-the-direction-of--23": [
+    "na direção de ~, rumo a ~",
+    "Se você caminhar cerca de dez minutos da estação para o leste, dá para ver o mar."
+  ],
+  "mnn-31-v-all-the-time-continu-24": [
+    "o tempo todo, sem parar, continuamente",
+    "Desde de manhã não para de chover."
+  ],
+  "mnn-31-v-remain-stay-be-left-25": [
+    "ficar, permanecer, restar",
+    "Depois da aula, fiquei um pouco na sala para tirar dúvidas.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-31-v-entrance-examination-26": [
+    "vestibular, exame de admissão",
+    "Na primavera do ano que vem, meu irmão mais novo vai prestar vestibular."
+  ],
+  "mnn-31-v-per-month-27": [
+    "por mês",
+    "Ligo para os meus pais cerca de duas vezes por mês."
+  ],
+  "mnn-31-v-village-28": [
+    "vila, aldeia, povoado",
+    "Meu avô mora em um pequeno vilarejo nas montanhas."
+  ],
+  "mnn-31-v-graduate-29": [
+    "formar-se, concluir os estudos",
+    "Estou previsto para me formar na universidade em março do ano que vem.",
+    "Verbo do Grupo III. Usa を para a escola/instituição (大学を卒業する)."
+  ],
+  "mnn-31-v-movie-theater-cinema-30": [
+    "cinema",
+    "No fim de semana, assisti a um filme de anime no cinema novo."
+  ],
+  "mnn-31-v-unpleasant-disagreea-31": [
+    "desagradável, que não gosta",
+    "Não gosto muito de lugares cheios de gente.",
+    "Adjetivo -na (嫌な)."
+  ],
+  "mnn-31-v-sky-32": [
+    "céu",
+    "Quando se vai para o interior, à noite dá para ver um céu amplo e muitas estrelas."
+  ],
+  "mnn-31-v-close-eyes-a-book-et-33": [
+    "fechar (os olhos, um livro etc.)",
+    "Eu estava ouvindo música com os olhos um pouco fechados.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-31-v-city-urban-area-34": [
+    "cidade grande, área urbana",
+    "A cidade grande é prática, mas é uma pena que tenha pouca natureza."
+  ],
+  "mnn-31-v-children-35": [
+    "crianças",
+    "As crianças da vila vão para a escola cheias de energia todos os dias."
+  ],
+  "mnn-31-v-freely-36": [
+    "livremente",
+    "Nesta biblioteca, qualquer pessoa pode ler livros livremente."
+  ],
+  "mnn32-vocab-goukaku": [
+    "passar, ser aprovado (em uma prova/exame)",
+    "Passei na prova de japonês.",
+    "Usa a partícula に: 試験に合格する (oposto: 試験に失敗する)."
+  ],
+  "mnn32-vocab-suidou": [
+    "água encanada, torneira, abastecimento de água",
+    "A água da torneira parou de sair.",
+    "Lê-se すいどう (água + caminho/canal). Cuidado para não ler errado como しゅどう."
+  ],
+  "mnn-32-v-exercise-1": [
+    "exercitar-se, praticar exercícios",
+    "Para a saúde, é bom se exercitar uns trinta minutos por dia.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-32-v-succeed-2": [
+    "ter sucesso, ser bem-sucedido",
+    "Como todos colaboraram, o novo projeto foi um sucesso.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-32-v-fail-an-exam-3": [
+    "reprovar (em uma prova), fracassar, falhar",
+    "Se eu não estudar mais, talvez reprove na prova.",
+    "Verbo do Grupo III. Usado como 試験に失敗する."
+  ],
+  "mnn-32-v-stop-raining-5": [
+    "parar (de chover/nevar)",
+    "Até o fim da tarde a chuva deve parar.",
+    "Verbo intransitivo do Grupo I. Usado como 雨がやむ."
+  ],
+  "mnn-32-v-clear-up-weather-6": [
+    "abrir o tempo, fazer sol",
+    "Segundo a previsão do tempo, amanhã vai fazer sol o dia inteiro.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-32-v-get-cloudy-7": [
+    "ficar nublado, encobrir-se",
+    "A partir da tarde, o céu foi ficando nublado aos poucos.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-32-v-continue-e-g-a-fever-8": [
+    "continuar, persistir (ex.: febre)",
+    "Se a febre continuar por três dias, é melhor ir ao hospital.",
+    "Verbo intransitivo do Grupo I. Usado como 熱が続く."
+  ],
+  "mnn-32-v-catch-a-cold-9": [
+    "pegar (resfriado)",
+    "Saí com roupa leve num dia frio e acabei pegando um resfriado.",
+    "Verbo do Grupo I. Usado como かぜをひく."
+  ],
+  "mnn-32-v-cool-chill-10": [
+    "gelar, resfriar",
+    "Deixei o suco bem gelado na geladeira antes de beber.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-32-v-get-crowded-be-conge-11": [
+    "ficar cheio, ficar congestionado (ex.: trânsito/rua)",
+    "No último dia do feriado prolongado, a rodovia fica muito congestionada.",
+    "Verbo do Grupo I. Usado como 道が込む."
+  ],
+  "mnn-32-v-get-empty-be-less-cr-12": [
+    "ficar vazio, esvaziar-se (ex.: trânsito/rua)",
+    "Depois das nove da noite, esta rua fica bem vazia.",
+    "Verbo do Grupo I. Usado como 道がすく."
+  ],
+  "mnn-32-v-participate-in-a-mat-13": [
+    "participar de (uma partida), comparecer a (uma festa)",
+    "Estou planejando participar do torneio de tênis no mês que vem.",
+    "Verbo do Grupo II. Usado como 試合に出る / パーティーに出る."
+  ],
+  "mnn-32-v-overwork-push-onesel-14": [
+    "exagerar, esforçar-se além do limite",
+    "Como você ainda está com febre, não se esforce demais, tá bom?",
+    "Locução verbal do Grupo III."
+  ],
+  "mnn-32-v-enough-sufficient-15": [
+    "suficiente, bastante",
+    "Ainda temos tempo suficiente, então não precisa se apressar.",
+    "Adjetivo -na (十分な)."
+  ],
+  "mnn-32-v-strange-funny-16": [
+    "estranho, esquisito, engraçado",
+    "Há um tempo o barulho do computador está um pouco estranho.",
+    "Adjetivo -i."
+  ],
+  "mnn-32-v-noisy-loud-17": [
+    "barulhento, ruidoso",
+    "Como há uma obra lá fora, está barulhento até dentro do quarto.",
+    "Adjetivo -i."
+  ],
+  "mnn-32-v-doctor-18": [
+    "médico(a), doutor(a)",
+    "O médico do hospital me disse para descansar bem por três dias.",
+    "Também usado para professores, advogados etc."
+  ],
+  "mnn-32-v-burn-19": [
+    "queimadura",
+    "Acabei me queimando no dedo enquanto cozinhava.",
+    "〜をする: queimar-se, sofrer uma queimadura."
+  ],
+  "mnn-32-v-injury-20": [
+    "ferimento, machucado",
+    "Caí na escada e tive um ferimento leve na perna.",
+    "〜をする: machucar-se, ferir-se."
+  ],
+  "mnn-32-v-cough-21": [
+    "tosse",
+    "Estou com tosse desde a semana passada, então estou tomando remédio.",
+    "〜をする / 〜が出る: tossir, estar com tosse."
+  ],
+  "mnn-32-v-influenza-flu-22": [
+    "gripe (influenza)",
+    "No inverno a gripe se espalha muito, por isso lavar as mãos é importante."
+  ],
+  "mnn-32-v-sky-23": [
+    "céu",
+    "O céu ficou escuro, então talvez comece a chover logo."
+  ],
+  "mnn-32-v-sun-24": [
+    "sol",
+    "A luz quente do sol entrou por entre as nuvens."
+  ],
+  "mnn-32-v-star-25": [
+    "estrela",
+    "Hoje à noite não há nuvens, então dá para ver muitas estrelas, né?"
+  ],
+  "mnn-32-v-wind-26": [
+    "vento",
+    "Hoje está ventando forte e não dá para abrir o guarda-chuva."
+  ],
+  "mnn-32-v-east-27": [
+    "leste",
+    "O sol nasce no leste e se põe no oeste."
+  ],
+  "mnn-32-v-west-28": [
+    "oeste",
+    "Na saída oeste desta estação há um grande ponto de ônibus."
+  ],
+  "mnn-32-v-south-29": [
+    "sul",
+    "Quando abro a janela voltada para o sul, o quarto fica bem iluminado."
+  ],
+  "mnn-32-v-north-30": [
+    "norte",
+    "Na região norte do Japão neva muito no inverno."
+  ],
+  "mnn-32-v-international-31": [
+    "internacional (~)",
+    "No mês que vem será realizada uma grande conferência internacional em Tóquio.",
+    "Prefixo."
+  ],
+  "mnn-32-v-engine-33": [
+    "motor",
+    "O motor do carro está fazendo um barulho estranho."
+  ],
+  "mnn-32-v-team-34": [
+    "time, equipe",
+    "Nosso time de futebol tem jogo no próximo domingo."
+  ],
+  "mnn-32-v-tonight-35": [
+    "hoje à noite, esta noite",
+    "Hoje à noite parece que vai esfriar bastante, então vamos fazer um ensopado quentinho (nabe)."
+  ],
+  "mnn-32-v-evening-late-afterno-36": [
+    "fim de tarde, entardecer",
+    "Ligo novamente por volta das cinco da tarde."
+  ],
+  "mnn-32-v-before-ago-in-time-37": [
+    "antes, atrás (no tempo)",
+    "Vim ao Japão pela primeira vez há três anos."
+  ],
+  "mnn-32-v-late-in-time-38": [
+    "tarde (em horário)",
+    "Fazer hora extra até tarde da noite todos os dias faz mal para a saúde, viu?"
+  ],
+  "mnn-32-v-like-this-so-much-ne-39": [
+    "tanto assim, deste jeito (perto de quem fala)",
+    "Fico até sem jeito de receber tantas lembrancinhas assim."
+  ],
+  "mnn-32-v-like-that-so-much-re-40": [
+    "tanto assim, desse jeito (perto do ouvinte)",
+    "Não precisa se preocupar tanto assim, com certeza vai dar tudo certo."
+  ],
+  "mnn-32-v-like-that-so-much-fa-41": [
+    "tanto, daquele jeito (longe de ambos)",
+    "Estava fazendo tanto sol daquele jeito e, de repente, começou a chover."
+  ],
+  "mnn-32-v-vigor-energy-health-42": [
+    "disposição, energia, saúde, ânimo",
+    "Hoje você está um pouco desanimado, né? Aconteceu alguma coisa?"
+  ],
+  "mnn-32-v-stomach-43": [
+    "estômago",
+    "Tenho andado ocupado ultimamente e meu estômago não está muito bem."
+  ],
+  "mnn-32-v-stress-44": [
+    "estresse",
+    "Nos dias de folga, faço corrida leve para aliviar o estresse."
+  ],
+  "mnn-32-v-that-s-too-bad-that--45": [
+    "Que pena! / Que chato! / Isso não é nada bom.",
+    "Você está com dor de estômago? Que pena, sinto muito.",
+    "Expressão de solidariedade ou preocupação."
+  ],
+  "mnn-32-v-horoscope-astrology-46": [
+    "horóscopo, astrologia",
+    "Todas as manhãs assisto ao horóscopo na TV antes de sair."
+  ],
+  "mnn-32-v-taurus-47": [
+    "Touro (signo)",
+    "Como nasci em maio, meu signo é Touro."
+  ],
+  "mnn-32-v-overwork-working-too-48": [
+    "excesso de trabalho, trabalhar demais",
+    "Tome cuidado para não prejudicar a saúde por excesso de trabalho."
+  ],
+  "mnn-32-v-be-in-trouble-have-a-49": [
+    "estar em apuros, ter problemas, ficar sem saber o que fazer",
+    "Quando eu estava perdido e sem saber o que fazer, uma pessoa gentil me ajudou.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-32-v-lottery-50": [
+    "loteria",
+    "No fim do ano, comprei um bilhete de loteria sonhando em ganhar."
+  ],
+  "mnn-32-v-win-the-lottery-51": [
+    "ganhar (na loteria), ser sorteado",
+    "Se eu ganhasse na loteria, gostaria de dar a volta ao mundo.",
+    "Verbo do Grupo I. Usado como 宝くじが当たる."
+  ],
+  "mnn-32-v-health-52": [
+    "saúde",
+    "Uma alimentação equilibrada é muito importante para a saúde."
+  ],
+  "mnn-32-v-romance-romantic-lov-53": [
+    "romance, amor romântico",
+    "Ela gosta de ler romances melancólicos."
+  ],
+  "mnn-32-v-sweetheart-boyfriend-54": [
+    "namorado(a), pessoa amada",
+    "No fim de semana, fui jantar com meu namorado em um restaurante à beira-mar."
+  ],
+  "mnn-32-v-lucky-item-55": [
+    "item da sorte, amuleto do dia",
+    "Dizem que o item da sorte de hoje é um lenço azul."
+  ],
+  "mnn-32-v-stone-rock-56": [
+    "pedra",
+    "Achei uma pedra redonda bonita na margem do rio."
+  ],
+  "mnn33-vocab-tsutaeru": [
+    "transmitir, passar um recado",
+    "Você poderia avisar ao Sr. Miller que venho amanhã às dez horas, por favor?",
+    "Verbo do Grupo II (伝えます). Frequentemente usado com 「〜と伝えていただけませんか」 para passar recados com educação."
+  ],
+  "mnn33-vocab-mamoru": [
+    "cumprir, seguir, respeitar (uma regra ou promessa); proteger",
+    "Cumprir o horário combinado é importante.",
+    "Verbo do Grupo I (守ります). Usado para regras (規則を守る), promessas (約束を守る) e proteger pessoas."
+  ],
+  "mnn33-vocab-shiyoukinshi": [
+    "Proibido usar / Fora de uso",
+    "Como está quebrada, esta máquina está proibida para uso.",
+    "Observe a formação: 使用 (uso) + 禁止 (proibição). Compare com 立入禁止 (Entrada proibida)."
+  ],
+  "mnn33-vocab-eigyouchuu": [
+    "aberto (para atendimento/negócios)",
+    "Aquela loja fica aberta até as dez da noite.",
+    "O sufixo 〜中 (ちゅう) indica estado em andamento: 使用中 (em uso), 会議中 (em reunião), 営業中 (aberto)."
+  ],
+  "mnn33-vocab-chuui": [
+    "tomar cuidado com, prestar atenção a",
+    "Em ruas escuras à noite, é bom tomar cuidado com bicicletas.",
+    "Usa a partícula に para aquilo com que se toma cuidado: 車に注意します."
+  ],
+  "mnn-33-v-run-away-escape-1": [
+    "fugir, escapar",
+    "Se acontecer um terremoto, não entre em pânico e fuja para um lugar seguro.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-33-v-make-a-noise-make-a--2": [
+    "fazer barulho, fazer algazarra",
+    "Dentro da biblioteca, fique em silêncio e não faça barulho, por favor.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-33-v-give-up-3": [
+    "desistir",
+    "Mesmo que seja difícil, vamos nos esforçar sem desistir até o fim.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-33-v-throw-4": [
+    "jogar, arremessar, lançar",
+    "Brinquei no parque jogando bola com meu irmão mais novo.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-33-v-begin-start-e-g-a-ce-6": [
+    "começar, iniciar-se (ex.: uma cerimônia)",
+    "A cerimônia de ingresso começa daqui a dez minutos.",
+    "Verbo intransitivo do Grupo I. Usado como 式が始まる."
+  ],
+  "mnn-33-v-attend-a-meeting-7": [
+    "comparecer a, participar de (uma reunião)",
+    "Compareça sem falta à reunião importante da tarde, por favor.",
+    "Verbo do Grupo III. Usado como 会議に出席する."
+  ],
+  "mnn-33-v-leave-one-s-seat-10": [
+    "ausentar-se, sair (do seu lugar/mesa)",
+    "O chefe de seção saiu um instante da mesa agora.",
+    "Verbo do Grupo I. Usado como 席を外す."
+  ],
+  "mnn-33-v-return-come-back-11": [
+    "voltar, retornar",
+    "Estou previsto para voltar ao escritório por volta das três horas.",
+    "Verbo intransitivo do Grupo I."
+  ],
+  "mnn-33-v-there-is-a-phone-cal-12": [
+    "haver (uma ligação telefônica)",
+    "Há pouco houve uma ligação do Sr. Tanaka para você.",
+    "Verbo do Grupo I. Usado como 電話がある."
+  ],
+  "mnn-33-v-recycle-13": [
+    "reciclar",
+    "Jornais velhos e papelão são juntados para reciclar.",
+    "Verbo do Grupo III."
+  ],
+  "mnn-33-v-no-good-not-allowed--14": [
+    "proibido, não pode, não presta, sem jeito",
+    "Não pode estacionar o carro aqui, viu?",
+    "Adjetivo -na (だめな)."
+  ],
+  "mnn-33-v-same-15": [
+    "mesmo, igual",
+    "Eu e ele nos formamos na mesma universidade.",
+    "Liga-se diretamente a substantivos sem な (同じ大学)."
+  ],
+  "mnn-33-v-police-16": [
+    "polícia",
+    "Roubaram minha bicicleta, então avisei a polícia imediatamente."
+  ],
+  "mnn-33-v-seat-17": [
+    "assento, lugar",
+    "Cedi o assento no trem para uma pessoa idosa."
+  ],
+  "mnn-33-v-mark-symbol-18": [
+    "símbolo, marca, sinal",
+    "Este símbolo significa “reciclável”."
+  ],
+  "mnn-33-v-ball-19": [
+    "bola",
+    "As crianças estão chutando bola na praça."
+  ],
+  "mnn-33-v-deadline-20": [
+    "prazo final, data-limite",
+    "O prazo final do relatório é esta sexta-feira."
+  ],
+  "mnn-33-v-rule-regulation-21": [
+    "regra, regulamento",
+    "Pelo regulamento do alojamento, devemos ficar em silêncio a partir das onze da noite."
+  ],
+  "mnn-33-v-danger-dangerous-22": [
+    "perigo, perigoso",
+    "Está escrito “Perigo”, então não chegue perto dali, por favor.",
+    "Frequentemente visto em placas de aviso."
+  ],
+  "mnn-33-v-keep-out-no-entry-24": [
+    "Entrada proibida, acesso restrito",
+    "Na entrada da obra há uma placa de “Entrada proibida”.",
+    "Expressão de sinalização/placas."
+  ],
+  "mnn-33-v-go-slow-drive-slowly-25": [
+    "Devagar, reduza a velocidade",
+    "Em frente à escola está escrito “Devagar”, por isso dirijo bem lentamente.",
+    "Placa de trânsito que indica velocidade baixa o suficiente para parar imediatamente."
+  ],
+  "mnn-33-v-entrance-26": [
+    "entrada",
+    "Mostre o ingresso na entrada do museu de arte, por favor."
+  ],
+  "mnn-33-v-exit-27": [
+    "saída",
+    "A saída mais próxima é ali à direita."
+  ],
+  "mnn-33-v-emergency-exit-28": [
+    "saída de emergência",
+    "Quando entro no cinema, primeiro verifico onde fica a saída de emergência."
+  ],
+  "mnn-33-v-free-of-charge-29": [
+    "gratuito, de graça",
+    "Nesta cafeteria dá para usar o Wi-Fi gratuitamente."
+  ],
+  "mnn-33-v-discount-30": [
+    "desconto",
+    "Mostrando a carteirinha de estudante, você ganha desconto no ingresso."
+  ],
+  "mnn-33-v-all-you-can-drink-31": [
+    "bebida à vontade, open bar",
+    "Reservei um pacote de bebida à vontade de duas horas por dois mil ienes."
+  ],
+  "mnn-33-v-in-use-occupied-32": [
+    "em uso, ocupado",
+    "A sala de reuniões está em uso agora, então vamos esperar terminar."
+  ],
+  "mnn-33-v-recruiting-wanted-ac-33": [
+    "recrutando, contratando, inscrições abertas",
+    "A padaria do bairro está contratando funcionários de meio período."
+  ],
+  "mnn-33-v-in-the-middle-of-dur-34": [
+    "em ~, durante ~, no meio de ~",
+    "Estamos em aula no momento, portanto pedimos silêncio.",
+    "Sufixo que indica um estado ou atividade em andamento."
+  ],
+  "mnn-33-v-what-kind-of-what-me-35": [
+    "que tipo de ~, qual (significado)",
+    "Qual é o significado deste kanji?"
+  ],
+  "mnn-33-v-no-matter-how-even-i-36": [
+    "por mais que ~, mesmo que ~",
+    "Por mais caro que seja, quero comprar este relógio comemorativo.",
+    "Usado com a forma concessiva 〜ても."
+  ],
+  "mnn-33-v-not-anymore-no-longe-37": [
+    "não ... mais, já não",
+    "Estou cheio, não consigo comer mais nada.",
+    "Usado com verbo na negativa para esse sentido."
+  ],
+  "mnn-33-v-left-in-more-38": [
+    "faltam ~, só mais ~",
+    "Faltam apenas cinco minutos para a partida do trem."
+  ],
+  "mnn-33-v-about-approximately-39": [
+    "cerca de ~, aproximadamente ~",
+    "Daqui até o aeroporto leva cerca de uma hora de ônibus.",
+    "Sufixo que indica quantidade ou duração aproximada."
+  ],
+  "mnn-33-v-parking-violation-40": [
+    "infração de estacionamento, estacionamento irregular",
+    "Estacionei em lugar proibido e acabei levando uma multa de estacionamento irregular."
+  ],
+  "mnn-33-v-fine-penalty-41": [
+    "multa, penalidade",
+    "Tenho que pagar a multa de estacionamento irregular."
+  ],
+  "mnn-33-v-earthquake-42": [
+    "terremoto",
+    "Para me preparar caso ocorra um grande terremoto, já pesquisei o abrigo de evacuação."
+  ],
+  "mnn-33-v-happen-occur-43": [
+    "acontecer, ocorrer",
+    "Aconteceu um acidente no cruzamento e o trânsito está congestionado.",
+    "Verbo do Grupo II."
+  ],
+  "mnn-33-v-help-each-other-coop-44": [
+    "ajudar uns aos outros, cooperar",
+    "Em momentos difíceis, é importante ajudar uns aos outros na vizinhança.",
+    "Verbo do Grupo I."
+  ],
+  "mnn-33-v-originally-45": [
+    "originalmente, na origem",
+    "Dizem que esta palavra era originalmente usada em Quioto."
+  ],
+  "mnn-33-v-sad-46": [
+    "triste",
+    "Meu melhor amigo vai se mudar para longe, então estou muito triste.",
+    "Adjetivo -i."
+  ],
+  "mnn-33-v-more-47": [
+    "mais",
+    "Quero conhecer mais a fundo a história do Japão."
+  ],
+  "mnn-33-v-greeting-48": [
+    "cumprimento, saudação",
+    "De manhã, quando encontro os vizinhos, cumprimento-os com animação.",
+    "〜をする: cumprimentar."
+  ],
+  "mnn-33-v-the-other-person-par-49": [
+    "a outra pessoa, interlocutor, parceiro",
+    "Ao conversar, é importante pensar nos sentimentos da outra pessoa."
+  ],
+  "mnn-33-v-feeling-emotion-50": [
+    "sentimento, emoção",
+    "Escrevi uma carta cheia de sentimento de gratidão."
+  ],
+  "notes-jp-mimau": [
+    "visitar alguém doente, saber do estado de saúde de alguém",
+    "No fim de semana, planejo visitar minha avó que está doente.",
+    "Verbo do Grupo I (見舞います). Frequentemente associado a お見舞い (visita ou presente de melhoras)."
+  ],
+  "notes-jp-ukagau": [
+    "visitar; perguntar / ouvir (forma humilde)",
+    "Com licença, há algo que eu gostaria de lhe perguntar.",
+    "Equivalente humilde de 行く (visitar a casa/local de alguém) e 聞く (perguntar/ouvir)."
+  ],
+  "notes-jp-wadai": [
+    "assunto, tópico de conversa",
+    "Já está na hora de mudarmos de assunto.",
+    "話 (conversa) + 題 (tema). 話題になる significa “virar assunto / ficar em alta”."
+  ],
+  "mnn-34-v-migaku": [
+    "escovar (os dentes), polir, lustrar",
+    "Todas as noites antes de dormir, escovo os dentes com cuidado.",
+    "Verbo do Grupo I (磨きます)."
+  ],
+  "mnn-34-v-kumitateru": [
+    "montar, armar",
+    "Montei a escrivaninha nova olhando o manual de instruções.",
+    "Verbo do Grupo II (組み立てます)."
+  ],
+  "mnn-34-v-oru": [
+    "dobrar, entortar, quebrar (algo comprido)",
+    "Dobrei o papel vermelho ao meio e fiz um tsuru.",
+    "Verbo do Grupo I (折ります)."
+  ],
+  "mnn-34-v-kigatsuku": [
+    "perceber, notar, dar-se conta",
+    "Só depois que desci do trem é que percebi que tinha esquecido algo.",
+    "Usa a partícula に: 忘れ物に気がつく."
+  ],
+  "mnn-34-v-tsukeru-dip": [
+    "passar, mergulhar (em molho), temperar com",
+    "Como sashimi mergulhando no shoyu.",
+    "Verbo do Grupo II (つけます)."
+  ],
+  "mnn-34-v-mitsukaru": [
+    "ser encontrado, aparecer (intransitivo)",
+    "A chave que eu estava procurando apareceu embaixo do sofá.",
+    "Par intransitivo de 見つける."
+  ],
+  "mnn-34-v-shitsumon": [
+    "fazer uma pergunta, perguntar",
+    "Se houver alguma parte que você não entendeu, pergunte a qualquer momento."
+  ],
+  "mnn-34-v-sasu": [
+    "abrir / usar (guarda-chuva)",
+    "Começou a chover, então caminhei de guarda-chuva aberto.",
+    "Colocação fixa: 傘をさす."
+  ],
+  "mnn-34-v-setsumeisho": [
+    "manual de instruções",
+    "Como não sei usar, li o manual de instruções."
+  ],
+  "mnn-34-v-zu": [
+    "figura, diagrama, desenho, esquema",
+    "Trace uma linha exatamente como mostra esta figura, por favor.",
+    "Combina naturalmente com 〜のとおりに da Lição 34."
+  ],
+  "mnn-34-v-sen": [
+    "linha, traço",
+    "Passei uma linha vermelha nas partes importantes."
+  ],
+  "mnn-34-v-yajirushi": [
+    "seta (símbolo/indicação)",
+    "Siga em frente na direção da seta, por favor."
+  ],
+  "mnn-34-v-shiro": [
+    "branco (substantivo)",
+    "Escolhi branco para a cor da parede.",
+    "Substantivo de cor (diferente do adjetivo -i 白い)."
+  ],
+  "mnn-34-v-kuro": [
+    "preto (substantivo)",
+    "Vou usar sapatos pretos para a entrevista."
+  ],
+  "mnn-34-v-aka": [
+    "vermelho (substantivo)",
+    "O semáforo ficou vermelho, então parei."
+  ],
+  "mnn-34-v-ao": [
+    "azul (substantivo)",
+    "A combinação de azul com branco fica bem leve e refrescante, né?"
+  ],
+  "mnn-34-v-kon": [
+    "azul-marinho",
+    "É muito prático ter um blazer azul-marinho."
+  ],
+  "mnn-34-v-kiiro": [
+    "amarelo (substantivo)",
+    "Escolhi flores amarelas e uma fita amarela."
+  ],
+  "mnn-34-v-chairo": [
+    "marrom (substantivo)",
+    "Comprei uma bolsa grande marrom."
+  ],
+  "mnn-34-v-yuube": [
+    "ontem à noite",
+    "Ontem à noite dava para ver as estrelas muito nitidamente.",
+    "Sinônimo um pouco mais suave/coloquial de 昨日の夜."
+  ],
+  "mnn-34-v-sakki": [
+    "há pouco, agorinha",
+    "Há pouco houve uma ligação do Sr. Tanaka, viu?"
+  ],
+  "mnn-34-v-nigai": [
+    "amargo",
+    "Este matcha é um pouco amargo, mas é gostoso."
+  ],
+  "mnn-34-v-zairyou": [
+    "ingrediente, material",
+    "Comprei os ingredientes do curry no supermercado."
+  ],
+  "mnn-34-v-chomiryou": [
+    "tempero, condimento",
+    "Coloco temperos como shoyu e sal."
+  ],
+  "mnn-34-v-niru": [
+    "cozinhar (em líquido), ferver em fogo brando",
+    "Cozinhe os legumes em fogo baixo até ficarem macios.",
+    "Par transitivo de 煮える (ficar cozido)."
+  ],
+  "mnn-35-v-to-bloom-flowers-1": [
+    "florescer, desabrochar (flores)",
+    "Quando a primavera chega, as cerejeiras do parque florescem.",
+    "Verbo do Grupo I (咲きます). Usado como 花が咲く."
+  ],
+  "mnn-35-v-to-change-intransitive-2": [
+    "mudar, alterar-se (intransitivo)",
+    "Quando o outono chega, a cor das folhas muda.",
+    "Verbo intransitivo do Grupo I (変わります). Par de 変える."
+  ],
+  "mnn-35-v-to-be-in-trouble-have-3": [
+    "estar em apuros, ter dificuldade, ficar sem saber o que fazer",
+    "Não sei o caminho e estou em apuros.",
+    "Verbo do Grupo I (困ります)."
+  ],
+  "mnn-35-v-to-draw-a-circle-mark-4": [
+    "marcar, assinalar (ex.: fazer um círculo)",
+    "Faça um círculo na resposta correta, por favor.",
+    "Verbo do Grupo II (付けます). Usado como 丸を付ける."
+  ],
+  "mnn-35-v-to-pick-up-find-5": [
+    "achar, apanhar, recolher (no chão)",
+    "Achei uma carteira em frente à estação e entreguei no posto policial.",
+    "Verbo do Grupo I (拾います)."
+  ],
+  "mnn-35-v-to-get-through-on-the-6": [
+    "receber (ligação), completar-se (chamada telefônica)",
+    "Há pouco recebi uma ligação do Sr. Yamada.",
+    "Verbo intransitivo do Grupo I (かかります). Usado como 電話がかかる."
+  ],
+  "mnn-35-v-comfortable-easy-7": [
+    "confortável, fácil, tranquilo",
+    "Estes sapatos são leves e muito confortáveis para caminhar.",
+    "Adjetivo -na."
+  ],
+  "mnn-35-v-correct-right-8": [
+    "correto, certo",
+    "Vamos aprender a ordem correta dos traços dos kanjis.",
+    "Adjetivo -i."
+  ],
+  "mnn-35-v-rare-uncommon-unusual-9": [
+    "raro, incomum, diferente",
+    "Comi uma fruta incomum durante a viagem.",
+    "Adjetivo -i."
+  ],
+  "mnn-35-v-person-respectful-equi-10": [
+    "pessoa (forma respeitosa de 人)",
+    "Quem é aquela pessoa?",
+    "Substantivo respeitoso para 人; sempre acompanha この/その/あの/どの."
+  ],
+  "mnn-35-v-over-there-the-other-s-11": [
+    "do outro lado, lá adiante, lá longe",
+    "Do outro lado do rio dá para ver um templo antigo."
+  ],
+  "mnn-35-v-island-12": [
+    "ilha",
+    "Fui de barco a uma ilha tranquila."
+  ],
+  "mnn-35-v-village-13": [
+    "vila, aldeia, povoado",
+    "Há um pequeno vilarejo no fundo das montanhas."
+  ],
+  "mnn-35-v-port-harbor-14": [
+    "porto",
+    "No fim da tarde, um grande navio partiu do porto."
+  ],
+  "mnn-35-v-neighborhood-vicinity-15": [
+    "vizinhança, bairro, redondezas",
+    "A padaria do bairro está sempre com pão quentinho e é deliciosa."
+  ],
+  "mnn-35-v-rooftop-16": [
+    "terraço, cobertura",
+    "Do terraço da loja de departamentos dá para ter uma vista panorâmica da cidade."
+  ],
+  "mnn-35-v-overseas-17": [
+    "exterior (fora do país)",
+    "No ano que vem, pretendo fazer uma viagem ao exterior."
+  ],
+  "mnn-35-v-mountain-climbing-18": [
+    "escalada, montanhismo, subir montanha",
+    "No fim de semana vou fazer trilha na montanha com meus amigos."
+  ],
+  "mnn-35-v-hiking-19": [
+    "caminhada em trilha, hiking",
+    "Se o tempo estiver bom, vamos fazer uma caminhada na trilha."
+  ],
+  "mnn-35-v-chance-opportunity-20": [
+    "oportunidade, chance",
+    "Se surgir uma oportunidade, gostaria muito de visitar Hokkaido.",
+    "Frequentemente usado em 機会があれば."
+  ],
+  "mnn-35-v-permission-21": [
+    "permissão, autorização",
+    "Para tirar fotos aqui é preciso autorização."
+  ],
+  "mnn-35-v-circle-22": [
+    "círculo, marca de certo (○)",
+    "Faça um círculo nas frases corretas, por favor."
+  ],
+  "mnn-35-v-operation-of-a-machine-23": [
+    "operação, manuseio (de máquina/aparelho)",
+    "Esta máquina é muito fácil de operar."
+  ],
+  "mnn-35-v-method-way-24": [
+    "método, maneira, forma",
+    "Estou procurando um método eficiente para memorizar kanjis."
+  ],
+  "mnn-35-v-equipment-facilities-25": [
+    "equipamento, instalações, estrutura",
+    "A biblioteca nova tem instalações completas."
+  ],
+  "mnn-35-v-curtain-26": [
+    "cortina",
+    "Quando acordo de manhã, a primeira coisa que faço é abrir a cortina."
+  ],
+  "mnn-35-v-string-cord-27": [
+    "barbante, cordão, cordinha",
+    "Amarrei bem os jornais velhos com barbante."
+  ],
+  "mnn-35-v-lid-cover-cap-28": [
+    "tampa",
+    "Feche a tampa da panela e espere cinco minutos, por favor."
+  ],
+  "mnn-35-v-leaf-29": [
+    "folha (de árvore/planta)",
+    "Quando o outono chega, as folhas das árvores ficam vermelhas e amarelas."
+  ],
+  "mnn-35-v-a-piece-of-music-song-30": [
+    "música, canção, peça musical",
+    "Por mais vezes que eu ouça esta música, não enjoo dela."
+  ],
+  "mnn-35-v-pleasure-enjoyment-loo-31": [
+    "prazer, expectativa boa, estar ansioso por",
+    "Estou muito animado para a viagem do fim de semana."
+  ],
+  "mnn-35-v-more-32": [
+    "mais",
+    "Poderia falar um pouquinho mais devagar, por favor?"
+  ],
+  "mnn-35-v-first-to-begin-with-33": [
+    "primeiro, para começar, inicialmente",
+    "Primeiro, vou explicar a programação de hoje."
+  ],
+  "mnn-35-v-in-that-case-if-so-34": [
+    "nesse caso, sendo assim, então",
+    "Parece que vai chover? Sendo assim, vou levar guarda-chuva.",
+    "Usado ao reagir ao que o interlocutor acabou de dizer."
+  ],
+  "mnn-35-v-night-bus-overnight-bu-35": [
+    "ônibus noturno",
+    "Se você pegar o ônibus noturno, chega cedo de manhã, viu?"
+  ],
+  "mnn-35-v-travel-agency-36": [
+    "agência de viagens",
+    "Se for à agência de viagens, você consegue folhetos detalhados."
+  ],
+  "mnn-35-v-detailed-well-informed-37": [
+    "detalhado, bem informado, conhecedor",
+    "Vamos olhar um mapa detalhado para confirmar o local.",
+    "Adjetivo -i."
+  ],
+  "mnn-35-v-ski-resort-ski-ground-38": [
+    "estação de esqui, pista de esqui",
+    "Quando o inverno chega, muita gente vai às estações de esqui."
+  ],
+  "mnn-35-v-to-keep-company-with-a-39": [
+    "conviver com, associar-se a, misturar-se com",
+    "Existe um provérbio que diz: “quem se mistura ao vermelho, vermelho fica”.",
+    "Verbo do Grupo I (交わります)."
+  ],
+  "mnn-35-v-proverb-40": [
+    "provérbio, ditado popular",
+    "Há muitos provérbios japoneses interessantes."
+  ],
+  "mnn-35-v-to-be-on-good-terms-wi-41": [
+    "dar-se bem com, ter boa convivência com",
+    "Eu me dou bem com os vizinhos.",
+    "Verbo do Grupo III (仲よくします)."
+  ],
+  "mnn-35-v-necessary-essential-42": [
+    "necessário, essencial",
+    "Reuni os documentos necessários para o pedido de visto.",
+    "Adjetivo -na."
+  ],
+  "mnn-36-v-to-be-delivered-arrive-1": [
+    "chegar, ser entregue (encomendas/correspondência)",
+    "A encomenda que pedi ontem já chegou.",
+    "Verbo intransitivo do Grupo I (届きます). Usado como 荷物が届く."
+  ],
+  "mnn-36-v-to-participate-in-atte-2": [
+    "participar de, entrar em (jogo/evento)",
+    "Estou planejando participar do torneio de tênis no mês que vem.",
+    "Verbo do Grupo II (出ます). Usado como 試合に出る."
+  ],
+  "mnn-36-v-to-type-on-a-keyboard-3": [
+    "digitar (no teclado/computador)",
+    "Passei a conseguir digitar rápido em japonês no computador.",
+    "Verbo do Grupo I (打ちます)."
+  ],
+  "mnn-36-v-to-save-money-4": [
+    "economizar, juntar dinheiro, poupar",
+    "Estou economizando um pouquinho todo mês para viajar.",
+    "Verbo do Grupo III (貯金します)."
+  ],
+  "mnn-36-v-to-gain-weight-get-fat-5": [
+    "engordar, ganhar peso",
+    "Acabei engordando um pouco por falta de exercício.",
+    "Verbo do Grupo I (太ります)."
+  ],
+  "mnn-36-v-to-lose-weight-get-sli-6": [
+    "emagrecer, perder peso",
+    "Desde que passei a caminhar todos os dias, emagreci três quilos.",
+    "Verbo do Grupo II (やせます)."
+  ],
+  "mnn-36-v-to-pass-a-time-hour-7": [
+    "passar (de um horário)",
+    "Já passou das sete horas, então vamos voltar para casa.",
+    "Verbo do Grupo II (過ぎます). Usado como 7時を過ぎる."
+  ],
+  "mnn-36-v-to-get-accustomed-to-g-8": [
+    "acostumar-se a, habituar-se a",
+    "Finalmente fui me acostumando aos costumes do dia a dia no Japão.",
+    "Verbo do Grupo II (慣れます). Usa a partícula に: 習慣に慣れる."
+  ],
+  "mnn-36-v-hard-tough-solid-9": [
+    "duro, firme, rígido",
+    "Este pão está um pouco duro, mas é gostoso.",
+    "Adjetivo -i."
+  ],
+  "mnn-36-v-soft-tender-10": [
+    "macio, mole, tenro",
+    "Como cozinhei bem, a carne está super macia.",
+    "Adjetivo -i. Também escrito 柔らかい."
+  ],
+  "mnn-36-v-electronic-11": [
+    "eletrônico (~)",
+    "Ter um dicionário eletrônico é muito prático para pesquisar kanjis.",
+    "Prefixo: 電子辞書 (dicionário eletrônico), 電子メール (e-mail)."
+  ],
+  "mnn-36-v-portable-mobile-12": [
+    "portátil, móvel (~)",
+    "Acabei esquecendo meu telefone celular em casa.",
+    "Prefixo: 携帯電話 (telefone celular)."
+  ],
+  "mnn-36-v-factory-13": [
+    "fábrica",
+    "Fui a uma fábrica de automóveis para fazer uma visita guiada."
+  ],
+  "mnn-36-v-health-14": [
+    "saúde",
+    "Procuro comer verduras todas as manhãs pela minha saúde."
+  ],
+  "mnn-36-v-kendo-japanese-fencing-15": [
+    "kendō (esgrima tradicional japonesa)",
+    "Quando estava no ensino fundamental II, eu fazia aulas de kendō."
+  ],
+  "mnn-36-v-every-week-16": [
+    "toda semana, semanalmente",
+    "Todo sábado tenho aula de japonês."
+  ],
+  "mnn-36-v-every-month-17": [
+    "todo mês, mensalmente",
+    "Uma vez por mês vou a um museu de arte com meus amigos."
+  ],
+  "mnn-36-v-every-year-18": [
+    "todo ano, anualmente",
+    "Todo ano, quando chega o outono, visito Quioto.",
+    "Também lido まいねん."
+  ],
+  "mnn-36-v-finally-at-last-19": [
+    "finalmente, enfim",
+    "Pratiquei muitas vezes e finalmente consegui tocar."
+  ],
+  "mnn-36-v-fairly-quite-considera-20": [
+    "bastante, bem, consideravelmente",
+    "Ultimamente passei a conseguir ler bastante kanji."
+  ],
+  "mnn-36-v-without-fail-certainly-21": [
+    "sem falta, com certeza, infalivelmente",
+    "Procuro escovar os dentes sem falta antes de dormir."
+  ],
+  "mnn-36-v-absolutely-often-with-22": [
+    "de jeito nenhum, absolutamente (frequentemente na negativa)",
+    "Faço questão de não me atrasar de jeito nenhum para um horário combinado.",
+    "Ênfase forte, frequentemente usada com verbos na negativa."
+  ],
+  "mnn-36-v-well-skillfully-23": [
+    "bem, com habilidade",
+    "Você passou a usar o hashi muito bem, né?"
+  ],
+  "mnn-36-v-as-much-as-possible-24": [
+    "o máximo possível, sempre que possível",
+    "Escrevo um diário em japonês todos os dias sempre que possível."
+  ],
+  "mnn-36-v-these-days-lately-25": [
+    "ultimamente, nos últimos dias",
+    "Ultimamente as noites têm ficado mais frescas."
+  ],
+  "mnn-36-v-at-a-time-each-26": [
+    "de ~ em ~, ~ por vez, ~ cada",
+    "Memorizo cinco palavras novas por dia.",
+    "Liga-se após quantidades: 少しずつ (pouco a pouco), 一つずつ (um de cada vez)."
+  ],
+  "mnn-36-v-guest-customer-polite-27": [
+    "cliente, convidado(a) (forma polida)",
+    "Senhor(a), por favor, por aqui para o seu assento."
+  ],
+  "mnn-36-v-special-28": [
+    "especial",
+    "Hoje é um dia especial, então comprei um bolo.",
+    "Adjetivo -na."
+  ],
+  "mnn-36-v-swimming-29": [
+    "natação",
+    "Faço natação duas vezes por semana pela saúde."
+  ],
+  "mnn-36-v-and-so-on-giving-examp-30": [
+    "~ ou ~, coisas como ~ e ~",
+    "Nos dias de folga, costumo ler, assistir a filmes e coisas assim.",
+    "Equivalente coloquial/falado de 〜や〜など."
+  ],
+  "mnn-36-v-to-challenge-try-somet-31": [
+    "desafiar-se, tentar algo novo",
+    "Este ano vou tentar prestar um novo exame de certificação.",
+    "Verbo do Grupo III (チャレンジします)."
+  ],
+  "mnn-36-v-feeling-enthusiasm-min-32": [
+    "vontade, disposição, sentimento, espírito",
+    "Não importa a idade, quero valorizar a vontade de aprender."
+  ],
+  "mnn-36-v-vehicle-means-of-trans-33": [
+    "veículo, meio de transporte",
+    "O shinkansen (trem-bala) é um meio de transporte emblemático do Japão."
+  ],
+  "mnn-36-v-history-34": [
+    "história",
+    "Pesquisei em livros sobre a história dos meios de transporte."
+  ],
+  "mnn-36-v-th-century-35": [
+    "século ~",
+    "No século XIX foram inventados a locomotiva a vapor e o navio a vapor."
+  ],
+  "mnn-36-v-far-remote-place-36": [
+    "longe, lugar distante",
+    "Passou a ser possível viajar para longe com segurança."
+  ],
+  "mnn-36-v-steam-locomotive-train-37": [
+    "locomotiva a vapor, trem a vapor",
+    "Antigamente levava muitas horas para viajar de trem a vapor."
+  ],
+  "mnn-36-v-steamboat-steamship-38": [
+    "navio a vapor, barco a vapor",
+    "Com o surgimento do navio a vapor, as viagens marítimas ficaram muito mais rápidas."
+  ],
+  "mnn-36-v-many-people-39": [
+    "muitas (pessoas)",
+    "Aviões grandes conseguem transportar muitas pessoas de uma só vez.",
+    "Usado apenas para pessoas, nunca para objetos inanimados."
+  ],
+  "mnn-36-v-to-carry-transport-40": [
+    "transportar, carregar, levar",
+    "Os caminhões transportam verduras frescas para o mercado.",
+    "Verbo do Grupo I (運びます)."
+  ],
+  "mnn-36-v-to-fly-41": [
+    "voar",
+    "Graças aos irmãos Wright, os seres humanos também passaram a conseguir voar pelo céu.",
+    "Verbo do Grupo I (飛びます)."
+  ],
+  "mnn-36-v-safe-42": [
+    "seguro",
+    "Esta rua é bem iluminada e segura mesmo à noite.",
+    "Adjetivo -na."
+  ],
+  "mnn-36-v-space-universe-43": [
+    "espaço, universo",
+    "Talvez um dia chegue a época em que possamos viajar ao espaço."
+  ],
+  "mnn-36-v-earth-44": [
+    "Terra (planeta)",
+    "Dizem que a Terra vista do espaço é muito azul."
+  ],
+  "mnn-37-v-to-praise-1": [
+    "elogiar",
+    "Fiquei feliz porque o professor elogiou minha redação.",
+    "Verbo do Grupo II (褒めます)."
+  ],
+  "mnn-37-v-to-scold-2": [
+    "repreender, dar bronca",
+    "Esqueci a lição de casa e levei bronca do professor.",
+    "Verbo do Grupo I (しかります)."
+  ],
+  "mnn-37-v-to-invite-ask-someone-3": [
+    "convidar, chamar para ir junto",
+    "Fui convidado por um amigo para um show.",
+    "Verbo do Grupo I (誘います)."
+  ],
+  "mnn-37-v-to-wake-someone-up-4": [
+    "acordar (alguém)",
+    "Hoje de manhã minha mãe me acordou às seis horas.",
+    "Verbo transitivo do Grupo I (起こします). Par de 起きる."
+  ],
+  "mnn-37-v-to-invite-formally-e-g-5": [
+    "convidar (formalmente, ex.: para casamento/festa)",
+    "Fui convidado para o casamento de um colega de trabalho.",
+    "Verbo do Grupo III (招待します)."
+  ],
+  "mnn-37-v-to-ask-request-6": [
+    "pedir, solicitar",
+    "O gerente me pediu para traduzir uns documentos.",
+    "Verbo do Grupo I (頼みます)."
+  ],
+  "mnn-37-v-to-warn-advise-caution-7": [
+    "advertir, chamar a atenção, avisar",
+    "Chamaram minha atenção na biblioteca para ficar em silêncio.",
+    "Verbo do Grupo III (注意します)."
+  ],
+  "mnn-37-v-to-rob-steal-8": [
+    "roubar, furtar",
+    "Acabaram furtando minha carteira no meio da multidão.",
+    "Verbo do Grupo I (とります)."
+  ],
+  "mnn-37-v-to-step-on-someone-s-f-9": [
+    "pisar (no pé de alguém)",
+    "Pisaram no meu pé no trem lotado.",
+    "Verbo do Grupo I (踏みます)."
+  ],
+  "mnn-37-v-to-break-destroy-trans-10": [
+    "quebrar, destruir (transitivo)",
+    "Meu irmão mais novo quebrou minha câmera preciosa.",
+    "Verbo transitivo do Grupo I (壊します). Par de 壊れる."
+  ],
+  "mnn-37-v-to-make-dirty-stain-tr-11": [
+    "sujar, manchar (transitivo)",
+    "Um carro que passou sujou o meu casaco.",
+    "Verbo transitivo do Grupo I (汚します). Par de 汚れる."
+  ],
+  "mnn-37-v-to-hold-carry-out-cond-12": [
+    "realizar, conduzir, promover",
+    "No mês que vem será realizada uma conferência internacional em Tóquio.",
+    "Verbo do Grupo I (行います)."
+  ],
+  "mnn-37-v-to-export-13": [
+    "exportar",
+    "Os carros japoneses são exportados para o mundo inteiro.",
+    "Verbo do Grupo III (輸出します)."
+  ],
+  "mnn-37-v-to-import-14": [
+    "importar",
+    "O Japão importa muito petróleo de outros países.",
+    "Verbo do Grupo III (輸入します)."
+  ],
+  "mnn-37-v-to-translate-written-t-15": [
+    "traduzir (texto escrito)",
+    "Este romance foi traduzido para mais de vinte idiomas.",
+    "Verbo do Grupo III (翻訳します)."
+  ],
+  "mnn-37-v-to-invent-16": [
+    "inventar",
+    "O telefone foi inventado por Graham Bell.",
+    "Verbo do Grupo III (発明します)."
+  ],
+  "mnn-37-v-to-discover-17": [
+    "descobrir",
+    "Uma nova estrela foi descoberta por cientistas japoneses.",
+    "Verbo do Grupo III (発見します)."
+  ],
+  "mnn-37-v-to-design-plan-archite-18": [
+    "projetar, desenhar (arquitetura/engenharia)",
+    "Este museu de arte foi projetado por um arquiteto famoso.",
+    "Verbo do Grupo III (設計します)."
+  ],
+  "mnn-37-v-rice-uncooked-19": [
+    "arroz (cru/em grão)",
+    "O saquê é feito a partir de arroz."
+  ],
+  "mnn-37-v-barley-wheat-20": [
+    "cevada, trigo",
+    "A cerveja é feita a partir de cevada."
+  ],
+  "mnn-37-v-oil-petroleum-21": [
+    "petróleo",
+    "O plástico é produzido tendo o petróleo como matéria-prima."
+  ],
+  "mnn-37-v-raw-material-ingredien-22": [
+    "matéria-prima, ingrediente base",
+    "A principal matéria-prima do papel é a madeira."
+  ],
+  "mnn-37-v-date-romantic-23": [
+    "encontro romântico",
+    "Fui convidado(a) para um encontro no cinema no fim de semana."
+  ],
+  "mnn-37-v-thief-burglar-24": [
+    "ladrão, assaltante",
+    "Entrou um ladrão em casa enquanto não havia ninguém."
+  ],
+  "mnn-37-v-police-officer-25": [
+    "policial",
+    "Perguntei o caminho a um policial no cruzamento."
+  ],
+  "mnn-37-v-architect-26": [
+    "arquiteto(a)",
+    "Aquele arquiteto é famoso por construções que usam madeira."
+  ],
+  "mnn-37-v-scientist-27": [
+    "cientista",
+    "Muitos cientistas estão se dedicando às questões ambientais."
+  ],
+  "mnn-37-v-manga-comic-28": [
+    "mangá, história em quadrinhos",
+    "Os mangás japoneses são lidos no mundo inteiro."
+  ],
+  "mnn-37-v-all-over-the-world-29": [
+    "no mundo inteiro, pelo mundo todo",
+    "Pessoas do mundo inteiro assistem às Olimpíadas."
+  ],
+  "mnn-37-v-by-passive-agent-for-c-30": [
+    "por ~ (agente da passiva para criações/descobertas)",
+    "“O Conto de Genji” foi escrito por Murasaki Shikibu.",
+    "Usado em vez de に para autores, inventores e criadores."
+  ],
+  "mnn-37-v-to-reclaim-land-from-s-31": [
+    "aterrar (terreno sobre o mar)",
+    "O Aeroporto de Kansai foi construído aterrando o mar.",
+    "Verbo do Grupo II (埋め立てます)."
+  ],
+  "mnn-37-v-technology-technique-32": [
+    "tecnologia, técnica",
+    "A tecnologia arquitetônica do Japão é muito bem avaliada no mundo."
+  ],
+  "mnn-37-v-land-plot-of-land-33": [
+    "terreno, terra",
+    "Era necessário um terreno amplo para construir o aeroporto."
+  ],
+  "mnn-37-v-noise-pollution-34": [
+    "poluição sonora, barulho excessivo",
+    "Como foi construído sobre o mar, não há problema de poluição sonora."
+  ],
+  "mnn-37-v-to-use-utilize-35": [
+    "utilizar, usar",
+    "Todos os dias muitas pessoas utilizam este aeroporto.",
+    "Verbo do Grupo III (利用します)."
+  ],
+  "mnn-37-v-access-transport-conne-36": [
+    "acesso, conexão de transporte",
+    "O acesso da estação até o hotel é muito prático."
+  ],
+  "mnn-37-v-gorgeous-luxurious-37": [
+    "luxuoso, suntuoso, esplêndido",
+    "O santuário Nikkō Tōshōgū é conhecido por suas esculturas suntuosas.",
+    "Adjetivo -na."
+  ],
+  "mnn-37-v-carving-sculpture-38": [
+    "escultura, entalhe",
+    "Vi esculturas antigas de madeira no museu de arte."
+  ],
+  "mnn-37-v-to-sleep-39": [
+    "dormir, adormecer",
+    "O gato está dormindo tranquilamente ao sol.",
+    "Verbo do Grupo I (眠ります)."
+  ],
+  "mnn-37-v-to-carve-engrave-40": [
+    "esculpir, entalhar, gravar",
+    "Aquela escultura do gato foi esculpida por Hidari Jingorō.",
+    "Verbo do Grupo I (彫ります)."
+  ],
+  "mnn-37-v-colleague-companion-fe-41": [
+    "companheiro(a), colega, amigo(a) de grupo",
+    "Nos fins de semana, me reúno com amigos que têm o mesmo hobby."
+  ],
+  "mnn-37-v-with-all-one-s-effort-42": [
+    "com todo empenho, com afinco, dando tudo de si",
+    "Estudei com todo empenho para passar na prova."
+  ],
+  "mnn-37-v-mouse-rat-43": [
+    "rato, camundongo",
+    "Dizem que, graças ao Gato Adormecido (Nemuri-neko), não há um único rato ali."
+  ]
+}

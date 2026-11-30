@@ -1,0 +1,642 @@
+{
+  "defi1u1-v-01": [
+    "primeiro nome, nome próprio",
+    "Meu primeiro nome é Camille e meu sobrenome é Laurent.",
+    "Em francês, distingue-se sempre le prénom (nome próprio) de le nom / le nom de famille (sobrenome)."
+  ],
+  "defi1u1-v-02": [
+    "sobrenome",
+    "No formulário, escrevo meu sobrenome em letras maiúsculas.",
+    "Atenção em formulários franceses: “Nom” sozinho quase sempre pede o sobrenome, enquanto “Prénom” pede o primeiro nome."
+  ],
+  "defi1u1-v-03": [
+    "chamar-se",
+    "Eu me chamo Lucas e minha irmã se chama Claire.",
+    "Verbo pronominal como em português (“chamar-se”). Dobra o “l” em je m’appelle, tu t’appelles, il/ils s’appellent (mas nous nous appelons)."
+  ],
+  "defi1u1-v-04": [
+    "nacionalidade",
+    "Qual é a sua nacionalidade? Eu sou canadense.",
+    "Assim como em português, adjetivos de nacionalidade ficam em minúscula (je suis brésilienne), mas o substantivo leva maiúscula (une Brésilienne)."
+  ],
+  "defi1u1-v-05": [
+    "profissão, ofício",
+    "Qual é a sua profissão? Sou arquiteto(a).",
+    "Igual ao português, não se usa artigo depois de être + profissão: « Je suis architecte » (“Sou arquiteto”), nunca *un architecte."
+  ],
+  "defi1u1-v-06": [
+    "endereço",
+    "Qual é o seu novo endereço em Lyon?",
+    "Atenção ao gênero invertido: em francês l’adresse é feminino (une adresse, quelle est ton adresse ?), diferente de “o endereço” em português."
+  ],
+  "defi1u1-v-07": [
+    "número de telefone",
+    "Meu número de telefone começa com zero seis.",
+    "Na França, telefones têm 10 dígitos lidos sempre de dois em dois (06 12 45 78 90 → zéro six, douze, quarante-cinq...)."
+  ],
+  "defi1u1-v-08": [
+    "ter ... anos",
+    "Tenho vinte e oito anos e meu irmão tem trinta e dois.",
+    "Ponte direta com o português: usa-se o verbo avoir (“ter”) para idade, e nunca se omite “ans” no final."
+  ],
+  "defi1u1-v-09": [
+    "solteiro, solteira",
+    "Você é casada ou solteira?",
+    "Mesma forma para masculino e feminino (un célibataire / une célibataire), terminando sempre em -e."
+  ],
+  "defi1u1-v-10": [
+    "retrato falado, perfil descritivo",
+    "Aqui está o perfil do meu vizinho: alto, moreno e muito calmo.",
+    "Substantivo composto de portrait + robot; o “t” final de ambas as palavras é mudo."
+  ],
+  "defi1u1-v-11": [
+    "olhos",
+    "Meu pai tem olhos castanhos e minha mãe tem olhos azuis.",
+    "Plural irregular de un œil (um olho), com liaison obrigatória [le.zjø]. Atenção: a cor “marron” é invariável (nunca leva -s)."
+  ],
+  "defi1u1-v-12": [
+    "cabelo, cabelos",
+    "Minha melhor amiga tem cabelos longos e castanhos.",
+    "Diferente do português (“o cabelo”), em francês usa-se sempre no plural (les cheveux); no singular, un cheveu é um único fio."
+  ],
+  "defi1u1-v-13": [
+    "óculos",
+    "Ela usa óculos redondos e um casaco vermelho.",
+    "Atenção ao gênero: les lunettes é feminino plural em francês (des lunettes rondes), ao contrário de “os óculos” (masculino) em português."
+  ],
+  "defi1u1-v-14": [
+    "barba",
+    "Esse ator está de barba e bigode para o papel dele.",
+    "Diz-se « porter la barbe » ou « avoir une barbe » para descrever alguém de barba."
+  ],
+  "defi1u1-v-15": [
+    "sorridente, simpático(a)",
+    "Ele é um colega sorridente, aberto e fácil de conversar.",
+    "Vem do verbo sourire (sorrir). O “t” final só é pronunciado no feminino (souriante)."
+  ],
+  "defi1u1-v-16": [
+    "muito prazer, encantado(a)",
+    "Apresento minha colega Sophie. — Muito prazer em conhecê-la.",
+    "Acrescenta-se -e na escrita quando quem fala é mulher (enchantée), mas a pronúncia não muda."
+  ],
+  "defi1u2-v-01": [
+    "lazer, hobbies, passatempos",
+    "Gosto de hobbies criativos, como fotografia e pintura.",
+    "Usado quase sempre no plural para falar de hobbies; “le temps libre” designa o tempo livre em si."
+  ],
+  "defi1u2-v-02": [
+    "adorar, amar",
+    "Nós adoramos cozinhar com amigos no sábado à noite.",
+    "Verbos de gosto (aimer, adorer, préférer, détester) pedem artigo definido (le, la, les) ou infinitivo."
+  ],
+  "defi1u2-v-03": [
+    "detestar, odiar",
+    "Ele adora esportes, mas detesta acordar cedo no domingo.",
+    "Verbo regular em -er; lembre-se do acento agudo no primeiro “e” (détester), diferente do português “detestar”."
+  ],
+  "defi1u2-v-04": [
+    "preferir",
+    "Eu prefiro romances policiais, mas todos nós preferimos cinema.",
+    "Verbo com alternância de acento: o segundo é vira è em je/tu/il/ils (je préfère), mas mantém é em nous/vous (nous préférons)."
+  ],
+  "defi1u2-v-05": [
+    "escutar, ouvir (com atenção)",
+    "À noite, eu escuto jazz para relaxar.",
+    "Verbo transitivo direto: nunca leva preposição “a” (écouter la radio, jamais *écouter à la radio)."
+  ],
+  "defi1u2-v-06": [
+    "ouvir, escutar (perceber um som)",
+    "Tem barulho demais aqui, não consigo ouvir a música.",
+    "Falso cognato clássico! entendre significa “ouvir” (não “entender”, que em francês é comprendre)."
+  ],
+  "defi1u2-v-07": [
+    "assistir, olhar, ver",
+    "Eu não assisto à televisão; prefiro ver documentários online.",
+    "Diferente de “assistir a” em português, regarder é transitivo direto e não usa preposição (regarder un film)."
+  ],
+  "defi1u2-v-08": [
+    "história em quadrinhos (HQ)",
+    "Adoro ler uma boa história em quadrinhos no domingo à tarde.",
+    "No dia a dia, quase sempre abreviado para « la BD » [be.de], expressão cultural fortíssima na França e na Bélgica."
+  ],
+  "defi1u2-v-09": [
+    "trilha, caminhada (na natureza)",
+    "Ela adora fazer trilha porque gosta de caminhar na natureza.",
+    "Usa-se com faire de: « faire de la randonnée » (no francês informal, muito abreviado para « une rando »)."
+  ],
+  "defi1u2-v-10": [
+    "natação",
+    "A natação é um esporte completo que relaxa as costas.",
+    "Diz-se « faire de la natation » para o esporte, e o verbo « nager » para o ato de nadar."
+  ],
+  "defi1u2-v-11": [
+    "jogar (esporte ou jogo)",
+    "Na sexta-feira, meus amigos jogam baralho ou xadrez.",
+    "Contrai com o artigo: jouer au (m.), à la (f.), à l’ (vogal), aux (pl.). Para instrumentos musicais, muda para jouer de!"
+  ],
+  "defi1u2-v-12": [
+    "tocar (instrumento musical)",
+    "Meu irmão toca piano, mas eu não toco nenhum instrumento.",
+    "Enquanto o português troca o verbo (“jogar” vs “tocar”), o francês troca a preposição: jouer à (esporte) vs jouer de (instrumento)."
+  ],
+  "defi1u2-v-13": [
+    "espetáculo, show, apresentação",
+    "Gostamos de ir ver um espetáculo de dança ou de humor.",
+    "Abrange teatro, dança, circo e stand-up; “une salle de spectacle” é uma casa de espetáculos."
+  ],
+  "defi1u2-v-14": [
+    "leitura",
+    "Eu adoro leitura, sobretudo antes de dormir.",
+    "Corresponde ao verbo lire (ler). “Un club de lecture” é um clube do livro."
+  ],
+  "defi1u2-v-15": [
+    "jardinagem",
+    "A jardinagem na varanda está virando um hobby bem popular na cidade.",
+    "Atenção ao gênero: quase todo substantivo em -age é masculino em francês (le jardinage, le voyage), ao contrário de “a jardinagem” em português."
+  ],
+  "defi1u2-v-16": [
+    "de jeito nenhum, nem um pouco",
+    "Não gosto nem um pouco de filmes de terror.",
+    "Reforça a negação (ne ... pas du tout) e também funciona sozinho como resposta enfática: « Pas du tout ! »."
+  ],
+  "defi1u3-v-01": [
+    "bairro",
+    "No meu bairro, há muitos cafés e pequenos comércios.",
+    "Falso cognato frequente! le quartier significa “bairro”, não “quarteirão” (que se diz un pâté de maisons)."
+  ],
+  "defi1u3-v-02": [
+    "centro da cidade",
+    "No sábado, o centro da cidade é exclusivo para pedestres e muito agradável.",
+    "Sempre masculino (le centre-ville), mesmo com “la ville” sendo feminino; diz-se « au centre-ville »."
+  ],
+  "defi1u3-v-03": [
+    "estação de trem",
+    "Há um hotel bem em frente à estação de trem.",
+    "la gare é estação de trem (ou rodoviária: gare routière); para metrô, usa-se « la station de métro »."
+  ],
+  "defi1u3-v-04": [
+    "prefeitura",
+    "Vire à direita depois da prefeitura para encontrar os correios.",
+    "Em cidades maiores da França, a sede principal da prefeitura também se chama « l’hôtel de ville »."
+  ],
+  "defi1u3-v-05": [
+    "biblioteca",
+    "Na biblioteca, dá para pegar livros emprestados de graça.",
+    "Cognato fiel ao português: onde se pegam livros emprestados (não confundir com la librairie = livraria!)."
+  ],
+  "defi1u3-v-06": [
+    "livraria",
+    "Vou passar na livraria para comprar um romance para a viagem.",
+    "Cognato direto do português “livraria” (onde se compram livros), diferente do inglês “library”."
+  ],
+  "defi1u3-v-07": [
+    "escritório; escrivaninha",
+    "Meu escritório fica perto da estação de metrô République.",
+    "Falso cognato útil: le bureau significa “escritório” (local de trabalho) ou “escrivaninha” (móvel), e « un bureau de poste » é uma agência dos correios."
+  ],
+  "defi1u3-v-08": [
+    "cruzamento, esquina grande",
+    "Cuidado, esse cruzamento é muito movimentado no horário de pico.",
+    "Sinônimo comum: « un croisement ». Usa-se com a contração « au carrefour » (no cruzamento)."
+  ],
+  "defi1u3-v-09": [
+    "calçada",
+    "A farmácia fica bem na calçada em frente.",
+    "Usa-se « sur le trottoir » (na calçada); “atravessar a rua” é « traverser la rue »."
+  ],
+  "defi1u3-v-10": [
+    "ponto de ônibus",
+    "Desça no terceiro ponto de ônibus, perto do museu.",
+    "Masculino (un arrêt, do verbo s’arrêter = parar). Para metrô, usa-se « la station de métro »."
+  ],
+  "defi1u3-v-11": [
+    "ciclovia",
+    "Graças às ciclovias, consigo circular facilmente de bicicleta pela cidade.",
+    "Meios abertos usam à (à vélo, à pied); meios fechados usam en (en bus, en métro, en train)."
+  ],
+  "defi1u3-v-12": [
+    "atravessar",
+    "Para ir ao cinema, atravesse a praça e vire à direita.",
+    "Verbo regular em -er e transitivo direto (traverser la rue, le pont). No imperativo: Traverse ! / Traversez !"
+  ],
+  "defi1u3-v-13": [
+    "reto, em frente",
+    "Siga reto por duzentos metros; o banco fica à esquerda.",
+    "Os dois “t” finais são mudos: [tu.dʁwa]. Não confunda com « à droite » (à direita, em que o “t” final soa!)."
+  ],
+  "defi1u3-v-14": [
+    "em frente a",
+    "Há uma padaria bem em frente à escola.",
+    "Contrai com o artigo masculino/plural: en face du parc (em frente ao parque), en face des magasins (em frente às lojas)."
+  ],
+  "defi1u3-v-15": [
+    "ao lado de",
+    "Moro bem ao lado do parque público.",
+    "Ponte direta com o português (“ao lado de”): contrai em à côté du (do), à côté de la (da), à côté de l’, à côté des (dos/das)."
+  ],
+  "defi1u3-v-16": [
+    "animado(a), movimentado(a)",
+    "Gosto desse bairro porque ele é animado, mas não barulhento demais.",
+    "Ótimo adjetivo positivo para ruas, praças e bairros (antônimo: calme)."
+  ],
+  "defi1u4-v-01": [
+    "acordar, despertar",
+    "Durante a semana eu acordo com o despertador, mas no domingo acordo naturalmente.",
+    "Diferença importante: se réveiller = acordar (abrir os olhos); se lever = levantar-se da cama."
+  ],
+  "defi1u4-v-02": [
+    "levantar-se",
+    "Eu me levanto às sete e quinze e preparo um café.",
+    "Igual a “levantar-se” em português, mas ganha acento grave (è) em je me lève, tu te lèves, ils se lèvent (nous nous levons)."
+  ],
+  "defi1u4-v-03": [
+    "tomar banho (de chuveiro)",
+    "Depois do exercício, ele toma um banho rápido e troca de roupa.",
+    "Equivalente natural: « prendre une douche ». As duas formas são super comuns no francês cotidiano."
+  ],
+  "defi1u4-v-04": [
+    "escovar os dentes",
+    "Eu escovo os dentes e lavo o rosto antes de sair.",
+    "Duas atenções: 1) com verbo pronominal + parte do corpo usa-se artigo definido (les dents); 2) la dent é feminino em francês (diferente de “o dente” em português)!"
+  ],
+  "defi1u4-v-05": [
+    "vestir-se",
+    "De manhã, ela escolhe a roupa e se veste em cinco minutos.",
+    "O “h” mudo pede elisão: je m’habille, tu t’habilles, il s’habille (nous nous habillons)."
+  ],
+  "defi1u4-v-06": [
+    "café da manhã",
+    "De manhã, eu tomo meu café da manhã às sete e meia.",
+    "Diz-se « prendre le petit-déjeuner ». Cuidado: na França, « le déjeuner » sozinho é o almoço!"
+  ],
+  "defi1u4-v-07": [
+    "almoçar",
+    "Durante a semana, costumo almoçar no refeitório com meus colegas.",
+    "Falso cognato clássico! Apesar de parecer “desjejum”, na França déjeuner significa almoçar (por volta das 12h–13h30)."
+  ],
+  "defi1u4-v-08": [
+    "jantar",
+    "Hoje à noite vamos jantar cedo porque estamos cansados.",
+    "Serve como verbo (nous dînons) e substantivo masculino (le dîner). Atenção ao circunflexo no î."
+  ],
+  "defi1u4-v-09": [
+    "deitar-se, ir dormir",
+    "Ele vai dormir por volta das onze da noite depois de ler um pouco.",
+    "Na negativa, o “ne” vem antes do pronome reflexivo: « Je ne me couche pas tard » (Não vou dormir tarde)."
+  ],
+  "defi1u4-v-10": [
+    "adormecer, pegar no sono",
+    "Às vezes, ele pega no sono no sofá assistindo a um filme.",
+    "Conjuga-se como dormir: je m’endors, tu t’endors, il s’endort, nous nous endormons, ils s’endorment."
+  ],
+  "defi1u4-v-11": [
+    "apressar-se, correr",
+    "De manhã, eu sempre me apresso para não perder o ônibus.",
+    "Muito usado no imperativo: « Dépêche-toi ! » (Anda logo! / Se apresse!) ou « Dépêchez-vous ! »."
+  ],
+  "defi1u4-v-12": [
+    "dormir até tarde, ficar na cama até mais tarde",
+    "Como não trabalho amanhã, vou dormir até tarde, até umas dez horas.",
+    "Expressão idiomática adorada pelos franceses — literalmente “fazer a manhã gorda”!"
+  ],
+  "defi1u4-v-13": [
+    "cedo",
+    "Ele se levanta cedo de manhã e volta tarde à noite.",
+    "Antônimo direto: tard (tarde). “Plus tôt” = mais cedo; “au plus tôt” = o quanto antes."
+  ],
+  "defi1u4-v-14": [
+    "atrasado(a)",
+    "O ônibus está com dez minutos de atraso hoje de manhã.",
+    "Falso cognato com “retardo”: « être en retard » = estar atrasado(a); « avoir X minutes de retard » = estar X minutos atrasado."
+  ],
+  "defi1u4-v-15": [
+    "na hora, pontualmente",
+    "Se sairmos agora, vamos chegar bem na hora.",
+    "Trio essencial de pontualidade: en avance (adiantado) · à l’heure (na hora) · en retard (atrasado)."
+  ],
+  "defi1u4-v-16": [
+    "meio-dia / meia-noite",
+    "O restaurante serve almoço a partir do meio-dia e fecha à meia-noite.",
+    "Em francês cotidiano, diz-se sempre « Il est midi » / « Il est minuit » (nunca *douze heures). Concordância masculina: midi et demi."
+  ],
+  "defi1u5-v-01": [
+    "encontro, consulta, compromisso marcado",
+    "Vamos marcar de nos encontrar na frente do cinema às sete da noite?",
+    "Vale para consulta médica, reunião ou encontro com amigos (« se donner rendez-vous » = marcar encontro)."
+  ],
+  "defi1u5-v-02": [
+    "propor, sugerir",
+    "O que você sugere para sábado à noite?",
+    "Regência importante: proposer de + infinitivo (« Je te propose de sortir »), sempre com a preposição de."
+  ],
+  "defi1u5-v-03": [
+    "estar com vontade de, querer",
+    "Você está com vontade de sair ou prefere ficar em casa?",
+    "Ponte direta com o português “estar com vontade de” — muito mais leve e natural do que “je veux” para combinar saídas."
+  ],
+  "defi1u5-v-04": [
+    "topa?, o que você acha?, tá a fim?",
+    "Vamos fazer um piquenique no parque no domingo, vocês topam?",
+    "Convite super natural na fala cotidiana! Para aceitar com entusiasmo: « Oui, carrément ! » ou « Oui, ça me dit bien ! »."
+  ],
+  "defi1u5-v-05": [
+    "com prazer, claro",
+    "Vou acompanhar vocês à exposição com o maior prazer.",
+    "Jeito simpático e educado de aceitar um convite, tanto no registro informal quanto no formal."
+  ],
+  "defi1u5-v-06": [
+    "que pena, uma pena",
+    "Que pena, o show já está esgotado.",
+    "Usado em « C’est dommage ! » ou « Quel dommage ! » para lamentar com educação ao recusar um convite ou ouvir uma má notícia."
+  ],
+  "defi1u5-v-07": [
+    "estar livre, estar disponível",
+    "Não estou livre hoje à noite, mas estou livre na sexta.",
+    "Sinônimo muito usado na fala: « être disponible » (frequentemente abreviado para « dispo »)."
+  ],
+  "defi1u5-v-08": [
+    "estar ocupado(a)",
+    "Ela está ocupada até as seis da tarde; vai se juntar a nós depois.",
+    "Antônimo direto de être libre. Lembre-se da concordância: occupée (feminino), occupés (plural)."
+  ],
+  "defi1u5-v-09": [
+    "esperar, aguardar",
+    "Precisamos esperar nossos amigos cinco minutos antes de entrar.",
+    "Falso cognato clássico! attendre significa “esperar” (não “atender”, que é répondre / servir) e não leva preposição (attendre le bus)."
+  ],
+  "defi1u5-v-10": [
+    "encontrar-se, se ver (com alguém que já conhece)",
+    "No sábado, vamos nos encontrar na Place de la Comédie.",
+    "Verbo pronominal recíproco para combinar encontro com conhecidos (diferente de rencontrer = conhecer alguém pela primeira vez)."
+  ],
+  "defi1u5-v-11": [
+    "exposição, mostra",
+    "Neste fim de semana, vamos ver uma exposição sobre arquitetura moderna.",
+    "No francês falado, quase sempre encurtado para « une expo »."
+  ],
+  "defi1u5-v-12": [
+    "peça de teatro",
+    "Quero reservar dois lugares para essa peça de teatro no sábado.",
+    "Fique atento: « une pièce » também significa cômodo de um apartamento ou moeda — o contexto esclarece na hora."
+  ],
+  "defi1u5-v-13": [
+    "ingresso, passagem (trem, avião, museu, show)",
+    "Você precisa comprar um ingresso com antecedência para entrar no museu.",
+    "Para metrô/ônibus usa-se « un ticket »; para trem, avião e museu, « un billet » (e « une place » para cinema/teatro)."
+  ],
+  "defi1u5-v-14": [
+    "reservar",
+    "É preciso reservar os lugares cedo porque a sala é pequena.",
+    "Verbo regular em -er; o substantivo correspondente é « une réservation » (faire une réservation)."
+  ],
+  "defi1u5-v-15": [
+    "cancelar, anular",
+    "Eles vão cancelar o show ao ar livre se chover demais.",
+    "Atenção à grafia com dois “n”: annuler (e o substantivo « une annulation »)."
+  ],
+  "defi1u5-v-16": [
+    "adiar, remarcar",
+    "Preciso remarcar meu compromisso para terça-feira à tarde.",
+    "Falso cognato! reporter não significa “reportar/relatar”, e sim “adiar/remarcar” (« reporter à + data »)."
+  ],
+  "defi1u6-v-01": [
+    "lembrança, memória; recordação",
+    "Esse bairro me traz muitas lembranças de infância.",
+    "Vai muito além do “suvenir” de viagem: em francês, un souvenir é principalmente uma memória ou lembrança pessoal."
+  ],
+  "defi1u6-v-02": [
+    "infância",
+    "Durante a minha infância, moramos em um vilarejo pequeno.",
+    "Substantivo feminino (une enfance), mas usa « mon / ton / son enfance » por começar com vogal!"
+  ],
+  "defi1u6-v-03": [
+    "nascer",
+    "Nasci em Marselha, mas cresci em Toulouse.",
+    "No passé composé, usa sempre o auxiliar être + particípio irregular né(e)(s): « Je suis né(e) en... »."
+  ],
+  "defi1u6-v-04": [
+    "crescer",
+    "Cresci em uma família grande no interior.",
+    "Verbo regular em -ir (como finir), conjugado com avoir no passé composé: « j’ai grandi »."
+  ],
+  "defi1u6-v-05": [
+    "fazer faculdade, cursar ensino superior",
+    "Depois do ensino médio, fiz faculdade de história na universidade.",
+    "Expressão padrão para estudos universitários: « faire des études de + área » (passé composé: j’ai fait)."
+  ],
+  "defi1u6-v-06": [
+    "diploma, formação",
+    "Depois de três anos de esforço, finalmente consegui meu diploma de engenheira.",
+    "Não confunda: « passer un diplôme » (fazer a prova do diploma) vs « obtenir / avoir son diplôme » (conquistar o diploma)."
+  ],
+  "defi1u6-v-07": [
+    "passar em uma prova, ser aprovado(a)",
+    "Estudei bastante e passei na prova de primeira.",
+    "Atenção ao falso amigo: « passer un examen » é apenas “fazer a prova”; “passar/ser aprovado” é sempre « réussir un examen » (antônimo: rater)."
+  ],
+  "defi1u6-v-08": [
+    "estágio, curso prático",
+    "Durante a faculdade, consegui um estágio muito enriquecedor em Montreal.",
+    "Cognato direto de “estágio” em português (diferente do inglês “stage”). Quem estagia é « un/une stagiaire »."
+  ],
+  "defi1u6-v-09": [
+    "mudar-se (de casa/endereço)",
+    "No verão passado, meus pais se mudaram para perto do mar.",
+    "Usa o auxiliar avoir no passé composé (j’ai déménagé). O substantivo é « un déménagement » (uma mudança)."
+  ],
+  "defi1u6-v-10": [
+    "conhecer (pela primeira vez), encontrar por acaso",
+    "Naquela viagem, conhecemos pessoas muito acolhedoras.",
+    "Atenção: rencontrer = conhecer alguém pela primeira vez ou esbarrar por acaso; “reencontrar” quem você já conhece é retrouver!"
+  ],
+  "defi1u6-v-11": [
+    "apaixonar-se",
+    "Em 2019, ela se apaixonou pelo colega — e pela cidade dele!",
+    "tomber usa être no passé composé, então tombé(e)(s) e amoureux/amoureuse concordam com o sujeito."
+  ],
+  "defi1u6-v-12": [
+    "casar-se",
+    "Ela se casou com o amor da faculdade em uma cidadezinha.",
+    "Verbo pronominal → exige sempre être no passé composé (« elle s’est mariée »). Regência: se marier avec quelqu’un."
+  ],
+  "defi1u6-v-13": [
+    "viagem",
+    "No ano passado, fiz uma viagem inesquecível para Portugal.",
+    "Atenção ao gênero invertido: em francês un voyage é masculino (un beau voyage, bon voyage !), ao contrário de “uma viagem” (feminino) em português."
+  ],
+  "defi1u6-v-14": [
+    "no exterior, fora do país",
+    "Aos vinte anos, fui morar no exterior para aprender um idioma.",
+    "Expressão fixa com o masculino « l’étranger » (partir à l’étranger, vivre à l’étranger)."
+  ],
+  "defi1u6-v-15": [
+    "aposentadoria",
+    "Desde que se aposentou, minha tia viaja bastante.",
+    "Falso cognato com “retirada”: « prendre sa retraite » = aposentar-se; « être à la retraite » = estar aposentado(a)."
+  ],
+  "defi1u6-v-16": [
+    "há / faz (+ tempo)",
+    "Comecei a estudar francês há seis meses.",
+    "Ponte direta com o português “há / faz”: antes de uma duração + passé composé, « il y a » indica há quanto tempo algo aconteceu."
+  ],
+  "defi1u7-v-01": [
+    "loja",
+    "Gosto de passear pelas lojas no centro da cidade com minha irmã.",
+    "Atenção ao gênero (masculino: un magasin vs “uma loja”) e não confunda com « un magazine » (revista)!"
+  ],
+  "defi1u7-v-02": [
+    "roupas, vestuário",
+    "Essas roupas são simples, confortáveis e fáceis de usar.",
+    "Masculino plural em francês (un vêtement = uma peça de roupa), diferente de “as roupas” em português."
+  ],
+  "defi1u7-v-03": [
+    "suéter, blusa de frio",
+    "No inverno, eu sempre uso um suéter grosso bem quentinho.",
+    "Abreviação de “pull-over”, pronunciada [pyl] com o u francês. Demonstrativo masculino: « ce pull »."
+  ],
+  "defi1u7-v-04": [
+    "casaco, sobretudo",
+    "Está frio hoje, não esqueça o seu casaco!",
+    "Substantivos em -eau são masculinos e fazem plural com -x: un manteau → des manteaux."
+  ],
+  "defi1u7-v-05": [
+    "camisa (de botão)",
+    "Ele usa uma camisa listrada com calça jeans para ir ao escritório.",
+    "« Une chemise » é camisa social/de botões; camiseta de malha é « un tee-shirt »."
+  ],
+  "defi1u7-v-06": [
+    "vestido",
+    "Ela está procurando um vestido leve para o casamento da prima.",
+    "Falso cognato com “robe/roupão” em português! Em francês, une robe é sempre “vestido” (roupão é un peignoir)."
+  ],
+  "defi1u7-v-07": [
+    "sapatos, calçados",
+    "Preciso comprar sapatos novos para caminhar pela cidade.",
+    "Atenção ao gênero invertido: les chaussures é feminino plural em francês (de nouvelles chaussures), diferente de “os sapatos” em português."
+  ],
+  "defi1u7-v-08": [
+    "cachecol, echarpe",
+    "Este cachecol é macio e combina bem com o seu casaco.",
+    "Feminino (une écharpe / cette écharpe). Lenço fino de pescoço é « un foulard »."
+  ],
+  "defi1u7-v-09": [
+    "tamanho (de roupa); cintura",
+    "Qual tamanho o senhor / a senhora veste? — Eu visto M.",
+    "Para roupa, diz-se « faire du + tamanho » (je fais du 38 / du M). Para calçados, troca-se para la pointure!"
+  ],
+  "defi1u7-v-10": [
+    "numeração de calçado, número do sapato",
+    "Eu calço 39, posso experimentar estas botas?",
+    "Palavra específica para número de sapato (la pointure), enquanto la taille vale para roupas."
+  ],
+  "defi1u7-v-11": [
+    "experimentar, provar; tentar",
+    "Eu sempre experimento uma calça antes de comprar.",
+    "Falso cognato com “ensaiar” (que é répéter)! Em compras, essayer é o verbo padrão para provar roupas e sapatos."
+  ],
+  "defi1u7-v-12": [
+    "provador",
+    "Os provadores ficam no fundo da loja, à esquerda.",
+    "Formado a partir de essayer → essayage (prova). Frase essencial para fazer compras em francês!"
+  ],
+  "defi1u7-v-13": [
+    "de algodão / de lã",
+    "Prefiro esta capa de chuva leve e este suéter de lã.",
+    "Diferente do português “de”, o francês usa a preposição « en » (sem artigo) para indicar o material: en coton, en laine, en cuir, en soie."
+  ],
+  "defi1u7-v-14": [
+    "liquidação, saldão (de estação)",
+    "Durante a liquidação, este produto custa trinta por cento menos.",
+    "Masculino plural em francês (les soldes), diferente de “a liquidação” em português. “Em promoção” = « en solde »."
+  ],
+  "defi1u7-v-15": [
+    "caixa (da loja)",
+    "Tem um pouco de fila no caixa hoje.",
+    "Feminino em francês (la caisse) vs “o caixa” em português. « Passer à la caisse » = passar no caixa; « le ticket de caisse » = nota fiscal/recibo."
+  ],
+  "defi1u7-v-16": [
+    "presente",
+    "Você pode embrulhar este livro para presente?",
+    "Masculino, com plural em -x (des cadeaux). Expressão-chave: « offrir un cadeau » (dar um presente)."
+  ],
+  "defi1u8-v-01": [
+    "padaria",
+    "De manhã, sobe um cheirinho ótimo de pão quentinho na frente da padaria.",
+    "Vende pães e viennoiseries (croissants); bolos e doces finos ficam na « pâtisserie » (muitas vezes no mesmo lugar)."
+  ],
+  "defi1u8-v-02": [
+    "açougue",
+    "No açougue do bairro, a carne é sempre fresca.",
+    "A terminação -erie de comércios é sempre feminina: la boulangerie, la boucherie, la poissonnerie, la fromagerie, l’épicerie."
+  ],
+  "defi1u8-v-03": [
+    "mercearia, empório",
+    "Esta pequena mercearia vende azeite de oliva e temperos locais.",
+    "Substantivo feminino (une épicerie). « Une épicerie fine » corresponde a um empório gourmet."
+  ],
+  "defi1u8-v-04": [
+    "feira livre, mercado",
+    "Na feira, compro frutas da estação e um quilo de tomates.",
+    "Usa-se « aller au marché » ou « faire le marché » (para feira de rua; supermercado é un supermarché)."
+  ],
+  "defi1u8-v-05": [
+    "pão",
+    "No café da manhã, como pão fresco com manteiga e geleia.",
+    "Para quantidade indeterminada, o francês exige partitivo: « du pain » (e na negativa vira « pas de pain »)."
+  ],
+  "defi1u8-v-06": [
+    "queijo",
+    "Você vai querer queijo? — Sim, quero um pedacinho!",
+    "Clássico para treinar o partitivo « du fromage » e o pronome « en » (« J’en prends un morceau »)."
+  ],
+  "defi1u8-v-07": [
+    "legumes e verduras",
+    "É preciso comer muitos legumes frescos toda semana.",
+    "Masculino plural (un légume). Depois de beaucoup / un peu / pas, some o artigo e fica só de: « beaucoup de légumes »."
+  ],
+  "defi1u8-v-08": [
+    "frutos do mar",
+    "Pedimos uma travessa de frutos do mar no restaurante.",
+    "Correspondência exata com o português! Inclui camarão (crevettes), mexilhões (moules) e ostras (huîtres)."
+  ],
+  "defi1u8-v-09": [
+    "lanche da tarde",
+    "Para o lanche da tarde, fiz uma torta de maçã e chá.",
+    "Ritual diário clássico na França por volta das 16h. Como verbo, « goûter » significa provar/degustar uma comida!"
+  ],
+  "defi1u8-v-10": [
+    "fatia",
+    "Ela coloca uma fatia de limão no copo de água.",
+    "Expressão de quantidade que pede apenas « de » (sem artigo): une tranche de pain, de fromage, de jambon."
+  ],
+  "defi1u8-v-11": [
+    "caixa; lata (de alimento)",
+    "Sempre tenho uma lata de tomate pelado no meu armário.",
+    "Serve para embalagens de mercado (une boîte d’œufs, de sardines, de chocolats), sempre com « de / d’ » sem artigo."
+  ],
+  "defi1u8-v-12": [
+    "entrada (de refeição)",
+    "No menu executivo do almoço, há uma entrada e um prato principal por dezesseis euros.",
+    "Igual ao português “entrada” — em restaurantes franceses, l’entrée é sempre o primeiro prato (o principal é le plat)."
+  ],
+  "defi1u8-v-13": [
+    "prato do dia",
+    "Hoje, o prato do dia é peixe grelhado com arroz.",
+    "Para pedir com polidez: « Je vais prendre le plat du jour » ou « Je voudrais le plat du jour »."
+  ],
+  "defi1u8-v-14": [
+    "sobremesa",
+    "De sobremesa, vou pedir uma mousse de chocolate e um café.",
+    "Atenção aos dois “s” (som de [s]): le dessert = sobremesa! Com um “s” só (som de [z]), le désert = deserto."
+  ],
+  "defi1u8-v-15": [
+    "a conta (no restaurante)",
+    "Com licença, poderíamos pedir a conta?",
+    "Feminino (une addition). Em cafés e restaurantes franceses, é normal chamar o garçom e pedir « L’addition, s’il vous plaît ! »."
+  ],
+  "defi1u8-v-16": [
+    "gorjeta",
+    "O garçom foi muito simpático, vou deixar dois euros de gorjeta.",
+    "Atenção ao gênero: masculino em francês (le pourboire, lit. “para beber”) vs “a gorjeta” em português. Na França o serviço já vem incluído, então a gorjeta é um agrado opcional."
+  ]
+}

@@ -9,9 +9,11 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "seed:extract": "tsx scripts/seed/extract-textbooks.ts",
     "seed:db": "tsx scripts/seed/seed-db.ts",
     "audio:upload": "tsx scripts/seed/upload-mnn-audio.ts",
+    "audio:generate": "tsx scripts/generate-neural-audio.ts",
     "env:check": "tsx scripts/check-env.ts"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

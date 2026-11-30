@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
 import {
   createBackupPayload,
   formatBackupFilename,
@@ -10,12 +11,18 @@ import {
 } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { NookStoreState, StudyItem } from "@/types/nook";
+import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { ReadingProgressState } from "@/lib/reading-progress";
+import type { NookStoreState, StudyItem, UiLocale } from "@/types/nook";
 
 export default function SettingsPage() {
   const {
     state,
+    uiLocale,
+    setUiLocale,
     units,
+    readingProgress,
+    customReadings,
     setShowAllLang,
     setAutoGuidedKanji,
     setTripMode,
@@ -28,6 +35,7 @@ export default function SettingsPage() {
     refreshFromCloud,
     signOutCloud,
   } = useNook();
+  const { t } = useMessages();
 
   const [syncingDocs, setSyncingDocs] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -39,6 +47,8 @@ export default function SettingsPage() {
   const [pendingRestore, setPendingRestore] = useState<{
     state: NookStoreState;
     summary: BackupSummary;
+    readingProgress?: ReadingProgressState;
+    customReadings?: GradedReadingItem[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
@@ -52,7 +62,10 @@ export default function SettingsPage() {
     setBackupError(null);
     setBackupNotice(null);
     const now = new Date();
-    const payload = createBackupPayload(state, now);
+    const payload = createBackupPayload(state, now, {
+      readingProgress,
+      customReadings,
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
     });
@@ -63,7 +76,7 @@ export default function SettingsPage() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setBackupNotice(`Saved ${formatBackupFilename(now)} to your device.`);
   };
 
@@ -82,7 +95,12 @@ export default function SettingsPage() {
         setBackupError(parsed.error);
         return;
       }
-      setPendingRestore({ state: parsed.state, summary: parsed.summary });
+      setPendingRestore({
+        state: parsed.state,
+        summary: parsed.summary,
+        readingProgress: parsed.readingProgress,
+        customReadings: parsed.customReadings,
+      });
     } catch {
       setBackupError("Could not read that file.");
     }
@@ -94,7 +112,10 @@ export default function SettingsPage() {
     setBackupError(null);
     setBackupNotice(null);
     try {
-      await restoreBackupState(pendingRestore.state);
+      await restoreBackupState(pendingRestore.state, {
+        readingProgress: pendingRestore.readingProgress,
+        customReadings: pendingRestore.customReadings,
+      });
       setBackupNotice(
         cloudUser
           ? "Backup restored locally and synced to your cloud account."
@@ -197,11 +218,52 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">Settings</h1>
-        <p className="text-xs text-[var(--nook-ink-muted)]">
-          Calm defaults that stay out of your way.
-        </p>
+        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.settings.title}</h1>
+        <p className="text-xs text-[var(--nook-ink-muted)]">{t.settings.subtitle}</p>
       </div>
+
+      {/* Interface & Explanations Language: English | Português */}
+      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="text-sm font-semibold text-[var(--nook-ink)]">
+              {t.settings.interfaceLanguage}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {t.settings.interfaceLanguageDesc}
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label={t.settings.interfaceLanguage}
+            className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+          >
+            {(
+              [
+                { key: "pt" as UiLocale, label: t.settings.portugueseOption },
+                { key: "en" as UiLocale, label: t.settings.englishOption },
+              ] as const
+            ).map((opt) => {
+              const active = uiLocale === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setUiLocale(opt.key)}
+                  className={`rounded-lg px-3.5 py-1.5 transition-colors ${
+                    active
+                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* Multi-device Cloud Sync + Offline Queue Status */}
       <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
@@ -209,7 +271,7 @@ export default function SettingsPage() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-[var(--nook-ink)]">
-                {supabaseReady ? "Multi-device cloud sync" : "Local mode"}
+                {supabaseReady ? t.settings.cloudSync : t.settings.localMode}
               </span>
               {cloudUser && (
                 <span
@@ -316,14 +378,14 @@ export default function SettingsPage() {
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              Pause / Trip mode
+              {t.settings.tripMode}
             </div>
             <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              Going on vacation or taking a break? Freeze all FSRS due dates so you come back to zero overdue backlog.
+              {t.settings.tripModeDesc}
             </p>
             {tripActive && state.settings.tripModeStartedAt && (
               <p className="pt-1 text-xs font-medium text-[var(--nook-warn)]">
-                Paused since{" "}
+                {t.settings.tripActive} ·{" "}
                 {new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
@@ -341,7 +403,7 @@ export default function SettingsPage() {
                 : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
             }`}
           >
-            {tripActive ? "Resume study" : "Pause reviews"}
+            {tripActive ? t.settings.resumeReviews : t.settings.pauseReviews}
           </button>
         </div>
       </section>
@@ -351,10 +413,10 @@ export default function SettingsPage() {
         <label className="flex cursor-pointer items-start justify-between gap-4 p-5">
           <div className="space-y-1">
             <div className="text-sm font-medium text-[var(--nook-ink)]">
-              Show “All” mixed language toggle
+              {t.settings.showAllLang}
             </div>
             <p className="text-xs text-[var(--nook-ink-muted)]">
-              Include an interleaved JP + FR stream in the top bar alongside individual JP and FR filters.
+              {t.settings.showAllLangDesc}
             </p>
           </div>
           <input
@@ -368,10 +430,10 @@ export default function SettingsPage() {
         <label className="flex cursor-pointer items-start justify-between gap-4 p-5">
           <div className="space-y-1">
             <div className="text-sm font-medium text-[var(--nook-ink)]">
-              Auto-fallback to Guided on Kanji miss
+              {t.settings.autoGuidedKanji}
             </div>
             <p className="text-xs text-[var(--nook-ink-muted)]">
-              After a Freestyle miss, immediately show stroke-order ghost guides so you reinforce muscle memory.
+              {t.settings.autoGuidedKanjiDesc}
             </p>
           </div>
           <input
@@ -388,14 +450,13 @@ export default function SettingsPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              Google Docs sync
+              {t.settings.docsSyncTitle}
             </div>
             <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              Incrementally pulls new blocks from your French & Japanese teacher docs and personal notes into Sprint using OpenRouter without duplicating previous cards.
+              {t.settings.docsSyncDesc}
             </p>
             {state.settings.lastDocsSyncedAt && (
               <p className="text-xs text-[var(--nook-ink-subtle)]">
-                Last checked:{" "}
                 {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
               </p>
             )}
@@ -412,7 +473,7 @@ export default function SettingsPage() {
                     : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                 }`}
               >
-                Reconnect Google
+                Google
               </button>
             )}
             <button
@@ -421,7 +482,7 @@ export default function SettingsPage() {
               onClick={handleSyncDocs}
               className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
             >
-              {syncingDocs ? "Syncing..." : "Sync now"}
+              {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
             </button>
           </div>
         </div>
@@ -438,10 +499,10 @@ export default function SettingsPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              Backup & restore
+              {t.settings.backupTitle}
             </div>
             <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              Save a local JSON snapshot of your FSRS reviews, checked lessons, garden blooms, and weekly essays — or restore from an earlier file.
+              {t.settings.backupDesc}
             </p>
           </div>
 
@@ -458,7 +519,7 @@ export default function SettingsPage() {
               onClick={handleDownloadBackup}
               className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
             >
-              Download backup
+              {t.settings.downloadBackup}
             </button>
             <button
               type="button"
@@ -466,7 +527,7 @@ export default function SettingsPage() {
               onClick={() => fileInputRef.current?.click()}
               className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
             >
-              Restore backup
+              {t.settings.restoreBackup}
             </button>
           </div>
         </div>

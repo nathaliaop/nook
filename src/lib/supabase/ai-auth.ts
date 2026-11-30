@@ -29,7 +29,7 @@ export function isEmailAllowedForAi(
 }
 
 export type AiAuthResult =
-  | { allowed: true; email: string }
+  | { allowed: true; email: string; userId: string }
   | { allowed: false; response: NextResponse };
 
 /**
@@ -85,5 +85,5 @@ export async function requireAllowedAiUser(): Promise<AiAuthResult> {
     };
   }
 
-  return { allowed: true, email: user.email };
+  return { allowed: true, email: user.email, userId: user.id };
 }

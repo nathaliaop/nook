@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { todayIsoDate } from "@/lib/fsrs";
-import { DAILY_EFFORT_TARGET, getGentleDailyPhrase } from "@/lib/garden";
+import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
+import { useMessages } from "@/i18n/useMessages";
+import { getLocalizedDailyPhrase } from "@/i18n/pt-garden";
 import { speakText } from "@/lib/audio/tts";
 import {
   getStudiedBkbKanjiSet,
@@ -26,22 +28,10 @@ import type {
   ProducePayload,
   ReadingPayload,
   SpeakPayload,
-  StudyItem,
   TransformPayload,
+  UiLocale,
   VocabPayload,
 } from "@/types/nook";
-
-const TYPE_LABELS: Record<StudyItem["exerciseType"], string> = {
-  vocab: "Vocab",
-  nuance: "Nuance",
-  reading: "Reading",
-  kanji: "Kanji",
-  cloze: "Cloze",
-  transform: "Transform",
-  produce: "Produce",
-  speak: "Speak",
-  listen: "Listen",
-};
 
 function ListenButton({ text, language, label = "Listen" }: { text: string; language: "JP" | "FR"; label?: string }) {
   return (
@@ -64,11 +54,14 @@ function ListenButton({ text, language, label = "Listen" }: { text: string; lang
   );
 }
 
-function formatNextDue(nextDue: Date, nowMs: number): string {
+function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
   const diffMs = nextDue.getTime() - nowMs;
-  if (diffMs <= 0) return "shortly";
+  if (diffMs <= 0) return locale === "pt" ? "em breve" : "shortly";
   const diffMins = Math.round(diffMs / 60000);
   if (diffMins < 60) {
+    if (locale === "pt") {
+      return diffMins <= 1 ? "em 1 minuto" : `em ${diffMins} minutos`;
+    }
     return diffMins <= 1 ? "in 1 minute" : `in ${diffMins} minutes`;
   }
   const nowDate = new Date(nowMs);
@@ -76,19 +69,23 @@ function formatNextDue(nextDue: Date, nowMs: number): string {
     nextDue.getFullYear() === nowDate.getFullYear() &&
     nextDue.getMonth() === nowDate.getMonth() &&
     nextDue.getDate() === nowDate.getDate();
+  const dateLocale = locale === "pt" ? "pt-BR" : undefined;
   if (sameDay) {
-    return `today at ${nextDue.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+    const timeStr = nextDue.toLocaleTimeString(dateLocale, { hour: "numeric", minute: "2-digit" });
+    return locale === "pt" ? `hoje às ${timeStr}` : `today at ${timeStr}`;
   }
   const tomorrow = new Date(nowMs + 24 * 60 * 60 * 1000);
   const isTomorrow =
     nextDue.getFullYear() === tomorrow.getFullYear() &&
     nextDue.getMonth() === tomorrow.getMonth() &&
     nextDue.getDate() === tomorrow.getDate();
-  if (isTomorrow) return "tomorrow";
-  return `on ${nextDue.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+  if (isTomorrow) return locale === "pt" ? "amanhã" : "tomorrow";
+  const dayStr = nextDue.toLocaleDateString(dateLocale, { weekday: "short", month: "short", day: "numeric" });
+  return locale === "pt" ? `em ${dayStr}` : `on ${dayStr}`;
 }
 
 export function StudyStream() {
+  const { t, locale } = useMessages();
   const {
     state,
     nowMs,
@@ -140,6 +137,26 @@ export function StudyStream() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingAdvance, setPendingAdvance] = useState<{ incrementCursor: boolean } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
+        setOptionsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOptionsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [optionsOpen]);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const studiedBkbKanji = useMemo(
@@ -218,7 +235,9 @@ export function StudyStream() {
       const msg =
         customMsg ??
         (unitGraduated
-          ? `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
+          ? locale === "pt"
+            ? `${unitGraduated} passou para Manutenção e floresceu uma espécie.`
+            : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
           : null);
 
       if (!msg) {
@@ -229,7 +248,7 @@ export function StudyStream() {
       setToastMsg(msg);
       setPendingAdvance({ incrementCursor: itemStaysInQueue });
     },
-    [advance, currentItem, focusUnitId, recordRep]
+    [advance, currentItem, focusUnitId, locale, recordRep]
   );
 
   const handleContinueAutoGraded = useCallback(() => {
@@ -370,6 +389,7 @@ export function StudyStream() {
             sampleAnswer: p.sampleAnswer,
             requiredKeywords: p.requiredKeywords,
             explanation: p.explanation,
+            uiLocale: locale,
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -381,7 +401,9 @@ export function StudyStream() {
         if (!res.ok) {
           setEvalError(
             data.error ??
-              "AI check couldn’t reach the server right now — tap Retry."
+              (locale === "pt"
+                ? "A verificação por IA não conseguiu responder agora — toque em Tentar novamente."
+                : "AI check couldn’t reach the server right now — tap Retry.")
           );
           return;
         }
@@ -392,7 +414,11 @@ export function StudyStream() {
         });
         setRevealed(true);
       } catch {
-        setEvalError("Network error while checking your answer — tap Retry.");
+        setEvalError(
+          locale === "pt"
+            ? "Erro de rede ao verificar sua resposta — toque em Tentar novamente."
+            : "Network error while checking your answer — tap Retry."
+        );
       } finally {
         setEvaluating(false);
       }
@@ -429,16 +455,34 @@ export function StudyStream() {
           weakSpots: weakLabels,
           defaultHint,
           unlockedBoundary,
+          uiLocale: locale,
         }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };
       if (!res.ok) {
-        setAskAnswer(data.error ?? defaultHint ?? "Sign in with an approved account to use AI tutor.");
+        setAskAnswer(
+          data.error ??
+            defaultHint ??
+            (locale === "pt"
+              ? "Entre com uma conta aprovada para usar o tutor de IA."
+              : "Sign in with an approved account to use AI tutor.")
+        );
       } else {
-        setAskAnswer(data.answer ?? defaultHint ?? "Focus on the target structure shown on this card.");
+        setAskAnswer(
+          data.answer ??
+            defaultHint ??
+            (locale === "pt"
+              ? "Observe a estrutura-alvo mostrada neste cartão."
+              : "Focus on the target structure shown on this card.")
+        );
       }
     } catch {
-      setAskAnswer(defaultHint ?? "Focus on the target structure shown on this card.");
+      setAskAnswer(
+        defaultHint ??
+          (locale === "pt"
+            ? "Observe a estrutura-alvo mostrada neste cartão."
+            : "Focus on the target structure shown on this card.")
+      );
     } finally {
       setAskLoading(false);
     }
@@ -471,57 +515,111 @@ export function StudyStream() {
   const solidPips = Math.floor(dailyRatio * 5);
   const hasGrowingPip = todayEffort > 0 && solidPips < 5;
   const dailyDone = dailyRatio >= 1;
-  const dailyPhrase = dailyDone ? "Done for today ✓" : getGentleDailyPhrase(todayEffort);
+  const dailyPhrase = dailyDone
+    ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
+    : getLocalizedDailyPhrase(todayEffort, locale);
+
+  const customOptionCount =
+    (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
+
+  const renderToggleCheckboxes = (vertical = false) => (
+    <div
+      className={
+        vertical
+          ? "flex flex-col gap-2.5"
+          : "hidden flex-wrap items-center gap-x-4 gap-y-2 sm:flex sm:gap-x-5"
+      }
+    >
+      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
+        <input
+          type="checkbox"
+          className="nook-check"
+          checked={quickOnly}
+          onChange={(e) => {
+            setQuickOnly(e.target.checked);
+            setCursor(0);
+            resetLocalCard();
+          }}
+        />
+        <span>{t.study.quickOnly}</span>
+      </label>
+
+      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
+        <input
+          type="checkbox"
+          className="nook-check"
+          checked={canSpeak}
+          onChange={(e) => {
+            setCanSpeak(e.target.checked);
+            setCursor(0);
+            resetLocalCard();
+          }}
+        />
+        <span>
+          {canSpeak
+            ? t.study.canSpeak
+            : locale === "pt"
+              ? "Sem fala"
+              : "Can’t speak"}
+        </span>
+      </label>
+
+      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
+        <input
+          type="checkbox"
+          className="nook-check"
+          checked={canListen}
+          onChange={(e) => {
+            setCanListen(e.target.checked);
+            setCursor(0);
+            resetLocalCard();
+          }}
+        />
+        <span>
+          {canListen
+            ? t.study.canListen
+            : locale === "pt"
+              ? "Sem escuta"
+              : "Can’t listen"}
+        </span>
+      </label>
+    </div>
+  );
 
   return (
     <section className="space-y-5">
-      {/* Minimalist utility row: Quick only, Can speak, Can listen + Five pips daily goal */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-            <input
-              type="checkbox"
-              className="nook-check"
-              checked={quickOnly}
-              onChange={(e) => {
-                setQuickOnly(e.target.checked);
-                setCursor(0);
-                resetLocalCard();
-              }}
-            />
-            <span>Quick only</span>
-          </label>
+      {/* Minimalist utility row: mobile Options popover / desktop inline toggles + Five pips daily goal */}
+      <div className="flex items-center justify-between gap-3 text-xs">
+        {/* Mobile (< 640px): compact Options pill with floating popover */}
+        <div ref={optionsMenuRef} className="relative sm:hidden">
+          <button
+            type="button"
+            onClick={() => setOptionsOpen((v) => !v)}
+            aria-expanded={optionsOpen}
+            aria-haspopup="true"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              optionsOpen || customOptionCount > 0
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            <span>{locale === "pt" ? "Opções" : "Options"}</span>
+            {customOptionCount > 0 && (
+              <span className="font-mono text-[11px]">· {customOptionCount}</span>
+            )}
+          </button>
 
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-            <input
-              type="checkbox"
-              className="nook-check"
-              checked={canSpeak}
-              onChange={(e) => {
-                setCanSpeak(e.target.checked);
-                setCursor(0);
-                resetLocalCard();
-              }}
-            />
-            <span>{canSpeak ? "Can speak" : "Can’t speak"}</span>
-          </label>
-
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-            <input
-              type="checkbox"
-              className="nook-check"
-              checked={canListen}
-              onChange={(e) => {
-                setCanListen(e.target.checked);
-                setCursor(0);
-                resetLocalCard();
-              }}
-            />
-            <span>{canListen ? "Can listen" : "Can’t listen"}</span>
-          </label>
+          {optionsOpen && (
+            <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3.5 shadow-xl">
+              {renderToggleCheckboxes(true)}
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Desktop (>= 640px): inline toggles on one row */}
+        {renderToggleCheckboxes(false)}
+
+        <div className="flex shrink-0 items-center gap-2.5">
           {focusUnit && (
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs text-[var(--nook-accent)]">
               <span>{focusUnit.code}</span>
@@ -532,7 +630,7 @@ export function StudyStream() {
                   setCursor(0);
                   resetLocalCard();
                 }}
-                aria-label="Clear focused lesson"
+                aria-label={locale === "pt" ? "Limpar foco da lição" : "Clear focused lesson"}
                 className="font-semibold hover:opacity-75"
               >
                 ×
@@ -542,7 +640,7 @@ export function StudyStream() {
 
           <Link
             href="/garden"
-            aria-label={`Daily study goal: ${dailyPhrase}`}
+            aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
             className="inline-flex items-center gap-2 text-xs transition-opacity hover:opacity-85"
           >
             <span className="inline-flex items-center gap-1.5" aria-hidden="true">
@@ -588,7 +686,7 @@ export function StudyStream() {
       {focusUnit && kaiwaAudio && kaiwaAudio.unitId === focusUnit.id && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5">
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
-            {focusUnit.code} · Kaiwa audio
+            {focusUnit.code} · {locale === "pt" ? "Áudio Kaiwa" : "Kaiwa audio"}
           </span>
           <audio controls preload="none" src={kaiwaAudio.url} className="h-8 max-w-full" />
         </div>
@@ -600,14 +698,16 @@ export function StudyStream() {
           {focusUnit ? (
             <>
               <div className="text-sm font-medium text-[var(--nook-ink)]">
-                No active cards in {focusUnit.code} with this filter.
+                {locale === "pt"
+                  ? `Nenhum cartão ativo em ${focusUnit.code} com este filtro.`
+                  : `No active cards in ${focusUnit.code} with this filter.`}
               </div>
               <button
                 type="button"
                 onClick={() => setFocusUnitId(null)}
                 className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] hover:opacity-90"
               >
-                Return to full stream
+                {t.study.studyAllUnlocked}
               </button>
             </>
           ) : !hasUnlockedUnits ? (
@@ -617,12 +717,14 @@ export function StudyStream() {
               </div>
               <div className="space-y-1.5">
                 <div className="text-base font-semibold text-[var(--nook-ink)]">
-                  Welcome to nook
+                  {t.study.welcomeTitle}
                 </div>
                 <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                   {cloudUser
-                    ? "Check off the lessons you’ve already studied in Lessons to start your calm Japanese & French study stream."
-                    : "Check off the lessons you’ve already studied in Lessons to begin — or sign in to sync your existing progress."}
+                    ? t.study.welcomeBody
+                    : locale === "pt"
+                      ? "Marque em Lições o que você já estudou para começar — ou entre para sincronizar seu progresso."
+                      : "Check off the lessons you’ve already studied in Lessons to begin — or sign in to sync your existing progress."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -630,14 +732,14 @@ export function StudyStream() {
                   href="/lessons"
                   className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                 >
-                  Choose your lessons
+                  {t.study.openLessons}
                 </Link>
                 {!cloudUser && (
                   <Link
                     href="/settings"
                     className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                   >
-                    Sign in to sync
+                    {locale === "pt" ? "Entrar para sincronizar" : "Sign in to sync"}
                   </Link>
                 )}
               </div>
@@ -645,19 +747,25 @@ export function StudyStream() {
           ) : (
             <>
               <div className="text-base font-semibold text-[var(--nook-ink)]">
-                All caught up for now
+                {t.study.allCaughtUpTitle}
               </div>
               <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {nextDueDate
-                  ? `Every active Sprint and due Maintenance card is done. Your next review is due ${formatNextDue(nextDueDate, nowMs)}.`
-                  : "Every active card in this filter is mastered or scheduled ahead."}
+                  ? locale === "pt"
+                    ? `Todos os cartões ativos de Sprint e Manutenção estão em dia. Próxima revisão ${formatNextDue(nextDueDate, nowMs, locale)}.`
+                    : `Every active Sprint and due Maintenance card is done. Your next review is due ${formatNextDue(nextDueDate, nowMs, locale)}.`
+                  : locale === "pt"
+                    ? "Todos os cartões ativos neste filtro já foram dominados ou agendados para depois."
+                    : "Every active card in this filter is mastered or scheduled ahead."}
               </p>
               <div className="pt-1">
                 <Link
                   href="/lessons"
                   className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
                 >
-                  Open Lessons to unlock or review early
+                  {locale === "pt"
+                    ? "Abrir Lições para liberar ou revisar antes"
+                    : "Open Lessons to unlock or review early"}
                 </Link>
               </div>
             </>
@@ -669,15 +777,23 @@ export function StudyStream() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
-                {TYPE_LABELS[currentItem.exerciseType]}
+                {t.exerciseTypes[currentItem.exerciseType]}
               </span>
               <Link
                 href={`/lessons/${currentItem.unitId}`}
-                title={`Open ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId} lesson recap`}
+                title={
+                  locale === "pt"
+                    ? `Abrir resumo de ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId}`
+                    : `Open ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId} lesson recap`
+                }
                 className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
               >
                 {currentItem.language} · {unit ? unit.code : currentItem.unitId} ·{" "}
-                {unitStatus === "sprint" ? "Sprint" : "Maint"}
+                {unitStatus === "sprint"
+                  ? t.lessons.sprint
+                  : locale === "pt"
+                    ? "Manut."
+                    : "Maint"}
               </Link>
             </div>
           </div>
@@ -707,7 +823,8 @@ export function StudyStream() {
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}`}
+                  key={`${currentItem.id}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}-${locale}`}
+                  itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
@@ -740,7 +857,7 @@ export function StudyStream() {
                       <ListenButton
                         text={displayWord}
                         language={currentItem.language}
-                        label="Listen"
+                        label={t.common.listen}
                       />
                       {!revealed && (
                         <button
@@ -753,7 +870,11 @@ export function StudyStream() {
                               : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
                           }`}
                         >
-                          {contextPeeked ? "Hide" : "Context"}
+                          {contextPeeked
+                            ? t.common.hide
+                            : locale === "pt"
+                              ? "Contexto"
+                              : "Context"}
                         </button>
                       )}
                     </div>
@@ -789,8 +910,16 @@ export function StudyStream() {
                             <button
                               type="button"
                               onClick={() => speakText(p.exampleSentence, currentItem.language)}
-                              title="Listen to example sentence"
-                              aria-label="Listen to example sentence"
+                              title={
+                                locale === "pt"
+                                  ? "Ouvir frase de exemplo"
+                                  : "Listen to example sentence"
+                              }
+                              aria-label={
+                                locale === "pt"
+                                  ? "Ouvir frase de exemplo"
+                                  : "Listen to example sentence"
+                              }
                               className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
                             >
                               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -867,7 +996,9 @@ export function StudyStream() {
                             <p>{pickedOpt.explanation}</p>
                             {correctOpt && (
                               <p className="text-[var(--nook-ink)]">
-                                <span className="font-medium text-[var(--nook-accent)]">Why:</span>{" "}
+                                <span className="font-medium text-[var(--nook-accent)]">
+                                  {locale === "pt" ? "Por quê:" : "Why:"}
+                                </span>{" "}
                                 {correctOpt.explanation}
                               </p>
                             )}
@@ -888,7 +1019,7 @@ export function StudyStream() {
                       <ListenButton
                         text={fullPassage}
                         language={currentItem.language}
-                        label="Listen"
+                        label={t.common.listen}
                       />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
@@ -945,7 +1076,7 @@ export function StudyStream() {
                           value={textInput}
                           onChange={(e) => setTextInput(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.nativeEvent.isComposing || e.key !== "Enter") return;
+                            if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
                             e.preventDefault();
                             if (!revealed) {
                               void checkClozeOrProduction();
@@ -953,7 +1084,7 @@ export function StudyStream() {
                               handleContinueAutoGraded();
                             }
                           }}
-                          placeholder="type..."
+                          placeholder={t.study.typePlaceholder}
                           className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
                         />
                       </span>
@@ -982,9 +1113,11 @@ export function StudyStream() {
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `Correct — watch the accent: ${evalResult.accentHint}`
-                              : "Exact match"
-                            : `Expected: ${p.answerDisplay}`}
+                              ? `${t.study.correct} — ${t.study.watchAccent}: ${evalResult.accentHint}`
+                              : locale === "pt"
+                                ? "Correto!"
+                                : "Exact match"
+                            : `${t.study.expected}: ${p.answerDisplay}`}
                         </div>
                         <div className="text-[var(--nook-ink)]">{evalResult.feedback}</div>
                       </div>
@@ -1029,7 +1162,7 @@ export function StudyStream() {
                           onClick={() => void checkClozeOrProduction()}
                           className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] disabled:opacity-50"
                         >
-                          {evaluating ? "Checking..." : "Retry"}
+                          {evaluating ? t.common.checking : t.common.retry}
                         </button>
                       </div>
                     )}
@@ -1049,12 +1182,12 @@ export function StudyStream() {
                                 : "text-[var(--nook-warn)]"
                             }`}
                           >
-                            {evalResult.passed ? "Natural" : "Review pattern"}
+                            {evalResult.passed ? t.study.natural : t.study.reviewPattern}
                           </span>
                           <ListenButton
                             text={evalResult.modelAnswer ?? p.sampleAnswer}
                             language={currentItem.language}
-                            label="Listen"
+                            label={t.common.listen}
                           />
                         </div>
                         <div className="leading-loose text-[var(--nook-ink)]">
@@ -1095,11 +1228,11 @@ export function StudyStream() {
                       >
                         <span>
                           {evaluating
-                            ? "Checking..."
+                            ? t.common.checking
                             : currentItem.exerciseType === "vocab" ||
                                 currentItem.exerciseType === "reading"
-                              ? "Reveal"
-                              : "Check"}
+                              ? t.common.reveal
+                              : t.common.check}
                         </span>
                         {!evaluating &&
                           (currentItem.exerciseType === "vocab" ||
@@ -1123,7 +1256,7 @@ export function StudyStream() {
                             : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                         }`}
                       >
-                        {askOpen ? "Close" : "Ask"}
+                        {askOpen ? t.common.close : t.common.ask}
                       </button>
                     ) : (
                       <span />
@@ -1136,7 +1269,7 @@ export function StudyStream() {
                           onClick={() => handleGrade(false)}
                           className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
                         >
-                          <span>Wrong</span>
+                          <span>{t.common.wrong}</span>
                           <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
                             1
                           </kbd>
@@ -1146,7 +1279,7 @@ export function StudyStream() {
                           onClick={() => handleGrade(true)}
                           className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                         >
-                          <span>Right</span>
+                          <span>{t.common.right}</span>
                           <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
                             2
                           </kbd>
@@ -1158,7 +1291,7 @@ export function StudyStream() {
                         onClick={handleContinueAutoGraded}
                         className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                       >
-                        <span>Continue</span>
+                        <span>{t.common.continue}</span>
                         <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
                           ↵
                         </kbd>
@@ -1181,10 +1314,10 @@ export function StudyStream() {
           {/* Post-Reveal Ask Tutor */}
           {aiAllowed && askOpen && (
             <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] p-4 text-sm">
-              <div className="text-xs font-medium text-[var(--nook-accent)]">Ask nook</div>
+              <div className="text-xs font-medium text-[var(--nook-accent)]">{t.study.askNookTitle}</div>
               {(askLoading || askAnswer) && (
                 <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
-                  {askLoading ? "Thinking..." : askAnswer}
+                  {askLoading ? t.study.thinking : askAnswer}
                 </p>
               )}
               <div className="space-y-2">
@@ -1193,13 +1326,14 @@ export function StudyStream() {
                   value={askQuestion}
                   onChange={(e) => setAskQuestion(e.target.value)}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
                       e.preventDefault();
                       void openAskTutor(askQuestion);
                       setAskQuestion("");
                     }
                   }}
-                  placeholder="Ask anything about this card (e.g. nuance, grammar, particles)..."
+                  placeholder={t.study.askPlaceholder}
                   className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                 />
                 <div className="flex items-center justify-end">
@@ -1213,7 +1347,7 @@ export function StudyStream() {
                     }}
                     className="rounded-lg bg-[var(--nook-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                   >
-                    {askLoading ? "Asking..." : "Send"}
+                    {askLoading ? t.common.asking : t.common.send}
                   </button>
                 </div>
               </div>
@@ -1230,7 +1364,7 @@ export function StudyStream() {
           className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]"
         >
           <span>
-            Marked{" "}
+            {locale === "pt" ? "Marcado como " : "Marked "}
             <span
               className={
                 lastRepUndo.isRight
@@ -1238,7 +1372,7 @@ export function StudyStream() {
                   : "font-medium text-[var(--nook-danger)]"
               }
             >
-              {lastRepUndo.isRight ? "Right" : "Wrong"}
+              {lastRepUndo.isRight ? t.common.right : t.common.wrong}
             </span>
           </span>
           <button
@@ -1246,7 +1380,7 @@ export function StudyStream() {
             onClick={handleUndo}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1 font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
           >
-            <span>Undo</span>
+            <span>{t.common.undo}</span>
             <kbd className="hidden font-mono text-[10px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
               Z
             </kbd>

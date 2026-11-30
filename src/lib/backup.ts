@@ -1,5 +1,8 @@
+import type { GradedReadingItem } from "@/data/graded-reading-types";
+import { sanitizeCustomReadings } from "@/lib/custom-readings";
 import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
+import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -17,6 +20,8 @@ export interface NookBackupFile {
   app: "nook";
   exportedAt: string;
   state: NookStoreState;
+  readingProgress?: ReadingProgressState;
+  customReadings?: GradedReadingItem[];
 }
 
 export interface BackupSummary {
@@ -28,7 +33,13 @@ export interface BackupSummary {
 }
 
 export type ParseBackupResult =
-  | { ok: true; state: NookStoreState; summary: BackupSummary }
+  | {
+      ok: true;
+      state: NookStoreState;
+      summary: BackupSummary;
+      readingProgress?: ReadingProgressState;
+      customReadings?: GradedReadingItem[];
+    }
   | { ok: false; error: string };
 
 export function formatBackupFilename(now: Date = new Date()): string {
@@ -37,13 +48,19 @@ export function formatBackupFilename(now: Date = new Date()): string {
 
 export function createBackupPayload(
   state: NookStoreState,
-  now: Date = new Date()
+  now: Date = new Date(),
+  reading?: {
+    readingProgress?: ReadingProgressState;
+    customReadings?: GradedReadingItem[];
+  }
 ): NookBackupFile {
   return {
     version: 1,
     app: "nook",
     exportedAt: now.toISOString(),
     state,
+    ...(reading?.readingProgress ? { readingProgress: reading.readingProgress } : {}),
+    ...(reading?.customReadings ? { customReadings: reading.customReadings } : {}),
   };
 }
 
@@ -153,7 +170,16 @@ export function parseBackupPayload(
     speciesId: activeSpecies,
     language: BOTANICAL_SPECIES[activeSpecies].language,
     stage: clampPlantStage(Number(rawActive?.stage ?? 0)),
+    ...(typeof rawActive?.effortInStage === "number"
+      ? { effortInStage: Math.max(0, rawActive.effortInStage) }
+      : {}),
     ...(secondarySpecies ? { secondarySpeciesId: secondarySpecies } : {}),
+    ...(typeof rawActive?.secondaryStage === "number"
+      ? { secondaryStage: clampPlantStage(rawActive.secondaryStage) }
+      : {}),
+    ...(typeof rawActive?.secondaryEffortInStage === "number"
+      ? { secondaryEffortInStage: Math.max(0, rawActive.secondaryEffortInStage) }
+      : {}),
   };
 
   // Sanitize gardenBlooms
@@ -191,6 +217,10 @@ export function parseBackupPayload(
       rawSettings.theme === "light" || rawSettings.theme === "dark"
         ? rawSettings.theme
         : fallbackDefaults.settings.theme,
+    uiLocale:
+      rawSettings.uiLocale === "pt" || rawSettings.uiLocale === "en"
+        ? rawSettings.uiLocale
+        : (fallbackDefaults.settings.uiLocale ?? "pt"),
     showAllLang:
       typeof rawSettings.showAllLang === "boolean"
         ? rawSettings.showAllLang
@@ -227,6 +257,13 @@ export function parseBackupPayload(
       ) as unknown as StudyItem[])
     : [];
 
+  const readingProgress = isRecord(parsed.readingProgress)
+    ? sanitizeReadingProgress(parsed.readingProgress)
+    : undefined;
+  const customReadings = Array.isArray(parsed.customReadings)
+    ? sanitizeCustomReadings(parsed.customReadings)
+    : undefined;
+
   const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
 
   return {
@@ -241,6 +278,8 @@ export function parseBackupPayload(
       settings,
       extraItems,
     },
+    ...(readingProgress ? { readingProgress } : {}),
+    ...(customReadings ? { customReadings } : {}),
     summary: {
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,

@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
 import {
   diffFrenchDateBlocks,
   diffParagraphBlocks,
   normalizePersonalJpLine,
 } from "@/lib/doc-sync";
-import { extractDocItemsFromBlocks } from "@/lib/ai/openrouter";
+import { extractDocItemsFromBlocks, isOpenRouterConfigured } from "@/lib/ai/openrouter";
 import type { Language, StudyItem, UnitStatus } from "@/types/nook";
 
 interface ConfiguredDoc {
@@ -133,14 +134,18 @@ export async function POST(req: Request) {
     });
   }
 
+  // Enforce strict fail-closed AI allowlist + verified auth.getUser() before calling OpenRouter
+  const auth = await requireAllowedAiUser();
+  if (!auth.allowed) return auth.response;
+
   const {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const userId = session?.user?.id;
+  const userId = auth.userId;
   const accessToken = session?.provider_token;
 
-  if (!userId || !accessToken) {
+  if (!accessToken) {
     return NextResponse.json(
       {
         needsReconnect: true,
@@ -196,12 +201,20 @@ export async function POST(req: Request) {
   const newlyExtractedItems: StudyItem[] = [];
   const allSavedDocItems: StudyItem[] = [];
   let docsChecked = 0;
+  let failedExtractions = 0;
+  let remainingUnprocessedBlocks = 0;
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
-    const res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    let res: Response;
+    try {
+      res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      continue;
+    }
     if (res.status === 401 || res.status === 403) {
       return NextResponse.json(
         {
@@ -228,18 +241,32 @@ export async function POST(req: Request) {
     const freshForDoc: StudyItem[] = [];
 
     if (newBlocks.length > 0) {
-      // 1. Try OpenRouter LLM extraction for all 4 docs (PT-BR -> English + reading validation)
-      const llmItems = await extractDocItemsFromBlocks({
-        language: doc.language,
-        docKind: doc.kind,
-        defaultUnitId: doc.defaultUnitId,
-        blocks: newBlocks,
-      });
-      freshForDoc.push(...llmItems);
+      // Cap per-sync batch to 6 newest blocks; leave any overflow blocks unmarked for the next sync
+      const batch = newBlocks.slice(-6);
+      remainingUnprocessedBlocks += Math.max(0, newBlocks.length - batch.length);
 
-      // 2. Deterministic fallback for JP personal romaji shorthand if LLM returned nothing
-      if (freshForDoc.length === 0 && doc.kind === "jp_personal") {
-        for (const b of newBlocks) {
+      let batchSucceeded = false;
+      if (isOpenRouterConfigured()) {
+        try {
+          const llmItems = await extractDocItemsFromBlocks({
+            language: doc.language,
+            docKind: doc.kind,
+            defaultUnitId: doc.defaultUnitId,
+            blocks: batch,
+          });
+          freshForDoc.push(...llmItems);
+          batchSucceeded = true;
+        } catch {
+          failedExtractions += 1;
+          batchSucceeded = false;
+        }
+      } else {
+        batchSucceeded = true;
+      }
+
+      // Deterministic fallback for JP personal romaji shorthand if LLM returned nothing (or isn't configured)
+      if (batchSucceeded && freshForDoc.length === 0 && doc.kind === "jp_personal") {
+        for (const b of batch) {
           for (const [idx, line] of b.text.split("\n").entries()) {
             const parsed = normalizePersonalJpLine(line);
             if (!parsed) continue;
@@ -263,7 +290,10 @@ export async function POST(req: Request) {
         }
       }
 
-      for (const b of newBlocks) seen.add(b.hash);
+      // ONLY advance seen hashes for blocks whose extraction actually succeeded
+      if (batchSucceeded) {
+        for (const b of batch) seen.add(b.hash);
+      }
     }
 
     const mergedDocItems = Array.from(
@@ -271,7 +301,7 @@ export async function POST(req: Request) {
     );
 
     // Persist cursor hashes + extracted items privately under user's own RLS row
-    await supabase.from("doc_sync_cursors").upsert(
+    const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
       {
         user_id: userId,
         doc_id: doc.id,
@@ -284,10 +314,25 @@ export async function POST(req: Request) {
       },
       { onConflict: "user_id,doc_id" }
     );
+    if (cursorError) {
+      return NextResponse.json(
+        { error: "Unable to save Google Docs sync progress right now — please try again." },
+        { status: 503 }
+      );
+    }
 
     newlyExtractedItems.push(...freshForDoc);
     allSavedDocItems.push(...mergedDocItems);
   }
+
+  const suffixParts: string[] = [];
+  if (remainingUnprocessedBlocks > 0) {
+    suffixParts.push(`${remainingUnprocessedBlocks} older block(s) left for next sync`);
+  }
+  if (failedExtractions > 0) {
+    suffixParts.push(`${failedExtractions} doc(s) will retry on next sync`);
+  }
+  const suffix = suffixParts.length > 0 ? ` (${suffixParts.join("; ")}).` : ".";
 
   return NextResponse.json({
     mode: "live",
@@ -297,7 +342,7 @@ export async function POST(req: Request) {
     newlyAddedCount: newlyExtractedItems.length,
     message:
       newlyExtractedItems.length > 0
-        ? `Synced ${docsChecked} Google Docs — added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint.`
-        : `Checked ${docsChecked} Google Docs — everything is already up to date.`,
+        ? `Synced ${docsChecked} Google Docs — added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint${suffix}`
+        : `Checked ${docsChecked} Google Docs — everything is already up to date${suffix}`,
   });
 }

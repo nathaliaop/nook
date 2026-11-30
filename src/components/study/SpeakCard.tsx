@@ -12,7 +12,8 @@ import {
   type BrowserSpeechRecognition,
   type SpokenCheckResult,
 } from "@/lib/audio/speech";
-import { isTtsSupported, speakText } from "@/lib/audio/tts";
+import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
+import { useMessages } from "@/i18n/useMessages";
 import { RubyText } from "./RubyText";
 import type { Language, SpeakPayload } from "@/types/nook";
 
@@ -32,6 +33,8 @@ function formatSeconds(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+const MAX_RECORD_SECONDS = 45;
+
 export function SpeakCard({
   language,
   payload,
@@ -41,9 +44,13 @@ export function SpeakCard({
   onOpenAsk,
   askOpen = false,
 }: SpeakCardProps) {
+  const { t, locale } = useMessages();
   const browserRecRef = useRef<BrowserSpeechRecognition | null>(null);
   const voiceRecRef = useRef<VoiceRecordingHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordSecondsRef = useRef(0);
+  const startingMicRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const [listening, setListening] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -55,14 +62,20 @@ export function SpeakCard({
   const [speakingTts, setSpeakingTts] = useState(false);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      stopSpeaking();
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
       voiceRecRef.current?.cancel();
+      voiceRecRef.current = null;
       try {
         browserRecRef.current?.stop();
       } catch {
         // Ignore stop errors on unmount
       }
+      browserRecRef.current = null;
     };
   }, []);
 
@@ -76,69 +89,102 @@ export function SpeakCard({
 
   const handleCancelRecording = () => {
     if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    recordSecondsRef.current = 0;
     voiceRecRef.current?.cancel();
     voiceRecRef.current = null;
     setListening(false);
     setRecordSeconds(0);
   };
 
-  const handleToggleAiMic = async () => {
-    if (checking) return;
+  const stopAndEvaluateAiRecording = async () => {
+    if (!voiceRecRef.current) return;
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    recordSecondsRef.current = 0;
+    setListening(false);
+    const handle = voiceRecRef.current;
+    voiceRecRef.current = null;
+    setChecking(true);
+    setErrorMsg(null);
 
-    if (listening && voiceRecRef.current) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      setListening(false);
-      const handle = voiceRecRef.current;
-      voiceRecRef.current = null;
-      setChecking(true);
-      setErrorMsg(null);
-
+    try {
+      const { base64Wav } = await handle.stop();
+      const res = await fetch("/api/ai/evaluate-speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          targetText: payload.targetText,
+          englishGloss: payload.englishGloss,
+          acceptedKeywords: payload.acceptedKeywords,
+          audioBase64Wav: base64Wav,
+          uiLocale: locale,
+        }),
+      });
+      const rawText = await res.text();
+      let data: {
+        transcript?: string;
+        passed?: boolean;
+        feedback?: string;
+        pronunciationTip?: string;
+        error?: string;
+      } = {};
       try {
-        const { base64Wav } = await handle.stop();
-        const res = await fetch("/api/ai/evaluate-speech", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            language,
-            targetText: payload.targetText,
-            englishGloss: payload.englishGloss,
-            acceptedKeywords: payload.acceptedKeywords,
-            audioBase64Wav: base64Wav,
-          }),
-        });
-        const data = (await res.json()) as {
-          transcript?: string;
-          passed?: boolean;
-          feedback?: string;
-          pronunciationTip?: string;
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(data.error ?? "Unable to check your recording right now.");
-        }
-        const heard = (data.transcript ?? "").trim();
-        setTranscript(heard);
-        setResult({
-          passed: Boolean(data.passed),
-          matchedKeywords: [],
-          similarity: data.passed ? 1 : 0,
-          feedback:
-            data.feedback ??
-            (data.passed
-              ? "Clear and natural pronunciation!"
-              : "Close — listen once and try speaking it smoothly."),
-          pronunciationTip: data.pronunciationTip,
-        });
-      } catch (err) {
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : "Could not check your recording — you can try again or mark Wrong / Right below."
+        data = JSON.parse(rawText);
+      } catch {
+        data = {};
+      }
+      if (!mountedRef.current) return;
+      if (!res.ok) {
+        throw new Error(
+          data.error ??
+            (locale === "pt"
+              ? "Não foi possível verificar sua gravação agora."
+              : "Unable to check your recording right now.")
         );
-      } finally {
+      }
+      const heard = (data.transcript ?? "").trim();
+      setTranscript(heard);
+      setResult({
+        passed: Boolean(data.passed),
+        matchedKeywords: [],
+        similarity: data.passed ? 1 : 0,
+        feedback:
+          data.feedback ??
+          (data.passed
+            ? locale === "pt"
+              ? "Pronúncia clara e natural!"
+              : "Clear and natural pronunciation!"
+            : locale === "pt"
+              ? "Quase lá — ouça uma vez e tente falar com calma."
+              : "Close — listen once and try speaking it smoothly."),
+        pronunciationTip: data.pronunciationTip,
+      });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : locale === "pt"
+            ? "Não foi possível verificar sua gravação — tente de novo ou marque Errei / Acertei abaixo."
+            : "Could not check your recording — you can try again or mark Wrong / Right below."
+      );
+    } finally {
+      if (mountedRef.current) {
         setChecking(false);
         setRecordSeconds(0);
       }
+    }
+  };
+
+  const handleToggleAiMic = async () => {
+    if (checking || startingMicRef.current) return;
+
+    if (listening && voiceRecRef.current) {
+      await stopAndEvaluateAiRecording();
       return;
     }
 
@@ -150,27 +196,44 @@ export function SpeakCard({
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
+    startingMicRef.current = true;
 
     try {
       const handle = await startVoiceRecording();
+      if (!mountedRef.current) {
+        handle.cancel();
+        return;
+      }
       voiceRecRef.current = handle;
       setListening(true);
+      recordSecondsRef.current = 0;
       setRecordSeconds(0);
       timerRef.current = setInterval(() => {
-        setRecordSeconds((s) => s + 1);
+        recordSecondsRef.current += 1;
+        setRecordSeconds(recordSecondsRef.current);
+        if (recordSecondsRef.current >= MAX_RECORD_SECONDS) {
+          void stopAndEvaluateAiRecording();
+        }
       }, 1000);
     } catch (err) {
+      if (!mountedRef.current) return;
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Microphone access was blocked — you can mark Wrong or Right below."
+          : locale === "pt"
+            ? "O acesso ao microfone foi bloqueado — você pode marcar Errei ou Acertei abaixo."
+            : "Microphone access was blocked — you can mark Wrong or Right below."
       );
+    } finally {
+      startingMicRef.current = false;
     }
   };
 
   const handleToggleBrowserMic = () => {
     if (listening && browserRecRef.current) {
-      browserRecRef.current.stop();
+      const active = browserRecRef.current;
+      browserRecRef.current = null;
+      active.stop();
       setListening(false);
       return;
     }
@@ -211,10 +274,16 @@ export function SpeakCard({
     };
 
     rec.onerror = () => {
+      if (browserRecRef.current === rec) {
+        browserRecRef.current = null;
+      }
       setListening(false);
     };
 
     rec.onend = () => {
+      if (browserRecRef.current === rec) {
+        browserRecRef.current = null;
+      }
       setListening(false);
       if (latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({
@@ -232,6 +301,22 @@ export function SpeakCard({
   };
 
   const handleToggleMic = () => {
+    stopSpeaking();
+    setSpeakingTts(false);
+
+    // Stop whichever capture handle is currently open even if aiAllowed flipped mid-clip
+    if (voiceRecRef.current) {
+      void stopAndEvaluateAiRecording();
+      return;
+    }
+    if (browserRecRef.current) {
+      const active = browserRecRef.current;
+      browserRecRef.current = null;
+      active.stop();
+      setListening(false);
+      return;
+    }
+
     if (aiAllowed) {
       void handleToggleAiMic();
     } else {
@@ -280,14 +365,20 @@ export function SpeakCard({
               <line x1="12" y1="19" x2="12" y2="22" />
             </svg>
             {checking
-              ? "Checking..."
+              ? t.common.checking
               : listening
                 ? aiAllowed
-                  ? `Stop & check · ${formatSeconds(recordSeconds)}`
-                  : "Stop recording"
+                  ? locale === "pt"
+                    ? `Parar e verificar · ${formatSeconds(recordSeconds)}`
+                    : `Stop & check · ${formatSeconds(recordSeconds)}`
+                  : locale === "pt"
+                    ? "Parar gravação"
+                    : "Stop recording"
                 : result
-                  ? "Try again"
-                  : "Tap to speak"}
+                  ? t.common.retry
+                  : locale === "pt"
+                    ? "Toque para falar"
+                    : "Tap to speak"}
           </button>
 
           {listening && aiAllowed ? (
@@ -296,7 +387,7 @@ export function SpeakCard({
               onClick={handleCancelRecording}
               className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
             >
-              Cancel
+              {locale === "pt" ? "Cancelar" : "Cancel"}
             </button>
           ) : (
             <button
@@ -316,14 +407,20 @@ export function SpeakCard({
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
               </svg>
-              {speakingTts ? "Playing..." : "Listen"}
+              {speakingTts
+                ? locale === "pt"
+                  ? "Tocando..."
+                  : "Playing..."
+                : t.common.listen}
             </button>
           )}
         </div>
 
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
-            Microphone recording isn’t available here — say the phrase aloud and mark Wrong or Right below.
+            {locale === "pt"
+              ? "A gravação de microfone não está disponível aqui — diga a frase em voz alta e marque Errei ou Acertei abaixo."
+              : "Microphone recording isn’t available here — say the phrase aloud and mark Wrong or Right below."}
           </p>
         )}
 
@@ -348,7 +445,7 @@ export function SpeakCard({
             <div className="font-medium">{result.feedback}</div>
             {result.pronunciationTip && (
               <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
-                Tip: {result.pronunciationTip}
+                {locale === "pt" ? "Dica:" : "Tip:"} {result.pronunciationTip}
               </div>
             )}
           </div>
@@ -368,7 +465,7 @@ export function SpeakCard({
                 : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            {askOpen ? "Close" : "Ask"}
+            {askOpen ? t.common.close : t.common.ask}
           </button>
         ) : (
           <span />
@@ -380,7 +477,7 @@ export function SpeakCard({
             onClick={() => onGrade(result.passed)}
             className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
           >
-            Continue
+            {t.common.continue}
           </button>
         ) : (
           <div className="flex items-center gap-2">
@@ -389,14 +486,14 @@ export function SpeakCard({
               onClick={() => onGrade(false)}
               className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
             >
-              Wrong
+              {t.common.wrong}
             </button>
             <button
               type="button"
               onClick={() => onGrade(true)}
               className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
             >
-              Right
+              {t.common.right}
             </button>
           </div>
         )}
