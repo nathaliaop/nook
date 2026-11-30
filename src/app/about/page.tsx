@@ -269,8 +269,8 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "6 dias até florir · Nunca murcham"
-              : "6 days to bloom · Never wilts"}
+              ? "1 estágio = 220 pts · 6 estágios até florir · Nunca murcham"
+              : "1 stage = 220 pts · 6 stages to bloom · Never wilts"}
           </span>
         </div>
 
@@ -318,7 +318,7 @@ export default function AboutPage() {
               {locale === "pt" ? "Redação semanal" : "Weekly essay"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              {locale === "pt" ? "+1 flor" : "+1 bloom"}
+              {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
             </span>
           </div>
 
@@ -327,7 +327,7 @@ export default function AboutPage() {
               {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              {locale === "pt" ? "+1 flor" : "+1 bloom"}
+              {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
             </span>
           </div>
         </div>
