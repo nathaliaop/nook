@@ -541,6 +541,7 @@ export interface ConversationTurnMessage {
 async function callOpenRouterWithAudio(params: {
   model: string;
   system: string;
+  history?: ConversationTurnMessage[];
   userText: string;
   audioBase64Wav?: string;
   jsonMode?: boolean;
@@ -564,6 +565,11 @@ async function callOpenRouterWithAudio(params: {
       ]
     : params.userText;
 
+  const priorMessages = (params.history ?? []).map((m) => ({
+    role: m.role,
+    content: m.text,
+  }));
+
   let res: Response;
   try {
     res = await fetch(OPENROUTER_URL, {
@@ -578,10 +584,11 @@ async function callOpenRouterWithAudio(params: {
         model: params.model,
         messages: [
           { role: "system", content: params.system },
+          ...priorMessages,
           { role: "user", content: userContent },
         ],
         ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
-        temperature: 0.4,
+        temperature: 0.2,
       }),
       signal: AbortSignal.timeout(params.timeoutMs ?? 35_000),
     });
@@ -608,7 +615,8 @@ async function callOpenRouterWithAudio(params: {
 
 /**
  * Run one turn of a DELF/DALF or JLPT-style back-and-forth voice conversation.
- * Stays 100% in character (zero mid-chat corrections) and naturally wraps up around turn 8.
+ * Stays warm and in character, answers vocabulary/clarification questions directly,
+ * and naturally wraps up around turn 8.
  */
 export async function runConversationTurn(params: {
   language: Language;
@@ -656,41 +664,50 @@ export async function runConversationTurn(params: {
         ? `Subtly frame your questions so the learner gets natural openings to use "${params.targetGrammar}" — without ever mentioning the grammar rule out loud.`
         : "Keep the tone warm, relaxed, and genuinely curious like a friendly café conversation.";
 
+  const glossLang = isPt ? "Brazilian Portuguese" : "English";
+
+  const vocabHelpGuidance =
+    params.language === "FR"
+      ? [
+          `CRITICAL — ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
+          `1) If the learner asks what a French word or phrase means (e.g. "c'est quoi X ?", "qu'est-ce que ça veut dire X ?", "je ne comprends pas X"), explain it immediately in simple French AND include a short ${glossLang} gloss in parentheses (e.g. « « Prévoir » veut dire organiser quelque chose à l’avance (${isPt ? "planejar / prever" : "to plan ahead"}). »), then gently repeat or re-ask your previous question so they can answer it.`,
+          `2) If the learner asks how to say a Portuguese or English word in French (e.g. "raposa en portugais, je ne sais pas comment on dit"), warmly give them the French word right in natural French (e.g. « Ah, « raposa » se dit « un renard » en français ! Tu voulais dire quoi à propos des renards ? »).`,
+          `3) If the learner says they didn't understand, rephrase your previous question in simpler French instead of changing the subject.`,
+        ].join(" ")
+      : [
+          `CRITICAL — ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
+          `1) If the learner asks what a Japanese word or phrase means (e.g. "計画は何ですか？", "けいかくは何ですか？", "〇〇の意味は何ですか？", "分かりません"), explain it immediately in simple polite Japanese AND include a short ${glossLang} gloss in parentheses (e.g. 「計画（けいかく）」は、これから何をするか決めること（${isPt ? "plano" : "plan"}）ですよ！), then gently re-ask your previous question so they can answer it.`,
+          `2) If the learner asks how to say a Portuguese or English word in Japanese, warmly give them the Japanese word right in polite Japanese (e.g. 「raposa」は日本語で「きつね（狐）」と言いますよ！それで、きつねについて何と言いたかったですか？).`,
+          `3) If the learner says they didn't understand, rephrase your previous question in simpler Japanese instead of changing the subject.`,
+        ].join(" ");
+
   const systemPrompt = [
-    `You are nook, a warm, attentive native conversation partner speaking exclusively in ${langDesc}.`,
+    `You are nook, a warm, attentive native conversation partner speaking in ${langDesc}.`,
     `Topic: "${params.topic}".`,
     styleGuidance,
-    "Stay 100% in character during the conversation. NEVER give unsolicited corrections or grammar lectures mid-chat, and ALWAYS write assistantReply in the target language.",
-    params.language === "FR"
-      ? 'Helpful vocabulary exception: if the learner explicitly asks how to say a Portuguese or English word in French (or drops a Portuguese/English word because they forgot the French word, e.g. "raposa en portugais, je ne sais pas comment on dit"), warmly tell them the French word right in natural French (for example: « Ah, "raposa" se dit « un renard » en français ! Alors, tu voulais dire quoi à propos des renards ? ») and smoothly keep the conversation going.'
-      : 'Helpful vocabulary exception: if the learner explicitly asks how to say a Portuguese or English word in Japanese (or drops a Portuguese/English word because they forgot the Japanese word), warmly tell them the Japanese word right in natural polite Japanese (for example: 「raposa」は日本語で「きつね（狐）」と言いますよ！それで、きつねについて何と言いたかったですか？) and smoothly keep the conversation going.',
+    "Stay warm and encouraging. NEVER give unsolicited grammar corrections or lectures mid-chat (save corrections for the end recap).",
+    vocabHelpGuidance,
     isFinalTurn
-      ? "This is the final turn of the dialogue: respond warmly to what the learner just said and bring the conversation to a natural, pleasant closing goodbye (no new open-ended question)."
+      ? "This is the final turn of the dialogue: respond warmly to what the learner just said (still answering any word question if they asked one!) and bring the conversation to a natural, pleasant closing goodbye."
       : params.history.length === 0
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
-        : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance.",
+        : "If the learner asked a vocabulary or clarification question, answer it directly first and gently invite them back to the previous question. Otherwise, react naturally to what they just said in 1-2 sentences, then ask ONE engaging follow-up question.",
     params.userAudioBase64
-      ? `Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script, preserving any Portuguese/English word they explicitly asked how to translate). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
+      ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript — NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
   ].join(" ");
 
-  const historyBlock =
-    params.history.length > 0
-      ? params.history
-          .map((m) => `${m.role === "assistant" ? "Partner" : "Learner"}: ${m.text}`)
-          .join("\n")
-      : "(Start of conversation — no turns yet.)";
-
   const userPrompt = params.userAudioBase64
-    ? `Conversation so far (turn ${params.turnNumber} of ${params.maxTurns}):\n${historyBlock}\n\nThe learner's new spoken turn is attached as WAV audio. Transcribe it and reply in character.`
+    ? `Turn ${params.turnNumber} of ${params.maxTurns}. Listen to the attached WAV recording of the learner's reply, transcribe it faithfully into userTranscript, and reply warmly in assistantReply.`
     : normalizedTyped
-      ? `Conversation so far (turn ${params.turnNumber} of ${params.maxTurns}):\n${historyBlock}\n\nLearner's new turn: ${normalizedTyped}\n\nReply in character.`
+      ? `Turn ${params.turnNumber} of ${params.maxTurns}. Learner wrote: ${normalizedTyped}`
       : `Start the conversation on topic: "${params.topic}".`;
 
   const raw = await callOpenRouterWithAudio({
     model: getFastModel(),
     system: systemPrompt,
+    history: params.history,
     userText: userPrompt,
     audioBase64Wav: params.userAudioBase64,
     jsonMode: true,

@@ -127,7 +127,14 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
     throw new Error("Microphone recording is not supported in this browser.");
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: 1,
+    },
+  });
   const preferredMimeTypes = [
     "audio/webm;codecs=opus",
     "audio/webm",
@@ -153,7 +160,8 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
     }
   };
 
-  recorder.start();
+  // Flush chunks every 250ms so mobile Safari / Chrome never drops trailing audio
+  recorder.start(250);
 
   return {
     cancel: () => {
@@ -190,7 +198,12 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
           reject(new Error("Recording failed. Please check microphone permissions."));
         };
         if (recorder.state !== "inactive") {
-          recorder.stop();
+          // Brief 120ms tail grace so the final syllable isn't clipped when tapping stop
+          window.setTimeout(() => {
+            if (recorder.state !== "inactive") {
+              recorder.stop();
+            }
+          }, 120);
         } else {
           stopTracks();
           reject(new Error("Recorder was already stopped."));
