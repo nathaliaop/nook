@@ -1,17 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
-  DEFI_SUB_LESSON_COUNT,
-  getDefiSubLessonLabel,
   getDefiSubLessons,
   getUnlockedDefiLessonIndices,
 } from "@/lib/defi-lessons";
-import { getUnitMasteryStats } from "@/lib/fsrs";
+import {
+  getUnitMasteryStats,
+  isAiOnlyExerciseType,
+  isStudyStreamExcludedType,
+  SPRINT_MASTERY_THRESHOLD,
+} from "@/lib/fsrs";
 import type { CurriculumUnit, StudyItem, Track } from "@/types/nook";
 
 interface TextbookSection {
@@ -26,6 +29,14 @@ const TEXTBOOKS: TextbookSection[] = [
   { track: "defi", title: "Défi 1–3", language: "FR" },
 ];
 
+function stripTrailingParen(title: string): string {
+  return title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+function shortTopicName(topic: string): string {
+  return topic.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
 export default function LessonsPage() {
   const router = useRouter();
   const {
@@ -39,8 +50,6 @@ export default function LessonsPage() {
     toggleDefiLessonStudied,
   } = useNook();
   const { t, locale } = useMessages();
-  // Explicit user expand/collapse overrides for Défi units; partially studied units default to expanded
-  const [expandedDefiUnits, setExpandedDefiUnits] = useState<Record<string, boolean>>({});
 
   const itemsByUnit = useMemo(() => {
     const map = new Map<string, StudyItem[]>();
@@ -84,6 +93,118 @@ export default function LessonsPage() {
 
           if (bookUnits.length === 0) return null;
 
+          if (book.track === "defi") {
+            const flatDefiRows = bookUnits.flatMap((unit) => {
+              const unitItems = itemsByUnit.get(unit.id) ?? [];
+              const subLessons = getDefiSubLessons(unit.id, unitItems);
+              // Reverse within unit so L100 -> L1 matches MNN L50 -> L1 ordering
+              return [...subLessons].reverse().map((sub) => ({ unit, unitItems, sub }));
+            });
+
+            return (
+              <section
+                key={book.track}
+                className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+              >
+                <div className="border-b border-[var(--nook-border)] px-5 py-3.5">
+                  <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                    {book.title}
+                  </h2>
+                </div>
+
+                <div className="divide-y divide-[var(--nook-border)]">
+                  {flatDefiRows.map(({ unit, unitItems, sub }) => {
+                    const status = state.unitStates[unit.id] ?? "locked";
+                    const unlockedIndices = getUnlockedDefiLessonIndices(
+                      unit.id,
+                      status,
+                      state.settings.defiUnlockedLessons
+                    );
+                    const isChecked = unlockedIndices.includes(sub.index);
+                    const isSprint = status === "sprint" && isChecked;
+                    const lessonCode = `${unit.code} ${sub.code}`;
+                    const unitTheme = stripTrailingParen(unit.title);
+                    const detailLabel = sub.topic
+                      ? shortTopicName(sub.topic)
+                      : locale === "pt"
+                        ? sub.dossierLabelPt
+                        : sub.dossierLabelEn;
+                    const rowTitle = `${unitTheme} · ${detailLabel}`;
+
+                    const subItemIdSet = new Set(sub.itemIds);
+                    const eligibleSubItems = unitItems.filter(
+                      (i) =>
+                        subItemIdSet.has(i.id) &&
+                        !isStudyStreamExcludedType(i.exerciseType) &&
+                        (aiAllowed || !isAiOnlyExerciseType(i.exerciseType))
+                    );
+                    const subTotal = eligibleSubItems.length;
+                    const subMastered = eligibleSubItems.filter(
+                      (i) =>
+                        (state.reviewStates[i.id]?.sprintRightCount ?? 0) >=
+                        SPRINT_MASTERY_THRESHOLD
+                    ).length;
+                    const pct = subTotal > 0 ? Math.round((subMastered / subTotal) * 100) : 0;
+
+                    return (
+                      <div
+                        key={`${unit.id}-${sub.index}`}
+                        onClick={() => handleOpenLesson(unit)}
+                        className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+                          isSprint
+                            ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
+                            : isChecked
+                              ? "hover:bg-[var(--nook-surface-2)]/60"
+                              : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+                          <input
+                            type="checkbox"
+                            className="nook-check mt-0.5 sm:mt-0"
+                            checked={isChecked}
+                            aria-label={
+                              locale === "pt"
+                                ? `Marcar ${lessonCode} ${rowTitle} como estudada`
+                                : `Mark ${lessonCode} ${rowTitle} as studied`
+                            }
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) =>
+                              toggleDefiLessonStudied(unit.id, sub.index, e.target.checked)
+                            }
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
+                              <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
+                                {lessonCode}
+                              </span>
+                              {rowTitle}
+                            </div>
+                          </div>
+                        </div>
+
+                        {isSprint && subTotal > 0 && (
+                          <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
+                            <span className="text-xs font-medium text-[var(--nook-accent)]">
+                              {subMastered}/{subTotal}{" "}
+                              {locale === "pt" ? "dominados" : "mastered"}
+                            </span>
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                              <div
+                                className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          }
+
           return (
             <section
               key={book.track}
@@ -100,35 +221,11 @@ export default function LessonsPage() {
                   const status = state.unitStates[unit.id] ?? "locked";
                   const isStudied = status !== "locked";
                   const isSprint = status === "sprint";
-                  const isDefi = unit.track === "defi";
-                  const unitItems = itemsByUnit.get(unit.id) ?? [];
-                  const defiUnlockedIndices = isDefi
-                    ? getUnlockedDefiLessonIndices(
-                        unit.id,
-                        status,
-                        state.settings.defiUnlockedLessons
-                      )
-                    : [];
-                  const isDefiPartial =
-                    isDefi &&
-                    defiUnlockedIndices.length > 0 &&
-                    defiUnlockedIndices.length < DEFI_SUB_LESSON_COUNT;
-                  const isDefiAllChecked =
-                    isDefi && defiUnlockedIndices.length >= DEFI_SUB_LESSON_COUNT;
-                  const isExpanded = isDefi
-                    ? (expandedDefiUnits[unit.id] ?? isDefiPartial)
-                    : false;
-                  const defiSubLessons =
-                    isDefi && isExpanded ? getDefiSubLessons(unit.id, unitItems) : [];
-
                   const stats = getUnitMasteryStats(
                     unit.id,
-                    unitItems,
+                    itemsByUnit.get(unit.id) ?? [],
                     state.reviewStates,
-                    {
-                      aiEnabled: aiAllowed,
-                      defiUnlockedLessons: state.settings.defiUnlockedLessons,
-                    }
+                    { aiEnabled: aiAllowed }
                   );
                   const pct =
                     stats.total > 0
@@ -136,147 +233,54 @@ export default function LessonsPage() {
                       : 0;
 
                   return (
-                    <div key={unit.id}>
-                      <div
-                        onClick={() => handleOpenLesson(unit)}
-                        className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                          isSprint
-                            ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
-                            : isStudied
-                              ? "hover:bg-[var(--nook-surface-2)]/60"
-                              : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-                          <input
-                            type="checkbox"
-                            ref={(el) => {
-                              if (el) el.indeterminate = isDefiPartial;
-                            }}
-                            className="nook-check mt-0.5 sm:mt-0"
-                            checked={isDefi ? isDefiAllChecked : isStudied}
-                            aria-label={
-                              locale === "pt"
-                                ? `Marcar ${unit.code} ${unit.title} como estudada`
-                                : `Mark ${unit.code} ${unit.title} as studied`
-                            }
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) =>
-                              toggleUnitStudied(unit.id, e.target.checked)
-                            }
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
-                              <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
-                                {unit.code}
-                              </span>
-                              {unit.title}
-                            </div>
+                    <div
+                      key={unit.id}
+                      onClick={() => handleOpenLesson(unit)}
+                      className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+                        isSprint
+                          ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
+                          : isStudied
+                            ? "hover:bg-[var(--nook-surface-2)]/60"
+                            : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+                        <input
+                          type="checkbox"
+                          className="nook-check mt-0.5 sm:mt-0"
+                          checked={isStudied}
+                          aria-label={
+                            locale === "pt"
+                              ? `Marcar ${unit.code} ${unit.title} como estudada`
+                              : `Mark ${unit.code} ${unit.title} as studied`
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) =>
+                            toggleUnitStudied(unit.id, e.target.checked)
+                          }
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
+                            <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
+                              {unit.code}
+                            </span>
+                            {unit.title}
                           </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center justify-between gap-2.5 pl-[30px] sm:justify-end sm:pl-0">
-                          {isSprint && stats.total > 0 && (
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-xs font-medium text-[var(--nook-accent)]">
-                                {stats.mastered}/{stats.total}{" "}
-                                {locale === "pt" ? "dominados" : "mastered"}
-                              </span>
-                              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
-                                <div
-                                  className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {isDefi && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandedDefiUnits((prev) => ({
-                                  ...prev,
-                                  [unit.id]: !isExpanded,
-                                }));
-                              }}
-                              aria-expanded={isExpanded}
-                              aria-label={
-                                locale === "pt"
-                                  ? `Mostrar lições de ${unit.code}`
-                                  : `Show lessons in ${unit.code}`
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                            >
-                              <span className="font-mono">
-                                {defiUnlockedIndices.length}/{DEFI_SUB_LESSON_COUNT}
-                              </span>
-                              <svg
-                                width="12"
-                                height="12"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                                className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                              >
-                                <polyline points="6 9 12 15 18 9" />
-                              </svg>
-                            </button>
-                          )}
                         </div>
                       </div>
 
-                      {isDefi && isExpanded && (
-                        <div className="divide-y divide-[var(--nook-border)]/70 border-t border-[var(--nook-border)]/70 bg-[var(--nook-bg)]/60">
-                          {defiSubLessons.map((sub) => {
-                            const checked = defiUnlockedIndices.includes(sub.index);
-                            const label = getDefiSubLessonLabel(sub, locale);
-                            return (
-                              <label
-                                key={sub.index}
-                                className="flex cursor-pointer items-center justify-between gap-3 py-2.5 pl-12 pr-5 text-xs transition-colors hover:bg-[var(--nook-surface-2)]/50"
-                              >
-                                <div className="flex min-w-0 items-start gap-3 sm:items-center">
-                                  <input
-                                    type="checkbox"
-                                    className="nook-check mt-0.5 sm:mt-0"
-                                    checked={checked}
-                                    onChange={(e) =>
-                                      toggleDefiLessonStudied(
-                                        unit.id,
-                                        sub.index,
-                                        e.target.checked
-                                      )
-                                    }
-                                  />
-                                  <div className="min-w-0">
-                                    <span
-                                      className={
-                                        checked
-                                          ? "font-medium text-[var(--nook-ink)]"
-                                          : "text-[var(--nook-ink-muted)]"
-                                      }
-                                    >
-                                      {label}
-                                    </span>
-                                    {sub.topic && (
-                                      <span className="ml-2 text-[11px] text-[var(--nook-ink-subtle)]">
-                                        · {sub.topic}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                                  {sub.itemIds.length}
-                                </span>
-                              </label>
-                            );
-                          })}
+                      {isSprint && stats.total > 0 && (
+                        <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
+                          <span className="text-xs font-medium text-[var(--nook-accent)]">
+                            {stats.mastered}/{stats.total}{" "}
+                            {locale === "pt" ? "dominados" : "mastered"}
+                          </span>
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
                         </div>
                       )}
                     </div>

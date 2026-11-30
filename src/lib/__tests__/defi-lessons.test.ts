@@ -18,9 +18,12 @@ import type { ReviewState, UnitStatus } from "@/types/nook";
 
 describe("Défi per-lesson sub-unit unlocking", () => {
   it("partitions every Défi unit (1–3) cleanly into 4 non-empty lessons covering 100% of active items", () => {
-    const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
+    const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi").sort(
+      (a, b) => a.sortOrder - b.sortOrder
+    );
     expect(defiUnits).toHaveLength(25);
 
+    const allLessonNumbers: number[] = [];
     for (const unit of defiUnits) {
       const unitItems = SEED_STUDY_ITEMS.filter(
         (i) => i.unitId === unit.id && !isStudyStreamExcludedType(i.exerciseType)
@@ -30,6 +33,8 @@ describe("Défi per-lesson sub-unit unlocking", () => {
 
       const seen = new Set<string>();
       for (const sub of subLessons) {
+        allLessonNumbers.push(sub.globalLessonNumber);
+        expect(sub.code).toBe(`L${sub.globalLessonNumber}`);
         expect(sub.itemIds.length, `${unit.id} lesson ${sub.index} should not be empty`).toBeGreaterThan(0);
         for (const id of sub.itemIds) {
           expect(seen.has(id), `Duplicate item ${id} in ${unit.id}`).toBe(false);
@@ -38,6 +43,7 @@ describe("Défi per-lesson sub-unit unlocking", () => {
       }
       expect(seen.size).toBe(unitItems.length);
     }
+    expect(allLessonNumbers).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
   });
 
   it("preserves full unlock for existing studied Défi units with no partial override", () => {

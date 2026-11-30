@@ -6,26 +6,34 @@ export const ALL_DEFI_SUB_LESSONS: ReadonlyArray<number> = [0, 1, 2, 3];
 
 export interface DefiSubLesson {
   index: number;
+  /** Continuous lesson number across Défi 1–3 (1..100). */
+  globalLessonNumber: number;
   code: string;
   labelEn: string;
   labelPt: string;
+  dossierLabelEn: string;
+  dossierLabelPt: string;
   topic?: string;
   itemIds: string[];
 }
 
-const SUB_LESSON_META: ReadonlyArray<{
-  code: string;
-  labelEn: string;
-  labelPt: string;
-}> = [
-  { code: "D1 · L1", labelEn: "Dossier 1 · Lesson 1", labelPt: "Dossiê 1 · Lição 1" },
-  { code: "D1 · L2", labelEn: "Dossier 1 · Lesson 2", labelPt: "Dossiê 1 · Lição 2" },
-  { code: "D2 · L1", labelEn: "Dossier 2 · Lesson 1", labelPt: "Dossiê 2 · Lição 1" },
-  { code: "D2 · L2", labelEn: "Dossier 2 · Lesson 2", labelPt: "Dossiê 2 · Lição 2" },
-];
+const DEFI_BOOK_UNIT_OFFSETS: Record<number, number> = {
+  1: 0, // Défi 1: U1–U8 -> L1–L32
+  2: 8, // Défi 2: U1–U8 -> L33–L64
+  3: 16, // Défi 3: U1–U9 -> L65–L100
+};
 
 export function isDefiUnitId(unitId: string): boolean {
   return unitId.startsWith("defi-");
+}
+
+export function getDefiGlobalLessonNumber(unitId: string, subIndex: number): number {
+  const match = /^defi-(\d+)-(\d+)$/.exec(unitId);
+  if (!match) return subIndex + 1;
+  const book = Number(match[1]);
+  const unitNum = Number(match[2]);
+  const bookOffset = DEFI_BOOK_UNIT_OFFSETS[book] ?? 0;
+  return (bookOffset + Math.max(0, unitNum - 1)) * DEFI_SUB_LESSON_COUNT + subIndex + 1;
 }
 
 function normalizeForMatch(text: string): string {
@@ -180,14 +188,21 @@ export function getDefiSubLessons(
     practiceCounts[chosen] += 1;
   }
 
-  return SUB_LESSON_META.map((meta, index) => ({
-    index,
-    code: meta.code,
-    labelEn: meta.labelEn,
-    labelPt: meta.labelPt,
-    topic: topics[index],
-    itemIds: buckets[index],
-  }));
+  return ALL_DEFI_SUB_LESSONS.map((index) => {
+    const num = getDefiGlobalLessonNumber(unitId, index);
+    const dossierNum = index < 2 ? 1 : 2;
+    return {
+      index,
+      globalLessonNumber: num,
+      code: `L${num}`,
+      labelEn: `Lesson ${num}`,
+      labelPt: `Lição ${num}`,
+      dossierLabelEn: `Dossier ${dossierNum}`,
+      dossierLabelPt: `Dossiê ${dossierNum}`,
+      topic: topics[index],
+      itemIds: buckets[index],
+    };
+  });
 }
 
 export function getDefiSubLessonLabel(lesson: DefiSubLesson, locale: UiLocale): string {
