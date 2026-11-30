@@ -73,24 +73,76 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   }, [state.compositions, nowMs]);
 
   return (
-    <div className="space-y-5">
-      {/* Desk top switcher: Read | Essays | Chat + contextual quiet right status */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
+    <div className="space-y-4">
+      {/* Desk top switcher: full-width 3-column bar with icons + labels */}
+      <div className="space-y-2.5">
+        <div
+          role="tablist"
+          aria-label="Desk"
+          className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium"
+        >
           {deskTabs.map((tab) => {
             const active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
+                role="tab"
+                aria-selected={active}
                 type="button"
                 onClick={() => handleSelectTab(tab.key)}
-                className={`rounded-lg px-3.5 py-1.5 transition-colors ${
+                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 transition-colors ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                     : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                 }`}
               >
-                {tab.label}
+                {tab.key === "read" && (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                )}
+                {tab.key === "essays" && (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                )}
+                {tab.key === "chat" && (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                )}
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -98,7 +150,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
 
         {/* Quiet right status: blank on Read, credit status on Essays, 2-pip weekly cadence on Chat */}
         {activeTab === "essays" && (
-          <div className="text-xs text-[var(--nook-ink-muted)]">
+          <div className="flex justify-end text-xs text-[var(--nook-ink-muted)]">
             {credits > 0 ? (
               <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
                 {t.desk.creditReady(credits)}
@@ -112,7 +164,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
         )}
 
         {activeTab === "chat" && (
-          <div className="inline-flex items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
+          <div className="flex items-center justify-end gap-2 text-xs text-[var(--nook-ink-muted)]">
             <span className="inline-flex items-center gap-1" aria-hidden="true">
               {Array.from({ length: WEEKLY_CHAT_GOAL }, (_, pip) => (
                 <span

@@ -341,6 +341,97 @@ export function ChatPracticePanel({
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const ttsGenRef = useRef(0);
+  const ttsCacheRef = useRef<Map<string, string>>(new Map());
+
+  const stopChatVoice = () => {
+    ttsGenRef.current += 1;
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.onended = null;
+      ttsAudioRef.current.onerror = null;
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current.src = "";
+      ttsAudioRef.current = null;
+    }
+    stopSpeaking();
+  };
+
+  const playChatVoice = (text: string, onEnd?: () => void) => {
+    stopChatVoice();
+    const gen = ttsGenRef.current;
+    const trimmed = text.trim();
+    if (!trimmed) {
+      onEnd?.();
+      return;
+    }
+
+    const fallbackToBrowser = () => {
+      if (!mountedRef.current || ttsGenRef.current !== gen) return;
+      speakText(trimmed, language, { onEnd });
+    };
+
+    const playBlobUrl = (blobUrl: string) => {
+      if (!mountedRef.current || ttsGenRef.current !== gen) return;
+      const audio = new Audio(blobUrl);
+      ttsAudioRef.current = audio;
+      audio.onended = () => {
+        if (ttsGenRef.current === gen) {
+          ttsAudioRef.current = null;
+          onEnd?.();
+        }
+      };
+      audio.onerror = () => {
+        if (ttsGenRef.current === gen) {
+          ttsAudioRef.current = null;
+          fallbackToBrowser();
+        }
+      };
+      void audio.play().catch(() => {
+        if (ttsGenRef.current === gen) {
+          ttsAudioRef.current = null;
+          fallbackToBrowser();
+        }
+      });
+    };
+
+    const cacheKey = `${language}:${trimmed}`;
+    const cachedUrl = ttsCacheRef.current.get(cacheKey);
+    if (cachedUrl) {
+      playBlobUrl(cachedUrl);
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      fallbackToBrowser();
+      return;
+    }
+
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+
+    void fetch("/api/ai/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: trimmed, language }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (!mountedRef.current || ttsGenRef.current !== gen) return;
+        const url = URL.createObjectURL(blob);
+        ttsCacheRef.current.set(cacheKey, url);
+        playBlobUrl(url);
+      })
+      .catch(() => {
+        if (controller.signal.aborted || !mountedRef.current || ttsGenRef.current !== gen) return;
+        fallbackToBrowser();
+      });
+  };
 
   const draftStorageKey = `nook_chat_draft_${language}`;
 
@@ -512,10 +603,23 @@ export function ChatPracticePanel({
 
   useEffect(() => {
     mountedRef.current = true;
+    const cache = ttsCacheRef.current;
     return () => {
       mountedRef.current = false;
       sessionGenRef.current += 1;
+      ttsGenRef.current += 1;
+      ttsAbortRef.current?.abort();
+      ttsAbortRef.current = null;
+      if (ttsAudioRef.current) {
+        ttsAudioRef.current.pause();
+        ttsAudioRef.current.src = "";
+        ttsAudioRef.current = null;
+      }
       stopSpeaking();
+      for (const url of cache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      cache.clear();
       recorderRef.current?.cancel();
       recorderRef.current = null;
       if (timerRef.current) clearInterval(timerRef.current);
@@ -526,7 +630,7 @@ export function ChatPracticePanel({
   const resetChat = () => {
     sessionGenRef.current += 1;
     clearSavedDraft();
-    stopSpeaking();
+    stopChatVoice();
     setSpeakingMsgIdx(null);
     recorderRef.current?.cancel();
     recorderRef.current = null;
@@ -605,7 +709,7 @@ export function ChatPracticePanel({
       }
       setMessages([{ role: "assistant", text: data.assistantReply }]);
       if (autoPlayVoice) {
-        speakText(data.assistantReply, language);
+        playChatVoice(data.assistantReply);
       }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
@@ -683,7 +787,7 @@ export function ChatPracticePanel({
         setShouldWrapUp(true);
       }
       if (autoPlayVoice) {
-        speakText(data.assistantReply, language);
+        playChatVoice(data.assistantReply);
       }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
@@ -732,7 +836,7 @@ export function ChatPracticePanel({
 
   const handleToggleMic = async () => {
     // Always silence any active TTS immediately when the user taps the mic
-    stopSpeaking();
+    stopChatVoice();
     setSpeakingMsgIdx(null);
 
     if (sending || startingMicRef.current) return;
@@ -816,7 +920,7 @@ export function ChatPracticePanel({
   const handleSendTyped = async () => {
     const raw = typedInput.trim();
     if (!raw || sending) return;
-    stopSpeaking();
+    stopChatVoice();
     setSpeakingMsgIdx(null);
     const text = language === "JP" ? finalizeJapaneseRomaji(raw) : raw;
     setTypedInput("");
@@ -826,7 +930,7 @@ export function ChatPracticePanel({
   const handleWrapUp = async () => {
     if (!activeTopic || messages.length < 2 || wrapping) return;
     const gen = sessionGenRef.current;
-    stopSpeaking();
+    stopChatVoice();
     setSpeakingMsgIdx(null);
     setWrapping(true);
     setError(null);
@@ -1005,7 +1109,7 @@ export function ChatPracticePanel({
               const next = !autoPlayVoice;
               setAutoPlayVoice(next);
               if (!next) {
-                stopSpeaking();
+                stopChatVoice();
                 setSpeakingMsgIdx(null);
               }
             }}
@@ -1103,15 +1207,14 @@ export function ChatPracticePanel({
                     type="button"
                     onClick={() => {
                       if (speakingMsgIdx === idx) {
-                        stopSpeaking();
+                        stopChatVoice();
                         setSpeakingMsgIdx(null);
                         return;
                       }
                       setSpeakingMsgIdx(idx);
-                      speakText(msg.text, language, {
-                        onEnd: () =>
-                          setSpeakingMsgIdx((cur) => (cur === idx ? null : cur)),
-                      });
+                      playChatVoice(msg.text, () =>
+                        setSpeakingMsgIdx((cur) => (cur === idx ? null : cur))
+                      );
                     }}
                     className="underline decoration-dotted hover:text-[var(--nook-ink)]"
                   >

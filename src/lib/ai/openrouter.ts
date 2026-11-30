@@ -633,14 +633,17 @@ export async function runConversationTurn(params: {
     `You are nook, a warm, attentive native conversation partner speaking exclusively in ${langDesc}.`,
     `Topic: "${params.topic}".`,
     styleGuidance,
-    "Stay 100% in character during the conversation. NEVER correct the learner, NEVER switch to English or Portuguese inside assistantReply, and NEVER give grammar commentary mid-chat.",
+    "Stay 100% in character during the conversation. NEVER give unsolicited corrections or grammar lectures mid-chat, and ALWAYS write assistantReply in the target language.",
+    params.language === "FR"
+      ? 'Helpful vocabulary exception: if the learner explicitly asks how to say a Portuguese or English word in French (or drops a Portuguese/English word because they forgot the French word, e.g. "raposa en portugais, je ne sais pas comment on dit"), warmly tell them the French word right in natural French (for example: « Ah, "raposa" se dit « un renard » en français ! Alors, tu voulais dire quoi à propos des renards ? ») and smoothly keep the conversation going.'
+      : 'Helpful vocabulary exception: if the learner explicitly asks how to say a Portuguese or English word in Japanese (or drops a Portuguese/English word because they forgot the Japanese word), warmly tell them the Japanese word right in natural polite Japanese (for example: 「raposa」は日本語で「きつね（狐）」と言いますよ！それで、きつねについて何と言いたかったですか？) and smoothly keep the conversation going.',
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said and bring the conversation to a natural, pleasant closing goodbye (no new open-ended question)."
       : params.history.length === 0
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
         : "React naturally to what the learner just said in 1-2 sentences, then ask ONE engaging follow-up question that gently invites an opinion, example, or nuance.",
     params.userAudioBase64
-      ? `Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
+      ? `Listen carefully to the attached audio recording of the learner's reply. Transcribe exactly what they said in userTranscript (in the target language script, preserving any Portuguese/English word they explicitly asked how to translate). If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
   ].join(" ");
