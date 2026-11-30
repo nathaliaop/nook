@@ -64,7 +64,7 @@ import {
   writeReadingProgress,
   type ReadingProgressState,
 } from "@/lib/reading-progress";
-import { applyRepUndo, UNDO_WINDOW_MS, type RepUndoSnapshot } from "@/lib/undo";
+import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
 import {
   areStudyItemPtOverlaysLoaded,
   loadStudyItemPtOverlays,
@@ -280,7 +280,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
-  const repUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const enqueueCloudWork = useCallback((task: () => Promise<void>): Promise<void> => {
     const next = cloudWriteChainRef.current.then(task, task);
@@ -289,18 +288,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearRepUndo = useCallback(() => {
-    if (repUndoTimerRef.current) {
-      clearTimeout(repUndoTimerRef.current);
-      repUndoTimerRef.current = null;
-    }
     repUndoRef.current = null;
     setRepUndoSnapshot(null);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (repUndoTimerRef.current) clearTimeout(repUndoTimerRef.current);
-    };
   }, []);
 
   useEffect(() => {
@@ -862,14 +851,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    if (repUndoTimerRef.current) clearTimeout(repUndoTimerRef.current);
     repUndoRef.current = undoSnapshot;
     setRepUndoSnapshot(undoSnapshot);
-    repUndoTimerRef.current = setTimeout(() => {
-      repUndoRef.current = null;
-      setRepUndoSnapshot(null);
-      repUndoTimerRef.current = null;
-    }, UNDO_WINDOW_MS);
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },

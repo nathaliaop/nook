@@ -1356,34 +1356,30 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet 5-second Undo rescue bar for accidental Wrong/Right taps */}
+      {/* Permanent subtle Undo arrow at bottom-left outside the card (hidden when nothing to undo) */}
       {lastRepUndo && !dayJustCompleted && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]"
-        >
-          <span>
-            {locale === "pt" ? "Marcado como " : "Marked "}
-            <span
-              className={
-                lastRepUndo.isRight
-                  ? "font-medium text-[var(--nook-accent)]"
-                  : "font-medium text-[var(--nook-danger)]"
-              }
-            >
-              {lastRepUndo.isRight ? t.common.right : t.common.wrong}
-            </span>
-          </span>
+        <div className="flex items-center justify-start pt-0.5">
           <button
             type="button"
             onClick={handleUndo}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1 font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+            aria-label={t.common.undo}
+            title={`${t.common.undo} (Z)`}
+            className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
           >
-            <span>{t.common.undo}</span>
-            <kbd className="hidden font-mono text-[10px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
-              Z
-            </kbd>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
           </button>
         </div>
       )}
