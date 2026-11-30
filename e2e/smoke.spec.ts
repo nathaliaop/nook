@@ -12,7 +12,7 @@ test.describe("nook E2E smoke suite", () => {
     await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
 
     // Switch to English inside Settings
-    await page.getByRole("button", { name: "English", exact: true }).click();
+    await page.getByRole("button", { name: "EN", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 
@@ -21,8 +21,8 @@ test.describe("nook E2E smoke suite", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 
-    // Switch back to Português
-    await page.getByRole("button", { name: "Português", exact: true }).click();
+    // Switch back to Português (BR)
+    await page.getByRole("button", { name: "BR", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
   });
@@ -76,7 +76,7 @@ test.describe("nook E2E smoke suite", () => {
 
     // Download backup file
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Download backup|Baixar backup/i }).click();
+    await page.getByRole("button", { name: /Export|Exportar|Download backup|Baixar backup/i }).click();
     const download = await downloadPromise;
     const downloadPath = await download.path();
     expect(downloadPath).toBeTruthy();

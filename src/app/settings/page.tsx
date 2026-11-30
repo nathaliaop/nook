@@ -216,22 +216,14 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.settings.title}</h1>
-        <p className="text-xs text-[var(--nook-ink-muted)]">{t.settings.subtitle}</p>
-      </div>
+    <div className="space-y-4">
+      <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.settings.title}</h1>
 
-      {/* Interface & Explanations Language: English | Português */}
-      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              {t.settings.interfaceLanguage}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {t.settings.interfaceLanguageDesc}
-            </p>
+      {/* Language: BR | EN */}
+      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.interfaceLanguage}
           </div>
 
           <div
@@ -241,8 +233,8 @@ export default function SettingsPage() {
           >
             {(
               [
-                { key: "pt" as UiLocale, label: t.settings.portugueseOption },
-                { key: "en" as UiLocale, label: t.settings.englishOption },
+                { key: "pt" as UiLocale, label: t.settings.portugueseOption, title: "Português (BR)" },
+                { key: "en" as UiLocale, label: t.settings.englishOption, title: "English" },
               ] as const
             ).map((opt) => {
               const active = uiLocale === opt.key;
@@ -250,6 +242,7 @@ export default function SettingsPage() {
                 <button
                   key={opt.key}
                   type="button"
+                  title={opt.title}
                   onClick={() => setUiLocale(opt.key)}
                   className={`rounded-lg px-3.5 py-1.5 transition-colors ${
                     active
@@ -265,12 +258,69 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {/* Study preferences */}
+      <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.showAllLang}
+          </span>
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={state.settings.showAllLang}
+            onChange={(e) => setShowAllLang(e.target.checked)}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.autoGuidedKanji}
+          </span>
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={state.settings.autoGuidedKanji}
+            onChange={(e) => setAutoGuidedKanji(e.target.checked)}
+          />
+        </label>
+
+        {/* Pause / Trip Mode */}
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
+              {t.settings.tripMode}
+            </div>
+            {tripActive && state.settings.tripModeStartedAt && (
+              <p className="text-xs font-medium text-[var(--nook-warn)]">
+                {t.settings.tripActive} ·{" "}
+                {new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTripMode(!tripActive)}
+            className={`shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              tripActive
+                ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
+            }`}
+          >
+            {tripActive ? t.settings.resumeReviews : t.settings.pauseReviews}
+          </button>
+        </div>
+      </section>
+
       {/* Multi-device Cloud Sync + Offline Queue Status */}
-      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-[var(--nook-ink)]">
+              <span className="text-sm font-medium text-[var(--nook-ink)]">
                 {supabaseReady ? t.settings.cloudSync : t.settings.localMode}
               </span>
               {cloudUser && (
@@ -284,26 +334,22 @@ export default function SettingsPage() {
                   }`}
                 >
                   {syncStatus === "syncing"
-                    ? "Syncing..."
+                    ? t.settings.syncing
                     : syncStatus === "offline"
                       ? pendingOfflineCount > 0
-                        ? `Offline (${pendingOfflineCount} queued)`
-                        : "Offline"
+                        ? `${t.settings.offline} (${pendingOfflineCount})`
+                        : t.settings.offline
                       : syncStatus === "error"
                         ? pendingOfflineCount > 0
-                          ? `Retry queued (${pendingOfflineCount})`
-                          : "Sync issue"
-                        : "Synced"}
+                          ? `${t.settings.syncIssue} (${pendingOfflineCount})`
+                          : t.settings.syncIssue
+                        : t.settings.synced}
                 </span>
               )}
             </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {cloudUser
-                ? `Signed in as ${cloudUser.email ?? "your account"}. Every rep, lesson state, garden bloom, and essay syncs across your phone and laptop — and queues offline automatically when disconnected.`
-                : supabaseReady
-                  ? "Sign in with the same account on your phone and laptop to sync your FSRS progress, lessons, garden, and essays automatically."
-                  : "Running with local browser storage. Add Supabase keys in your environment to enable multi-device cloud sync."}
-            </p>
+            {cloudUser?.email && (
+              <p className="truncate text-xs text-[var(--nook-ink-muted)]">{cloudUser.email}</p>
+            )}
           </div>
 
           {cloudUser && (
@@ -314,21 +360,21 @@ export default function SettingsPage() {
                 onClick={() => void refreshFromCloud()}
                 className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
               >
-                {syncStatus === "syncing" ? "Syncing..." : "Refresh"}
+                {syncStatus === "syncing" ? t.settings.syncing : t.settings.syncNow}
               </button>
               <button
                 type="button"
                 onClick={() => void signOutCloud()}
                 className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
               >
-                Sign out
+                {t.settings.signOut}
               </button>
             </div>
           )}
         </div>
 
         {supabaseReady && !cloudUser && (
-          <div className="space-y-3 border-t border-[var(--nook-border)] pt-4">
+          <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-3">
             <form onSubmit={handleEmailMagicLink} className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="email"
@@ -343,27 +389,22 @@ export default function SettingsPage() {
                 disabled={magicLinkSending || !emailInput.trim()}
                 className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:opacity-50"
               >
-                {magicLinkSending ? "Sending..." : "Email magic link"}
+                {magicLinkSending ? "..." : "Magic link"}
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-[var(--nook-ink-subtle)]">
-                Or connect Google (also enables read-only Google Docs sync)
-              </span>
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
-              >
-                Sign in with Google
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+            >
+              Google
+            </button>
           </div>
         )}
 
         {authNotice && (
-          <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-accent)]">
+          <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
             {authNotice}
           </div>
         )}
@@ -373,164 +414,84 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* Pause / Trip Mode */}
-      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              {t.settings.tripMode}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {t.settings.tripModeDesc}
-            </p>
-            {tripActive && state.settings.tripModeStartedAt && (
-              <p className="pt-1 text-xs font-medium text-[var(--nook-warn)]">
-                {t.settings.tripActive} ·{" "}
-                {new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setTripMode(!tripActive)}
-            className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
-              tripActive
-                ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
-            }`}
-          >
-            {tripActive ? t.settings.resumeReviews : t.settings.pauseReviews}
-          </button>
-        </div>
-      </section>
-
-      {/* Study preferences */}
+      {/* Google Docs & JSON Backup */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        <label className="flex cursor-pointer items-start justify-between gap-4 p-5">
-          <div className="space-y-1">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
-              {t.settings.showAllLang}
+        <div className="space-y-2.5 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                {t.settings.docsSyncTitle}
+              </div>
+              {state.settings.lastDocsSyncedAt && (
+                <p className="text-xs text-[var(--nook-ink-subtle)]">
+                  {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
+                </p>
+              )}
             </div>
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {t.settings.showAllLangDesc}
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            className="nook-check mt-0.5"
-            checked={state.settings.showAllLang}
-            onChange={(e) => setShowAllLang(e.target.checked)}
-          />
-        </label>
 
-        <label className="flex cursor-pointer items-start justify-between gap-4 p-5">
-          <div className="space-y-1">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
-              {t.settings.autoGuidedKanji}
-            </div>
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {t.settings.autoGuidedKanjiDesc}
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            className="nook-check mt-0.5"
-            checked={state.settings.autoGuidedKanji}
-            onChange={(e) => setAutoGuidedKanji(e.target.checked)}
-          />
-        </label>
-      </section>
-
-      {/* Google Docs Sync with 1-click Reconnect Google */}
-      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              {t.settings.docsSyncTitle}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {t.settings.docsSyncDesc}
-            </p>
-            {state.settings.lastDocsSyncedAt && (
-              <p className="text-xs text-[var(--nook-ink-subtle)]">
-                {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
-              </p>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {supabaseReady && (
+            <div className="flex shrink-0 items-center gap-2">
+              {supabaseReady && (
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    needsGoogleReconnect
+                      ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  Google
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleGoogleSignIn}
-                className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
-                  needsGoogleReconnect
-                    ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                }`}
+                disabled={syncingDocs}
+                onClick={handleSyncDocs}
+                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
               >
-                Google
+                {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
               </button>
-            )}
-            <button
-              type="button"
-              disabled={syncingDocs}
-              onClick={handleSyncDocs}
-              className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-            >
-              {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
-            </button>
+            </div>
           </div>
+
+          {syncMessage && (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink-muted)]">
+              {syncMessage}
+            </div>
+          )}
         </div>
 
-        {syncMessage && (
-          <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
-            {syncMessage}
-          </div>
-        )}
-      </section>
-
-      {/* Quiet JSON Backup & Restore */}
-      <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--nook-ink)]">
+        <div className="space-y-3 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.backupTitle}
             </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {t.settings.backupDesc}
-            </p>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={handleSelectBackupFile}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={handleDownloadBackup}
-              className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
-            >
-              {t.settings.downloadBackup}
-            </button>
-            <button
-              type="button"
-              disabled={restoringBackup}
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
-            >
-              {t.settings.restoreBackup}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleSelectBackupFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={handleDownloadBackup}
+                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+              >
+                {t.settings.downloadBackup}
+              </button>
+              <button
+                type="button"
+                disabled={restoringBackup}
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+              >
+                {t.settings.restoreBackup}
+              </button>
+            </div>
           </div>
-        </div>
 
         {pendingRestore && (
           <div className="space-y-3 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] p-3.5 text-xs">
@@ -578,9 +539,10 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {backupError && (
-          <p className="text-xs text-[var(--nook-danger)]">{backupError}</p>
-        )}
+          {backupError && (
+            <p className="text-xs text-[var(--nook-danger)]">{backupError}</p>
+          )}
+        </div>
       </section>
     </div>
   );
