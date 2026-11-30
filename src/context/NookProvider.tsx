@@ -50,6 +50,7 @@ import {
   removeOfflineMutation,
   type OfflineMutation,
 } from "@/lib/storage/offline-queue";
+import { saveDailyBackupSnapshot } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   createUuid,
@@ -665,6 +666,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Ignore quota errors
     }
   }, [state, hydrated]);
+
+  // Automatically maintain a rolling 7-day daily backup snapshot in IndexedDB
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      void saveDailyBackupSnapshot(
+        state,
+        { readingProgress, customReadings },
+        new Date()
+      ).catch(() => {
+        // Ignore IndexedDB quota or private-browsing errors
+      });
+    }, 1500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [hydrated, state, readingProgress, customReadings]);
 
   // Persist Study session toggles (Quick only, Can speak, Can listen) across refreshes
   useEffect(() => {
