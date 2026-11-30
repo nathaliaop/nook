@@ -118,6 +118,8 @@ export function StudyStream() {
 
   const [cursor, setCursor] = useState(0);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
+  const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
+  const pinnedHydratedKeyRef = useRef<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
@@ -164,16 +166,50 @@ export function StudyStream() {
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
+  const studyCardStorageKey = `nook_study_card_${langFilter}_${focusUnitId ?? "all"}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const saved = window.sessionStorage.getItem(studyCardStorageKey);
+        setPinnedItemId(saved || null);
+      } catch {
+        setPinnedItemId(null);
+      } finally {
+        pinnedHydratedKeyRef.current = studyCardStorageKey;
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [studyCardStorageKey]);
+
   const activeIndex = useMemo(() => {
     if (studyQueue.length === 0) return 0;
     if (pendingUndoItemId) {
       const idx = studyQueue.findIndex((item) => item.id === pendingUndoItemId);
       if (idx >= 0) return idx;
     }
+    if (pinnedItemId) {
+      const idx = studyQueue.findIndex((item) => item.id === pinnedItemId);
+      if (idx >= 0) return idx;
+    }
     return cursor % studyQueue.length;
-  }, [studyQueue, pendingUndoItemId, cursor]);
+  }, [studyQueue, pendingUndoItemId, pinnedItemId, cursor]);
   const currentItem = studyQueue.length > 0 ? studyQueue[activeIndex] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
+
+  useEffect(() => {
+    if (pinnedHydratedKeyRef.current !== studyCardStorageKey) return;
+    if (!currentItem) return;
+    try {
+      window.sessionStorage.setItem(studyCardStorageKey, currentItem.id);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [currentItem, studyCardStorageKey]);
 
   // Fetch optional private Supabase Storage Kaiwa MP3 when focusing an MNN lesson
   useEffect(() => {
@@ -204,9 +240,10 @@ export function StudyStream() {
   const advance = useCallback(
     (incrementCursor: boolean) => {
       setPendingUndoItemId(null);
+      setPinnedItemId(null);
       resetLocalCard();
       if (incrementCursor) {
-        setCursor((c) => (studyQueue.length > 0 ? (c + 1) % studyQueue.length : 0));
+        setCursor(studyQueue.length > 0 ? (activeIndex + 1) % studyQueue.length : 0);
       } else {
         setCursor(activeIndex);
       }
