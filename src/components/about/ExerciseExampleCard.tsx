@@ -6,7 +6,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { speakText } from "@/lib/audio/tts";
 import { checkClozeAnswer } from "@/lib/formation-drill";
-import { convertJapaneseRomajiAtCaret } from "@/lib/romaji";
+import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { ExerciseType, KanjiPayload } from "@/types/nook";
 
 const EMPTY_STUDIED_KANJI = new Set<string>();
@@ -178,9 +178,9 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
     kanji: `JP · BKB L16 · ${t.lessons.sprint}`,
     speak: `JP · MNN L33 · ${t.lessons.sprint}`,
     listen: `JP · MNN L32 · ${t.lessons.sprint}`,
-    cloze: `FR · Défi 3 U5 · ${t.lessons.sprint}`,
+    cloze: `JP · MNN L31 · ${t.lessons.sprint}`,
     transform: `JP · MNN L32 · ${t.lessons.sprint}`,
-    produce: `FR · Défi 3 U4 · ${t.lessons.sprint}`,
+    produce: `JP · MNN L31 · ${t.lessons.sprint}`,
   };
 
   return (
@@ -609,100 +609,117 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
         );
       })()}
 
-      {type === "cloze" && (
-        <div className="space-y-4">
-          <div className="text-xs text-[var(--nook-ink-muted)]">
-            {isPt
-              ? "Subjonctif présent após bien que"
-              : "Subjonctif présent after bien que"}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
-            <span>Bien qu’il</span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-sm">
-              <span className="text-xs text-[var(--nook-ink-muted)]">pleuvoir →</span>
-              <input
-                type="text"
-                value={clozeInput}
-                onChange={(e) => {
-                  setClozeInput(e.target.value);
-                  setClozeChecked(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const res = checkClozeAnswer({
-                      userInput: clozeInput,
-                      acceptedAnswers: ["pleuve"],
-                      language: "FR",
-                      answerDisplay: "pleuve",
-                    });
-                    setClozeChecked({
-                      passed: res.passed,
-                      feedback: res.passed
-                        ? isPt
-                          ? "Correto! bien que pede subjonctif présent (pleuve)."
-                          : "Exact match! bien que triggers subjonctif présent (pleuve)."
-                        : isPt
-                          ? "Esperado: pleuve — bien que sempre pede subjonctif présent."
-                          : "Expected: pleuve — bien que always takes subjonctif présent.",
-                    });
-                  }
-                }}
-                placeholder={t.study.typePlaceholder}
-                className="w-28 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-36"
-              />
-            </span>
-            <span>, nous sortons marcher.</span>
-          </div>
+      {type === "cloze" && (() => {
+        const handleCheckCloze = () => {
+          const finalized = finalizeJapaneseRomaji(clozeInput);
+          if (finalized !== clozeInput) setClozeInput(finalized);
+          const res = checkClozeAnswer({
+            userInput: finalized,
+            acceptedAnswers: ["行こう", "いこう"],
+            language: "JP",
+            answerDisplay: "行こう（いこう）",
+          });
+          setClozeChecked({
+            passed: res.passed,
+            feedback: res.passed
+              ? isPt
+                ? "Correto! 行く → 行こう（いこう）antes de と思っています."
+                : "Exact match! 行く → 行こう（いこう）before と思っています."
+              : isPt
+                ? "Esperado: 行こう（いこう）— verbo grupo I 行く muda く → こう na forma volitiva."
+                : "Expected: 行こう（いこう）— Group I verb 行く changes く → こう for the volitional form.",
+          });
+        };
 
-          {clozeChecked && (
-            <div
-              className={`rounded-xl border p-3.5 text-xs ${
-                clozeChecked.passed
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-              }`}
-            >
-              {clozeChecked.feedback}
+        return (
+          <div className="space-y-4">
+            <div className="text-xs text-[var(--nook-ink-muted)]">
+              {isPt
+                ? "Forma volitiva (〜ようと思っています — planejo)"
+                : "Volitional form (〜ようと思っています — planning to)"}
             </div>
-          )}
+            <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+              <span>
+                <RubyText text="来年、日本へ" studiedKanji={EMPTY_STUDIED_KANJI} />
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-sm">
+                <span className="text-xs text-[var(--nook-ink-muted)]">
+                  <RubyText text="行く" reading="いく" studiedKanji={EMPTY_STUDIED_KANJI} /> →
+                </span>
+                <input
+                  type="text"
+                  value={clozeInput}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setClozeChecked(null);
+                    const isComposing = Boolean(
+                      (e.nativeEvent as InputEvent | undefined)?.isComposing
+                    );
+                    if (isComposing) {
+                      setClozeInput(raw);
+                      return;
+                    }
+                    const target = e.currentTarget;
+                    const caret = target.selectionStart ?? raw.length;
+                    const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+                    setClozeInput(value);
+                    if (value !== raw) {
+                      requestAnimationFrame(() => {
+                        try {
+                          target.setSelectionRange(nextCaret, nextCaret);
+                        } catch {
+                          // Ignore selection errors
+                        }
+                      });
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleCheckCloze();
+                    }
+                  }}
+                  placeholder={t.study.typePlaceholder}
+                  className="w-28 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-36"
+                />
+              </span>
+              <span>
+                <RubyText text="と思っています。" studiedKanji={EMPTY_STUDIED_KANJI} />
+              </span>
+            </div>
 
-          {!clozeChecked ? (
-            <button
-              type="button"
-              onClick={() => {
-                const res = checkClozeAnswer({
-                  userInput: clozeInput,
-                  acceptedAnswers: ["pleuve"],
-                  language: "FR",
-                  answerDisplay: "pleuve",
-                });
-                setClozeChecked({
-                  passed: res.passed,
-                  feedback: res.passed
-                    ? isPt
-                      ? "Correto! bien que pede subjonctif présent (pleuve)."
-                      : "Exact match! bien que triggers subjonctif présent (pleuve)."
-                    : isPt
-                      ? "Esperado: pleuve — bien que sempre pede subjonctif présent."
-                      : "Expected: pleuve — bien que always takes subjonctif présent.",
-                });
-              }}
-              className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-            >
-              {t.common.check}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={resetPreview}
-              className="w-full rounded-xl bg-[var(--nook-accent)] py-2.5 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-            >
-              {t.common.continue}
-            </button>
-          )}
-        </div>
-      )}
+            {clozeChecked && (
+              <div
+                className={`rounded-xl border p-3.5 text-xs ${
+                  clozeChecked.passed
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                }`}
+              >
+                {clozeChecked.feedback}
+              </div>
+            )}
+
+            {!clozeChecked ? (
+              <button
+                type="button"
+                onClick={handleCheckCloze}
+                className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
+                {t.common.check}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={resetPreview}
+                className="w-full rounded-xl bg-[var(--nook-accent)] py-2.5 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
+                {t.common.continue}
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {type === "transform" && (
         <div className="space-y-3.5">
@@ -760,7 +777,10 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
           {!revealed ? (
             <button
               type="button"
-              onClick={() => setRevealed(true)}
+              onClick={() => {
+                setTextInput((prev) => finalizeJapaneseRomaji(prev));
+                setRevealed(true);
+              }}
               className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
               {t.common.check}
@@ -781,14 +801,34 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
         <div className="space-y-3.5">
           <div className="text-sm font-medium text-[var(--nook-ink)]">
             {isPt
-              ? "Escreva uma frase própria usando en + gérondif (en lisant, en écoutant…):"
-              : "Write one original sentence using en + gérondif (en lisant, en écoutant…):"}
+              ? "Escreva uma frase própria usando 〜つもりです (pretendo / tenho intenção de):"
+              : "Write one original sentence using 〜つもりです (plan / intend to):"}
           </div>
           <textarea
             rows={3}
             value={textInput}
-            onChange={(e) => setTextInput(e.target.value)}
-            placeholder={isPt ? "Sua frase em francês..." : "Your sentence in French..."}
+            onChange={(e) => {
+              const raw = e.target.value;
+              const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
+              if (isComposing) {
+                setTextInput(raw);
+                return;
+              }
+              const target = e.currentTarget;
+              const caret = target.selectionStart ?? raw.length;
+              const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+              setTextInput(value);
+              if (value !== raw) {
+                requestAnimationFrame(() => {
+                  try {
+                    target.setSelectionRange(nextCaret, nextCaret);
+                  } catch {
+                    // Ignore selection errors
+                  }
+                });
+              }
+            }}
+            placeholder={isPt ? "Sua frase em japonês..." : "Your sentence in Japanese..."}
             className="min-h-[96px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
           {revealed && (
@@ -797,14 +837,20 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 {isPt ? "Exemplo natural:" : "Model answer:"}
               </div>
               <div className="text-sm text-[var(--nook-ink)]">
-                J’apprends beaucoup en lisant un peu chaque matin.
+                <RubyText
+                  text="週末は家でゆっくり本を読むつもりです。"
+                  studiedKanji={EMPTY_STUDIED_KANJI}
+                />
               </div>
             </div>
           )}
           {!revealed ? (
             <button
               type="button"
-              onClick={() => setRevealed(true)}
+              onClick={() => {
+                setTextInput((prev) => finalizeJapaneseRomaji(prev));
+                setRevealed(true);
+              }}
               className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
               {t.common.check}
