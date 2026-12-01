@@ -28,9 +28,10 @@ describe("Direct JP->PT & FR->PT i18n localization", () => {
     expect(areGradedReadingPtOverlaysLoaded()).toBe(true);
   });
 
-  it("defaults new state to Brazilian Portuguese (pt)", () => {
+  it("defaults new state to Brazilian Portuguese (pt) and Play audio by default unchecked", () => {
     const defaults = buildDefaultState();
     expect(defaults.settings.uiLocale).toBe("pt");
+    expect(defaults.settings.autoPlayAudio).toBe(false);
   });
 
   it("maintains full top-level and nested key parity between EN_MESSAGES and PT_MESSAGES", () => {

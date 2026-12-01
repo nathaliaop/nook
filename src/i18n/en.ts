@@ -183,6 +183,8 @@ export interface Messages {
     showAllLangDesc: string;
     autoGuidedKanji: string;
     autoGuidedKanjiDesc: string;
+    autoPlayAudio: string;
+    autoPlayAudioDesc: string;
     tripMode: string;
     tripModeDesc: string;
     tripActive: string;
@@ -423,6 +425,8 @@ export const EN_MESSAGES: Messages = {
     showAllLangDesc: "",
     autoGuidedKanji: "Auto-guided kanji strokes",
     autoGuidedKanjiDesc: "",
+    autoPlayAudio: "Play audio by default",
+    autoPlayAudioDesc: "",
     tripMode: "Trip mode",
     tripModeDesc: "",
     tripActive: "Paused",

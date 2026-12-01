@@ -36,12 +36,23 @@ import type {
   VocabPayload,
 } from "@/types/nook";
 
-function ListenButton({ text, language, label = "Listen" }: { text: string; language: "JP" | "FR"; label?: string }) {
+function ListenButton({
+  text,
+  language,
+  label = "Listen",
+  onPlay,
+}: {
+  text: string;
+  language: "JP" | "FR";
+  label?: string;
+  onPlay?: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
+        onPlay?.();
         speakText(text, language);
       }}
       title={label}
@@ -123,7 +134,10 @@ export function StudyStream() {
   } = useNook();
 
   const sessionMountId = useId();
-  const [autoPlayArmed, setAutoPlayArmed] = useState(false);
+  const [sessionAudioEnabled, setSessionAudioEnabled] = useState(false);
+  const lastVocabAutoPlayedRef = useRef<string | null>(null);
+  const audioAutoPlayActive =
+    canListen && (Boolean(state.settings.autoPlayAudio) || sessionAudioEnabled);
   const [cardStep, setCardStep] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [savedMode, setSavedMode] = useState(false);
@@ -328,7 +342,6 @@ export function StudyStream() {
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
-      setAutoPlayArmed(true);
       setCardStep((s) => s + 1);
       setPendingUndoItemId(null);
       setPinnedItemId(null);
@@ -355,7 +368,6 @@ export function StudyStream() {
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
       if (!currentItem) return;
-      setAutoPlayArmed(true);
       setPendingUndoItemId(null);
       const { unitGraduated } = recordRep(currentItem, isRight);
 
@@ -421,7 +433,6 @@ export function StudyStream() {
     }
     removeFromSavedForLater(unsavedId);
     if (savedItems.length <= 1) {
-      setAutoPlayArmed(true);
       setCardStep((s) => s + 1);
       setSavedMode(false);
       resetLocalCard();
@@ -453,7 +464,6 @@ export function StudyStream() {
 
   const handleUndo = useCallback(() => {
     stopAllAudio();
-    setAutoPlayArmed(true);
     setCardStep((s) => s + 1);
     setPendingAdvance(null);
     setToastMsg(null);
@@ -468,16 +478,27 @@ export function StudyStream() {
     setPendingUndoItemId(undoneId);
   }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
 
-  // Auto-play Vocab audio on Reveal (back of card) when "Can listen" is enabled:
-  // - Keeps the card front silent (including on initial app open) so you recall the
-  //   reading and meaning from memory first, then reinforces pronunciation on Reveal.
-  // - Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard
-  //   (gated by autoPlayArmed && canListen so Card #1 stays silent on initial open).
+  // Tapping any Listen button opts into autoplay for the rest of this Study session
+  // (when "Play audio by default" is off in Settings) without double-playing the current card.
+  const handleManualAudioPlay = useCallback(() => {
+    if (currentItem) {
+      lastVocabAutoPlayedRef.current = `${currentItem.id}:${cardStep}`;
+    }
+    setSessionAudioEnabled(true);
+  }, [cardStep, currentItem]);
+
+  // Auto-play Vocab audio on Reveal (back of card) when audio autoplay is active
+  // (Can listen is on AND either "Play audio by default" is checked in Settings
+  // or the learner tapped Listen once during this session).
+  // Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard.
   useEffect(() => {
-    if (!hydrated || !canListen || !revealed || !currentItem || dayJustCompleted) return;
+    if (!hydrated || !audioAutoPlayActive || !revealed || !currentItem || dayJustCompleted) return;
     if (currentItem.exerciseType !== "vocab") return;
+    const cardKey = `${currentItem.id}:${cardStep}`;
+    if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
+    lastVocabAutoPlayedRef.current = cardKey;
     const spoken = p.word;
     const timer = window.setTimeout(() => {
       speakText(spoken, currentItem.language);
@@ -486,7 +507,7 @@ export function StudyStream() {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [hydrated, canListen, revealed, currentItem, dayJustCompleted]);
+  }, [audioAutoPlayActive, cardStep, currentItem, dayJustCompleted, hydrated, revealed]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
@@ -1135,7 +1156,8 @@ export function StudyStream() {
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
               aiAllowed={aiAllowed}
-              autoPlay={autoPlayArmed && canListen}
+              autoPlay={audioAutoPlayActive}
+              onManualPlay={handleManualAudioPlay}
               onGrade={handleGrade}
             />
           ) : (
@@ -1148,7 +1170,8 @@ export function StudyStream() {
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
-                  autoPlay={autoPlayArmed && canListen}
+                  autoPlay={audioAutoPlayActive}
+                  onManualPlay={handleManualAudioPlay}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);
@@ -1178,6 +1201,7 @@ export function StudyStream() {
                         text={displayWord}
                         language={currentItem.language}
                         label={t.common.listen}
+                        onPlay={handleManualAudioPlay}
                       />
                       {!revealed && (
                         <button
@@ -1229,7 +1253,10 @@ export function StudyStream() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => speakText(p.exampleSentence, currentItem.language)}
+                              onClick={() => {
+                                handleManualAudioPlay();
+                                speakText(p.exampleSentence, currentItem.language);
+                              }}
                               title={
                                 locale === "pt"
                                   ? "Ouvir frase de exemplo"
@@ -1340,6 +1367,7 @@ export function StudyStream() {
                         text={fullPassage}
                         language={currentItem.language}
                         label={t.common.listen}
+                        onPlay={handleManualAudioPlay}
                       />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
@@ -1505,6 +1533,7 @@ export function StudyStream() {
                             text={evalResult.modelAnswer ?? p.sampleAnswer}
                             language={currentItem.language}
                             label={t.common.listen}
+                            onPlay={handleManualAudioPlay}
                           />
                         </div>
                         <div className="leading-loose text-[var(--nook-ink)]">

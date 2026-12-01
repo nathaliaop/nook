@@ -23,6 +23,7 @@ interface SpeakCardProps {
   studiedKanji: Set<string>;
   aiAllowed?: boolean;
   autoPlay?: boolean;
+  onManualPlay?: () => void;
   onGrade: (isRight: boolean) => void;
   onOpenAsk?: () => void;
   askOpen?: boolean;
@@ -42,6 +43,7 @@ export function SpeakCard({
   studiedKanji,
   aiAllowed = false,
   autoPlay = true,
+  onManualPlay,
   onGrade,
   onOpenAsk,
   askOpen = false,
@@ -53,6 +55,7 @@ export function SpeakCard({
   const recordSecondsRef = useRef(0);
   const startingMicRef = useRef(false);
   const mountedRef = useRef(true);
+  const hasPlayedRef = useRef(false);
 
   const [listening, setListening] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -65,16 +68,19 @@ export function SpeakCard({
 
   useEffect(() => {
     mountedRef.current = true;
-    const autoTimer =
-      autoPlay && isTtsSupported()
-        ? window.setTimeout(() => {
-            if (!mountedRef.current) return;
-            speakText(payload.targetText, language, {
-              onStart: () => setSpeakingTts(true),
-              onEnd: () => setSpeakingTts(false),
-            });
-          }, 180)
-        : null;
+    const shouldAutoPlay = autoPlay && !hasPlayedRef.current && isTtsSupported();
+    if (shouldAutoPlay) {
+      hasPlayedRef.current = true;
+    }
+    const autoTimer = shouldAutoPlay
+      ? window.setTimeout(() => {
+          if (!mountedRef.current) return;
+          speakText(payload.targetText, language, {
+            onStart: () => setSpeakingTts(true),
+            onEnd: () => setSpeakingTts(false),
+          });
+        }, 180)
+      : null;
     return () => {
       mountedRef.current = false;
       if (autoTimer !== null) window.clearTimeout(autoTimer);
@@ -93,6 +99,8 @@ export function SpeakCard({
   }, [autoPlay, language, payload.targetText]);
 
   const handlePlayTarget = () => {
+    hasPlayedRef.current = true;
+    onManualPlay?.();
     if (!isTtsSupported()) return;
     speakText(payload.targetText, language, {
       onStart: () => setSpeakingTts(true),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getListeningAudioKey,
   playCachedAudioOrTts,
@@ -62,8 +62,10 @@ interface ListenCardProps {
   studiedKanji: Set<string>;
   /** Optional rep counter so FSRS reviews rotate through distinct clip variants */
   repIndex?: number;
-  /** Whether to auto-play audio when this card appears (disabled on initial app open) */
+  /** Whether to auto-play audio when this card appears */
   autoPlay?: boolean;
+  /** Called when the learner manually clicks Listen / Play slowly (enables session opt-in) */
+  onManualPlay?: () => void;
   onAnswered: (isRight: boolean) => void;
 }
 
@@ -74,6 +76,7 @@ export function ListenCard({
   studiedKanji,
   repIndex,
   autoPlay = true,
+  onManualPlay,
   onAnswered,
 }: ListenCardProps) {
   const { t, locale } = useMessages();
@@ -82,9 +85,11 @@ export function ListenCard({
   );
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const [playingMode, setPlayingMode] = useState<null | "normal" | "slow">(null);
+  const hasPlayedRef = useRef(false);
 
   useEffect(() => {
-    if (!session || !autoPlay) return;
+    if (!session || !autoPlay || hasPlayedRef.current) return;
+    hasPlayedRef.current = true;
     const rate = language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId
       ? getListeningAudioKey(language, itemId, session.variantIndex)
@@ -110,6 +115,8 @@ export function ListenCard({
   const revealed = pickedIdx !== null;
 
   const handlePlay = (mode: "normal" | "slow") => {
+    hasPlayedRef.current = true;
+    onManualPlay?.();
     const rate =
       mode === "slow" ? 0.8 : language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId

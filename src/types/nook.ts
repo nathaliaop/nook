@@ -250,6 +250,8 @@ export interface UserSettings {
   uiLocale?: UiLocale;
   showAllLang: boolean;
   autoGuidedKanji: boolean;
+  /** When false (default), Study stays quiet until you tap Listen once in a session. */
+  autoPlayAudio?: boolean;
   tripModeStartedAt: string | null;
   essayCredits: number;
   essayNextCreditAt: string;

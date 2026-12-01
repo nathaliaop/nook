@@ -255,6 +255,10 @@ export function parseBackupPayload(
       typeof rawSettings.autoGuidedKanji === "boolean"
         ? rawSettings.autoGuidedKanji
         : fallbackDefaults.settings.autoGuidedKanji,
+    autoPlayAudio:
+      typeof rawSettings.autoPlayAudio === "boolean"
+        ? rawSettings.autoPlayAudio
+        : Boolean(fallbackDefaults.settings.autoPlayAudio),
     tripModeStartedAt:
       typeof rawSettings.tripModeStartedAt === "string"
         ? rawSettings.tripModeStartedAt

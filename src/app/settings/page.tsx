@@ -31,6 +31,7 @@ export default function SettingsPage() {
     customReadings,
     setShowAllLang,
     setAutoGuidedKanji,
+    setAutoPlayAudio,
     setTripMode,
     setWeeklyDocSync,
     mergeSyncedDocItems,
@@ -345,6 +346,18 @@ export default function SettingsPage() {
             className="nook-check"
             checked={state.settings.autoGuidedKanji}
             onChange={(e) => setAutoGuidedKanji(e.target.checked)}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.autoPlayAudio}
+          </span>
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={Boolean(state.settings.autoPlayAudio)}
+            onChange={(e) => setAutoPlayAudio(e.target.checked)}
           />
         </label>
 

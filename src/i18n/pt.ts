@@ -200,6 +200,8 @@ export const PT_MESSAGES: Messages = {
     showAllLangDesc: "",
     autoGuidedKanji: "Traços guiados automáticos",
     autoGuidedKanjiDesc: "",
+    autoPlayAudio: "Tocar áudio por padrão",
+    autoPlayAudioDesc: "",
     tripMode: "Modo viagem",
     tripModeDesc: "",
     tripActive: "Pausado",
