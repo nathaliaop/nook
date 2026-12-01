@@ -161,19 +161,32 @@ export function mergeCatalogUnits(
   remote: CurriculumUnit[]
 ): CurriculumUnit[] {
   const byId = new Map<string, CurriculumUnit>();
-  for (const u of bundled) byId.set(u.id, u);
-  for (const u of remote) byId.set(u.id, u);
+  const bundledTracks = new Set<string>();
+  for (const u of bundled) {
+    byId.set(u.id, u);
+    bundledTracks.add(u.track);
+  }
+  for (const u of remote) {
+    // Bundled textbook tracks (mnn, bkb, defi) are authoritative from the deployed app bundle:
+    // never overwrite updated bundled titles with stale DB rows, and never resurrect retired
+    // units (such as removed Défi 1 units) that may still exist in Supabase.
+    if (byId.has(u.id) || bundledTracks.has(u.track)) continue;
+    byId.set(u.id, u);
+  }
   return Array.from(byId.values());
 }
 
 export function mergeCatalogItems(
   bundled: StudyItem[],
-  remote: StudyItem[]
+  remote: StudyItem[],
+  validUnitIds?: Set<string>
 ): StudyItem[] {
   const byId = new Map<string, StudyItem>();
   for (const i of bundled) byId.set(i.id, i);
   for (const i of remote) {
     if (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")) continue;
+    if (i.unitId.startsWith("defi-1-")) continue;
+    if (validUnitIds && !validUnitIds.has(i.unitId)) continue;
     if (!byId.has(i.id)) {
       byId.set(i.id, i);
     }

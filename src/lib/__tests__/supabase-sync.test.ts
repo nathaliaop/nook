@@ -42,29 +42,30 @@ describe("Supabase cloud sync mappers", () => {
     expect(restored.fsrsCard.due.toISOString()).toBe(now.toISOString());
   });
 
-  it("merges remote Supabase catalog updates cleanly over bundled seed items", () => {
+  it("keeps bundled textbook units authoritative and ignores retired Supabase rows like defi-1-*", () => {
     const bundledUnits: CurriculumUnit[] = [
-      { id: "mnn-33", track: "mnn", language: "JP", sortOrder: 33, code: "L33", title: "Old" },
+      { id: "defi-2-1", track: "defi", language: "FR", sortOrder: 101, code: "Défi 2 U1", title: "À quoi ça sert ?" },
     ];
     const remoteUnits: CurriculumUnit[] = [
-      { id: "mnn-33", track: "mnn", language: "JP", sortOrder: 33, code: "L33", title: "Updated" },
-      { id: "mnn-35", track: "mnn", language: "JP", sortOrder: 35, code: "L35", title: "Conditionals" },
+      { id: "defi-2-1", track: "defi", language: "FR", sortOrder: 101, code: "Défi 2 U1", title: "Stale Old Title" },
+      { id: "defi-1-1", track: "defi", language: "FR", sortOrder: 90, code: "Défi 1 U1", title: "Retired Défi 1" },
+      { id: "custom-1", track: "custom" as CurriculumUnit["track"], language: "FR", sortOrder: 200, code: "Custom 1", title: "Custom Deck" },
     ];
     const mergedUnits = mergeCatalogUnits(bundledUnits, remoteUnits);
-    expect(mergedUnits).toHaveLength(2);
-    expect(mergedUnits.find((u) => u.id === "mnn-33")?.title).toBe("Updated");
+    expect(mergedUnits.map((u) => u.id)).toEqual(["defi-2-1", "custom-1"]);
+    expect(mergedUnits.find((u) => u.id === "defi-2-1")?.title).toBe("À quoi ça sert ?");
 
     const bundledItems: StudyItem[] = [
       {
         id: "a",
-        unitId: "mnn-33",
-        language: "JP",
+        unitId: "defi-2-1",
+        language: "FR",
         exerciseType: "vocab",
         isQuickEligible: true,
         payload: {
-          word: "守る",
-          reading: "まもる",
-          meaning: "to obey",
+          word: "prêter",
+          reading: "",
+          meaning: "to lend",
           contextSentence: "",
           exampleSentence: "",
           exampleEnglish: "",
@@ -72,12 +73,14 @@ describe("Supabase cloud sync mappers", () => {
       },
     ];
     const remoteItems: StudyItem[] = [
-      {
-        ...bundledItems[0],
-        id: "b",
-      },
+      { ...bundledItems[0], id: "b", unitId: "defi-2-1" },
+      { ...bundledItems[0], id: "retired-defi1", unitId: "defi-1-1" },
     ];
-    expect(mergeCatalogItems(bundledItems, remoteItems).map((i) => i.id)).toEqual(["a", "b"]);
+    const validIds = new Set(mergedUnits.map((u) => u.id));
+    expect(mergeCatalogItems(bundledItems, remoteItems, validIds).map((i) => i.id)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
   it("paginates cleanly past Supabase's 1,000-row limit via fetchAllPagedRows", async () => {

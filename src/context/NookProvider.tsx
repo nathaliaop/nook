@@ -775,10 +775,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const allItems = useMemo(() => {
     void ptItemsReady;
-    return [...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems), ...state.extraItems].map((item) =>
-      localizeStudyItem(item, uiLocale)
-    );
-  }, [remoteItems, state.extraItems, uiLocale, ptItemsReady]);
+    const validUnitIds = new Set(units.map((u) => u.id));
+    return [
+      ...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds),
+      ...state.extraItems,
+    ].map((item) => localizeStudyItem(item, uiLocale));
+  }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady]);
 
   const studyQueue = useMemo(
     () =>
