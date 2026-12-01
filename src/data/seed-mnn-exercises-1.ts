@@ -118,7 +118,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "田中さんはも学生です。",
           correct: false,
-          explanation: "は and も cannot be stacked together; も takes the place of は.",
+          explanation: "は and も cannot be stacked together. も takes the place of は.",
         },
         {
           text: "田中さんの学生です。",
@@ -144,7 +144,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["じゃありません", "ではありません"],
       answerDisplay: "じゃありません / ではありません",
       explanation: "The polite negative of です is じゃありません (or more formal ではありません).",
-      askHint: "In everyday speech じゃありません is standard; ではありません is more formal.",
+      askHint: "In everyday speech じゃありません is standard. ではありません is more formal.",
     },
   },
   {
@@ -160,7 +160,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       placeholder: "Type the rewritten Japanese sentence...",
       sampleAnswer: "サントスさんは会社員ですか。",
       requiredKeywords: ["ですか"],
-      explanation: "Simply add か to the end of a です sentence; word order does not change.",
+      explanation: "Simply add か to the end of a です sentence. Word order does not change.",
       askHint: "Japanese yes/no questions keep the exact same word order and add か at the end.",
     },
   },
@@ -363,17 +363,17 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "すみません、お手洗いはどこですか。お手洗いはあちらです。三階です。",
           english:
             "Excuse me, where is the restroom? The restroom is over that way. It’s on the third floor.",
-          note: "あちら: polite equivalent of あそこ; note 三階 is read さんがい",
+          note: "あちら: polite equivalent of あそこ, note 三階 is read さんがい",
         },
         {
           audioText:
             "このワインはどこのワインですか。フランスのワインです。三千八百円です。",
           question: "Where is the wine from, and how much does it cost?",
-          correctAnswer: "France; 3,800 yen",
+          correctAnswer: "France / 3,800 yen",
           distractors: [
-            "Italy; 3,800 yen",
-            "France; 3,080 yen",
-            "France; 8,300 yen",
+            "Italy / 3,800 yen",
+            "France / 3,080 yen",
+            "France / 8,300 yen",
           ],
           transcript:
             "このワインはどこのワインですか。フランスのワインです。三千八百円です。",
@@ -491,7 +491,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "すみません、食堂はどちらですか。",
       requiredKeywords: ["どこ", "どちら", "いくら"],
-      explanation: "Use どこ/どちら for locations and いくら for prices; both take ですか at the end.",
+      explanation: "Use どこ/どちら for locations and いくら for prices. Both take ですか at the end.",
       askHint: "Add すみません at the start to sound natural when addressing staff.",
     },
   },
@@ -596,10 +596,10 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "きのう九時で勉強しました。",
           correct: false,
-          explanation: "で is not used to mark a specific clock time for an action; use に.",
+          explanation: "で is not used to mark a specific clock time for an action. Use に.",
         },
       ],
-      askHint: "Rule: Specific numeric times (七時, 三月) → に; relative words (きのう, 毎日) → no に.",
+      askHint: "Rule: Specific numeric times (七時, 三月) → に · relative words (きのう, 毎日) → no に.",
     },
   },
   {
@@ -752,7 +752,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "一人で歩いて駅で行きます。",
           correct: false,
-          explanation: "で marks transport, not the destination of 行きます; use 駅へ.",
+          explanation: "で marks transport, not the destination of 行きます. Use 駅へ.",
         },
       ],
       askHint: "Two famous L5 exceptions: 一人で (not 一人と) and 歩いて (not 歩いてで).",
@@ -807,7 +807,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "友達とバスで東京へ行きました。",
       requiredKeywords: ["で", "へ"],
       explanation: "Combine Person と + Vehicle で + Place へ before 行きます・来ます・帰ります.",
-      askHint: "If you went alone, use 一人で; if you walked, use 歩いて.",
+      askHint: "If you went alone, use 一人で. If you walked, use 歩いて.",
     },
   },
 
@@ -970,17 +970,17 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           audioText:
             "もうレポートを書きましたか。いいえ、まだです。これからパソコンで書きます。",
           question: "Has the speaker finished the report?",
-          correctAnswer: "Not yet; they are about to write it on a computer",
+          correctAnswer: "Not yet, they are about to write it on a computer",
           distractors: [
             "Yes, they already wrote it by hand",
-            "Not yet; they already sent it by email",
+            "Not yet, they already sent it by email",
             "Yes, they wrote it on a computer yesterday",
           ],
           transcript:
             "もうレポートを書きましたか。いいえ、まだです。これからパソコンで書きます。",
           english:
             "Have you written the report yet? No, not yet. I’ll write it on my computer now.",
-          note: "いいえ、まだです, 'No, not yet'; パソコンで, using a computer",
+          note: "いいえ、まだです, 'No, not yet' / パソコンで, using a computer",
         },
       ],
     },
@@ -1139,7 +1139,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "奈良はどんな町ですか。古い町です。とても静かですが、あまりにぎやかじゃありません。",
           english:
             "What kind of town is Nara? It’s an old town. It’s very quiet, and not very lively.",
-          note: "どんな N, 'what kind of N?'; あまり + negative, 'not very'",
+          note: "どんな N, 'what kind of N?' / あまり + negative, 'not very'",
         },
       ],
     },
@@ -1192,7 +1192,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "わたしの部屋はとてもきれいじゃありません。",
           correct: false,
-          explanation: "とても is used with affirmative statements; pair negatives with あまり.",
+          explanation: "とても is used with affirmative statements. Pair negatives with あまり.",
         },
         {
           text: "わたしの部屋はあまりきれいじゃありません。",
@@ -1504,7 +1504,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["や"],
       answerDisplay: "や",
       explanation: "や connects representative examples (often paired with など), whereas と lists every item exhaustively.",
-      askHint: "A と B = A and B (complete list); A や B など = A, B, and other things.",
+      askHint: "A と B = A and B (complete list) · A や B など = A, B, and other things.",
     },
   },
   {
@@ -1538,7 +1538,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "机の上にパソコンとノートがあります。",
       requiredKeywords: ["に", "あります", "います"],
       explanation: "Link the reference object to the position word with の, then mark the whole location with に.",
-      askHint: "Remember: あります for inanimate things/plants; います for people and animals.",
+      askHint: "Remember: あります for inanimate things/plants. います for people and animals.",
     },
   },
 
@@ -1958,7 +1958,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "冷たい水が飲みたいです。",
           correct: true,
-          explanation: "Use V-ます stem + たいです (飲みたいです); the object can take が or を.",
+          explanation: "Use V-ます stem + たいです (飲みたいです). The object can take が or を.",
         },
       ],
       askHint: "Want an object → N が ほしいです. Want to do an action → V-ます stem + たいです.",
@@ -2135,7 +2135,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       after: "ください。",
       acceptedAnswers: ["書いて", "かいて"],
       answerDisplay: "書いて (かいて)",
-      explanation: "Group 1 verbs ending in き change to いて for the て-form (書きます → 書いて; exception: 行きます → 行って).",
+      explanation: "Group 1 verbs ending in き change to いて for the て-form (書きます → 書いて, exception: 行きます → 行って).",
       askHint: "き → いて · ぎ → いで · し → して · い/ち/り → って · み/び/に → んで.",
     },
   },
@@ -2190,11 +2190,11 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           audioText:
             "すみません、このカタログをもらってもいいですか。ええ、いいですよ。どうぞ。",
           question: "What does the first speaker ask, and what is the reply?",
-          correctAnswer: "Asks if they may take the catalog; the clerk says yes",
+          correctAnswer: "Asks if they may take the catalog, the clerk says yes",
           distractors: [
-            "Asks to borrow the catalog; the clerk says it is not allowed",
-            "Asks the price of the catalog; the clerk gives a discount",
-            "Offers to give a catalog to the clerk; the clerk declines",
+            "Asks to borrow the catalog, the clerk says it is not allowed",
+            "Asks the price of the catalog, the clerk gives a discount",
+            "Offers to give a catalog to the clerk, the clerk declines",
           ],
           transcript:
             "すみません、このカタログをもらってもいいですか。ええ、いいですよ。どうぞ。",
@@ -2247,7 +2247,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       readingHint: "すみません、ここに すわっても いいですか",
       englishGloss: "Excuse me, may I sit here?",
       acceptedKeywords: ["すみません", "座って", "すわって", "もいいですか"],
-      askHint: "座ります (Group 1) → 座って + もいいですか; location of sitting takes に (ここに).",
+      askHint: "座ります (Group 1) → 座って + もいいですか. Location of sitting takes に (ここに).",
     },
   },
   {
@@ -2329,7 +2329,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "毎晩、うちへ帰ってから、何をしますか。シャワーを浴びて、晩ごはんを食べて、少しテレビを見ます。",
           english:
             "What do you do every night after getting home? I take a shower, eat dinner, and watch a little TV.",
-          note: "V1-てから、V2, 'after doing V1'; V-て、V-て, lists actions in time order",
+          note: "V1-てから、V2, 'after doing V1' / V-て、V-て, lists actions in time order",
         },
         {
           audioText:
@@ -2360,7 +2360,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     payload: buildReadingPayload(
       "仕事[しごと]が終[お]わってから、駅[えき]のレストランで晩[ばん]ごはんを食[た]べました。その店[みせ]は安[やす]くて、料理[りょうり]がとてもおいしいです。",
       "After work finished, I ate dinner at a restaurant at the station. That place is inexpensive, and the food is very delicious.",
-      "〜てから emphasizes completing the first action before starting the next; 安い changes to 安くて to chain into the next clause."
+      "〜てから emphasizes completing the first action before starting the next. 安い changes to 安くて to chain into the next clause."
     ),
   },
   {
@@ -2371,7 +2371,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L16 · Speaking",
     payload: {
-      cue: "Say aloud: Chain your morning routine; wake up, drink coffee, and go to work.",
+      cue: "Say aloud: Chain your morning routine. Wake up, drink coffee, and go to work.",
       targetText: "朝起きて、コーヒーを飲んで、会社へ行きます",
       readingHint: "あさ おきて、こーひーを のんで、かいしゃへ いきます",
       englishGloss: "I wake up in the morning, drink coffee, and go to the office.",
@@ -2393,7 +2393,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "この公園は静かくて広いです。",
           correct: false,
-          explanation: "〜くて is only for い-adjectives; な-adjectives never take くて.",
+          explanation: "〜くて is only for い-adjectives. な-adjectives never take くて.",
         },
         {
           text: "この公園は静かで広いです。",
@@ -2458,7 +2458,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "昼ごはんを食べてから、図書館で勉強します。",
       requiredKeywords: ["て、", "で、", "てから", "でから", "くて"],
       explanation: "Use て-form to sequence actions in order and くて/で to connect compatible descriptions.",
-      askHint: "Avoid chaining opposite-tone adjectives with くて/で; use が ('but') for contrast.",
+      askHint: "Avoid chaining opposite-tone adjectives with くて/で. Use が ('but') for contrast.",
     },
   },
 
@@ -2504,7 +2504,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "レポートはあしたまでに出さなければなりませんか。いいえ、あした出さなくてもいいです。金曜日までに出してください。",
           english:
             "Do I have to submit the report by tomorrow? No, you don’t have to submit it tomorrow. Please submit it by Friday.",
-          note: "Time までに, deadline ('by'); V-なくてもいいです, 'don’t have to'",
+          note: "Time までに, deadline ('by') / V-なくてもいいです, 'don’t have to'",
         },
       ],
     },

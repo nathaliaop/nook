@@ -122,7 +122,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Le délai de livraison est de trois à cinq jours ouvrés.",
       exampleSentence: "Le délai de livraison est de trois à cinq jours ouvrés.",
       exampleEnglish: "The delivery timeframe is three to five business days.",
-      askHint: "False friend with English 'delay'! Un délai is a scheduled period or deadline; an unexpected delay is un retard.",
+      askHint: "False friend with English 'delay'! Un délai is a scheduled period or deadline. An unexpected delay is un retard.",
     },
   },
   {
@@ -190,7 +190,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Ce manteau est en solde cette semaine, avec trente pour cent de réduction.",
       exampleSentence: "Ce manteau est en solde cette semaine, avec trente pour cent de réduction.",
       exampleEnglish: "This coat is on sale this week, with thirty percent off.",
-      askHint: "In France, les soldes (always masculine plural) are regulated seasonal sales periods in winter and summer; faire les soldes = to go sale shopping.",
+      askHint: "In France, les soldes (always masculine plural) are regulated seasonal sales periods in winter and summer. Faire les soldes = to go sale shopping.",
     },
   },
   {
@@ -619,7 +619,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Vivre en colocation est souvent plus économique et plus convivial.",
       exampleSentence: "Vivre en colocation est souvent plus économique et plus convivial.",
       exampleEnglish: "Living in a flatshare is often more affordable and more social.",
-      askHint: "Often shortened to la coloc in everyday speech; a roommate is un colocataire / une colocataire (or un/une coloc).",
+      askHint: "Often shortened to la coloc in everyday speech. A roommate is un colocataire / une colocataire (or un/une coloc).",
     },
   },
   {
@@ -636,7 +636,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La propriétaire habite au dernier étage et s’occupe bien de l’immeuble.",
       exampleSentence: "La propriétaire habite au dernier étage et s’occupe bien de l’immeuble.",
       exampleEnglish: "The landlady lives on the top floor and takes good care of the building.",
-      askHint: "Same form for masculine and feminine; only the article changes (le/la propriétaire). Colloquially shortened to le/la proprio.",
+      askHint: "Same form for masculine and feminine. Only the article changes (le/la propriétaire). Colloquially shortened to le/la proprio.",
     },
   },
   {
@@ -738,7 +738,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La cuisine est assez spacieuse pour installer une table de six personnes.",
       exampleSentence: "La cuisine est assez spacieuse pour installer une table de six personnes.",
       exampleEnglish: "The kitchen is spacious enough to set up a table for six people.",
-      askHint: "Masculine plural stays spacieux; feminine is spacieuse(s). Opposite: étroit(e) or exigu(ë) (cramped).",
+      askHint: "Masculine plural stays spacieux. Feminine is spacieuse(s). Opposite: étroit(e) or exigu(ë) (cramped).",
     },
   },
   {
@@ -872,7 +872,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "un souvenir",
       reading: "n.m.",
-      meaning: "memory; keepsake, souvenir",
+      meaning: "memory / keepsake, souvenir",
       contextSentence: "Les photos que j’ai prises à Marseille me rappellent de merveilleux souvenirs.",
       exampleSentence: "Les photos que j’ai prises à Marseille me rappellent de merveilleux souvenirs.",
       exampleEnglish: "The photos I took in Marseille bring back wonderful memories.",
@@ -978,7 +978,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Elles sont revenues de leur séjour à Lisbonne avec plein d’histoires à raconter.",
       exampleSentence: "Elles sont revenues de leur séjour à Lisbonne avec plein d’histoires à raconter.",
       exampleEnglish: "They came back from their stay in Lisbon with tons of stories to tell.",
-      askHint: "Conjugates with être in the passé composé (past participle: revenu/e/s). Revenir = come back here; retourner = go back there.",
+      askHint: "Conjugates with être in the passé composé (past participle: revenu/e/s). Revenir = come back here. Retourner = go back there.",
     },
   },
   {
@@ -991,7 +991,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "descendre",
       reading: "v.i./v.t.",
-      meaning: "to go down, to get off (transport); to carry down",
+      meaning: "to go down, to get off (transport) / to carry down",
       contextSentence: "Nous sommes descendus à la mauvaise station parce que nous discutions.",
       exampleSentence: "Nous sommes descendus à la mauvaise station parce que nous discutions.",
       exampleEnglish: "We got off at the wrong station because we were chatting.",
@@ -1167,7 +1167,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Le poste que je vise demande une bonne maîtrise de l’anglais et du français.",
       exampleSentence: "Le poste que je vise demande une bonne maîtrise de l’anglais et du français.",
       exampleEnglish: "The position I’m aiming for requires a strong command of English and French.",
-      askHint: "Gender matters! LE poste (masculine) = job position / workstation; LA poste (feminine) = the post office.",
+      askHint: "Gender matters! LE poste (masculine) = job position / workstation · LA poste (feminine) = the post office.",
     },
   },
   {
@@ -1367,7 +1367,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "le bureau",
       reading: "n.m.",
-      meaning: "office; desk",
+      meaning: "office, desk",
       contextSentence: "Le bureau où je travaille a une grande salle commune très lumineuse.",
       exampleSentence: "Le bureau où je travaille a une grande salle commune très lumineuse.",
       exampleEnglish: "The office where I work has a large, very bright common room.",
@@ -1424,7 +1424,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Tu devrais couper les écrans plus tôt pour améliorer la qualité de ton sommeil.",
       exampleSentence: "Tu devrais couper les écrans plus tôt pour améliorer la qualité de ton sommeil.",
       exampleEnglish: "You should turn off screens earlier to improve the quality of your sleep.",
-      askHint: "Idioms: avoir sommeil (to be sleepy; never *être sommeil), manquer de sommeil (to lack sleep), un sommeil profond.",
+      askHint: "Idioms: avoir sommeil (to be sleepy, never *être sommeil), manquer de sommeil (to lack sleep), un sommeil profond.",
     },
   },
   {
@@ -1731,7 +1731,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       meaning: "film soundtrack",
       contextSentence: "Je n’écoute plus la radio, je n’écoute que des bandes originales de films.",
       exampleSentence: "Je n’écoute plus la radio, je n’écoute que des bandes originales de films.",
-      exampleEnglish: "I no longer listen to the radio; I only listen to movie soundtracks.",
+      exampleEnglish: "I no longer listen to the radio. I only listen to movie soundtracks.",
       askHint: "Often abbreviated la BO (pronounced /be.o/). Notice ne...plus (no longer) and ne...que (only) in the example!",
     },
   },
@@ -1817,7 +1817,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La scène finale était tellement émouvante que la moitié de la salle pleurait.",
       exampleSentence: "La scène finale était tellement émouvante que la moitié de la salle pleurait.",
       exampleEnglish: "The final scene was so moving that half the theater was crying.",
-      askHint: "From the verb émouvoir (to move emotionally); past participle / adjective: être ému(e) (to be moved/touched).",
+      askHint: "From the verb émouvoir (to move emotionally). Past participle / adjective: être ému(e) (to be moved/touched).",
     },
   },
   {
@@ -1868,7 +1868,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Je ne vais jamais voir de films trop longs quand l’histoire est ennuyeuse.",
       exampleSentence: "Je ne vais jamais voir de films trop longs quand l’histoire est ennuyeuse.",
       exampleEnglish: "I never go see overly long movies when the story is boring.",
-      askHint: "Describes the thing (un livre ennuyeux = boring); to say you are bored, use s’ennuyer (je m’ennuie).",
+      askHint: "Describes the thing (un livre ennuyeux = boring). To say you are bored, use s’ennuyer (je m’ennuie).",
     },
   },
   {
@@ -1898,11 +1898,11 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "une critique",
       reading: "n.f.",
-      meaning: "review (film/book/play); criticism",
+      meaning: "review (film/book/play), criticism",
       contextSentence: "Je ne lis rien avant le film, je regarde les critiques seulement après la séance.",
       exampleSentence: "Je ne lis rien avant le film, je regarde les critiques seulement après la séance.",
-      exampleEnglish: "I don’t read anything before the movie; I only check the reviews after the screening.",
-      askHint: "Gender shift! UNE critique (fem.) = a review / criticism; UN critique (masc.) = a critic (person): un critique de cinéma.",
+      exampleEnglish: "I don’t read anything before the movie. I only check the reviews after the screening.",
+      askHint: "Gender shift! UNE critique (fem.) = a review / criticism · UN critique (masc.) = a critic (person): un critique de cinéma.",
     },
   },
   {
@@ -2036,7 +2036,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "la côte",
       reading: "n.f.",
-      meaning: "coast, coastline; uphill slope",
+      meaning: "coast, coastline / uphill slope",
       contextSentence: "Nous sommes allés sur la côte atlantique et nous y avons passé une semaine superbe.",
       exampleSentence: "Nous sommes allés sur la côte atlantique et nous y avons passé une semaine superbe.",
       exampleEnglish: "We went to the Atlantic coast and spent a wonderful week there.",
@@ -2138,7 +2138,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
     payload: {
       word: "le décalage horaire",
       reading: "n.m.",
-      meaning: "time difference; jet lag",
+      meaning: "time difference, jet lag",
       contextSentence: "À cause du décalage horaire, j’ai mis deux jours à retrouver mon rythme.",
       exampleSentence: "À cause du décalage horaire, j’ai mis deux jours à retrouver mon rythme.",
       exampleEnglish: "Because of the jet lag, it took me two days to get back to my normal rhythm.",

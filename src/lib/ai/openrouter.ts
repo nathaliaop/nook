@@ -9,7 +9,7 @@ import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const NO_EMDASH_AMP_RULE =
-  "Never use em dashes or ampersands in your prose; use commas, periods, colons, or the full word for and instead.";
+  "Never use em dashes, semicolons, or ampersands in your prose. Use commas, periods, colons, or the full word for and instead.";
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
@@ -715,6 +715,7 @@ export async function runConversationTurn(params: {
     `Topic: "${params.topic}".`,
     styleGuidance,
     "Stay warm and encouraging. NEVER give unsolicited grammar corrections or lectures mid-chat (save corrections for the end recap).",
+    NO_EMDASH_AMP_RULE,
     vocabHelpGuidance,
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said (still answering any word question if they asked one!) and bring the conversation to a natural, pleasant closing goodbye."
@@ -722,7 +723,7 @@ export async function runConversationTurn(params: {
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
         : "If the learner asked a vocabulary or clarification question, answer it directly first and gently invite them back to the previous question. Otherwise, react naturally to what they just said in 1-2 sentences, then ask ONE engaging follow-up question.",
     params.userAudioBase64
-      ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript; NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string); it will ONLY be shown at the end of the chat.`
+      ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript. NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string). It will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
   ].join(" ");
@@ -870,8 +871,9 @@ export async function defineWordInContext(params: {
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
       `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
+      NO_EMDASH_AMP_RULE,
       params.language === "JP"
-        ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる; empty string if already kana-only)."
+        ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる, or empty string if already kana-only)."
         : "For French, put the lemma in baseWord (include un/une for nouns, e.g. un renard, or infinitive for verbs, e.g. prévoir) and leave reading as an empty string.",
       'Return strict JSON: {"baseWord": string, "reading": string, "meaning": string}.',
     ].join(" "),
@@ -928,8 +930,9 @@ export async function evaluateSpokenAudio(params: {
   const system = [
     `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
     "Listen closely to the attached WAV recording of the learner's voice.",
+    NO_EMDASH_AMP_RULE,
     "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
-    "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine; missing major clauses, speaking the wrong words, or silence is false).",
+    "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine, while missing major clauses, speaking the wrong words, or silence is false).",
     `3. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} stating how it came through.`,
     `4. Write \`pronunciationTip\` as ONE short, gentle tip in ${fbLang} ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string "".`,
     "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",

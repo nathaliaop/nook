@@ -140,7 +140,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       acceptedAnswers: ["読めば", "よめば"],
       answerDisplay: "読めば (よめば)",
       explanation: "Group I verbs change the final u-sound to the e-row + ば: 読む → 読めば.",
-      askHint: "Group I: u → e + ば; Group II: る → れば; 来る → 来れば; する → すれば.",
+      askHint: "Group I: u → e + ば · Group II: る → れば · 来る → 来れば · する → すれば.",
     },
   },
   {
@@ -387,7 +387,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       after: "ようになりました。",
       acceptedAnswers: ["泳げる", "およげる"],
       answerDisplay: "泳げる (およげる)",
-      explanation: "Potential form of Group I 泳ぐ is 泳げる; combine with ようになりました to show a newly acquired ability.",
+      explanation: "Potential form of Group I 泳ぐ is 泳げる. Combine with ようになりました to show a newly acquired ability.",
       askHint: "泳ぐ (u) → 泳げる (e + る). Attach directly before ようになりました.",
     },
   },
@@ -550,7 +550,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
           ],
           transcript: "今朝の満員電車で知らない人に足を踏まれて、本当に痛かったです。",
           english: "On this morning's packed train, a stranger stepped on my foot and it really hurt.",
-          note: "Possessor/adversative passive: 足を踏まれる; have one's foot stepped on",
+          note: "Possessor/adversative passive: 足を踏まれる, have one's foot stepped on",
         },
         {
           audioText: "このお城は四百年前に有名な大名によって建てられました。",
@@ -618,7 +618,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
           explanation: "から marks raw materials that change form (e.g., 米から作られます), not authors.",
         },
       ],
-      askHint: "Use によって for creators/inventors; で for visible materials (木で作られる); から for transformed raw materials (ぶどうから作られる).",
+      askHint: "Use によって for creators/inventors. で for visible materials (木で作られる). から for transformed raw materials (ぶどうから作られる).",
     },
   },
   {
@@ -738,7 +738,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       contextSentence: "友達の結婚式に招待されました。",
       exampleSentence: "新しい家に引っ越したら、みんなをパーティーに招待したいです。",
       exampleEnglish: "Once I move into the new house, I want to invite everyone to a party.",
-      askHint: "More formal than 誘う; used for weddings, ceremonies, or hosted events.",
+      askHint: "More formal than 誘う. Used for weddings, ceremonies, or hosted events.",
     },
   },
   {
@@ -1083,7 +1083,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       cue: "Say aloud: Politely apologize for being late because the bus didn't come.",
       targetText: "バスが来なかったので、遅れてすみません",
       readingHint: "ばすが こなかったので、 おくれて すみません",
-      englishGloss: "I'm sorry I'm late; the bus didn't come.",
+      englishGloss: "I'm sorry I'm late. The bus didn't come.",
       acceptedKeywords: ["来なかったので", "こなかったので", "遅れて", "おくれて"],
       askHint: "〜ので sounds softer and more objective than から when giving an excuse or apology.",
     },
@@ -1111,10 +1111,10 @@ export const MNN_EXERCISES_3: StudyItem[] = [
         {
           text: "調子が悪いなので、先に帰ってもいいですか。",
           correct: false,
-          explanation: "悪い is an い-adjective, so attach ので directly (悪いので); な is only for な-adjectives and nouns.",
+          explanation: "悪い is an い-adjective, so attach ので directly (悪いので). な is only for な-adjectives and nouns.",
         },
       ],
-      askHint: "て-cause is restricted to feelings and uncontrollable results; use 〜ので for polite requests, excuses, and intentions.",
+      askHint: "て-cause is restricted to feelings and uncontrollable results. Use 〜ので for polite requests, excuses, and intentions.",
     },
   },
   {
@@ -1166,7 +1166,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       sampleAnswer: "雨が強いので、今日はタクシーで帰ります。",
       requiredKeywords: ["ので"],
       explanation: "〜ので softens explanations and works naturally with excuses, requests, and polite statements.",
-      askHint: "Remember: い-adj/V + ので; な-adj/N + なので.",
+      askHint: "Remember: い-adj/V + ので. な-adj/N + なので.",
     },
   },
   {
@@ -1661,7 +1661,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "先生に推薦状を書いていただきました。",
       requiredKeywords: ["いただきました", "くださいました"],
-      explanation: "Keep the particles aligned: に with いただきました (I received); が with くださいました (they kindly did).",
+      explanation: "Keep the particles aligned: に with いただきました (I received). が with くださいました (they kindly did).",
       askHint: "Examples: 部長が親切にしてくださいました / 先生に辞書をいただきました.",
     },
   },
@@ -1858,7 +1858,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
           explanation: "V-dict + のに is the standard pattern with 時間がかかります, お金がかかります, and 必要です.",
         },
       ],
-      askHint: "Use V-dict + のに with 使う, 便利, いい, かかる (time/money), and 必要; use V-dict + ために with volitional effort.",
+      askHint: "Use V-dict + のに with 使う, 便利, いい, かかる (time/money), and 必要. Use V-dict + ために with volitional effort.",
     },
   },
   {
@@ -2192,7 +2192,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       contextSentence: "雨が降ってきたので、公園の人が減りそうです。",
       exampleSentence: "毎日運動を続けたら、体重が少し減りました。",
       exampleEnglish: "After keeping up daily exercise, my weight went down a little.",
-      askHint: "Intransitive Group I verb (減ります; careful, it's Group I, not Group II!).",
+      askHint: "Intransitive Group I verb (減ります, careful, it's Group I, not Group II!).",
     },
   },
   {
@@ -2389,7 +2389,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       sampleAnswer: "あのスーツケースは重すぎて、運べません。",
       requiredKeywords: ["重すぎ", "おもすぎ"],
       explanation: "Drop い from 重い and add すぎる (重すぎる → 重すぎて / 重すぎます). Note すぎる is a Group II verb!",
-      askHint: "い-adj stem + すぎます (高い → 高すぎます; いい → よすぎます).",
+      askHint: "い-adj stem + すぎます (高い → 高すぎます, いい → よすぎます).",
     },
   },
   {
@@ -2491,7 +2491,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       contextSentence: "雨の日は駅の階段が滑りやすいですから、気をつけてください。",
       exampleSentence: "雪道で滑って転びそうになりました。",
       exampleEnglish: "I slipped on the snowy road and almost fell.",
-      askHint: "Group I verb (滑ります; watch out, NOT Group II!).",
+      askHint: "Group I verb (滑ります, watch out, NOT Group II!).",
     },
   },
   {
@@ -2521,7 +2521,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L45 · Listening",
     payload: {
-      askHint: "Listen for 〜場合は (in the event of...) and 〜のに (even though; expressing surprise or mild disappointment).",
+      askHint: "Listen for 〜場合は (in the event of...) and 〜のに (even though, expressing surprise or mild disappointment).",
       variants: [
         {
           audioText: "都合が悪くなって予約をキャンセルする場合は、前日の夕方五時までにご連絡ください。",
@@ -2885,7 +2885,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       sampleAnswer: "田中さんは今日休みではないので、事務所にいるはずです。",
       requiredKeywords: ["いるはずです", "はず"],
       explanation: "Use plain form + はずです when you have solid logical grounds for expecting something to be true.",
-      askHint: "Remember: V/い-adj + はず; な-adj + なはず; Noun + のはず.",
+      askHint: "Remember: V/い-adj + はず. な-adj + なはず. Noun + のはず.",
     },
   },
   {
@@ -3069,7 +3069,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       readingHint: "にゅーすによると、 まつりに たくさんの ひとが あつまったそうです",
       englishGloss: "According to the news, many people gathered at the festival.",
       acceptedKeywords: ["によると", "集まったそうです", "あつまったそうです"],
-      askHint: "Hearsay そうです always follows a full plain form (集まった + そうです; だ stays for nouns/な-adj!).",
+      askHint: "Hearsay そうです always follows a full plain form (集まった + そうです, だ stays for nouns/な-adj!).",
     },
   },
   {
@@ -3133,7 +3133,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       sampleAnswer: "電気が消えているので、誰もいないようです。",
       requiredKeywords: ["いないようです", "ようです"],
       explanation: "Replace と思います with ようです to base your inference on observable clues (電気が消えている).",
-      askHint: "Forms before ようです: V/い-adj plain + ようです; な-adj + なようです; Noun + のようです.",
+      askHint: "Forms before ようです: V/い-adj plain + ようです. な-adj + なようです. Noun + のようです.",
     },
   },
   {
@@ -3149,7 +3149,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "天気予報によると、週末は台風が近づくそうです。",
       requiredKeywords: ["そうです", "ようです"],
-      explanation: "Keep the distinction clear: そうです (L47) = heard/read from a source; ようです = inferred from your own senses.",
+      explanation: "Keep the distinction clear: そうです (L47) = heard/read from a source · ようです = inferred from your own senses.",
       askHint: "Sensory verbs from L47: 音がする, 声がする, においがする, 味がする.",
     },
   },
@@ -3235,7 +3235,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       contextSentence: "外で変な音がします。風が強いようです。",
       exampleSentence: "隣の部屋からピアノを練習する音がします。",
       exampleEnglish: "The sound of someone practicing piano is coming from the next room.",
-      askHint: "音 (おと) is for objects/nature; use 声がする (こえがする) for human/animal voices.",
+      askHint: "音 (おと) is for objects/nature. Use 声がする (こえがする) for human/animal voices.",
     },
   },
   {
@@ -3333,7 +3333,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
         {
           text: "弟を牛乳を買わせました。",
           correct: false,
-          explanation: "Double を (弟を牛乳を) is ungrammatical in Japanese; with a transitive verb, mark the person with に.",
+          explanation: "Double を (弟を牛乳を) is ungrammatical in Japanese. With a transitive verb, mark the person with に.",
         },
         {
           text: "弟に牛乳を買わせました。",
@@ -3346,7 +3346,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
           explanation: "買られました is passive (“had milk bought by my brother”), not causative (“made him buy”).",
         },
       ],
-      askHint: "Causative particle rule: transitive V → Person に + Object を + V-causative; intransitive V → Person を (make) / に (let) + V-causative.",
+      askHint: "Causative particle rule: transitive V → Person に + Object を + V-causative · intransitive V → Person を (make) / に (let) + V-causative.",
     },
   },
   {
@@ -3397,7 +3397,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "両親はわたしに好きなことを自由に選ばせてくれました。",
       requiredKeywords: ["せて", "せます", "せました"],
-      explanation: "Remember: Group I u→a + せる (行く→行かせる, 買う→買わせる); Group II る→させる; 来る→来させる; する→させる.",
+      explanation: "Remember: Group I u→a + せる (行く→行かせる, 買う→買わせる) · Group II る→させる · 来る→来させる · する→させる.",
       askHint: "Examples: 子供に野菜を食べさせます / 少し考えさせていただけませんか.",
     },
   },
@@ -3526,7 +3526,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
           ],
           transcript: "社長はさっきお帰りになりましたが、明日の朝九時にまたいらっしゃるそうです。",
           english: "The president just went home a moment ago, and I heard they'll come in again at 9:00 tomorrow morning.",
-          note: "お帰りになりました (went home) and いらっしゃる (come/go/be; respectful)",
+          note: "お帰りになりました (went home) and いらっしゃる (come/go/be, respectful)",
         },
         {
           audioText: "お客様、お飲み物は何になさいますか。コーヒーと紅茶、どちらを召し上がりますか。",
@@ -3611,7 +3611,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       after: "ましたか。",
       acceptedAnswers: ["おっしゃい", "仰い"],
       answerDisplay: "おっしゃい (おっしゃいましたか)",
-      explanation: "Special respectful verb for 言う is おっしゃる; its polite stem drops り → おっしゃいます.",
+      explanation: "Special respectful verb for 言う is おっしゃる. Its polite stem drops り → おっしゃいます.",
       askHint: "Five irregular -る respectful verbs drop り before ます: いらっしゃいます, おっしゃいます, なさいます, くださいます, ござる→ございます.",
     },
   },
@@ -3744,7 +3744,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     payload: {
       word: "ご存じ",
       reading: "ごぞんじ",
-      meaning: "knowing (respectful of 知っている; used as ご存じです)",
+      meaning: "knowing (respectful of 知っている, used as ご存じです)",
       contextSentence: "先生の新しい住所をご存じですか。",
       exampleSentence: "あの方が有名な建築家だということをご存じでしたか。",
       exampleEnglish: "Did you know that person is a famous architect?",
@@ -3877,7 +3877,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       sampleAnswer: "明日二時にそちらへ伺います。",
       requiredKeywords: ["伺います", "うかがいます", "参ります", "まいります"],
       explanation: "Replace 行きます with humble 伺います (visiting someone's place) or 参ります (humble go/come).",
-      askHint: "伺う specifically conveys humility toward the person you're visiting; 参る is general humble go/come.",
+      askHint: "伺う specifically conveys humility toward the person you're visiting. 参る is general humble go/come.",
     },
   },
   {

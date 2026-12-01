@@ -152,7 +152,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "しか + negative verb highlights scarcity (“nothing more than 10 minutes”).",
         },
       ],
-      askHint: "だけ + affirmative (neutral); しか + negative (emphasizes insufficiency).",
+      askHint: "だけ + affirmative (neutral). しか + negative (emphasizes insufficiency).",
     },
   },
   {
@@ -176,7 +176,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "止まる means stopping/halting (like a car, bus, or watch).",
         },
       ],
-      askHint: "Both read とまります: 泊まる = stay overnight; 止まる = come to a stop.",
+      askHint: "Both read とまります: 泊まる = stay overnight · 止まる = come to a stop.",
     },
   },
   {
@@ -193,7 +193,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
       contextSentence: "部屋の隅に机を置いておきました。",
       exampleSentence: "次の角を右に曲がってください。",
       exampleEnglish: "Please turn right at the next street corner.",
-      askHint: "隅 (すみ) = inside corner of a room/page; 角 (かど) = outside corner of a street/table.",
+      askHint: "隅 (すみ) = inside corner of a room/page · 角 (かど) = outside corner of a street/table.",
     },
   },
   {
@@ -234,7 +234,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "ぜひ means “by all means / I’d love to” and pairs with requests, desires, or invitations.",
         },
       ],
-      askHint: "ぜひ = strong desire/invitation; きっと = high probability/belief; もちろん = of course (obvious).",
+      askHint: "ぜひ = strong desire/invitation · きっと = high probability/belief · もちろん = of course (obvious).",
     },
   },
   {
@@ -258,7 +258,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "Plain form + そうです reports hearsay (“I heard on the forecast that it will rain”).",
         },
       ],
-      askHint: "Stem + そうです (おいしい→おいしそうです) = looks like; Plain form + そうです (おいしいそうです) = I heard that.",
+      askHint: "Stem + そうです (おいしい→おいしそうです) = looks like · Plain form + そうです (おいしいそうです) = I heard that.",
     },
   },
   {

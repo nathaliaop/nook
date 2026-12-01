@@ -54,7 +54,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "À quarante ans, il a entamé une reconversion professionnelle pour devenir boulanger.",
       exampleSentence: "Avant de réussir sa reconversion, elle travaillait dix heures par jour dans la finance.",
       exampleEnglish: "Before succeeding in her career change, she used to work ten hours a day in finance.",
-      askHint: "Usually refers to switching to a completely different profession (une reconversion professionnelle; verb: se reconvertir).",
+      askHint: "Usually refers to switching to a completely different profession (une reconversion professionnelle, verb: se reconvertir).",
     },
   },
   {
@@ -71,7 +71,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Depuis qu’il enseigne le dessin, on sent qu’il s’épanouit pleinement.",
       exampleSentence: "Elle s’est vraiment épanouie quand elle a trouvé un métier en accord avec ses valeurs.",
       exampleEnglish: "She truly flourished when she found a job aligned with her values.",
-      askHint: "Group II (-ir) pronominal verb like finir (nous nous épanouissons). Literally means “to bloom” like a flower; adjective: épanoui(e).",
+      askHint: "Group II (-ir) pronominal verb like finir (nous nous épanouissons). Literally means “to bloom” like a flower. Adjective: épanoui(e).",
     },
   },
   {
@@ -156,7 +156,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les étudiants semblaient très soulagés en découvrant les résultats affichés.",
       exampleSentence: "Je suis vraiment soulagée que ton déménagement se soit bien passé.",
       exampleEnglish: "I am really relieved that your move went smoothly.",
-      askHint: "Same subject: être soulagé de + infinitif; different subject: être soulagé que + subjonctif. Noun: le soulagement.",
+      askHint: "Same subject: être soulagé de + infinitif. Different subject: être soulagé que + subjonctif. Noun: le soulagement.",
     },
   },
   {
@@ -224,7 +224,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Ils ont choisi de renoncer à leur voiture pour s’installer au cœur du village.",
       exampleSentence: "Même face aux obstacles, elle n’a jamais renoncé à son rêve d’ouvrir une librairie.",
       exampleEnglish: "Even in the face of obstacles, she never gave up on her dream of opening a bookstore.",
-      askHint: "Always constructed with the preposition à + noun or infinitive (renoncer à partir); watch the cedilla in nous renonçons.",
+      askHint: "Always constructed with the preposition à + noun or infinitive (renoncer à partir). Watch the cedilla in nous renonçons.",
     },
   },
   {
@@ -241,7 +241,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Le télétravail généralisé a représenté un profond bouleversement pour de nombreuses familles.",
       exampleSentence: "Quitter son pays natal est toujours un bouleversement, même quand le choix est enthousiasmant.",
       exampleEnglish: "Leaving one’s home country is always a major upheaval, even when the choice is exciting.",
-      askHint: "Noun derived from bouleverser; often paired with profond, grand, or véritable.",
+      askHint: "Noun derived from bouleverser. Often paired with profond, grand, or véritable.",
     },
   },
   {
@@ -362,7 +362,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les potiers utilisent encore une technique ancestrale transmise dans la vallée.",
       exampleSentence: "C’est ce savoir-faire ancestral qui donne à ce fromage son goût unique.",
       exampleEnglish: "It is this age-old know-how that gives this cheese its unique taste.",
-      askHint: "Masculine plural is ancestraux (des rites ancestraux); feminine plural is ancestrales (des pratiques ancestrales).",
+      askHint: "Masculine plural is ancestraux (des rites ancestraux). Feminine plural is ancestrales (des pratiques ancestrales).",
     },
   },
   {
@@ -413,7 +413,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Grâce aux associations locales, les habitants parviennent à perpétuer la fête des lanternes.",
       exampleSentence: "Il est important que les familles perpétuent ces moments de partage pendant les fêtes.",
       exampleEnglish: "It is important that families keep these moments of sharing alive during the holidays.",
-      askHint: "Regular -er verb; pronominal se perpétuer means “to live on / endure through time” (une tradition qui se perpétue).",
+      askHint: "Regular -er verb. Pronominal se perpétuer means “to live on / endure through time” (une tradition qui se perpétue).",
     },
   },
   {
@@ -447,7 +447,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La musique traditionnelle de cette soirée créait une atmosphère envoûtante.",
       exampleSentence: "C’est la voix envoûtante du narrateur qui nous a tenus en haleine jusqu’à la fin.",
       exampleEnglish: "It was the narrator’s bewitching voice that kept us in suspense until the end.",
-      askHint: "From envoûter (to cast a spell on, captivate); frequently used for music, voices, landscapes, and stories.",
+      askHint: "From envoûter (to cast a spell on, captivate). Frequently used for music, voices, landscapes, and stories.",
     },
   },
   {
@@ -498,7 +498,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "En faisant des recherches généalogiques, elle a découvert que ses ancêtres venaient d’Alsace.",
       exampleSentence: "Ce proverbe résume la sagesse que nos ancêtres ont forgée au fil des hivers.",
       exampleEnglish: "This proverb sums up the wisdom our ancestors forged over the winters.",
-      askHint: "Masculine even when referring broadly to forebears (nos ancêtres); related adjective: ancestral.",
+      askHint: "Masculine even when referring broadly to forebears (nos ancêtres). Related adjective: ancestral.",
     },
   },
   {
@@ -532,7 +532,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les fables de La Fontaine se terminent presque toujours par une morale ironique.",
       exampleSentence: "Ce que j’aime dans ce conte, c’est que la morale reste valable aujourd’hui.",
       exampleEnglish: "What I like about this tale is that the moral still holds true today.",
-      askHint: "Gender trap! la morale (f.) = moral lesson / ethics; le moral (m.) = spirits / morale (avoir le moral = to be in good spirits).",
+      askHint: "Gender trap! la morale (f.) = moral lesson / ethics · le moral (m.) = spirits / morale (avoir le moral = to be in good spirits).",
     },
   },
   {
@@ -687,7 +687,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Chaque culture possède des mots presque intraduisibles qui reflètent sa sensibilité.",
       exampleSentence: "On dit souvent que « dépaysement » est un mot français difficile, voire intraduisible, en un seul terme.",
       exampleEnglish: "People often say that “dépaysement” is a French word that is hard, even untranslatable, in a single word.",
-      askHint: "Built with in- + traduire + -ible; same form in masculine and feminine singular.",
+      askHint: "Built with in- + traduire + -ible. Same form in masculine and feminine singular.",
     },
   },
   {
@@ -721,7 +721,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Chaque année, le dictionnaire accueille des néologismes liés à la technologie ou à l’écologie.",
       exampleSentence: "Au Québec, on crée souvent des néologismes français très inventifs comme « courriel » ou « balado ».",
       exampleEnglish: "In Quebec, people often coin very inventive French neologisms such as “courriel” (email) or “balado” (podcast).",
-      askHint: "From Greek néos (new) + lógos (word); classic topic in Défi 3 U3 about how French evolves.",
+      askHint: "From Greek néos (new) + lógos (word). Classic topic in Défi 3 U3 about how French evolves.",
     },
   },
   {
@@ -772,7 +772,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Le bilinguisme précoce développe une grande souplesse d’esprit chez les enfants.",
       exampleSentence: "Dans une ville comme Montréal, le bilinguisme fait partie du paysage sonore quotidien.",
       exampleEnglish: "In a city like Montreal, bilingualism is part of the everyday soundscape.",
-      askHint: "Adjective/noun: bilingue (être bilingue); also plurilingue / le plurilinguisme.",
+      askHint: "Adjective/noun: bilingue (être bilingue). Also plurilingue / le plurilinguisme.",
     },
   },
   {
@@ -804,8 +804,8 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       reading: "expr.",
       meaning: "to have an accent",
       contextSentence: "Elle a un léger accent du Sud qui rend sa façon de raconter des histoires très chaleureuse.",
-      exampleSentence: "Avoir un accent étranger n’est pas un défaut ; c’est la preuve qu’on parle plusieurs langues.",
-      exampleEnglish: "Having a foreign accent is not a flaw; it is proof that you speak more than one language.",
+      exampleSentence: "Avoir un accent étranger n’est pas un défaut. C’est la preuve qu’on parle plusieurs langues.",
+      exampleEnglish: "Having a foreign accent is not a flaw. It is proof that you speak more than one language.",
       askHint: "Note: un accent also refers to written accent marks (accent aigu é, accent grave è, accent circonflexe ê).",
     },
   },
@@ -876,7 +876,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Un documentaire nous fait découvrir les coulisses de l’Opéra de Paris avant la première.",
       exampleSentence: "Quand le rideau s’est levé, les techniciens s’affairaient encore dans les coulisses.",
       exampleEnglish: "When the curtain rose, the stagehands were still bustling backstage.",
-      askHint: "Usually plural; also used figuratively (en coulisses = behind the scenes, in secret).",
+      askHint: "Usually plural. Also used figuratively (en coulisses = behind the scenes, in secret).",
     },
   },
   {
@@ -978,7 +978,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La metteuse en scène a choisi de placer les musiciens au milieu du public.",
       exampleSentence: "C’est le metteur en scène dont tout le monde parlait après le festival de Lyon.",
       exampleEnglish: "He is the stage director everyone was talking about after the Lyon festival.",
-      askHint: "For theater use metteur/metteuse en scène; for film, un réalisateur / une réalisatrice is standard.",
+      askHint: "For theater use metteur/metteuse en scène. For film, un réalisateur / une réalisatrice is standard.",
     },
   },
   {
@@ -1012,7 +1012,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les acrobates ont livré une performance époustouflante qui a laissé la salle sans voix.",
       exampleSentence: "C’est un spectacle époustouflant que je recommande à tous les amateurs de danse.",
       exampleEnglish: "It is a breathtaking show that I recommend to all dance lovers.",
-      askHint: "Expressive B1/B2 upgrade for très impressionnant or incroyable; verb: époustoufler.",
+      askHint: "Expressive B1/B2 upgrade for très impressionnant or incroyable. Verb: époustoufler.",
     },
   },
   {
@@ -1046,7 +1046,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les artistes sont revenus saluer trois fois sous un tonnerre d’applaudissements.",
       exampleSentence: "En entendant les applaudissements nourris du public, le jeune violoniste a souri.",
       exampleEnglish: "Hearing the audience’s warm applause, the young violinist smiled.",
-      askHint: "Almost always plural in French; verb: applaudir (Group II, ils applaudissent).",
+      askHint: "Almost always plural in French. Verb: applaudir (Group II, ils applaudissent).",
     },
   },
   {
@@ -1063,7 +1063,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Il incarne avec beaucoup de justesse un personnage à la fois drôle et vulnérable.",
       exampleSentence: "C’est l’actrice qui avait incarné Cyrano dans une adaptation très audacieuse.",
       exampleEnglish: "She is the actress who had portrayed Cyrano in a very bold adaptation.",
-      askHint: "More vivid than jouer un rôle; also used figuratively (incarner l’espoir = to embody hope).",
+      askHint: "More vivid than jouer un rôle. Also used figuratively (incarner l’espoir = to embody hope).",
     },
   },
   {
@@ -1097,7 +1097,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "À la fin du concert, la salle entière s’est levée pour lui faire une ovation.",
       exampleSentence: "Elle a reçu une ovation debout qui a duré près de cinq minutes.",
       exampleEnglish: "She received a standing ovation that lasted nearly five minutes.",
-      askHint: "Collocations: faire une ovation à quelqu’un, recevoir une ovation debout; verb: ovationner.",
+      askHint: "Collocations: faire une ovation à quelqu’un, recevoir une ovation debout. Verb: ovationner.",
     },
   },
 
@@ -1235,7 +1235,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Elle a résilié son abonnement à cette plateforme de streaming qu’elle n’utilisait presque plus.",
       exampleSentence: "Grâce à cet abonnement numérique, j’ai accès aux archives du journal depuis mon ordinateur.",
       exampleEnglish: "Thanks to this digital subscription, I have access to the newspaper’s archives from my computer.",
-      askHint: "Verb: s’abonner à (to subscribe to / follow an account); a subscriber/follower = un(e) abonné(e).",
+      askHint: "Verb: s’abonner à (to subscribe to / follow an account). A subscriber/follower = un(e) abonné(e).",
     },
   },
   {
@@ -1286,7 +1286,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les établissements scolaires mènent des campagnes de sensibilisation contre le cyberharcèlement.",
       exampleSentence: "Il est urgent que les plateformes agissent plus vite pour sanctionner le cyberharcèlement.",
       exampleEnglish: "It is urgent that platforms act faster to penalize cyberbullying.",
-      askHint: "Built from cyber- + le harcèlement (harassment; verb: harceler).",
+      askHint: "Built from cyber- + le harcèlement (harassment, verb: harceler).",
     },
   },
   {
@@ -1543,7 +1543,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Plusieurs clients ont décidé de boycotter l’enseigne après le scandale sur les conditions de travail.",
       exampleSentence: "Cette entreprise a été boycottée par des milliers d’acheteurs jusqu’à ce qu’elle change de politique.",
       exampleEnglish: "That company was boycotted by thousands of buyers until it changed its policy.",
-      askHint: "Regular -er verb; noun: le boycott (or le boycottage). Often used in passive voice in U6.",
+      askHint: "Regular -er verb. Noun: le boycott (or le boycottage). Often used in passive voice in U6.",
     },
   },
   {
@@ -1594,7 +1594,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les acheteurs exigent aujourd’hui une totale traçabilité, du champ jusqu’à l’assiette.",
       exampleSentence: "La traçabilité de ces textiles a été vérifiée par un audit indépendant.",
       exampleEnglish: "The traceability of these textiles was verified by an independent audit.",
-      askHint: "Built from tracer (to trace); essential buzzword in food and ethical fashion discussions.",
+      askHint: "Built from tracer (to trace). Essential buzzword in food and ethical fashion discussions.",
     },
   },
   {
@@ -1681,7 +1681,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Prendre le train plutôt que l’avion réduit considérablement son empreinte carbone.",
       exampleSentence: "Nous pourrons réduire notre empreinte carbone à condition que les transports publics se développent.",
       exampleEnglish: "We will be able to reduce our carbon footprint provided public transit expands.",
-      askHint: "Une empreinte literally means a footprint or fingerprint (empreinte digitale); also empreinte écologique.",
+      askHint: "Une empreinte literally means a footprint or fingerprint (empreinte digitale). Also empreinte écologique.",
     },
   },
   {
@@ -1851,7 +1851,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Grâce au covoiturage, il partage les frais d’essence et rencontre des gens sympathiques sur la route.",
       exampleSentence: "J’ai réservé un trajet en covoiturage pour descendre à Marseille sans prendre l’avion.",
       exampleEnglish: "I booked a carpool ride to head down to Marseille without flying.",
-      askHint: "Built from co- + voiture + -age; verb: covoiturer. Huge everyday practice in France.",
+      askHint: "Built from co- + voiture + -age. Verb: covoiturer. Huge everyday practice in France.",
     },
   },
   {
@@ -1868,7 +1868,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La surpêche risque d’épuiser durablement certaines populations de poissons.",
       exampleSentence: "Si l’humanité continue à épuiser les ressources naturelles, les déséquilibres vont s’aggraver.",
       exampleEnglish: "If humanity continues to deplete natural resources, imbalances will worsen.",
-      askHint: "Reflexive s’épuiser = to run out / wear oneself out; adjective épuisé(e) = exhausted.",
+      askHint: "Reflexive s’épuiser = to run out / wear oneself out · adjective épuisé(e) = exhausted.",
     },
   },
   {
@@ -1972,7 +1972,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Sans l’énergie des bénévoles, la banque alimentaire ne pourrait pas distribuer autant de repas.",
       exampleSentence: "Ayant déjà travaillé comme bénévole l’an dernier, il coordonne maintenant la nouvelle équipe.",
       exampleEnglish: "Having already worked as a volunteer last year, he now coordinates the new team.",
-      askHint: "Activity: le bénévolat (volunteering); adjective: bénévole (un travail bénévole = unpaid volunteer work).",
+      askHint: "Activity: le bénévolat (volunteering). Adjective: bénévole (un travail bénévole = unpaid volunteer work).",
     },
   },
   {
@@ -2040,7 +2040,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Des milliers d’étudiants ont manifesté pacifiquement pour demander davantage de bourses.",
       exampleSentence: "Les habitants manifestent devant la mairie pour que la ligne de bus ne soit pas supprimée.",
       exampleEnglish: "Residents are demonstrating in front of city hall so that the bus line isn’t cut.",
-      askHint: "Noun: une manifestation (colloquially une manif); a protester = un(e) manifestant(e).",
+      askHint: "Noun: une manifestation (colloquially une manif). A protester = un(e) manifestant(e).",
     },
   },
   {
@@ -2108,7 +2108,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Cette petite librairie indépendante a su tenir tête aux géants du commerce en ligne.",
       exampleSentence: "Il faut du courage pour tenir tête à une décision injuste quand personne n’ose parler.",
       exampleEnglish: "It takes courage to stand up to an unfair decision when nobody dares to speak up.",
-      askHint: "Literally “to hold head to”; takes an indirect object with à (lui tenir tête = to stand up to him/her).",
+      askHint: "Literally “to hold head to”. Takes an indirect object with à (lui tenir tête = to stand up to him/her).",
     },
   },
   {
@@ -2246,7 +2246,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les albums jeunesse modernes essaient de sortir des stéréotypes de genre traditionnels.",
       exampleSentence: "Il est indispensable de déconstruire les stéréotypes dès l’école primaire.",
       exampleEnglish: "It is essential to dismantle stereotypes starting in elementary school.",
-      askHint: "Verb: stéréotyper; adjective: stéréotypé(e). Often paired with déconstruire or briser.",
+      askHint: "Verb: stéréotyper. Adjective: stéréotypé(e). Often paired with déconstruire or briser.",
     },
   },
   {
@@ -2348,7 +2348,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "À l’école comme au bureau, la mise à l’écart d’un individu blesse souvent en silence.",
       exampleSentence: "Il aurait fallu réagir immédiatement avant que sa mise à l’écart ne devienne habituelle.",
       exampleEnglish: "We should have reacted immediately before his exclusion became routine.",
-      askHint: "Verb phrase: mettre quelqu’un à l’écart (to leave someone out / sideline someone); rester à l’écart (to stay on the sidelines).",
+      askHint: "Verb phrase: mettre quelqu’un à l’écart (to leave someone out / sideline someone). Rester à l’écart (to stay on the sidelines).",
     },
   },
   {

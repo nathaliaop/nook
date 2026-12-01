@@ -317,7 +317,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "Os traslados estão suspensos hoje por causa do clima na montanha",
         ],
         translation:
-          "O trem regional com destino a Chamonix vai entrar na estação pela plataforma quatro. Embarquem com calma; os traslados para o parque nacional saem diretamente em frente à praça.",
+          "O trem regional com destino a Chamonix vai entrar na estação pela plataforma quatro. Embarquem com calma. Os traslados para o parque nacional saem diretamente em frente à praça.",
         note: "advérbios em -ment: calmement, directement",
       },
       {
@@ -454,7 +454,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "Apenas um escritor vai participar em vez de três",
         ],
         translation:
-          "Atenção: a mesa-redonda da qual participam três escritores francófonos não acontecerá no anfiteatro; ela foi transferida para a sala duzentos e quatro.",
+          "Atenção: a mesa-redonda da qual participam três escritores francófonos não acontecerá no anfiteatro. Ela foi transferida para a sala duzentos e quatro.",
         note: "relativo composto: à laquelle (participer À la table ronde)",
       },
     ],

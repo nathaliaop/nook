@@ -1593,9 +1593,9 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 0,
         explanation:
-          "Though startled for a split second, he did not shout; he clinked the coins to verify they were real and gave the fox warm children's mittens (「本物だと確かめると、棚から子ども用のあたたかい手袋を取り出して」).",
+          "Though startled for a split second, he did not shout. He clinked the coins to verify they were real and gave the fox warm children's mittens (「本物だと確かめると、棚から子ども用のあたたかい手袋を取り出して」).",
         explanationPt:
-          "Embora surpreso por um instante, ele não gritou; bateu as moedas para confirmar que eram verdadeiras e deu luvas infantis quentinhas ao raposinho (「本物だと確かめると、棚から子ども用のあたたかい手袋を取り出して」).",
+          "Embora surpreso por um instante, ele não gritou. Bateu as moedas para confirmar que eram verdadeiras e deu luvas infantis quentinhas ao raposinho (「本物だと確かめると、棚から子ども用のあたたかい手袋を取り出して」).",
       },
       {
         question: "What does Mother fox's closing whisper reveal about her feelings?",
@@ -1614,7 +1614,7 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 2,
         explanation:
-          "Looking toward the distant town lights, she softly repeated her wondering question; 'Are humans truly good, I wonder?' (「ほんとうに人間はいいものかしら」).",
+          "Looking toward the distant town lights, she softly repeated her wondering question: 'Are humans truly good, I wonder?' (「ほんとうに人間はいいものかしら」).",
         explanationPt:
           "Olhando para as luzes distantes da cidade, ela repetiu baixinho sua pergunta cheia de dúvida e espanto: 'Será que os humanos são mesmo bons?' (「ほんとうに人間はいいものかしら」).",
       },
@@ -1641,7 +1641,7 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 1,
         explanation:
-          "The Buddha recalled Kandata's one act of compassion; choosing not to crush a small spider on a forest path (「その一度の慈悲を思い出され」).",
+          "The Buddha recalled Kandata's one act of compassion: choosing not to crush a small spider on a forest path (「その一度の慈悲を思い出され」).",
         explanationPt:
           "Buda lembrou-se daquele único ato de compaixão de Kandata, ao decidir não esmagar uma pequena aranha na trilha da floresta (「その一度の慈悲を思い出され」).",
       },

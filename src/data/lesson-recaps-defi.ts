@@ -17,7 +17,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Le comparatif (plus / moins / aussi ... que) et le verbe jeter",
         summary: "Compare qualities (plus/moins/aussi + adj.), quantities (plus de / moins de / autant de + noun), or actions, and watch the doubled-t stem of jeter (je jette / nous jetons).",
         examples: [
-          { text: "Réparer coûte moins cher que d’acheter neuf ; je ne jette plus mes vieux appareils.", translation: "Repairing costs less than buying new; I no longer throw away my old devices." },
+          { text: "Réparer coûte moins cher que d’acheter neuf. Je ne jette plus mes vieux appareils.", translation: "Repairing costs less than buying new. I no longer throw away my old devices." },
         ],
         formation: {
           rule: "Watch the two key irregular comparatives:",
@@ -37,7 +37,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Le passé composé (rappel : être vs avoir et accords)",
-        summary: "Recount completed past actions and inventions. With être (movement + pronominal verbs), the past participle agrees with the subject; with avoir, it agrees only with a preceding COD.",
+        summary: "Recount completed past actions and inventions. With être (movement + pronominal verbs), the past participle agrees with the subject. With avoir, it agrees only with a preceding COD.",
         examples: [
           { text: "Jean-Louis Orengo a créé un couvert trois-en-un qui est vite devenu célèbre.", translation: "Jean-Louis Orengo created a 3-in-1 utensil that quickly became famous." },
           { text: "Les objets qu’elle a recyclés ont été exposés au salon.", translation: "The objects she recycled were exhibited at the fair." },
@@ -110,7 +110,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "L’impératif (rappel) et la place des pronoms",
-        summary: "In affirmative commands, pronouns go AFTER the verb with a hyphen (me → moi, te → toi; mangez-en !). In negative commands, they stay BEFORE the verb.",
+        summary: "In affirmative commands, pronouns go AFTER the verb with a hyphen (me → moi, te → toi, mangez-en !). In negative commands, they stay BEFORE the verb.",
         examples: [
           { text: "Goûtez ce plat et ajoutez-y un peu de sel ! Ne le faites pas trop cuire.", translation: "Taste this dish and add a little salt to it! Don't overcook it." },
         ],
@@ -157,14 +157,14 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Conseiller, suggérer et la négation complexe (1) (ne... plus / ne... jamais)",
         summary: "Recommend activities (je te conseille de, je te suggère de) and contrast ongoing habits with ne... plus (no longer) and ne... jamais (never).",
         examples: [
-          { text: "Je ne prends plus l’ascenseur ; je te conseille de marcher vingt minutes par jour.", translation: "I no longer take the elevator; I advise you to walk twenty minutes a day." },
+          { text: "Je ne prends plus l’ascenseur. Je te conseille de marcher vingt minutes par jour.", translation: "I no longer take the elevator. I advise you to walk twenty minutes a day." },
         ],
       },
       {
         pattern: "Le conditionnel présent (devoir et autres verbes)",
         summary: "Give soft advice (tu devrais, il faudrait), make polite suggestions (on pourrait), or imagine ideals in sports.",
         examples: [
-          { text: "Tu devrais t’échauffer avant de courir ; on pourrait s’inscrire ensemble.", translation: "You should warm up before running; we could sign up together." },
+          { text: "Tu devrais t’échauffer avant de courir. On pourrait s’inscrire ensemble.", translation: "You should warm up before running. We could sign up together." },
         ],
         formation: {
           rule: "Take the exact same stem as the futur simple, and add the imparfait endings (-ais, -ais, -ait, -ions, -iez, -aient):",
@@ -194,7 +194,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Exprimer un souhait et situer dans le futur (quand + futur)",
         summary: "State study goals with j’aimerais / je voudrais / j’espère + infinitif, and use futur simple after quand (never present, unlike English “when I graduate”).",
         examples: [
-          { text: "J’espère réussir mon master ; quand je finirai mes études, je travaillerai à l’étranger.", translation: "I hope to pass my master's; when I finish my studies, I'll work abroad." },
+          { text: "J’espère réussir mon master. Quand je finirai mes études, je travaillerai à l’étranger.", translation: "I hope to pass my master's. When I finish my studies, I'll work abroad." },
         ],
         relatedLessons: [{ label: "Futur simple", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
       },
@@ -217,7 +217,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Exprimer la durée (1) (depuis, pendant, il y a)",
         summary: "Distinguish ongoing duration (depuis + starting point/duration), bounded duration (pendant), and elapsed time ago (il y a + duration).",
         examples: [
-          { text: "J’apprends en ligne depuis deux ans ; j’ai obtenu mon diplôme il y a six mois.", translation: "I've been learning online for two years; I got my degree six months ago." },
+          { text: "J’apprends en ligne depuis deux ans. J’ai obtenu mon diplôme il y a six mois.", translation: "I've been learning online for two years. I got my degree six months ago." },
         ],
         relatedLessons: [{ label: "Durée (2) : dès, en, jusqu’à", unitId: "defi-2-7", unitCode: "Défi 2 U7" }],
       },
@@ -266,7 +266,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "L’imparfait (descriptions et habitudes au passé)",
         summary: "Paint background scenery, buildings before renovation, feelings, and repeated past habits (“used to / was doing”).",
         examples: [
-          { text: "Autrefois, ce quartier était industriel ; les habitants venaient peu au musée.", translation: "In the past, this neighborhood was industrial; residents rarely came to the museum." },
+          { text: "Autrefois, ce quartier était industriel. Les habitants venaient peu au musée.", translation: "In the past, this neighborhood was industrial. Residents rarely came to the museum." },
         ],
         formation: {
           rule: "Take the nous form in the present tense, drop -ons to get the stem, and add the imparfait endings:",
@@ -289,7 +289,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Exprimer la durée (2) (dès, en, jusqu’à)",
         summary: "Add precision to time spans: dès (starting right from), en (total time needed to complete something), jusqu’à (up until a deadline).",
         examples: [
-          { text: "J’ai lu ce roman en trois jours ; la librairie est ouverte dès neuf heures jusqu’à vingt heures.", translation: "I read this novel in three days; the bookstore is open from 9 a.m. until 8 p.m." },
+          { text: "J’ai lu ce roman en trois jours. La librairie est ouverte dès neuf heures jusqu’à vingt heures.", translation: "I read this novel in three days. The bookstore is open from 9 a.m. until 8 p.m." },
         ],
         relatedLessons: [{ label: "Durée (1) : depuis, pendant, il y a", unitId: "defi-2-5", unitCode: "Défi 2 U5" }],
       },
@@ -297,7 +297,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "La négation complexe (2) (ne... rien / personne / aucun) et la restriction (ne... que)",
         summary: "Express total absence (rien = nothing, personne = nobody, aucun(e) + singular noun = not a single) and focus on a single item with ne... que (“only”).",
         examples: [
-          { text: "Je ne connais personne ici qui n’aime aucun roman ; moi, je ne lis que des livres de poche.", translation: "I know nobody here who likes no novels at all; personally, I only read paperbacks." },
+          { text: "Je ne connais personne ici qui n’aime aucun roman. Moi, je ne lis que des livres de poche.", translation: "I know nobody here who likes no novels at all. Personally, I only read paperbacks." },
         ],
         relatedLessons: [{ label: "Négation complexe (1)", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
       },
@@ -407,7 +407,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "Il faut que nous prenions le temps d’écouter les anciens.", translation: "We need to take the time to listen to the elders." },
         ],
         formation: {
-          rule: "Take the ils/elles present form, drop -ent for the stem of je/tu/il·elle/ils·elles; use the nous/vous imparfait stem for nous/vous:",
+          rule: "Take the ils/elles present form, drop -ent for the stem of je/tu/il·elle/ils·elles. Use the nous/vous imparfait stem for nous/vous:",
           exampleVerb: "courir → ils courent (cour-) | prendre → ils prennent / nous prenions",
           rows: [
             { label: "je / tu / il·elle", value: "que je coure (-e) · que tu coures (-es) · qu’il coure (-e)" },
@@ -439,7 +439,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Les pronoms toniques (moi, toi, lui, elle, nous, vous, eux, elles)",
         summary: "Use stressed pronouns after prepositions (avec eux, chez moi, sans elle), for emphasis (moi, j’adore les contes), or after c’est.",
         examples: [
-          { text: "Lui, il aime les légendes anciennes ; sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends; without them, we would forget our history." },
+          { text: "Lui, il aime les légendes anciennes. Sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends. Without them, we would forget our history." },
         ],
       },
     ],
@@ -455,7 +455,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "Voici la langue à laquelle je m’intéresse depuis trois ans.", translation: "Here is the language I've been interested in for three years." },
         ],
         formation: {
-          rule: "Match gender and number; contract à + lequel → auquel / auxquels / auxquelles, and de + lequel → duquel / desquels / desquelles:",
+          rule: "Match gender and number. Contract à + lequel → auquel / auxquels / auxquelles, and de + lequel → duquel / desquels / desquelles:",
           rows: [
             { label: "Base", value: "lequel (m.s.) · laquelle (f.s.) · lesquels (m.p.) · lesquelles (f.p.)" },
             { label: "With à", value: "auquel · à laquelle · auxquels · auxquelles" },
@@ -465,7 +465,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les verbes d’opinion (penser, croire, trouver) : indicatif vs subjonctif",
-        summary: "Affirmative opinion takes the indicatif (je pense que c’est utile); negative or inverted-question opinion expresses doubt and triggers the subjonctif (je ne pense pas que ce soit vrai).",
+        summary: "Affirmative opinion takes the indicatif (je pense que c’est utile). Negative or inverted-question opinion expresses doubt and triggers the subjonctif (je ne pense pas que ce soit vrai).",
         examples: [
           { text: "Je crois que le latin aide à comprendre le français, mais je ne pense pas qu’il soit obligatoire.", translation: "I believe Latin helps understand French, though I don't think it's mandatory." },
         ],
@@ -547,7 +547,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Exprimer la concession (bien que / quoique + subjonctif · malgré + nom)",
-        summary: "Acknowledge a contrast (“although / despite”). Bien que takes a clause with subjonctif; malgré takes a noun directly (never malgré que).",
+        summary: "Acknowledge a contrast (“although / despite”). Bien que takes a clause with subjonctif. Malgré takes a noun directly (never malgré que).",
         examples: [
           { text: "Bien que les applis soient pratiques, je préfère lire sur papier.", translation: "Although apps are handy, I prefer reading on paper." },
           { text: "Malgré l’illectronisme, de nombreux ateliers aident les débutants.", translation: "Despite digital illiteracy, many workshops help beginners." },
@@ -556,7 +556,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les pronoms indéfinis (quelqu’un, personne, aucun, tous, chacun)",
-        summary: "Refer to unspecified users or online behaviors cleanly while matching verb agreement (chacun / personne → singular; tous → plural).",
+        summary: "Refer to unspecified users or online behaviors cleanly while matching verb agreement (chacun / personne → singular, tous → plural).",
         examples: [
           { text: "Tout le monde utilise un smartphone, mais chacun a sa propre façon de rester connecté.", translation: "Everyone uses a smartphone, yet each person has their own way of staying connected." },
         ],
@@ -608,7 +608,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer la certitude et le doute (être sûr que + indicatif · douter que + subjonctif)",
-        summary: "Evaluate media claims accurately: certainty (je suis sûr que, il est évident que) takes indicatif; doubt (je doute que, il est peu probable que) triggers subjonctif.",
+        summary: "Evaluate media claims accurately: certainty (je suis sûr que, il est évident que) takes indicatif. Doubt (je doute que, il est peu probable que) triggers subjonctif.",
         examples: [
           { text: "Je suis certaine que cette source est fiable, mais je doute que cette pub dise toute la vérité.", translation: "I'm certain this source is reliable, yet I doubt this ad tells the whole truth." },
         ],
@@ -649,7 +649,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Exprimer la condition (à condition de / que, en cas de, à moins que, au cas où)",
-        summary: "Go beyond plain si to specify strict environmental conditions or precautions (à condition que / à moins que + subjonctif; au cas où + conditionnel).",
+        summary: "Go beyond plain si to specify strict environmental conditions or precautions (à condition que / à moins que + subjonctif, au cas où + conditionnel).",
         examples: [
           { text: "Nous réduirons nos déchets à condition que chacun change ses habitudes.", translation: "We'll reduce our waste provided everyone changes their habits." },
           { text: "Prends une gourde au cas où il ferait chaud.", translation: "Bring a water bottle in case it gets hot." },
@@ -733,7 +733,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "S’étant disputée avec tous ses voisins, elle a décidé de déménager.", translation: "Having argued with all her neighbors, she decided to move." },
         ],
         formation: {
-          rule: "Build with ayant or étant (with agreement!) + participe passé; negation wraps around ayant/étant:",
+          rule: "Build with ayant or étant (with agreement!) + participe passé. Negation wraps around ayant/étant:",
           rows: [
             { label: "With avoir", value: "ayant + PP (ayant constaté · n’ayant pas reçu)" },
             { label: "With être / pronominal", value: "étant + PP (étant partis · s’étant disputée)" },
@@ -820,7 +820,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         summary: "Watch the mood split: avant que takes the subjonctif, whereas après que and une fois que take the indicatif! Use n’importe qui / quoi / où / quand / comment for “anyone / anything / anywhere...”.",
         examples: [
           { text: "Avant que l’assemblée vote cette loi, le débat a duré des mois.", translation: "Before the assembly voted on this law, the debate lasted months." },
-          { text: "Après que la guerre a éclaté, des bénévoles l’ont accueilli ; n’importe qui peut aider.", translation: "After the war broke out, volunteers welcomed him; anyone can help." },
+          { text: "Après que la guerre a éclaté, des bénévoles l’ont accueilli. N’importe qui peut aider.", translation: "After the war broke out, volunteers welcomed him. Anyone can help." },
         ],
         formation: {
           rule: "Mood after time connectors and indefinite n’importe + interrogative word:",

@@ -60,7 +60,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       explanation:
         "After être heureux/heureuse que with a new subject (ses amis), use the subjonctif présent: être → qu’ils soient.",
       askHint:
-        "Same subject = être heureux de + infinitif; different subject = être heureux que + subjonctif.",
+        "Same subject = être heureux de + infinitif · different subject = être heureux que + subjonctif.",
     },
   },
   {
@@ -169,7 +169,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "To say “what fascinates me”, use the object pronoun me before fascine (Ce qui me fascine), not subject je.",
         },
       ],
-      askHint: "Quick check: verb right after → ce qui; subject + verb after → ce que.",
+      askHint: "Quick check: verb right after → ce qui · subject + verb after → ce que.",
     },
   },
   {
@@ -350,7 +350,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
           text: "En répétant chaque soir, le public l’a applaudie.",
           correct: false,
           explanation:
-            "A gérondif must share the same subject as the main verb; here the sentence makes it sound like the audience was rehearsing.",
+            "A gérondif must share the same subject as the main verb. Here the sentence makes it sound like the audience was rehearsing.",
         },
       ],
       askHint:
@@ -439,7 +439,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       translation:
         "In this small neighborhood bookstore, secondhand books are carefully sorted by two enthusiasts. The manager explained to me that she had launched an item-repair workshop to encourage more mindful consumption. She assured me that more and more customers preferred repairing rather than throwing away.",
       askHint:
-        "Look for passive voice (sont triés par) and past reported speech backshifts (avait lancé = plus-que-parfait; préféraient = imparfait).",
+        "Look for passive voice (sont triés par) and past reported speech backshifts (avait lancé = plus-que-parfait, préféraient = imparfait).",
     },
   },
   {
@@ -596,7 +596,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         },
         {
           audioText:
-            "Ce nouvel emploi demande des horaires un peu plus longs ; en revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
+            "Ce nouvel emploi demande des horaires un peu plus longs. En revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
           question: "What upside does the speaker highlight about their new job?",
           correctAnswer:
             "They have much more autonomy on their projects, offsetting the longer hours",
@@ -606,9 +606,9 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "They have no autonomy and are thinking of quitting soon",
           ],
           transcript:
-            "Ce nouvel emploi demande des horaires un peu plus longs ; en revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
+            "Ce nouvel emploi demande des horaires un peu plus longs. En revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
           english:
-            "This new job requires slightly longer hours; on the other hand, I have much more autonomy on my projects.",
+            "This new job requires slightly longer hours. On the other hand, I have much more autonomy on my projects.",
           note: "en revanche: on the other hand (balanced workplace contrast)",
         },
       ],
@@ -625,12 +625,12 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
         {
-          text: "Depuis la semaine de quatre jours, les réunions sont plus courtes, tandis que la concentration au bureau s’est nettement améliorée. Je pense que ce modèle convient bien aux petites entreprises ; en revanche, je ne crois pas qu’il puisse s’appliquer facilement à tous les secteurs. J’espère néanmoins que notre direction prolongera l’expérience après l’été.",
+          text: "Depuis la semaine de quatre jours, les réunions sont plus courtes, tandis que la concentration au bureau s’est nettement améliorée. Je pense que ce modèle convient bien aux petites entreprises. En revanche, je ne crois pas qu’il puisse s’appliquer facilement à tous les secteurs. J’espère néanmoins que notre direction prolongera l’expérience après l’été.",
         },
       ],
       unlockedKanji: [],
       translation:
-        "Since the four-day workweek, meetings are shorter, whereas focus at the office has clearly improved. I think this model suits small companies well; on the other hand, I don’t believe it can easily apply to every sector. I still hope our management will extend the trial after the summer.",
+        "Since the four-day workweek, meetings are shorter, whereas focus at the office has clearly improved. I think this model suits small companies well. On the other hand, I don’t believe it can easily apply to every sector. I still hope our management will extend the trial after the summer.",
       askHint:
         "Watch the mood shifts: je pense que + indicatif (convient), je ne crois pas que + subjonctif (puisse), and j’espère que + indicatif/futur (prolongera).",
     },
@@ -733,13 +733,13 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     payload: {
       cue: "Write 1 sentence contrasting two work styles or habits using alors que, tandis que, or en revanche.",
       patternHint:
-        "Pattern: [Fact A], alors que / tandis que [Fact B]  OR  [Fact A] ; en revanche, [Fact B]",
+        "Pattern: [Fact A], alors que / tandis que [Fact B]  OR  [Fact A] / en revanche, [Fact B]",
       placeholder: "Write your own French sentence...",
       sampleAnswer:
         "Je suis très efficace le matin tôt, alors que mes collègues préfèrent travailler l’après-midi.",
       requiredKeywords: ["alors qu", "tandis qu", "en revanche", "au contraire"],
       explanation:
-        "alors que and tandis que take the indicative to contrast two parallel facts; en revanche balances an advantage against a drawback.",
+        "alors que and tandis que take the indicative to contrast two parallel facts. En revanche balances an advantage against a drawback.",
       askHint:
         "Unlike bien que (+ subjonctif), alors que and tandis que always use the indicative.",
     },
@@ -791,7 +791,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         },
         {
           audioText:
-            "D’une part, cette initiative réduit le gaspillage alimentaire ; d’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
+            "D’une part, cette initiative réduit le gaspillage alimentaire. D’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
           question: "How does the speaker summarize this initiative?",
           correctAnswer: "It cuts food waste and helps students eat well, so everyone benefits",
           distractors: [
@@ -800,9 +800,9 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "It only benefits local supermarkets rather than students",
           ],
           transcript:
-            "D’une part, cette initiative réduit le gaspillage alimentaire ; d’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
+            "D’une part, cette initiative réduit le gaspillage alimentaire. D’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
           english:
-            "On the one hand, this initiative reduces food waste; on the other hand, it helps students eat a balanced diet. In short, everyone wins.",
+            "On the one hand, this initiative reduces food waste. On the other hand, it helps students eat a balanced diet. In short, everyone wins.",
           note: "d’une part ... d’autre part ... en somme: structured argumentation",
         },
       ],
@@ -819,12 +819,12 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
         {
-          text: "Certes, une action citoyenne locale ne résout pas tous les défis mondiaux, mais elle crée des liens concrets entre voisins. D’une part, chacun partage ses compétences ; d’autre part, les projets collectifs redonnent confiance en l’avenir. Quand nous aurons multiplié ces initiatives dans chaque quartier, la ville sera bien plus solidaire.",
+          text: "Certes, une action citoyenne locale ne résout pas tous les défis mondiaux, mais elle crée des liens concrets entre voisins. D’une part, chacun partage ses compétences. D’autre part, les projets collectifs redonnent confiance en l’avenir. Quand nous aurons multiplié ces initiatives dans chaque quartier, la ville sera bien plus solidaire.",
         },
       ],
       unlockedKanji: [],
       translation:
-        "Admittedly, local civic action doesn’t solve every global challenge, yet it creates concrete bonds between neighbors. On the one hand, everyone shares their skills; on the other hand, collective projects restore confidence in the future. Once we have multiplied these initiatives in every neighborhood, the city will be far more supportive.",
+        "Admittedly, local civic action doesn’t solve every global challenge, yet it creates concrete bonds between neighbors. On the one hand, everyone shares their skills. On the other hand, collective projects restore confidence in the future. Once we have multiplied these initiatives in every neighborhood, the city will be far more supportive.",
       askHint:
         "Notice the B1/B2 essay arc: certes... mais, d’une part... d’autre part, and quand + futur antérieur (aurons multiplié) → futur simple (sera).",
     },
@@ -927,7 +927,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     payload: {
       cue: "Write 1–2 nuanced sentences defending a cause you care about using certes ... mais OR d’une part ... d’autre part.",
       patternHint:
-        "Pattern: Certes, [concession], mais [main point]  OR  D’une part, [arg 1] ; d’autre part, [arg 2].",
+        "Pattern: Certes, [concession], mais [main point]  OR  D’une part, [arg 1]. D’autre part, [arg 2].",
       placeholder: "Write your own French sentence...",
       sampleAnswer:
         "Certes, changer nos habitudes demande un effort collectif, mais c’est le seul moyen de protéger l’avenir.",
@@ -941,7 +941,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "en somme",
       ],
       explanation:
-        "Pairing certes with mais acknowledges a counterargument before landing your thesis; a hallmark of persuasive B1/B2 French.",
+        "Pairing certes with mais acknowledges a counterargument before landing your thesis. A hallmark of persuasive B1/B2 French.",
       askHint: "You can also finish with « En somme, ... » to tie your two arguments together.",
     },
   },

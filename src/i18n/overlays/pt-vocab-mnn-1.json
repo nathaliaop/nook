@@ -485,7 +485,7 @@
   "mnn-3-v-th-floor-30": [
     "~º andar",
     "O escritório fica no quarto andar.",
-    "3º andar lê-se さんがい; qual andar lê-se なんがい."
+    "3º andar lê-se さんがい. Qual andar lê-se なんがい."
   ],
   "mnn-3-v-what-floor-31": [
     "qual andar",
@@ -808,7 +808,7 @@
   "mnn-5-v-to-go-1": [
     "ir",
     "Amanhã vou para Quioto.",
-    "Verbo do Grupo I (godan; forma て irregular: 行って)."
+    "Verbo do Grupo I (godan, forma て irregular: 行って)."
   ],
   "mnn-5-v-to-come-2": [
     "vir",
@@ -867,7 +867,7 @@
   "mnn-5-v-on-foot-15": [
     "a pé",
     "Vou a pé de casa até a estação.",
-    "Forma て de 歩く (verbo do Grupo I); usado sem で."
+    "Forma て de 歩く (verbo do Grupo I). Usado sem で."
   ],
   "mnn-5-v-person-people-16": [
     "pessoa, pessoas",
@@ -1087,7 +1087,7 @@
   "mnn-6-v-to-smoke-a-cigarette-3": [
     "fumar [cigarro]",
     "Eu não fumo.",
-    "Verbo do Grupo I (godan); usado como たばこを吸う."
+    "Verbo do Grupo I (godan). Usado como たばこを吸う."
   ],
   "mnn-6-v-to-see-look-at-watch-4": [
     "ver, olhar, assistir",
@@ -1107,7 +1107,7 @@
   "mnn-6-v-to-write-7": [
     "escrever",
     "Escrevo uma carta para um amigo.",
-    "Verbo do Grupo I (godan); em hiragana também significa desenhar/pintar."
+    "Verbo do Grupo I (godan). Em hiragana também significa desenhar/pintar."
   ],
   "mnn-6-v-to-buy-8": [
     "comprar",
@@ -1117,7 +1117,7 @@
   "mnn-6-v-to-take-a-photograph-9": [
     "tirar [foto]",
     "Tirei fotos no jardim.",
-    "Verbo do Grupo I (godan); usado como 写真を撮る."
+    "Verbo do Grupo I (godan). Usado como 写真を撮る."
   ],
   "mnn-6-v-to-do-10": [
     "fazer",
@@ -1127,7 +1127,7 @@
   "mnn-6-v-to-meet-a-friend-11": [
     "encontrar [um amigo]",
     "Vou encontrar um amigo na estação.",
-    "Verbo do Grupo I (godan); usa a partícula に."
+    "Verbo do Grupo I (godan). Usa a partícula に."
   ],
   "mnn-6-v-meal-cooked-rice-12": [
     "refeição, arroz cozido",
@@ -1338,7 +1338,7 @@
   "mnn-7-v-to-make-a-telephone--9": [
     "fazer [uma ligação], telefonar",
     "Ligo para a minha família todas as noites.",
-    "Verbo do Grupo II (ichidan); usado como 電話をかける."
+    "Verbo do Grupo II (ichidan). Usado como 電話をかける."
   ],
   "mnn-7-v-hand-10": [
     "mão",
@@ -1526,7 +1526,7 @@
   "mnn-8-v-kind-6": [
     "gentil, prestativo(a)",
     "O professor é muito gentil.",
-    "Adjetivo -na (〜な); não é usado para a própria família."
+    "Adjetivo -na (〜な). Não é usado para a própria família."
   ],
   "mnn-8-v-healthy-energetic-ch-7": [
     "saudável, animado(a), disposto(a)",
@@ -1566,12 +1566,12 @@
   "mnn-8-v-old-for-things-14": [
     "velho(a), antigo(a) (para coisas)",
     "Em Quioto há muitos templos antigos.",
-    "Adjetivo -i; não é usado para a idade de pessoas."
+    "Adjetivo -i. Não é usado para a idade de pessoas."
   ],
   "mnn-8-v-good-15": [
     "bom, boa",
     "Hoje o tempo está bom, não é?",
-    "Adjetivo -i; conjuga-se a partir de よい (よくない, よかった)."
+    "Adjetivo -i. Conjuga-se a partir de よい (よくない, よかった)."
   ],
   "mnn-8-v-bad-16": [
     "ruim, mau, má",
@@ -1581,7 +1581,7 @@
   "mnn-8-v-hot-17": [
     "quente",
     "Tóquio em agosto é muito quente.",
-    "Adjetivo -i (暑い = clima; 熱い = quente ao toque)."
+    "Adjetivo -i (暑い = clima, 熱い = quente ao toque)."
   ],
   "mnn-8-v-cold-weather-tempera-18": [
     "frio (clima/temperatura)",
@@ -1782,32 +1782,32 @@
   "mnn-9-v-to-understand-1": [
     "entender, compreender",
     "Entendo um pouco de japonês.",
-    "Verbo do Grupo I (godan); usa a partícula が."
+    "Verbo do Grupo I (godan). Usa a partícula が."
   ],
   "mnn-9-v-to-have-possess-2": [
     "ter, possuir",
     "Hoje não tenho tempo.",
-    "Verbo do Grupo I (godan); usa a partícula が."
+    "Verbo do Grupo I (godan). Usa a partícula が."
   ],
   "mnn-9-v-to-like-3": [
     "gostar (de)",
     "Eu gosto de comida italiana.",
-    "Adjetivo -na (〜な); usa a partícula が."
+    "Adjetivo -na (〜な). Usa a partícula が."
   ],
   "mnn-9-v-to-dislike-4": [
     "não gostar (de), detestar",
     "Meu irmão mais velho não gosta de peixe.",
-    "Adjetivo -na (〜な); usa a partícula が."
+    "Adjetivo -na (〜な). Usa a partícula が."
   ],
   "mnn-9-v-good-at-skillful-5": [
     "bom em, habilidoso(a)",
     "Ela desenha muito bem.",
-    "Adjetivo -na (〜な); usa が; geralmente não é usado para si mesmo."
+    "Adjetivo -na (〜な). Usa が. Geralmente não é usado para si mesmo."
   ],
   "mnn-9-v-poor-at-unskillful-6": [
     "ruim em, sem habilidade",
     "Eu canto mal.",
-    "Adjetivo -na (〜な); usa a partícula が."
+    "Adjetivo -na (〜な). Usa a partícula が."
   ],
   "mnn-9-v-drink-beverage-7": [
     "bebida",
@@ -1964,7 +1964,7 @@
   "mnn-9-v-early-quickly-fast-42": [
     "cedo, rápido, depressa",
     "Amanhã vou acordar cedo.",
-    "早く = cedo; 速く = rápido/depressa."
+    "早く = cedo · 速く = rápido/depressa."
   ],
   "mnn-9-v-because-43": [
     "porque ~, já que ~",
@@ -2013,12 +2013,12 @@
   "mnn-10-v-to-exist-be-inanimat-1": [
     "haver, existir, estar (seres inanimados)",
     "Há uma mesa no quarto.",
-    "Verbo do Grupo I (godan); usado para objetos e plantas."
+    "Verbo do Grupo I (godan). Usado para objetos e plantas."
   ],
   "mnn-10-v-to-exist-be-animate--2": [
     "haver, existir, estar (seres vivos)",
     "Há crianças no parque.",
-    "Verbo do Grupo II (ichidan); usado para pessoas e animais."
+    "Verbo do Grupo II (ichidan). Usado para pessoas e animais."
   ],
   "mnn-10-v-various-diverse-3": [
     "vários(as), diversos(as)",
@@ -2185,10 +2185,10 @@
   "mnn-10-v-and-so-on-43": [
     "~, ~, entre outros",
     "Há livros, cadernos e outras coisas dentro da bolsa.",
-    "Lista exemplos não exaustivos; など é opcional."
+    "Lista exemplos não exaustivos. など é opcional."
   ],
   "mnn-10-v-thank-you-very-much--44": [
-    "muito obrigado(a); com licença / desculpe",
+    "muito obrigado(a), com licença / desculpe",
     "Muito obrigado(a) por me ajudar.",
     "どうも é opcional."
   ],
@@ -2281,7 +2281,7 @@
   "mnn-11-v-people-counter-17": [
     "~ pessoas (contador)",
     "Minha família tem quatro pessoas.",
-    "Contador para pessoas (a partir de 3; 4人 lê-se よにん)."
+    "Contador para pessoas (a partir de 3, 4人 lê-se よにん)."
   ],
   "mnn-11-v-counter-for-machines-18": [
     "contador para máquinas, veículos etc.",

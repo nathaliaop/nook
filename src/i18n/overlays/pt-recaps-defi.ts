@@ -13,7 +13,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "É um aplicativo que ajuda a doar objetos.",
           "O objeto que comprei vem da feira onde vou aos domingos.",
         ],
-        tip: "Em português usamos “que” para quase tudo; em francês, observe o que vem logo depois: verbo → qui; sujeito + verbo → que.",
+        tip: "Em português usamos “que” para quase tudo. Em francês, observe o que vem logo depois: verbo → qui. Sujeito + verbo → que.",
       },
       {
         summary:
@@ -21,7 +21,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Memorize os dois comparativos irregulares essenciais: bon → meilleur(e)(s) (nunca plus bon) e bien → mieux (nunca plus bien).",
         exampleTranslations: [
-          "Consertar custa menos caro do que comprar novo; não jogo mais fora meus aparelhos antigos.",
+          "Consertar custa menos caro do que comprar novo. Não jogo mais fora meus aparelhos antigos.",
         ],
         tip: "Igual ao português (melhor / mieux), nunca diga plus bon nem plus bien.",
       },
@@ -36,7 +36,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Retome o passé composé para narrar ações concluídas e invenções. Com être, o particípio concorda com o sujeito; com avoir, concorda apenas com um COD que venha antes do verbo.",
+          "Retome o passé composé para narrar ações concluídas e invenções. Com être, o particípio concorda com o sujeito. Com avoir, concorda apenas com um COD que venha antes do verbo.",
         formation:
           "Verifique primeiro o auxiliar (être ou avoir) e acrescente -e (fem.) e/ou -s (pl.) quando houver concordância obrigatória.",
         exampleTranslations: [
@@ -84,7 +84,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "O médico lhe receita um comprimido de manhã, ao meio-dia e à noite.",
           "Meus amigos andam muito estressados: eu lhes recomendo meditação.",
         ],
-        tip: "Atenção: lui = a ele OU a ela; leur (sem -s!) = a eles OU a elas.",
+        tip: "Atenção: lui = a ele OU a ela · leur (sem -s!) = a eles OU a elas.",
       },
     ],
   },
@@ -107,13 +107,13 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Entre essas duas receitas camaronesas, qual você prefere?",
         ],
-        tip: "Combine com o gênero do substantivo retomado: un plat → lequel; une recette → laquelle; des épices (f.p.) → lesquelles.",
+        tip: "Combine com o gênero do substantivo retomado: un plat → lequel · une recette → laquelle · des épices (f.p.) → lesquelles.",
       },
       {
         summary:
-          "No imperativo afirmativo, os pronomes vão DEPOIS do verbo com hífen (me → moi, te → toi; mangez-en !). No imperativo negativo, ficam ANTES do verbo.",
+          "No imperativo afirmativo, os pronomes vão DEPOIS do verbo com hífen (me → moi, te → toi, mangez-en !). No imperativo negativo, ficam ANTES do verbo.",
         formation:
-          "Use tu, nous e vous do presente sem pronome sujeito; em verbos -er (e aller), retire o -s de tu, mas mantenha o -s antes de en e y (Manges-en !).",
+          "Use tu, nous e vous do presente sem pronome sujeito. Em verbos -er (e aller), retire o -s de tu, mas mantenha o -s antes de en e y (Manges-en !).",
         exampleTranslations: [
           "Prove este prato e acrescente um pouco de sal! Não o cozinhe demais.",
         ],
@@ -148,7 +148,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Recomende atividades (je te conseille de, je te suggère de) e contraste hábitos com ne... plus (não mais) e ne... jamais (nunca).",
         exampleTranslations: [
-          "Não pego mais o elevador; eu te aconselho a caminhar vinte minutos por dia.",
+          "Não pego mais o elevador. Eu te aconselho a caminhar vinte minutos por dia.",
         ],
         tip: "Nunca acumule pas com plus ou jamais: diga je ne prends plus (nunca je ne prends pas plus).",
       },
@@ -158,9 +158,9 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Use exatamente o mesmo radical do futur simple + as terminações do imparfait (-ais, -ais, -ait, -ions, -iez, -aient).",
         exampleTranslations: [
-          "Você deveria se aquecer antes de correr; poderíamos nos inscrever juntos.",
+          "Você deveria se aquecer antes de correr. Poderíamos nos inscrever juntos.",
         ],
-        tip: "Equivale diretamente ao futuro do pretérito em português (deveria = devrais; poderíamos = pourrions).",
+        tip: "Equivale diretamente ao futuro do pretérito em português (deveria = devrais, poderíamos = pourrions).",
       },
       {
         summary:
@@ -168,7 +168,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Graças ao esporte por prescrição médica, ele dorme melhor, então treina para manter a forma.",
         ],
-        tip: "Use grâce à apenas para causas positivas (“graças a”); para causas negativas, usa-se à cause de.",
+        tip: "Use grâce à apenas para causas positivas (“graças a”). Para causas negativas, usa-se à cause de.",
       },
     ],
   },
@@ -181,7 +181,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expresse objetivos acadêmicos com j’aimerais / je voudrais / j’espère + infinitivo e use futur simple após quand (diferente do português “quando eu terminar”).",
         exampleTranslations: [
-          "Espero concluir meu mestrado; quando eu terminar meus estudos, trabalharei no exterior.",
+          "Espero concluir meu mestrado. Quando eu terminar meus estudos, trabalharei no exterior.",
         ],
         tip: "Cuidado com a interferência do português: depois de quand no futuro, o francês usa futur simple (quand je finirai), e não subjuntivo.",
       },
@@ -205,9 +205,9 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Diferencie duração contínua até hoje (depuis), duração delimitada (pendant) e tempo decorrido no passado (il y a + duração).",
         exampleTranslations: [
-          "Estudo online há dois anos; obtive meu diploma há seis meses.",
+          "Estudo online há dois anos. Obtive meu diploma há seis meses.",
         ],
-        tip: "Em português “há” serve para ambos os casos; em francês, se a ação ainda continua hoje, use sempre depuis + presente!",
+        tip: "Em português “há” serve para ambos os casos. Em francês, se a ação ainda continua hoje, use sempre depuis + presente!",
       },
     ],
   },
@@ -261,7 +261,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Pegue a forma de nous no presente, retire -ons para achar o radical e adicione -ais, -ais, -ait, -ions, -iez, -aient. Único radical irregular em todo o francês: être → ét-.",
         exampleTranslations: [
-          "Antigamente, este bairro era industrial; os moradores iam pouco ao museu.",
+          "Antigamente, este bairro era industrial. Os moradores iam pouco ao museu.",
         ],
         tip: "Corresponde diretamente ao pretérito imperfeito do português (era, fazíamos, iam).",
       },
@@ -277,7 +277,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Dê precisão temporal com dès (a partir de já), en (tempo total gasto para concluir algo) e jusqu’à (até um limite).",
         exampleTranslations: [
-          "Li este romance em três dias; a livraria fica aberta das nove às vinte horas.",
+          "Li este romance em três dias. A livraria fica aberta das nove às vinte horas.",
         ],
         tip: "En mede o tempo necessário para completar uma tarefa (j’ai lu ce livre en trois jours), diferente de dans (daqui a).",
       },
@@ -285,7 +285,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expresse ausência total com ne... rien (nada), ne... personne (ninguém) e ne... aucun(e) + substantivo singular, e restrinja a um único elemento com ne... que (“apenas / só”).",
         exampleTranslations: [
-          "Não conheço ninguém aqui que não goste de nenhum romance; eu só leio livros de bolso.",
+          "Não conheço ninguém aqui que não goste de nenhum romance. Eu só leio livros de bolso.",
         ],
         tip: "Ne... que funciona exatamente como seulement (“só / apenas”), sem ideia de negação.",
       },
@@ -304,7 +304,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Caminhamos tranquilamente ao longo da costa.",
         ],
-        tip: "Paralelo direto aos advérbios em -mente do português (lentement = lentamente; facilement = facilmente).",
+        tip: "Paralelo direto aos advérbios em -mente do português (lentement = lentamente, facilement = facilmente).",
       },
       {
         summary:
@@ -320,7 +320,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Quioto? Eu fui lá no outono passado e guardo uma lembrança maravilhosa de lá.",
         ],
-        tip: "Y substitui “lá / nisso”; en substitui “disso / de lá”.",
+        tip: "Y substitui “lá / nisso”. En substitui “disso / de lá”.",
       },
       {
         summary:
@@ -370,7 +370,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "A trajetória dele é muito diferente da minha: ele mora na cidade enquanto eu prefiro o campo.",
         ],
-        tip: "Os pronomes possessivos sempre levam artigo definido (le mien = o meu; du mien = do meu).",
+        tip: "Os pronomes possessivos sempre levam artigo definido (le mien = o meu, du mien = do meu).",
       },
     ],
   },
@@ -383,7 +383,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Obrigatório após que ao expressar necessidade (il faut que), conselho, desejo ou sentimento sobre tradições e códigos culturais.",
         formation:
-          "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il·elle/ils·elles; use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
+          "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il·elle/ils·elles. Use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
         exampleTranslations: [
           "É preciso que tiremos tempo para ouvir os mais velhos.",
         ],
@@ -409,7 +409,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Use os pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições (avec eux, chez moi, sans elle), para ênfase ou depois de c’est.",
         exampleTranslations: [
-          "Ele adora lendas antigas; sem elas, esqueceríamos nossa história.",
+          "Ele adora lendas antigas. Sem elas, esqueceríamos nossa história.",
         ],
         tip: "Nunca diga *avec il* ou *pour ils*: depois de preposição, use sempre lui (masc. sing.) e eux (masc. pl.).",
       },
@@ -424,7 +424,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Usados após preposições (avec, pour, dans, à, de) para retomar coisas ou ideias (para pessoas, qui costuma ser preferido).",
         formation:
-          "Concorde em gênero e número; contraia à + lequel → auquel/auxquels/auxquelles e de + lequel → duquel/desquels/desquelles.",
+          "Concorde em gênero e número. Contraia à + lequel → auquel/auxquels/auxquelles e de + lequel → duquel/desquels/desquelles.",
         exampleTranslations: [
           "Eis a língua pela qual me interesso há três anos.",
         ],
@@ -432,7 +432,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Opinião afirmativa pede indicativo (je pense que c’est utile); opinião negativa ou interrogativa com inversão expressa dúvida e aciona o subjonctif (je ne pense pas que ce soit vrai).",
+          "Opinião afirmativa pede indicativo (je pense que c’est utile). Opinião negativa ou interrogativa com inversão expressa dúvida e aciona o subjonctif (je ne pense pas que ce soit vrai).",
         exampleTranslations: [
           "Acredito que o latim ajuda a entender o francês, mas não acho que seja obrigatório.",
         ],
@@ -452,7 +452,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Se todos falássemos a mesma língua, perderíamos uma grande riqueza cultural.",
         ],
-        tip: "Em português usamos imperfeito do subjuntivo (“se falássemos”); em francês usa-se sempre o imparfait do indicativo (si nous parlions).",
+        tip: "Em português usamos imperfeito do subjuntivo (“se falássemos”). Em francês usa-se sempre o imparfait do indicativo (si nous parlions).",
       },
     ],
   },
@@ -504,7 +504,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Reconheça um contraste (“embora / apesar de”). Bien que pede oração com subjonctif; malgré pede diretamente um substantivo (nunca *malgré que*).",
+          "Reconheça um contraste (“embora / apesar de”). Bien que pede oração com subjonctif. Malgré pede diretamente um substantivo (nunca *malgré que*).",
         exampleTranslations: [
           "Embora os aplicativos sejam práticos, prefiro ler no papel.",
           "Apesar do analfabetismo digital, muitas oficinas ajudam iniciantes.",
@@ -513,7 +513,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Refira-se a usuários ou comportamentos digitais de forma geral respeitando a concordância verbal (chacun / personne → singular; tous → plural).",
+          "Refira-se a usuários ou comportamentos digitais de forma geral respeitando a concordância verbal (chacun / personne → singular, tous → plural).",
         exampleTranslations: [
           "Todo mundo usa smartphone, mas cada um tem sua própria forma de ficar conectado.",
         ],
@@ -557,7 +557,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Avalie informações na mídia: certeza (je suis sûr que, il est évident que) pede indicativo; dúvida (je doute que, il est peu probable que) exige subjonctif.",
+          "Avalie informações na mídia: certeza (je suis sûr que, il est évident que) pede indicativo. Dúvida (je doute que, il est peu probable que) exige subjonctif.",
         exampleTranslations: [
           "Tenho certeza de que esta fonte é confiável, mas duvido que este anúncio diga toda a verdade.",
         ],
@@ -591,7 +591,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Vá além do si simples para indicar condições rigorosas ou precauções: à condition que / à moins que + subjonctif; au cas où + conditionnel.",
+          "Vá além do si simples para indicar condições rigorosas ou precauções: à condition que / à moins que + subjonctif. Au cas où + conditionnel.",
         exampleTranslations: [
           "Reduziremos nosso lixo contanto que cada um mude seus hábitos.",
           "Leve uma garrafa para o caso de fazer calor.",
@@ -642,7 +642,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Gradue pedidos do educado (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne). Mesmo sujeito → infinitivo; sujeitos diferentes → que + subjonctif.",
+          "Gradue pedidos do educado (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne). Mesmo sujeito → infinitivo. Sujeitos diferentes → que + subjonctif.",
         formation:
           "Mesmo sujeito → infinitivo (Je souhaite participer) · Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
         exampleTranslations: [
@@ -718,7 +718,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "avant que + subjonctif · après que / une fois que + indicatif · n’importe + pronome interrogativo.",
         exampleTranslations: [
           "Antes que a assembleia votasse esta lei, o debate durou meses.",
-          "Depois que a guerra estourou, voluntários o acolheram; qualquer pessoa pode ajudar.",
+          "Depois que a guerra estourou, voluntários o acolheram. Qualquer pessoa pode ajudar.",
         ],
         tip: "Expressão informal muito comum: « Tu dis n’importe quoi ! » = “Você está falando besteira / qualquer coisa!”.",
       },

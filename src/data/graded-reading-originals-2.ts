@@ -43,12 +43,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "路地裏", reading: "ろじうら", meaning: "back alley; side lane" },
-          { word: "古道具屋", reading: "ふるどうぐや", meaning: "antique shop; secondhand curios shop" },
+          { word: "路地裏", reading: "ろじうら", meaning: "back alley, side lane" },
+          { word: "古道具屋", reading: "ふるどうぐや", meaning: "antique shop, secondhand curios shop" },
           { word: "振り子", reading: "ふりこ", meaning: "pendulum" },
-          { word: "文字盤", reading: "もじばん", meaning: "clock face; dial" },
-          { word: "裏蓋", reading: "うらぶた", meaning: "back cover; rear panel" },
-          { word: "歯車", reading: "はぐるま", meaning: "gear; cogwheel" },
+          { word: "文字盤", reading: "もじばん", meaning: "clock face, dial" },
+          { word: "裏蓋", reading: "うらぶた", meaning: "back cover, rear panel" },
+          { word: "歯車", reading: "はぐるま", meaning: "gear, cogwheel" },
         ],
       },
       {
@@ -64,7 +64,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "青[あお]い封筒[ふうとう]には切手[きって]も消印[けしいん]もなく、表[おもて]には万年筆[まんねんひつ]で『つばきへ』とだけ書[か]かれていました。そっと中[なか]を開[あ]けると、古[ふる]い絵葉書[えはがき]と一枚[いちまい]のメモ、それに乾[かわ]いた椿[つばき]の花[はな]びらが入[はい]っていました。",
             english:
-              "The blue envelope bore neither a stamp nor a postmark; on the front, written in fountain pen, were only the words 'To Tsubaki.' Gently opening it, we found an old picture postcard, a single note, and a dried camellia petal.",
+              "The blue envelope bore neither a stamp nor a postmark. On the front, written in fountain pen, were only the words 'To Tsubaki.' Gently opening it, we found an old picture postcard, a single note, and a dried camellia petal.",
           },
           {
             text: "メモには、四十年[よんじゅうねん]前[まえ]の十一月[じゅういちがつ]の日付[ひづけ]と、丁寧[ていねい]な字[じ]で短[みじか]い言葉[ことば]が残[のこ]っていました。『時計[とけい]が五時[ごじ]を打[う]つころ、柳[やなぎ]の橋[はし]のそばで待[ま]っています。これまで本当[ほんとう]にありがとう。　Ｈ・Ｋ』。",
@@ -112,12 +112,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "手掛かり", reading: "てがかり", meaning: "clue; lead" },
+          { word: "手掛かり", reading: "てがかり", meaning: "clue, lead" },
           { word: "白髪", reading: "しらが", meaning: "white or silver hair" },
           { word: "焙煎", reading: "ばいせん", meaning: "roasting (coffee beans)" },
           { word: "目を丸くする", reading: "めをまるくする", meaning: "to open one's eyes wide in surprise" },
-          { word: "修業", reading: "しゅぎょう", meaning: "apprenticeship; training" },
-          { word: "時計職人", reading: "とけいしょくにん", meaning: "watchmaker; clockmaker" },
+          { word: "修業", reading: "しゅぎょう", meaning: "apprenticeship, training" },
+          { word: "時計職人", reading: "とけいしょくにん", meaning: "watchmaker, clockmaker" },
         ],
       },
       {
@@ -148,7 +148,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
         ],
         glossary: [
           { word: "錆", reading: "さび", meaning: "rust" },
-          { word: "修理", reading: "しゅうり", meaning: "repair; mending" },
+          { word: "修理", reading: "しゅうり", meaning: "repair, mending" },
           { word: "姪", reading: "めい", meaning: "niece" },
           { word: "生前", reading: "せいぜん", meaning: "during one's lifetime" },
           { word: "目元", reading: "めもと", meaning: "around the eyes" },
@@ -198,9 +198,9 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
         ],
         glossary: [
           { word: "無人駅", reading: "むじんえき", meaning: "unmanned train station" },
-          { word: "跨線橋", reading: "こせんきょう", meaning: "railway footbridge; overpass" },
+          { word: "跨線橋", reading: "こせんきょう", meaning: "railway footbridge, overpass" },
           { word: "藍色", reading: "あいいろ", meaning: "deep indigo" },
-          { word: "採光窓", reading: "さいこうまど", meaning: "skylight; light-gathering window" },
+          { word: "採光窓", reading: "さいこうまど", meaning: "skylight, light-gathering window" },
           { word: "真鍮", reading: "しんちゅう", meaning: "brass" },
           { word: "行先表示", reading: "ゆきさきひょうじ", meaning: "destination sign" },
         ],
@@ -237,7 +237,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           { word: "車掌", reading: "しゃしょう", meaning: "train conductor" },
           { word: "三日月", reading: "みかづき", meaning: "crescent moon" },
           { word: "潮位", reading: "ちょうい", meaning: "tide level" },
-          { word: "銀河", reading: "ぎんが", meaning: "Milky Way; galaxy" },
+          { word: "銀河", reading: "ぎんが", meaning: "Milky Way, galaxy" },
         ],
       },
       {
@@ -268,7 +268,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
         ],
         glossary: [
           { word: "灯台", reading: "とうだい", meaning: "lighthouse" },
-          { word: "桟橋", reading: "さんばし", meaning: "pier; jetty" },
+          { word: "桟橋", reading: "さんばし", meaning: "pier, jetty" },
           { word: "海藻", reading: "かいそう", meaning: "seaweed" },
           { word: "灯台守", reading: "とうだいもり", meaning: "lighthouse keeper" },
           { word: "生姜湯", reading: "しょうがゆ", meaning: "hot sweet ginger drink" },
@@ -302,7 +302,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "復路", reading: "ふくろ", meaning: "return journey; way back" },
+          { word: "復路", reading: "ふくろ", meaning: "return journey, way back" },
           { word: "水平線", reading: "すいへいせん", meaning: "horizon (over the sea)" },
           { word: "効率", reading: "こうりつ", meaning: "efficiency" },
           { word: "星座", reading: "せいざ", meaning: "constellation" },
@@ -359,7 +359,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           { word: "雨宿り", reading: "あまやどり", meaning: "taking shelter from the rain" },
           { word: "本棚", reading: "ほんだな", meaning: "bookshelf" },
           { word: "しま模様", reading: "しまもよう", meaning: "striped / tabby pattern" },
-          { word: "写真集", reading: "しゃしんしゅう", meaning: "photo book; collection of photographs" },
+          { word: "写真集", reading: "しゃしんしゅう", meaning: "photo book, collection of photographs" },
           { word: "ごろごろ", reading: "ごろごろ", meaning: "purring sound (of a cat)" },
           { word: "やむ", reading: "やむ", meaning: "to stop (rain or wind)" },
         ],
@@ -407,12 +407,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "対話", reading: "たいわ", meaning: "dialogue; conversation" },
-          { word: "三日坊主", reading: "みっかぼうず", meaning: "giving up after a few days; short-lived resolve" },
-          { word: "箇条書き", reading: "かじょうがき", meaning: "bullet points; itemized list" },
-          { word: "違和感", reading: "いわかん", meaning: "sense of unease; feeling that something is off" },
-          { word: "問い", reading: "とい", meaning: "question; prompt" },
-          { word: "不格好", reading: "ぶかっこう", meaning: "clumsy; rough-hewn; unpolished" },
+          { word: "対話", reading: "たいわ", meaning: "dialogue, conversation" },
+          { word: "三日坊主", reading: "みっかぼうず", meaning: "giving up after a few days, short-lived resolve" },
+          { word: "箇条書き", reading: "かじょうがき", meaning: "bullet points, itemized list" },
+          { word: "違和感", reading: "いわかん", meaning: "sense of unease, feeling that something is off" },
+          { word: "問い", reading: "とい", meaning: "question, prompt" },
+          { word: "不格好", reading: "ぶかっこう", meaning: "clumsy, rough-hewn, unpolished" },
         ],
       },
     ],
@@ -460,10 +460,10 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
         glossary: [
           { word: "四季", reading: "しき", meaning: "the four seasons" },
           { word: "桜餅", reading: "さくらもち", meaning: "pink rice cake wrapped in a salted cherry leaf" },
-          { word: "主役", reading: "しゅやく", meaning: "leading role; star attraction" },
-          { word: "湯気", reading: "ゆげ", meaning: "steam; vapor" },
-          { word: "季節限定", reading: "きせつげんてい", meaning: "limited to the season; seasonal edition" },
-          { word: "ほぐれる", reading: "ほぐれる", meaning: "to loosen up; to relax (tension)" },
+          { word: "主役", reading: "しゅやく", meaning: "leading role, star attraction" },
+          { word: "湯気", reading: "ゆげ", meaning: "steam, vapor" },
+          { word: "季節限定", reading: "きせつげんてい", meaning: "limited to the season, seasonal edition" },
+          { word: "ほぐれる", reading: "ほぐれる", meaning: "to loosen up, to relax (tension)" },
         ],
       },
     ],
@@ -675,9 +675,9 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
               "In the conservatory’s sunlit laboratory, Marin and the director, Madame Solange, carefully unseal the capsule. Upon a bed of white cotton rests a single oval seed with opalescent glints, accompanied by a trembling note: 'Last seed of the moon-mist orchid, found in the attic of our old lighthouse. Can you help it sprout?'",
           },
           {
-            text: "Madame Solange retient son souffle. La brume-lune passait pour disparue depuis près d’un siècle ; autrefois, ses pétales captaient la rosée nocturne et rafraîchissaient tout un coteau aride. Mais réveiller une graine endormie depuis si longtemps relève presque de l’impossible.",
+            text: "Madame Solange retient son souffle. La brume-lune passait pour disparue depuis près d’un siècle. Autrefois, ses pétales captaient la rosée nocturne et rafraîchissaient tout un coteau aride. Mais réveiller une graine endormie depuis si longtemps relève presque de l’impossible.",
             english:
-              "Madame Solange holds her breath. The moon-mist orchid had been considered extinct for nearly a century; long ago, its petals captured nocturnal dew and cooled entire parched hillsides. Yet waking a seed that has slept for so long borders on the impossible.",
+              "Madame Solange holds her breath. The moon-mist orchid had been considered extinct for nearly a century. Long ago, its petals captured nocturnal dew and cooled entire parched hillsides. Yet waking a seed that has slept for so long borders on the impossible.",
           },
           {
             text: "Durant deux semaines, Marin tente tout ce que la botanique moderne lui a appris. Il prépare un terreau léger enrichi en minéraux marins, règle la température au degré près et diffuse une bruine tiède matin et soir. Pourtant, la graine d’opale demeure parfaitement immobile, sourde à ses soins.",

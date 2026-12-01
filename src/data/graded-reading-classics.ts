@@ -44,12 +44,12 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "洞穴", reading: "ほらあな", meaning: "burrow; cave; den" },
+          { word: "洞穴", reading: "ほらあな", meaning: "burrow, cave, den" },
           { word: "反射する", reading: "はんしゃする", meaning: "to reflect (light)" },
-          { word: "まぶしい", reading: "まぶしい", meaning: "dazzling; blindingly bright" },
-          { word: "野原", reading: "のはら", meaning: "open field; meadow" },
-          { word: "凍える", reading: "こごえる", meaning: "to freeze; to be numb with cold" },
-          { word: "毛糸", reading: "けいと", meaning: "knitting wool; yarn" },
+          { word: "まぶしい", reading: "まぶしい", meaning: "dazzling, blindingly bright" },
+          { word: "野原", reading: "のはら", meaning: "open field, meadow" },
+          { word: "凍える", reading: "こごえる", meaning: "to freeze, to be numb with cold" },
+          { word: "毛糸", reading: "けいと", meaning: "knitting wool, yarn" },
         ],
       },
       {
@@ -80,11 +80,11 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
         ],
         glossary: [
           { word: "ひどい目にあう", reading: "ひどいめにあう", meaning: "to have a terrible experience" },
-          { word: "看板", reading: "かんばん", meaning: "signboard; shop sign" },
-          { word: "白銅貨", reading: "はくどうか", meaning: "nickel coin; silver-colored coin" },
+          { word: "看板", reading: "かんばん", meaning: "signboard, shop sign" },
+          { word: "白銅貨", reading: "はくどうか", meaning: "nickel coin, silver-colored coin" },
           { word: "見送る", reading: "みおくる", meaning: "to see someone off" },
-          { word: "山高帽", reading: "やまたかぼう", meaning: "bowler hat; tall black hat" },
-          { word: "すき間", reading: "すきま", meaning: "gap; narrow opening" },
+          { word: "山高帽", reading: "やまたかぼう", meaning: "bowler hat, tall black hat" },
+          { word: "すき間", reading: "すきま", meaning: "gap, narrow opening" },
         ],
       },
       {
@@ -95,7 +95,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "しまった、まちがえた！と子[こ]ぎつねの胸[むね]は早鐘[はやがね]のように鳴[な]りました。帽子屋[ぼうしや]の主人[しゅじん]は一瞬[いっしゅん]おどろいた様子[ようす]でしたが、大声[おおごえ]も出[だ]さず、きつねの手[て]にのった二枚[にまい]のお金[かね]をそっと受[う]け取[と]りました。そして白銅貨[はくどうか]をカチカチと鳴[な]らして本物[ほんもの]だと確[たし]かめると、棚[たな]から子[こ]ども用[よう]のあたたかい手袋[てぶくろ]を取[と]り出[だ]して手[て]に持[も]たせてくれたのです。",
             english:
-              "“Oh no, I made a mistake!” The little fox’s heart beat like an alarm bell. The hatmaker looked startled for an instant, yet he did not shout; he quietly took the two coins resting on the fox paw. After clinking the nickel coins together to make sure they were genuine, he took a pair of warm children’s mittens from the shelf and placed them in the little fox’s paw.",
+              "“Oh no, I made a mistake!” The little fox’s heart beat like an alarm bell. The hatmaker looked startled for an instant, yet he did not shout. He quietly took the two coins resting on the fox paw. After clinking the nickel coins together to make sure they were genuine, he took a pair of warm children’s mittens from the shelf and placed them in the little fox’s paw.",
           },
           {
             text: "「ありがとう」と小[ちい]さな声[こえ]でお礼[れい]を言[い]うと、子[こ]ぎつねは手袋[てぶくろ]をしっかり抱[だ]きしめて駆[か]け出[だ]しました。もう怖[こわ]さはありませんでした。帰[かえ]り道[みち]、一軒[いっけん]の窓[まど]の下[した]を通[とお]りかかると、中[なか]から人間[にんげん]のお母[かあ]さんが赤[あか]ちゃんを寝[ね]かしつけるやさしい子守唄[こもりうた]が聞[き]こえてきました。",
@@ -114,12 +114,12 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "一瞬", reading: "いっしゅん", meaning: "for an instant; a split second" },
-          { word: "確かめる", reading: "たしかめる", meaning: "to check; to verify" },
+          { word: "一瞬", reading: "いっしゅん", meaning: "for an instant, a split second" },
+          { word: "確かめる", reading: "たしかめる", meaning: "to check, to verify" },
           { word: "子守唄", reading: "こもりうた", meaning: "lullaby" },
-          { word: "穏やか", reading: "おだやか", meaning: "gentle; calm; peaceful" },
-          { word: "無事", reading: "ぶじ", meaning: "safe; unharmed" },
-          { word: "正直", reading: "しょうじき", meaning: "honest; frank" },
+          { word: "穏やか", reading: "おだやか", meaning: "gentle, calm, peaceful" },
+          { word: "無事", reading: "ぶじ", meaning: "safe, unharmed" },
+          { word: "正直", reading: "しょうじき", meaning: "honest, frank" },
         ],
       },
     ],
@@ -156,7 +156,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "するとその地獄[じごく]の底[そこ]に、犍陀多[かんだた]という男[おとこ]がひとり、ほかの罪人[ざいにん]といっしょにうごめいている姿[すがた]が目[め]にとまりました。この犍陀多[かんだた]は、生前[せいぜん]に人[ひと]を殺[ころ]したり家[いえ]に火[ひ]をつけたり、さまざまの悪事[あくじ]を働[はたら]いた大泥棒[おおどろぼう]でございます。けれど、ただ一度[いちど]だけよいことをした覚[おぼ]えがありました。あるとき深[ふか]い林[はやし]の中[なか]を通[とお]った際[さい]、道端[みちばた]をはう小[ちい]さな蜘蛛[くも]を「いや、小[ちい]さくても命[いのち]はある。むやみに殺[ころ]すのはかわいそうだ」と思[おも]い直[なお]して、踏[ふ]み殺[ころ]さずに助[たす]けてやったのです。",
             english:
-              "There, at the bottom of Hell, a man named Kandata caught his eye, writhing among the other sinners. In life, Kandata had been a great robber who murdered people, set fires to houses, and committed all manner of evil deeds. Yet he had one single good deed to his name: once, while walking through a deep forest, he had thought better of stepping on a tiny spider crawling along the path, saying, “Small as it is, it too has a life; it would be a pity to crush it needlessly,” and spared it.",
+              "There, at the bottom of Hell, a man named Kandata caught his eye, writhing among the other sinners. In life, Kandata had been a great robber who murdered people, set fires to houses, and committed all manner of evil deeds. Yet he had one single good deed to his name: once, while walking through a deep forest, he had thought better of stepping on a tiny spider crawling along the path, saying, “Small as it is, it too has a life. It would be a pity to crush it needlessly,” and spared it.",
           },
           {
             text: "お釈迦様[しゃかさま]はその一度[いちど]の慈悲[じひ]を思[おも]い出[だ]され、できるならこの男[おとこ]を地獄[じごく]から救[すく]い出[だ]してやろうとお考[かんが]えになりました。幸[さいわ]いそばを見[み]ますと、翡翠[ひすい]のような色[いろ]をした蓮[はす]の葉[は]の上[うえ]に、極楽[ごくらく]の蜘蛛[くも]が一匹[いっぴき]、美[うつく]しい銀色[ぎんいろ]の糸[いと]をかけております。お釈迦様[しゃかさま]はその糸[いと]をそっとお手[て]にお取[と]りになると、白[しろ]い蓮[はす]の間[あいだ]から、遥[はる]か下[した]にある地獄[じごく]の底[そこ]へまっすぐにお降[お]ろしになりました。",
@@ -165,11 +165,11 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           },
         ],
         glossary: [
-          { word: "極楽", reading: "ごくらく", meaning: "Paradise; Pure Land" },
+          { word: "極楽", reading: "ごくらく", meaning: "Paradise, Pure Land" },
           { word: "蓮池", reading: "はすいけ", meaning: "lotus pond" },
-          { word: "絶え間なく", reading: "たえまなく", meaning: "incessantly; without pause" },
-          { word: "罪人", reading: "ざいにん", meaning: "sinner; wrongdoer" },
-          { word: "慈悲", reading: "じひ", meaning: "compassion; mercy" },
+          { word: "絶え間なく", reading: "たえまなく", meaning: "incessantly, without pause" },
+          { word: "罪人", reading: "ざいにん", meaning: "sinner, wrongdoer" },
+          { word: "慈悲", reading: "じひ", meaning: "compassion, mercy" },
           { word: "翡翠", reading: "ひすい", meaning: "jade" },
         ],
       },
@@ -181,7 +181,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "こちらは地獄[じごく]の底[そこ]の血[ち]の池[いけ]で、ほかの罪人[ざいにん]といっしょに浮[う]いたり沈[しず]んだりしていた犍陀多[かんだた]でございます。どこを見[み]ても真[ま]っ暗[くら]で、たまに暗闇[くらやみ]からぼんやり浮[う]かび上[あ]がるものがあると思[おも]えば、それは恐[おそ]ろしい針[はり]の山[やま]の針[はり]が光[ひか]っているのでした。あたりは墓場[はかば]のようにしんとして、ただ罪人[ざいにん]たちの弱々[よわよわ]しいため息[いき]ばかりが聞[き]こえます。",
             english:
-              "Meanwhile, down in the Pool of Blood at the bottom of Hell, Kandata was bobbing up and down among the other sinners. Wherever one looked it was pitch dark; if anything occasionally glimmered dimly through the gloom, it was the fearful glint of the needles on the Mountain of Needles. Everything was as hushed as a graveyard, broken only by the faint sighs of the damned.",
+              "Meanwhile, down in the Pool of Blood at the bottom of Hell, Kandata was bobbing up and down among the other sinners. Wherever one looked it was pitch dark. If anything occasionally glimmered dimly through the gloom, it was the fearful glint of the needles on the Mountain of Needles. Everything was as hushed as a graveyard, broken only by the faint sighs of the damned.",
           },
           {
             text: "ところが、あるとき犍陀多[かんだた]が何気[なにげ]なく頭[あたま]の上[うえ]を見[み]上[あ]げますと、そのひっそりした暗闇[くらやみ]の中[なか]、遠[とお]い遠[とお]い天上[てんじょう]から、銀色[ぎんいろ]の蜘蛛[くも]の糸[いと]がひとすじ、細[ほそ]く光[ひか]りながら自分[じぶん]の上[うえ]へすうっと垂[た]れてくるではありませんか。犍陀多[かんだた]はこれを見[み]るなり、思[おも]わず手[て]を打[う]って喜[よろこ]びました。「この糸[いと]にすがってどこまでも上[のぼ]っていけば、きっと地獄[じごく]から抜[ぬ]け出[だ]せるにちがいない。うまくいけば極楽[ごくらく]へさえ入[はい]れるかもしれないぞ」。",
@@ -196,16 +196,16 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "糸[いと]にぶら下[さ]がったまま遥[はる]か下[した]のほうを見[み]下[お]ろすと、ついさっきまで自分[じぶん]のいた血[ち]の池[いけ]は、もう暗[くら]い霧[きり]の底[そこ]に隠[かく]れております。「これなら地獄[じごく]を抜[ぬ]け出[だ]すのもわけはない」と得意[とくい]になって笑[わら]いかけた、その瞬間[しゅんかん]でございました。ふと気[き]がつくと、蜘蛛[くも]の糸[いと]の下[した]のほうには、数[かぞ]え切[き]れないほどの罪人[ざいにん]たちが、まるで蟻[あり]の行列[ぎょうれつ]のように、やはり上[うえ]へ上[うえ]へとよじ上[のぼ]ってくるのです。",
             english:
-              "Hanging from the thread, he peered far down below; the Pool of Blood where he had been only moments before was already hidden beneath a dark mist. “At this rate, escaping Hell will be easy!” he began to laugh triumphantly, and at that very moment he noticed something below. Farther down the spider’s thread, countless other sinners were scrambling upward behind him like a long procession of ants.",
+              "Hanging from the thread, he peered far down below. The Pool of Blood where he had been only moments before was already hidden beneath a dark mist. “At this rate, escaping Hell will be easy!” he began to laugh triumphantly, and at that very moment he noticed something below. Farther down the spider’s thread, countless other sinners were scrambling upward behind him like a long procession of ants.",
           },
         ],
         glossary: [
           { word: "暗闇", reading: "くらやみ", meaning: "pitch darkness" },
-          { word: "何気なく", reading: "なにげなく", meaning: "casually; without thinking" },
-          { word: "天上", reading: "てんじょう", meaning: "the heavens; high above" },
+          { word: "何気なく", reading: "なにげなく", meaning: "casually, without thinking" },
+          { word: "天上", reading: "てんじょう", meaning: "the heavens, high above" },
           { word: "手繰り上がる", reading: "たぐりあがる", meaning: "to haul oneself up hand over hand" },
-          { word: "くたびれる", reading: "くたびれる", meaning: "to grow exhausted; to tire out" },
-          { word: "行列", reading: "ぎょうれつ", meaning: "procession; long line" },
+          { word: "くたびれる", reading: "くたびれる", meaning: "to grow exhausted, to tire out" },
+          { word: "行列", reading: "ぎょうれつ", meaning: "procession, long line" },
         ],
       },
       {
@@ -231,16 +231,16 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "お釈迦様[しゃかさま]は極楽[ごくらく]の蓮池[はすいけ]のふちに立[た]って、この一部始終[いちぶしじゅう]をじっとご覧[らん]になっていらっしゃいましたが、やがて悲[かな]しそうなお顔[かお]をなさって、またぶらぶらとお歩[ある]きになり始[はじ]めました。自分[じぶん]ばかり地獄[じごく]から抜[ぬ]け出[だ]そうとする犍陀多[かんだた]の無慈悲[むじひ]な心[こころ]が、お釈迦様[しゃかさま]の目[め]には浅[あさ]ましく映[うつ]ったのでしょう。けれど極楽[ごくらく]の蓮[はす]の花[はな]は何[なに]も知[し]らぬように白[しろ]く揺[ゆ]れ、極楽[ごくらく]ももうお昼[ひる]に近[ちか]くなっていたのでございます。",
             english:
-              "Standing beside the lotus pond of Paradise, the Buddha watched the entire scene from start to finish; at last, wearing a sorrowful expression, he resumed his quiet stroll. Kandata’s merciless heart, eager to save only himself from Hell, must have looked pitiful in the Buddha’s eyes. Yet the white lotus blossoms swayed on as though nothing had happened, and in Paradise it was already nearly noon.",
+              "Standing beside the lotus pond of Paradise, the Buddha watched the entire scene from start to finish. At last, wearing a sorrowful expression, he resumed his quiet stroll. Kandata’s merciless heart, eager to save only himself from Hell, must have looked pitiful in the Buddha’s eyes. Yet the white lotus blossoms swayed on as though nothing had happened, and in Paradise it was already nearly noon.",
           },
         ],
         glossary: [
-          { word: "耐える", reading: "たえる", meaning: "to endure; to withstand" },
-          { word: "真っ逆さま", reading: "まっさかさま", meaning: "headlong; upside down" },
-          { word: "途端", reading: "とたん", meaning: "at that very instant; just then" },
+          { word: "耐える", reading: "たえる", meaning: "to endure, to withstand" },
+          { word: "真っ逆さま", reading: "まっさかさま", meaning: "headlong, upside down" },
+          { word: "途端", reading: "とたん", meaning: "at that very instant, just then" },
           { word: "独楽", reading: "こま", meaning: "spinning top" },
           { word: "一部始終", reading: "いちぶしじゅう", meaning: "the whole sequence of events from start to finish" },
-          { word: "無慈悲", reading: "むじひ", meaning: "merciless; heartless; ruthless" },
+          { word: "無慈悲", reading: "むじひ", meaning: "merciless, heartless, ruthless" },
         ],
       },
     ],
@@ -271,9 +271,9 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
               "Monsieur Seguin had never had any luck with his goats. He lost them all the same way: one fine morning they broke their tether, ran off to the mountain, and up there the wolf ate them. Neither their master’s kindness nor fear of the wolf could hold them back. They were, it seemed, independent goats, wanting open air and freedom at all costs.",
           },
           {
-            text: "Le brave monsieur Seguin, qui ne comprenait rien au caractère de ses bêtes, était consterné. Après en avoir perdu six, il ne se découragea pourtant pas et acheta une septième chèvre ; seulement, cette fois, il eut soin de la prendre toute jeune, pour qu’elle s’habituât mieux à demeurer chez lui. Ah ! qu’elle était jolie, la petite Blanquette, avec ses yeux doux, ses sabots noirs et luisants, et ses cornes zébrées !",
+            text: "Le brave monsieur Seguin, qui ne comprenait rien au caractère de ses bêtes, était consterné. Après en avoir perdu six, il ne se découragea pourtant pas et acheta une septième chèvre. Seulement, cette fois, il eut soin de la prendre toute jeune, pour qu’elle s’habituât mieux à demeurer chez lui. Ah ! qu’elle était jolie, la petite Blanquette, avec ses yeux doux, ses sabots noirs et luisants, et ses cornes zébrées !",
             english:
-              "Good Monsieur Seguin, who understood nothing of his animals’ nature, was dismayed. After losing six of them, however, he did not lose heart and bought a seventh goat; only this time he took care to choose her very young so she would grow used to staying with him. Ah, how pretty little Blanquette was, with her gentle eyes, her sleek black hooves, and her striped horns!",
+              "Good Monsieur Seguin, who understood nothing of his animals’ nature, was dismayed. After losing six of them, however, he did not lose heart and bought a seventh goat. Only this time he took care to choose her very young so she would grow used to staying with him. Ah, how pretty little Blanquette was, with her gentle eyes, her sleek black hooves, and her striped horns!",
           },
           {
             text: "Monsieur Seguin avait derrière sa maison un clos entouré d’aubépines. C’est là qu’il installa sa nouvelle pensionnaire, attachée à un pieu au plus bel endroit du pré, en ayant soin de lui laisser beaucoup de corde. Pendant les premiers jours, Blanquette parut ravie et brouta l’herbe tendre de si bon cœur que son maître se crut enfin sauvé. « En voilà une au moins qui ne s’ennuiera pas chez moi ! » disait-il en se frottant les mains.",
@@ -281,9 +281,9 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
               "Behind his house, Monsieur Seguin had an enclosed meadow bordered by hawthorns. There he settled his new boarder, tied to a stake in the finest spot of the pasture, carefully leaving her plenty of rope. For the first few days, Blanquette seemed delighted and grazed on the tender grass so heartily that her master thought himself saved at last. “Here is one at least who won’t grow bored with me!” he said, rubbing his hands.",
           },
           {
-            text: "Mais un matin, Blanquette tourna la tête vers la montagne bleue qui brillait au loin, et elle soupira longuement. Dès ce jour, l’herbe du clos lui parut fade; elle maigrit, son lait se fit rare, et elle tirait toute la journée sur sa corde en bêlant tristement. « Écoute, monsieur Seguin, lui dit-elle enfin, je languis chez vous; laissez-moi aller dans la montagne. » Le pauvre homme la supplia de rester et lui parla du loup, même la vieille Renaude, qui s’était battue toute une nuit, avait fini par être mangée au matin.",
+            text: "Mais un matin, Blanquette tourna la tête vers la montagne bleue qui brillait au loin, et elle soupira longuement. Dès ce jour, l’herbe du clos lui parut fade. Elle maigrit, son lait se fit rare, et elle tirait toute la journée sur sa corde en bêlant tristement. « Écoute, monsieur Seguin, lui dit-elle enfin, je languis chez vous. Laissez-moi aller dans la montagne. » Le pauvre homme la supplia de rester et lui parla du loup, même la vieille Renaude, qui s’était battue toute une nuit, avait fini par être mangée au matin.",
             english:
-              "Yet one morning, Blanquette turned her head toward the blue mountain gleaming in the distance and let out a long sigh. From that day on, the grass in the enclosure tasted bland; she grew thin, her milk grew scarce, and all day long she pulled at her rope, bleating sadly. “Listen, Monsieur Seguin,” she told him at last, “I am pining away here; let me go up to the mountain.” The poor man begged her to stay and warned her of the wolf, even brave old Renaude, who had fought all night long, had been eaten at dawn.",
+              "Yet one morning, Blanquette turned her head toward the blue mountain gleaming in the distance and let out a long sigh. From that day on, the grass in the enclosure tasted bland. She grew thin, her milk grew scarce, and all day long she pulled at her rope, bleating sadly. “Listen, Monsieur Seguin,” she told him at last, “I am pining away here. Let me go up to the mountain.” The poor man begged her to stay and warned her of the wolf, even brave old Renaude, who had fought all night long, had been eaten at dawn.",
           },
         ],
         glossary: [
@@ -315,9 +315,9 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
               "No more rope, no more stake, nothing to keep her from frolicking and grazing as she pleased! Up there, the grass rose higher than her horns, fine, flavorful, scented with a thousand wild herbs: thyme, lavender, and tender young shoots she had never tasted in the pasture. She rolled down the slopes, leapt across mountain streams, and stood atop the rocks gazing down at Monsieur Seguin’s tiny house far below.",
           },
           {
-            text: "Vers midi, en courant de droite et de gauche, elle tomba au milieu d’une troupe de chamois en train de brouter au soleil. Notre petite coureuse en robe blanche fit sensation ; on lui offrit la meilleure place près de la source fraîche, et tous ces messieurs se montrèrent très galants. Blanquette vécut ainsi la plus belle journée de sa vie, ivre de lumière, de vent et de liberté.",
+            text: "Vers midi, en courant de droite et de gauche, elle tomba au milieu d’une troupe de chamois en train de brouter au soleil. Notre petite coureuse en robe blanche fit sensation. On lui offrit la meilleure place près de la source fraîche, et tous ces messieurs se montrèrent très galants. Blanquette vécut ainsi la plus belle journée de sa vie, ivre de lumière, de vent et de liberté.",
             english:
-              "Around noon, darting hither and thither, she came upon a herd of wild chamois grazing in the sunshine. Our little rover in her white coat caused a sensation; they offered her the finest spot beside the cool spring, and all the gentlemen proved most gallant. Thus Blanquette lived the loveliest day of her life, drunk on sunlight, wind, and freedom.",
+              "Around noon, darting hither and thither, she came upon a herd of wild chamois grazing in the sunshine. Our little rover in her white coat caused a sensation. They offered her the finest spot beside the cool spring, and all the gentlemen proved most gallant. Thus Blanquette lived the loveliest day of her life, drunk on sunlight, wind, and freedom.",
           },
         ],
         glossary: [
@@ -334,24 +334,24 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
         subtitle: "The Fight Until Dawn",
         paragraphs: [
           {
-            text: "Tout à coup le vent fraîchit. La montagne devint violette; c’était le soir. « Déjà ! » dit la petite chèvre en s’arrêtant, tout étonnée. En bas, les champs se noyaient dans la brume, et le clos de monsieur Seguin disparaissait sous un voile gris. Elle entendit les clochettes d’un troupeau qu’on ramenait au village, et son cœur se serra un instant: un cri rauque retentit dans la forêt, « Hou ! hou ! », et elle pensa au loup.",
+            text: "Tout à coup le vent fraîchit. La montagne devint violette. C’était le soir. « Déjà ! » dit la petite chèvre en s’arrêtant, tout étonnée. En bas, les champs se noyaient dans la brume, et le clos de monsieur Seguin disparaissait sous un voile gris. Elle entendit les clochettes d’un troupeau qu’on ramenait au village, et son cœur se serra un instant: un cri rauque retentit dans la forêt, « Hou ! hou ! », et elle pensa au loup.",
             english:
-              "All at once the wind turned chilly. The mountain turned violet; evening had come. “Already!” said the little goat, stopping in surprise. Below, the fields were drowning in mist, and Monsieur Seguin’s enclosure vanished beneath a gray veil. She heard the little bells of a flock being led back to the village, and her heart tightened for an instant: a hoarse howl echoed through the forest, “Hoo! hoo!”, and she thought of the wolf.",
+              "All at once the wind turned chilly. The mountain turned violet. Evening had come. “Already!” said the little goat, stopping in surprise. Below, the fields were drowning in mist, and Monsieur Seguin’s enclosure vanished beneath a gray veil. She heard the little bells of a flock being led back to the village, and her heart tightened for an instant: a hoarse howl echoed through the forest, “Hoo! hoo!”, and she thought of the wolf.",
           },
           {
-            text: "Au même moment, une trompe sonna bien loin dans la vallée. C’était ce bon monsieur Seguin qui tentait un dernier effort pour la rappeler. « Reviens ! reviens ! » semblait crier la trompe. Blanquette eut grande envie de redescendre ; mais en se rappelant le pieu, la corde, la haie du clos, elle pensa qu’elle ne pourrait plus supporter cette vie-là, et qu’il valait mieux rester. La trompe ne sonna plus.",
+            text: "Au même moment, une trompe sonna bien loin dans la vallée. C’était ce bon monsieur Seguin qui tentait un dernier effort pour la rappeler. « Reviens ! reviens ! » semblait crier la trompe. Blanquette eut grande envie de redescendre. Mais en se rappelant le pieu, la corde, la haie du clos, elle pensa qu’elle ne pourrait plus supporter cette vie-là, et qu’il valait mieux rester. La trompe ne sonna plus.",
             english:
-              "At that same moment, a horn sounded far down in the valley. It was good Monsieur Seguin making one last attempt to call her home. “Come back! Come back!” the horn seemed to plead. Blanquette felt a strong urge to go down; yet remembering the stake, the rope, and the hedge of the enclosure, she knew she could never bear that life again, and that it was better to stay. The horn fell silent.",
+              "At that same moment, a horn sounded far down in the valley. It was good Monsieur Seguin making one last attempt to call her home. “Come back! Come back!” the horn seemed to plead. Blanquette felt a strong urge to go down. Yet remembering the stake, the rope, and the hedge of the enclosure, she knew she could never bear that life again, and that it was better to stay. The horn fell silent.",
           },
           {
-            text: "La chèvre entendit derrière elle un bruit de feuilles sèches. Elle se retourna et vit dans l’ombre deux oreilles courtes, toutes droites, avec deux yeux qui luisaient : c’était le loup. Énorme, immobile, assis sur son train de derrière, il la regardait tranquillement en se passant la langue sur les babines. Blanquette comprit qu’elle était perdue ; pourtant, en se souvenant de la vieille Renaude, elle ne songea pas une seconde à s’enfuir. Elle baissa la tête, mit ses cornes en avant, et se prépara au combat.",
+            text: "La chèvre entendit derrière elle un bruit de feuilles sèches. Elle se retourna et vit dans l’ombre deux oreilles courtes, toutes droites, avec deux yeux qui luisaient : c’était le loup. Énorme, immobile, assis sur son train de derrière, il la regardait tranquillement en se passant la langue sur les babines. Blanquette comprit qu’elle était perdue. Pourtant, en se souvenant de la vieille Renaude, elle ne songea pas une seconde à s’enfuir. Elle baissa la tête, mit ses cornes en avant, et se prépara au combat.",
             english:
-              "Behind her, the goat heard a rustle of dry leaves. She turned and saw in the shadow two short, upright ears and two gleaming eyes: it was the wolf. Huge and motionless, sitting back on his haunches, he watched her calmly while licking his chops. Blanquette understood that she was lost; yet, remembering old Renaude, she never once thought of fleeing. She lowered her head, aimed her horns forward, and braced for battle.",
+              "Behind her, the goat heard a rustle of dry leaves. She turned and saw in the shadow two short, upright ears and two gleaming eyes: it was the wolf. Huge and motionless, sitting back on his haunches, he watched her calmly while licking his chops. Blanquette understood that she was lost. Yet, remembering old Renaude, she never once thought of fleeing. She lowered her head, aimed her horns forward, and braced for battle.",
           },
           {
-            text: "Plus de dix fois durant cette longue nuit, la vaillante petite chèvre força le loup à reculer pour reprendre haleine. Entre deux assauts, elle cueillait vite un brin de son herbe chérie, puis retournait à la lutte, la bouche pleine. Les étoiles s’éteignirent une à une ; Blanquette redoublait de courage, quand enfin une lueur pâle parut à l’horizon et que le chant d’un coq monta de la métairie. « Enfin ! » murmura la pauvre bête, qui n’attendait que le jour pour mourir ; et elle s’allongea par terre dans sa belle fourrure blanche, ayant tenu jusqu’au matin.",
+            text: "Plus de dix fois durant cette longue nuit, la vaillante petite chèvre força le loup à reculer pour reprendre haleine. Entre deux assauts, elle cueillait vite un brin de son herbe chérie, puis retournait à la lutte, la bouche pleine. Les étoiles s’éteignirent une à une. Blanquette redoublait de courage, quand enfin une lueur pâle parut à l’horizon et que le chant d’un coq monta de la métairie. « Enfin ! » murmura la pauvre bête, qui n’attendait que le jour pour mourir. Et elle s’allongea par terre dans sa belle fourrure blanche, ayant tenu jusqu’au matin.",
             english:
-              "More than ten times through that long night, the valiant little goat forced the wolf to fall back to catch his breath. Between charges, she quickly snatched a sprig of her beloved mountain grass, then returned to the fray with her mouth full. The stars went out one by one; Blanquette redoubled her courage until at last a pale glow rose on the horizon and a rooster’s crow floated up from the farmhouse. “At last!” murmured the poor creature, who had only been waiting for daybreak to die; and she stretched out upon the ground in her lovely white coat, having held out until morning.",
+              "More than ten times through that long night, the valiant little goat forced the wolf to fall back to catch his breath. Between charges, she quickly snatched a sprig of her beloved mountain grass, then returned to the fray with her mouth full. The stars went out one by one. Blanquette redoubled her courage until at last a pale glow rose on the horizon and a rooster’s crow floated up from the farmhouse. “At last!” murmured the poor creature, who had only been waiting for daybreak to die. And she stretched out upon the ground in her lovely white coat, having held out until morning.",
           },
         ],
         glossary: [
@@ -393,14 +393,14 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
               "One evening, her husband came home with a triumphant air, holding a large envelope in his hand. “Here,” he said, “is something for you.” She tore open the paper eagerly and pulled out a printed card announcing that the Minister of Public Instruction requested the pleasure of Monsieur and Madame Loisel’s company at the Ministry reception on Monday, January eighteenth. Instead of being delighted as her husband had hoped, she tossed the invitation onto the table with vexation, muttering: “What do you expect me to do with this? I have no evening gown, so I cannot go to this ball.”",
           },
           {
-            text: "Désolé de la voir pleurer, monsieur Loisel lui demanda combien coûterait une robe convenable qui pourrait resservir en d’autres occasions. Elle réfléchit quelques secondes, puis répondit en hésitant qu’elle pourrait sans doute s’en tirer avec quatre cents francs. Il pâlit légèrement, car il mettait justement cette somme de côté pour s’acheter un fusil de chasse ; néanmoins, il sourit et lui accorda la somme afin qu’elle eût une belle robe.",
+            text: "Désolé de la voir pleurer, monsieur Loisel lui demanda combien coûterait une robe convenable qui pourrait resservir en d’autres occasions. Elle réfléchit quelques secondes, puis répondit en hésitant qu’elle pourrait sans doute s’en tirer avec quatre cents francs. Il pâlit légèrement, car il mettait justement cette somme de côté pour s’acheter un fusil de chasse. Néanmoins, il sourit et lui accorda la somme afin qu’elle eût une belle robe.",
             english:
-              "Distressed to see her weeping, Monsieur Loisel asked how much a suitable dress would cost, one that could serve again on other occasions. She thought for a few seconds, then answered hesitantly that she could probably manage with four hundred francs. He turned slightly pale, for he had been saving that very sum to buy a hunting rifle; nevertheless, he smiled and gave her the money so she might have a lovely gown.",
+              "Distressed to see her weeping, Monsieur Loisel asked how much a suitable dress would cost, one that could serve again on other occasions. She thought for a few seconds, then answered hesitantly that she could probably manage with four hundred francs. He turned slightly pale, for he had been saving that very sum to buy a hunting rifle. Nevertheless, he smiled and gave her the money so she might have a lovely gown.",
           },
           {
-            text: "La fête approchait, la robe était presque prête, mais madame Loisel semblait encore triste et inquiète : elle n’avait pas un seul bijou, pas une pierre à se mettre. Sur le conseil de son mari, elle alla trouver son amie de couvent, la riche madame Forestier, et lui raconta sa détresse. Jeanne ouvrit aussitôt sa boîte à bijoux et lui dit de choisir. Après avoir essayé des bracelets et des perles, Mathilde découvrit tout à coup, dans un écrin de satin noir, une rivière de diamants magnifique ; son cœur se mit à battre d’un désir immodéré, et son amie la lui prêta volontiers.",
+            text: "La fête approchait, la robe était presque prête, mais madame Loisel semblait encore triste et inquiète : elle n’avait pas un seul bijou, pas une pierre à se mettre. Sur le conseil de son mari, elle alla trouver son amie de couvent, la riche madame Forestier, et lui raconta sa détresse. Jeanne ouvrit aussitôt sa boîte à bijoux et lui dit de choisir. Après avoir essayé des bracelets et des perles, Mathilde découvrit tout à coup, dans un écrin de satin noir, une rivière de diamants magnifique. Son cœur se mit à battre d’un désir immodéré, et son amie la lui prêta volontiers.",
             english:
-              "The ball drew near and the dress was nearly ready, yet Madame Loisel still seemed sad and restless: she did not own a single jewel, not one stone to wear. On her husband’s advice, she went to see her wealthy schoolfriend, Madame Forestier, and told her of her distress. Jeanne promptly opened her jewel box and bade her choose. After trying on bracelets and pearls, Mathilde suddenly discovered, inside a black satin case, a magnificent diamond necklace; her heart began to pound with an overwhelming longing, and her friend gladly lent it to her.",
+              "The ball drew near and the dress was nearly ready, yet Madame Loisel still seemed sad and restless: she did not own a single jewel, not one stone to wear. On her husband’s advice, she went to see her wealthy schoolfriend, Madame Forestier, and told her of her distress. Jeanne promptly opened her jewel box and bade her choose. After trying on bracelets and pearls, Mathilde suddenly discovered, inside a black satin case, a magnificent diamond necklace. Her heart began to pound with an overwhelming longing, and her friend gladly lent it to her.",
           },
         ],
         glossary: [
@@ -432,9 +432,9 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
               "The cab carried them back to their door on Rue des Martyrs, and they climbed sadly up to their apartment. For her, it was all over. Standing before the mirror, she removed the shawl from her shoulders to gaze at herself one last time in all her glory. Suddenly she let out a piercing cry: the diamond necklace was no longer around her neck! Her husband, already half undressed, rushed over: “What is the matter?” She turned to him, frantic: “I… I no longer have Madame Forestier’s necklace!”",
           },
           {
-            text: "Ils regardèrent dans les plis de la robe, dans les plis du manteau, dans les poches, partout ; ils ne trouvèrent rien. Loisel se rhabilla aussitôt et ressortit dans le froid glacial pour refaire à pied tout le trajet qu’ils avaient parcouru. Il ne rentra que vers sept heures, le visage creusé et pâle : il n’avait rien trouvé. Il se rendit ensuite à la préfecture de police, aux journaux pour promettre une récompense, aux compagnies de voitures ; toute la journée se passa dans une angoisse terrible devant cet affreux désastre.",
+            text: "Ils regardèrent dans les plis de la robe, dans les plis du manteau, dans les poches, partout. Ils ne trouvèrent rien. Loisel se rhabilla aussitôt et ressortit dans le froid glacial pour refaire à pied tout le trajet qu’ils avaient parcouru. Il ne rentra que vers sept heures, le visage creusé et pâle : il n’avait rien trouvé. Il se rendit ensuite à la préfecture de police, aux journaux pour promettre une récompense, aux compagnies de voitures. Toute la journée se passa dans une angoisse terrible devant cet affreux désastre.",
             english:
-              "They searched the folds of her dress, the folds of her cloak, the pockets, everywhere, and found nothing. Loisel immediately got dressed again and went back out into the freezing dark to retrace their entire walk on foot. He did not return until nearly seven o’clock, haggard and pale: he had found nothing. Then he went to police headquarters, to the newspapers to offer a reward, and to the cab companies; the entire day passed in terrible anguish before this dreadful catastrophe.",
+              "They searched the folds of her dress, the folds of her cloak, the pockets, everywhere, and found nothing. Loisel immediately got dressed again and went back out into the freezing dark to retrace their entire walk on foot. He did not return until nearly seven o’clock, haggard and pale: he had found nothing. Then he went to police headquarters, to the newspapers to offer a reward, and to the cab companies. The entire day passed in terrible anguish before this dreadful catastrophe.",
           },
         ],
         glossary: [
@@ -451,9 +451,9 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
         subtitle: "Ten Years of Debt",
         paragraphs: [
           {
-            text: "Au bout d’une semaine, ayant perdu toute espérance, ils décidèrent qu’il fallait remplacer le bijou. Dans une boutique du Palais-Royal, ils découvrirent un chapelet de diamants qui leur parut entièrement semblable à celui qu’ils cherchaient. Il valait quarante mille francs, mais le joaillier accepta de le leur céder pour trente-six mille. Loisel possédait dix-huit mille francs que lui avait laissés son père ; il emprunta le reste à des taux ruineux, signant des billets et engageant tout l’avenir de son existence.",
+            text: "Au bout d’une semaine, ayant perdu toute espérance, ils décidèrent qu’il fallait remplacer le bijou. Dans une boutique du Palais-Royal, ils découvrirent un chapelet de diamants qui leur parut entièrement semblable à celui qu’ils cherchaient. Il valait quarante mille francs, mais le joaillier accepta de le leur céder pour trente-six mille. Loisel possédait dix-huit mille francs que lui avait laissés son père. Il emprunta le reste à des taux ruineux, signant des billets et engageant tout l’avenir de son existence.",
             english:
-              "After a week, having lost all hope, they decided they had to replace the jewel. In a Palais-Royal shop, they found a string of diamonds that looked identical to the one they had lost. It was priced at forty thousand francs, though the jeweler agreed to let them have it for thirty-six thousand. Loisel had eighteen thousand francs left to him by his father; he borrowed the rest at ruinous rates, signing promissory notes and pledging the entire future of his life.",
+              "After a week, having lost all hope, they decided they had to replace the jewel. In a Palais-Royal shop, they found a string of diamonds that looked identical to the one they had lost. It was priced at forty thousand francs, though the jeweler agreed to let them have it for thirty-six thousand. Loisel had eighteen thousand francs left to him by his father. He borrowed the rest at ruinous rates, signing promissory notes and pledging the entire future of his life.",
           },
           {
             text: "Lorsque madame Loisel rapporta l’écrin à madame Forestier, celle-ci lui dit d’un air froissé qu’elle aurait dû le rendre plus tôt. Elle n’ouvrit même pas la boîte, ce que Mathilde avait redouté de toute son âme. Alors commença la vie horrible des nécessiteux. Ils renvoyèrent la bonne, changèrent de logement et louèrent sous les toits une mansarde étroite. Mathilde connut les gros travaux du ménage : elle lavait la vaisselle grasse, descendait les ordures chaque matin et montait l’eau en s’arrêtant à chaque étage pour souffler, vêtue comme une femme du peuple et défendant sou par sou son misérable argent.",
@@ -468,7 +468,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "Un dimanche qu’elle se promenait aux Champs-Élysées pour se délasser des besognes de la semaine, elle aperçut soudain madame Forestier, toujours jeune, toujours belle, toujours séduisante. Maintenant que sa dette était payée, Mathilde décida de tout lui avouer. Jeanne ne la reconnut pas d’abord, tant elle avait changé, puis l’écouta avec stupeur raconter la perte du collier, l’achat du remplaçant et les dix années de misère. Profondément émue, madame Forestier lui saisit les deux mains : « Oh ! ma pauvre Mathilde ! Mais la mienne était fausse. Elle valait au plus cinq cents francs ! »",
             english:
-              "One Sunday while strolling along the Champs-Élysées to rest from the week’s chores, she suddenly caught sight of Madame Forestier, still young, still beautiful, still charming. Now that her debt was paid, Mathilde resolved to tell her everything. At first Jeanne did not recognize her, so greatly had she changed; then she listened in astonishment as Mathilde recounted losing the necklace, buying the replacement, and enduring ten years of hardship. Deeply moved, Madame Forestier seized both her hands: “Oh, my poor Mathilde! Mine was imitation! It was worth at most five hundred francs!”",
+              "One Sunday while strolling along the Champs-Élysées to rest from the week’s chores, she suddenly caught sight of Madame Forestier, still young, still beautiful, still charming. Now that her debt was paid, Mathilde resolved to tell her everything. At first Jeanne did not recognize her, so greatly had she changed. Then she listened in astonishment as Mathilde recounted losing the necklace, buying the replacement, and enduring ten years of hardship. Deeply moved, Madame Forestier seized both her hands: “Oh, my poor Mathilde! Mine was imitation! It was worth at most five hundred francs!”",
           },
         ],
         glossary: [

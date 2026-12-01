@@ -343,8 +343,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
               <div className="space-y-3">
                 <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                   {isPt
-                    ? "〜ていただけませんか é um pedido respeitoso entre colegas; 〜なさい soa como ordem de superior/pais, e 〜な é proibição ríspida."
-                    : "〜ていただけませんか is a polite request; 〜なさい sounds like a command from a parent/teacher, and 〜な is a blunt prohibition."}
+                    ? "〜ていただけませんか é um pedido respeitoso entre colegas. 〜なさい soa como ordem de superior/pais, e 〜な é proibição ríspida."
+                    : "〜ていただけませんか is a polite request. 〜なさい sounds like a command from a parent/teacher, and 〜な is a blunt prohibition."}
                 </div>
                 <button
                   type="button"

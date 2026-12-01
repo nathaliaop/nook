@@ -301,7 +301,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "Stand up only once a day right before going home",
           ],
           transcript: "Si vous travaillez assis toute la journée, vous pourriez faire une pause de cinq minutes chaque heure. Étirez-vous le dos et allez marcher à midi : ne la sautez pas, cette promenade !",
-          english: "If you work sitting down all day, you could take a five-minute break every hour. Stretch your back and go for a walk at noon; don’t skip that walk!",
+          english: "If you work sitting down all day, you could take a five-minute break every hour. Stretch your back and go for a walk at noon. Don’t skip that walk!",
           note: "pourriez (conseil) · impératif affirmatif (étirez-vous) vs. négatif (ne la sautez pas)",
         },
         {
@@ -396,7 +396,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           note: "y (aller À) / en (revenir DE) · en marchant (gérondif) · complètement",
         },
         {
-          audioText: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement ; les navettes pour le parc national partent directement devant la place.",
+          audioText: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement. Les navettes pour le parc national partent directement devant la place.",
           question: "Where do the shuttles to the national park leave from?",
           correctAnswer: "Directly in front of the station square",
           distractors: [
@@ -404,12 +404,12 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "From the town center, twenty minutes away on foot",
             "Shuttles are suspended today because of mountain weather",
           ],
-          transcript: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement ; les navettes pour le parc national partent directement devant la place.",
-          english: "The regional train bound for Chamonix is arriving at Platform 4. Please board calmly; shuttles to the national park depart directly from the square out front.",
+          transcript: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement. Les navettes pour le parc national partent directement devant la place.",
+          english: "The regional train bound for Chamonix is arriving at Platform 4. Please board calmly. Shuttles to the national park depart directly from the square out front.",
           note: "adverbes en -ment: calmement, directement",
         },
         {
-          audioText: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux; j’en ai déjà mangé deux !",
+          audioText: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux. J’en ai déjà mangé deux !",
           question: "How did the speaker find the bagel bakery in Montreal?",
           correctAnswer: "While strolling leisurely through the Mile End this morning",
           distractors: [
@@ -417,7 +417,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "A friend delivered two bagels directly to her hotel",
             "She looked for it all morning but it was already closed",
           ],
-          transcript: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux; j’en ai déjà mangé deux !",
+          transcript: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux. J’en ai déjà mangé deux !",
           english: "Greetings from Montreal! I arrived safely, and while strolling peacefully through the Mile End this morning, I found a tiny shop with delicious bagels: I’ve already eaten two!",
           note: "gérondif pronominal (en me promenant) · tranquillement · en (bagels)",
         },
@@ -576,7 +576,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "Only one writer will attend instead of three",
           ],
           transcript: "Attention, la table ronde à laquelle participent trois écrivains francophones n’aura pas lieu dans l’amphithéâtre : elle est déplacée en salle deux cent quatre.",
-          english: "Attention: the roundtable in which three Francophone writers are taking part will not be held in the amphitheater; it has been moved to Room 204.",
+          english: "Attention: the roundtable in which three Francophone writers are taking part will not be held in the amphitheater. It has been moved to Room 204.",
           note: "relatif composé: à laquelle (participer À la table ronde)",
         },
       ],

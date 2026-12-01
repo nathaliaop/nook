@@ -7,7 +7,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Declara identidade, profissão ou nacionalidade (“N1 é N2”). Para negar, use じゃありません (ou ではありません, mais formal); para transformar em pergunta de sim/não, basta acrescentar か no final.",
+          "Declara identidade, profissão ou nacionalidade (“N1 é N2”). Para negar, use じゃありません (ou ではありません, mais formal). Para transformar em pergunta de sim/não, basta acrescentar か no final.",
         exampleTranslations: [
           "Eu sou estudante. Não sou funcionário de empresa.",
           "O Sr. Santos é brasileiro? / Sim, é.",
@@ -15,7 +15,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "も substitui は quando a mesma informação vale para outra pessoa (“também”). の liga uma empresa, escola ou grupo ao substantivo; para perguntar a idade com educação, use おいくつですか.",
+          "も substitui は quando a mesma informação vale para outra pessoa (“também”). の liga uma empresa, escola ou grupo ao substantivo. Para perguntar a idade com educação, use おいくつですか.",
         exampleTranslations: [
           "O Sr. Miller também é funcionário da IMC.",
           "A Teresa tem 9 anos.",
@@ -29,7 +29,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Indica objetos pela distância: こ (perto de quem fala), そ (perto de quem ouve) e あ (longe de ambos). これ・それ・あれ funcionam sozinhos; この・その・あの vêm sempre ligados a um substantivo.",
+          "Indica objetos pela distância: こ (perto de quem fala), そ (perto de quem ouve) e あ (longe de ambos). これ・それ・あれ funcionam sozinhos. この・その・あの vêm sempre ligados a um substantivo.",
         exampleTranslations: [
           "Isto é um dicionário. Este livro é meu.",
           "O que é isso? / Isto é uma caneta esferográfica.",
@@ -115,7 +115,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "を marca o objeto direto que recebe a ação; で marca o lugar onde a ação acontece ativamente.",
+          "を marca o objeto direto que recebe a ação. で marca o lugar onde a ação acontece ativamente.",
         exampleTranslations: [
           "Tomo café na cafeteria da estação.",
           "Ontem estudei japonês na biblioteca.",
@@ -144,7 +144,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Pessoa に marca quem recebe (com あげます) ou de quem você recebeu (com もらいます; から também funciona, sobretudo para instituições). もう + passado pergunta “já…?” (resposta negativa: まだです).",
+          "Pessoa に marca quem recebe (com あげます) ou de quem você recebeu (com もらいます, から também funciona, sobretudo para instituições). もう + passado pergunta “já…?” (resposta negativa: まだです).",
         exampleTranslations: [
           "Dei flores para a minha mãe. Ganhei um livro de um amigo.",
           "Você já almoçou? / Não, ainda não.",
@@ -202,7 +202,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Indica o que há em um lugar (あります para objetos inanimados e plantas; います para pessoas e animais). Para dizer onde está algo já conhecido, use N は Lugar に あります/います.",
+          "Indica o que há em um lugar (あります para objetos inanimados e plantas, います para pessoas e animais). Para dizer onde está algo já conhecido, use N は Lugar に あります/います.",
         exampleTranslations: [
           "Há um livro em cima da mesa. Há crianças no parque.",
           "A loja de conveniência fica em frente à estação.",
@@ -320,7 +320,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Descreve estados contínuos, profissões ou situações atuais: 結婚しています (é casado), 住んでいます (mora), 知っています (sabe; atenção: o negativo é 知りません, nunca 知っていません!).",
+          "Descreve estados contínuos, profissões ou situações atuais: 結婚しています (é casado), 住んでいます (mora), 知っています (sabe, atenção: o negativo é 知りません, nunca 知っていません!).",
         exampleTranslations: [
           "Moro em Osaka. Você sabe o número de telefone do Tanaka?",
         ],
@@ -405,7 +405,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Relata experiências já vividas (〜たことがあります) e cita ações representativas entre outras (“faço coisas como A e B”).",
         formation:
-          "A forma た segue exatamente as mesmas regras da forma て; basta trocar て → た e で → だ: 書いて → 書いた · 食べて → 食べた · 行って → 行った | 飲んで → 飲んだ · 急いで → 急いだ.",
+          "A forma た segue exatamente as mesmas regras da forma て. Basta trocar て → た e で → だ: 書いて → 書いた · 食べて → 食べた · 行って → 行った | 飲んで → 飲んだ · 急いで → 急いだ.",
         exampleTranslations: [
           "Já subi o Monte Fuji.",
           "Aos domingos costumo fazer coisas como ler e caminhar.",
@@ -473,7 +473,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Coloca uma frase inteira na forma simples imediatamente antes do substantivo que ela descreve. Dentro dessa oração, o sujeito leva が (nunca は); な-adj leva な e substantivo leva の.",
+          "Coloca uma frase inteira na forma simples imediatamente antes do substantivo que ela descreve. Dentro dessa oração, o sujeito leva が (nunca は). な-adj leva な e substantivo leva の.",
         exampleTranslations: [
           "Este é o bolo que a minha mãe fez para mim.",
           "Quero morar em um lugar tranquilo.",
@@ -495,7 +495,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "V-辞書形 + とき indica antes ou no momento de iniciar a ação; V-た + とき indica depois de concluí-la. Com adjetivos e substantivos: な-adj + なとき e N + のとき.",
+          "V-辞書形 + とき indica antes ou no momento de iniciar a ação. V-た + とき indica depois de concluí-la. Com adjetivos e substantivos: な-adj + なとき e N + のとき.",
         exampleTranslations: [
           "Quando fui viajar para o Japão (antes de embarcar), comprei lembrancinhas.",
           "Quando fui ao Japão (já lá dentro), comprei lembrancinhas.",
@@ -524,7 +524,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Um amigo fez a gentileza de me levar até a estação.",
           "Pedi para o professor corrigir a minha redação.",
         ],
-        tip: "Nunca use V-てあげます diretamente com superiores; prefira oferecer ajuda com V-ましょうか!",
+        tip: "Nunca use V-てあげます diretamente com superiores. Prefira oferecer ajuda com V-ましょうか!",
       },
       {
         summary:
@@ -604,14 +604,14 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Indica duas ações realizadas ao mesmo tempo pela mesma pessoa; o verbo principal é sempre V2.",
+          "Indica duas ações realizadas ao mesmo tempo pela mesma pessoa. O verbo principal é sempre V2.",
         exampleTranslations: [
           "Cozinho ouvindo música.",
         ],
       },
       {
         summary:
-          "Reúne vários motivos ou qualidades de forma natural (“além de…, também…”); partículas como が e を costumam virar も.",
+          "Reúne vários motivos ou qualidades de forma natural (“além de…, também…”). Partículas como が e を costumam virar も.",
         exampleTranslations: [
           "Esta cafeteria é tranquila e o café também é ótimo, por isso venho sempre.",
         ],
@@ -674,7 +674,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "つもりです expressa um plano pessoal firme; 予定です indica uma programação, agenda ou previsão definida.",
+          "つもりです expressa um plano pessoal firme. 予定です indica uma programação, agenda ou previsão definida.",
         exampleTranslations: [
           "Pretendo fazer o JLPT no ano que vem. A reunião está prevista para terminar às 15h.",
         ],
@@ -695,7 +695,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Indica probabilidade: でしょう aponta alta chance (geralmente com たぶん, “provavelmente”); かもしれません expressa possibilidade incerta (“talvez / pode ser que”).",
+          "Indica probabilidade: でしょう aponta alta chance (geralmente com たぶん, “provavelmente”). かもしれません expressa possibilidade incerta (“talvez / pode ser que”).",
         exampleTranslations: [
           "Pode ser que chova amanhã.",
         ],
@@ -708,7 +708,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Ordens diretas; encontradas principalmente em placas de trânsito, torcidas esportivas, emergências ou falas citadas.",
+          "Ordens diretas. Encontradas principalmente em placas de trânsito, torcidas esportivas, emergências ou falas citadas.",
         formation:
           "Construção da forma imperativa (命令形): Grupo 1 (som -u → som -e: 急ぐ → 急げ · 行く → 行け · 飲む → 飲め · 待つ → 待て) | Grupo 2 (る → ろ: 食べる → 食べろ · 止める → 止めろ · 見る → 見ろ) | Grupo 3 (来る → 来い [こい] · する → しろ).",
         exampleTranslations: [
@@ -720,7 +720,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Proibições diretas (“Não faça X!”), formadas de modo uniforme com V-辞書形 + な em todos os grupos verbais.",
         formation:
-          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな · 触るな · 行くな) | Grupo 2 (V-辞書形 + な: 止めるな · 食べるな · 開けるな) | Grupo 3 (するな · 来るな [くるな; nunca こな]).",
+          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな · 触るな · 行くな) | Grupo 2 (V-辞書形 + な: 止めるな · 食べるな · 開けるな) | Grupo 3 (するな · 来るな [くるな, nunca こな]).",
         exampleTranslations: [
           "Não estacione o carro aqui.",
           "É perigoso, não encoste!",
@@ -749,7 +749,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "あとで deixa clara a sequência posterior (“depois de…”); 〜ないで indica fazer B sem fazer A (ou fazer B em vez de A).",
+          "あとで deixa clara a sequência posterior (“depois de…”). 〜ないで indica fazer B sem fazer A (ou fazer B em vez de A).",
         exampleTranslations: [
           "Depois que o trabalho terminar, vamos tomar um chá?",
           "Li o jornal sem olhar o dicionário.",
@@ -786,7 +786,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Use ように para objetivos com verbos não volitivos (potencial, わかる, 忘れない). 〜ようになります expressa mudança gradual de habilidade ou costume; 〜ようにしています indica esforço contínuo para manter um hábito.",
+          "Use ように para objetivos com verbos não volitivos (potencial, わかる, 忘れない). 〜ようになります expressa mudança gradual de habilidade ou costume. 〜ようにしています indica esforço contínuo para manter um hábito.",
         formation:
           "Combine a forma verbal certa com cada padrão: Finalidade (“para que”): V-potencial / わかる / V-ない + ように、V2 | Mudança: V-potencial ようになります · V-なくなります (deixar de fazer) | Hábito consciente: V-辞書形 / V-ない + ようにしています.",
         exampleTranslations: [
@@ -862,7 +862,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Levei um susto ao ouvir a notícia. Um prédio desabou por causa do terremoto.",
           "Como está chovendo, vou voltar de táxi.",
         ],
-        tip: "Nunca coloque ordens, pedidos ou intenção pessoal depois da causa na forma て; nesses casos, use ので ou から!",
+        tip: "Nunca coloque ordens, pedidos ou intenção pessoal depois da causa na forma て. Nesses casos, use ので ou から!",
       },
       {
         summary:
@@ -925,18 +925,18 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "ために expressa um objetivo intencional (“para / a fim de / em prol de”); のに combina com 使う, 便利だ, いい, 時間がかかる e 必要だ para indicar para que algo serve ou o que exige.",
+          "ために expressa um objetivo intencional (“para / a fim de / em prol de”). のに combina com 使う, 便利だ, いい, 時間がかかる e 必要だ para indicar para que algo serve ou o que exige.",
         formation:
           "ために (objetivo deliberado): V-辞書形 (volitivo) + ために · N + の + ために | のに (uso/tempo/custo): V-辞書形 + のに + 使う / 便利です / かかります · N + に.",
         exampleTranslations: [
           "Caminho todos os dias pela minha saúde. Estudo direito para me tornar advogado.",
           "Este aplicativo é prático para memorizar kanji.",
         ],
-        tip: "Contraste com ように (Lição 36): ために pede verbos volitivos com o mesmo sujeito; ように pede verbos não volitivos (potencial, 忘れない).",
+        tip: "Contraste com ように (Lição 36): ために pede verbos volitivos com o mesmo sujeito. ように pede verbos não volitivos (potencial, 忘れない).",
       },
       {
         summary:
-          "Acrescentar は após uma quantidade indica um mínimo (“pelo menos 10.000 ienes”); acrescentar も destaca uma quantidade alta que surpreende (“nada menos que 2 horas”).",
+          "Acrescentar は após uma quantidade indica um mínimo (“pelo menos 10.000 ienes”). Acrescentar も destaca uma quantidade alta que surpreende (“nada menos que 2 horas”).",
         exampleTranslations: [
           "A pé até a estação leva pelo menos 30 minutos. O conserto custou nada menos que 50.000 ienes!",
         ],
@@ -983,7 +983,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Altera intencionalmente um estado (音を小さくします, abaixar o volume; 部屋をきれいにします, deixar o quarto limpo) ou expressa uma escolha/pedido (シングルにします, 和食にします).",
+          "Altera intencionalmente um estado (音を小さくします, abaixar o volume, 部屋をきれいにします, deixar o quarto limpo) ou expressa uma escolha/pedido (シングルにします, 和食にします).",
         exampleTranslations: [
           "Por favor, abaixe o volume da TV. No almoço vou querer comida japonesa.",
         ],
@@ -1003,7 +1003,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Caso vá se atrasar para a reunião, avise sem falta, por favor.",
           "Mesmo tendo treinado com todo esforço, acabei perdendo o jogo.",
         ],
-        tip: "Nunca coloque ordens, pedidos ou intenção depois de 〜のに; para isso, use 〜ても!",
+        tip: "Nunca coloque ordens, pedidos ou intenção depois de 〜のに. Para isso, use 〜ても!",
       },
     ],
   },
@@ -1053,7 +1053,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expressa fazer ou permitir que alguém realize uma ação. Com verbos intransitivos, quem faz a ação leva を (子どもを留学させる); com verbos transitivos, leva に (子どもに野菜を食べさせる).",
+          "Expressa fazer ou permitir que alguém realize uma ação. Com verbos intransitivos, quem faz a ação leva を (子どもを留学させる). Com verbos transitivos, leva に (子どもに野菜を食べさせる).",
         formation:
           "Todos os verbos na forma causativa se conjugam como Grupo 2: Grupo 1 (som -u → som -a + せる: 行く → 行かせる · 休む → 休ませる · 買う → 買わせる [う → わ!]) | Grupo 2 (る → させる: 食べる → 食べさせる · 見る → 見させる) | Grupo 3 (来る → 来させる [こさせる] · する → させる).",
         exampleTranslations: [
@@ -1083,7 +1083,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "O professor já voltou para casa. O que o senhor gostaria de beber?",
           "O presidente está na sala de reuniões.",
         ],
-        tip: "Nunca use お〜になります com radicais de uma única mora (見る, いる, 寝る) nem com verbos de する; use os verbos especiais ou ご〜になります!",
+        tip: "Nunca use お〜になります com radicais de uma única mora (見る, いる, 寝る) nem com verbos de する. Use os verbos especiais ou ご〜になります!",
       },
     ],
   },
@@ -1100,7 +1100,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Eu o acompanharei. Entrarei em contato novamente amanhã.",
           "Li atentamente os documentos que o senhor me enviou ontem.",
         ],
-        tip: "Nunca use 謙譲語 para ações da outra pessoa; a linguagem humilde serve exclusivamente para você ou para o seu grupo!",
+        tip: "Nunca use 謙譲語 para ações da outra pessoa. A linguagem humilde serve exclusivamente para você ou para o seu grupo!",
       },
     ],
   },

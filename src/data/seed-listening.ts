@@ -131,7 +131,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
             "Skipping medicine because the fever is already gone",
           ],
           transcript: "まだ熱があるかもしれませんから、今日は無理をしないで早く寝たほうがいいですよ。",
-          english: "You might still have a fever, so don’t overdo it; you should go to bed early today.",
+          english: "You might still have a fever, so don’t overdo it. You should go to bed early today.",
           note: "〜かもしれません · 〜たほうがいいですよ",
         },
         {
@@ -326,7 +326,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
             "They can’t find the kanji dictionary in the library",
           ],
           transcript: "すみません、この漢字の読み方がわからないんですが、教えていただけませんか。",
-          english: "Excuse me, I don’t know how to read this kanji; could you please tell me?",
+          english: "Excuse me, I don’t know how to read this kanji. Could you please tell me?",
           note: "〜んですが、〜ていただけませんか: soft setup + polite request",
         },
         {
@@ -809,7 +809,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
             "A full basket of apples on the balcony",
           ],
           transcript: "Tu veux des pommes ? Il en reste encore quatre dans la cuisine, tu peux les prendre.",
-          english: "Do you want some apples? There are still four left in the kitchen; you can take them.",
+          english: "Do you want some apples? There are still four left in the kitchen. You can take them.",
           note: "en (quantity of pommes) · les (direct object)",
         },
       ],

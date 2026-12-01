@@ -545,7 +545,7 @@ export async function runDocsSyncForUser(params: {
   if (failedExtractions > 0) {
     suffixParts.push(`${failedExtractions} doc(s) will retry on next sync`);
   }
-  const suffix = suffixParts.length > 0 ? ` (${suffixParts.join("; ")}).` : ".";
+  const suffix = suffixParts.length > 0 ? ` (${suffixParts.join(", ")}).` : ".";
 
   return {
     ok: true,

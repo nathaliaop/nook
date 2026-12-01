@@ -148,9 +148,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "Around eleven o’clock, a long procession of vessels passed before my gate. After two English schooners, a magnificent Brazilian three-masted ship glided by, pure white, wonderfully clean and gleaming. I waved to it without quite knowing why, so much pleasure did the sight of that vessel give me. The air felt light, and all of life seemed bright and certain.",
           },
           {
-            text: "12 mai. J’ai un peu de fièvre depuis quelques jours; je me sens souffrant, ou plutôt je me sens triste. D’où viennent ces influences mystérieuses qui changent en découragement notre bonheur et notre confiance en détresse ? On dirait que l’air, l’air invisible, est plein d’inconnaissables puissances dont nous subissons les voisinages mystérieux.",
+            text: "12 mai. J’ai un peu de fièvre depuis quelques jours. Je me sens souffrant, ou plutôt je me sens triste. D’où viennent ces influences mystérieuses qui changent en découragement notre bonheur et notre confiance en détresse ? On dirait que l’air, l’air invisible, est plein d’inconnaissables puissances dont nous subissons les voisinages mystérieux.",
             english:
-              "May 12. I have had a slight fever for a few days; I feel unwell, or rather I feel sad. Where do these mysterious influences come from, turning our happiness into discouragement and our confidence into distress? It feels as though the air, the invisible air, is filled with unknowable forces whose uncanny presence we endure.",
+              "May 12. I have had a slight fever for a few days. I feel unwell, or rather I feel sad. Where do these mysterious influences come from, turning our happiness into discouragement and our confidence into distress? It feels as though the air, the invisible air, is filled with unknowable forces whose uncanny presence we endure.",
           },
           {
             text: "25 mai. Je ne dors plus. Dès que le crépuscule descend sur le fleuve, une angoisse inexplicable me serre la gorge, comme si un danger inconnu m’épiait dans le silence de ma chambre. Je me lève, j’ouvre la fenêtre, je scrute les massifs sombres du jardin: rien ne bouge, et pourtant j’ai la certitude atroce que quelqu’un se tient tout près de moi.",
@@ -338,9 +338,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "Filled with remorse, Beauty placed her magic ring on her table and awoke instantly back at the palace. She ran into the garden, near the rosebushes, and found the Beast lying motionless. Shedding tears upon his face, she cried out: “No, do not die! I finally understand how much I love you, you shall be my husband!”",
           },
           {
-            text: "À ces mots, le palais s’illumina de mille lumières et une musique joyeuse résonna dans l’air. La Bête avait disparu ; à sa place se tenait un jeune prince au regard plein de tendresse. Il remercia la Belle d’avoir brisé le sort d’une méchante fée en choisissant la bonté du cœur plutôt que la beauté du visage.",
+            text: "À ces mots, le palais s’illumina de mille lumières et une musique joyeuse résonna dans l’air. La Bête avait disparu. À sa place se tenait un jeune prince au regard plein de tendresse. Il remercia la Belle d’avoir brisé le sort d’une méchante fée en choisissant la bonté du cœur plutôt que la beauté du visage.",
             english:
-              "At those words, the palace blazed with a thousand lights and joyful music echoed through the air. The Beast had vanished; in his place stood a young prince with eyes full of tenderness. He thanked Beauty for breaking a wicked fairy’s spell by choosing goodness of heart over beauty of face.",
+              "At those words, the palace blazed with a thousand lights and joyful music echoed through the air. The Beast had vanished. In his place stood a young prince with eyes full of tenderness. He thanked Beauty for breaking a wicked fairy’s spell by choosing goodness of heart over beauty of face.",
           },
         ],
         glossary: [
@@ -421,9 +421,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "Stuart burst out laughing: “In theory, Mr. Fogg! Yet you forget bad weather, headwinds, shipwrecks, and delayed trains!” Without raising his voice, Fogg maintained that the unforeseen did not exist when one calculated properly. Stung, Stuart threw down a challenge: “I wager four thousand pounds that such a journey is impossible!”",
           },
           {
-            text: "Le silence tomba aussitôt sur le salon. Phileas Fogg posa ses cartes et déclara d’un ton parfaitement égal : « J’ai vingt mille livres déposées chez mes banquiers ; je les risque volontiers. » Ses collègues acceptèrent le pari et l’inscrivirent dans un carnet. Fogg consulta le calendrier : « Le train pour Douvres part à huit heures quarante-cinq. Je le prendrai ce soir même, et je serai de retour dans ce salon le samedi 21 décembre à la même heure ! »",
+            text: "Le silence tomba aussitôt sur le salon. Phileas Fogg posa ses cartes et déclara d’un ton parfaitement égal : « J’ai vingt mille livres déposées chez mes banquiers. Je les risque volontiers. » Ses collègues acceptèrent le pari et l’inscrivirent dans un carnet. Fogg consulta le calendrier : « Le train pour Douvres part à huit heures quarante-cinq. Je le prendrai ce soir même, et je serai de retour dans ce salon le samedi 21 décembre à la même heure ! »",
             english:
-              "Silence fell immediately over the parlor. Phileas Fogg laid down his cards and declared in a perfectly level tone: “I have twenty thousand pounds deposited with my bankers; I will gladly stake them.” His colleagues accepted the wager and recorded it in a notebook. Fogg consulted the calendar: “The train for Dover leaves at eight forty-five. I shall take it this very evening, and I will be back in this parlor on Saturday, December 21 at the exact same hour!”",
+              "Silence fell immediately over the parlor. Phileas Fogg laid down his cards and declared in a perfectly level tone: “I have twenty thousand pounds deposited with my bankers. I will gladly stake them.” His colleagues accepted the wager and recorded it in a notebook. Fogg consulted the calendar: “The train for Dover leaves at eight forty-five. I shall take it this very evening, and I will be back in this parlor on Saturday, December 21 at the exact same hour!”",
           },
         ],
         glossary: [
@@ -675,9 +675,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "At the top of the tower, Yannick takes a carved amber prism, clear as honey, from an oak chest and sets it gently in front of the great glass lens. As soon as the golden beam pierces the silver fog, the night suddenly seems to part like a theater curtain.",
           },
           {
-            text: "Stupéfait, Erwan s’appuie contre la balustrade. Là-bas, glissant sans bruit au-dessus des flots calmes, avancent trois petits bateaux anciens aux voiles translucides. Aucun moteur ne gronde ; on n’entend que le rire lointain d’un marin, une vieille chanson bretonne et le tintement discret d’une cloche de bord.",
+            text: "Stupéfait, Erwan s’appuie contre la balustrade. Là-bas, glissant sans bruit au-dessus des flots calmes, avancent trois petits bateaux anciens aux voiles translucides. Aucun moteur ne gronde. On n’entend que le rire lointain d’un marin, une vieille chanson bretonne et le tintement discret d’une cloche de bord.",
             english:
-              "Astounded, Erwan leans against the railing. Out there, gliding soundlessly over the calm swells, move three small old-fashioned boats with translucent sails. No engine rumbles; all one can hear is a sailor’s distant laugh, an old Breton song, and the faint chime of a ship’s bell.",
+              "Astounded, Erwan leans against the railing. Out there, gliding soundlessly over the calm swells, move three small old-fashioned boats with translucent sails. No engine rumbles. All one can hear is a sailor’s distant laugh, an old Breton song, and the faint chime of a ship’s bell.",
           },
           {
             text: "« Ce ne sont pas des fantômes qui veulent nuire, explique Yannick d’une voix douce. Ce sont des navires perdus autrefois dans la tempête, et les pensées que les marins ont voulu renvoyer chez eux. Tant que le prisme d’ambre tourne, ils reconnaissent la côte et retrouvent la paix jusqu’au prochain hiver. »",

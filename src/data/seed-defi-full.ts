@@ -63,17 +63,17 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
       prompt: "Which sentence uses the standard mood after “avant que” and “après que”?",
       options: [
         {
-          text: "Avant que la loi soit votée, le débat a duré des mois ; après qu’elle a été adoptée, tout a changé.",
+          text: "Avant que la loi soit votée, le débat a duré des mois. Après qu’elle a été adoptée, tout a changé.",
           correct: true,
           explanation: "Correct! avant que triggers the subjonctif (soit), while après que takes the indicatif (a été).",
         },
         {
-          text: "Avant que la loi est votée, le débat a duré des mois ; après qu’elle soit adoptée, tout a changé.",
+          text: "Avant que la loi est votée, le débat a duré des mois. Après qu’elle soit adoptée, tout a changé.",
           correct: false,
-          explanation: "The moods are inverted: avant que requires subjonctif because the action hadn’t happened yet; après que refers to an accomplished fact (indicatif).",
+          explanation: "The moods are inverted: avant que requires subjonctif because the action hadn’t happened yet. Après que refers to an accomplished fact (indicatif).",
         },
       ],
-      askHint: "Memory hook: before it happens (avant que) = uncertain → subjonctif; after it happened (après que / une fois que) = fact → indicatif.",
+      askHint: "Memory hook: before it happens (avant que) = uncertain → subjonctif · after it happened (après que / une fois que) = fact → indicatif.",
     },
   },
   {
@@ -89,12 +89,12 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "N’importe qui peut participer au collectif, mais il ne faut pas dire n’importe quoi !",
           correct: true,
-          explanation: "Correct! n’importe qui = anyone; dire n’importe quoi = to talk nonsense.",
+          explanation: "Correct! n’importe qui = anyone · dire n’importe quoi = to talk nonsense.",
         },
         {
           text: "N’importe quoi peut participer au collectif, mais il ne faut pas dire n’importe qui !",
           correct: false,
-          explanation: "qui is for people (anyone); quoi is for things or statements (anything / nonsense).",
+          explanation: "qui is for people (anyone). Quoi is for things or statements (anything / nonsense).",
         },
       ],
       askHint: "n’importe + qui (person) / quoi (thing) / où (place) / quand (time) / comment (manner).",
@@ -113,7 +113,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
       placeholder: "Il est essentiel que les députés...",
       sampleAnswer: "Il est primordial que les politiciens tiennent leurs promesses sur la parité.",
       requiredKeywords: ["il est", "que"],
-      explanation: "Impersonal expressions of necessity with a named subject (que) always trigger the subjonctif; general statements without a subject use de + infinitif.",
+      explanation: "Impersonal expressions of necessity with a named subject (que) always trigger the subjonctif. General statements without a subject use de + infinitif.",
       askHint: "Try verbs like tenir (tiennent), agir (agissent), respecter (respectent), or être (soient).",
     },
   },
@@ -149,7 +149,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
       acceptedAnswers: ["Ce dont", "ce dont"],
       answerDisplay: "Ce dont",
       explanation: "Because se plaindre takes the preposition DE (se plaindre de quelque chose), the cleft opener must be Ce dont.",
-      askHint: "Test the verb: subject → Ce qui; direct object → Ce que; takes de → Ce dont.",
+      askHint: "Test the verb: subject → Ce qui · direct object → Ce que · takes de → Ce dont.",
     },
   },
   {
@@ -210,7 +210,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Se faire marcher dessus sans oser réagir.",
           correct: false,
-          explanation: "se faire marcher dessus means to let people walk all over you; the exact opposite of ne rien lâcher!",
+          explanation: "se faire marcher dessus means to let people walk all over you. The exact opposite of ne rien lâcher!",
         },
       ],
       askHint: "Key U8 idioms: ne rien lâcher (never give up) · broyer du noir (feel gloomy) · avoir le sang chaud (be hot-tempered).",
@@ -286,7 +286,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Si nous prendrions plus souvent le train, nous polluerions moins.",
           correct: false,
-          explanation: "Never use the conditionnel directly after ‘si’; use imparfait (‘si nous prenions’).",
+          explanation: "Never use the conditionnel directly after ‘si’. Use imparfait (‘si nous prenions’).",
         },
         {
           text: "Si nous prenons plus souvent le train, nous polluerions moins.",
@@ -440,15 +440,15 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Cet appartement est mieux que l’ancien.",
           correct: false,
-          explanation: "‘mieux’ is an adverb (comparative of bien); ‘meilleur’ is the adjective (comparative of bon).",
+          explanation: "‘mieux’ is an adverb (comparative of bien). ‘Meilleur’ is the adjective (comparative of bon).",
         },
         {
           text: "Cet appartement est plus bon que l’ancien.",
           correct: false,
-          explanation: "‘plus bon’ is ungrammatical in French; always use ‘meilleur’.",
+          explanation: "‘plus bon’ is ungrammatical in French. Always use ‘meilleur’.",
         },
       ],
-      askHint: "bon → meilleur (adj.); bien → mieux (adv.).",
+      askHint: "bon → meilleur (adj.) · bien → mieux (adv.).",
     },
   },
   {

@@ -24,9 +24,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 2,
         explanation:
-          "The passage notes « Il ne demande jamais à entrer ; il profite simplement de la chaleur du soir pendant un quart d’heure ».",
+          "The passage notes « Il ne demande jamais à entrer. Il profite simplement de la chaleur du soir pendant un quart d’heure ».",
         explanationPt:
-          "O texto diz « Il ne demande jamais à entrer ; il profite simplement de la chaleur du soir pendant un quart d’heure ».",
+          "O texto diz « Il ne demande jamais à entrer. Il profite simplement de la chaleur du soir pendant un quart d’heure ».",
       },
       {
         question: "Why does Camille stay completely still when the cat first appears?",
@@ -678,9 +678,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 0,
         explanation:
-          "The author explains: « On ne vient pas ici avec une idée trop précise ; tout le plaisir consiste justement à chiner au hasard ».",
+          "The author explains: « On ne vient pas ici avec une idée trop précise. Tout le plaisir consiste justement à chiner au hasard ».",
         explanationPt:
-          "O autor explica: « On ne vient pas ici avec une idée trop précise ; tout le plaisir consiste justement à chiner au hasard ».",
+          "O autor explica: « On ne vient pas ici avec une idée trop précise. Tout le plaisir consiste justement à chiner au hasard ».",
       },
       {
         question: "How can the bouquinistes help if you are searching for an out-of-print book?",
@@ -1392,13 +1392,13 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         question: "Why does the author compare extracting facts from a book to squeezing an orange?",
         questionPt: "Por que o autor compara extrair fatos de um livro a espremer uma laranja?",
         options: [
-          "To show that reading isn’t just about extracting facts; its detours and pauses shape our thinking.",
+          "To show that reading isn’t just about extracting facts. Its detours and pauses shape our thinking.",
           "To suggest that AI summaries keep the most nourishing essence of a four-hundred-page novel.",
           "To argue that long descriptions slow readers down without adding real meaning.",
           "To explain that taking short breaks helps readers absorb twice as much information.",
         ],
         optionsPt: [
-          "Para mostrar que ler não é só extrair fatos; seus desvios e pausas moldam nosso pensamento.",
+          "Para mostrar que ler não é só extrair fatos. Seus desvios e pausas moldam nosso pensamento.",
           "Para sugerir que resumos de IA mantêm a essência mais nutritiva de um romance longo.",
           "Para argumentar que descrições longas atrasam a leitura sem acrescentar sentido real.",
           "Para explicar que fazer pequenas pausas ajuda o leitor a absorver o dobro de informações.",
@@ -1426,9 +1426,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 1,
         explanation:
-          "AI tools « ont toute leur place » for tricky passages or rare expressions; « Le piège commence seulement quand la vitesse devient notre unique boussole ».",
+          "AI tools « ont toute leur place » for tricky passages or rare expressions. « Le piège commence seulement quand la vitesse devient notre unique boussole ».",
         explanationPt:
-          "As ferramentas de IA « ont toute leur place » em trechos difíceis ou expressões raras; « Le piège commence seulement quand la vitesse devient notre unique boussole ».",
+          "As ferramentas de IA « ont toute leur place » em trechos difíceis ou expressões raras. « Le piège commence seulement quand la vitesse devient notre unique boussole ».",
       },
       {
         question: "What does the closing metaphor about the “shortest route” and the “landscape” imply?",
@@ -1779,9 +1779,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 0,
         explanation:
-          "Loisel had « dix-huit mille francs que lui avait laissés son père ; il emprunta le reste à des taux ruineux », leading to ten years of poverty.",
+          "Loisel had « dix-huit mille francs que lui avait laissés son père. Il emprunta le reste à des taux ruineux », leading to ten years of poverty.",
         explanationPt:
-          "Loisel tinha « dix-huit mille francs que lui avait laissés son père ; il emprunta le reste à des taux ruineux », resultando em dez anos de miséria.",
+          "Loisel tinha « dix-huit mille francs que lui avait laissés son père. Il emprunta le reste à des taux ruineux », resultando em dez anos de miséria.",
       },
       {
         question: "What devastating irony does Madame Forestier reveal after Mathilde finally confesses?",

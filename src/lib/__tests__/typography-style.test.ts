@@ -18,10 +18,10 @@ function collectSourceFiles(dir: string): string[] {
   return out;
 }
 
-describe("Typography style guard: avoid em dashes and user-facing ampersands", () => {
+describe("Typography style guard: avoid em dashes, semicolons, and user-facing ampersands", () => {
   const files = collectSourceFiles(SRC_ROOT);
 
-  it("contains zero em dashes in user-facing source strings", () => {
+  it("contains zero em dashes or Japanese double-dashes in user-facing source strings", () => {
     const allowedRegexFiles = new Set([
       "src/lib/doc-sync.ts",
       "src/lib/reading-helpers.ts",
@@ -41,10 +41,64 @@ describe("Typography style guard: avoid em dashes and user-facing ampersands", (
         ) {
           return;
         }
-        if (!line.includes("—")) return;
+        if (!line.includes("—") && !line.includes("――")) return;
         // Allow regex character classes that parse incoming user-pasted text
         if (allowedRegexFiles.has(rel) && /\/.*—.*\//.test(line)) return;
         violations.push(`${rel}:${idx + 1} ${trimmed.slice(0, 120)}`);
+      });
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("contains zero user-facing semicolons inside prose string literals", () => {
+    const allowedRegexFiles = new Set(["src/lib/formation-drill.ts"]);
+    const technicalTokens = [
+      "charset=",
+      "text/",
+      "audio/",
+      "application/",
+      "data:",
+      "&#",
+      "&amp;",
+      "&nbsp;",
+      "base64;",
+      "max-age=",
+      "s-maxage=",
+      "font-size",
+      "color:",
+      "display:",
+      "width:",
+      "height:",
+      "http://",
+      "https://",
+    ];
+    const strRe = /"((?:\\.|[^"\\])*)"/g;
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const rel = path.relative(process.cwd(), file);
+      if (allowedRegexFiles.has(rel)) continue;
+      const lines = fs.readFileSync(file, "utf-8").split("\n");
+      lines.forEach((line, idx) => {
+        const trimmed = line.trim();
+        if (
+          trimmed.startsWith("//") ||
+          trimmed.startsWith("*") ||
+          trimmed.startsWith("/*") ||
+          trimmed.startsWith("{/*")
+        ) {
+          return;
+        }
+        if (!line.includes(";") || !line.includes('"')) return;
+        strRe.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = strRe.exec(line)) !== null) {
+          const val = match[1];
+          if (!val.includes(";")) continue;
+          if (technicalTokens.some((tok) => val.includes(tok))) continue;
+          violations.push(`${rel}:${idx + 1} ${val.slice(0, 120)}`);
+        }
       });
     }
 

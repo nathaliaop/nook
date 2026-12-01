@@ -312,8 +312,8 @@ export function StudyStream() {
         exerciseType: currentItem.exerciseType,
         revealed,
         instructionNote: revealed
-          ? "Card is already revealed; explain freely."
-          : "Card is NOT revealed yet; give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.",
+          ? "Card is already revealed. Explain freely."
+          : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.",
         card: payload,
       }),
       language: currentItem.language,

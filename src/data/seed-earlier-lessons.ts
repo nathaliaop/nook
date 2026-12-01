@@ -25,7 +25,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["行こう", "いこう"],
       answerDisplay: "行こう (いこう)",
       explanation: "Group I u-row changes to o-row + う (行く → 行こう) for volitional.",
-      askHint: "〜ようと思っています = ongoing intention; 〜つもりです = firmer plan; 〜予定です = scheduled plan.",
+      askHint: "〜ようと思っています = ongoing intention · 〜つもりです = firmer plan · 〜予定です = scheduled plan.",
     },
   },
   {
@@ -65,7 +65,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       placeholder: "ニュースを...",
       sampleAnswer: "ニュースを読みながらコーヒーを飲みます。",
       requiredKeywords: ["読みながら", "よみながら"],
-      explanation: "Attach ながら to the ます-stem of the secondary background action; the main action comes last.",
+      explanation: "Attach ながら to the ます-stem of the secondary background action. The main action comes last.",
       askHint: "Pattern: [background Vます-stem] + ながら + [main action].",
     },
   },
@@ -83,7 +83,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "このカフェは静かだし、コーヒーもおいしいし、よく来ます。",
       requiredKeywords: ["し"],
       explanation: "〜し stacks multiple natural reasons toward a conclusion (remember だ before し for な-adjectives/nouns).",
-      askHint: "静かだ → 静かだし; おいしい → おいしいし; 近い → 近いし.",
+      askHint: "静かだ → 静かだし · おいしい → おいしいし · 近い → 近いし.",
     },
   },
 
@@ -109,7 +109,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜と cannot be followed by commands, requests, or personal volition.",
         },
       ],
-      askHint: "Never put 〜ください / 〜ましょう / 〜たい right after conditional と; use たら instead.",
+      askHint: "Never put 〜ください / 〜ましょう / 〜たい right after conditional と. Use たら instead.",
     },
   },
   {
@@ -203,7 +203,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜てはいけません states prohibition (“you must not...”).",
         },
       ],
-      askHint: "Permission = 〜てもいいです; Prohibition = 〜てはいけません.",
+      askHint: "Permission = 〜てもいいです · Prohibition = 〜てはいけません.",
     },
   },
   {
@@ -220,7 +220,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       contextSentence: "バスより電車のほうが速いです。",
       exampleSentence: "夏より冬のほうが好きです。",
       exampleEnglish: "I like winter more than summer.",
-      askHint: "Remember: より marks the baseline you compare against; のほうが marks the winner.",
+      askHint: "Remember: より marks the baseline you compare against. のほうが marks the winner.",
     },
   },
   {
@@ -268,7 +268,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "に is for static existence (あります・います) or destinations (行きます), not action venues.",
         },
       ],
-      askHint: "Quick rule: Action happens at X → Xで; Exists at / goes to X → Xに.",
+      askHint: "Quick rule: Action happens at X → Xで · Exists at / goes to X → Xに.",
     },
   },
 
@@ -340,7 +340,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
         {
           text: "Je lisais tranquillement quand le téléphone a sonné.",
           correct: true,
-          explanation: "Imparfait (lisais) sets the ongoing scene; passé composé (a sonné) interrupts it.",
+          explanation: "Imparfait (lisais) sets the ongoing scene. Passé composé (a sonné) interrupts it.",
         },
         {
           text: "J’ai lu tranquillement quand le téléphone sonnait.",
@@ -348,7 +348,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "Here the tenses are inverted: the background action needs the imparfait.",
         },
       ],
-      askHint: "Défi 3 U1 core skill: imparfait = décor/habitude; passé composé = événement ponctuel.",
+      askHint: "Défi 3 U1 core skill: imparfait = décor/habitude · passé composé = événement ponctuel.",
     },
   },
 
@@ -368,7 +368,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["en"],
       answerDisplay: "en",
       explanation: "en replaces de + place/thing (venir de la piscine → j’en viens).",
-      askHint: "Use y for à/dans/en + place (J’y vais); use en for de + place or quantity (J’en viens).",
+      askHint: "Use y for à/dans/en + place (J’y vais). Use en for de + place or quantity (J’en viens).",
     },
   },
   {
@@ -385,7 +385,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "Je ne lis que deux chapitres avant de dormir.",
       requiredKeywords: ["ne lis que", "n’ai lu que"],
       explanation: "Place ne before the verb and que directly before the restricted element.",
-      askHint: "ne ... que is a restriction (“only”), not a negation; it sounds more natural than seulement.",
+      askHint: "ne ... que is a restriction (“only”), not a negation. It sounds more natural than seulement.",
     },
   },
   {
@@ -403,7 +403,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["que"],
       answerDisplay: "que",
       explanation: "nous cherchions [le restaurant] → direct object, so use que.",
-      askHint: "qui = subject (followed by verb); que = object (followed by subject + verb); où = place/time.",
+      askHint: "qui = subject (followed by verb) · que = object (followed by subject + verb) · où = place/time.",
     },
   },
   {

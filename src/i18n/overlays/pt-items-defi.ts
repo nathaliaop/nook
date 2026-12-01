@@ -31,9 +31,9 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi35-transform-bienque": {
     cue: "Una as frases com uma concessão usando “bien que”",
     explanation:
-      "bien que exige sempre o subjuntivo (être → soit), assim como “embora” em português; já même si pede o indicativo.",
+      "bien que exige sempre o subjuntivo (être → soit), assim como “embora” em português. Já même si pede o indicativo.",
     askHint:
-      "Lembre-se: bien que / quoique + subjonctif; malgré + substantivo; même si + indicatif.",
+      "Lembre-se: bien que / quoique + subjonctif. Malgré + substantivo. Même si + indicatif.",
   },
   "defi35-produce-subjpasse": {
     cue: "Escreva 1 frase expressando surpresa sobre algo que já aconteceu (subjonctif passé).",
@@ -425,17 +425,17 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Qual frase emprega corretamente o modo verbal depois de “avant que” e “après que”?",
     optionExplanations: [
       "Correto! avant que exige o subjonctif (soit), enquanto après que pede o indicatif (a été) por tratar de um fato já consumado.",
-      "Os modos estão trocados: avant que pede subjonctif porque a ação ainda não ocorreu; après que remete a um fato realizado e exige indicatif.",
+      "Os modos estão trocados: avant que pede subjonctif porque a ação ainda não ocorreu. Après que remete a um fato realizado e exige indicatif.",
     ],
     askHint:
-      "Regra prática: antes de acontecer (avant que) = incerto → subjonctif; depois de acontecer (après que / une fois que) = fato → indicatif.",
+      "Regra prática: antes de acontecer (avant que) = incerto → subjonctif · depois de acontecer (après que / une fois que) = fato → indicatif.",
   },
   "defi39-nuance-nimporte": {
     prompt:
       "Escolha a expressão natural em francês para “Qualquer pessoa pode participar do coletivo, mas não se deve falar bobagem”:",
     optionExplanations: [
-      "Correto! n’importe qui = qualquer pessoa; dire n’importe quoi = falar qualquer besteira / bobagem.",
-      "qui se refere a pessoas (qualquer um); quoi se refere a coisas ou falas (qualquer coisa / besteira).",
+      "Correto! n’importe qui = qualquer pessoa · dire n’importe quoi = falar qualquer besteira / bobagem.",
+      "qui se refere a pessoas (qualquer um). Quoi se refere a coisas ou falas (qualquer coisa / besteira).",
     ],
     askHint:
       "n’importe + qui (pessoa) / quoi (coisa) / où (lugar) / quand (tempo) / comment (modo).",
@@ -443,7 +443,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi39-produce-necessite": {
     cue: "Escreva 1 frase expressando necessidade sobre paridade de gênero ou direitos humanos com « Il est essentiel / primordial / indispensable que + subjonctif ».",
     explanation:
-      "Expressões impessoais de necessidade seguidas de que + sujeito específico sempre exigem o subjuntivo (como em PT: “É essencial que os deputados...”); sem sujeito determinado, usa-se de + infinitif.",
+      "Expressões impessoais de necessidade seguidas de que + sujeito específico sempre exigem o subjuntivo (como em PT: “É essencial que os deputados...”). Sem sujeito determinado, usa-se de + infinitif.",
     askHint:
       "Experimente verbos como tenir (tiennent), agir (agissent), respecter (respectent) ou être (soient).",
   },
@@ -459,7 +459,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Como se plaindre exige a preposição DE (se plaindre de quelque chose = “reclamar de algo”), o início da estrutura de ênfase deve ser Ce dont (“Aquilo de que...”).",
     askHint:
-      "Teste a regência do verbo: sujeito → Ce qui; objeto direto → Ce que; regido por de → Ce dont.",
+      "Teste a regência do verbo: sujeito → Ce qui · objeto direto → Ce que · regido por de → Ce dont.",
   },
   "defi38-cloze-volonte-subj": {
     cue: "Conjugue atteindre no subjonctif présent depois de “exiger que”",
@@ -481,7 +481,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Correto! « On lâche rien ! » / « ne rien lâcher » significa não abrir mão, persistir e não desistir das reivindicações.",
       "broyer du noir significa ficar cabisbaixo, pessimista ou deprimido, não perseverar.",
-      "se faire marcher dessus significa deixar que pisem em você sem reagir; exatamente o oposto de ne rien lâcher!",
+      "se faire marcher dessus significa deixar que pisem em você sem reagir. Exatamente o oposto de ne rien lâcher!",
     ],
     askHint:
       "Expressões-chave da U8: ne rien lâcher (não desistir) · broyer du noir (ficar melancólico) · avoir le sang chaud (ter sangue quente).",
@@ -512,7 +512,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Escolha a hipótese gramaticalmente correta com “si” (“Se pegássemos o trem com mais frequência, poluiríamos menos”):",
     optionExplanations: [
       "Correto! Em francês, a hipótese usa Si + imparfait → conditionnel présent (nunca si + conditionnel!).",
-      "Nunca use o conditionnel diretamente depois de si; use o imparfait (si nous prenions), paralelo ao “se pegássemos” em português.",
+      "Nunca use o conditionnel diretamente depois de si. Use o imparfait (si nous prenions), paralelo ao “se pegássemos” em português.",
       "Si + présent combina com présent ou futur simple, não com o conditionnel.",
     ],
     askHint:
@@ -574,11 +574,11 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Escolha o comparativo natural em francês (“Este apartamento é melhor do que o antigo”):",
     optionExplanations: [
       "Correto! O comparativo do adjetivo bon é meilleur (nunca « plus bon »), assim como “bom → melhor” em português.",
-      "« mieux » é advérbio (comparativo de bien); para qualificar um substantivo como appartement, use o adjetivo « meilleur ».",
+      "« mieux » é advérbio (comparativo de bien). Para qualificar um substantivo como appartement, use o adjetivo « meilleur ».",
       "« plus bon » é incorreto em francês: use sempre « meilleur ».",
     ],
     askHint:
-      "bon → meilleur (adjetivo); bien → mieux (advérbio).",
+      "bon → meilleur (adjetivo) · bien → mieux (advérbio).",
   },
   "defi21-cloze-futur-simple": {
     cue: "Conjugue o verbo irregular faire no futur simple (nous)",
@@ -729,7 +729,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva 1 ou 2 frases sobre como você mantém contato com um amigo ou familiar, usando pelo menos um pronome COD (le, la, l’, les) ou COI (lui, leur).",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
-      "Pronomes COD (le, la, l’, les) substituem objetos diretos; pronomes COI (lui, leur) substituem pessoas regidas pela preposição à.",
+      "Pronomes COD (le, la, l’, les) substituem objetos diretos. Pronomes COI (lui, leur) substituem pessoas regidas pela preposição à.",
     askHint:
       "Atenção ao par clássico: appeler quelqu’un (COD: je l’appelle) vs. téléphoner à quelqu’un (COI: je lui téléphone).",
   },
@@ -784,7 +784,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "O comparativo do advérbio bien é mieux (nunca « plus bien »). Aqui ele modifica o verbo dormir (“durmo muito melhor”).",
     askHint:
-      "Adjetivo bon → meilleur(e)(s); advérbio bien → mieux.",
+      "Adjetivo bon → meilleur(e)(s) · advérbio bien → mieux.",
   },
   "defi23-transform-1": {
     cue: "Una estas duas observações em uma única comparação usando “plus ... que”",
@@ -825,7 +825,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "prendre usa sempre o auxiliar avoir (j’ai prises), nunca être.",
     ],
     askHint:
-      "Regra com avoir: sem concordância se o COD vem depois (« J’ai pris des photos »); COM concordância se o COD vem antes (« Les photos que j’ai prises »).",
+      "Regra com avoir: sem concordância se o COD vem depois (« J’ai pris des photos »). COM concordância se o COD vem antes (« Les photos que j’ai prises »).",
   },
   "defi24-transform-1": {
     cue: "Comece com “Voici la lettre que...” para que o COD feminino preceda avoir (atenção à concordância!)",
@@ -839,7 +839,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva 1 ou 2 frases contando uma pequena lembrança de viagem ou passeio usando pelo menos um verbo com être ou um pronominal no passé composé com concordância correta.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
-      "Todos os verbos pronominais e os verbos de deslocamento/mudança de estado usam être; confira gênero e número no particípio.",
+      "Todos os verbos pronominais e os verbos de deslocamento/mudança de estado usam être. Confira gênero e número no particípio.",
     askHint:
       "Atenção à exceção das partes do corpo: Elle s’est lavé les mains (sem concordância porque « les mains » é COD após o verbo).",
   },
@@ -934,9 +934,9 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt:
       "Escolha a frase com a posição correta do pronome no imperativo afirmativo e negativo (“Descanse bem hoje à noite e não se preocupe com amanhã!”):",
     optionExplanations: [
-      "Correto! No imperativo afirmativo, o pronome vai DEPOIS do verbo com hífen (te → toi); no negativo, volta para ANTES do verbo (ne t’inquiète pas).",
+      "Correto! No imperativo afirmativo, o pronome vai DEPOIS do verbo com hífen (te → toi). No negativo, volta para ANTES do verbo (ne t’inquiète pas).",
       "No imperativo afirmativo, o pronome sempre vai DEPOIS do verbo com hífen: Repose-toi !",
-      "No imperativo negativo, nunca coloque -toi depois do verbo; volte à ordem padrão antes do verbo: ne t’inquiète pas.",
+      "No imperativo negativo, nunca coloque -toi depois do verbo. Volte à ordem padrão antes do verbo: ne t’inquiète pas.",
     ],
     askHint:
       "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la! · Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
@@ -1041,7 +1041,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     englishGloss:
       "A Bretanha? Fui lá no verão passado e guardo uma lembrança maravilhosa de lá.",
     askHint:
-      "aller en Bretagne (lugar) → j’y suis allé ; garder un souvenir de la Bretagne (de + substantivo) → j’en garde.",
+      "aller en Bretagne (lugar) → j’y suis allé · garder un souvenir de la Bretagne (de + substantivo) → j’en garde.",
   },
   "defi28-nuance-1": {
     prompt:
@@ -1049,7 +1049,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Os dois pronomes estão invertidos: penser À pede y, enquanto parler DE pede en.",
       "j’y pense está correto (penser à), mas parler DE quelque chose exige en → j’en parle.",
-      "Correto! penser À + coisa → y (j’y pense); parler DE + coisa → en (j’en parle).",
+      "Correto! penser À + coisa → y (j’y pense) · parler DE + coisa → en (j’en parle).",
     ],
     askHint:
       "Verifique sempre a preposição do verbo: à → y · de → en.",
@@ -1091,7 +1091,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Depois de être heureux/heureuse que com outro sujeito (ses amis), usa-se o subjonctif présent: être → qu’ils soient (“que seus amigos estejam”).",
     askHint:
-      "Mesmo sujeito = être heureux de + infinitif; sujeitos diferentes = être heureux que + subjonctif.",
+      "Mesmo sujeito = être heureux de + infinitif · sujeitos diferentes = être heureux que + subjonctif.",
   },
   "defi31-transform-1": {
     cue: "Una estas duas ideias em uma narrativa no passado usando o imparfait para o cenário e o passé composé para a interrupção",
@@ -1132,13 +1132,13 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Para dizer “o que me fascina”, use o pronome objeto me antes de fascine (Ce qui me fascine), e não o sujeito je.",
     ],
     askHint:
-      "Checagem rápida: verbo logo em seguida → ce qui; sujeito + verbo em seguida → ce que.",
+      "Checagem rápida: verbo logo em seguida → ce qui · sujeito + verbo em seguida → ce que.",
   },
   "defi32-transform-1": {
     cue: "Destaque “les grands-parents” usando ce sont / c’est ... qui",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "Use ce sont + substantivo no plural + qui (sujeito) para enfatizar quem realiza a ação (“São os avós que mantêm vivas...”; na fala informal também se ouve c’est, mas ce sont é a forma padrão).",
+      "Use ce sont + substantivo no plural + qui (sujeito) para enfatizar quem realiza a ação (“São os avós que mantêm vivas...”, na fala informal também se ouve c’est, mas ce sont é a forma padrão).",
     askHint:
       "Para destacar um sujeito → C’est / Ce sont [elemento] qui + verbo.",
   },
@@ -1196,7 +1196,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Correto! en + participe présent (nous répétons → répétant) expressa o meio (“ensaiando”) com o mesmo sujeito nas duas orações.",
       "Nunca use o infinitivo depois de en: o gérondif exige sempre a forma em -ant (en répétant).",
-      "O gérondif precisa ter o mesmo sujeito do verbo principal; aqui a frase dá a entender que era o público quem ensaiava.",
+      "O gérondif precisa ter o mesmo sujeito do verbo principal. Aqui a frase dá a entender que era o público quem ensaiava.",
     ],
     askHint:
       "Regra do gérondif: en + [radical de nous no presente] + -ant, e as duas orações devem compartilhar o mesmo sujeito.",
@@ -1229,7 +1229,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     translation:
       "Nesta pequena livraria de bairro, os livros usados são cuidadosamente selecionados por dois apaixonados. A gerente me explicou que tinha lançado uma oficina de conserto de objetos para incentivar um consumo mais consciente. Ela me garantiu que cada vez mais clientes preferiam consertar em vez de jogar fora.",
     askHint:
-      "Observe a voz passiva (sont triés par) e a concordância dos tempos no discurso indireto no passado (avait lancé = plus-que-parfait; préféraient = imparfait).",
+      "Observe a voz passiva (sont triés par) e a concordância dos tempos no discurso indireto no passado (avait lancé = plus-que-parfait, préféraient = imparfait).",
   },
   "defi36-produce-1": {
     cue: "Relate algo que um amigo ou jornalista contou no passado usando o discurso indireto no passado (concordância de tempos).",
@@ -1310,7 +1310,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Não tem autonomia nenhuma e pensa em pedir demissão em breve",
         ],
         translation:
-          "Esse novo emprego exige horários um pouco mais longos; em compensação, tenho muito mais autonomia nos meus projetos.",
+          "Esse novo emprego exige horários um pouco mais longos. Em compensação, tenho muito mais autonomia nos meus projetos.",
         note: "en revanche: em compensação / por outro lado (contraste equilibrado)",
       },
     ],
@@ -1318,9 +1318,9 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi38-reading-1": {
     instruction: READING_INSTRUCTION_PT,
     translation:
-      "Desde a semana de quatro dias, as reuniões estão mais curtas, enquanto a concentração no escritório melhorou nitidamente. Acho que esse modelo combina bem com pequenas empresas; em compensação, não acredito que ele possa se aplicar facilmente a todos os setores. Espero, ainda assim, que a nossa diretoria prorrogue a experiência depois do verão.",
+      "Desde a semana de quatro dias, as reuniões estão mais curtas, enquanto a concentração no escritório melhorou nitidamente. Acho que esse modelo combina bem com pequenas empresas. Em compensação, não acredito que ele possa se aplicar facilmente a todos os setores. Espero, ainda assim, que a nossa diretoria prorrogue a experiência depois do verão.",
     askHint:
-      "Observe as mudanças de modo: je pense que + indicatif (convient), je ne crois pas que + subjonctif (puisse) e j’espère que + indicatif/futur (prolongera; atenção: em português usamos subjuntivo em “espero que prorrogue”, mas em francês espérer que pede indicativo!).",
+      "Observe as mudanças de modo: je pense que + indicatif (convient), je ne crois pas que + subjonctif (puisse) e j’espère que + indicatif/futur (prolongera, atenção: em português usamos subjuntivo em “espero que prorrogue”, mas em francês espérer que pede indicativo!).",
   },
   "defi38-speak-1": {
     cue: "Diga em voz alta: Expresse dúvida com delicadeza sobre terminar um relatório antes de sexta-feira usando je ne pense pas que + subjonctif.",
@@ -1359,7 +1359,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva 1 frase contrastando dois estilos ou hábitos de trabalho usando alors que, tandis que ou en revanche.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
-      "alors que e tandis que usam o indicativo para contrapor dois fatos paralelos; en revanche equilibra um ponto negativo com uma vantagem (ou vice-versa).",
+      "alors que e tandis que usam o indicativo para contrapor dois fatos paralelos. En revanche equilibra um ponto negativo com uma vantagem (ou vice-versa).",
     askHint:
       "Diferente de bien que (+ subjonctif), alors que e tandis que usam sempre o indicativo.",
   },
@@ -1402,7 +1402,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Beneficia apenas os supermercados locais, e não os estudantes",
         ],
         translation:
-          "Por um lado, essa iniciativa reduz o desperdício de alimentos; por outro, ajuda os estudantes a ter uma alimentação equilibrada. Em suma, todo mundo sai ganhando.",
+          "Por um lado, essa iniciativa reduz o desperdício de alimentos. Por outro, ajuda os estudantes a ter uma alimentação equilibrada. Em suma, todo mundo sai ganhando.",
         note: "d’une part ... d’autre part ... en somme: argumentação estruturada",
       },
     ],
@@ -1410,7 +1410,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi39-reading-1": {
     instruction: READING_INSTRUCTION_PT,
     translation:
-      "É certo que uma ação cidadã local não resolve todos os desafios globais, mas cria laços concretos entre vizinhos. Por um lado, cada um compartilha suas habilidades; por outro, os projetos coletivos devolvem a confiança no futuro. Quando tivermos multiplicado essas iniciativas em cada bairro, a cidade será muito mais solidária.",
+      "É certo que uma ação cidadã local não resolve todos os desafios globais, mas cria laços concretos entre vizinhos. Por um lado, cada um compartilha suas habilidades. Por outro, os projetos coletivos devolvem a confiança no futuro. Quando tivermos multiplicado essas iniciativas em cada bairro, a cidade será muito mais solidária.",
     askHint:
       "Repare na arquitetura argumentativa de nível B1/B2: certes... mais, d’une part... d’autre part, e quand + futur antérieur (aurons multiplié) → futur simple (sera).",
   },
@@ -1453,7 +1453,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva 1 ou 2 frases bem equilibradas defendendo uma causa importante para você usando certes ... mais OU d’une part ... d’autre part.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
-      "Combinar certes com mais reconhece um contra-argumento antes de firmar a sua tese; marca registrada da argumentação persuasiva em francês B1/B2.",
+      "Combinar certes com mais reconhece um contra-argumento antes de firmar a sua tese. Marca registrada da argumentação persuasiva em francês B1/B2.",
     askHint:
       "Você também pode fechar com « En somme, ... » para amarrar os dois argumentos.",
   },
@@ -1461,7 +1461,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt:
       "Qual frase traduz naturalmente “Eu passo duas horas por dia no meu celular”?",
     optionExplanations: [
-      "dépenser serve para dinheiro ou energia (dépenser de l’argent / de l’énergie), não para tempo; evite traduzir “gastar tempo” por dépenser.",
+      "dépenser serve para dinheiro ou energia (dépenser de l’argent / de l’énergie), não para tempo. Evite traduzir “gastar tempo” por dépenser.",
       "Correto! Em francês, usa-se sempre passer du temps (à + infinitif / sur + substantivo) para falar de tempo dedicado a algo.",
     ],
     askHint:
@@ -1472,7 +1472,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Escolha o verbo que significa “alcançar o maior número de pessoas”:",
     optionExplanations: [
       "Correto! atteindre = alcançar / atingir uma meta ou um público.",
-      "attendre significa “esperar” (falso cognato com “atender”; e não pede preposição em francês).",
+      "attendre significa “esperar” (falso cognato com “atender”, e não pede preposição em francês).",
     ],
     askHint:
       "atteindre (alcançar, particípio atteint) vs. attendre (esperar, particípio attendu).",
@@ -1519,18 +1519,18 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt:
       "Escolha a frase que contrasta corretamente uma ação de fundo com um evento súbito:",
     optionExplanations: [
-      "Correto! O imparfait (lisais = “eu lia / estava lendo”) constrói a cena em andamento; o passé composé (a sonné = “tocou”) a interrompe.",
+      "Correto! O imparfait (lisais = “eu lia / estava lendo”) constrói a cena em andamento. O passé composé (a sonné = “tocou”) a interrompe.",
       "Aqui os tempos estão invertidos: a ação de fundo contínua precisa do imparfait.",
     ],
     askHint:
-      "Essência do Défi 3 U1: imparfait = cenário/hábito; passé composé = acontecimento pontual.",
+      "Essência do Défi 3 U1: imparfait = cenário/hábito · passé composé = acontecimento pontual.",
   },
   "defi28-cloze-y-en": {
     cue: "Substitua “de la piscine” pelo pronome correto (y / en)",
     explanation:
       "en substitui de + lugar ou coisa (venir de la piscine → j’en viens = “acabei de vir de lá”).",
     askHint:
-      "Use y para à/dans/en + lugar (J’y vais); use en para de + lugar ou quantidade (J’en viens).",
+      "Use y para à/dans/en + lugar (J’y vais). Use en para de + lugar ou quantidade (J’en viens).",
   },
   "defi27-transform-neque": {
     cue: "Reescreva “apenas / somente” usando a estrutura restritiva ne ... que",
@@ -1544,7 +1544,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "nous cherchions [le restaurant] → objeto direto, portanto use que.",
     askHint:
-      "qui = sujeito (seguido de verbo); que = objeto direto (seguido de sujeito + verbo); où = lugar ou tempo.",
+      "qui = sujeito (seguido de verbo) · que = objeto direto (seguido de sujeito + verbo) · où = lugar ou tempo.",
   },
   "defi22-nuance-cod-coi": {
     prompt:
@@ -1564,7 +1564,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "defi22-conj-mettre": {
     cue: "Conjugue mettre no passé composé (elle)",
-    explanation: "Mettre usa o auxiliar avoir e tem o particípio irregular mis (elle a mis; ela levou três dias).",
+    explanation: "Mettre usa o auxiliar avoir e tem o particípio irregular mis (elle a mis, ela levou três dias).",
     askHint: "Mesma família de particípio em -is: promettre → promis, permettre → permis, comprendre → compris.",
   },
   "defi23-conj-voir": {
@@ -1573,7 +1573,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Futuros com dois r: voir → verr-, pouvoir → pourr-, courir → courr-, envoyer → enverr-.",
   },
   "defi24-conj-naitre-pc": {
-    cue: "Conjugue naître no passé composé (ma grand-mère; auxiliar e concordância)",
+    cue: "Conjugue naître no passé composé (ma grand-mère, auxiliar e concordância)",
     explanation: "Naître usa être no passé composé com o particípio irregular né → est née (concordância feminina).",
     askHint: "Par clássico com être: naître (est né/née) e mourir (est mort/morte).",
   },
@@ -1583,42 +1583,42 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "As terminações do futuro (-ai, -as, -a, -ons, -ez, -ont) se juntam ao radical irregular pourr-.",
   },
   "defi26-conj-venir-cond": {
-    cue: "Conjugue venir no conditionnel présent (je; futuro do pretérito)",
+    cue: "Conjugue venir no conditionnel présent (je, futuro do pretérito)",
     explanation: "Venir usa o radical viendr- + terminações do imperfeito no condicional: je viendrais (eu viria).",
     askHint: "Mesmo padrão de radical no futuro/condicional: venir → viendr-, tenir → tiendr-.",
   },
   "defi27-conj-etre-imp": {
-    cue: "Conjugue être no imparfait (nous; pretérito imperfeito)",
+    cue: "Conjugue être no imparfait (nous, pretérito imperfeito)",
     explanation: "Être é o ÚNICO verbo com radical irregular no imparfait: ét- → j’étais, nous étions (éramos), vous étiez.",
     askHint: "Atenção ao acento agudo em étions (sem duplo i).",
   },
   "defi28-conj-savoir-gerondif": {
     cue: "Forme o gérondif de savoir (irregular!)",
-    explanation: "Apenas três verbos franceses têm gerúndio/particípio presente irregular: être (en étant), avoir (en ayant) e savoir (en sachant; sabendo).",
+    explanation: "Apenas três verbos franceses têm gerúndio/particípio presente irregular: être (en étant), avoir (en ayant) e savoir (en sachant, sabendo).",
     askHint: "Nunca *en savant: savoir usa o radical sach- (o mesmo do subjuntivo).",
   },
   "defi31-conj-devoir-imp": {
-    cue: "Conjugue devoir no imparfait (je; hábito no passado)",
+    cue: "Conjugue devoir no imparfait (je, hábito no passado)",
     explanation: "Devoir no imparfait usa o radical de nous no presente (dev-) + -ais: je devais (eu tinha que / precisava).",
     askHint: "Compare imparfait je devais (hábito passado) vs. passé composé j’ai dû (precisei uma vez).",
   },
   "defi32-conj-faire-subj": {
-    cue: "Conjugue faire no subjonctif présent (nous; presente do subjuntivo)",
+    cue: "Conjugue faire no subjonctif présent (nous, presente do subjuntivo)",
     explanation: "Faire tem um único radical irregular fass- no subjuntivo para todas as pessoas: que je fasse, que nous fassions (que façamos).",
     askHint: "Todas as seis formas de faire no subjuntivo usam o radical fass-.",
   },
   "defi33-conj-pouvoir-cond": {
-    cue: "Conjugue pouvoir no conditionnel présent (nous; si + imparfait)",
+    cue: "Conjugue pouvoir no conditionnel présent (nous, si + imparfait)",
     explanation: "Si + imparfait pede conditionnel présent (como “se fizéssemos..., poderíamos...”): pouvoir → radical pourr- + -ions = pourrions.",
     askHint: "Condicional = radical do futuro (pourr-) + terminação do imperfeito (-ions).",
   },
   "defi34-conj-partir-pqp": {
-    cue: "Conjugue partir no plus-que-parfait (elle; mais-que-perfeito)",
+    cue: "Conjugue partir no plus-que-parfait (elle, mais-que-perfeito)",
     explanation: "Plus-que-parfait de partir usa être no imparfait (était) + particípio concordando com la troupe (fem. sing.): était partie (já tinha partido).",
     askHint: "O plus-que-parfait equivale ao nosso mais-que-perfeito composto (“tinha partido”).",
   },
   "defi35-conj-voir-subjpasse": {
-    cue: "Conjugue voir no subjonctif passé (tu; anterioridade após regretter que)",
+    cue: "Conjugue voir no subjonctif passé (tu, anterioridade após regretter que)",
     explanation: "Subjonctif passé = avoir/être no subjuntivo presente + particípio passado: que tu aies vu (“que você não tenha visto”).",
     askHint: "Atenção à grafia de tu aies (com s!) + particípio vu.",
   },
@@ -1628,17 +1628,17 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Concordância de tempos no discurso indireto no passado: présent → imparfait.",
   },
   "defi37-conj-aller-subj": {
-    cue: "Conjugue aller no subjonctif présent (nous; atenção ao radical de nous/vous!)",
-    explanation: "Aller tem DOIS radicais no subjuntivo: aill- (que j’aille, qu’ils aillent) vs. all- para nous/vous (que nous allions; “antes que vamos”).",
+    cue: "Conjugue aller no subjonctif présent (nous, atenção ao radical de nous/vous!)",
+    explanation: "Aller tem DOIS radicais no subjuntivo: aill- (que j’aille, qu’ils aillent) vs. all- para nous/vous (que nous allions, “antes que vamos”).",
     askHint: "Pegadinha clássica: que j’aille, mas que nous allions (NÃO *aillions).",
   },
   "defi38-conj-vouloir-subj": {
     cue: "Conjugue vouloir no subjonctif présent (ils)",
-    explanation: "Vouloir usa o radical irregular veuill- em je/tu/il/ils (qu’ils veuillent; “que queiram”) e voul- em nous/vous (que nous voulions).",
+    explanation: "Vouloir usa o radical irregular veuill- em je/tu/il/ils (qu’ils veuillent, “que queiram”) e voul- em nous/vous (que nous voulions).",
     askHint: "Mesmo padrão de dois radicais de aller: qu’ils veuillent vs. que nous voulions.",
   },
   "defi39-conj-savoir-condpasse": {
-    cue: "Conjugue savoir no conditionnel passé (j’; hipótese irreal no passado)",
+    cue: "Conjugue savoir no conditionnel passé (j’, hipótese irreal no passado)",
     explanation: "Si + plus-que-parfait pede conditionnel passé (“se eu tivesse lido..., teria sabido”): j’aurais su.",
     askHint: "Particípio passado de savoir é su → j’aurais su.",
   },

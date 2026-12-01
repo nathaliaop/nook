@@ -14,7 +14,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "N も (also) · N1 の N2 (belonging) · 〜歳 (age)",
-        summary: "も replaces は when the same statement applies to another person; の links an institution or group to a noun; ask ages politely with おいくつですか.",
+        summary: "も replaces は when the same statement applies to another person. の links an institution or group to a noun. Ask ages politely with おいくつですか.",
         examples: [
           { text: "ミラーさんもIMCの社員です。", translation: "Mr. Miller is also an employee of IMC." },
           { text: "テレサちゃんは9歳です。", translation: "Teresa is nine years old." },
@@ -27,7 +27,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "これ・それ・あれ / この・その・あの + N",
-        summary: "Point to objects by distance: こ (near speaker), そ (near listener), あ (far from both). これ/それ/あれ stand alone; この/その/あの attach directly before a noun.",
+        summary: "Point to objects by distance: こ (near speaker), そ (near listener), あ (far from both). これ/それ/あれ stand alone. この/その/あの attach directly before a noun.",
         examples: [
           { text: "これは辞書です。この本はわたしのです。", translation: "This is a dictionary. This book is mine." },
           { text: "それは何ですか。 / これはボールペンです。", translation: "What is that? / This is a ballpoint pen." },
@@ -115,7 +115,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Object を V and Place で V",
-        summary: "を marks the direct object of an action; で marks the location where an action actively takes place.",
+        summary: "を marks the direct object of an action. で marks the location where an action actively takes place.",
         examples: [
           { text: "駅のカフェでコーヒーを飲みます。", translation: "I drink coffee at the station café." },
           { text: "きのう図書館で日本語を勉強しました。", translation: "Yesterday I studied Japanese at the library." },
@@ -143,7 +143,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "あげます (give) / もらいます (receive) and もう V-ました",
-        summary: "Person に marks who receives (with あげます) or who gave it to you (with もらいます; から also works for institutions). もう + past asks “already?” (neg: まだです).",
+        summary: "Person に marks who receives (with あげます) or who gave it to you (with もらいます, から also works for institutions). もう + past asks “already?” (neg: まだです).",
         examples: [
           { text: "母に花をあげました。友達に本をもらいました。", translation: "I gave flowers to my mom. I received a book from a friend." },
           { text: "もう昼ごはんを食べましたか。 / いいえ、まだです。", translation: "Have you already eaten lunch? / No, not yet." },
@@ -161,7 +161,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "この町はとても静かです。ここはあまりにぎやかじゃありません。", translation: "This town is very quiet. It isn't very lively here." },
         ],
         formation: {
-          rule: "Watch いい (good); its negative uses よ-:",
+          rule: "Watch いい (good), its negative uses よ-:",
           rows: [
             { label: "い-adj negative", value: "高い → 高くないです · いい → よくないです" },
             { label: "な-adj negative", value: "きれい → きれいじゃありません (looks like い, acts like な!)" },
@@ -203,7 +203,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Place に N が あります (things) / います (people and animals)",
-        summary: "State what exists at a location (あります for inanimate objects and plants; います for people and animals). Use N は Place に あります/います when stating where a known item is.",
+        summary: "State what exists at a location (あります for inanimate objects and plants, います for people and animals). Use N は Place に あります/います when stating where a known item is.",
         examples: [
           { text: "机の上に本があります。公園に子供がいます。", translation: "There is a book on the desk. There are children in the park." },
           { text: "コンビニは駅の前にあります。", translation: "The convenience store is in front of the station." },
@@ -276,7 +276,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "新しいカメラがほしいです。日本へ旅行に行きたいです。", translation: "I want a new camera. I want to go on a trip to Japan." },
         ],
         formation: {
-          rule: "Drop ます and attach たいです; conjugate 〜たい like an い-adjective:",
+          rule: "Drop ます and attach たいです, conjugate 〜たい like an い-adjective:",
           exampleVerb: "食べます → 食べたいです",
           rows: [
             { label: "Present (+ / −)", value: "食べたいです · 食べたくないです" },
@@ -338,7 +338,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "V-ています (current state / occupation / habitual status)",
-        summary: "Describes lasting states or occupations: 結婚しています (married), 住んでいます (live), 知っています (know; careful: negative is 知りません, never 知っていません!).",
+        summary: "Describes lasting states or occupations: 結婚しています (married), 住んでいます (live), 知っています (know, careful: negative is 知りません, never 知っていません!).",
         examples: [
           { text: "大阪に住んでいます。田中さんの電話番号を知っていますか。", translation: "I live in Osaka. Do you know Tanaka's phone number?" },
         ],
@@ -491,7 +491,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Casual speech habits (dropping か・だ・い in ている)",
-        summary: "In casual conversation, drop か and raise intonation for questions; drop だ after nouns/な-adjectives in questions; drop particles like を/は/へ when obvious.",
+        summary: "In casual conversation, drop か and raise intonation for questions. Drop だ after nouns/な-adjectives in questions. Drop particles like を/は/へ when obvious.",
         examples: [
           { text: "コーヒー飲む？ / うん、ありがとう。", translation: "Want some coffee? / Yeah, thanks." },
           { text: "今ひま？ / ううん、ちょっと忙しい。", translation: "Free right now? / Nah, a bit busy." },
@@ -526,7 +526,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Plain clause + Noun (noun-modifying clauses)",
-        summary: "Put an entire plain-form phrase right before the noun it describes (subject inside the clause uses が, never は; な-adj takes な, noun takes の).",
+        summary: "Put an entire plain-form phrase right before the noun it describes (subject inside the clause uses が, never は, な-adj takes な, noun takes の).",
         examples: [
           { text: "これは母が作ってくれたケーキです。", translation: "This is the cake my mom made for me." },
           { text: "わたしは静かなところに住みたいです。", translation: "I want to live in a quiet place." },
@@ -548,7 +548,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Clause + とき (when)",
-        summary: "Dictionary form + とき = before/at the start of the action; た-form + とき = after completing the action. Connect な-adj + なとき and N + のとき.",
+        summary: "Dictionary form + とき = before/at the start of the action. た-form + とき = after completing the action. Connect な-adj + なとき and N + のとき.",
         examples: [
           { text: "日本へ行くとき、お土産を買いました。", translation: "When going to Japan (before leaving), I bought souvenirs." },
           { text: "日本へ行ったとき、お土産を買いました。", translation: "When I went to Japan (after arriving), I bought souvenirs." },
@@ -582,7 +582,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "V-てくれます", value: "[Giver が] [私に] V-てくれます (someone does for me)" },
             { label: "V-てもらいます", value: "[私 は] [Giver に] V-てもらいます (receive a favor from someone)" },
           ],
-          irregulars: "Never use V-てあげます directly to superiors; offer with V-ましょうか instead!",
+          irregulars: "Never use V-てあげます directly to superiors. Offer with V-ましょうか instead!",
         },
         relatedLessons: [
           { label: "あげます・もらいます", unitId: "mnn-7", unitCode: "MNN L7" },
@@ -603,7 +603,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Plain past + ら (〜たら: if / when)",
-        summary: "The most versatile conditional in Japanese; works for “if”, “when (after X happens)”, and can be followed by requests, wishes, or plans.",
+        summary: "The most versatile conditional in Japanese. Works for “if”, “when (after X happens)”, and can be followed by requests, wishes, or plans.",
         examples: [
           { text: "雨が降ったら、家にいます。駅に着いたら、電話してください。", translation: "If it rains, I'll stay home. When you arrive at the station, please call." },
         ],
@@ -673,14 +673,14 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "V1-ます stem + ながら、V2 (while doing)",
-        summary: "Two actions done simultaneously by the same person; V2 is the main action.",
+        summary: "Two actions done simultaneously by the same person. V2 is the main action.",
         examples: [
           { text: "音楽を聴きながら、料理を作ります。", translation: "I cook while listening to music." },
         ],
       },
       {
         pattern: "Plain form + し、Plain form + し (listing reasons)",
-        summary: "Stack multiple reasons or qualities cleanly (“and what's more...”); particles like が/を often shift to も.",
+        summary: "Stack multiple reasons or qualities cleanly (“and what's more...”). Particles like が/を often shift to も.",
         examples: [
           { text: "このカフェは静かだし、コーヒーもおいしいし、よく来ます。", translation: "This café is quiet and the coffee is great too, so I come often." },
         ],
@@ -750,7 +750,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "V-辞書形 / V-ない + つもりです and 予定です",
-        summary: "つもりです expresses a firm personal plan/intention; 予定です expresses an official schedule or planned event.",
+        summary: "つもりです expresses a firm personal plan/intention. 予定です expresses an official schedule or planned event.",
         examples: [
           { text: "来年、JLPTを受けるつもりです。会議は3時に終わる予定です。", translation: "I intend to take the JLPT next year. The meeting is scheduled to end at 3." },
         ],
@@ -774,7 +774,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Plain form (no だ) + でしょう (probably) / かもしれません (might)",
-        summary: "Express probability: でしょう = fairly likely (often with たぶん); かもしれません = uncertain possibility (“might”).",
+        summary: "Express probability: でしょう = fairly likely (often with たぶん) · かもしれません = uncertain possibility (“might”).",
         examples: [
           { text: "明日は雨が降るかもしれません。", translation: "It might rain tomorrow." },
         ],
@@ -802,7 +802,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Prohibitive form (禁止形 · V-辞書形 + な)",
-        summary: "Direct prohibitions (“Don’t do X!”); built cleanly from the dictionary form + な for every verb group.",
+        summary: "Direct prohibitions (“Don’t do X!”). Built cleanly from the dictionary form + な for every verb group.",
         examples: [
           { text: "ここに車を止めるな。", translation: "Do not park here." },
           { text: "危ないから、触るな！", translation: "It's dangerous, don't touch it!" },
@@ -812,7 +812,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rows: [
             { label: "Group 1 (Dictionary + な)", value: "入る → 入るな · 触る → 触るな · 行く → 行くな" },
             { label: "Group 2 (Dictionary + な)", value: "止める → 止めるな · 食べる → 食べるな · 開ける → 開けるな" },
-            { label: "Group 3 (Dictionary + な)", value: "する → するな · 来る → 来るな (くるな; never こな)" },
+            { label: "Group 3 (Dictionary + な)", value: "する → するな · 来る → 来るな (くるな, never こな)" },
           ],
         },
         relatedLessons: [{ label: "Dictionary form", unitId: "mnn-18", unitCode: "MNN L18" }],
@@ -839,7 +839,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "V-た / N の + あとで (after) and V-ないで (without doing)",
-        summary: "あとで marks sequential order clearly; 〜ないで means doing B without doing A (or doing B instead of A).",
+        summary: "あとで marks sequential order clearly. 〜ないで means doing B without doing A (or doing B instead of A).",
         examples: [
           { text: "仕事が終わったあとで、お茶を飲みに行きませんか。", translation: "After work ends, shall we go for tea?" },
           { text: "辞書を見ないで、新聞を読みました。", translation: "I read the newspaper without looking at a dictionary." },
@@ -882,7 +882,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "V-辞書形 / V-ない + ように (so that) and 〜ようになります / 〜ようにしています",
-        summary: "Use ように for a goal with non-volitional verbs (potential, わかる, 忘れない). 〜ようになります describes a gradual change in ability/habit; 〜ようにしています describes an intentional ongoing habit.",
+        summary: "Use ように for a goal with non-volitional verbs (potential, わかる, 忘れない). 〜ようになります describes a gradual change in ability/habit. 〜ようにしています describes an intentional ongoing habit.",
         examples: [
           { text: "忘れないように、メモを書いておきます。", translation: "I'll jot down a note so I don't forget." },
           { text: "毎日少しずつ漢字を書くようにしています。", translation: "I make a point of writing a little kanji every day." },
@@ -980,7 +980,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "て-form cause", value: "V-て / V-なくて · い-adj → くて · な-adj / N → で" },
             { label: "ので (soft reason)", value: "V / い-adj plain + ので · な-adj / N + なので" },
           ],
-          irregulars: "Never follow cause て-form with commands, requests, or personal volition; use ので or から instead!",
+          irregulars: "Never follow cause て-form with commands, requests, or personal volition. Use ので or から instead!",
         },
         relatedLessons: [{ label: "て-form", unitId: "mnn-14", unitCode: "MNN L14" }],
       },
@@ -1058,7 +1058,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Purpose (V-辞書形 / N の + ために) vs Usage (V-辞書形 + のに)",
-        summary: "ために states an intentional goal (“in order to / for the sake of”); のに pairs with 使う, 便利だ, いい, 時間がかかる, 必要だ to describe a tool’s use or requirement.",
+        summary: "ために states an intentional goal (“in order to / for the sake of”). のに pairs with 使う, 便利だ, いい, 時間がかかる, 必要だ to describe a tool’s use or requirement.",
         examples: [
           { text: "健康のために毎日歩いています。弁護士になるために法律を勉強しています。", translation: "I walk every day for my health. I study law in order to become a lawyer." },
           { text: "このアプリは漢字を覚えるのに便利です。", translation: "This app is convenient for memorizing kanji." },
@@ -1069,13 +1069,13 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "ために (deliberate goal)", value: "V-辞書形 (volitional) + ために · N + の + ために" },
             { label: "のに (tool / cost / time)", value: "V-辞書形 + のに + 使う / 便利です / かかります · N + に" },
           ],
-          irregulars: "Contrast with L36 ように: ために uses volitional verbs with the SAME subject; ように uses non-volitional verbs (potential, 忘れない).",
+          irregulars: "Contrast with L36 ように: ために uses volitional verbs with the SAME subject. ように uses non-volitional verbs (potential, 忘れない).",
         },
         relatedLessons: [{ label: "〜ように (non-volitional goal)", unitId: "mnn-36", unitCode: "MNN L36" }],
       },
       {
         pattern: "Quantifier + は (at least) and Quantifier + も (as much as)",
-        summary: "Add は after a quantity to express a minimum (“at least 10,000 yen”); add も to emphasize a surprisingly large amount (“as much as 2 hours”).",
+        summary: "Add は after a quantity to express a minimum (“at least 10,000 yen”). Add も to emphasize a surprisingly large amount (“as much as 2 hours”).",
         examples: [
           { text: "駅まで歩いて30分はかかります。修理に5万円もかかりました。", translation: "It takes at least 30 minutes on foot to the station. Repairs cost as much as 50,000 yen!" },
         ],
@@ -1157,7 +1157,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "〜場合は", value: "V-辞書形 / V-た / V-ない / い-adj / な-adjな / Nの + 場合は" },
             { label: "〜のに (unexpected)", value: "V plain / い-adj + のに · な-adj / N + なのに" },
           ],
-          irregulars: "Never follow 〜のに with commands, requests, or intentions; use 〜ても instead!",
+          irregulars: "Never follow 〜のに with commands, requests, or intentions. Use 〜ても instead!",
         },
         relatedLessons: [{ label: "〜ても (even if)", unitId: "mnn-25", unitCode: "MNN L25" }],
       },
@@ -1218,7 +1218,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Causative form (使役形: make / let someone do)",
-        summary: "Express making or allowing someone to do something. With intransitive verbs, the doer takes を (子どもを留学させる); with transitive verbs, the doer takes に (子どもに野菜を食べさせる).",
+        summary: "Express making or allowing someone to do something. With intransitive verbs, the doer takes を (子どもを留学させる). With transitive verbs, the doer takes に (子どもに野菜を食べさせる).",
         examples: [
           { text: "先生は生徒に自由に意見を発表させました。", translation: "The teacher let the students freely share their opinions." },
           { text: "娘を好きな大学へ行かせたいです。", translation: "I want to let my daughter go to the university she likes." },
@@ -1259,7 +1259,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "Polite command (お〜ください)", value: "座ります → お掛けください · 待ちます → お待ちください" },
             { label: "Special respectful verbs", value: "いる/行く/来る → いらっしゃる · 食べる/飲む → 召し上がる · 言う → おっしゃる · する → なさる · 見る → ご覧になる · 知っている → ご存じです" },
           ],
-          irregulars: "Never use お〜になります with 1-mora stems (見る, いる, 寝る) or する-verbs; use special forms or ご〜になります!",
+          irregulars: "Never use お〜になります with 1-mora stems (見る, いる, 寝る) or する-verbs. Use special forms or ご〜になります!",
         },
         relatedLessons: [{ label: "Humble (謙譲語)", unitId: "mnn-50", unitCode: "MNN L50" }],
       },
@@ -1282,7 +1282,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "ご + する-noun + します", value: "案内します → ご案内します · 説明します → ご説明します" },
             { label: "Special humble verbs", value: "行く/来る → 参る · いる → おる · 食べる/飲む/もらう → いただく · 言う → 申す · する → いたす · 見る → 拝見する · 聞く/訪問 → 伺う · 会う → お目にかかる · 知る → 存じる" },
           ],
-          irregulars: "Never apply 謙譲語 to the OTHER person's actions; 謙譲語 is strictly for yourself or your in-group!",
+          irregulars: "Never apply 謙譲語 to the OTHER person's actions. 謙譲語 is strictly for yourself or your in-group!",
         },
         relatedLessons: [{ label: "Respectful (尊敬語)", unitId: "mnn-49", unitCode: "MNN L49" }],
       },

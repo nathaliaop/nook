@@ -135,7 +135,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     sourceRef: "Défi 2 U1 · Production",
     payload: {
       cue: "Write 1–2 sentences about your shopping or consumption habits using a frequency adverb (souvent, parfois, rarement, ne...jamais) and acheter or préférer.",
-      patternHint: "Pattern: J’achète rarement / souvent [produit] en ligne ; je préfère ...",
+      patternHint: "Pattern: J’achète rarement / souvent [produit] en ligne. Je préfère ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Je commande parfois des livres en ligne, mais je préfère acheter mes vêtements en boutique.",
       requiredKeywords: ["souvent", "parfois", "rarement", "jamais", "toujours", "achète", "achetons", "préfère", "préférons"],
@@ -267,7 +267,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Ma mère habite à l’étranger, alors je l’appelle le dimanche et je lui envoie des photos.",
       requiredKeywords: [" le ", " la ", " les ", "l’", "l'", " lui ", " leur "],
-      explanation: "COD pronouns (le, la, l’, les) replace direct objects; COI pronouns (lui, leur) replace people after à.",
+      explanation: "COD pronouns (le, la, l’, les) replace direct objects. COI pronouns (lui, leur) replace people after à.",
       askHint: "Watch the classic pair: appeler quelqu’un (COD: je l’appelle) vs. téléphoner à quelqu’un (COI: je lui téléphone).",
     },
   },
@@ -362,7 +362,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["mieux"],
       answerDisplay: "mieux",
       explanation: "The comparative of the adverb bien is mieux (never ‘plus bien’). Here it modifies the verb dormir.",
-      askHint: "Adjective bon → meilleur(e)(s); adverb bien → mieux.",
+      askHint: "Adjective bon → meilleur(e)(s) · adverb bien → mieux.",
     },
   },
   {
@@ -495,7 +495,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Dimanche, nous nous sommes promenés au bord du lac et nous sommes rentrés sous la pluie.",
       requiredKeywords: ["suis ", "est ", "sommes ", "êtes ", "sont ", "se sont", "nous sommes", "s’est", "s'est"],
-      explanation: "All pronominal verbs and DR MRS VANDERTRAMP verbs take être; check gender and number agreement on the participle.",
+      explanation: "All pronominal verbs and DR MRS VANDERTRAMP verbs take être. Check gender and number agreement on the participle.",
       askHint: "Watch out for body-part exception: Elle s’est lavé les mains (no agreement because ‘les mains’ is a following COD).",
     },
   },
@@ -688,7 +688,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Repose-toi bien ce soir, et ne t’inquiète pas pour demain !",
           correct: true,
-          explanation: "Correct! Affirmative imperative puts the pronoun AFTER with a hyphen (te → toi); negative imperative puts it BEFORE the verb (ne t’inquiète pas).",
+          explanation: "Correct! Affirmative imperative puts the pronoun AFTER with a hyphen (te → toi). Negative imperative puts it BEFORE the verb (ne t’inquiète pas).",
         },
         {
           text: "Te repose bien ce soir, et ne t’inquiète pas pour demain !",
@@ -698,7 +698,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Repose-toi bien ce soir, et n’inquiète-toi pas pour demain !",
           correct: false,
-          explanation: "In a negative command, never put -toi after the verb; return to standard pre-verb order: ne t’inquiète pas.",
+          explanation: "In a negative command, never put -toi after the verb. Return to standard pre-verb order: ne t’inquiète pas.",
         },
       ],
       askHint: "Affirmative imperative: Verb + -moi/-toi/-le/-la! · Negative imperative: Ne + me/te/le/la + Verb + pas!",
@@ -912,7 +912,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       targetText: "La Bretagne ? J’y suis allé l’été dernier et j’en garde un merveilleux souvenir",
       englishGloss: "Brittany? I went there last summer and I keep a wonderful memory of it.",
       acceptedKeywords: ["bretagne", "allé", "garde", "souvenir"],
-      askHint: "aller en Bretagne (place) → j’y suis allé ; garder un souvenir de la Bretagne (de + noun) → j’en garde.",
+      askHint: "aller en Bretagne (place) → j’y suis allé · garder un souvenir de la Bretagne (de + noun) → j’en garde.",
     },
   },
   {
@@ -938,7 +938,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Oui, j’y pense souvent et j’en parle à mes amis.",
           correct: true,
-          explanation: "Correct! penser À + thing → y (j’y pense); parler DE + thing → en (j’en parle).",
+          explanation: "Correct! penser À + thing → y (j’y pense) · parler DE + thing → en (j’en parle).",
         },
       ],
       askHint: "Always check the verb’s preposition: à → y · de → en.",

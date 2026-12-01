@@ -124,7 +124,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜ようになりました describes a change that occurred (“came to walk”), not the deliberate daily effort.",
         },
       ],
-      askHint: "ようにしています = deliberately try to keep doing; ようになりました = came to / became able to.",
+      askHint: "ようにしています = deliberately try to keep doing · ようになりました = came to / became able to.",
     },
   },
   {
@@ -157,7 +157,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       readingHint: "まいにち すこしずつ かんじを かくように しています",
       englishGloss: "I make a habit of writing a little kanji every day.",
       acceptedKeywords: ["少しずつ", "漢字", "かんじ", "ようにしています"],
-      askHint: "〜ずつ = a little at a time; 〜ようにしています = make an effort to.",
+      askHint: "〜ずつ = a little at a time · 〜ようにしています = make an effort to.",
     },
   },
 
@@ -272,7 +272,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["のを"],
       answerDisplay: "のを",
       explanation: "忘れる takes a direct object marked by を → V-辞書形 + のを忘れました.",
-      askHint: "のは + Adj; のが + 好き/上手/速い; のを + 忘れました/知っています.",
+      askHint: "のは + Adj. のが + 好き/上手/速い. のを + 忘れました/知っています.",
     },
   },
   {
@@ -373,7 +373,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Cause て-form (〜て / 〜なくて) cannot be followed by requests, commands, or volition.",
         },
       ],
-      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only; 〜ので → works with requests and polite excuses!",
+      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only · 〜ので → works with requests and polite excuses!",
     },
   },
   {
@@ -426,7 +426,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["合うかどうか", "あうかどうか"],
       answerDisplay: "合うかどうか (あうかどうか)",
       explanation: "Yes/no embedded questions attach かどうか to the plain form (drop だ for nouns/な-adj).",
-      askHint: "Wh-question → か; Yes/No question → かどうか.",
+      askHint: "Wh-question → か · Yes/No question → かどうか.",
     },
   },
   {
@@ -527,7 +527,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "くださいます requires the superior as the subject (先生が私にくださいました).",
         },
       ],
-      askHint: "Subject = 私 → いただきます; Subject = 先生/部長 → くださいます.",
+      askHint: "Subject = 私 → いただきます · Subject = 先生/部長 → くださいます.",
     },
   },
   {
@@ -579,8 +579,8 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       after: "一生懸命働いています。",
       acceptedAnswers: ["家族のために", "かぞくのために"],
       answerDisplay: "家族のために (かぞくのために)",
-      explanation: "Nouns take の before ために (家族のために, 健康のために); verbs use plain dictionary form + ために.",
-      askHint: "V-辞書形 + ために; N + のために.",
+      explanation: "Nouns take の before ために (家族のために, 健康のために). Verbs use plain dictionary form + ために.",
+      askHint: "V-辞書形 + ために. N + のために.",
     },
   },
   {
@@ -604,7 +604,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "ために expresses an agent’s deliberate goal (“I do X in order to Y”), not a tool’s evaluation with 便利です.",
         },
       ],
-      askHint: "Remember: 使う / 便利 / かかる / 必要 → のに; deliberate human goal → ために.",
+      askHint: "Remember: 使う / 便利 / かかる / 必要 → のに · deliberate human goal → ために.",
     },
   },
   {
@@ -681,7 +681,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Dictionary form (降る) + そうです means hearsay (“I heard it will rain”), which clashes with 今にも.",
         },
       ],
-      askHint: "Stem + そうです = looks like (visual); Plain form + そうです = I heard (hearsay, L47).",
+      askHint: "Stem + そうです = looks like (visual) · Plain form + そうです = I heard (hearsay, L47).",
     },
   },
   {
@@ -835,7 +835,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "のに expresses frustration/contrast (“even though”) and cannot precede commands.",
         },
       ],
-      askHint: "Formal contingency rules = 〜場合は; disappointed contrast = 〜のに.",
+      askHint: "Formal contingency rules = 〜場合は · disappointed contrast = 〜のに.",
     },
   },
   {
@@ -888,7 +888,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["出た", "でた"],
       answerDisplay: "出た (でた)",
       explanation: "たった今 always pairs with V-たところです to mark an action completed moments ago.",
-      askHint: "V-辞書形 ところ = about to; V-ている ところ = in the middle of; V-た ところ = just finished.",
+      askHint: "V-辞書形 ところ = about to · V-ている ところ = in the middle of · V-た ところ = just finished.",
     },
   },
   {
@@ -904,7 +904,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "二か月前に日本へ来たばかりです。",
           correct: true,
-          explanation: "〜たばかりです expresses subjective recency; it works for days, weeks, or even months ago!",
+          explanation: "〜たばかりです expresses subjective recency. It works for days, weeks, or even months ago!",
         },
         {
           text: "二か月前に日本へ来たところです。",
@@ -912,7 +912,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜たところです is strictly for actions completed literally seconds or minutes ago.",
         },
       ],
-      askHint: "Seconds ago → 〜たところです; feels recent (days/months) → 〜たばかりです.",
+      askHint: "Seconds ago → 〜たところです · feels recent (days/months) → 〜たばかりです.",
     },
   },
   {
@@ -928,7 +928,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       placeholder: "彼女はパリに五年住んでいましたから、フランス語が...",
       sampleAnswer: "彼女はパリに五年住んでいましたから、フランス語が上手なはずです。",
       requiredKeywords: ["上手なはず", "じょうずなはず"],
-      explanation: "な-adjectives take な before はずです (上手なはずです); nouns take の (休みのはずです).",
+      explanation: "な-adjectives take な before はずです (上手なはずです). Nouns take の (休みのはずです).",
       askHint: "Remember: 上手 is a な-adjective → 上手なはずです.",
     },
   },
@@ -1004,7 +1004,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Plain + そうです reports hearsay told by someone else, not your own sensory deduction.",
         },
       ],
-      askHint: "Heard from a source (によると) → そうです; inferred from clues (どうも) → ようです.",
+      askHint: "Heard from a source (によると) → そうです · inferred from clues (どうも) → ようです.",
     },
   },
   {
@@ -1081,7 +1081,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Avoid double を in a single clause: use に for the causee with transitive verbs.",
         },
       ],
-      askHint: "Intransitive verb → Person を (娘を留学させる); Transitive verb → Person に + Object を.",
+      askHint: "Intransitive verb → Person を (娘を留学させる) · Transitive verb → Person に + Object を.",
     },
   },
   {
@@ -1158,7 +1158,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "いただく is humble (謙譲語), never use a humble verb for your guest’s action!",
         },
       ],
-      askHint: "Guest/Teacher eats or drinks → 召し上がる; I eat or drink → いただく.",
+      askHint: "Guest/Teacher eats or drinks → 召し上がる · I eat or drink → いただく.",
     },
   },
   {
@@ -1235,7 +1235,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "いらっしゃいます is respectful (尊敬語): using it for yourself elevates yourself above the listener!",
         },
       ],
-      askHint: "Never use 尊敬語 (いらっしゃる・おっしゃる) for yourself; use 謙譲語 (参る・申す・伺う).",
+      askHint: "Never use 尊敬語 (いらっしゃる・おっしゃる) for yourself. Use 謙譲語 (参る・申す・伺う).",
     },
   },
   {
@@ -1372,10 +1372,10 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "これ本はわたしのです。",
           correct: false,
-          explanation: "これ stands alone as a pronoun and cannot directly precede a noun; use この.",
+          explanation: "これ stands alone as a pronoun and cannot directly precede a noun. Use この.",
         },
       ],
-      askHint: "Standalone: これ・それ・あれ; Before a noun: この・その・あの + N.",
+      askHint: "Standalone: これ・それ・あれ. Before a noun: この・その・あの + N.",
     },
   },
   {
@@ -1416,7 +1416,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "国はこれですか。",
           correct: false,
-          explanation: "これ points to objects, not places/countries; use どこ or polite どちら.",
+          explanation: "これ points to objects, not places/countries. Use どこ or polite どちら.",
         },
       ],
       askHint: "ここ/そこ/あそこ/どこ → polite: こちら/そちら/あちら/どちら.",
@@ -1479,7 +1479,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Never attach に to 毎朝, 毎日, 今日, きのう, or あした.",
         },
       ],
-      askHint: "Use に for numbered times/dates/days of the week; omit に for 毎日/今日/あした.",
+      askHint: "Use に for numbered times/dates/days of the week. Omit に for 毎日/今日/あした.",
     },
   },
 
@@ -1505,7 +1505,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Use で with vehicles (電車で, バスで), never with 歩いて.",
         },
       ],
-      askHint: "Vehicle + で (電車で行きます), but on foot = 歩いて行きます (no で); alone = 一人で行きます (no と).",
+      askHint: "Vehicle + で (電車で行きます), but on foot = 歩いて行きます (no で) · alone = 一人で行きます (no と).",
     },
   },
   {
@@ -1898,10 +1898,10 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "いいえ、知っていません。",
           correct: false,
-          explanation: "知っていません is ungrammatical in Japanese; always say 知りません.",
+          explanation: "知っていません is ungrammatical in Japanese. Always say 知りません.",
         },
       ],
-      askHint: "Affirmative: 知っています; Negative: 知りません.",
+      askHint: "Affirmative: 知っています. Negative: 知りません.",
     },
   },
 
@@ -1921,7 +1921,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["広くて", "ひろくて"],
       answerDisplay: "広くて (ひろくて)",
       explanation: "い-adjectives drop final い and add くて to chain onto another adjective.",
-      askHint: "い-adj → くて (広くて); な-adj / N → で (静かで).",
+      askHint: "い-adj → くて (広くて) · な-adj / N → で (静かで).",
     },
   },
   {
@@ -1988,7 +1988,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "まで means “continuously until” (e.g., 5時まで働きます), not a submission deadline.",
         },
       ],
-      askHint: "Continuous until = まで; one-time deadline by = までに.",
+      askHint: "Continuous until = まで · one-time deadline by = までに.",
     },
   },
 
@@ -2050,7 +2050,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "に is for な-adjectives and nouns (静かになります), while い-adjectives take く.",
         },
       ],
-      askHint: "い-adj → くなります; な-adj / N → になります.",
+      askHint: "い-adj → くなります · な-adj / N → になります.",
     },
   },
 
@@ -2127,10 +2127,10 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "来週、京都に大きいお祭りがあります。",
           correct: false,
-          explanation: "に is for static physical objects (京都にお寺があります); events being held take で.",
+          explanation: "に is for static physical objects (京都にお寺があります). Events being held take で.",
         },
       ],
-      askHint: "Static object exists → Place に あります; Event takes place → Place で あります.",
+      askHint: "Static object exists → Place に あります · Event takes place → Place で あります.",
     },
   },
 
@@ -2153,7 +2153,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "これは母は作ったケーキです。",
           correct: false,
-          explanation: "は marks the main sentence topic (これは); switch to が inside the modifying clause.",
+          explanation: "は marks the main sentence topic (これは). Switch to が inside the modifying clause.",
         },
       ],
       askHint: "Rule: Never put は inside a modifying clause before a noun, use が!",
@@ -2210,8 +2210,8 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       after: "とき、新しいかばんを買いました。",
       acceptedAnswers: ["行く", "いく"],
       answerDisplay: "行く (いく)",
-      explanation: "Dictionary form + とき = before or on the way to the action; た-form + とき = after arriving/completing it.",
-      askHint: "行くとき = before going; 行ったとき = once there.",
+      explanation: "Dictionary form + とき = before or on the way to the action · た-form + とき = after arriving/completing it.",
+      askHint: "行くとき = before going · 行ったとき = once there.",
     },
   },
 

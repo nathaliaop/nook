@@ -26,7 +26,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Ele não consegue encontrar o dicionário de kanji na biblioteca",
         ],
         translation:
-          "Com licença, é que eu não sei a leitura deste kanji; você poderia me dizer, por favor?",
+          "Com licença, é que eu não sei a leitura deste kanji. Você poderia me dizer, por favor?",
         note: "〜んですが、〜ていただけませんか: introdução suave + pedido educado",
       },
       {
@@ -75,7 +75,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Dê uma explicação educada usando 〜んです (por exemplo, por que você está cansado, atrasado ou estudando japonês) ou peça um conselho com 〜たらいいですか.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "〜んです enquadra a frase como contexto ou explicação suave; adjetivos-な e substantivos recebem な (ひまなんです).",
+      "〜んです enquadra a frase como contexto ou explicação suave. Adjetivos-な e substantivos recebem な (ひまなんです).",
     askHint: "Lembre-se: 痛いんです (adj-い), 行くんです (verbo), 休みなんです (substantivo).",
   },
   "notes-jp-nuance-iru": {
@@ -183,7 +183,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "だけ é neutro (“apenas 10 minutos”) e acompanha verbo na afirmativa.",
       "しか + verbo negativo destaca a escassez (“não tenho mais do que 10 minutos”).",
     ],
-    askHint: "だけ + afirmativa (neutro); しか + negativa (enfatiza insuficiência).",
+    askHint: "だけ + afirmativa (neutro). しか + negativa (enfatiza insuficiência).",
   },
 
   // =========================================================================
@@ -237,7 +237,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Você é estudante universitário e também faz bico em um café nas horas vagas. Qual frase coloca estudar na universidade como atividade principal?",
     optionExplanations: [
       "Isso inverte o foco, colocando o trabalho de meio período no café como atividade principal.",
-      "Em V1-ながら V2, V2 é sempre o foco principal; aqui, estudar na universidade.",
+      "Em V1-ながら V2, V2 é sempre o foco principal. Aqui, estudar na universidade.",
       "ながら se junta ao radical de ます (し), nunca à forma て (して).",
     ],
     askHint: "Lembre-se: [radical de ます da ação secundária] + ながら + [ação principal].",
@@ -252,14 +252,14 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn28-transform-nagara": {
     cue: "Junte em ações simultâneas (“tomar café lendo as notícias”)",
     explanation:
-      "Anexe ながら ao radical de ます da ação secundária de fundo; a ação principal vem por último.",
+      "Anexe ながら ao radical de ます da ação secundária de fundo. A ação principal vem por último.",
     askHint: "Estrutura: [radical de ます da ação secundária] + ながら + [ação principal].",
   },
   "mnn28-vocab-shishi": {
     cue: "Dê dois motivos pelos quais você gosta de uma cafeteria ou bairro usando 〜し、〜し。",
     explanation:
       "〜し empilha motivos naturais rumo a uma conclusão (lembre-se de usar だ antes de し em adj-な e substantivos).",
-    askHint: "静かだ → 静かだし; おいしい → おいしいし; 近い → 近いし.",
+    askHint: "静かだ → 静かだし · おいしい → おいしいし · 近い → 近いし.",
   },
 
   // =========================================================================
@@ -406,7 +406,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "止まる significa parar/interromper o movimento (como um carro, ônibus ou relógio).",
     ],
     askHint:
-      "Ambos se leem とまります: 泊まる = hospedar-se/pernoitar; 止まる = parar.",
+      "Ambos se leem とまります: 泊まる = hospedar-se/pernoitar · 止まる = parar.",
   },
   "notes-jp-transform-teoku": {
     cue: "Diga que você vai comprar as passagens com antecedência antes da viagem",
@@ -469,11 +469,11 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Você quer avisar sua equipe: “A reunião está prevista para terminar às 15h”. Qual estrutura combina com um horário oficial?",
     optionExplanations: [
       "予定です expressa programação ou cronograma oficial e combina naturalmente com eventos como 会議.",
-      "つもりです expressa a intenção firme de uma pessoa; um evento inanimado como uma reunião não tem つもり.",
+      "つもりです expressa a intenção firme de uma pessoa. Um evento inanimado como uma reunião não tem つもり.",
       "Volitiva + と思っています indica um pensamento ou desejo pessoal contínuo, não um cronograma objetivo.",
     ],
     askHint:
-      "Use 予定です para agendas e cronogramas; use つもりです ou 意向形 + と思っています para intenções pessoais.",
+      "Use 予定です para agendas e cronogramas. Use つもりです ou 意向形 + と思っています para intenções pessoais.",
   },
   "mnn31-transform-1": {
     cue: "Transforme em uma intenção pessoal contínua usando Forma volitiva + と思っています",
@@ -486,7 +486,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva uma frase compartilhando um plano ou meta pessoal para o próximo mês ou ano usando 〜ようと思っています ou 〜つもりです.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "〜ようと思っています soa reflexivo e em andamento (“estou pensando em”); 〜つもりです afirma uma decisão pessoal mais firme.",
+      "〜ようと思っています soa reflexivo e em andamento (“estou pensando em”). 〜つもりです afirma uma decisão pessoal mais firme.",
     askHint: "Exemplos: 旅行しようと思っています / お酒を飲まないつもりです.",
   },
   "mnn31-cloze-volitional": {
@@ -494,7 +494,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "No Grupo I, a sílaba da fileira u muda para a fileira o + う (行く → 行こう) para formar o volitivo.",
     askHint:
-      "〜ようと思っています = intenção em andamento; 〜つもりです = plano mais firme; 〜予定です = plano agendado/previsto.",
+      "〜ようと思っています = intenção em andamento · 〜つもりです = plano mais firme · 〜予定です = plano agendado/previsto.",
   },
 
   // =========================================================================
@@ -530,7 +530,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Deixar de tomar o remédio porque a febre já passou",
         ],
         translation:
-          "Pode ser que você ainda esteja com febre, então não se esforce demais; é melhor dormir cedo hoje.",
+          "Pode ser que você ainda esteja com febre, então não se esforce demais. É melhor dormir cedo hoje.",
         note: "〜かもしれません · 〜たほうがいいですよ",
       },
       {
@@ -560,7 +560,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "O conselho afirmativo usa a forma た antes de ほうがいいです (寝たほうがいいですよ), mesmo se referindo a uma ação futura!",
     askHint:
-      "Conselho afirmativo = V-た + ほうがいい; conselho negativo = V-ない + ほうがいい.",
+      "Conselho afirmativo = V-た + ほうがいい · conselho negativo = V-ない + ほうがいい.",
   },
   "mnn32-transform-1": {
     cue: "Suavize a previsão para uma possibilidade incerta (“Talvez neve amanhã”) usando 〜かもしれません",
@@ -586,7 +586,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma simples + そうです relata algo ouvido de terceiros (“ouvi na previsão que vai chover”).",
     ],
     askHint:
-      "Radical + そうです (おいしい → おいしそうです) = parece; Forma simples + そうです (おいしいそうです) = ouvi dizer que.",
+      "Radical + そうです (おいしい → おいしそうです) = parece · Forma simples + そうです (おいしいそうです) = ouvi dizer que.",
   },
 
   // =========================================================================
@@ -594,18 +594,18 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn33-nuance-request": {
     prompt:
-      "Você quer pedir a um colega que passe um recado a um cliente; algo fora das tarefas habituais dele. Qual opção soa mais respeitosa?",
+      "Você quer pedir a um colega que passe um recado a um cliente. Algo fora das tarefas habituais dele. Qual opção soa mais respeitosa?",
     optionExplanations: [
       "〜てください pressupõe que o pedido faz parte da função ou obrigação normal do ouvinte.",
       "〜ていただけませんか reconhece que você está pedindo um favor além da obrigação estrita da pessoa.",
     ],
     askHint:
-      "Regra prática: 〜てください para tarefas de rotina; 〜ていただけませんか ao pedir um favor extra ou falar com superiores.",
+      "Regra prática: 〜てください para tarefas de rotina. 〜ていただけませんか ao pedir um favor extra ou falar com superiores.",
   },
   "mnn33-cloze-prohibitive": {
     cue: "Escreva a forma proibitiva direta usando 〜な (“Não jogue lixo”)",
     explanation:
-      "A forma proibitiva (禁止) simplesmente acrescenta な à forma de dicionário; em todos os grupos verbais.",
+      "A forma proibitiva (禁止) simplesmente acrescenta な à forma de dicionário. Em todos os grupos verbais.",
     askHint:
       "Diferente do imperativo (命令, onde o Grupo I muda u→e e o Grupo II troca る→ろ), o proibitivo é sempre Forma de dicionário + な.",
   },
@@ -614,7 +614,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Use a forma simples + と言っていました para transmitir o que alguém disse (especialmente ao passar um recado adiante).",
     askHint:
-      "と言いました = disse diretamente para mim; と言っていました = comentou ou repassou indiretamente.",
+      "と言いました = disse diretamente para mim · と言っていました = comentou ou repassou indiretamente.",
   },
   "mnn33-listen-1": {
     variants: [
@@ -761,7 +761,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Os três conectores da Lição 34 deixam claros o modo exato, a ordem das ações ou etapas puladas em relatos do dia a dia.",
     askHint:
-      "Confira o tempo verbal antes de cada conector: V-た + とおりに / あとで; V-ない + で.",
+      "Confira o tempo verbal antes de cada conector: V-た + とおりに / あとで. V-ない + で.",
   },
 
   // =========================================================================
@@ -852,7 +852,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Conjugue na condicional ば (“se você ler com atenção”)",
     explanation:
       "Verbos do Grupo I trocam o som final u pela fileira e + ば: 読む → 読めば.",
-    askHint: "Grupo I: u → e + ば; Grupo II: る → れば; 来る → 来れば; する → すれば.",
+    askHint: "Grupo I: u → e + ば · Grupo II: る → れば · 来る → 来れば · する → すれば.",
   },
   "mnn35-transform-1": {
     cue: "Reescreva usando 〜ば〜ほど (“Quanto mais se pratica japonês, melhor se fica”)",
@@ -886,7 +886,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜ようになりました descreve uma mudança ocorrida (“passei a caminhar”), e não o esforço deliberado contínuo.",
     ],
     askHint:
-      "ようにしています = procurar manter o hábito deliberadamente; ようになりました = passar a / tornar-se capaz de.",
+      "ようにしています = procurar manter o hábito deliberadamente · ようになりました = passar a / tornar-se capaz de.",
   },
   "mnn36-produce-youni": {
     cue: "Escreva 1 frase sobre um hábito saudável ou de estudo que você procura manter usando 〜ようにしています.",
@@ -897,7 +897,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn36-speak-habit": {
     cue: "Diga em voz alta: Comente que você procura escrever um pouquinho de kanji todos os dias.",
     englishGloss: "Eu procuro escrever um pouquinho de kanji todo dia.",
-    askHint: "〜ずつ = aos poucos / um pouco de cada vez; 〜ようにしています = procurar fazer / manter o hábito de.",
+    askHint: "〜ずつ = aos poucos / um pouco de cada vez · 〜ようにしています = procurar fazer / manter o hábito de.",
   },
   "mnn36-listen-1": {
     variants: [
@@ -957,7 +957,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn36-cloze-1": {
     cue: "Complete com a forma potencial + ようになりました (“passei a conseguir nadar”)",
     explanation:
-      "A forma potencial de 泳ぐ (Grupo I) é 泳げる; combine com ようになりました para indicar uma habilidade recém-adquirida.",
+      "A forma potencial de 泳ぐ (Grupo I) é 泳げる. Combine com ようになりました para indicar uma habilidade recém-adquirida.",
     askHint: "泳ぐ (u) → 泳げる (e + る). Conecte diretamente antes de ようになりました.",
   },
   "mnn36-transform-1": {
@@ -981,7 +981,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn37-cloze-passive": {
     cue: "Coloque 踏む (pisar) na voz passiva no passado (“pisaram no meu pé”)",
     explanation:
-      "No Grupo I, む → まれる (踏まれる); passado educado → 踏まれました.",
+      "No Grupo I, む → まれる (踏まれる) · passado educado → 踏まれました.",
     askHint:
       "A voz passiva indireta/adversativa expressa um acontecimento indesejado que afetou você.",
   },
@@ -1020,7 +1020,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Hoje de manhã, no trem lotado, um desconhecido pisou no meu pé e doeu demais.",
-        note: "Passiva adversativa/de posse: 足を踏まれる; ter o pé pisado",
+        note: "Passiva adversativa/de posse: 足を踏まれる, ter o pé pisado",
       },
       {
         question: "O que se diz sobre o castelo?",
@@ -1060,7 +1060,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "から indica matéria-prima que muda de forma (ex.: 米から作られます), não autores.",
     ],
     askHint:
-      "Use によって para criadores/inventores; で para materiais visíveis (木で作られる); から para matérias-primas transformadas (ぶどうから作られる).",
+      "Use によって para criadores/inventores. で para materiais visíveis (木で作られる). から para matérias-primas transformadas (ぶどうから作られる).",
   },
   "mnn37-cloze-1": {
     cue: "Coloque o verbo na passiva educada no passado (“levei bronca da minha mãe”)",
@@ -1093,7 +1093,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "忘れる pede objeto direto marcado por を → V-辞書形 + のを忘れました.",
     askHint:
-      "のは + Adj; のが + 好き/上手/速い; のを + 忘れました/知っています.",
+      "のは + Adj. のが + 好き/上手/速い. のを + 忘れました/知っています.",
   },
   "mnn38-nuance-no-particles": {
     prompt:
@@ -1207,7 +1207,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "A forma て de causa (〜て / 〜なくて) não pode ser seguida de pedidos, ordens ou intenções.",
     ],
     askHint:
-      "Regra: forma て de causa → apenas sentimentos e resultados incontroláveis; 〜ので → funciona com pedidos e justificativas educadas!",
+      "Regra: forma て de causa → apenas sentimentos e resultados incontroláveis · 〜ので → funciona com pedidos e justificativas educadas!",
   },
   "mnn39-transform-te-cause": {
     cue: "Ligue o fato gerador à emoção com a forma て (“Fiquei aliviado ao ouvir a notícia”)",
@@ -1271,10 +1271,10 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "A forma て de causa não pode ser seguida de ações voluntárias, pedidos ou pedidos de permissão.",
       "〜ので conecta o motivo a um pedido ou pedido de permissão com fluidez e polidez.",
-      "悪い é um adjetivo-い, portanto liga-se direto a ので (悪いので); な é só para adj-な e substantivos.",
+      "悪い é um adjetivo-い, portanto liga-se direto a ので (悪いので). な é só para adj-な e substantivos.",
     ],
     askHint:
-      "Forma て causal se restringe a sentimentos e resultados involuntários; use 〜ので para pedidos educados, justificativas e intenções.",
+      "Forma て causal se restringe a sentimentos e resultados involuntários. Use 〜ので para pedidos educados, justificativas e intenções.",
   },
   "mnn39-cloze-1": {
     cue: "Conecte o motivo com substantivo de forma educada usando 〜ので (“como hoje é feriado/folga”)",
@@ -1295,7 +1295,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
       "〜ので suaviza explicações e funciona naturalmente com justificativas, pedidos e frases educadas.",
-    askHint: "Lembre-se: adj-い / verbo + ので; adj-な / substantivo + なので.",
+    askHint: "Lembre-se: adj-い / verbo + ので. Adj-な / substantivo + なので.",
   },
 
   // =========================================================================
@@ -1305,7 +1305,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Incorpore uma pergunta de sim/não (“se o tamanho serve ou não”)",
     explanation:
       "Perguntas subordinadas de sim/não anexam かどうか à forma simples (sem だ em substantivos e adj-な).",
-    askHint: "Pergunta com pronome interrogativo → か; pergunta de sim/não → かどうか.",
+    askHint: "Pergunta com pronome interrogativo → か · pergunta de sim/não → かどうか.",
   },
   "mnn40-nuance-drop-da": {
     prompt: "Qual frase incorpora corretamente “se essa história é verdade”?",
@@ -1419,7 +1419,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Quando o falante é o sujeito (私は) recebendo de um superior (先生に), usa-se o verbo humilde いただきました.",
       "くださいます exige o superior como sujeito (先生が私にくださいました).",
     ],
-    askHint: "Sujeito = 私 → いただきます; Sujeito = 先生/部長 → くださいます.",
+    askHint: "Sujeito = 私 → いただきます · Sujeito = 先生/部長 → くださいます.",
   },
   "mnn41-transform-polite-favor": {
     cue: "Eleve para japonês respeitoso/honorífico (部長 como sujeito)",
@@ -1468,7 +1468,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn41-reading-1": {
     instruction: READING_INSTRUCTION,
     translation:
-      "No meu aniversário, ganhei do gerente uma caneta-tinteiro linda. Além disso, no caminho de volta ele ainda fez a gentileza de me dar carona até a estação; sou muito grato.",
+      "No meu aniversário, ganhei do gerente uma caneta-tinteiro linda. Além disso, no caminho de volta ele ainda fez a gentileza de me dar carona até a estação. Sou muito grato.",
     askHint:
       "Repare na direção: 部長からいただきました (sujeito = eu, forma humilde) vs. 部長が送ってくださいました (sujeito = gerente, forma honorífica).",
   },
@@ -1506,7 +1506,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva uma frase expressando gratidão por algo que um professor ou chefe lhe deu ou fez por você usando いただきました ou くださいました.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "Mantenha as partículas alinhadas: に com いただきました (eu recebi); が com くださいました (ele/ela gentilmente fez).",
+      "Mantenha as partículas alinhadas: に com いただきました (eu recebi). が com くださいました (ele/ela gentilmente fez).",
     askHint: "Exemplos: 部長が親切にしてくださいました / 先生に辞書をいただきました.",
   },
 
@@ -1516,8 +1516,8 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn42-cloze-tameni": {
     cue: "Conecte uma finalidade com substantivo (“pela minha família”)",
     explanation:
-      "Substantivos levam の antes de ために (家族のために, 健康のために); verbos usam a forma de dicionário + ために.",
-    askHint: "V-辞書形 + ために; N + のために.",
+      "Substantivos levam の antes de ために (家族のために, 健康のために). Verbos usam a forma de dicionário + ために.",
+    askHint: "V-辞書形 + ために. N + のために.",
   },
   "mnn42-nuance-tameni-vs-noni": {
     prompt:
@@ -1527,7 +1527,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "ために expressa o objetivo intencional de uma pessoa (“faço X para Y”), não a avaliação de utilidade de um objeto com 便利です.",
     ],
     askHint:
-      "Lembre-se: 使う / 便利 / かかる / 必要 → のに; objetivo humano deliberado → ために.",
+      "Lembre-se: 使う / 便利 / かかる / 必要 → のに · objetivo humano deliberado → ために.",
   },
   "mnn42-produce-purpose": {
     cue: "Escreva 1 frase apresentando um objetivo pessoal e o que você está fazendo para alcançá-lo usando 〜ために.",
@@ -1593,7 +1593,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "V-dicionário + のに é a estrutura padrão com 時間がかかります, お金がかかります e 必要です.",
     ],
     askHint:
-      "Use V-dicionário + のに com 使う, 便利, いい, かかる (tempo/dinheiro) e 必要; use V-dicionário + ために para esforço voluntário.",
+      "Use V-dicionário + のに com 使う, 便利, いい, かかる (tempo/dinheiro) e 必要. Use V-dicionário + ために para esforço voluntário.",
   },
   "mnn42-cloze-1": {
     cue: "Acrescente のために após o substantivo (“pelo meu futuro”)",
@@ -1633,7 +1633,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma de dicionário (降る) + そうです indica boato/relato (“ouvi dizer que vai chover”), o que conflita com 今にも.",
     ],
     askHint:
-      "Radical + そうです = parece (impressão visual); Forma simples + そうです = ouvi dizer que (relato, L47).",
+      "Radical + そうです = parece (impressão visual) · Forma simples + そうです = ouvi dizer que (relato, L47).",
   },
   "mnn43-transform-tekuru": {
     cue: "Diga que você vai dar uma saidinha para comprar café e já volta usando 〜てきます",
@@ -1778,7 +1778,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Para mudar de canal para o jornal da noite",
         ],
         translation:
-          "Com licença, o volume da TV está alto demais; você poderia abaixar um pouquinho, por favor?",
+          "Com licença, o volume da TV está alto demais. Você poderia abaixar um pouquinho, por favor?",
         note: "Adj-い く + します: tornar algo mais [adj] (小さくする)",
       },
     ],
@@ -1820,7 +1820,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     placeholder: TRANSFORM_PLACEHOLDER,
     explanation:
       "Tire い de 重い e acrescente すぎる (重すぎる → 重すぎて / 重すぎます). Lembre que すぎる é verbo do Grupo II!",
-    askHint: "Radical de adj-い + すぎます (高い → 高すぎます; いい → よすぎます).",
+    askHint: "Radical de adj-い + すぎます (高い → 高すぎます, いい → よすぎます).",
   },
   "mnn44-produce-1": {
     cue: "Escreva uma frase avaliando um objeto ou lugar do cotidiano (caneta, sapato, aplicativo, bairro) usando 〜やすい ou 〜にくい.",
@@ -1848,7 +1848,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "のに expressa frustração ou contraste (“apesar de / mesmo que”) e não pode anteceder ordens.",
     ],
     askHint:
-      "Regras formais de contingência = 〜場合は; contraste com decepção = 〜のに.",
+      "Regras formais de contingência = 〜場合は · contraste com decepção = 〜のに.",
   },
   "mnn45-produce-noni": {
     cue: "Escreva 1 frase expressando um contraste surpreendente ou frustrante usando 〜のに.",
@@ -1893,7 +1893,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       },
     ],
     askHint:
-      "Preste atenção em 〜場合は (em caso de...) e 〜のに (mesmo que / apesar de; expressando surpresa ou frustração).",
+      "Preste atenção em 〜場合は (em caso de...) e 〜のに (mesmo que / apesar de, expressando surpresa ou frustração).",
   },
   "mnn45-reading-1": {
     instruction: READING_INSTRUCTION,
@@ -1949,22 +1949,22 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "たった今 combina sempre com V-たところです para marcar uma ação concluída há instantes.",
     askHint:
-      "V-辞書形 ところ = prestes a; V-ている ところ = bem no meio de; V-た ところ = acabou de fazer.",
+      "V-辞書形 ところ = prestes a · V-ている ところ = bem no meio de · V-た ところ = acabou de fazer.",
   },
   "mnn46-nuance-tokoro-vs-bakari": {
     prompt:
       "Você se mudou para o Japão há dois meses e ainda sente que acabou de chegar. Qual expressão serve para “Acabei de vir para o Japão há dois meses”?",
     optionExplanations: [
-      "〜たばかりです expressa uma sensação subjetiva de algo recente; funciona para dias, semanas ou até meses atrás!",
+      "〜たばかりです expressa uma sensação subjetiva de algo recente. Funciona para dias, semanas ou até meses atrás!",
       "〜たところです vale estritamente para ações terminadas literalmente há segundos ou poucos minutos.",
     ],
     askHint:
-      "Há instantes → 〜たところです; parece recente (dias/meses) → 〜たばかりです.",
+      "Há instantes → 〜たところです · parece recente (dias/meses) → 〜たばかりです.",
   },
   "mnn46-transform-hazu": {
     cue: "Expresse expectativa lógica (“Ela morou em Paris por 5 anos, então deve falar francês muito bem”)",
     explanation:
-      "Adjetivos-な levam な antes de はずです (上手なはずです); substantivos levam の (休みのはずです).",
+      "Adjetivos-な levam な antes de はずです (上手なはずです). Substantivos levam の (休みのはずです).",
     askHint: "Lembre-se: 上手 é adjetivo-な → 上手なはずです.",
   },
   "mnn46-reading-delivery": {
@@ -2042,7 +2042,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     placeholder: TRANSFORM_PLACEHOLDER,
     explanation:
       "Use forma simples + はずです quando você tem uma base lógica sólida para esperar que algo seja verdade.",
-    askHint: "Lembre-se: V / adj-い + はず; adj-な + なはず; Substantivo + のはず.",
+    askHint: "Lembre-se: V / adj-い + はず. Adj-な + なはず. Substantivo + のはず.",
   },
   "mnn46-produce-1": {
     cue: "Escreva uma frase indicando o momento exato de uma ação (〜ところです), algo recente (〜たばかり) ou uma expectativa lógica (〜はずです).",
@@ -2069,7 +2069,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma simples + そうです relata algo ouvido de outra pessoa, não uma dedução sua pelos sentidos.",
     ],
     askHint:
-      "Ouvido de uma fonte (によると) → そうです; deduzido por pistas sensoriais (どうも) → ようです.",
+      "Ouvido de uma fonte (によると) → そうです · deduzido por pistas sensoriais (どうも) → ようです.",
   },
   "mnn47-transform-hearsay": {
     cue: "Transforme esta notícia em relato de terceiros começando com 「ニュースによると、」",
@@ -2124,7 +2124,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Diga em voz alta: Relate que, segundo o noticiário, muita gente compareceu ao festival.",
     englishGloss: "Segundo as notícias, muita gente se reuniu no festival.",
     askHint:
-      "そうです de relato segue sempre uma forma simples completa (集まった + そうです; だ permanece em substantivos e adj-な!).",
+      "そうです de relato segue sempre uma forma simples completa (集まった + そうです, だ permanece em substantivos e adj-な!).",
   },
   "mnn47-nuance-1": {
     prompt:
@@ -2150,13 +2150,13 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Substitua と思います por ようです para basear sua dedução em pistas observáveis (電気が消えている).",
     askHint:
-      "Formas antes de ようです: V / adj-い simples + ようです; adj-な + なようです; Substantivo + のようです.",
+      "Formas antes de ようです: V / adj-い simples + ようです. Adj-な + なようです. Substantivo + のようです.",
   },
   "mnn47-produce-1": {
     cue: "Escreva uma frase de relato com 〜によると〜そうです, OU uma dedução sensorial com 〜ようです.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "Mantenha a diferença bem clara: そうです (L47) = ouvido/lido de uma fonte; ようです = deduzido pelos seus próprios sentidos.",
+      "Mantenha a diferença bem clara: そうです (L47) = ouvido/lido de uma fonte · ようです = deduzido pelos seus próprios sentidos.",
     askHint:
       "Expressões sensoriais da Lição 47: 音がする, 声がする, においがする, 味がする.",
   },
@@ -2178,7 +2178,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Evite dois を na mesma oração: use に para o agente da ação em verbos transitivos.",
     ],
     askHint:
-      "Verbo intransitivo → Pessoa を (娘を留学させる); Verbo transitivo → Pessoa に + Objeto を.",
+      "Verbo intransitivo → Pessoa を (娘を留学させる) · Verbo transitivo → Pessoa に + Objeto を.",
   },
   "mnn48-transform-causative": {
     cue: "Reescreva usando a forma causativa (“O professor deixou os alunos expressarem suas opiniões livremente”)",
@@ -2240,12 +2240,12 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt:
       "Você quer dizer “Fiz meu irmão mais novo comprar leite” (usando o transitivo 買う + 牛乳を). Qual partícula marca 弟?",
     optionExplanations: [
-      "Dois を (弟を牛乳を) são agramaticais em japonês; com verbo transitivo, marque a pessoa com に.",
+      "Dois を (弟を牛乳を) são agramaticais em japonês. Com verbo transitivo, marque a pessoa com に.",
       "Quando o verbo já possui objeto direto (牛乳を), quem realiza a ação recebe に (弟に).",
       "買られました é voz passiva (“tive leite comprado pelo meu irmão”), não causativa (“fiz ele comprar”).",
     ],
     askHint:
-      "Regra de partículas no causativo: V transitivo → Pessoa に + Objeto を + V-causativo; V intransitivo → Pessoa を (obrigar) / に (permitir) + V-causativo.",
+      "Regra de partículas no causativo: V transitivo → Pessoa に + Objeto を + V-causativo. V intransitivo → Pessoa を (obrigar) / に (permitir) + V-causativo.",
   },
   "mnn48-cloze-1": {
     cue: "Forme o causativo + ていただけませんか (“poderia me deixar descansar um pouco?”)",
@@ -2265,7 +2265,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva uma frase pedindo permissão com cortesia usando 〜させていただけませんか, OU descrevendo o que pais/professores fazem ou deixam alguém fazer.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "Lembre-se: Grupo I u→a + せる (行く→行かせる, 買う→買わせる); Grupo II る→させる; 来る→来させる; する→させる.",
+      "Lembre-se: Grupo I u→a + せる (行く→行かせる, 買う→買わせる) · Grupo II る→させる · 来る→来させる · する→させる.",
     askHint: "Exemplos: 子供に野菜を食べさせます / 少し考えさせていただけませんか.",
   },
 
@@ -2287,7 +2287,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "いただく pertence à linguagem humilde (謙譲語), nunca use um verbo humilde para a ação de um convidado!",
     ],
     askHint:
-      "Convidado/professor come ou bebe → 召し上がる (honorífico); eu como ou bebo → いただく (humilde).",
+      "Convidado/professor come ou bebe → 召し上がる (honorífico) · eu como ou bebo → いただく (humilde).",
   },
   "mnn49-transform-oninaru": {
     cue: "Eleve para お + radical de V-ます + になりました (“O gerente já foi embora”)",
@@ -2312,7 +2312,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "O presidente acabou de ir embora agora há pouco, mas disseram que ele volta amanhã às nove da manhã.",
-        note: "お帰りになりました (foi embora) e いらっしゃる (ir/vir/estar; linguagem honorífica)",
+        note: "お帰りになりました (foi embora) e いらっしゃる (ir/vir/estar, linguagem honorífica)",
       },
       {
         question: "O que o anfitrião está perguntando ao convidado?",
@@ -2357,7 +2357,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn49-cloze-1": {
     cue: "Use o verbo honorífico especial para 言う (“o que o professor disse?”)",
     explanation:
-      "O verbo honorífico especial para 言う é おっしゃる; na forma polida, perde o り → おっしゃいます.",
+      "O verbo honorífico especial para 言う é おっしゃる. Na forma polida, perde o り → おっしゃいます.",
     askHint:
       "Cinco verbos honoríficos irregulares em -る perdem o り antes de ます: いらっしゃいます, おっしゃいます, なさいます, くださいます e ござる→ございます.",
   },
@@ -2373,7 +2373,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva uma frase em linguagem honorífica (尊敬語) descrevendo ou perguntando sobre a ação de um professor, chefe ou convidado.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "Escolha a forma honorífica adequada ao verbo: dê preferência aos verbos honoríficos próprios; caso não existam, use お + radical + になります ou a forma られます.",
+      "Escolha a forma honorífica adequada ao verbo: dê preferência aos verbos honoríficos próprios. Caso não existam, use お + radical + になります ou a forma られます.",
     askHint: "Exemplos: 部長はもうお帰りになりました / こちらをご覧になりましたか.",
   },
 
@@ -2392,10 +2392,10 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Você quer avisar um cliente: “Irei ao seu escritório amanhã às 10h”. Qual verbo de keigo é adequado para a SUA própria ação?",
     optionExplanations: [
       "参ります pertence à linguagem humilde (謙譲語) e rebaixa corretamente o seu próprio deslocamento em sinal de respeito ao cliente.",
-      "いらっしゃいます pertence à linguagem honorífica (尊敬語); usá-lo para si mesmo coloca você acima do ouvinte!",
+      "いらっしゃいます pertence à linguagem honorífica (尊敬語). Usá-lo para si mesmo coloca você acima do ouvinte!",
     ],
     askHint:
-      "Nunca use linguagem honorífica (いらっしゃる・おっしゃる) para si mesmo; use linguagem humilde (参る・申す・伺う).",
+      "Nunca use linguagem honorífica (いらっしゃる・おっしゃる) para si mesmo. Use linguagem humilde (参る・申す・伺う).",
   },
   "mnn50-produce-keigo-email": {
     cue: "Escreva 1 frase formal de trabalho oferecendo enviar documentos ou acompanhar um visitante usando お〜します / ご〜いたします.",
@@ -2405,7 +2405,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "mnn50-reading-letter": {
     instruction:
-      "Leia esta carta formal de agradecimento; toque em qualquer palavra sublinhada para ver a leitura.",
+      "Leia esta carta formal de agradecimento. Toque em qualquer palavra sublinhada para ver a leitura.",
     translation:
       "Prezado Professor, como o senhor tem passado? Agradeço de coração toda a sua atenção e gentileza outro dia. Aguardo com alegria a oportunidade de revê-lo. Atenciosamente.",
     askHint:
@@ -2485,7 +2485,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Troque 行きます pelo verbo humilde 伺います (visitar o local de alguém) ou 参ります (ir/vir humilde).",
     askHint:
-      "伺う transmite humildade especificamente em relação à pessoa visitada; 参る é a forma humilde geral de ir/vir.",
+      "伺う transmite humildade especificamente em relação à pessoa visitada. 参る é a forma humilde geral de ir/vir.",
   },
   "mnn50-produce-1": {
     cue: "Escreva uma frase em linguagem humilde (謙譲語) oferecendo ajuda ou relatando uma ação sua a um professor ou cliente.",

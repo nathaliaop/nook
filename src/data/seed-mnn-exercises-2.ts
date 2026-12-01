@@ -113,7 +113,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "日本へ行きますまえに、漢字を勉強しました。",
           correct: false,
-          explanation: "Polite ます-form cannot connect to まえに; convert to dictionary form first.",
+          explanation: "Polite ます-form cannot connect to まえに. Convert to dictionary form first.",
         },
       ],
       askHint: "Rule: [V-辞書形 / N の] + まえに, regardless of whether the whole sentence is present or past.",
@@ -238,7 +238,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       readingHint: "いちど ふじさんに のぼった ことが あります",
       englishGloss: "I have climbed Mt. Fuji once.",
       acceptedKeywords: ["富士山", "ふじさん", "登った", "のぼった", "ことがあります"],
-      askHint: "V-た + ことがあります states a life experience; 登る takes に for the mountain.",
+      askHint: "V-た + ことがあります states a life experience. 登る takes に for the mountain.",
     },
   },
   {
@@ -267,7 +267,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           explanation: "Simple past (〜ました) states a specific recent event with a concrete time like 先週.",
         },
       ],
-      askHint: "Use 〜ました for specific past events; reserve 〜たことがあります for general life experiences.",
+      askHint: "Use 〜ました for specific past events. Reserve 〜たことがあります for general life experiences.",
     },
   },
   {
@@ -340,7 +340,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "きのうのパーティー、どうだった？ とても楽しかったよ。料理もおいしかった。",
           english: "How was yesterday’s party? It was really fun. The food was delicious too.",
-          note: "Plain past: でした → だった; い-adj drops です (楽しかった)",
+          note: "Plain past: でした → だった. い-adj drops です (楽しかった)",
         },
       ],
     },
@@ -564,7 +564,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "日本の秋はとてもきれいだと思います。",
       requiredKeywords: ["と思います", "とおもいます"],
       explanation: "Use と思います to express personal opinions or guesses smoothly.",
-      askHint: "Check your plain form right before と: い-adj stays as-is; な-adj/noun adds だ.",
+      askHint: "Check your plain form right before と: い-adj stays as-is. な-adj/noun adds だ.",
     },
   },
 
@@ -650,12 +650,12 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "これは母は作ったケーキです。",
           correct: false,
-          explanation: "は cannot mark the subject inside a modifying clause; replace は with が.",
+          explanation: "は cannot mark the subject inside a modifying clause. Replace は with が.",
         },
         {
           text: "これは母が作りましたケーキです。",
           correct: false,
-          explanation: "Polite ます/ました forms cannot directly modify a noun; use plain form (作った).",
+          explanation: "Polite ます/ました forms cannot directly modify a noun. Use plain form (作った).",
         },
         {
           text: "これは母が作ったケーキです。",
@@ -763,7 +763,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L23 · Speaking",
     payload: {
-      cue: "Say aloud: Give directions; if you turn right at that corner, there is a bank.",
+      cue: "Say aloud: Give directions. If you turn right at that corner, there is a bank.",
       targetText: "あの角を右へ曲がると銀行があります",
       readingHint: "あの かどを みぎへ まがると ぎんこうが あります",
       englishGloss: "If you turn right at that corner, there is a bank.",
@@ -786,7 +786,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       acceptedAnswers: ["行った", "いった"],
       answerDisplay: "行った (いった)",
       explanation: "Because buying a kimono in Kyoto happened AFTER arriving in Japan, use た-form (行ったとき).",
-      askHint: "行くとき = before/on the way to Japan; 行ったとき = after arriving in Japan.",
+      askHint: "行くとき = before/on the way to Japan · 行ったとき = after arriving in Japan.",
     },
   },
   {
@@ -1007,7 +1007,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "休みになったら、北海道へ旅行に行きたいです。",
       requiredKeywords: ["たら", "だら", "ても", "でも"],
-      explanation: "〜たら sets a condition or future trigger; 〜ても / 〜でも states that the outcome holds regardless.",
+      explanation: "〜たら sets a condition or future trigger. 〜ても / 〜でも states that the outcome holds regardless.",
       askHint: "Examples: 雨が降ったら家にいます / 高くてもこの靴を買いたいです.",
     },
   },
@@ -1090,7 +1090,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "ちょっと頭が痛いので、早く帰りたいんです。",
       requiredKeywords: ["んです", "たらいいですか", "だらいいですか"],
-      explanation: "〜んです frames a sentence as background context or a gentle explanation; な-adjectives and nouns add な (ひまなんです).",
+      explanation: "〜んです frames a sentence as background context or a gentle explanation. な-adjectives and nouns add な (ひまなんです).",
       askHint: "Remember: 痛いんです (い-adj), 行くんです (verb), 休みなんです (noun).",
     },
   },
@@ -1265,7 +1265,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "カフェでアルバイトをしながら、大学で勉強しています。",
           correct: true,
-          explanation: "In V1-ながら V2, V2 is always the main focus; here, studying at university.",
+          explanation: "In V1-ながら V2, V2 is always the main focus. Here, studying at university.",
         },
         {
           text: "カフェでアルバイトをしてながら、大学で勉強しています。",
@@ -1492,7 +1492,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "会議は三時に終わるつもりです。",
           correct: false,
-          explanation: "つもりです expresses a person’s own firm intention; an inanimate event like a meeting cannot have a つもり.",
+          explanation: "つもりです expresses a person’s own firm intention. An inanimate event like a meeting cannot have a つもり.",
         },
         {
           text: "会議は三時に終わろうと思っています。",
@@ -1500,7 +1500,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           explanation: "Volitional + と思っています expresses an individual’s ongoing personal thought or wish, not an objective schedule.",
         },
       ],
-      askHint: "Use 予定です for schedules/timetables; use つもりです or 意向形+と思っています for personal intentions.",
+      askHint: "Use 予定です for schedules/timetables. Use つもりです or 意向形+と思っています for personal intentions.",
     },
   },
   {
@@ -1533,7 +1533,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "来年、日本語の試験を受けるつもりです。",
       requiredKeywords: ["と思っています", "とおもっています", "つもりです"],
-      explanation: "〜ようと思っています sounds reflective and ongoing; 〜つもりです states a firmer personal decision.",
+      explanation: "〜ようと思っています sounds reflective and ongoing. 〜つもりです states a firmer personal decision.",
       askHint: "Examples: 旅行しようと思っています / お酒を飲まないつもりです.",
     },
   },
@@ -1554,7 +1554,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       acceptedAnswers: ["寝た", "ねた"],
       answerDisplay: "寝た (ねた)",
       explanation: "Affirmative advice uses the た-form before ほうがいいです (寝たほうがいいですよ), even for future action!",
-      askHint: "Affirmative advice = V-た + ほうがいい; negative advice = V-ない + ほうがいい.",
+      askHint: "Affirmative advice = V-た + ほうがいい · negative advice = V-ない + ほうがいい.",
     },
   },
   {
@@ -1716,7 +1716,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "今朝は急いでいたので、朝ごはんを食べないで家を出ました。",
       requiredKeywords: ["とおりに", "通りに", "あとで", "後で", "ないで"],
       explanation: "All three L34 connectors clarify exact method, order, or omitted steps in everyday narratives.",
-      askHint: "Check tense before each connector: V-た + とおりに / あとで; V-ない + で.",
+      askHint: "Check tense before each connector: V-た + とおりに / あとで. V-ない + で.",
     },
   },
 ];

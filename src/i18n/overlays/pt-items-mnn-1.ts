@@ -402,7 +402,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn16-reading-1": {
     instruction: "Leia para compreender: toque em qualquer palavra sublinhada para ver a leitura.",
     translation: "Depois de terminar o trabalho, jantei no restaurante da estação. Esse lugar é barato e a comida é muito gostosa.",
-    askHint: "〜てから destaca concluir a primeira ação antes de iniciar a seguinte; 安い vira 安くて para ligar à próxima oração.",
+    askHint: "〜てから destaca concluir a primeira ação antes de iniciar a seguinte. 安い vira 安くて para ligar à próxima oração.",
   },
   "mnn17-reading-1": {
     instruction: "Leia para compreender: toque em qualquer palavra sublinhada para ver a leitura.",
@@ -567,10 +567,10 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn15-speak-1": {
     cue: "Diga em voz alta: Pergunte educadamente se pode se sentar aqui.",
     englishGloss: "Com licença, posso me sentar aqui?",
-    askHint: "座ります (Grupo 1) → 座って + もいいですか; o local onde se senta leva に (ここに).",
+    askHint: "座ります (Grupo 1) → 座って + もいいですか. O local onde se senta leva に (ここに).",
   },
   "mnn16-speak-1": {
-    cue: "Diga em voz alta: Encadeie sua rotina matinal; acordar, tomar café e ir para a empresa.",
+    cue: "Diga em voz alta: Encadeie sua rotina matinal. Acordar, tomar café e ir para a empresa.",
     englishGloss: "Acordo de manhã, tomo café e vou para a empresa.",
     askHint: "Somente o último verbo (行きます) carrega o tempo verbal de toda a sequência.",
   },
@@ -587,7 +587,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn19-speak-1": {
     cue: "Diga em voz alta: Conte a um amigo que você já escalou o Monte Fuji uma vez.",
     englishGloss: "Já escalei o Monte Fuji uma vez.",
-    askHint: "V-た + ことがあります expressa experiência de vida; 登る usa に para a montanha.",
+    askHint: "V-た + ことがあります expressa experiência de vida. 登る usa に para a montanha.",
   },
   "mnn20-speak-1": {
     cue: "Diga em voz alta: Convide informalmente um amigo próximo para almoçar amanhã.",
@@ -605,7 +605,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Coloque a oração verbal na forma simples logo antes de 時間: 朝ごはんを食べる時間.",
   },
   "mnn23-speak-1": {
-    cue: "Diga em voz alta: Dê direções; se virar à direita naquela esquina, há um banco.",
+    cue: "Diga em voz alta: Dê direções. Se virar à direita naquela esquina, há um banco.",
     englishGloss: "Se virar à direita naquela esquina, há um banco.",
     askHint: "V-辞書形 + と é o padrão clássico para indicar caminhos e direções.",
   },
@@ -627,7 +627,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn01-transform-1": {
     cue: "Transforme esta afirmação em uma pergunta polida de sim/não.",
     placeholder: "Digite a frase reescrita em japonês...",
-    explanation: "Basta adicionar か ao final de uma frase com です; a ordem das palavras não muda.",
+    explanation: "Basta adicionar か ao final de uma frase com です. A ordem das palavras não muda.",
     askHint: "Perguntas de sim/não em japonês mantêm exatamente a mesma ordem das palavras e apenas acrescentam か no final.",
   },
   "mnn02-transform-1": {
@@ -705,7 +705,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn14-transform-1": {
     cue: "Reescreva como uma ação acontecendo agora (“Sato está tomando café agora”).",
     placeholder: "Digite a frase reescrita em japonês...",
-    explanation: "No Grupo 1, み muda para んで (飲みます → 飲んで); depois adicione います para ação em andamento.",
+    explanation: "No Grupo 1, み muda para んで (飲みます → 飲んで). Depois adicione います para ação em andamento.",
     askHint: "飲みます → 飲んで + います = 飲んでいます.",
   },
   "mnn15-transform-1": {
@@ -794,7 +794,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn03-produce-1": {
     cue: "Pergunte onde fica um setor de um prédio, ou pergunte o preço/origem de um item.",
     placeholder: "Escreva sua própria frase em japonês...",
-    explanation: "Use どこ/どちら para locais e いくら para preços; ambos terminam com ですか.",
+    explanation: "Use どこ/どちら para locais e いくら para preços. Ambos terminam com ですか.",
     askHint: "Acrescente すみません no início para soar natural ao falar com atendentes.",
   },
   "mnn04-produce-1": {
@@ -807,7 +807,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva aonde você foi (ou vai), com quem (と) e em que transporte viajou (で).",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "Combine Pessoa と + Transporte で + Local へ antes de 行きます・来ます・帰ります.",
-    askHint: "Se foi sozinho(a), use 一人で; se foi a pé, use 歩いて.",
+    askHint: "Se foi sozinho(a), use 一人で. Se foi a pé, use 歩いて.",
   },
   "mnn06-produce-1": {
     cue: "Escreva uma frase sobre uma ação que você faz em um lugar específico usando Local で Objeto を V.",
@@ -837,7 +837,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Descreva onde algo ou alguém está usando uma palavra de posição (上・下・中・隣・近く・間) e あります/います.",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "Ligue o objeto de referência à palavra de posição com の e marque todo o local com に.",
-    askHint: "Lembre-se: あります para coisas inanimadas e plantas; います para pessoas e animais.",
+    askHint: "Lembre-se: あります para coisas inanimadas e plantas. います para pessoas e animais.",
   },
   "mnn11-produce-1": {
     cue: "Diga com que frequência faz uma atividade (Período に 〜回) ou quanto tempo leva um trajeto (〜かかります).",
@@ -873,7 +873,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Encadeie duas ações em sequência (〜て、〜 / 〜てから、〜) ou encadeie dois adjetivos (〜くて / 〜で).",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "Use a forma て para sequenciar ações em ordem e くて/で para conectar qualidades compatíveis.",
-    askHint: "Evite encadear adjetivos de tons opostos com くて/で; use が (“mas”) para contraste.",
+    askHint: "Evite encadear adjetivos de tons opostos com くて/で. Use が (“mas”) para contraste.",
   },
   "mnn17-produce-1": {
     cue: "Escreva uma frase usando V-ないでください, V-なければなりません ou V-なくてもいいです.",
@@ -897,13 +897,13 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Escreva uma frase informal na forma simples para um amigo sobre algo que você fez (ou não fez) ontem.",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "O passado simples usa a forma た (見た, 行った, 飲んだ) ou 〜なかった para o passado negativo.",
-    askHint: "Mantenha a frase inteira na forma simples; evite です ou ます.",
+    askHint: "Mantenha a frase inteira na forma simples. Evite です ou ます.",
   },
   "mnn21-produce-1": {
     cue: "Compartilhe sua opinião sobre uma cidade, estação do ano ou o estudo de japonês usando forma simples + と思います.",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "Use と思います para expressar opiniões pessoais ou suposições com naturalidade.",
-    askHint: "Confira a forma simples logo antes de と: adjetivo い fica igual; adjetivo な e substantivo acrescentam だ.",
+    askHint: "Confira a forma simples logo antes de と: adjetivo い fica igual. Adjetivo な e substantivo acrescentam だ.",
   },
   "mnn22-produce-1": {
     cue: "Descreva um lugar onde você quer morar ou algo que comprou/ganhou usando uma oração modificadora de substantivo.",
@@ -926,7 +926,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn25-produce-1": {
     cue: "Escreva uma frase sobre um plano ou determinação usando 〜たら (“se / quando”) ou 〜ても / 〜でも (“mesmo que”).",
     placeholder: "Escreva sua própria frase em japonês...",
-    explanation: "〜たら define uma condição ou gatilho futuro; 〜ても / 〜でも indica que o resultado vale mesmo assim.",
+    explanation: "〜たら define uma condição ou gatilho futuro. 〜ても / 〜でも indica que o resultado vale mesmo assim.",
     askHint: "Exemplos: 雨が降ったら家にいます / 高くてもこの靴を買いたいです.",
   },
 
@@ -987,7 +987,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn16-cloze-adj-chain": {
     cue: "Encadeie o adjetivo い 広い (“Este quarto é espaçoso e claro”)",
     explanation: "Adjetivos い perdem o い final e recebem くて para se ligar a outro adjetivo.",
-    askHint: "Adj. い → くて (広くて); Adj. な / Substantivo → で (静かで).",
+    askHint: "Adj. い → くて (広くて) · Adj. な / Substantivo → で (静かで).",
   },
   "mnn18-cloze-maeni": {
     cue: "Use a forma de dicionário antes de まえに (“Antes de dormir, li um livro”)",
@@ -1006,8 +1006,8 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "mnn23-cloze-toki-tense": {
     cue: "Escolha entre forma de dicionário e forma た: “Ao ir para o Japão (antes de embarcar), comprei uma mala nova”",
-    explanation: "Forma de dicionário + とき = antes ou a caminho da ação; forma た + とき = depois de chegar/concluir a ação.",
-    askHint: "行くとき = antes de ir; 行ったとき = uma vez lá.",
+    explanation: "Forma de dicionário + とき = antes ou a caminho da ação · forma た + とき = depois de chegar/concluir a ação.",
+    askHint: "行くとき = antes de ir · 行ったとき = uma vez lá.",
   },
   "mnn24-cloze-tekureru": {
     cue: "Expresse que seu amigo gentilmente levou você até a estação (“送ってくれました”)",
@@ -1017,7 +1017,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn01-cloze-1": {
     cue: "Complete a cópula negativa polida (“Não sou médico”)",
     explanation: "A negativa polida de です é じゃありません (ou, mais formalmente, ではありません).",
-    askHint: "Na fala do dia a dia, じゃありません é o padrão; ではありません é mais formal.",
+    askHint: "Na fala do dia a dia, じゃありません é o padrão. ではありません é mais formal.",
   },
   "mnn02-cloze-1": {
     cue: "Escolha o demonstrativo para um objeto perto do ouvinte (“essa bolsa”)",
@@ -1062,7 +1062,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn10-cloze-1": {
     cue: "Insira a partícula para uma lista parcial de exemplos (“carteira, chaves e outras coisas”)",
     explanation: "や conecta exemplos representativos (muitas vezes com など), enquanto と lista todos os itens de forma completa.",
-    askHint: "A と B = A e B (lista completa); A や B など = A, B e outras coisas.",
+    askHint: "A と B = A e B (lista completa) · A や B など = A, B e outras coisas.",
   },
   "mnn11-cloze-1": {
     cue: "Escreva o contador para “quatro pessoas” (atenção à leitura!)",
@@ -1081,7 +1081,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "mnn14-cloze-1": {
     cue: "Use a forma て de 書きます para fazer um pedido educado (“Por favor, escreva seu nome e endereço aqui”)",
-    explanation: "Verbos do Grupo 1 terminados em き mudam para いて na forma て (書きます → 書いて; exceção: 行きます → 行って).",
+    explanation: "Verbos do Grupo 1 terminados em き mudam para いて na forma て (書きます → 書いて, exceção: 行きます → 行って).",
     askHint: "き → いて · ぎ → いで · し → して · い/ち/り → って · み/び/に → んで.",
   },
   "mnn15-cloze-1": {
@@ -1117,7 +1117,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn23-cloze-1": {
     cue: "Use o tempo certo antes de とき (“Quando fui ao Japão [já tendo chegado], comprei um quimono em Quioto”)",
     explanation: "Como comprar o quimono em Quioto aconteceu DEPOIS de chegar ao Japão, use a forma た (行ったとき).",
-    askHint: "行くとき = antes / a caminho do Japão; 行ったとき = depois de chegar ao Japão.",
+    askHint: "行くとき = antes / a caminho do Japão · 行ったとき = depois de chegar ao Japão.",
   },
   "mnn24-cloze-1": {
     cue: "Expresse receber um favor usando 〜てもらいました (“pedi para um amigo tirar uma foto / um amigo tirou uma foto para mim”)",
@@ -1156,15 +1156,15 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt: "Como se diz “Este livro é meu”?",
     optionExplanations: [
       "この vem ligado diretamente antes de um substantivo (この本), e わたしの significa “meu”.",
-      "これ fica sozinho como pronome e não pode preceder diretamente um substantivo; use この.",
+      "これ fica sozinho como pronome e não pode preceder diretamente um substantivo. Use この.",
     ],
-    askHint: "Isolados: これ・それ・あれ; antes de substantivo: この・その・あの + N.",
+    askHint: "Isolados: これ・それ・あれ. Antes de substantivo: この・その・あの + N.",
   },
   "mnn3-nuance-koko-kochira": {
     prompt: "Qual é a forma mais polida de perguntar a uma pessoa recém-conhecida “De onde você é?”",
     optionExplanations: [
       "お国 + どちら é o equivalente polido de 国 + どこ.",
-      "これ aponta para objetos, não para lugares ou países; use どこ ou o polido どちら.",
+      "これ aponta para objetos, não para lugares ou países. Use どこ ou o polido どちら.",
     ],
     askHint: "ここ/そこ/あそこ/どこ → polido: こちら/そちら/あちら/どちら.",
   },
@@ -1174,7 +1174,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Horários específicos levam に (七時に), enquanto palavras relativas como 毎朝, 今日 e 明日 nunca levam に.",
       "Nunca acrescente に a 毎朝, 毎日, 今日, きのう ou あした.",
     ],
-    askHint: "Use に para horários/datas numeradas e dias da semana; omita に em 毎日/今日/あした.",
+    askHint: "Use に para horários/datas numeradas e dias da semana. Omita に em 毎日/今日/あした.",
   },
   "mnn5-nuance-aruite": {
     prompt: "Como se diz “Vou a pé até a estação”?",
@@ -1182,7 +1182,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "歩いて (“a pé”) já é uma forma verbal e nunca leva で.",
       "Use で com veículos (電車で, バスで), nunca com 歩いて.",
     ],
-    askHint: "Veículo + で (電車で行きます), mas a pé = 歩いて行きます (sem で); sozinho = 一人で行きます (sem と).",
+    askHint: "Veículo + で (電車で行きます), mas a pé = 歩いて行きます (sem で) · sozinho = 一人で行きます (sem と).",
   },
   "mnn7-nuance-mou-mada": {
     prompt: "Alguém pergunta 「もう昼ごはんを食べましたか。」 Como você responde “Não, ainda não”?",
@@ -1230,7 +1230,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "知っています é especial: sua negativa é sempre 知りません (nunca 知っていません!).",
       "知っていません é agramatical em japonês: diga sempre 知りません.",
     ],
-    askHint: "Afirmativa: 知っています; Negativa: 知りません.",
+    askHint: "Afirmativa: 知っています. Negativa: 知りません.",
   },
   "mnn17-nuance-made-madeni": {
     prompt: "Qual partícula expressa um prazo final (“Por favor, entregue o relatório até sexta-feira”)?",
@@ -1238,7 +1238,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "までに marca um prazo limite (“até sexta-feira”) para concluir uma ação pontual.",
       "まで significa “continuamente até” (ex.: 5時まで働きます), não prazo de entrega.",
     ],
-    askHint: "Continuamente até = まで; prazo limite até = までに.",
+    askHint: "Continuamente até = まで · prazo limite até = までに.",
   },
   "mnn19-nuance-narimasu": {
     prompt: "Como se diz “Ficou quente aos poucos”?",
@@ -1246,21 +1246,21 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Adjetivos い perdem o い e recebem くなります antes de なります.",
       "に é usado para adjetivos な e substantivos (静かになります), enquanto adjetivos い levam く.",
     ],
-    askHint: "Adj. い → くなります; Adj. な / Substantivo → になります.",
+    askHint: "Adj. い → くなります · Adj. な / Substantivo → になります.",
   },
   "mnn21-nuance-event-de": {
     prompt: "“Na semana que vem haverá um grande festival em Quioto.” Qual partícula de lugar marca o local de um evento?",
     optionExplanations: [
       "Quando あります significa que um evento/show/reunião vai ACONTECER, o local leva で (não に).",
-      "に serve para objetos físicos estáticos (京都にお寺があります); eventos que acontecem levam で.",
+      "に serve para objetos físicos estáticos (京都にお寺があります). Eventos que acontecem levam で.",
     ],
-    askHint: "Objeto estático existe → Local に あります; Evento acontece → Local で あります.",
+    askHint: "Objeto estático existe → Local に あります · Evento acontece → Local で あります.",
   },
   "mnn22-nuance-modifier-ga": {
     prompt: "Qual frase usa corretamente o sujeito DENTRO de uma oração modificadora de substantivo (“o bolo que minha mãe fez”)?",
     optionExplanations: [
       "Dentro de uma oração modificadora de substantivo, o sujeito leva が (nunca は).",
-      "は marca o tópico principal da frase (これは); troque para が dentro da oração modificadora.",
+      "は marca o tópico principal da frase (これは). Troque para が dentro da oração modificadora.",
     ],
     askHint: "Regra: nunca use は dentro de uma oração modificadora antes de um substantivo, use が!",
   },
@@ -1268,7 +1268,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt: "Você acabou de dizer que é estudante e agora quer acrescentar que Tanaka também é estudante. Qual frase é natural?",
     optionExplanations: [
       "も substitui completamente は quando o mesmo predicado vale para outro sujeito.",
-      "は e も não podem aparecer juntos; も ocupa o lugar de は.",
+      "は e も não podem aparecer juntos. も ocupa o lugar de は.",
       "の indica posse/vínculo, então isso significa “o estudante do Tanaka”, e não “Tanaka também é estudante”.",
     ],
     askHint: "A partícula de tópico は é sempre substituída, nunca combinada, por も.",
@@ -1296,16 +1296,16 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Horários específicos levam に (九時に), enquanto palavras relativas como きのう nunca levam に.",
       "Expressões relativas de tempo (今日, きのう, あした, 毎日) não levam に.",
-      "で não é usado para marcar um horário específico de uma ação; use に.",
+      "で não é usado para marcar um horário específico de uma ação. Use に.",
     ],
-    askHint: "Regra: horários/datas numéricas específicas (七時, 三月) → に; palavras relativas (きのう, 毎日) → sem に.",
+    askHint: "Regra: horários/datas numéricas específicas (七時, 三月) → に · palavras relativas (きのう, 毎日) → sem に.",
   },
   "mnn05-nuance-1": {
     prompt: "Você quer dizer “Vou a pé sozinho até a estação”. Qual frase emprega as partículas corretamente?",
     optionExplanations: [
       "Nem 一人で (sozinho) nem 歩いて (a pé) levam um と ou で extra.",
       "Use 一人で (sem と) e 歩いて (sem で), mais へ para o destino 駅.",
-      "で marca o meio de transporte, não o destino de 行きます; use 駅へ.",
+      "で marca o meio de transporte, não o destino de 行きます. Use 駅へ.",
     ],
     askHint: "Duas exceções famosas da L5: 一人で (não 一人と) e 歩いて (não 歩いてで).",
   },
@@ -1322,7 +1322,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt: "Você quer dizer “Meu quarto não é muito limpo”. Atenção a como きれい se conjuga!",
     optionExplanations: [
       "Mesmo terminando em い, きれい é um adjetivo な e não pode receber 〜くないです.",
-      "とても é usado em frases afirmativas; com negativas, combine com あまり.",
+      "とても é usado em frases afirmativas. Com negativas, combine com あまり.",
       "きれい é um adjetivo な (negativa きれいじゃありません) e combina naturalmente com あまり.",
     ],
     askHint: "Adjetivos な famosos que terminam em い: きれい (limpo/bonito) e 有名 (ゆうめい, famoso).",
@@ -1359,7 +1359,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "ほしい exige が (não を) e expressa querer um substantivo, não realizar uma ação.",
       "〜たい liga-se à raiz de ます (飲み), nunca à forma de dicionário (飲む).",
-      "Use raiz de V-ます + たいです (飲みたいです); o objeto pode levar が ou を.",
+      "Use raiz de V-ます + たいです (飲みたいです). O objeto pode levar が ou を.",
     ],
     askHint: "Querer um objeto → N が ほしいです. Querer fazer uma ação → raiz de V-ます + たいです.",
   },
@@ -1375,7 +1375,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn16-nuance-1": {
     prompt: "Você quer dizer “Este parque é tranquilo e espaçoso”. Atenção a como o adjetivo な 静か se conecta a 広い!",
     optionExplanations: [
-      "〜くて é exclusivo para adjetivos い; adjetivos な nunca levam くて.",
+      "〜くて é exclusivo para adjetivos い. Adjetivos な nunca levam くて.",
       "Adjetivos な e substantivos conectam-se à oração seguinte com で (静かで).",
       "な liga um adjetivo な diretamente a um substantivo (静かな公園), não a outro adjetivo.",
     ],
@@ -1395,7 +1395,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Nunca use a forma た antes de まえに: o tempo passado vai apenas no verbo final.",
       "Use sempre a forma de dicionário (行く) antes de まえに, mesmo quando a oração principal está no passado.",
-      "A forma polida ます não pode se ligar a まえに; converta para a forma de dicionário primeiro.",
+      "A forma polida ます não pode se ligar a まえに. Converta para a forma de dicionário primeiro.",
     ],
     askHint: "Regra: [V-辞書形 / N の] + まえに, independentemente de a frase toda estar no presente ou no passado.",
   },
@@ -1406,7 +1406,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma de dicionário + ことがあります significa “há vezes em que vou”, não uma viagem passada.",
       "O passado simples (〜ました) relata um evento passado específico com tempo concreto como 先週.",
     ],
-    askHint: "Use 〜ました para eventos passados específicos; reserve 〜たことがあります para experiências gerais de vida.",
+    askHint: "Use 〜ました para eventos passados específicos. Reserve 〜たことがあります para experiências gerais de vida.",
   },
   "mnn20-nuance-1": {
     prompt: "Você está conversando informalmente com um amigo próximo e quer perguntar “Este café está quente?”. Qual é a forma simples natural?",
@@ -1429,8 +1429,8 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn22-nuance-1": {
     prompt: "Você quer dizer “Este é o bolo que minha mãe fez”. Qual oração modificadora de substantivo está gramaticalmente correta?",
     optionExplanations: [
-      "は não pode marcar o sujeito dentro de uma oração modificadora; substitua は por が.",
-      "Formas polidas ます/ました não podem modificar diretamente um substantivo; use a forma simples (作った).",
+      "は não pode marcar o sujeito dentro de uma oração modificadora. Substitua は por が.",
+      "Formas polidas ます/ました não podem modificar diretamente um substantivo. Use a forma simples (作った).",
       "Dentro de uma oração modificadora de substantivo, o sujeito leva が (nunca は) e o verbo fica na forma simples (作った).",
     ],
     askHint: "Duas regras de ouro para orações modificadoras: (1) forma simples antes do substantivo, (2) が (não は) para o sujeito interno.",
@@ -1441,7 +1441,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "きっと expressa forte convicção ou previsão sobre um resultado.",
       "ぜひ significa “com todo prazer / sem falta” e combina com pedidos, desejos ou convites.",
     ],
-    askHint: "ぜひ = forte desejo/convite; きっと = alta probabilidade/convicção; もちろん = claro (óbvio).",
+    askHint: "ぜひ = forte desejo/convite · きっと = alta probabilidade/convicção · もちろん = claro (óbvio).",
   },
   "notes-jp-nuance-agemasu": {
     prompt: "Você quer se oferecer educadamente para carregar a bolsa pesada do seu professor. Qual forma evita soar condescendente?",
@@ -1457,7 +1457,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜と expressa um resultado 100% automático e inevitável (máquinas, direções, estações do ano).",
       "〜と não pode ser seguido de ordens, pedidos ou vontade pessoal.",
     ],
-    askHint: "Nunca coloque 〜ください / 〜ましょう / 〜たい logo após o と condicional; use たら no lugar.",
+    askHint: "Nunca coloque 〜ください / 〜ましょう / 〜たい logo após o と condicional. Use たら no lugar.",
   },
   "mnn15-nuance-tehaikenai": {
     prompt: "Qual frase significa “Você pode tirar fotos aqui”?",
@@ -1465,7 +1465,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜てもいいです concede permissão (“tudo bem mesmo se você…”).",
       "〜てはいけません indica proibição (“não é permitido / você não deve…”).",
     ],
-    askHint: "Permissão = 〜てもいいです; Proibição = 〜てはいけません.",
+    askHint: "Permissão = 〜てもいいです · Proibição = 〜てはいけません.",
   },
   "mnn10-nuance-arimasu-imasu": {
     prompt: "“Há um gato embaixo da mesa.” Qual verbo de existência é o correto?",
@@ -1481,7 +1481,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "で marca o lugar onde uma ação acontece.",
       "に é usado para existência estática (あります・います) ou destino (行きます), não para locais de ação.",
     ],
-    askHint: "Regra rápida: ação acontece em X → Xで; existe em / vai para X → Xに.",
+    askHint: "Regra rápida: ação acontece em X → Xで · existe em / vai para X → Xに.",
   },
 
   // =========================================================================
@@ -1608,15 +1608,15 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "No subsolo, ao lado do elevador",
         ],
         translation: "Com licença, onde fica o banheiro? O banheiro fica por ali. É no terceiro andar.",
-        note: "あちら: equivalente polido de あそこ; note que 三階 se lê さんがい",
+        note: "あちら: equivalente polido de あそこ, note que 三階 se lê さんがい",
       },
       {
         question: "De onde é o vinho e quanto ele custa?",
-        correctAnswer: "França; 3.800 ienes",
+        correctAnswer: "França, 3.800 ienes",
         distractors: [
-          "Itália; 3.800 ienes",
-          "França; 3.080 ienes",
-          "França; 8.300 ienes",
+          "Itália, 3.800 ienes",
+          "França, 3.080 ienes",
+          "França, 8.300 ienes",
         ],
         translation: "De onde é este vinho? É um vinho francês. Custa 3.800 ienes.",
         note: "どこの N: pergunta o país de origem ou fabricante de um item",
@@ -1720,14 +1720,14 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       },
       {
         question: "A pessoa já terminou o relatório?",
-        correctAnswer: "Ainda não; vai escrevê-lo agora no computador",
+        correctAnswer: "Ainda não, vai escrevê-lo agora no computador",
         distractors: [
           "Sim, já escreveu à mão",
-          "Ainda não; já o enviou por e-mail",
+          "Ainda não, já o enviou por e-mail",
           "Sim, escreveu no computador ontem",
         ],
         translation: "Já escreveu o relatório? Não, ainda não. Vou escrevê-lo agora no computador.",
-        note: "いいえ、まだです, “Não, ainda não”; パソコンで, usando o computador",
+        note: "いいえ、まだです, “Não, ainda não” / パソコンで, usando o computador",
       },
     ],
   },
@@ -1754,7 +1754,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Pequena, nova e não muito silenciosa",
         ],
         translation: "Como é a cidade de Nara? É uma cidade antiga. É muito tranquila, mas não é muito movimentada.",
-        note: "どんな N, “que tipo de N?”; あまり + negativa, “não muito”",
+        note: "どんな N, “que tipo de N?” / あまり + negativa, “não muito”",
       },
     ],
   },
@@ -1925,11 +1925,11 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     variants: [
       {
         question: "O que a primeira pessoa pergunta e qual é a resposta?",
-        correctAnswer: "Pergunta se pode levar o catálogo; o atendente diz que sim",
+        correctAnswer: "Pergunta se pode levar o catálogo, o atendente diz que sim",
         distractors: [
-          "Pede o catálogo emprestado; o atendente diz que não é permitido",
-          "Pergunta o preço do catálogo; o atendente dá um desconto",
-          "Oferece dar um catálogo ao atendente; o atendente recusa",
+          "Pede o catálogo emprestado, o atendente diz que não é permitido",
+          "Pergunta o preço do catálogo, o atendente dá um desconto",
+          "Oferece dar um catálogo ao atendente, o atendente recusa",
         ],
         translation: "Com licença, posso levar este catálogo? Sim, pode. Fique à vontade.",
         note: "V-てもいいですか: pedir permissão educadamente (“Posso…?”)",
@@ -1959,7 +1959,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Toma banho de manhã antes de tomar café da manhã",
         ],
         translation: "Todas as noites, depois de chegar em casa, o que você faz? Tomo banho, janto e assisto a um pouco de TV.",
-        note: "V1-てから、V2, “depois de fazer V1”; V-て、V-て, lista ações em ordem cronológica",
+        note: "V1-てから、V2, “depois de fazer V1” / V-て、V-て, lista ações em ordem cronológica",
       },
       {
         question: "Como Nara é descrita?",
@@ -1997,7 +1997,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Precisa ser entregue todos os dias até sexta-feira",
         ],
         translation: "Preciso entregar o relatório até amanhã? Não, não precisa entregar amanhã. Por favor, entregue até sexta-feira.",
-        note: "Tempo までに, prazo final (“até”); V-なくてもいいです, “não precisar”",
+        note: "Tempo までに, prazo final (“até”) / V-なくてもいいです, “não precisar”",
       },
     ],
   },
@@ -2078,7 +2078,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "A comida não estava muito boa, mesmo com convidados simpáticos",
         ],
         translation: "Como foi a festa de ontem? Foi super divertida! A comida também estava ótima.",
-        note: "Passado simples: でした → だった; adj. い perde です (楽しかった)",
+        note: "Passado simples: でした → だった. Adj. い perde です (楽しかった)",
       },
     ],
   },

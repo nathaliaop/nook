@@ -133,7 +133,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜ていただけませんか acknowledges you are asking a favor beyond their strict obligation.",
         },
       ],
-      askHint: "Rule of thumb: 〜てください for standard role duties; 〜ていただけませんか when asking an extra favor or speaking upward.",
+      askHint: "Rule of thumb: 〜てください for standard role duties. 〜ていただけませんか when asking an extra favor or speaking upward.",
     },
   },
   {
@@ -168,7 +168,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "田中さんはあした少し遅れると言っていました。",
       requiredKeywords: ["と言っていました", "といっていました", "と言いました", "といいました"],
       explanation: "Use plain form + と言っていました to relay what someone said (especially when passing it on).",
-      askHint: "と言いました = said directly to me; と言っていました = relayed or mentioned indirectly.",
+      askHint: "と言いました = said directly to me · と言っていました = relayed or mentioned indirectly.",
     },
   },
 
@@ -320,7 +320,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "Bien que l’anglais soit la langue la plus utile, on trouve du contenu dans plusieurs langues.",
       requiredKeywords: ["bien que", "soit"],
       explanation: "bien que always triggers the subjonctif (être → soit), unlike même si + indicatif.",
-      askHint: "Remember: bien que / quoique + subjonctif; malgré + nom; même si + indicatif.",
+      askHint: "Remember: bien que / quoique + subjonctif. Malgré + nom. Même si + indicatif.",
     },
   },
   {

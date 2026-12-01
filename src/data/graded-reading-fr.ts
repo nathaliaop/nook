@@ -34,9 +34,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "Camille stays still so as not to frighten him. The cat inspects the room, sniffs the scent of warm tea, then sits calmly facing her. When she gently holds out her hand, he tilts his head beneath her fingers and immediately begins to purr, as if they had always known each other.",
           },
           {
-            text: "Le lendemain, il revient exactement à la même heure, puis le surlendemain encore. Il ne demande jamais à entrer; il profite simplement de la chaleur du soir pendant un quart d’heure avant de disparaître derrière une cheminée. Camille se demande à qui appartient ce voyageur discret, et d’où vient ce joli ruban bleu.",
+            text: "Le lendemain, il revient exactement à la même heure, puis le surlendemain encore. Il ne demande jamais à entrer. Il profite simplement de la chaleur du soir pendant un quart d’heure avant de disparaître derrière une cheminée. Camille se demande à qui appartient ce voyageur discret, et d’où vient ce joli ruban bleu.",
             english:
-              "The next day, he comes back at the exact same hour, and the day after that too. He never asks to come inside; he simply enjoys the evening warmth for a quarter of an hour before vanishing behind a chimney. Camille wonders whom this quiet traveler belongs to, and where that pretty blue ribbon comes from.",
+              "The next day, he comes back at the exact same hour, and the day after that too. He never asks to come inside. He simply enjoys the evening warmth for a quarter of an hour before vanishing behind a chimney. Camille wonders whom this quiet traveler belongs to, and where that pretty blue ribbon comes from.",
           },
         ],
         glossary: [
@@ -525,14 +525,14 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "As soon as the sky clears over Paris, a familiar metallic clicking ripples along the banks of the Seine. One after another, the bouquinistes unlock their padlocks, lift the heavy metal lids, and reveal their treasures fastened to the stone parapet. Painted a deep green nicknamed “railcar green,” these boxes together form the loveliest open-air bookshop in the world.",
           },
           {
-            text: "On ne vient pas ici avec une idée trop précise ; tout le plaisir consiste justement à chiner au hasard. Entre des romans de poche aux pages jaunies et des éditions reliées du siècle dernier, on tombe sur des affiches de cinéma anciennes, des cartes géographiques dépliantes et des gravures représentant un Paris disparu. Chaque couvercle ouvert ressemble à un petit cabinet de curiosités.",
+            text: "On ne vient pas ici avec une idée trop précise. Tout le plaisir consiste justement à chiner au hasard. Entre des romans de poche aux pages jaunies et des éditions reliées du siècle dernier, on tombe sur des affiches de cinéma anciennes, des cartes géographiques dépliantes et des gravures représentant un Paris disparu. Chaque couvercle ouvert ressemble à un petit cabinet de curiosités.",
             english:
-              "You don’t come here with too fixed an idea in mind; the whole pleasure lies precisely in browsing at random. Between paperbacks with yellowed pages and bound editions from the last century, you stumble across vintage film posters, fold-out maps, and engravings depicting a vanished Paris. Each raised lid looks like a little cabinet of curiosities.",
+              "You don’t come here with too fixed an idea in mind. The whole pleasure lies precisely in browsing at random. Between paperbacks with yellowed pages and bound editions from the last century, you stumble across vintage film posters, fold-out maps, and engravings depicting a vanished Paris. Each raised lid looks like a little cabinet of curiosities.",
           },
           {
-            text: "Les vendeurs, eux, ne pressent jamais personne. Certains lisent tranquillement sur un tabouret pliant, une écharpe nouée autour du cou ; d’autres engagent volontiers la conversation dès qu’ils voient un passant s’attarder sur un auteur qu’ils admirent. Si vous cherchez un recueil introuvable, il suffit parfois de poser la question : ils savent souvent quel collègue, deux ponts plus loin, le garde au fond de sa troisième boîte.",
+            text: "Les vendeurs, eux, ne pressent jamais personne. Certains lisent tranquillement sur un tabouret pliant, une écharpe nouée autour du cou. D’autres engagent volontiers la conversation dès qu’ils voient un passant s’attarder sur un auteur qu’ils admirent. Si vous cherchez un recueil introuvable, il suffit parfois de poser la question : ils savent souvent quel collègue, deux ponts plus loin, le garde au fond de sa troisième boîte.",
             english:
-              "The booksellers themselves never rush anyone. Some read quietly on a folding stool, a scarf looped around their neck; others gladly strike up a conversation as soon as they see a passerby linger over an author they admire. If you’re searching for an out-of-print collection, sometimes all it takes is asking: they often know which colleague, two bridges down, keeps it tucked in the back of a third box.",
+              "The booksellers themselves never rush anyone. Some read quietly on a folding stool, a scarf looped around their neck. Others gladly strike up a conversation as soon as they see a passerby linger over an author they admire. If you’re searching for an out-of-print collection, sometimes all it takes is asking: they often know which colleague, two bridges down, keeps it tucked in the back of a third box.",
           },
           {
             text: "En fin d’après-midi, la lumière oblique dore les tours de Notre-Dame tandis qu’une péniche glisse lentement sur le fleuve en contrebas. On repart souvent avec un livre modeste, à peine payé quelques euros, qui porte encore sur la première page une dédicace oubliée de 1962. C’est la magie discrète des quais : offrir une seconde vie aux histoires qui n’attendaient qu’un nouveau lecteur.",
@@ -615,9 +615,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
         subtitle: "The Neighborhood Cinema",
         paragraphs: [
           {
-            text: "À deux rues du métro, coincée entre une pharmacie et un fleuriste, survit une petite salle de cinéma d’art et d’essai qui semble avoir échappé au temps. Sa façade ne clignote pas ; on y trouve seulement trois vitrines en bois où les affiches sont changées à la main chaque mercredi matin. Quand il pleut le mardi soir, il n’existe à mes yeux aucun refuge plus accueillant.",
+            text: "À deux rues du métro, coincée entre une pharmacie et un fleuriste, survit une petite salle de cinéma d’art et d’essai qui semble avoir échappé au temps. Sa façade ne clignote pas. On y trouve seulement trois vitrines en bois où les affiches sont changées à la main chaque mercredi matin. Quand il pleut le mardi soir, il n’existe à mes yeux aucun refuge plus accueillant.",
             english:
-              "Two streets from the metro, wedged between a pharmacy and a florist, a small independent art-house cinema survives as though it had slipped outside of time. Its facade doesn’t flash with neon; there are only three wooden display cases where the posters are changed by hand every Wednesday morning. When it rains on a Tuesday evening, there is in my eyes no more welcoming shelter.",
+              "Two streets from the metro, wedged between a pharmacy and a florist, a small independent art-house cinema survives as though it had slipped outside of time. Its facade doesn’t flash with neon. There are only three wooden display cases where the posters are changed by hand every Wednesday morning. When it rains on a Tuesday evening, there is in my eyes no more welcoming shelter.",
           },
           {
             text: "Au guichet, une femme aux lunettes colorées déchire encore des billets en papier épais et glisse parfois un petit commentaire complice sur le film du soir : « Vous verrez, la musique est magnifique. » Ici, pas de grands seaux de pop-corn bruyants ni vingt minutes de publicités assourdissantes. On descend cinq marches vers une salle modeste aux fauteuils de velours rouge qui craquent doucement lorsqu’on s’y installe.",
