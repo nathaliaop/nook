@@ -759,11 +759,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, uiLocale, ptItemsReady]);
 
-  // Sync theme class and document language on <html>
+  // Sync theme class, document language, and release pre-paint locale guard once hydrated
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.classList.toggle("nook-light", state.settings.theme === "light");
     document.documentElement.lang = uiLocale === "pt" ? "pt-BR" : "en";
-  }, [state.settings.theme, uiLocale]);
+    document.documentElement.removeAttribute("data-nook-hydrating");
+  }, [hydrated, state.settings.theme, uiLocale]);
 
   const units = useMemo(
     () =>

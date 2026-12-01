@@ -56,6 +56,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html[data-nook-hydrating="1"] body {
+  visibility: hidden;
+}
+
 .nook-check {
   appearance: none;
   width: 16px;
