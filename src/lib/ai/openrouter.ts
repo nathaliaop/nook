@@ -167,6 +167,26 @@ export function formatOpenRouterErrorMessage(params: {
 
 const DEFAULT_AI_TIMEOUT_MS = 30_000;
 
+export function getOpenRouterReferer(
+  env: Record<string, string | undefined> = process.env
+): string | undefined {
+  const siteUrl = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) return siteUrl;
+  const vercelUrl = env.VERCEL_URL?.trim();
+  if (!vercelUrl) return undefined;
+  return /^https?:\/\//i.test(vercelUrl) ? vercelUrl : `https://${vercelUrl}`;
+}
+
+function buildOpenRouterHeaders(apiKey: string): Record<string, string> {
+  const referer = getOpenRouterReferer();
+  return {
+    Authorization: `Bearer ${apiKey}`,
+    "Content-Type": "application/json",
+    ...(referer ? { "HTTP-Referer": referer } : {}),
+    "X-Title": "nook",
+  };
+}
+
 async function requestOpenRouterCompletion(params: {
   apiKey: string;
   model: string;
@@ -184,12 +204,7 @@ async function requestOpenRouterCompletion(params: {
   }));
   return fetch(OPENROUTER_URL, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${params.apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
-      "X-Title": "nook",
-    },
+    headers: buildOpenRouterHeaders(params.apiKey),
     body: JSON.stringify({
       model: params.model,
       messages: [
@@ -752,12 +767,7 @@ async function callOpenRouterWithAudio(params: {
   try {
     res = await fetch(OPENROUTER_URL, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://nook-garden.vercel.app",
-        "X-Title": "nook",
-      },
+      headers: buildOpenRouterHeaders(apiKey),
       body: JSON.stringify({
         model: params.model,
         messages: [
