@@ -23,12 +23,14 @@ export interface RepUndoSnapshot {
   createdGraduationBloomId: string | null;
   prevDayJustCompleted: boolean;
   prevActiveBloomedSpecies: BotanicalSpeciesId | null;
+  prevDefiSprintLessons?: Record<string, number[]> | null;
 }
 
 /**
  * Pure state rollback for undoing the immediately preceding Study rep.
  * Restores review state (removing it if brand new), unit graduation status,
- * daily effort, active Garden plant progress, and any graduation bloom.
+ * per-lesson Défi Sprint state, daily effort, active Garden plant progress,
+ * and any graduation bloom.
  */
 export function applyRepUndo(
   currentState: NookStoreState,
@@ -48,6 +50,13 @@ export function applyRepUndo(
       ...currentState.unitStates,
       [snapshot.unitId]: snapshot.prevUnitStatus,
     },
+    settings:
+      snapshot.prevDefiSprintLessons !== undefined
+        ? {
+            ...currentState.settings,
+            defiSprintLessons: snapshot.prevDefiSprintLessons ?? undefined,
+          }
+        : currentState.settings,
     dailyEffort: { ...snapshot.prevDailyEffort },
     gardenActive: { ...snapshot.prevGardenActive },
     gardenBlooms: [...snapshot.prevGardenBlooms],

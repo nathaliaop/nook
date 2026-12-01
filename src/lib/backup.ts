@@ -235,6 +235,27 @@ export function parseBackupPayload(
     }
   }
 
+  let defiSprintLessons: Record<string, number[]> | undefined;
+  if (isRecord(rawSettings.defiSprintLessons)) {
+    const cleanedSprint: Record<string, number[]> = {};
+    for (const [unitId, val] of Object.entries(rawSettings.defiSprintLessons)) {
+      if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
+      const validIndices = Array.from(
+        new Set(
+          val
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+        )
+      ).sort((a, b) => a - b);
+      if (validIndices.length > 0 && validIndices.length < 4) {
+        cleanedSprint[unitId] = validIndices;
+      }
+    }
+    if (Object.keys(cleanedSprint).length > 0) {
+      defiSprintLessons = cleanedSprint;
+    }
+  }
+
   const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
 
@@ -276,6 +297,7 @@ export function parseBackupPayload(
         ? rawSettings.lastDocsSyncedAt
         : null,
     ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
+    ...(defiSprintLessons ? { defiSprintLessons } : {}),
     ...(savedForLater ? { savedForLater } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),
   };

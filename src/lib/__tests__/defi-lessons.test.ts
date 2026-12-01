@@ -2,20 +2,28 @@ import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS, SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import {
   buildLockedDefiItemIdSet,
+  computeDefiSubLessonModeChange,
   computeDefiSubLessonToggle,
+  decodeDefiLessonsFromDb,
+  encodeDefiLessonsForDb,
+  getDefiSprintLessonIndices,
   getDefiSubLessonCount,
   getDefiSubLessons,
+  getDefiSubLessonStatus,
   getTotalDefiLessonCount,
   getUnlockedDefiLessonIndices,
 } from "@/lib/defi-lessons";
 import {
   buildStudyQueue,
+  createInitialReviewState,
+  getDefiSubLessonMasteryStats,
   getUnitMasteryStats,
   gradeBinaryReview,
   isStudyStreamExcludedType,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
-import type { ReviewState, UnitStatus } from "@/types/nook";
+import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
+import type { NookStoreState, ReviewState, UnitStatus } from "@/types/nook";
 
 describe("Défi grammar-point lesson structure", () => {
   it("maps every Défi unit (2–3) cleanly onto its 4 real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
@@ -83,6 +91,7 @@ describe("Défi grammar-point lesson structure", () => {
       checked: true,
       currentStatus: s1.nextStatus,
       currentDefiUnlockedLessons: s1.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: s1.nextDefiSprintLessons,
     });
     const s1c = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
@@ -90,6 +99,7 @@ describe("Défi grammar-point lesson structure", () => {
       checked: true,
       currentStatus: s1b.nextStatus,
       currentDefiUnlockedLessons: s1b.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: s1b.nextDefiSprintLessons,
     });
     const s2 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
@@ -97,6 +107,7 @@ describe("Défi grammar-point lesson structure", () => {
       checked: true,
       currentStatus: s1c.nextStatus,
       currentDefiUnlockedLessons: s1c.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: s1c.nextDefiSprintLessons,
     });
     expect(s2.nextStatus).toBe("sprint");
     expect(s2.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
@@ -108,11 +119,12 @@ describe("Défi grammar-point lesson structure", () => {
       checked: false,
       currentStatus: "sprint",
       currentDefiUnlockedLessons: s2.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: s2.nextDefiSprintLessons,
     });
     expect(s3.nextStatus).toBe("sprint");
     expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0, 1, 2]);
 
-    // Unchecking the last remaining lesson [0] -> locked & cleared
+    // Unchecking the last remaining lesson [0] -> locked and cleared
     const s4 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 0,
@@ -122,6 +134,127 @@ describe("Défi grammar-point lesson structure", () => {
     });
     expect(s4.nextStatus).toBe("locked");
     expect(s4.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
+    expect(s4.nextDefiSprintLessons["defi-3-6"]).toBeUndefined();
+  });
+
+  it("supports independent Sprint and Maintenance modes per Défi sub-lesson (e.g. only L52 in Sprint inside Défi 3 U5)", () => {
+    // Start with all 4 lessons of defi-3-5 (L49..L52) in maintenance
+    const putL52InSprint = computeDefiSubLessonModeChange({
+      unitId: "defi-3-5",
+      lessonIndex: 3, // L52
+      mode: "sprint",
+      currentStatus: "maintenance",
+      currentDefiUnlockedLessons: undefined,
+      currentDefiSprintLessons: undefined,
+    });
+    expect(putL52InSprint.nextStatus).toBe("sprint");
+    expect(putL52InSprint.nextDefiSprintLessons).toEqual({ "defi-3-5": [3] });
+
+    // Verify each sub-lesson's individual effective status
+    expect(
+      getDefiSubLessonStatus("defi-3-5", 0, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+    ).toBe("maintenance");
+    expect(
+      getDefiSubLessonStatus("defi-3-5", 1, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+    ).toBe("maintenance");
+    expect(
+      getDefiSubLessonStatus("defi-3-5", 2, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+    ).toBe("maintenance");
+    expect(
+      getDefiSubLessonStatus("defi-3-5", 3, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+    ).toBe("sprint");
+    expect(
+      getDefiSprintLessonIndices("defi-3-5", putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+    ).toEqual([3]);
+
+    // Switching L52 back to maintenance graduates the unit cleanly to maintenance with no leftover override
+    const graduateL52 = computeDefiSubLessonModeChange({
+      unitId: "defi-3-5",
+      lessonIndex: 3,
+      mode: "maintenance",
+      currentStatus: putL52InSprint.nextStatus,
+      currentDefiUnlockedLessons: undefined,
+      currentDefiSprintLessons: putL52InSprint.nextDefiSprintLessons,
+    });
+    expect(graduateL52.nextStatus).toBe("maintenance");
+    expect(graduateL52.nextDefiSprintLessons["defi-3-5"]).toBeUndefined();
+
+    // Checking a brand-new lesson inside a unit whose earlier lessons are in Maintenance puts ONLY the new lesson into Sprint
+    const unlockL52 = computeDefiSubLessonToggle({
+      unitId: "defi-3-5",
+      lessonIndex: 3,
+      checked: true,
+      currentStatus: "maintenance",
+      currentDefiUnlockedLessons: { "defi-3-5": [0, 1, 2] },
+      currentDefiSprintLessons: undefined,
+    });
+    expect(unlockL52.nextStatus).toBe("sprint");
+    expect(unlockL52.nextDefiUnlockedLessons["defi-3-5"]).toBeUndefined();
+    expect(unlockL52.nextDefiSprintLessons["defi-3-5"]).toEqual([3]);
+  });
+
+  it("prioritizes only Sprint Défi sub-lessons in buildStudyQueue and tracks independent sub-lesson mastery", () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    const unitId = "defi-3-5";
+    const unitItems = SEED_STUDY_ITEMS.filter(
+      (i) => i.unitId === unitId && !isStudyStreamExcludedType(i.exerciseType)
+    );
+    const subLessons = getDefiSubLessons(unitId, unitItems);
+    expect(subLessons[3].code).toBe("L52");
+
+    // Put ONLY L52 (index 3) in Sprint; L49-L51 stay in Maintenance with reviewed due dates in the future
+    const unitStates: Record<string, UnitStatus> = { [unitId]: "sprint" };
+    const defiSprintLessons = { [unitId]: [3] };
+    const futureReviewStates: Record<string, ReviewState> = {};
+    for (const sub of subLessons.slice(0, 3)) {
+      for (const id of sub.itemIds) {
+        const rev = createInitialReviewState(id, { isBacklogTrickle: false, now });
+        rev.fsrsCard.due = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+        futureReviewStates[id] = rev;
+      }
+    }
+
+    const queue = buildStudyQueue({
+      units: CURRICULUM_UNITS,
+      unitStates,
+      items: unitItems,
+      reviewStates: futureReviewStates,
+      langFilter: "FR",
+      quickOnly: false,
+      defiSprintLessons,
+      now,
+    });
+    // Only L52 Sprint items should be due right now (L49-L51 are reviewed Maintenance scheduled next week)
+    expect(new Set(queue.map((i) => i.id))).toEqual(new Set(subLessons[3].itemIds));
+
+    // When L49-L51 are unreviewed Maintenance trickle cards, ALL L52 Sprint cards still come strictly first
+    const trickleQueue = buildStudyQueue({
+      units: CURRICULUM_UNITS,
+      unitStates,
+      items: unitItems,
+      reviewStates: {},
+      langFilter: "FR",
+      quickOnly: false,
+      defiSprintLessons,
+      now,
+    });
+    const l52Ids = new Set(subLessons[3].itemIds);
+    expect(trickleQueue.slice(0, l52Ids.size).every((i) => l52Ids.has(i.id))).toBe(true);
+
+    // Mastering all items in L52 completes ONLY L52's sub-lesson mastery stats
+    const masteredReviews: Record<string, ReviewState> = { ...futureReviewStates };
+    for (const id of subLessons[3].itemIds) {
+      let rev: ReviewState | undefined;
+      for (let k = 0; k < SPRINT_MASTERY_THRESHOLD; k++) {
+        rev = gradeBinaryReview(rev, id, true, { now });
+      }
+      masteredReviews[id] = rev!;
+    }
+    const l52Stats = getDefiSubLessonMasteryStats(unitId, 3, unitItems, masteredReviews, {
+      aiEnabled: true,
+    });
+    expect(l52Stats.isComplete).toBe(true);
+    expect(l52Stats.mastered).toBe(subLessons[3].itemIds.length);
   });
 
   it("filters Study queue and mastery stats to checked Défi lessons and prevents premature graduation", () => {
@@ -165,5 +298,65 @@ describe("Défi grammar-point lesson structure", () => {
     expect(partialStats.mastered).toBe(subLessons[0].itemIds.length);
     expect(partialStats.total).toBe(subLessons[0].itemIds.length);
     expect(partialStats.isComplete).toBe(false);
+  });
+
+  it("encodes and decodes defiUnlockedLessons and defiSprintLessons cleanly for zero-migration Supabase sync", () => {
+    const encoded = encodeDefiLessonsForDb({ "defi-3-6": [0] }, { "defi-3-5": [3] });
+    expect(encoded).toEqual({
+      "defi-3-6": [0],
+      __sprint: { "defi-3-5": [3] },
+    });
+
+    const decoded = decodeDefiLessonsFromDb(encoded);
+    expect(decoded.defiUnlockedLessons).toEqual({ "defi-3-6": [0] });
+    expect(decoded.defiSprintLessons).toEqual({ "defi-3-5": [3] });
+
+    // Backward-compatible with legacy payloads without __sprint
+    const legacy = decodeDefiLessonsFromDb({ "defi-3-6": [0, 1] });
+    expect(legacy.defiUnlockedLessons).toEqual({ "defi-3-6": [0, 1] });
+    expect(legacy.defiSprintLessons).toBeUndefined();
+  });
+
+  it("reverts defiSprintLessons cleanly on Undo when a Défi sub-lesson graduates", () => {
+    const baseState: NookStoreState = {
+      unitStates: { "defi-3-5": "sprint" },
+      reviewStates: {},
+      dailyEffort: { studyDate: "2026-11-29", effortPoints: 1, dailyStageAwarded: false },
+      gardenActive: { speciesId: "camellia", language: "FR", stage: 0 },
+      gardenBlooms: [],
+      compositions: [],
+      settings: {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        autoPlayAudio: false,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-06T00:00:00Z",
+        lastDocsSyncedAt: null,
+        defiSprintLessons: { "defi-3-5": [0, 1, 2] },
+      },
+      extraItems: [],
+    };
+    const snap: RepUndoSnapshot = {
+      itemId: "defi-3-5-v1",
+      unitId: "defi-3-5",
+      isRight: true,
+      createdAtMs: Date.now(),
+      prevReviewState: undefined,
+      prevUnitStatus: "sprint",
+      prevDailyEffort: { studyDate: "2026-11-29", effortPoints: 0, dailyStageAwarded: false },
+      prevGardenActive: { speciesId: "camellia", language: "FR", stage: 0 },
+      prevGardenBlooms: [],
+      createdGraduationBloomId: "bloom-1",
+      prevDayJustCompleted: false,
+      prevActiveBloomedSpecies: null,
+      prevDefiSprintLessons: null,
+    };
+
+    const reverted = applyRepUndo(baseState, snap);
+    expect(reverted.settings.defiSprintLessons).toBeUndefined();
+    expect(reverted.unitStates["defi-3-5"]).toBe("sprint");
   });
 });

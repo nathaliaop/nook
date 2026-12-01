@@ -7,7 +7,7 @@ import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
   getDefiSubLessons,
-  getUnlockedDefiLessonIndices,
+  getDefiSubLessonStatus,
 } from "@/lib/defi-lessons";
 import {
   getUnitMasteryStats,
@@ -47,7 +47,9 @@ export default function LessonsPage() {
     weakSpots,
     aiAllowed,
     toggleUnitStudied,
+    setUnitMode,
     toggleDefiLessonStudied,
+    setDefiLessonMode,
   } = useNook();
   const { t, locale } = useMessages();
 
@@ -97,7 +99,7 @@ export default function LessonsPage() {
             const flatDefiRows = bookUnits.flatMap((unit) => {
               const unitItems = itemsByUnit.get(unit.id) ?? [];
               const subLessons = getDefiSubLessons(unit.id, unitItems);
-              // Reverse within unit so L100 -> L1 matches MNN L50 -> L1 ordering
+              // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
               return [...subLessons].reverse().map((sub) => ({ unit, unitItems, sub }));
             });
 
@@ -115,13 +117,15 @@ export default function LessonsPage() {
                 <div className="divide-y divide-[var(--nook-border)]">
                   {flatDefiRows.map(({ unit, unitItems, sub }) => {
                     const status = state.unitStates[unit.id] ?? "locked";
-                    const unlockedIndices = getUnlockedDefiLessonIndices(
+                    const subStatus = getDefiSubLessonStatus(
                       unit.id,
+                      sub.index,
                       status,
-                      state.settings.defiUnlockedLessons
+                      state.settings.defiUnlockedLessons,
+                      state.settings.defiSprintLessons
                     );
-                    const isChecked = unlockedIndices.includes(sub.index);
-                    const isSprint = status === "sprint" && isChecked;
+                    const isChecked = subStatus !== "locked";
+                    const isSprint = subStatus === "sprint";
                     const lessonCode = `${unit.code} ${sub.code}`;
                     const unitTheme = stripTrailingParen(unit.title);
                     const detailLabel = sub.topic
@@ -183,18 +187,58 @@ export default function LessonsPage() {
                           </div>
                         </div>
 
-                        {isSprint && subTotal > 0 && (
+                        {isChecked && (
                           <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
-                            <span className="text-xs font-medium text-[var(--nook-accent)]">
-                              {subMastered}/{subTotal}{" "}
-                              {locale === "pt" ? "dominados" : "mastered"}
-                            </span>
-                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
-                              <div
-                                className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
+                            {isSprint && subTotal > 0 && (
+                              <>
+                                <span className="text-xs font-medium text-[var(--nook-accent)]">
+                                  {subMastered}/{subTotal}{" "}
+                                  {locale === "pt" ? "dominados" : "mastered"}
+                                </span>
+                                <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                                  <div
+                                    className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDefiLessonMode(
+                                  unit.id,
+                                  sub.index,
+                                  isSprint ? "maintenance" : "sprint"
+                                );
+                              }}
+                              title={
+                                isSprint
+                                  ? locale === "pt"
+                                    ? "Mudar para Manutenção"
+                                    : "Switch to Maintenance"
+                                  : locale === "pt"
+                                    ? "Mudar para Sprint"
+                                    : "Switch to Sprint"
+                              }
+                              aria-label={
+                                isSprint
+                                  ? locale === "pt"
+                                    ? `Mudar ${lessonCode} para Manutenção`
+                                    : `Switch ${lessonCode} to Maintenance`
+                                  : locale === "pt"
+                                    ? `Mudar ${lessonCode} para Sprint`
+                                    : `Switch ${lessonCode} to Sprint`
+                              }
+                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                                isSprint
+                                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
+                                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                              }`}
+                            >
+                              {isSprint ? t.lessons.sprint : t.lessons.maintenance}
+                            </button>
                           </div>
                         )}
                       </div>
@@ -269,18 +313,54 @@ export default function LessonsPage() {
                         </div>
                       </div>
 
-                      {isSprint && stats.total > 0 && (
+                      {isStudied && (
                         <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
-                          <span className="text-xs font-medium text-[var(--nook-accent)]">
-                            {stats.mastered}/{stats.total}{" "}
-                            {locale === "pt" ? "dominados" : "mastered"}
-                          </span>
-                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
-                            <div
-                              className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
+                          {isSprint && stats.total > 0 && (
+                            <>
+                              <span className="text-xs font-medium text-[var(--nook-accent)]">
+                                {stats.mastered}/{stats.total}{" "}
+                                {locale === "pt" ? "dominados" : "mastered"}
+                              </span>
+                              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                                <div
+                                  className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setUnitMode(unit.id, isSprint ? "maintenance" : "sprint");
+                            }}
+                            title={
+                              isSprint
+                                ? locale === "pt"
+                                  ? "Mudar para Manutenção"
+                                  : "Switch to Maintenance"
+                                : locale === "pt"
+                                  ? "Mudar para Sprint"
+                                  : "Switch to Sprint"
+                            }
+                            aria-label={
+                              isSprint
+                                ? locale === "pt"
+                                  ? `Mudar ${unit.code} para Manutenção`
+                                  : `Switch ${unit.code} to Maintenance`
+                                : locale === "pt"
+                                  ? `Mudar ${unit.code} para Sprint`
+                                  : `Switch ${unit.code} to Sprint`
+                            }
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                              isSprint
+                                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
+                                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                            }`}
+                          >
+                            {isSprint ? t.lessons.sprint : t.lessons.maintenance}
+                          </button>
                         </div>
                       )}
                     </div>

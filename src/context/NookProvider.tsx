@@ -20,6 +20,7 @@ import {
   buildStudyQueue,
   createInitialReviewState,
   deferReviewToTomorrow,
+  getDefiSubLessonMasteryStats,
   getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
@@ -73,7 +74,10 @@ import {
 } from "@/lib/saved-for-later";
 import {
   buildLockedDefiItemIdSet,
+  computeDefiSubLessonModeChange,
   computeDefiSubLessonToggle,
+  findDefiSubLessonForItem,
+  getDefiSubLessonStatus,
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import { readCustomReadings, writeCustomReadings } from "@/lib/custom-readings";
@@ -226,7 +230,9 @@ interface NookContextValue {
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (unitId: string, studied: boolean) => void;
+  setUnitMode: (unitId: string, mode: "sprint" | "maintenance") => void;
   toggleDefiLessonStudied: (unitId: string, lessonIndex: number, studied: boolean) => void;
+  setDefiLessonMode: (unitId: string, lessonIndex: number, mode: "sprint" | "maintenance") => void;
   toggleTheme: () => void;
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
@@ -798,6 +804,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         aiEnabled: aiAllowed,
         focusUnitId,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
         now: clientNow,
       }),
     [
@@ -812,6 +819,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       focusUnitId,
       state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
       clientNow,
     ]
   );
@@ -828,6 +836,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canListen,
         aiEnabled: aiAllowed,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
         now: clientNow,
       }),
     [
@@ -840,6 +849,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canListen,
       aiAllowed,
       state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
       clientNow,
     ]
   );
@@ -887,36 +897,93 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const now = new Date();
     setClientNow(now);
     const nowIso = now.toISOString();
-    const unitStatus = prev.unitStates[item.unitId] ?? "locked";
+    const rawUnitStatus = prev.unitStates[item.unitId] ?? "locked";
+    const defiSub = isDefiUnitId(item.unitId)
+      ? findDefiSubLessonForItem(
+          item.unitId,
+          item.id,
+          allItems.filter((candidate) => candidate.unitId === item.unitId)
+        )
+      : null;
+    const effectiveStatus = defiSub
+      ? getDefiSubLessonStatus(
+          item.unitId,
+          defiSub.index,
+          rawUnitStatus,
+          prev.settings.defiUnlockedLessons,
+          prev.settings.defiSprintLessons
+        )
+      : rawUnitStatus;
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
-      isBacklogTrickle: unitStatus === "maintenance",
+      isBacklogTrickle: effectiveStatus === "maintenance",
       now,
     });
 
     const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
     const nextUnitStates = { ...prev.unitStates };
+    let nextSettings = prev.settings;
+    let defiSprintChanged = false;
     const nextBlooms = [...prev.gardenBlooms];
     let unitGraduated: string | undefined;
     let graduationBloom: GardenBloomEvent | null = null;
 
-    if (unitStatus === "sprint" && isRight) {
-      const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates, {
-        aiEnabled: aiAllowed,
-        defiUnlockedLessons: prev.settings.defiUnlockedLessons,
-      });
-      if (stats.isComplete) {
-        nextUnitStates[item.unitId] = "maintenance";
-        const unitObj = units.find((u) => u.id === item.unitId);
-        unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
-        const speciesId = getMilestoneSpecies(item.language, "lesson");
-        graduationBloom = {
-          id: createUuid(),
-          speciesId,
-          language: item.language,
-          reason: `Graduated ${unitObj?.code ?? item.unitId}`,
-          bloomedAt: nowIso,
-        };
-        nextBlooms.unshift(graduationBloom);
+    if (effectiveStatus === "sprint" && isRight) {
+      if (defiSub) {
+        const subStats = getDefiSubLessonMasteryStats(
+          item.unitId,
+          defiSub.index,
+          allItems,
+          nextReviewStates,
+          { aiEnabled: aiAllowed }
+        );
+        if (subStats.isComplete) {
+          const { nextStatus, nextDefiSprintLessons } = computeDefiSubLessonModeChange({
+            unitId: item.unitId,
+            lessonIndex: defiSub.index,
+            mode: "maintenance",
+            currentStatus: rawUnitStatus,
+            currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+            currentDefiSprintLessons: prev.settings.defiSprintLessons,
+          });
+          nextUnitStates[item.unitId] = nextStatus;
+          nextSettings = {
+            ...prev.settings,
+            defiSprintLessons:
+              Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+          };
+          defiSprintChanged = true;
+          const unitObj = units.find((u) => u.id === item.unitId);
+          const gradLabel = unitObj ? `${unitObj.code} ${defiSub.code}` : defiSub.code;
+          unitGraduated = gradLabel;
+          const speciesId = getMilestoneSpecies(item.language, "lesson");
+          graduationBloom = {
+            id: createUuid(),
+            speciesId,
+            language: item.language,
+            reason: `Graduated ${gradLabel}`,
+            bloomedAt: nowIso,
+          };
+          nextBlooms.unshift(graduationBloom);
+        }
+      } else {
+        const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates, {
+          aiEnabled: aiAllowed,
+          defiUnlockedLessons: prev.settings.defiUnlockedLessons,
+        });
+        if (stats.isComplete) {
+          nextUnitStates[item.unitId] = "maintenance";
+          const unitObj = units.find((u) => u.id === item.unitId);
+          unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
+          const speciesId = getMilestoneSpecies(item.language, "lesson");
+          graduationBloom = {
+            id: createUuid(),
+            speciesId,
+            language: item.language,
+            reason: `Graduated ${unitObj?.code ?? item.unitId}`,
+            bloomedAt: nowIso,
+          };
+          nextBlooms.unshift(graduationBloom);
+        }
       }
     }
 
@@ -992,13 +1059,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       isRight,
       createdAtMs: now.getTime(),
       prevReviewState: prev.reviewStates[item.id],
-      prevUnitStatus: unitStatus,
+      prevUnitStatus: rawUnitStatus,
       prevDailyEffort: prev.dailyEffort,
       prevGardenActive: prev.gardenActive,
       prevGardenBlooms: prev.gardenBlooms,
       createdGraduationBloomId: graduationBloom?.id ?? null,
       prevDayJustCompleted: dayJustCompleted,
       prevActiveBloomedSpecies: activeBloomedSpecies,
+      prevDefiSprintLessons: defiSprintChanged
+        ? (prev.settings.defiSprintLessons ?? null)
+        : undefined,
     };
 
     if (effortRes.justCompletedDay || effortRes.justBloomedActivePlant) {
@@ -1022,6 +1092,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       dailyEffort: effortRes.dailyEffort,
       gardenActive: effortRes.gardenActive,
       gardenBlooms: nextBlooms,
+      settings: nextSettings,
     };
     stateRef.current = nextState;
     setState(nextState);
@@ -1044,13 +1115,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       },
     ];
     if (unitGraduated && graduationBloom) {
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_unit",
-        unitId: item.unitId,
-        status: "maintenance",
-      });
+      if (nextUnitStates[item.unitId] !== rawUnitStatus) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_unit",
+          unitId: item.unitId,
+          status: nextUnitStates[item.unitId],
+        });
+      }
+      if (defiSprintChanged) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+        });
+      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -1111,6 +1192,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         unitId: snap.unitId,
         status: snap.prevUnitStatus,
       });
+      if (snap.prevDefiSprintLessons !== undefined) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: revertedState.settings,
+        });
+      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -1374,11 +1463,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextSettings = prev.settings;
     let settingsChanged = false;
 
-    if (isDefiUnitId(unitId) && prev.settings.defiUnlockedLessons?.[unitId] !== undefined) {
-      const nextMap = { ...prev.settings.defiUnlockedLessons };
-      delete nextMap[unitId];
-      nextSettings = { ...prev.settings, defiUnlockedLessons: nextMap };
-      settingsChanged = true;
+    if (isDefiUnitId(unitId)) {
+      let nextUnlocked = prev.settings.defiUnlockedLessons;
+      let nextSprint = prev.settings.defiSprintLessons;
+      if (nextUnlocked?.[unitId] !== undefined) {
+        const copy = { ...nextUnlocked };
+        delete copy[unitId];
+        nextUnlocked = Object.keys(copy).length > 0 ? copy : undefined;
+        settingsChanged = true;
+      }
+      if (nextSprint?.[unitId] !== undefined) {
+        const copy = { ...nextSprint };
+        delete copy[unitId];
+        nextSprint = Object.keys(copy).length > 0 ? copy : undefined;
+        settingsChanged = true;
+      }
+      if (settingsChanged) {
+        nextSettings = {
+          ...prev.settings,
+          defiUnlockedLessons: nextUnlocked,
+          defiSprintLessons: nextSprint,
+        };
+      }
     }
 
     const nextState: NookStoreState = {
@@ -1403,21 +1509,121 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
+  const setUnitMode = (unitId: string, mode: "sprint" | "maintenance") => {
+    const prev = stateRef.current;
+    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    if (currentStatus === "locked") return;
+    const nowIso = new Date().toISOString();
+    let nextSettings = prev.settings;
+    let settingsChanged = false;
+
+    if (isDefiUnitId(unitId) && prev.settings.defiSprintLessons?.[unitId] !== undefined) {
+      const nextSprint = { ...prev.settings.defiSprintLessons };
+      delete nextSprint[unitId];
+      nextSettings = {
+        ...prev.settings,
+        defiSprintLessons: Object.keys(nextSprint).length > 0 ? nextSprint : undefined,
+      };
+      settingsChanged = true;
+    }
+
+    if (currentStatus === mode && !settingsChanged) return;
+
+    const nextState: NookStoreState = {
+      ...prev,
+      unitStates: { ...prev.unitStates, [unitId]: mode },
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    const mutations: OfflineMutation[] = [];
+    if (currentStatus !== mode) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId,
+        status: mode,
+      });
+    }
+    if (settingsChanged) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+      });
+    }
+    persistCloudMutations(mutations);
+  };
+
   const toggleDefiLessonStudied = (unitId: string, lessonIndex: number, studied: boolean) => {
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     const nowIso = new Date().toISOString();
-    const { nextStatus, nextDefiUnlockedLessons } = computeDefiSubLessonToggle({
+    const { nextStatus, nextDefiUnlockedLessons, nextDefiSprintLessons } =
+      computeDefiSubLessonToggle({
+        unitId,
+        lessonIndex,
+        checked: studied,
+        currentStatus,
+        currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+        currentDefiSprintLessons: prev.settings.defiSprintLessons,
+      });
+
+    const nextSettings = {
+      ...prev.settings,
+      defiUnlockedLessons:
+        Object.keys(nextDefiUnlockedLessons).length > 0 ? nextDefiUnlockedLessons : undefined,
+      defiSprintLessons:
+        Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      unitStates: { ...prev.unitStates, [unitId]: nextStatus },
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    const mutations: OfflineMutation[] = [
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+    ];
+    if (nextStatus !== currentStatus) {
+      mutations.unshift({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId,
+        status: nextStatus,
+      });
+    }
+    persistCloudMutations(mutations);
+  };
+
+  const setDefiLessonMode = (
+    unitId: string,
+    lessonIndex: number,
+    mode: "sprint" | "maintenance"
+  ) => {
+    const prev = stateRef.current;
+    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    if (currentStatus === "locked") return;
+    const nowIso = new Date().toISOString();
+    const { nextStatus, nextDefiSprintLessons } = computeDefiSubLessonModeChange({
       unitId,
       lessonIndex,
-      checked: studied,
+      mode,
       currentStatus,
       currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+      currentDefiSprintLessons: prev.settings.defiSprintLessons,
     });
 
     const nextSettings = {
       ...prev.settings,
-      defiUnlockedLessons: nextDefiUnlockedLessons,
+      defiSprintLessons:
+        Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
     };
     const nextState: NookStoreState = {
       ...prev,
@@ -2029,7 +2235,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         deferItem,
         editItem,
         toggleUnitStudied,
+        setUnitMode,
         toggleDefiLessonStudied,
+        setDefiLessonMode,
         toggleTheme,
         setShowAllLang,
         setAutoGuidedKanji,

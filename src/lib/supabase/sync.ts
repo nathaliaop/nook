@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
+import {
+  decodeDefiLessonsFromDb,
+  encodeDefiLessonsForDb,
+} from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import {
@@ -615,6 +619,12 @@ export async function loadOrBootstrapCloudState(
     createdAt: r.created_at as string,
   }));
 
+  const decodedDefi =
+    settingsRes.data?.defi_unlocked_lessons &&
+    typeof settingsRes.data.defi_unlocked_lessons === "object"
+      ? decodeDefiLessonsFromDb(settingsRes.data.defi_unlocked_lessons)
+      : null;
+
   const settings: UserSettings = settingsRes.data
     ? {
         theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
@@ -634,11 +644,12 @@ export async function loadOrBootstrapCloudState(
           (settingsRes.data.essay_next_credit_at as string) ??
           localState.settings.essayNextCreditAt,
         lastDocsSyncedAt: latestDocSyncIso,
-        defiUnlockedLessons:
-          settingsRes.data.defi_unlocked_lessons &&
-          typeof settingsRes.data.defi_unlocked_lessons === "object"
-            ? (settingsRes.data.defi_unlocked_lessons as Record<string, number[]>)
-            : localState.settings.defiUnlockedLessons,
+        defiUnlockedLessons: decodedDefi
+          ? decodedDefi.defiUnlockedLessons
+          : localState.settings.defiUnlockedLessons,
+        defiSprintLessons: decodedDefi
+          ? decodedDefi.defiSprintLessons
+          : localState.settings.defiSprintLessons,
         savedForLater:
           "saved_for_later" in settingsRes.data
             ? sanitizeSavedForLaterState(settingsRes.data.saved_for_later)
@@ -976,7 +987,10 @@ export async function upsertUserSettings(
     essay_next_credit_at: settings.essayNextCreditAt,
     updated_at: new Date().toISOString(),
     ui_locale: settings.uiLocale ?? "pt",
-    defi_unlocked_lessons: settings.defiUnlockedLessons ?? {},
+    defi_unlocked_lessons: encodeDefiLessonsForDb(
+      settings.defiUnlockedLessons,
+      settings.defiSprintLessons
+    ),
     saved_for_later: settings.savedForLater ?? {},
     weekly_doc_sync: settings.weeklyDocSync ?? {},
   };

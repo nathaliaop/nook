@@ -21,9 +21,14 @@ import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/roma
 import {
   getDefiSubLessonLabel,
   getDefiSubLessons,
+  getDefiSubLessonStatus,
   getUnlockedDefiLessonIndices,
 } from "@/lib/defi-lessons";
-import { getUnitMasteryStats, isAiOnlyExerciseType } from "@/lib/fsrs";
+import {
+  getDefiSubLessonMasteryStats,
+  getUnitMasteryStats,
+  isAiOnlyExerciseType,
+} from "@/lib/fsrs";
 import {
   getStudiedBkbKanjiSet,
   hasUnstudiedKanji,
@@ -500,7 +505,9 @@ function LessonRecapContent() {
     weakSpots,
     aiAllowed,
     toggleUnitStudied,
+    setUnitMode,
     toggleDefiLessonStudied,
+    setDefiLessonMode,
     getLessonKaiwaAudioUrl,
   } = useNook();
   const { t, locale } = useMessages();
@@ -763,16 +770,55 @@ function LessonRecapContent() {
               : `← ${t.lessons.backToLessons} · ${BOOK_NAMES[unit.track] ?? unit.track}`}
           </Link>
 
-          {isSprint && stats.total > 0 ? (
-            <span className="font-medium text-[var(--nook-accent)]">
-              {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
-            </span>
-          ) : isLocked ? (
+          {isLocked ? (
             <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-0.5 text-[var(--nook-ink-subtle)]">
               {t.lessons.locked}
             </span>
+          ) : isDefi ? (
+            isSprint && stats.total > 0 ? (
+              <span className="font-medium text-[var(--nook-accent)]">
+                {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
+              </span>
+            ) : (
+              <span className="text-[var(--nook-ink-subtle)]">{t.lessons.studied}</span>
+            )
           ) : (
-            <span className="text-[var(--nook-ink-subtle)]">{t.lessons.studied}</span>
+            <div className="flex items-center gap-2">
+              {isSprint && stats.total > 0 && (
+                <span className="font-medium text-[var(--nook-accent)]">
+                  {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setUnitMode(unit.id, isSprint ? "maintenance" : "sprint")}
+                title={
+                  isSprint
+                    ? isPt
+                      ? "Mudar para Manutenção"
+                      : "Switch to Maintenance"
+                    : isPt
+                      ? "Mudar para Sprint"
+                      : "Switch to Sprint"
+                }
+                aria-label={
+                  isSprint
+                    ? isPt
+                      ? `Mudar ${unit.code} para Manutenção`
+                      : `Switch ${unit.code} to Maintenance`
+                    : isPt
+                      ? `Mudar ${unit.code} para Sprint`
+                      : `Switch ${unit.code} to Sprint`
+                }
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  isSprint
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                {isSprint ? t.lessons.sprint : t.lessons.maintenance}
+              </button>
+            </div>
           )}
         </div>
 
@@ -811,13 +857,30 @@ function LessonRecapContent() {
           </div>
           <div className="divide-y divide-[var(--nook-border)]">
             {defiSubLessons.map((sub) => {
-              const checked = defiUnlockedIndices.includes(sub.index);
+              const subStatus = getDefiSubLessonStatus(
+                unit.id,
+                sub.index,
+                status,
+                state.settings.defiUnlockedLessons,
+                state.settings.defiSprintLessons
+              );
+              const checked = subStatus !== "locked";
+              const subIsSprint = subStatus === "sprint";
+              const subStats = subIsSprint
+                ? getDefiSubLessonMasteryStats(unit.id, sub.index, unitItems, state.reviewStates, {
+                    aiEnabled: aiAllowed,
+                  })
+                : null;
               return (
-                <label
+                <div
                   key={sub.index}
-                  className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3 text-xs transition-colors hover:bg-[var(--nook-surface-2)]/50"
+                  className={`flex flex-col gap-2 px-5 py-3 text-xs transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
+                    subIsSprint
+                      ? "bg-[var(--nook-accent-row)]"
+                      : "hover:bg-[var(--nook-surface-2)]/50"
+                  }`}
                 >
-                  <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 sm:items-center">
                     <input
                       type="checkbox"
                       className="nook-check mt-0.5 sm:mt-0"
@@ -842,11 +905,55 @@ function LessonRecapContent() {
                         </span>
                       )}
                     </div>
+                  </label>
+                  <div className="flex shrink-0 items-center justify-end gap-2.5 pl-[30px] sm:pl-0">
+                    {subIsSprint && subStats && subStats.total > 0 && (
+                      <span className="text-[11px] font-medium text-[var(--nook-accent)]">
+                        {subStats.mastered}/{subStats.total}
+                      </span>
+                    )}
+                    {checked && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDefiLessonMode(
+                            unit.id,
+                            sub.index,
+                            subIsSprint ? "maintenance" : "sprint"
+                          )
+                        }
+                        title={
+                          subIsSprint
+                            ? isPt
+                              ? "Mudar para Manutenção"
+                              : "Switch to Maintenance"
+                            : isPt
+                              ? "Mudar para Sprint"
+                              : "Switch to Sprint"
+                        }
+                        aria-label={
+                          subIsSprint
+                            ? isPt
+                              ? `Mudar ${sub.code} para Manutenção`
+                              : `Switch ${sub.code} to Maintenance`
+                            : isPt
+                              ? `Mudar ${sub.code} para Sprint`
+                              : `Switch ${sub.code} to Sprint`
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                          subIsSprint
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
+                            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {subIsSprint ? t.lessons.sprint : t.lessons.maintenance}
+                      </button>
+                    )}
+                    <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                      {sub.itemIds.length}
+                    </span>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                    {sub.itemIds.length}
-                  </span>
-                </label>
+                </div>
               );
             })}
           </div>

@@ -226,6 +226,128 @@ export function getUnlockedDefiLessonIndices(
 }
 
 /**
+ * Resolve which unlocked sub-lesson indices (0..count-1) are currently in Sprint mode
+ * for a Défi unit.
+ * - If unitStatus is "locked" -> []
+ * - If defiSprintLessons[unitId] is defined -> intersection with unlocked indices
+ * - Otherwise (legacy fallback) -> all unlocked indices if unitStatus === "sprint", else []
+ */
+export function getDefiSprintLessonIndices(
+  unitId: string,
+  unitStatus: UnitStatus | undefined,
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>
+): number[] {
+  const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
+  if (unlocked.length === 0) return [];
+  const unlockedSet = new Set(unlocked);
+  const customSprint = defiSprintLessons?.[unitId];
+  if (customSprint === undefined) {
+    return unitStatus === "sprint" ? unlocked : [];
+  }
+  const count = getDefiSubLessonCount(unitId);
+  return Array.from(
+    new Set(
+      customSprint
+        .filter((n) => Number.isInteger(n) && n >= 0)
+        .map((n) => Math.min(n, count - 1))
+        .filter((n) => unlockedSet.has(n))
+    )
+  ).sort((a, b) => a - b);
+}
+
+/**
+ * Resolve the effective status ("locked" | "sprint" | "maintenance") of one individual
+ * Défi sub-lesson.
+ */
+export function getDefiSubLessonStatus(
+  unitId: string,
+  lessonIndex: number,
+  unitStatus: UnitStatus | undefined,
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>
+): UnitStatus {
+  const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
+  if (!unlocked.includes(lessonIndex)) return "locked";
+  const sprint = getDefiSprintLessonIndices(
+    unitId,
+    unitStatus,
+    defiUnlockedLessons,
+    defiSprintLessons
+  );
+  return sprint.includes(lessonIndex) ? "sprint" : "maintenance";
+}
+
+/**
+ * Find which Défi sub-lesson a given study item belongs to inside its unit.
+ */
+export function findDefiSubLessonForItem(
+  unitId: string,
+  itemId: string,
+  unitItems: StudyItem[]
+): DefiSubLesson | null {
+  if (!isDefiUnitId(unitId)) return null;
+  const subLessons = getDefiSubLessons(unitId, unitItems);
+  for (const sub of subLessons) {
+    if (sub.itemIds.includes(itemId)) return sub;
+  }
+  return null;
+}
+
+/**
+ * Build a Map<itemId, UnitStatus> for all Défi items that have per-lesson partial unlocks
+ * or per-lesson Sprint/Maintenance overrides.
+ */
+export function buildDefiItemStatusMap(
+  items: StudyItem[],
+  unitStates: Record<string, UnitStatus>,
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>
+): Map<string, UnitStatus> {
+  const statusMap = new Map<string, UnitStatus>();
+  const relevantUnitIds = new Set<string>();
+
+  if (defiUnlockedLessons) {
+    for (const uid of Object.keys(defiUnlockedLessons)) {
+      if (isDefiUnitId(uid)) relevantUnitIds.add(uid);
+    }
+  }
+  if (defiSprintLessons) {
+    for (const uid of Object.keys(defiSprintLessons)) {
+      if (isDefiUnitId(uid)) relevantUnitIds.add(uid);
+    }
+  }
+  if (relevantUnitIds.size === 0) return statusMap;
+
+  const itemsByUnit = new Map<string, StudyItem[]>();
+  for (const item of items) {
+    if (!relevantUnitIds.has(item.unitId)) continue;
+    const arr = itemsByUnit.get(item.unitId);
+    if (arr) arr.push(item);
+    else itemsByUnit.set(item.unitId, [item]);
+  }
+
+  for (const unitId of relevantUnitIds) {
+    const unitStatus = unitStates[unitId] ?? "locked";
+    const subLessons = getDefiSubLessons(unitId, itemsByUnit.get(unitId) ?? []);
+    for (const sub of subLessons) {
+      const subStatus = getDefiSubLessonStatus(
+        unitId,
+        sub.index,
+        unitStatus,
+        defiUnlockedLessons,
+        defiSprintLessons
+      );
+      for (const id of sub.itemIds) {
+        statusMap.set(id, subStatus);
+      }
+    }
+  }
+
+  return statusMap;
+}
+
+/**
  * Build a Set of item IDs that are currently locked because their Défi unit is only partially studied.
  * Units that are fully unlocked (all lessons or no partial entry) add nothing to this set.
  */
@@ -271,8 +393,10 @@ export function buildLockedDefiItemIdSet(
 }
 
 /**
- * Toggle a single grammar-point lesson inside a Défi unit, returning the next unit status and
- * updated defiUnlockedLessons map.
+ * Toggle a single grammar-point lesson inside a Défi unit, returning the next unit status,
+ * updated defiUnlockedLessons map, and updated defiSprintLessons map.
+ * Checking a newly studied lesson puts ONLY that lesson into Sprint while preserving sibling
+ * lessons' existing Sprint/Maintenance modes.
  */
 export function computeDefiSubLessonToggle(params: {
   unitId: string;
@@ -280,41 +404,204 @@ export function computeDefiSubLessonToggle(params: {
   checked: boolean;
   currentStatus: UnitStatus;
   currentDefiUnlockedLessons?: Record<string, number[]>;
+  currentDefiSprintLessons?: Record<string, number[]>;
 }): {
   nextStatus: UnitStatus;
   nextDefiUnlockedLessons: Record<string, number[]>;
+  nextDefiSprintLessons: Record<string, number[]>;
 } {
-  const { unitId, lessonIndex, checked, currentStatus, currentDefiUnlockedLessons } = params;
+  const {
+    unitId,
+    lessonIndex,
+    checked,
+    currentStatus,
+    currentDefiUnlockedLessons,
+    currentDefiSprintLessons,
+  } = params;
   const count = getDefiSubLessonCount(unitId);
   const currentUnlocked = new Set(
     getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons)
   );
+  const currentSprint = new Set(
+    getDefiSprintLessonIndices(
+      unitId,
+      currentStatus,
+      currentDefiUnlockedLessons,
+      currentDefiSprintLessons
+    )
+  );
 
-  if (checked) currentUnlocked.add(lessonIndex);
-  else currentUnlocked.delete(lessonIndex);
-
-  const sorted = Array.from(currentUnlocked)
-    .filter((n) => n >= 0 && n < count)
-    .sort((a, b) => a - b);
-
-  const nextMap: Record<string, number[]> = { ...(currentDefiUnlockedLessons ?? {}) };
-
-  if (sorted.length === 0) {
-    delete nextMap[unitId];
-    return { nextStatus: "locked", nextDefiUnlockedLessons: nextMap };
+  if (checked) {
+    currentUnlocked.add(lessonIndex);
+    // Newly checked lessons enter Sprint on their own (leaving sibling Maintenance lessons alone)
+    currentSprint.add(lessonIndex);
+  } else {
+    currentUnlocked.delete(lessonIndex);
+    currentSprint.delete(lessonIndex);
   }
 
-  if (sorted.length >= count) {
-    delete nextMap[unitId];
+  const sortedUnlocked = Array.from(currentUnlocked)
+    .filter((n) => n >= 0 && n < count)
+    .sort((a, b) => a - b);
+  const sortedSprint = Array.from(currentSprint)
+    .filter((n) => n >= 0 && n < count && currentUnlocked.has(n))
+    .sort((a, b) => a - b);
+
+  const nextUnlockedMap: Record<string, number[]> = { ...(currentDefiUnlockedLessons ?? {}) };
+  const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
+
+  if (sortedUnlocked.length === 0) {
+    delete nextUnlockedMap[unitId];
+    delete nextSprintMap[unitId];
     return {
-      nextStatus: currentStatus === "maintenance" ? "maintenance" : "sprint",
-      nextDefiUnlockedLessons: nextMap,
+      nextStatus: "locked",
+      nextDefiUnlockedLessons: nextUnlockedMap,
+      nextDefiSprintLessons: nextSprintMap,
     };
   }
 
-  nextMap[unitId] = sorted;
+  if (sortedUnlocked.length >= count) {
+    delete nextUnlockedMap[unitId];
+  } else {
+    nextUnlockedMap[unitId] = sortedUnlocked;
+  }
+
+  const nextStatus: UnitStatus = sortedSprint.length > 0 ? "sprint" : "maintenance";
+
+  // Keep defiSprintLessons compact: omit when all unlocked lessons share the unit's status
+  if (
+    sortedSprint.length === 0 ||
+    sortedSprint.length === sortedUnlocked.length
+  ) {
+    delete nextSprintMap[unitId];
+  } else {
+    nextSprintMap[unitId] = sortedSprint;
+  }
+
   return {
-    nextStatus: currentStatus === "maintenance" ? "maintenance" : "sprint",
-    nextDefiUnlockedLessons: nextMap,
+    nextStatus,
+    nextDefiUnlockedLessons: nextUnlockedMap,
+    nextDefiSprintLessons: nextSprintMap,
+  };
+}
+
+/**
+ * Switch a single unlocked Défi sub-lesson between "sprint" and "maintenance" without
+ * affecting its sibling lessons in the same unit.
+ */
+export function computeDefiSubLessonModeChange(params: {
+  unitId: string;
+  lessonIndex: number;
+  mode: "sprint" | "maintenance";
+  currentStatus: UnitStatus;
+  currentDefiUnlockedLessons?: Record<string, number[]>;
+  currentDefiSprintLessons?: Record<string, number[]>;
+}): {
+  nextStatus: UnitStatus;
+  nextDefiSprintLessons: Record<string, number[]>;
+} {
+  const {
+    unitId,
+    lessonIndex,
+    mode,
+    currentStatus,
+    currentDefiUnlockedLessons,
+    currentDefiSprintLessons,
+  } = params;
+
+  const unlocked = getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons);
+  const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
+
+  if (!unlocked.includes(lessonIndex)) {
+    return { nextStatus: currentStatus, nextDefiSprintLessons: nextSprintMap };
+  }
+
+  const sprintSet = new Set(
+    getDefiSprintLessonIndices(
+      unitId,
+      currentStatus,
+      currentDefiUnlockedLessons,
+      currentDefiSprintLessons
+    )
+  );
+  if (mode === "sprint") sprintSet.add(lessonIndex);
+  else sprintSet.delete(lessonIndex);
+
+  const sortedSprint = Array.from(sprintSet)
+    .filter((n) => unlocked.includes(n))
+    .sort((a, b) => a - b);
+
+  const nextStatus: UnitStatus = sortedSprint.length > 0 ? "sprint" : "maintenance";
+
+  if (sortedSprint.length === 0 || sortedSprint.length === unlocked.length) {
+    delete nextSprintMap[unitId];
+  } else {
+    nextSprintMap[unitId] = sortedSprint;
+  }
+
+  return { nextStatus, nextDefiSprintLessons: nextSprintMap };
+}
+
+const DB_SPRINT_KEY = "__sprint";
+
+/**
+ * Pack defiUnlockedLessons + defiSprintLessons into the single existing
+ * `user_settings.defi_unlocked_lessons` JSONB column so multi-device sync
+ * works immediately without requiring a new Postgres column migration.
+ */
+export function encodeDefiLessonsForDb(
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (defiUnlockedLessons) {
+    for (const [k, v] of Object.entries(defiUnlockedLessons)) {
+      if (k === DB_SPRINT_KEY || !Array.isArray(v)) continue;
+      out[k] = v;
+    }
+  }
+  if (defiSprintLessons && Object.keys(defiSprintLessons).length > 0) {
+    const cleanSprint: Record<string, number[]> = {};
+    for (const [k, v] of Object.entries(defiSprintLessons)) {
+      if (!Array.isArray(v) || v.length === 0) continue;
+      cleanSprint[k] = v;
+    }
+    if (Object.keys(cleanSprint).length > 0) {
+      out[DB_SPRINT_KEY] = cleanSprint;
+    }
+  }
+  return out;
+}
+
+function sanitizeNumberRecord(raw: unknown): Record<string, number[]> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, number[]> = {};
+  for (const [unitId, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (unitId === DB_SPRINT_KEY || !Array.isArray(val)) continue;
+    const nums = Array.from(
+      new Set(val.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0))
+    ).sort((a, b) => a - b);
+    if (nums.length > 0) {
+      out[unitId] = nums;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Unpack `user_settings.defi_unlocked_lessons` JSONB back into clean
+ * `defiUnlockedLessons` and `defiSprintLessons` maps.
+ */
+export function decodeDefiLessonsFromDb(raw: unknown): {
+  defiUnlockedLessons: Record<string, number[]> | undefined;
+  defiSprintLessons: Record<string, number[]> | undefined;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { defiUnlockedLessons: undefined, defiSprintLessons: undefined };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    defiUnlockedLessons: sanitizeNumberRecord(obj),
+    defiSprintLessons: sanitizeNumberRecord(obj[DB_SPRINT_KEY]),
   };
 }

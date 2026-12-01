@@ -6,6 +6,11 @@ import { getStudyThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import {
+  findDefiSubLessonForItem,
+  getDefiSubLessonStatus,
+  isDefiUnitId,
+} from "@/lib/defi-lessons";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
@@ -693,7 +698,25 @@ export function StudyStream() {
   }
 
   const unit = currentItem ? unitMap.get(currentItem.unitId) : null;
-  const unitStatus = currentItem ? (state.unitStates[currentItem.unitId] ?? "sprint") : "sprint";
+  const defiSubLesson =
+    currentItem && isDefiUnitId(currentItem.unitId)
+      ? findDefiSubLessonForItem(
+          currentItem.unitId,
+          currentItem.id,
+          allItems.filter((candidate) => candidate.unitId === currentItem.unitId)
+        )
+      : null;
+  const unitStatus = currentItem
+    ? defiSubLesson
+      ? getDefiSubLessonStatus(
+          currentItem.unitId,
+          defiSubLesson.index,
+          state.unitStates[currentItem.unitId] ?? "sprint",
+          state.settings.defiUnlockedLessons,
+          state.settings.defiSprintLessons
+        )
+      : (state.unitStates[currentItem.unitId] ?? "sprint")
+    : "sprint";
   const overrides = currentItem ? state.reviewStates[currentItem.id]?.customOverrides : undefined;
   const hasUnlockedUnits = units.some((u) => {
     if (langFilter !== "ALL" && u.language !== langFilter) return false;
@@ -1057,7 +1080,8 @@ export function StudyStream() {
                 }
                 className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
               >
-                {currentItem.language} · {unit ? unit.code : currentItem.unitId} ·{" "}
+                {currentItem.language} · {unit ? unit.code : currentItem.unitId}
+                {defiSubLesson ? ` ${defiSubLesson.code}` : ""} ·{" "}
                 {unitStatus === "sprint"
                   ? t.lessons.sprint
                   : locale === "pt"

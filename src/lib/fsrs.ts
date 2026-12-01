@@ -1,7 +1,9 @@
 import { createEmptyCard, fsrs, Rating, type Card } from "ts-fsrs";
 import {
+  buildDefiItemStatusMap,
   buildLockedDefiItemIdSet,
   getDefiSubLessonCount,
+  getDefiSubLessons,
   getUnlockedDefiLessonIndices,
   isDefiUnitId,
 } from "./defi-lessons";
@@ -237,6 +239,36 @@ export function getUnitMasteryStats(
       getDefiSubLessonCount(unitId);
 
   return { mastered, total, isComplete: allSubLessonsUnlocked && mastered >= total };
+}
+
+/**
+ * Check Sprint mastery progress for a single Défi sub-lesson (0..3) so each
+ * individual grammar-point lesson can graduate to Maintenance on its own.
+ */
+export function getDefiSubLessonMasteryStats(
+  unitId: string,
+  lessonIndex: number,
+  allItems: StudyItem[],
+  reviewStates: Record<string, ReviewState>,
+  options?: { aiEnabled?: boolean }
+): { mastered: number; total: number; isComplete: boolean } {
+  const aiEnabled = options?.aiEnabled ?? true;
+  const unitItems = allItems.filter((i) => i.unitId === unitId);
+  const sub = getDefiSubLessons(unitId, unitItems).find((s) => s.index === lessonIndex);
+  if (!sub) return { mastered: 0, total: 0, isComplete: false };
+  const subIdSet = new Set(sub.itemIds);
+  const eligible = unitItems.filter(
+    (i) =>
+      subIdSet.has(i.id) &&
+      !isStudyStreamExcludedType(i.exerciseType) &&
+      (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
+  );
+  const total = eligible.length;
+  if (total === 0) return { mastered: 0, total: 0, isComplete: false };
+  const mastered = eligible.filter(
+    (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
+  ).length;
+  return { mastered, total, isComplete: mastered >= total };
 }
 
 /**
@@ -489,14 +521,20 @@ export function buildStudyQueue(params: {
   aiEnabled?: boolean;
   focusUnitId?: string | null;
   defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
   now?: Date;
 }): StudyItem[] {
   const now = params.now ?? new Date();
   const today = todayIsoDate(now);
   const unitMap = new Map(params.units.map((u) => [u.id, u]));
-  const lockedDefiIds = params.defiUnlockedLessons
-    ? buildLockedDefiItemIdSet(params.items, params.unitStates, params.defiUnlockedLessons)
-    : null;
+  const defiStatusMap = buildDefiItemStatusMap(
+    params.items,
+    params.unitStates,
+    params.defiUnlockedLessons,
+    params.defiSprintLessons
+  );
+  const getItemStatus = (item: StudyItem): UnitStatus =>
+    defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
 
   const eligible = params.items.filter((item) => {
     if (isStudyStreamExcludedType(item.exerciseType)) {
@@ -521,9 +559,8 @@ export function buildStudyQueue(params: {
       return false;
     }
 
-    const status = params.unitStates[item.unitId] ?? "locked";
+    const status = getItemStatus(item);
     if (status === "locked") return false;
-    if (lockedDefiIds && lockedDefiIds.has(item.id)) return false;
 
     const rev = params.reviewStates[item.id];
     if (rev?.deferredUntil && rev.deferredUntil > today) {
@@ -541,7 +578,7 @@ export function buildStudyQueue(params: {
     return interleaveTier(sorted);
   }
 
-  // Group into calm priority tiers — ONLY items genuinely due right now (plus unseen trickle).
+  // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen trickle).
   // Cards already mastered in Sprint (>= 4x Right) and cards whose FSRS due date is in the
   // future are excluded from the default stream so you can truly reach "All caught up for now".
   const sprintDue: StudyItem[] = [];
@@ -549,11 +586,11 @@ export function buildStudyQueue(params: {
   const trickle: StudyItem[] = [];
 
   for (const item of eligible) {
-    const status = params.unitStates[item.unitId] ?? "locked";
+    const status = getItemStatus(item);
     const rev = params.reviewStates[item.id];
     if (status === "sprint") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
-        continue; // Already mastered in Sprint; waits for unit graduation
+        continue; // Already mastered in Sprint; waits for lesson graduation
       }
       if (!rev || rev.sprintRightCount === 0) {
         sprintDue.push(item);
@@ -608,13 +645,17 @@ export function getNextDueDate(params: {
   canListen?: boolean;
   aiEnabled?: boolean;
   defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
   now?: Date;
 }): Date | null {
   const now = params.now ?? new Date();
   const today = todayIsoDate(now);
-  const lockedDefiIds = params.defiUnlockedLessons
-    ? buildLockedDefiItemIdSet(params.items, params.unitStates, params.defiUnlockedLessons)
-    : null;
+  const defiStatusMap = buildDefiItemStatusMap(
+    params.items,
+    params.unitStates,
+    params.defiUnlockedLessons,
+    params.defiSprintLessons
+  );
   let earliestMs = Infinity;
 
   for (const item of params.items) {
@@ -625,9 +666,8 @@ export function getNextDueDate(params: {
     if (params.canListen === false && item.exerciseType === "listen") continue;
     if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) continue;
 
-    const status = params.unitStates[item.unitId] ?? "locked";
+    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
-    if (lockedDefiIds && lockedDefiIds.has(item.id)) continue;
 
     const rev = params.reviewStates[item.id];
     if (!rev) continue;
