@@ -631,7 +631,7 @@ export async function loadOrBootstrapCloudState(
         uiLocale:
           settingsRes.data.ui_locale === "pt" || settingsRes.data.ui_locale === "en"
             ? settingsRes.data.ui_locale
-            : (localState.settings.uiLocale ?? "pt"),
+            : (localState.settings.uiLocale ?? "en"),
         showAllLang: Boolean(settingsRes.data.show_all_lang),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
@@ -986,7 +986,7 @@ export async function upsertUserSettings(
     essay_credits: settings.essayCredits,
     essay_next_credit_at: settings.essayNextCreditAt,
     updated_at: new Date().toISOString(),
-    ui_locale: settings.uiLocale ?? "pt",
+    ui_locale: settings.uiLocale ?? "en",
     defi_unlocked_lessons: encodeDefiLessonsForDb(
       settings.defiUnlockedLessons,
       settings.defiSprintLessons

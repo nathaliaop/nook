@@ -267,7 +267,7 @@ export function parseBackupPayload(
     uiLocale:
       rawSettings.uiLocale === "pt" || rawSettings.uiLocale === "en"
         ? rawSettings.uiLocale
-        : (fallbackDefaults.settings.uiLocale ?? "pt"),
+        : (fallbackDefaults.settings.uiLocale ?? "en"),
     showAllLang:
       typeof rawSettings.showAllLang === "boolean"
         ? rawSettings.showAllLang

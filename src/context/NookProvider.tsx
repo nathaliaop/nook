@@ -180,7 +180,7 @@ export function buildDefaultState(
     compositions: [],
     settings: {
       theme: "dark",
-      uiLocale: "pt",
+      uiLocale: "en",
       showAllLang: true,
       autoGuidedKanji: true,
       autoPlayAudio: false,
@@ -750,7 +750,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     writeCustomReadings(customReadings);
   }, [customReadings, hydrated]);
 
-  const uiLocale: UiLocale = state.settings.uiLocale === "en" ? "en" : "pt";
+  const uiLocale: UiLocale = state.settings.uiLocale === "pt" ? "pt" : "en";
   const [ptItemsReady, setPtItemsReady] = useState(() => areStudyItemPtOverlaysLoaded());
 
   // Lazy-load PT study/vocab overlays ONLY when Portuguese is active (zero bytes for EN users)
@@ -1665,7 +1665,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const setUiLocale = (locale: UiLocale) => {
     const prev = stateRef.current;
-    if ((prev.settings.uiLocale ?? "pt") === locale) return;
+    if ((prev.settings.uiLocale ?? "en") === locale) return;
     const nextSettings = {
       ...prev.settings,
       uiLocale: locale,
