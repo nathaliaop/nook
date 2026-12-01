@@ -90,6 +90,40 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     }
   });
 
+  it("equips every built-in story chapter (120 chapters across 56 stories) with valid EN/PT comprehension questions", () => {
+    let totalQuestions = 0;
+
+    for (const item of GRADED_READINGS) {
+      const expectedPerChapter = item.format === "short" ? 3 : 2;
+      for (let chIdx = 0; chIdx < item.chapters.length; chIdx++) {
+        const ch = item.chapters[chIdx];
+        const qs = ch.comprehension ?? [];
+        expect(
+          qs.length,
+          `${item.id} ch ${chIdx} expected ${expectedPerChapter} comprehension questions`
+        ).toBe(expectedPerChapter);
+
+        for (const q of qs) {
+          totalQuestions++;
+          expect(q.question.trim().length).toBeGreaterThan(5);
+          expect(q.questionPt?.trim().length ?? 0).toBeGreaterThan(5);
+          expect(q.options).toHaveLength(4);
+          expect(q.optionsPt).toHaveLength(4);
+          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex).toBeLessThan(4);
+          expect(q.explanation.trim().length).toBeGreaterThan(10);
+          expect(q.explanationPt?.trim().length ?? 0).toBeGreaterThan(10);
+          if (item.language === "JP") {
+            expect(q.explanation, `${item.id} ch ${chIdx} ruby brackets in explanation`).not.toMatch(/\[[^\]]+\]/);
+            expect(q.explanationPt ?? "", `${item.id} ch ${chIdx} ruby brackets in explanationPt`).not.toMatch(/\[[^\]]+\]/);
+          }
+        }
+      }
+    }
+
+    expect(totalQuestions).toBe(270);
+  });
+
   it("awards 100 pts (language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
     expect(SHORT_READ_EFFORT_POINTS).toBe(100);
     expect(getExerciseEffortPoints("short_read")).toBe(100);

@@ -460,7 +460,7 @@ export const EN_MESSAGES: Messages = {
     deskTitle: "Desk",
     deskBadge: "Read offline · Essays and Chat AI",
     deskBody:
-      "Graded Short Reads and Mini-Books offline, plus weekly Essays and voice Chat with AI.",
+      "Graded Short Reads and Mini-Books with comprehension checks offline, plus weekly Essays and voice Chat with AI.",
     livingGardenTitle: "Garden",
     livingGardenBody:
       "Daily study grows your JP and FR plants (6 days to Full Bloom). Plants never wilt.",

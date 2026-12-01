@@ -1,3 +1,4 @@
+import { GRADED_READING_COMPREHENSION } from "./comprehension";
 import { CLASSIC_GRADED_READINGS } from "./graded-reading-classics";
 import { FR_GRADED_READINGS as FR_CORE_READINGS } from "./graded-reading-fr";
 import { FR_GRADED_READINGS_WAVE3 } from "./graded-reading-fr-wave3";
@@ -10,28 +11,44 @@ export * from "./graded-reading-types";
 export {
   CLASSIC_GRADED_READINGS,
   FR_GRADED_READINGS_WAVE3,
+  GRADED_READING_COMPREHENSION,
   JP_GRADED_READINGS_WAVE3,
   ORIGINAL_GRADED_READINGS_2,
 };
+
+function attachComprehension(items: GradedReadingItem[]): GradedReadingItem[] {
+  return items.map((item) => {
+    const byChapter = GRADED_READING_COMPREHENSION[item.id];
+    if (!byChapter) return item;
+    return {
+      ...item,
+      chapters: item.chapters.map((chapter, idx) => {
+        const questions = byChapter[idx];
+        if (!questions || questions.length === 0) return chapter;
+        return { ...chapter, comprehension: questions };
+      }),
+    };
+  });
+}
 
 const JP_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "JP");
 const FR_EXPANSION_ORIGINALS = ORIGINAL_GRADED_READINGS_2.filter((r) => r.language === "FR");
 const JP_CLASSICS = CLASSIC_GRADED_READINGS.filter((r) => r.language === "JP");
 const FR_CLASSICS = CLASSIC_GRADED_READINGS.filter((r) => r.language === "FR");
 
-export const JP_GRADED_READINGS: GradedReadingItem[] = [
+export const JP_GRADED_READINGS: GradedReadingItem[] = attachComprehension([
   ...JP_CORE_READINGS,
   ...JP_EXPANSION_ORIGINALS,
   ...JP_CLASSICS,
   ...JP_GRADED_READINGS_WAVE3,
-];
+]);
 
-export const FR_GRADED_READINGS: GradedReadingItem[] = [
+export const FR_GRADED_READINGS: GradedReadingItem[] = attachComprehension([
   ...FR_CORE_READINGS,
   ...FR_EXPANSION_ORIGINALS,
   ...FR_CLASSICS,
   ...FR_GRADED_READINGS_WAVE3,
-];
+]);
 
 /**
  * Interleave JP and FR graded readings (with Mini-Books and Short Reads mixed calmly)

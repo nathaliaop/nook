@@ -1,5 +1,6 @@
 import type {
   GradedReadingItem,
+  ReadingComprehensionQuestion,
   ReadingGlossaryEntry,
   ReadingLevelBadge,
   ReadingParagraph,
@@ -48,6 +49,54 @@ function sanitizeParagraphs(raw: unknown): ReadingParagraph[] {
   return out;
 }
 
+function sanitizeComprehension(raw: unknown): ReadingComprehensionQuestion[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ReadingComprehensionQuestion[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const question = typeof obj.question === "string" ? obj.question.trim() : "";
+    const options = Array.isArray(obj.options)
+      ? obj.options
+          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
+          .map((o) => o.trim())
+      : [];
+    const correctIndex =
+      typeof obj.correctIndex === "number" && Number.isInteger(obj.correctIndex)
+        ? obj.correctIndex
+        : -1;
+    if (!question || options.length < 2 || correctIndex < 0 || correctIndex >= options.length) {
+      continue;
+    }
+    const questionPt =
+      typeof obj.questionPt === "string" && obj.questionPt.trim()
+        ? obj.questionPt.trim()
+        : undefined;
+    const optionsPtRaw = Array.isArray(obj.optionsPt)
+      ? obj.optionsPt
+          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
+          .map((o) => o.trim())
+      : undefined;
+    const optionsPt =
+      optionsPtRaw && optionsPtRaw.length === options.length ? optionsPtRaw : undefined;
+    const explanation = typeof obj.explanation === "string" ? obj.explanation.trim() : "";
+    const explanationPt =
+      typeof obj.explanationPt === "string" && obj.explanationPt.trim()
+        ? obj.explanationPt.trim()
+        : undefined;
+    out.push({
+      question,
+      ...(questionPt ? { questionPt } : {}),
+      options,
+      ...(optionsPt ? { optionsPt } : {}),
+      correctIndex,
+      explanation,
+      ...(explanationPt ? { explanationPt } : {}),
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | null {
   if (!item || typeof item !== "object" || Array.isArray(item)) return null;
   const obj = item as Record<string, unknown>;
@@ -64,6 +113,7 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
       const cObj = ch as Record<string, unknown>;
       const paragraphs = sanitizeParagraphs(cObj.paragraphs);
       if (paragraphs.length === 0) return null;
+      const comprehension = sanitizeComprehension(cObj.comprehension);
       return {
         title: typeof cObj.title === "string" && cObj.title.trim() ? cObj.title.trim() : title,
         titleRuby:
@@ -76,6 +126,7 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
             : undefined,
         paragraphs,
         glossary: sanitizeGlossary(cObj.glossary),
+        ...(comprehension ? { comprehension } : {}),
       };
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);

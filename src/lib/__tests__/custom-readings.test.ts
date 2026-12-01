@@ -22,6 +22,20 @@ describe("Custom readings sanitization & paste builder", () => {
             title: "Chapitre 1",
             paragraphs: [{ text: "Le soleil se lève sur la Seine.", english: "The sun rises over the Seine." }],
             glossary: [{ word: "se lever", meaning: "to rise" }, { word: "", meaning: "drop me" }],
+            comprehension: [
+              {
+                question: "Where does the sun rise?",
+                options: ["Over the Seine", "Over the Alps", "Over the sea"],
+                correctIndex: 0,
+                explanation: "The passage says « sur la Seine ».",
+              },
+              {
+                question: "Bad index question",
+                options: ["A", "B"],
+                correctIndex: 5,
+                explanation: "Should be dropped",
+              },
+            ],
           },
           {
             title: "Chapitre 2",
@@ -44,6 +58,9 @@ describe("Custom readings sanitization & paste builder", () => {
     expect(cleaned[0].origin).toBe("custom");
     expect(cleaned[0].levelBadge).toBe("Steady · B1");
     expect(cleaned[0].chapters[0].glossary).toEqual([{ word: "se lever", meaning: "to rise" }]);
+    expect(cleaned[0].chapters[0].comprehension).toHaveLength(1);
+    expect(cleaned[0].chapters[0].comprehension?.[0].correctIndex).toBe(0);
+    expect(cleaned[0].chapters[1].comprehension).toBeUndefined();
   });
 
   it("builds pasted JP and FR readings with clean paragraph splitting and fallback titles", () => {

@@ -31,6 +31,7 @@ import {
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
 import type { BotanicalSpeciesId, Language } from "@/types/nook";
+import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
 interface GradedReaderViewProps {
   reading: GradedReadingItem;
@@ -1092,6 +1093,15 @@ export function GradedReaderView({
               </div>
             )}
           </div>
+        )}
+
+        {/* End-of-chapter / story reading comprehension check (JLPT / DELF style) */}
+        {chapter.comprehension && chapter.comprehension.length > 0 && (
+          <ReadingComprehensionPanel
+            key={`${reading.id}-${chapterIdx}`}
+            questions={chapter.comprehension}
+            locale={locale}
+          />
         )}
 
         {/* Completion celebration banner */}

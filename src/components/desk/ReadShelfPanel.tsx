@@ -260,6 +260,7 @@ export function ReadShelfPanel() {
         blurb?: string;
         paragraphs?: Array<{ text: string; english: string }>;
         glossary?: Array<{ word: string; reading?: string; meaning: string }>;
+        comprehension?: GradedReadingItem["chapters"][number]["comprehension"];
         error?: string;
       };
       if (!res.ok || !data.title || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
@@ -291,6 +292,9 @@ export function ReadShelfPanel() {
             titleRuby: data.titleRuby,
             paragraphs: data.paragraphs,
             glossary: data.glossary ?? [],
+            ...(data.comprehension && data.comprehension.length > 0
+              ? { comprehension: data.comprehension }
+              : {}),
           },
         ],
       };

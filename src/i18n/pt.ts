@@ -237,7 +237,7 @@ export const PT_MESSAGES: Messages = {
     deskTitle: "Mesa",
     deskBadge: "Leitura offline · Redações e Conversa IA",
     deskBody:
-      "Leituras curtas e minilivros offline, além de Redações semanais e Conversa por voz com IA.",
+      "Leituras curtas e minilivros com perguntas de compreensão offline, além de Redações semanais e Conversa por voz com IA.",
     livingGardenTitle: "Jardim",
     livingGardenBody:
       "O estudo diário faz suas plantas de JP e FR crescerem (6 dias até florir). Nunca murcham.",

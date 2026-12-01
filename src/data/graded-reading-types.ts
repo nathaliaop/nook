@@ -27,6 +27,23 @@ export interface ReadingParagraph {
   english: string;
 }
 
+export interface ReadingComprehensionQuestion {
+  /** Comprehension question stem (EN) */
+  question: string;
+  /** Comprehension question stem (PT-BR) */
+  questionPt?: string;
+  /** 3–4 multiple-choice options (EN) */
+  options: string[];
+  /** Matching multiple-choice options (PT-BR) */
+  optionsPt?: string[];
+  /** 0-based index of the single correct option */
+  correctIndex: number;
+  /** Short explanation quoting the passage clue (EN) */
+  explanation: string;
+  /** Short explanation quoting the passage clue (PT-BR) */
+  explanationPt?: string;
+}
+
 export interface ReadingChapter {
   title: string;
   /** Optional ruby-annotated chapter title for JP display */
@@ -34,6 +51,8 @@ export interface ReadingChapter {
   subtitle?: string;
   paragraphs: ReadingParagraph[];
   glossary: ReadingGlossaryEntry[];
+  /** 2–3 JLPT / DELF style reading comprehension questions for this chapter/story */
+  comprehension?: ReadingComprehensionQuestion[];
 }
 
 export interface GradedReadingItem {
