@@ -120,9 +120,9 @@ export function TopNav() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 sm:gap-2 sm:px-4">
           {/* Left: Clean wordmark (no dot) + All | JP | FR */}
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
               nook
             </Link>
@@ -135,7 +135,7 @@ export function TopNav() {
                     key={opt}
                     type="button"
                     onClick={() => setLangFilter(opt)}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${
+                    className={`rounded-md px-2 py-1 transition-colors sm:px-2.5 ${
                       active
                         ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                         : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -187,25 +187,25 @@ export function TopNav() {
                 aria-expanded={askOpen}
                 aria-label={t.study.askNookTitle}
                 title={t.study.askNookTitle}
-                className={`relative mr-0.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors sm:px-2.5 ${
+                className={`relative mr-0.5 inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all sm:h-9 ${
                   askOpen
-                    ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
-                    : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
+                    ? "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
+                    : "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
                 }`}
               >
                 <svg
-                  className="h-[15px] w-[15px]"
+                  className="h-[14px] w-[14px] shrink-0"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-                <span className="hidden sm:inline">{t.common.ask}</span>
+                <span>{t.common.ask}</span>
                 {hasAskThread && !askOpen && (
                   <span
                     aria-hidden="true"
@@ -219,7 +219,7 @@ export function TopNav() {
               href={pathname === "/about" ? "/" : "/about"}
               aria-label={t.nav.about}
               title={t.nav.about}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
                 pathname === "/about"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
@@ -237,7 +237,7 @@ export function TopNav() {
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
               title={t.nav.toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)] sm:h-9 sm:w-9"
             >
               {isDark ? (
                 <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -255,7 +255,7 @@ export function TopNav() {
               href={pathname === "/settings" ? "/" : "/settings"}
               aria-label={t.nav.settings}
               title={t.nav.settings}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
                 pathname === "/settings"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
