@@ -189,8 +189,8 @@ export function TopNav() {
                 title={t.study.askNookTitle}
                 className={`relative mr-0.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors sm:px-2.5 ${
                   askOpen
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                    : "border-[var(--nook-accent-border)]/70 bg-[var(--nook-surface)] text-[var(--nook-accent)] hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
+                    ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
+                    : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
                 }`}
               >
                 <svg
