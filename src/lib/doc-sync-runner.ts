@@ -9,7 +9,7 @@ import {
   diffParagraphBlocks,
   normalizePersonalJpLine,
 } from "@/lib/doc-sync";
-import { isEmailAllowedForAi } from "@/lib/supabase/ai-auth";
+import { isEmailAdmin, isEmailAllowedForAi } from "@/lib/supabase/ai-auth";
 import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
 import type { KanjiPayload, Language, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
 
@@ -83,6 +83,21 @@ export function getDefaultConfiguredDocIds(
   return ids;
 }
 
+/**
+ * Class / teacher Docs only (never includes personal Docs).
+ * Used for non-admin ALLOWED_AI_EMAILS classmates so personal notes stay strictly private to ADMIN_EMAILS.
+ */
+export function getClassConfiguredDocIds(
+  env: Record<string, string | undefined> = process.env
+): ConfiguredDocIds {
+  const ids: ConfiguredDocIds = {};
+  if (env.GOOGLE_DOC_FR_TEACHER_ID?.trim()) ids.fr_teacher = env.GOOGLE_DOC_FR_TEACHER_ID.trim();
+  if (env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID?.trim()) {
+    ids.jp_teacher = env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID.trim();
+  }
+  return ids;
+}
+
 export function hasAnyConfiguredDocId(docIds: ConfiguredDocIds): boolean {
   return Boolean(docIds.fr_teacher || docIds.jp_teacher || docIds.jp_personal || docIds.fr_personal);
 }
@@ -141,21 +156,29 @@ function sanitizeDocIdsOverride(raw: unknown, fallback: ConfiguredDocIds): Confi
   return hasAnyConfiguredDocId(out) ? out : fallback;
 }
 
+function getRoleDefaultDocIds(
+  email: string,
+  env: Record<string, string | undefined>
+): ConfiguredDocIds {
+  return isEmailAdmin(email, env.ADMIN_EMAILS)
+    ? getDefaultConfiguredDocIds(env)
+    : getClassConfiguredDocIds(env);
+}
+
 /**
  * Resolve weekly automated Google Docs sync targets from environment variables.
  *
  * Supports:
  * - `WEEKLY_DOC_SYNC_CONFIG`: optional JSON array `[{ email, docs?: { fr_teacher?, jp_teacher?, jp_personal?, fr_personal? } }]`
  *   (lets you add extra allowlist users with their own Docs later without any code changes).
- * - `WEEKLY_DOC_SYNC_EMAILS`: comma/whitespace-separated list of emails (e.g. just your own email, or shared-class friends)
- *   using the default `GOOGLE_DOC_*_ID` env vars.
+ * - `WEEKLY_DOC_SYNC_EMAILS`: comma/whitespace-separated list of emails:
+ *   admins (`ADMIN_EMAILS`) receive all 4 docs (class + personal); non-admin classmates receive only class/teacher docs.
  *
  * Fail-closed: every target email MUST also be in `ALLOWED_AI_EMAILS` and have at least one configured Doc ID.
  */
 export function resolveWeeklyDocSyncTargets(
   env: Record<string, string | undefined> = process.env
 ): WeeklyDocSyncTarget[] {
-  const defaultDocIds = getDefaultConfiguredDocIds(env);
   const byEmail = new Map<string, WeeklyDocSyncTarget>();
 
   const addIfAllowed = (emailRaw: string, docIds: ConfiguredDocIds) => {
@@ -168,7 +191,9 @@ export function resolveWeeklyDocSyncTargets(
 
   if (env.WEEKLY_DOC_SYNC_EMAILS) {
     for (const entry of env.WEEKLY_DOC_SYNC_EMAILS.split(/[\s,;]+/)) {
-      addIfAllowed(entry, defaultDocIds);
+      const normalized = entry.trim().toLowerCase();
+      if (!normalized) continue;
+      addIfAllowed(normalized, getRoleDefaultDocIds(normalized, env));
     }
   }
 
@@ -180,8 +205,9 @@ export function resolveWeeklyDocSyncTargets(
           if (!row || typeof row !== "object") continue;
           const obj = row as { email?: unknown; docs?: unknown };
           if (typeof obj.email !== "string") continue;
-          const docIds = sanitizeDocIdsOverride(obj.docs, defaultDocIds);
-          addIfAllowed(obj.email, docIds);
+          const normalized = obj.email.trim().toLowerCase();
+          const docIds = sanitizeDocIdsOverride(obj.docs, getRoleDefaultDocIds(normalized, env));
+          addIfAllowed(normalized, docIds);
         }
       }
     } catch {
@@ -199,6 +225,24 @@ export function findWeeklyDocSyncTargetForEmail(
   if (!email) return null;
   const normalized = email.trim().toLowerCase();
   return resolveWeeklyDocSyncTargets(env).find((t) => t.email === normalized) ?? null;
+}
+
+/**
+ * Resolve which Google Docs a signed-in user is allowed to sync on demand:
+ * - Explicit override in WEEKLY_DOC_SYNC_CONFIG / WEEKLY_DOC_SYNC_EMAILS if present.
+ * - ADMIN_EMAILS: all 4 configured docs (class + personal).
+ * - Other ALLOWED_AI_EMAILS: class/teacher docs only (personal docs are never exposed).
+ * - Non-AI / unknown emails: none ({}).
+ */
+export function getConfiguredDocIdsForUser(
+  email: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): ConfiguredDocIds {
+  if (!email) return {};
+  if (!isEmailAllowedForAi(email, env.ALLOWED_AI_EMAILS)) return {};
+  const weeklyTarget = findWeeklyDocSyncTargetForEmail(email, env);
+  if (weeklyTarget) return weeklyTarget.docIds;
+  return getRoleDefaultDocIds(email, env);
 }
 
 function flattenGoogleDocText(docJson: {

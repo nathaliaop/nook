@@ -37,6 +37,7 @@ export default function SettingsPage() {
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
+    docsSyncAvailable,
     weeklyDocSyncEligible,
     syncStatus,
     syncError,
@@ -501,112 +502,114 @@ export default function SettingsPage() {
 
       {/* Google Docs & JSON Backup */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        <div className="space-y-2.5 px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-sm font-medium text-[var(--nook-ink)]">
-                {t.settings.docsSyncTitle}
+        {docsSyncAvailable && (
+          <div className="space-y-2.5 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-medium text-[var(--nook-ink)]">
+                  {t.settings.docsSyncTitle}
+                </div>
+                {state.settings.lastDocsSyncedAt && (
+                  <p className="text-xs text-[var(--nook-ink-subtle)]">
+                    {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
+                  </p>
+                )}
               </div>
-              {state.settings.lastDocsSyncedAt && (
-                <p className="text-xs text-[var(--nook-ink-subtle)]">
-                  {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
-                </p>
-              )}
+
+              <button
+                type="button"
+                disabled={syncingDocs}
+                onClick={handleSyncDocs}
+                className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+              >
+                {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
+              </button>
             </div>
 
-            <button
-              type="button"
-              disabled={syncingDocs}
-              onClick={handleSyncDocs}
-              className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-            >
-              {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
-            </button>
-          </div>
-
-          {weeklyDocSyncEligible && (() => {
-            const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
-            const dayLabels = isPt
-              ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-              : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-            return (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--nook-border)] pt-2.5">
-                <span className="text-xs text-[var(--nook-ink-muted)]">
-                  {isPt ? "Sincronização automática" : "Weekly auto-sync"}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label={isPt ? "Dia da sincronização semanal" : "Weekly sync day"}
-                    value={schedule.enabled ? String(schedule.dayOfWeek) : "off"}
-                    onChange={(e) => {
-                      if (e.target.value === "off") {
-                        setWeeklyDocSync({ ...schedule, enabled: false });
-                      } else {
-                        setWeeklyDocSync({
-                          ...schedule,
-                          enabled: true,
-                          dayOfWeek: Number(e.target.value),
-                        });
-                      }
-                    }}
-                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                  >
-                    <option value="off">{isPt ? "Desativado" : "Off"}</option>
-                    {dayLabels.map((label, idx) => (
-                      <option key={label} value={String(idx)}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-
-                  {schedule.enabled && (
+            {weeklyDocSyncEligible && (() => {
+              const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
+              const dayLabels = isPt
+                ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+                : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--nook-border)] pt-2.5">
+                  <span className="text-xs text-[var(--nook-ink-muted)]">
+                    {isPt ? "Sincronização automática" : "Weekly auto-sync"}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
                     <select
-                      aria-label={
-                        isPt ? "Horário da sincronização (Brasília)" : "Weekly sync time (Brasília)"
-                      }
-                      value={String(schedule.hourBrt)}
-                      onChange={(e) =>
-                        setWeeklyDocSync({
-                          ...schedule,
-                          enabled: true,
-                          hourBrt: Number(e.target.value),
-                        })
-                      }
+                      aria-label={isPt ? "Dia da sincronização semanal" : "Weekly sync day"}
+                      value={schedule.enabled ? String(schedule.dayOfWeek) : "off"}
+                      onChange={(e) => {
+                        if (e.target.value === "off") {
+                          setWeeklyDocSync({ ...schedule, enabled: false });
+                        } else {
+                          setWeeklyDocSync({
+                            ...schedule,
+                            enabled: true,
+                            dayOfWeek: Number(e.target.value),
+                          });
+                        }
+                      }}
                       className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     >
-                      {Array.from({ length: 24 }, (_, h) => (
-                        <option key={h} value={String(h)}>
-                          {String(h).padStart(2, "0")}:00 BRT
+                      <option value="off">{isPt ? "Desativado" : "Off"}</option>
+                      {dayLabels.map((label, idx) => (
+                        <option key={label} value={String(idx)}>
+                          {label}
                         </option>
                       ))}
                     </select>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
 
-          {syncMessage && (
-            <div
-              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${
-                needsGoogleReconnect
-                  ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)]"
-              }`}
-            >
-              <span>{syncMessage}</span>
-              {needsGoogleReconnect && supabaseReady && (
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="shrink-0 rounded-lg border border-[var(--nook-warn)]/40 bg-[var(--nook-surface)] px-3 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
-                >
-                  {isPt ? "Reconectar com Google" : "Reconnect with Google"}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                    {schedule.enabled && (
+                      <select
+                        aria-label={
+                          isPt ? "Horário da sincronização (Brasília)" : "Weekly sync time (Brasília)"
+                        }
+                        value={String(schedule.hourBrt)}
+                        onChange={(e) =>
+                          setWeeklyDocSync({
+                            ...schedule,
+                            enabled: true,
+                            hourBrt: Number(e.target.value),
+                          })
+                        }
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      >
+                        {Array.from({ length: 24 }, (_, h) => (
+                          <option key={h} value={String(h)}>
+                            {String(h).padStart(2, "0")}:00 BRT
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {syncMessage && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${
+                  needsGoogleReconnect
+                    ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)]"
+                }`}
+              >
+                <span>{syncMessage}</span>
+                {needsGoogleReconnect && supabaseReady && (
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    className="shrink-0 rounded-lg border border-[var(--nook-warn)]/40 bg-[var(--nook-surface)] px-3 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+                  >
+                    {isPt ? "Reconectar com Google" : "Reconnect with Google"}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-3 px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

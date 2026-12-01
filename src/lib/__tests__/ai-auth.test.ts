@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isEmailAllowedForAi, parseAllowedAiEmails } from "@/lib/supabase/ai-auth";
+import {
+  isEmailAdmin,
+  isEmailAllowedForAi,
+  parseAdminEmails,
+  parseAllowedAiEmails,
+} from "@/lib/supabase/ai-auth";
 
 describe("Strict fail-closed ALLOWED_AI_EMAILS allowlist", () => {
   it("denies everyone when ALLOWED_AI_EMAILS is undefined or blank", () => {
@@ -21,5 +26,13 @@ describe("Strict fail-closed ALLOWED_AI_EMAILS allowlist", () => {
     expect(isEmailAllowedForAi("stranger@example.com", env)).toBe(false);
     expect(isEmailAllowedForAi(null, env)).toBe(false);
     expect(isEmailAllowedForAi("", env)).toBe(false);
+  });
+
+  it("enforces fail-closed ADMIN_EMAILS parsing", () => {
+    expect(parseAdminEmails(undefined).size).toBe(0);
+    expect(isEmailAdmin("owner@example.com", undefined)).toBe(false);
+    expect(isEmailAdmin("owner@example.com", "")).toBe(false);
+    expect(isEmailAdmin("Owner@Example.com", "owner@example.com")).toBe(true);
+    expect(isEmailAdmin("friend@example.com", "owner@example.com")).toBe(false);
   });
 });

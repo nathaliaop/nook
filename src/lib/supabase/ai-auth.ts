@@ -28,8 +28,30 @@ export function isEmailAllowedForAi(
   return allowlist.has(email.trim().toLowerCase());
 }
 
+/**
+ * Parse comma-, semicolon-, or whitespace-separated owner/admin emails from ADMIN_EMAILS.
+ * Fail-closed: if unset or blank, returns an empty set so no one gets admin privileges.
+ */
+export function parseAdminEmails(raw: string | undefined): Set<string> {
+  return parseAllowedAiEmails(raw);
+}
+
+/**
+ * Pure check for admin-only privileges (personal Google Docs sync, AI Credits wallet).
+ * Strict default-deny: blank/missing ADMIN_EMAILS always returns false.
+ */
+export function isEmailAdmin(
+  email: string | null | undefined,
+  rawAdminEmails: string | undefined
+): boolean {
+  if (!email) return false;
+  const admins = parseAdminEmails(rawAdminEmails);
+  if (admins.size === 0) return false;
+  return admins.has(email.trim().toLowerCase());
+}
+
 export type AiAuthResult =
-  | { allowed: true; email: string; userId: string }
+  | { allowed: true; email: string; userId: string; isAdmin: boolean }
   | { allowed: false; response: NextResponse };
 
 /**
@@ -85,5 +107,10 @@ export async function requireAllowedAiUser(): Promise<AiAuthResult> {
     };
   }
 
-  return { allowed: true, email: user.email, userId: user.id };
+  return {
+    allowed: true,
+    email: user.email,
+    userId: user.id,
+    isAdmin: isEmailAdmin(user.email, process.env.ADMIN_EMAILS),
+  };
 }

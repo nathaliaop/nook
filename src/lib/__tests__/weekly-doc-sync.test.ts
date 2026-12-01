@@ -8,6 +8,7 @@ import {
 } from "@/lib/google-service-account";
 import {
   findWeeklyDocSyncTargetForEmail,
+  getConfiguredDocIdsForUser,
   resolveWeeklyDocSyncTargets,
 } from "@/lib/doc-sync-runner";
 
@@ -78,11 +79,14 @@ describe("Google Service Account & weekly Docs sync config", () => {
   it("enforces fail-closed ALLOWED_AI_EMAILS and supports per-user Doc overrides in WEEKLY_DOC_SYNC_CONFIG", () => {
     const baseEnv = {
       ALLOWED_AI_EMAILS: "owner@example.com, friend@example.com",
+      ADMIN_EMAILS: "owner@example.com",
       GOOGLE_DOC_FR_TEACHER_ID: "doc-fr-owner",
       GOOGLE_DOC_JP_TEACHER_ACTIVE_ID: "doc-jp-owner",
+      GOOGLE_DOC_JP_PERSONAL_ID: "doc-jp-personal",
+      GOOGLE_DOC_FR_PERSONAL_ID: "doc-fr-personal",
     };
 
-    // 1) Owner-only setup via WEEKLY_DOC_SYNC_EMAILS
+    // 1) Owner-only setup via WEEKLY_DOC_SYNC_EMAILS (admin gets all 4 docs)
     const ownerOnly = resolveWeeklyDocSyncTargets({
       ...baseEnv,
       WEEKLY_DOC_SYNC_EMAILS: "owner@example.com, intruder@example.com",
@@ -92,9 +96,24 @@ describe("Google Service Account & weekly Docs sync config", () => {
     expect(ownerOnly[0].docIds).toEqual({
       fr_teacher: "doc-fr-owner",
       jp_teacher: "doc-jp-owner",
+      jp_personal: "doc-jp-personal",
+      fr_personal: "doc-fr-personal",
     });
 
-    // 2) Adding an allowlisted friend later with their own Doc IDs via WEEKLY_DOC_SYNC_CONFIG
+    // 2) Role split for on-demand & weekly sync: non-admin classmate gets class docs only (no personal docs)
+    expect(getConfiguredDocIdsForUser("owner@example.com", baseEnv)).toEqual({
+      fr_teacher: "doc-fr-owner",
+      jp_teacher: "doc-jp-owner",
+      jp_personal: "doc-jp-personal",
+      fr_personal: "doc-fr-personal",
+    });
+    expect(getConfiguredDocIdsForUser("friend@example.com", baseEnv)).toEqual({
+      fr_teacher: "doc-fr-owner",
+      jp_teacher: "doc-jp-owner",
+    });
+    expect(getConfiguredDocIdsForUser("stranger@example.com", baseEnv)).toEqual({});
+
+    // 3) Adding an allowlisted friend later with their own Doc IDs via WEEKLY_DOC_SYNC_CONFIG
     const multiUser = resolveWeeklyDocSyncTargets({
       ...baseEnv,
       WEEKLY_DOC_SYNC_EMAILS: "owner@example.com",
@@ -111,7 +130,7 @@ describe("Google Service Account & weekly Docs sync config", () => {
       ]),
     })?.docIds).toEqual({ jp_teacher: "doc-jp-friend" });
 
-    // 3) Blank ALLOWED_AI_EMAILS always fails closed
+    // 4) Blank ALLOWED_AI_EMAILS always fails closed
     expect(
       resolveWeeklyDocSyncTargets({
         ALLOWED_AI_EMAILS: "",

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  findWeeklyDocSyncTargetForEmail,
-  getDefaultConfiguredDocIds,
+  getConfiguredDocIdsForUser,
   hasAnyConfiguredDocId,
   runDocsSyncForUser,
 } from "@/lib/doc-sync-runner";
@@ -33,7 +32,6 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const defaultDocIds = getDefaultConfiguredDocIds();
 
   if (!supabase) {
     return NextResponse.json({
@@ -49,8 +47,7 @@ export async function POST(req: Request) {
   const auth = await requireAllowedAiUser();
   if (!auth.allowed) return auth.response;
 
-  const weeklyTarget = findWeeklyDocSyncTargetForEmail(auth.email);
-  const docIds = weeklyTarget?.docIds ?? defaultDocIds;
+  const docIds = getConfiguredDocIdsForUser(auth.email);
 
   if (!hasAnyConfiguredDocId(docIds)) {
     return NextResponse.json({
@@ -58,7 +55,7 @@ export async function POST(req: Request) {
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
       message:
-        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
+        "No Google Docs are configured for your account.",
     });
   }
 
@@ -66,7 +63,7 @@ export async function POST(req: Request) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const canUseServiceAccount = Boolean(weeklyTarget && isGoogleServiceAccountConfigured());
+  const canUseServiceAccount = isGoogleServiceAccountConfigured();
   let accessToken = session?.provider_token ?? null;
   let usedServiceAccount = false;
 

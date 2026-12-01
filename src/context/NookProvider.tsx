@@ -269,6 +269,8 @@ interface NookContextValue {
   ) => Promise<void>;
   cloudUser: CloudUserInfo | null;
   aiAllowed: boolean;
+  isAdmin: boolean;
+  docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
   aiStatusLoaded: boolean;
   syncStatus: CloudSyncStatus;
@@ -290,6 +292,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [remoteItems, setRemoteItems] = useState<StudyItem[]>([]);
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
   const [aiAllowed, setAiAllowed] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
@@ -354,16 +358,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/ai/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { allowed: false, weeklyDocSyncEligible: false }))
-      .then((data: { allowed?: boolean; weeklyDocSyncEligible?: boolean }) => {
-        if (cancelled) return;
-        setAiAllowed(Boolean(data.allowed));
-        setWeeklyDocSyncEligible(Boolean(data.weeklyDocSyncEligible));
-        setAiStatusLoaded(true);
-      })
+      .then((res) =>
+        res.ok
+          ? res.json()
+          : { allowed: false, isAdmin: false, docsSyncAvailable: false, weeklyDocSyncEligible: false }
+      )
+      .then(
+        (data: {
+          allowed?: boolean;
+          isAdmin?: boolean;
+          docsSyncAvailable?: boolean;
+          weeklyDocSyncEligible?: boolean;
+        }) => {
+          if (cancelled) return;
+          setAiAllowed(Boolean(data.allowed));
+          setIsAdmin(Boolean(data.isAdmin));
+          setDocsSyncAvailable(Boolean(data.docsSyncAvailable));
+          setWeeklyDocSyncEligible(Boolean(data.weeklyDocSyncEligible));
+          setAiStatusLoaded(true);
+        }
+      )
       .catch(() => {
         if (cancelled) return;
         setAiAllowed(false);
+        setIsAdmin(false);
+        setDocsSyncAvailable(false);
         setWeeklyDocSyncEligible(false);
         setAiStatusLoaded(true);
       });
@@ -2257,6 +2276,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         restoreBackupState,
         cloudUser,
         aiAllowed,
+        isAdmin,
+        docsSyncAvailable,
         weeklyDocSyncEligible,
         aiStatusLoaded,
         syncStatus,
