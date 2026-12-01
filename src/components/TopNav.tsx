@@ -60,8 +60,14 @@ export function TopNav() {
       if (cancelled) return;
       try {
         if (pathname.startsWith("/lessons/")) {
-          window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, pathname);
-          setLastLessonPath(pathname);
+          const params = new URLSearchParams(window.location.search);
+          const lessonParam = params.get("lesson");
+          const remembered =
+            lessonParam !== null
+              ? `${pathname}?lesson=${encodeURIComponent(lessonParam)}`
+              : pathname;
+          window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, remembered);
+          setLastLessonPath(remembered);
         } else if (pathname === "/lessons") {
           window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
           setLastLessonPath(null);

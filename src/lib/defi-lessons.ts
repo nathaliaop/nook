@@ -605,3 +605,139 @@ export function decodeDefiLessonsFromDb(raw: unknown): {
     defiSprintLessons: sanitizeNumberRecord(obj[DB_SPRINT_KEY]),
   };
 }
+
+function stripTrailingParen(text: string): string {
+  return text.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+/**
+ * Format a single Défi lesson's display title consistently across /lessons and /lessons/[unitId].
+ */
+export function formatDefiLessonTitle(
+  unitTitle: string,
+  sub: DefiSubLesson,
+  locale: UiLocale
+): string {
+  const unitTheme = stripTrailingParen(unitTitle);
+  const detailLabel = sub.topic
+    ? stripTrailingParen(sub.topic)
+    : locale === "pt"
+      ? sub.dossierLabelPt
+      : sub.dossierLabelEn;
+  return `${unitTheme} · ${detailLabel}`;
+}
+
+/**
+ * Resolve which Défi sub-lesson index (0..count-1) should be shown for a recap page.
+ * Uses ?lesson=N when valid, otherwise picks the first Sprint sub-lesson, else first
+ * unlocked sub-lesson, else 0.
+ */
+export function resolveDefiSubLessonIndex(
+  unitId: string,
+  rawLessonParam: string | null | undefined,
+  options?: {
+    unitStatus?: UnitStatus;
+    defiUnlockedLessons?: Record<string, number[]>;
+    defiSprintLessons?: Record<string, number[]>;
+  }
+): number {
+  const count = getDefiSubLessonCount(unitId);
+  if (rawLessonParam !== null && rawLessonParam !== undefined && rawLessonParam.trim() !== "") {
+    const parsed = Number(rawLessonParam);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < count) {
+      return parsed;
+    }
+  }
+  const status = options?.unitStatus;
+  if (status && status !== "locked") {
+    const sprintIndices = getDefiSprintLessonIndices(
+      unitId,
+      status,
+      options?.defiUnlockedLessons,
+      options?.defiSprintLessons
+    );
+    if (sprintIndices.length > 0) return sprintIndices[0];
+    const unlockedIndices = getUnlockedDefiLessonIndices(
+      unitId,
+      status,
+      options?.defiUnlockedLessons
+    );
+    if (unlockedIndices.length > 0) return unlockedIndices[0];
+  }
+  return 0;
+}
+
+/**
+ * Match a grammar-point label (e.g. from relatedLessons or essay nudges) to the
+ * corresponding sub-lesson index inside a Défi unit.
+ */
+export function findDefiSubLessonIndexByLabel(
+  unitId: string,
+  label: string
+): number | null {
+  if (!isDefiUnitId(unitId)) return null;
+  const recap = getLessonRecap(unitId);
+  const gps = recap?.grammarPoints ?? [];
+  if (gps.length === 0) return null;
+
+  const normLabel = normalizeForMatch(label);
+  const normShort = normalizeForMatch(stripTrailingParen(label));
+
+  // 1. Direct normalized inclusion against pattern or stripped pattern
+  for (let i = 0; i < gps.length; i++) {
+    const pat = normalizeForMatch(gps[i].pattern);
+    const patShort = normalizeForMatch(stripTrailingParen(gps[i].pattern));
+    if (
+      (normShort.length >= 3 && (pat.includes(normShort) || normShort.includes(patShort))) ||
+      (normLabel.length >= 3 && (pat.includes(normLabel) || normLabel.includes(pat)))
+    ) {
+      return i;
+    }
+  }
+
+  // 2. Keyword overlap fallback (using >= 3-char tokens to catch "en", "qui", "que" contexts)
+  const labelTokens = normLabel.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+  if (labelTokens.length === 0) return null;
+
+  let bestIdx = -1;
+  let bestScore = 0;
+  for (let i = 0; i < gps.length; i++) {
+    const patTokens = new Set(
+      normalizeForMatch(gps[i].pattern)
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 3)
+    );
+    let score = 0;
+    for (const tok of labelTokens) {
+      if (patTokens.has(tok)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+
+  return bestIdx >= 0 ? bestIdx : null;
+}
+
+/**
+ * Build a /lessons/[unitId] href scoped to a specific Défi sub-lesson when provided.
+ */
+export function buildDefiLessonHref(
+  unitId: string,
+  lessonIndex?: number | null,
+  extraParams?: Record<string, string | undefined>
+): string {
+  const params = new URLSearchParams();
+  if (lessonIndex !== undefined && lessonIndex !== null && Number.isInteger(lessonIndex) && lessonIndex >= 0) {
+    params.set("lesson", String(lessonIndex));
+  }
+  if (extraParams) {
+    for (const [key, value] of Object.entries(extraParams)) {
+      if (value !== undefined) params.set(key, value);
+    }
+  }
+  const qs = params.toString();
+  return qs ? `/lessons/${unitId}?${qs}` : `/lessons/${unitId}`;
+}
+

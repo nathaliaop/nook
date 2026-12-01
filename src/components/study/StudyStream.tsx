@@ -1190,11 +1190,15 @@ export function StudyStream() {
                 </span>
               )}
               <Link
-                href={`/lessons/${currentItem.unitId}`}
+                href={
+                  defiSubLesson
+                    ? `/lessons/${currentItem.unitId}?lesson=${defiSubLesson.index}`
+                    : `/lessons/${currentItem.unitId}`
+                }
                 title={
                   locale === "pt"
-                    ? `Abrir resumo de ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId}`
-                    : `Open ${unit ? `${unit.code} ${unit.title}` : currentItem.unitId} lesson recap`
+                    ? `Abrir resumo de ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId}`
+                    : `Open ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId} lesson recap`
                 }
                 className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
               >

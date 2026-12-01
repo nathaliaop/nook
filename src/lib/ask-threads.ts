@@ -10,8 +10,8 @@ export function getStudyThreadKey(itemId: string): string {
   return `study:${itemId}`;
 }
 
-export function getLessonRecapThreadKey(unitId: string): string {
-  return `lesson:${unitId}`;
+export function getLessonRecapThreadKey(unitId: string, defiLessonIndex?: number): string {
+  return defiLessonIndex !== undefined ? `lesson:${unitId}:${defiLessonIndex}` : `lesson:${unitId}`;
 }
 
 export function getLessonPracticeThreadKey(unitId: string, itemId: string): string {

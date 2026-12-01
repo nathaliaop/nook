@@ -12,6 +12,10 @@ import {
   selectUnlockedGrammarNudges,
 } from "@/lib/curriculum-context";
 import {
+  buildDefiLessonHref,
+  findDefiSubLessonIndexByLabel,
+} from "@/lib/defi-lessons";
+import {
   FR_ESSAY_PROMPTS,
   JP_ESSAY_PROMPTS,
   type StructuredFrEssayPrompt,
@@ -395,18 +399,21 @@ export function EssaysPanel() {
           {currentNudges.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-[var(--nook-ink-muted)]">{t.desk.tryWeavingIn}</span>
-              {currentNudges.map((nudge) => (
-                <Link
-                  key={`${nudge.unitId}-${nudge.label}`}
-                  href={`/lessons/${nudge.unitId}?from=essays`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
-                >
-                  <span className="font-medium text-[var(--nook-ink)]">{nudge.label}</span>
-                  <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                    {nudge.unitCode}
-                  </span>
-                </Link>
-              ))}
+              {currentNudges.map((nudge) => {
+                const defiLessonIdx = findDefiSubLessonIndexByLabel(nudge.unitId, nudge.label);
+                return (
+                  <Link
+                    key={`${nudge.unitId}-${nudge.label}`}
+                    href={buildDefiLessonHref(nudge.unitId, defiLessonIdx, { from: "essays" })}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                  >
+                    <span className="font-medium text-[var(--nook-ink)]">{nudge.label}</span>
+                    <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                      {nudge.unitCode}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           )}
 

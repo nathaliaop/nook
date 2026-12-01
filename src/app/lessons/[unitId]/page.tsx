@@ -19,10 +19,12 @@ import {
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
-  getDefiSubLessonLabel,
+  buildDefiLessonHref,
+  findDefiSubLessonIndexByLabel,
+  formatDefiLessonTitle,
   getDefiSubLessons,
   getDefiSubLessonStatus,
-  getUnlockedDefiLessonIndices,
+  resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
 import {
   getDefiSubLessonMasteryStats,
@@ -339,6 +341,7 @@ function FormationQuickDrill({
 
 function GrammarPointCard({
   index,
+  showIndex = true,
   point,
   language,
   studiedKanji,
@@ -346,6 +349,7 @@ function GrammarPointCard({
   locale,
 }: {
   index: number;
+  showIndex?: boolean;
   point: GrammarPoint;
   language: "JP" | "FR";
   studiedKanji: Set<string>;
@@ -359,7 +363,9 @@ function GrammarPointCard({
     <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5">
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-xs text-[var(--nook-accent)]">{index + 1}.</span>
+          {showIndex && (
+            <span className="font-mono text-xs text-[var(--nook-accent)]">{index + 1}.</span>
+          )}
           <h3 className="text-sm font-semibold leading-loose text-[var(--nook-ink)]">
             {language === "JP" ? (
               <RubyText text={point.pattern} studiedKanji={studiedKanji} />
@@ -474,18 +480,26 @@ function GrammarPointCard({
       {point.relatedLessons && point.relatedLessons.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--nook-border)] pt-3 text-xs">
           <span className="text-[var(--nook-ink-subtle)]">Built on:</span>
-          {point.relatedLessons.map((rel) => (
-            <Link
-              key={`${rel.unitId}-${rel.label}`}
-              href={fromEssays ? `/lessons/${rel.unitId}?from=essays` : `/lessons/${rel.unitId}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
-            >
-              <span className="font-medium text-[var(--nook-ink)]">{rel.label}</span>
-              <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                {rel.unitCode}
-              </span>
-            </Link>
-          ))}
+          {point.relatedLessons.map((rel) => {
+            const defiLessonIdx = findDefiSubLessonIndexByLabel(rel.unitId, rel.label);
+            const relHref = buildDefiLessonHref(
+              rel.unitId,
+              defiLessonIdx,
+              fromEssays ? { from: "essays" } : undefined
+            );
+            return (
+              <Link
+                key={`${rel.unitId}-${rel.label}`}
+                href={relHref}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+              >
+                <span className="font-medium text-[var(--nook-ink)]">{rel.label}</span>
+                <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                  {rel.unitCode}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>
@@ -497,6 +511,7 @@ function LessonRecapContent() {
   const searchParams = useSearchParams();
   const unitId = params?.unitId ?? "";
   const fromEssays = searchParams.get("from") === "essays";
+  const rawLessonParam = searchParams.get("lesson");
 
   const {
     state,
@@ -562,16 +577,6 @@ function LessonRecapContent() {
     setPracticing(false);
   };
 
-  // Remember this lesson inside the Lessons tab across tab switches (Essays <-> Lessons, Study <-> Lessons)
-  useEffect(() => {
-    if (!unitId) return;
-    try {
-      window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, `/lessons/${unitId}`);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [unitId]);
-
   const clearRememberedLesson = () => {
     try {
       window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
@@ -585,13 +590,17 @@ function LessonRecapContent() {
     [units, unitId]
   );
 
+  const allUnitItems = useMemo(
+    () => allItems.filter((item) => item.unitId === unitId),
+    [allItems, unitId]
+  );
+
   const unitItems = useMemo(
     () =>
-      allItems.filter(
-        (item) =>
-          item.unitId === unitId && (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      allUnitItems.filter(
+        (item) => aiAllowed || !isAiOnlyExerciseType(item.exerciseType)
       ),
-    [allItems, unitId, aiAllowed]
+    [allUnitItems, aiAllowed]
   );
 
   const studiedKanji = useMemo(
@@ -635,6 +644,65 @@ function LessonRecapContent() {
     return localizeLessonRecap(unitId, getLessonRecap(unitId), locale);
   }, [unitId, locale, ptRecapsReady]);
 
+  const isDefi = unit?.track === "defi";
+  const unitStatus = unit ? (state.unitStates[unit.id] ?? "locked") : "locked";
+
+  const defiSubLessons = useMemo(
+    () => (unit && isDefi ? getDefiSubLessons(unit.id, allUnitItems) : []),
+    [unit, isDefi, allUnitItems]
+  );
+
+  const activeDefiLessonIdx = useMemo(() => {
+    if (!unit || !isDefi) return 0;
+    return resolveDefiSubLessonIndex(unit.id, rawLessonParam, {
+      unitStatus,
+      defiUnlockedLessons: state.settings.defiUnlockedLessons,
+      defiSprintLessons: state.settings.defiSprintLessons,
+    });
+  }, [
+    unit,
+    isDefi,
+    rawLessonParam,
+    unitStatus,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiSprintLessons,
+  ]);
+
+  const activeDefiSub = isDefi
+    ? (defiSubLessons[activeDefiLessonIdx] ?? defiSubLessons[0] ?? null)
+    : null;
+
+  const displayCode =
+    unit && isDefi && activeDefiSub
+      ? `${unit.code} ${activeDefiSub.code}`
+      : (unit?.code ?? "");
+
+  const displayTitle =
+    unit && isDefi && activeDefiSub
+      ? formatDefiLessonTitle(unit.title, activeDefiSub, locale)
+      : (unit?.title ?? "");
+
+  const visibleGrammarPoints = useMemo(() => {
+    const allPoints = recap?.grammarPoints ?? [];
+    if (!isDefi || !activeDefiSub) return allPoints;
+    const singlePoint = allPoints[activeDefiSub.index];
+    return singlePoint ? [singlePoint] : [];
+  }, [recap, isDefi, activeDefiSub]);
+
+  // Remember this lesson inside the Lessons tab across tab switches (Essays <-> Lessons, Study <-> Lessons)
+  useEffect(() => {
+    if (!unitId) return;
+    try {
+      const rememberedPath =
+        isDefi && activeDefiSub
+          ? buildDefiLessonHref(unitId, activeDefiSub.index)
+          : `/lessons/${unitId}`;
+      window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, rememberedPath);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [unitId, isDefi, activeDefiSub]);
+
   // For BKB units: extract every kanji card and its related compound words from that lesson
   const bkbKanjiEntries = useMemo(() => {
     if (!unit || unit.track !== "bkb") return [];
@@ -675,12 +743,15 @@ function LessonRecapContent() {
   // Keep global Ask drawer aware of the current Lesson Recap when not inside the practice deck
   useEffect(() => {
     if (!unit || practicing) return;
-    const grammarList = (recap?.grammarPoints ?? []).map((g) => g.pattern);
+    const grammarList = visibleGrammarPoints.map((g) => g.pattern);
     setPageContext({
-      label: `${t.nav.lessons} · ${unit.code}`,
-      threadKey: getLessonRecapThreadKey(unit.id),
+      label: `${t.nav.lessons} · ${displayCode}`,
+      threadKey: getLessonRecapThreadKey(
+        unit.id,
+        isDefi && activeDefiSub ? activeDefiSub.index : undefined
+      ),
       contextText: JSON.stringify({
-        unit: `${unit.code}: ${unit.title}`,
+        unit: `${displayCode}: ${displayTitle}`,
         mode: "Lesson recap",
         grammarPoints: grammarList,
       }),
@@ -690,7 +761,18 @@ function LessonRecapContent() {
         : ["Summarize this lesson’s grammar", "Give more usage examples", "What common mistakes should I avoid here?"],
     });
     return () => setPageContext(null);
-  }, [isPt, practicing, recap, setPageContext, t.nav.lessons, unit]);
+  }, [
+    activeDefiSub,
+    displayCode,
+    displayTitle,
+    isDefi,
+    isPt,
+    practicing,
+    setPageContext,
+    t.nav.lessons,
+    unit,
+    visibleGrammarPoints,
+  ]);
 
   const kaiwaAudioUrl =
     unit?.track === "mnn" && kaiwaAudio?.unitId === unit.id ? kaiwaAudio.url : null;
@@ -712,22 +794,23 @@ function LessonRecapContent() {
     );
   }
 
-  const status = state.unitStates[unit.id] ?? "locked";
-  const isLocked = status === "locked";
-  const isSprint = status === "sprint";
-  const isDefi = unit.track === "defi";
-  const defiSubLessons = isDefi ? getDefiSubLessons(unit.id, unitItems) : [];
-  const defiUnlockedIndices = isDefi
-    ? getUnlockedDefiLessonIndices(unit.id, status, state.settings.defiUnlockedLessons)
-    : [];
+  const effectiveStatus =
+    isDefi && activeDefiSub
+      ? getDefiSubLessonStatus(
+          unit.id,
+          activeDefiSub.index,
+          unitStatus,
+          state.settings.defiUnlockedLessons,
+          state.settings.defiSprintLessons
+        )
+      : unitStatus;
+  const effectiveIsLocked = effectiveStatus === "locked";
+  const effectiveIsSprint = effectiveStatus === "sprint";
+
   const basePracticeItems =
-    isDefi && defiUnlockedIndices.length > 0 && defiUnlockedIndices.length < defiSubLessons.length
+    isDefi && activeDefiSub
       ? (() => {
-          const allowed = new Set(
-            defiSubLessons
-              .filter((sub) => defiUnlockedIndices.includes(sub.index))
-              .flatMap((sub) => sub.itemIds)
-          );
+          const allowed = new Set(activeDefiSub.itemIds);
           return unitItems.filter((item) => allowed.has(item.id));
         })()
       : unitItems;
@@ -735,10 +818,15 @@ function LessonRecapContent() {
     ? basePracticeItems
     : basePracticeItems.filter((item) => item.exerciseType !== "listen");
 
+  const practiceUnit =
+    isDefi && activeDefiSub
+      ? { ...unit, code: displayCode, title: displayTitle }
+      : unit;
+
   if (practicing) {
     return (
       <LessonPracticeDeck
-        unit={unit}
+        unit={practiceUnit}
         items={practiceItems}
         studiedKanji={studiedKanji}
         autoGuidedKanji={state.settings.autoGuidedKanji}
@@ -752,12 +840,38 @@ function LessonRecapContent() {
     );
   }
 
-  const stats = getUnitMasteryStats(unit.id, unitItems, state.reviewStates, {
-    aiEnabled: aiAllowed,
-    defiUnlockedLessons: state.settings.defiUnlockedLessons,
-  });
+  const stats =
+    isDefi && activeDefiSub
+      ? getDefiSubLessonMasteryStats(
+          unit.id,
+          activeDefiSub.index,
+          allUnitItems,
+          state.reviewStates,
+          { aiEnabled: aiAllowed }
+        )
+      : getUnitMasteryStats(unit.id, allUnitItems, state.reviewStates, {
+          aiEnabled: aiAllowed,
+          defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        });
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
+
+  const handleMarkStudied = () => {
+    if (isDefi && activeDefiSub) {
+      toggleDefiLessonStudied(unit.id, activeDefiSub.index, true);
+    } else {
+      toggleUnitStudied(unit.id, true);
+    }
+  };
+
+  const handleToggleMode = () => {
+    const nextMode = effectiveIsSprint ? "maintenance" : "sprint";
+    if (isDefi && activeDefiSub) {
+      setDefiLessonMode(unit.id, activeDefiSub.index, nextMode);
+    } else {
+      setUnitMode(unit.id, nextMode);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -776,30 +890,22 @@ function LessonRecapContent() {
               : `← ${t.lessons.backToLessons} · ${BOOK_NAMES[unit.track] ?? unit.track}`}
           </Link>
 
-          {isLocked ? (
+          {effectiveIsLocked ? (
             <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-0.5 text-[var(--nook-ink-subtle)]">
               {t.lessons.locked}
             </span>
-          ) : isDefi ? (
-            isSprint && stats.total > 0 ? (
-              <span className="font-medium text-[var(--nook-accent)]">
-                {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
-              </span>
-            ) : (
-              <span className="text-[var(--nook-ink-subtle)]">{t.lessons.studied}</span>
-            )
           ) : (
             <div className="flex items-center gap-2">
-              {isSprint && stats.total > 0 && (
+              {effectiveIsSprint && stats.total > 0 && (
                 <span className="font-medium text-[var(--nook-accent)]">
                   {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
                 </span>
               )}
               <button
                 type="button"
-                onClick={() => setUnitMode(unit.id, isSprint ? "maintenance" : "sprint")}
+                onClick={handleToggleMode}
                 title={
-                  isSprint
+                  effectiveIsSprint
                     ? isPt
                       ? "Mudar para Manutenção"
                       : "Switch to Maintenance"
@@ -808,21 +914,21 @@ function LessonRecapContent() {
                       : "Switch to Sprint"
                 }
                 aria-label={
-                  isSprint
+                  effectiveIsSprint
                     ? isPt
-                      ? `Mudar ${unit.code} para Manutenção`
-                      : `Switch ${unit.code} to Maintenance`
+                      ? `Mudar ${displayCode} para Manutenção`
+                      : `Switch ${displayCode} to Maintenance`
                     : isPt
-                      ? `Mudar ${unit.code} para Sprint`
-                      : `Switch ${unit.code} to Sprint`
+                      ? `Mudar ${displayCode} para Sprint`
+                      : `Switch ${displayCode} to Sprint`
                 }
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                  isSprint
+                  effectiveIsSprint
                     ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
                     : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                 }`}
               >
-                {isSprint ? t.lessons.sprint : t.lessons.maintenance}
+                {effectiveIsSprint ? t.lessons.sprint : t.lessons.maintenance}
               </button>
             </div>
           )}
@@ -831,17 +937,17 @@ function LessonRecapContent() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="font-mono text-xs text-[var(--nook-ink-muted)]">
-              {unit.code} · {t.lessons.recap}
+              {displayCode} · {t.lessons.recap}
             </div>
             <h1 className="text-lg font-semibold leading-snug text-[var(--nook-ink)]">
-              {unit.title}
+              {displayTitle}
             </h1>
           </div>
 
-          {isLocked && !isDefi && (
+          {effectiveIsLocked && (
             <button
               type="button"
-              onClick={() => toggleUnitStudied(unit.id, true)}
+              onClick={handleMarkStudied}
               className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
             >
               {isPt ? "Marcar como estudada" : "Mark as studied"}
@@ -849,122 +955,6 @@ function LessonRecapContent() {
           )}
         </div>
       </div>
-
-      {/* Défi per-lesson checklist (1 grammar-point lesson per row) */}
-      {isDefi && (
-        <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--nook-border)] px-5 py-3">
-            <h2 className="text-xs font-semibold text-[var(--nook-ink)]">
-              {isPt ? "Lições desta unidade" : "Lessons in this unit"}
-            </h2>
-            <span className="font-mono text-xs text-[var(--nook-ink-muted)]">
-              {defiUnlockedIndices.length}/{defiSubLessons.length}
-            </span>
-          </div>
-          <div className="divide-y divide-[var(--nook-border)]">
-            {defiSubLessons.map((sub) => {
-              const subStatus = getDefiSubLessonStatus(
-                unit.id,
-                sub.index,
-                status,
-                state.settings.defiUnlockedLessons,
-                state.settings.defiSprintLessons
-              );
-              const checked = subStatus !== "locked";
-              const subIsSprint = subStatus === "sprint";
-              const subStats = subIsSprint
-                ? getDefiSubLessonMasteryStats(unit.id, sub.index, unitItems, state.reviewStates, {
-                    aiEnabled: aiAllowed,
-                  })
-                : null;
-              return (
-                <div
-                  key={sub.index}
-                  className={`flex flex-col gap-2 px-5 py-3 text-xs transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
-                    subIsSprint
-                      ? "bg-[var(--nook-accent-row)]"
-                      : "hover:bg-[var(--nook-surface-2)]/50"
-                  }`}
-                >
-                  <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 sm:items-center">
-                    <input
-                      type="checkbox"
-                      className="nook-check mt-0.5 sm:mt-0"
-                      checked={checked}
-                      onChange={(e) =>
-                        toggleDefiLessonStudied(unit.id, sub.index, e.target.checked)
-                      }
-                    />
-                    <div className="min-w-0">
-                      <span
-                        className={
-                          checked
-                            ? "font-medium text-[var(--nook-ink)]"
-                            : "text-[var(--nook-ink-muted)]"
-                        }
-                      >
-                        {getDefiSubLessonLabel(sub, locale)}
-                      </span>
-                      {sub.topic && (
-                        <span className="ml-2 text-[11px] text-[var(--nook-ink-subtle)]">
-                          · {sub.topic}
-                        </span>
-                      )}
-                    </div>
-                  </label>
-                  <div className="flex shrink-0 items-center justify-end gap-2.5 pl-[30px] sm:pl-0">
-                    {subIsSprint && subStats && subStats.total > 0 && (
-                      <span className="text-[11px] font-medium text-[var(--nook-accent)]">
-                        {subStats.mastered}/{subStats.total}
-                      </span>
-                    )}
-                    {checked && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDefiLessonMode(
-                            unit.id,
-                            sub.index,
-                            subIsSprint ? "maintenance" : "sprint"
-                          )
-                        }
-                        title={
-                          subIsSprint
-                            ? isPt
-                              ? "Mudar para Manutenção"
-                              : "Switch to Maintenance"
-                            : isPt
-                              ? "Mudar para Sprint"
-                              : "Switch to Sprint"
-                        }
-                        aria-label={
-                          subIsSprint
-                            ? isPt
-                              ? `Mudar ${sub.code} para Manutenção`
-                              : `Switch ${sub.code} to Maintenance`
-                            : isPt
-                              ? `Mudar ${sub.code} para Sprint`
-                              : `Switch ${sub.code} to Sprint`
-                        }
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                          subIsSprint
-                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
-                            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                        }`}
-                      >
-                        {subIsSprint ? t.lessons.sprint : t.lessons.maintenance}
-                      </button>
-                    )}
-                    <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                      {sub.itemIds.length}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* Optional MNN Kaiwa audio player */}
       {kaiwaAudioUrl && (
@@ -1069,13 +1059,14 @@ function LessonRecapContent() {
           )}
         </section>
       ) : (
-        /* MNN & Défi Grammar Recap */
+        /* MNN and Défi Grammar Recap */
         <section className="space-y-3">
-          {recap && recap.grammarPoints.length > 0 ? (
-            recap.grammarPoints.map((pt, idx) => (
+          {visibleGrammarPoints.length > 0 ? (
+            visibleGrammarPoints.map((pt, idx) => (
               <GrammarPointCard
-                key={`${unit.id}-${idx}`}
+                key={`${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : idx}`}
                 index={idx}
+                showIndex={visibleGrammarPoints.length > 1}
                 point={pt}
                 language={unit.language}
                 studiedKanji={studiedKanji}
@@ -1086,24 +1077,24 @@ function LessonRecapContent() {
           ) : (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 text-xs text-[var(--nook-ink-muted)]">
               {isPt
-                ? `Resumo gramatical em breve para ${unit.code}.`
-                : `Grammar summary coming soon for ${unit.code}.`}
+                ? `Resumo gramatical em breve para ${displayCode}.`
+                : `Grammar summary coming soon for ${displayCode}.`}
             </div>
           )}
         </section>
       )}
 
       {/* Bottom Study button (stays inside Lessons tab) */}
-      {unitItems.length > 0 && (
+      {practiceItems.length > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-0.5">
             <div className="text-sm font-semibold text-[var(--nook-ink)]">
-              {isPt ? `Cartões de ${unit.code}` : `${unit.code} cards`}
+              {isPt ? `Cartões de ${displayCode}` : `${displayCode} cards`}
             </div>
             <div className="text-xs text-[var(--nook-ink-muted)]">
               {isPt
-                ? `${unitItems.length} ${unitItems.length === 1 ? "cartão pronto" : "cartões prontos"} para praticar`
-                : `${unitItems.length} ${unitItems.length === 1 ? "card" : "cards"} ready to practice`}
+                ? `${practiceItems.length} ${practiceItems.length === 1 ? "cartão pronto" : "cartões prontos"} para praticar`
+                : `${practiceItems.length} ${practiceItems.length === 1 ? "card" : "cards"} ready to practice`}
             </div>
           </div>
 

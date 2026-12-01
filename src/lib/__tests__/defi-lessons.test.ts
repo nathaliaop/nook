@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS, SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import {
+  buildDefiLessonHref,
   buildLockedDefiItemIdSet,
   computeDefiSubLessonModeChange,
   computeDefiSubLessonToggle,
   decodeDefiLessonsFromDb,
   encodeDefiLessonsForDb,
+  findDefiSubLessonIndexByLabel,
+  formatDefiLessonTitle,
   getDefiSprintLessonIndices,
   getDefiSubLessonCount,
   getDefiSubLessons,
   getDefiSubLessonStatus,
   getTotalDefiLessonCount,
   getUnlockedDefiLessonIndices,
+  resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
 import {
   buildStudyQueue,
@@ -359,4 +363,51 @@ describe("Défi grammar-point lesson structure", () => {
     expect(reverted.settings.defiSprintLessons).toBeUndefined();
     expect(reverted.unitStates["defi-3-5"]).toBe("sprint");
   });
+
+  it("resolves per-lesson Défi recap indices, matches related grammar labels, and formats lesson URLs cleanly", () => {
+    // Explicit valid ?lesson= param wins
+    expect(resolveDefiSubLessonIndex("defi-3-6", "2")).toBe(2);
+    expect(resolveDefiSubLessonIndex("defi-3-6", "0")).toBe(0);
+
+    // Out-of-range or invalid ?lesson= falls back to sprint, then unlocked, then 0
+    expect(
+      resolveDefiSubLessonIndex("defi-3-6", "99", {
+        unitStatus: "sprint",
+        defiUnlockedLessons: { "defi-3-6": [1, 2] },
+        defiSprintLessons: { "defi-3-6": [2] },
+      })
+    ).toBe(2);
+    expect(
+      resolveDefiSubLessonIndex("defi-3-6", null, {
+        unitStatus: "maintenance",
+        defiUnlockedLessons: { "defi-3-6": [1, 3] },
+      })
+    ).toBe(1);
+    expect(resolveDefiSubLessonIndex("defi-3-6", null)).toBe(0);
+
+    // Matches relatedLessons / essay nudge labels onto the exact Défi sub-lesson
+    expect(findDefiSubLessonIndexByLabel("defi-3-2", "Subjonctif présent")).toBeTypeOf("number");
+    expect(findDefiSubLessonIndexByLabel("defi-2-3", "Pronom EN")).toBeTypeOf("number");
+    expect(findDefiSubLessonIndexByLabel("mnn-33", "Imperative")).toBeNull();
+
+    // Builds clean per-lesson hrefs
+    expect(buildDefiLessonHref("defi-3-6", 2)).toBe("/lessons/defi-3-6?lesson=2");
+    expect(buildDefiLessonHref("defi-3-6", 1, { from: "essays" })).toBe(
+      "/lessons/defi-3-6?lesson=1&from=essays"
+    );
+    expect(buildDefiLessonHref("mnn-33", null, { from: "essays" })).toBe(
+      "/lessons/mnn-33?from=essays"
+    );
+
+    // Formats single-lesson title consistently
+    const unit = CURRICULUM_UNITS.find((u) => u.id === "defi-3-6")!;
+    const subLessons = getDefiSubLessons(
+      unit.id,
+      SEED_STUDY_ITEMS.filter((i) => i.unitId === unit.id)
+    );
+    const title = formatDefiLessonTitle(unit.title, subLessons[0], "en");
+    expect(title).toContain(" · ");
+    expect(title.includes("(")).toBe(false);
+  });
 });
+

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  buildDefiLessonHref,
+  formatDefiLessonTitle,
   getDefiSubLessons,
   getDefiSubLessonStatus,
 } from "@/lib/defi-lessons";
@@ -28,14 +30,6 @@ const TEXTBOOKS: TextbookSection[] = [
   { track: "bkb", title: "Basic Kanji Book Vol. 1", language: "JP" },
   { track: "defi", title: "Défi 1–3", language: "FR" },
 ];
-
-function stripTrailingParen(title: string): string {
-  return title.replace(/\s*\([^)]*\)\s*$/, "").trim();
-}
-
-function shortTopicName(topic: string): string {
-  return topic.replace(/\s*\([^)]*\)\s*$/, "").trim();
-}
 
 export default function LessonsPage() {
   const router = useRouter();
@@ -67,8 +61,12 @@ export default function LessonsPage() {
     (b) => langFilter === "ALL" || b.language === langFilter
   );
 
-  const handleOpenLesson = (unit: CurriculumUnit) => {
-    router.push(`/lessons/${unit.id}`);
+  const handleOpenLesson = (unit: CurriculumUnit, defiLessonIndex?: number) => {
+    router.push(
+      defiLessonIndex !== undefined
+        ? buildDefiLessonHref(unit.id, defiLessonIndex)
+        : `/lessons/${unit.id}`
+    );
   };
 
   return (
@@ -127,13 +125,7 @@ export default function LessonsPage() {
                     const isChecked = subStatus !== "locked";
                     const isSprint = subStatus === "sprint";
                     const lessonCode = `${unit.code} ${sub.code}`;
-                    const unitTheme = stripTrailingParen(unit.title);
-                    const detailLabel = sub.topic
-                      ? shortTopicName(sub.topic)
-                      : locale === "pt"
-                        ? sub.dossierLabelPt
-                        : sub.dossierLabelEn;
-                    const rowTitle = `${unitTheme} · ${detailLabel}`;
+                    const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
 
                     const subItemIdSet = new Set(sub.itemIds);
                     const eligibleSubItems = unitItems.filter(
@@ -153,7 +145,7 @@ export default function LessonsPage() {
                     return (
                       <div
                         key={`${unit.id}-${sub.index}`}
-                        onClick={() => handleOpenLesson(unit)}
+                        onClick={() => handleOpenLesson(unit, sub.index)}
                         className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                           isSprint
                             ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
