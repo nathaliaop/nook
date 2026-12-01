@@ -40,19 +40,16 @@ function ListenButton({
   text,
   language,
   label = "Listen",
-  onPlay,
 }: {
   text: string;
   language: "JP" | "FR";
   label?: string;
-  onPlay?: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        onPlay?.();
         speakText(text, language);
       }}
       title={label}
@@ -134,10 +131,8 @@ export function StudyStream() {
   } = useNook();
 
   const sessionMountId = useId();
-  const [sessionAudioEnabled, setSessionAudioEnabled] = useState(false);
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
-  const audioAutoPlayActive =
-    canListen && (Boolean(state.settings.autoPlayAudio) || sessionAudioEnabled);
+  const audioAutoPlayActive = canListen && Boolean(state.settings.autoPlayAudio);
   const [cardStep, setCardStep] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [savedMode, setSavedMode] = useState(false);
@@ -478,18 +473,8 @@ export function StudyStream() {
     setPendingUndoItemId(undoneId);
   }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
 
-  // Tapping any Listen button opts into autoplay for the rest of this Study session
-  // (when "Play audio by default" is off in Settings) without double-playing the current card.
-  const handleManualAudioPlay = useCallback(() => {
-    if (currentItem) {
-      lastVocabAutoPlayedRef.current = `${currentItem.id}:${cardStep}`;
-    }
-    setSessionAudioEnabled(true);
-  }, [cardStep, currentItem]);
-
-  // Auto-play Vocab audio on Reveal (back of card) when audio autoplay is active
-  // (Can listen is on AND either "Play audio by default" is checked in Settings
-  // or the learner tapped Listen once during this session).
+  // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
+  // is checked in Settings and "Can listen" is enabled.
   // Listen & Speak cards never autoplay — they always wait for you to tap Listen.
   useEffect(() => {
     if (!hydrated || !audioAutoPlayActive || !revealed || !currentItem || dayJustCompleted) return;
@@ -1157,7 +1142,6 @@ export function StudyStream() {
               studiedKanji={studiedBkbKanji}
               aiAllowed={aiAllowed}
               autoPlay={false}
-              onManualPlay={handleManualAudioPlay}
               onGrade={handleGrade}
             />
           ) : (
@@ -1171,7 +1155,6 @@ export function StudyStream() {
                   studiedKanji={studiedBkbKanji}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
                   autoPlay={false}
-                  onManualPlay={handleManualAudioPlay}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);
@@ -1201,7 +1184,6 @@ export function StudyStream() {
                         text={displayWord}
                         language={currentItem.language}
                         label={t.common.listen}
-                        onPlay={handleManualAudioPlay}
                       />
                       {!revealed && (
                         <button
@@ -1253,10 +1235,7 @@ export function StudyStream() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => {
-                                handleManualAudioPlay();
-                                speakText(p.exampleSentence, currentItem.language);
-                              }}
+                              onClick={() => speakText(p.exampleSentence, currentItem.language)}
                               title={
                                 locale === "pt"
                                   ? "Ouvir frase de exemplo"
@@ -1367,7 +1346,6 @@ export function StudyStream() {
                         text={fullPassage}
                         language={currentItem.language}
                         label={t.common.listen}
-                        onPlay={handleManualAudioPlay}
                       />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
@@ -1533,7 +1511,6 @@ export function StudyStream() {
                             text={evalResult.modelAnswer ?? p.sampleAnswer}
                             language={currentItem.language}
                             label={t.common.listen}
-                            onPlay={handleManualAudioPlay}
                           />
                         </div>
                         <div className="leading-loose text-[var(--nook-ink)]">

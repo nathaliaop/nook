@@ -23,7 +23,6 @@ interface SpeakCardProps {
   studiedKanji: Set<string>;
   aiAllowed?: boolean;
   autoPlay?: boolean;
-  onManualPlay?: () => void;
   onGrade: (isRight: boolean) => void;
   onOpenAsk?: () => void;
   askOpen?: boolean;
@@ -43,7 +42,6 @@ export function SpeakCard({
   studiedKanji,
   aiAllowed = false,
   autoPlay = false,
-  onManualPlay,
   onGrade,
   onOpenAsk,
   askOpen = false,
@@ -100,7 +98,6 @@ export function SpeakCard({
 
   const handlePlayTarget = () => {
     hasPlayedRef.current = true;
-    onManualPlay?.();
     if (!isTtsSupported()) return;
     speakText(payload.targetText, language, {
       onStart: () => setSpeakingTts(true),

@@ -64,8 +64,6 @@ interface ListenCardProps {
   repIndex?: number;
   /** Whether to auto-play audio when this card appears */
   autoPlay?: boolean;
-  /** Called when the learner manually clicks Listen / Play slowly (enables session opt-in) */
-  onManualPlay?: () => void;
   onAnswered: (isRight: boolean) => void;
 }
 
@@ -76,7 +74,6 @@ export function ListenCard({
   studiedKanji,
   repIndex,
   autoPlay = false,
-  onManualPlay,
   onAnswered,
 }: ListenCardProps) {
   const { t, locale } = useMessages();
@@ -116,7 +113,6 @@ export function ListenCard({
 
   const handlePlay = (mode: "normal" | "slow") => {
     hasPlayedRef.current = true;
-    onManualPlay?.();
     const rate =
       mode === "slow" ? 0.8 : language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId
