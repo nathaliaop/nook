@@ -49,7 +49,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
     if (activeTab === "read") return;
     const tabLabel = activeTab === "essays" ? t.desk.essays : t.desk.chat;
     setPageContext({
-      label: `${t.nav.desk} · ${tabLabel}`,
+      label: `${t.nav.desk}: ${tabLabel}`,
       threadKey: getDeskTabThreadKey(activeTab),
       contextText:
         activeTab === "essays"

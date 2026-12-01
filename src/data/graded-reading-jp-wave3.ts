@@ -9,18 +9,18 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "新美南吉 · Niimi Nankichi",
+    author: "新美南吉 (Niimi Nankichi)",
     title: "ごん狐",
     titleRuby: "ごん狐[ぎつね]",
     englishTitle: "Gon the Little Fox",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Niimi Nankichi’s unforgettable 1932 classic about a lonely, mischievous little fox who tries in secret to make amends to a grieving villager.",
     chapters: [
       {
         title: "第一章・いたずらな小ぎつね",
         titleRuby: "第一章[だいいっしょう]・いたずらな小[こ]ぎつね",
-        subtitle: "Chapter 1 · The Mischievous Little Fox",
+        subtitle: "Chapter 1: The Mischievous Little Fox",
         paragraphs: [
           {
             text: "むかし、中山[なかやま]というところの、小[ちい]さなお城[しろ]のそばのしげみに、ごんというひとりぼっちの小[こ]ぎつねが住[す]んでいました。ごんは夜[よる]も昼[ひる]もあたりの村[むら]へ出[で]てきて、畑[はたけ]のいもを掘[ほ]り返[かえ]したり、干[ほ]してある唐辛子[とうがらし]をむしり取[と]ったりと、いたずらばかりしていました。",
@@ -55,7 +55,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・兵十のお母さんとつぐない",
         titleRuby: "第二章[だいにしょう]・兵十[ひょうじゅう]のお母[かあ]さんとつぐない",
-        subtitle: "Chapter 2 · Hyoju’s Mother and Atonement",
+        subtitle: "Chapter 2: Hyoju’s Mother and Atonement",
         paragraphs: [
           {
             text: "それから十日[とおか]ほどたったころ、ごんが弥助[やすけ]という家[いえ]の裏[うら]を通[とお]ると、大[おお]きな鍋[なべ]で何[なに]かを煮[に]ているのが見[み]えました。やがて兵十[ひょうじゅう]の家[いえ]から白[しろ]い着物[きもの]を着[き]た人々[ひとびと]が並[なら]んで出[で]てきて、葬式[そうしき]の列[れつ]が墓地[ぼち]へ向[む]かっていくのでした。",
@@ -90,7 +90,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・青いけむり",
         titleRuby: "第三章[だいさんしょう]・青[あお]いけむり",
-        subtitle: "Chapter 3 · The Blue Smoke",
+        subtitle: "Chapter 3: The Blue Smoke",
         paragraphs: [
           {
             text: "月[つき]の明[あか]るい晩[ばん]、ごんが村[むら]の道[みち]を歩[ある]いていると、兵十[ひょうじゅう]と友達[ともだち]の加助[かすけ]が話[はな]しながら帰[かえ]ってくるのに出会[であ]いました。兵十[ひょうじゅう]が「毎日[まいにち]、誰[だれ]かが栗[くり]や松茸[まつたけ]を置[お]いていってくれるんだ」と不思議[ふしぎ]そうに言[い]うと、加助[かすけ]は「それはきっと神様[かみさま]のしわざだよ」と答[こた]えました。",
@@ -130,18 +130,18 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "宮沢賢治 · Kenji Miyazawa",
+    author: "宮沢賢治 (Kenji Miyazawa)",
     title: "注文の多い料理店",
     titleRuby: "注文[ちゅうもん]の多[おお]い料理店[りょうりてん]",
     englishTitle: "The Restaurant of Many Orders",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Kenji Miyazawa’s witty, eerie 1924 tale of two proud city hunters who stumble upon a mysterious Western-style restaurant deep in the mountains.",
     chapters: [
       {
         title: "第一章・山奥の西洋料理店",
         titleRuby: "第一章[だいいっしょう]・山奥[やまおく]の西洋料理店[せいようりょうりてん]",
-        subtitle: "Chapter 1 · The Western Restaurant Deep in the Mountains",
+        subtitle: "Chapter 1: The Western Restaurant Deep in the Mountains",
         paragraphs: [
           {
             text: "二人[ふたり]の若[わか]い紳士[しんし]が、イギリス風[ふう]の立派[りっぱ]な猟服[りょうふく]を着[き]て、ぴかぴかの鉄砲[てっぽう]を担[かつ]ぎ、白熊[しろくま]のような犬[いぬ]を二匹[にひき]連[つ]れて、深[ふか]い山奥[やまおく]へ狩[か]りにやって来[き]ました。「ぜんたい、ここらの山[やま]はけしからんね。鳥[とり]も獣[けもの]も一匹[いっぴき]もいやしない」と二人[ふたり]は不満[ふまん]そうに笑[わら]っていました。",
@@ -156,7 +156,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "そのとき、ふと後[うし]ろを振[ふ]り向[む]くと、立派[りっぱ]な一軒[いっけん]の西洋造[せいようづく]りの家[いえ]が建[た]っていました。玄関[げんかん]には『西洋料理店[せいようりょうりてん]・山猫軒[やまねこけん]』という看板[かんばん]がかかっています。「ちょうどいい、ここで何[なに]か食[た]べていこう」と二人[ふたり]は喜[よろこ]んで石段[いしだん]を上[のぼ]りました。",
             english:
-              "Just then, glancing back over their shoulders, they saw a splendid Western-style house standing right there. Above the entrance hung a signboard reading “Western Restaurant · Wildcat House.” “How convenient! Let’s grab a meal here,” they said cheerfully as they climbed the stone steps.",
+              "Just then, glancing back over their shoulders, they saw a splendid Western-style house standing right there. Above the entrance hung a signboard reading “Western Restaurant, Wildcat House.” “How convenient! Let’s grab a meal here,” they said cheerfully as they climbed the stone steps.",
           },
           {
             text: "ガラスの扉[とびら]には金色[きんいろ]の文字[もじ]でこう書[か]かれていました。『どなたもどうかお入[はい]りください。決[けっ]してご遠慮[えんりょ]はありません』。さらに扉[とびら]の裏[うら]には、『ことに太[ふと]った方[かた]や若[わか]い方[かた]は大歓迎[だいかんげい]いたします』と記[しる]されています。二人[ふたり]はすっかり上機嫌[じょうきげん]になって中[なか]へ足[あし]を踏[ふ]み入[い]れました。",
@@ -176,7 +176,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・扉に書かれた不思議な注文",
         titleRuby: "第二章[だいにしょう]・扉[とびら]に書[か]かれた不思議[ふしぎ]な注文[ちゅうもん]",
-        subtitle: "Chapter 2 · Strange Orders on the Doors",
+        subtitle: "Chapter 2: Strange Orders on the Doors",
         paragraphs: [
           {
             text: "廊下[ろうか]を進[すす]むと、また別[べつ]の扉[とびら]があり、そこには『当軒[とうけん]は注文[ちゅうもん]の多[おお]い料理店[りょうりてん]ですから、どうかご承知[しょうち]ください』と書[か]かれていました。「きっと繁盛[はんじょう]している有名[ゆうめい]な店[みせ]なんだろう」と二人[ふたり]は感心[かんしん]しながら扉[とびら]を開[あ]けました。",
@@ -211,7 +211,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・鍵穴の向こうの青い目",
         titleRuby: "第三章[だいさんしょう]・鍵穴[かぎあな]の向[む]こうの青[あお]い目[め]",
-        subtitle: "Chapter 3 · Blue Eyes Beyond the Keyhole",
+        subtitle: "Chapter 3: Blue Eyes Beyond the Keyhole",
         paragraphs: [
           {
             text: "二人[ふたり]はがたがた震[ふる]えながら、あわてて後[うし]ろの扉[とびら]を押[お]しました。けれど扉[とびら]はびくとも開[あ]きません。前[まえ]の扉[とびら]の二[ふた]つの鍵穴[かぎあな]からは、ぎょろぎょろと光[ひか]る青[あお]い目玉[めだま]がこちらをのぞき込[こ]んでいるではありませんか。",
@@ -251,18 +251,18 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "芥川龍之介 · Ryunosuke Akutagawa",
+    author: "芥川龍之介 (Ryunosuke Akutagawa)",
     title: "杜子春",
     titleRuby: "杜子春[とししゅん]",
     englishTitle: "Toshishun",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     blurb:
       "Akutagawa Ryūnosuke’s philosophical 1920 fable of a disillusioned youth in Tang-dynasty Luoyang who seeks immortality, only to discover the worth of a human heart.",
     chapters: [
       {
         title: "第一章・洛陽の夕暮れと鉄冠子",
         titleRuby: "第一章[だいいっしょう]・洛陽[らくよう]の夕暮[ゆうぐ]れと鉄冠子[てっかんし]",
-        subtitle: "Chapter 1 · Dusk in Luoyang and Tekkanshi",
+        subtitle: "Chapter 1: Dusk in Luoyang and Tekkanshi",
         paragraphs: [
           {
             text: "ある春[はる]の日[ひ]の暮[く]れ方[かた]、唐[とう]の都[みやこ]・洛陽[らくよう]の西門[せいもん]の下[した]で、杜子春[とししゅん]という若者[わかもの]がぼんやり空[そら]を見上[みあ]げていました。もと大金持[おおがねも]ちの息子[むすこ]だった彼[かれ]も、財産[ざいさん]を使[つか]い果[は]たしてからは今夜[こんや]寝[ね]る場所[ばしょ]さえ失[うしな]っていたのです。",
@@ -297,7 +297,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・峨眉山の試練",
         titleRuby: "第二章[だいにしょう]・峨眉山[がびさん]の試練[しれん]",
-        subtitle: "Chapter 2 · The Trial on Mount Emei",
+        subtitle: "Chapter 2: The Trial on Mount Emei",
         paragraphs: [
           {
             text: "二人[ふたり]は一本[いっぽん]の竹[たけ]の杖[つえ]にまたがり、雲[くも]を突[つ]き抜[ぬ]けて険[けわ]しい峨眉山[がびさん]の絶壁[ぜっぺき]へ降[お]り立[た]ちました。鉄冠子[てっかんし]は「私[わたし]が天上[てんじょう]へ行[い]っている間[あいだ]、この岩[いわ]の上[うえ]に座[すわ]っていなさい。何[なに]が起[お]ころうとも、決[けっ]して一言[ひとこと]も声[こえ]を出[だ]してはならぬ」と言[い]い残[のこ]して姿[すがた]を消[け]しました。",
@@ -332,7 +332,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・ただ一言の「お母さん」",
         titleRuby: "第三章[だいさんしょう]・ただ一言[ひとこと]の「お母[かあ]さん」",
-        subtitle: "Chapter 3 · A Single Word: “Mother”",
+        subtitle: "Chapter 3: A Single Word: “Mother”",
         paragraphs: [
           {
             text: "鬼[おに]たちが引[ひ]き出[だ]してきたのは、骨[ほね]と皮[かわ]ばかりに痩[や]せ細[ほそ]った二頭[にとう]の馬[うま]でした。けれどその哀[あわ]れな顔[かお]には、まぎれもなく亡[な]くなった両親[りょうしん]の面影[おもかげ]が残[のこ]っていたのです。鬼[おに]たちは鉄[てつ]の鞭[むち]を振[ふ]り上[あ]げ、容赦[ようしゃ]なく二頭[にとう]の馬[うま]を打[う]ち据[す]えました。",
@@ -372,18 +372,18 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "小川未明 · Mimei Ogawa",
+    author: "小川未明 (Mimei Ogawa)",
     title: "赤い蝋燭と人魚",
     titleRuby: "赤[あか]い蝋燭[ろうそく]と人魚[にんぎょ]",
     englishTitle: "The Red Candles and the Mermaid",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Mimei Ogawa’s haunting 1921 fairy tale of a mermaid daughter raised by candle-makers by the northern sea, and the crimson candles left behind on a stormy night.",
     chapters: [
       {
         title: "第一章・北の海から託された子",
         titleRuby: "第一章[だいいっしょう]・北[きた]の海[うみ]から託[たく]された子[こ]",
-        subtitle: "Chapter 1 · A Child Entrusted from the Northern Sea",
+        subtitle: "Chapter 1: A Child Entrusted from the Northern Sea",
         paragraphs: [
           {
             text: "寒[さむ]い北[きた]の海[うみ]に、一匹[いっぴき]の寂[さび]しい人魚[にんぎょ]が住[す]んでいました。夜[よる]になると岩[いわ]の上[うえ]に上[のぼ]り、遠[とお]くの町[まち]にともるあたたかい明[あ]かりを眺[なが]めては、「人間[にんげん]はきっと魚[さかな]や獣[けもの]よりも優[やさ]しい心[こころ]を持[も]っているにちがいない」と信[しん]じていました。",
@@ -418,7 +418,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・赤い絵の具と不思議なろうそく",
         titleRuby: "第二章[だいにしょう]・赤[あか]い絵[え]の具[ぐ]と不思議[ふしぎ]なろうそく",
-        subtitle: "Chapter 2 · Red Paint and Miraculous Candles",
+        subtitle: "Chapter 2: Red Paint and Miraculous Candles",
         paragraphs: [
           {
             text: "人魚[にんぎょ]の娘[むすめ]は、黒[くろ]い瞳[ひとみ]をした静[しず]かで美[うつく]しい少女[しょうじょ]に成長[せいちょう]しました。外[そと]へ出[で]ることはできませんでしたが、養父母[ようふぼ]を助[たす]けようと、毎日[まいにち]白[しろ]い蝋燭[ろうそく]に赤[あか]い絵[え]の具[ぐ]で魚[さかな]や貝[かい]や海藻[かいそう]の絵[え]を丁寧[ていねい]に描[えが]きました。",
@@ -453,7 +453,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・嵐の夜の赤い炎",
         titleRuby: "第三章[だいさんしょう]・嵐[あらし]の夜[よる]の赤[あか]い炎[ほのお]",
-        subtitle: "Chapter 3 · Crimson Flames on a Stormy Night",
+        subtitle: "Chapter 3: Crimson Flames on a Stormy Night",
         paragraphs: [
           {
             text: "自分[じぶん]が遠[とお]い南[みなみ]へ売[う]られると知[し]った人魚[にんぎょ]の娘[むすめ]は、「どうぞここへ置[お]いてください。もっと一生懸命[いっしょうけんめい]絵[え]を描[か]きますから」と涙[なみだ]を流[なが]して頼[たの]みました。しかし夫婦[ふうふ]の心[こころ]はもう動[うご]きませんでした。出発[しゅっぱつ]の前夜[ぜんや]、娘[むすめ]は泣[な]きながら二[に]、三本[さんぼん]の蝋燭[ろうそく]を、絵[え]も描[か]かず上[うえ]から下[した]まで真[ま]っ赤[か]に塗[ぬ]りつぶして残[のこ]しました。",
@@ -499,14 +499,14 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "木漏れ日旅館の秘密の鍵",
     titleRuby: "木漏[こも]れ日[び]旅館[りょかん]の秘密[ひみつ]の鍵[かぎ]",
     englishTitle: "The Secret Key of Komorebi Inn",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "In a cozy cedar-valley hot spring inn, a forgotten brass key marked “Room 304” leads Haruka to a forty-year-old sketchbook and a guest who finally comes home.",
     chapters: [
       {
         title: "第一章・古い鍵の見つかった日",
         titleRuby: "第一章[だいいっしょう]・古[ふる]い鍵[かぎ]の見[み]つかった日[ひ]",
-        subtitle: "Chapter 1 · The Day the Old Key Was Found",
+        subtitle: "Chapter 1: The Day the Old Key Was Found",
         paragraphs: [
           {
             text: "伊豆[いず]の山間[やまあい]に、祖母[そぼ]が長年[ながねん]守[まも]ってきた小[ちい]さな温泉旅館[おんせんりょかん]『木漏[こも]れ日[び]旅館[りょかん]』があります。庭[にわ]の大[おお]きな銀杏[いちょう]が黄色[きいろ]く色[いろ]づき始[はじ]めた十月[じゅうがつ]の午後[ごご]、私[わたし]は紅葉[こうよう]シーズンに備[そな]えて蔵[くら]の片付[かたづ]けを手伝[てつだ]っていました。",
@@ -516,7 +516,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "古[ふる]い座布団[ざぶとん]の箱[はこ]を動[うご]かすと、棚[たな]の奥[おく]から小[ちい]さな真鍮[しんちゅう]の鍵[かぎ]がころんと落[お]ちてきました。色[いろ]あせた緑色[みどりいろ]のリボンが結[むす]ばれていて、木[き]の札[ふだ]には『304・あかり』と丁寧[ていねい]な字[じ]で書[か]かれています。",
             english:
-              "When I shifted a box of old floor cushions, a small brass key rolled down from the back of the shelf. Tied to it was a faded green ribbon, and on its wooden tag someone had neatly written “304 · Akari.”",
+              "When I shifted a box of old floor cushions, a small brass key rolled down from the back of the shelf. Tied to it was a faded green ribbon, and on its wooden tag someone had neatly written “304, Akari.”",
           },
           {
             text: "私[わたし]は不思議[ふしぎ]に思[おも]って首[くび]をかしげました。木漏[こも]れ日[び]旅館[りょかん]の客室[きゃくしつ]は三階[さんがい]の303号室[ごうしつ]までしかないはずだからです。304なんて番号[ばんごう]の部屋[へや]は、生[う]まれてから一度[いちど]も見[み]たことがありませんでした。",
@@ -540,12 +540,12 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・帳簿に消えた部屋番号",
         titleRuby: "第二章[だいにしょう]・帳簿[ちょうぼ]に消[き]えた部屋番号[へやばんごう]",
-        subtitle: "Chapter 2 · The Room Number Missing from the Ledger",
+        subtitle: "Chapter 2: The Room Number Missing from the Ledger",
         paragraphs: [
           {
             text: "埃[ほこり]を払[はら]って四十年前[よんじゅうねんまえ]の宿帳[やどちょう]を開[ひら]くと、秋[あき]のページに三年[さんねん]続[つづ]けて同[おな]じ名前[なまえ]が記[しる]されていました。『白石[しらいし]あかり・画家[がか]・304号室[ごうしつ]』。しかも泊[と]まったのは、いつも十月下旬[じゅうがつげじゅん]の一週間[いっしゅうかん]でした。",
             english:
-              "Brushing off the dust and opening a ledger from forty years ago, I found the exact same name recorded on the autumn pages for three years in a row: “Akari Shiraishi · Painter · Room 304.” Each time, she had stayed for a full week in late October.",
+              "Brushing off the dust and opening a ledger from forty years ago, I found the exact same name recorded on the autumn pages for three years in a row: “Akari Shiraishi, Painter, Room 304.” Each time, she had stayed for a full week in late October.",
           },
           {
             text: "「おばあちゃん、304号室[ごうしつ]って、どこにあったの？」と聞[き]くと、祖母[そぼ]は露天風呂[ろてんぶろ]の奥[おく]にある竹林[ちくりん]を指[ゆび]さしました。「昔[むかし]、あの向[む]こうに小[ちい]さな杉造[すぎづく]りの離[はな]れがあったんだよ。おじいちゃんが冗談[じょうだん]で『304』と呼[よ]んでいたのさ」。",
@@ -574,7 +574,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・離れの格子戸の向こう",
         titleRuby: "第三章[だいさんしょう]・離[はな]れの格子戸[こうしど]の向[む]こう",
-        subtitle: "Chapter 3 · Behind the Lattice Door of the Pavilion",
+        subtitle: "Chapter 3: Behind the Lattice Door of the Pavilion",
         paragraphs: [
           {
             text: "翌日[よくじつ]の朝[あさ]、私[わたし]は苔[こけ]むした飛[と]び石[いし]の落[お]ち葉[ば]を掃[は]きながら、竹林[ちくりん]の奥[おく]へ歩[ある]いていきました。木[き]の枝[えだ]の間[あいだ]から、丸[まる]い窓[まど]のついた可愛[かわい]らしい離[はな]れがひっそりと姿[すがた]を現[あらわ]します。",
@@ -608,7 +608,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第四章・四十年ぶりの帰り道",
         titleRuby: "第四章[だいよんしょう]・四十年[よんじゅうねん]ぶりの帰[かえ]り道[みち]",
-        subtitle: "Chapter 4 · Returning After Forty Years",
+        subtitle: "Chapter 4: Returning After Forty Years",
         paragraphs: [
           {
             text: "ちょうどその週末[しゅうまつ]、緑色[みどりいろ]のスカーフを巻[ま]いた上品[じょうひん]な女性[じょせい]が一人[ひとり]でチェックインしました。宿帳[やどちょう]に書[か]かれた『白石[しらいし]あかり』というお名前[なまえ]を見[み]た瞬間[しゅんかん]、私[わたし]は思[おも]わず「あ！」と声[こえ]を上[あ]げてしまいました。",
@@ -650,14 +650,14 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "雲の上の郵便屋さん",
     titleRuby: "雲[くも]の上[うえ]の郵便屋[ゆうびんや]さん",
     englishTitle: "The Postman Above the Clouds",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     blurb:
       "Each evening at sunset, a young postman named Sora rides his flying blue bicycle into the clouds to deliver letters people only ever wrote in their hearts.",
     chapters: [
       {
         title: "第一章・空へ飛ぶ青い自転車",
         titleRuby: "第一章[だいいっしょう]・空[そら]へ飛[と]ぶ青[あお]い自転車[じてんしゃ]",
-        subtitle: "Chapter 1 · The Blue Bicycle That Flies to the Sky",
+        subtitle: "Chapter 1: The Blue Bicycle That Flies to the Sky",
         paragraphs: [
           {
             text: "海[うみ]の見[み]える静[しず]かな町[まち]に、そらという若[わか]い郵便屋[ゆうびんや]さんが住[す]んでいます。昼間[ひるま]はふつうの自転車[じてんしゃ]に乗[の]って、町[まち]の家々[いえいえ]へはがきや小包[こづつみ]を届[とど]けます。「こんにちは、お手紙[てがみ]ですよ」というそらの声[こえ]は、町[まち]の人[ひと]たちの楽[たの]しみです。",
@@ -691,7 +691,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第二章・届かなかった手紙の箱",
         titleRuby: "第二章[だいにしょう]・届[とど]かなかった手紙[てがみ]の箱[はこ]",
-        subtitle: "Chapter 2 · The Box of Undelivered Letters",
+        subtitle: "Chapter 2: The Box of Undelivered Letters",
         paragraphs: [
           {
             text: "郵便局[ゆうびんきょく]のドアを開[あ]けると、丸[まる]い眼鏡[めがね]をかけたふくろうの局長[きょくちょう]さんが迎[むか]えてくれました。「こんばんは、そら君[くん]。今夜[こんや]もたくさん手紙[てがみ]が集[あつ]まっているよ」。",
@@ -725,7 +725,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第三章・雨雲を越えて",
         titleRuby: "第三章[だいさんしょう]・雨雲[あまぐも]を越[こ]えて",
-        subtitle: "Chapter 3 · Crossing the Rain Clouds",
+        subtitle: "Chapter 3: Crossing the Rain Clouds",
         paragraphs: [
           {
             text: "そらは青[あお]い自転車[じてんしゃ]に乗[の]り、星[ほし]の海[うみ]をぐんぐん進[すす]みました。けれど途中[とちゅう]で、大[おお]きくて暗[くら]い雨雲[あまぐも]が前[まえ]に広[ひろ]がっていました。冷[つめ]たいしずくがぽつぽつと顔[かお]にあたります。",
@@ -759,7 +759,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
       {
         title: "第四章・朝の光とやさしい返事",
         titleRuby: "第四章[だいよんしょう]・朝[あさ]の光[ひかり]とやさしい返事[へんじ]",
-        subtitle: "Chapter 4 · Morning Light and a Kind Reply",
+        subtitle: "Chapter 4: Morning Light and a Kind Reply",
         paragraphs: [
           {
             text: "次[つぎ]の朝[あさ]、目[め]を覚[さ]ましたゆうと君[くん]は、とてもあたたかい夢[ゆめ]を見[み]たことを思[おも]い出[だ]しました。夢[ゆめ]の中[なか]でめいちゃんが、「あたらしい学校[がっこう]もがんばるね。ゆうと君[くん]のこと、わすれないよ」と笑[わら]っていたのです。",
@@ -804,7 +804,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "小さな駅の猫駅長",
     titleRuby: "小[ちい]さな駅[えき]の猫駅長[ねこえきちょう]",
     englishTitle: "The Cat Stationmaster",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     readTimeLabel: "3 min",
     blurb:
       "At a quiet countryside railway station, a gentle calico cat in a tiny navy cap greets commuters and brings smiles back to a sleepy mountain line.",
@@ -854,7 +854,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "古本屋で見つけた手紙",
     titleRuby: "古本屋[ふるほんや]で見[み]つけた手紙[てがみ]",
     englishTitle: "The Letter Found in a Secondhand Bookshop",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "4 min",
     blurb:
       "Inside an old essay collection bought in Kyoto, a pressed maple leaf and an unsent note from thirty years ago reveal an unexpected connection right at the counter.",
@@ -905,7 +905,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "宇治の茶畑の朝",
     titleRuby: "宇治[うじ]の茶畑[ちゃばたけ]の朝[あさ]",
     englishTitle: "Morning in the Uji Tea Fields",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "4 min",
     blurb:
       "Step into the misty May dawn of Uji, Kyoto, where shaded tea leaves are hand-plucked and slowly stone-milled into fragrant, emerald-green matcha.",
@@ -956,7 +956,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "雨の夜のラーメン屋台",
     titleRuby: "雨[あめ]の夜[よる]のラーメン屋台[やたい]",
     englishTitle: "The Rainy-Night Ramen Stall",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     readTimeLabel: "3 min",
     blurb:
       "After a long, rainy workday, a glowing red lantern by the river invites tired travelers under a warm canvas curtain for a steaming bowl of shoyu ramen.",
@@ -1006,7 +1006,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "ロボットが淹れるコーヒー",
     titleRuby: "ロボットが淹[い]れるコーヒー",
     englishTitle: "Coffee Brewed by a Robot",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     readTimeLabel: "4 min",
     blurb:
       "At a sleek Tokyo café where a robotic arm pours hand-drip coffee with millimeter precision, a quiet afternoon prompts a reflection on craft and human warmth.",
@@ -1057,7 +1057,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "もみじの階段と古い鈴",
     titleRuby: "もみじの階段[かいだん]と古[ふる]い鈴[すず]",
     englishTitle: "The Maple Steps and the Old Bell",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "4 min",
     blurb:
       "Climbing a hillside staircase carpeted in crimson maple leaves, a traveler rings an ancient bronze shrine bell and hears a local legend of safety before dusk.",

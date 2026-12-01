@@ -12,7 +12,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Listening",
+    sourceRef: "Défi 1 U1 - Listening",
     payload: {
       askHint: "Listen for s’appeler, être, avoir for age, numbers, and formal vous vs. informal tu.",
       variants: [
@@ -27,7 +27,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Bonjour, je m’appelle Camille, j’ai vingt-huit ans et je suis architecte. Voici les plans de la maison.",
           english: "Hello, my name is Camille, I am twenty-eight years old and I am an architect. Here are the plans for the house.",
-          note: "je m’appelle · j’ai vingt-huit ans (avoir for age) · je suis architecte (no article)",
+          note: "je m’appelle, j’ai vingt-huit ans (avoir for age), je suis architecte (no article)",
         },
         {
           audioText: "Bonjour madame, vous êtes la deuxième personne sur la liste. Vous avez le badge et les clés du bureau ?",
@@ -40,7 +40,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Bonjour madame, vous êtes la deuxième personne sur la liste. Vous avez le badge et les clés du bureau ?",
           english: "Hello madam, you are the second person on the list. Do you have the badge and the office keys?",
-          note: "vous êtes (formal) · la deuxième (ordinal) · le badge, les clés (definite articles)",
+          note: "vous êtes (formal), la deuxième (ordinal), le badge, les clés (definite articles)",
         },
       ],
     },
@@ -51,7 +51,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Reading",
+    sourceRef: "Défi 1 U1 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -71,7 +71,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Speaking",
+    sourceRef: "Défi 1 U1 - Speaking",
     payload: {
       cue: "Say aloud: Introduce yourself with your name, age, and profession.",
       targetText: "Bonjour, je m’appelle Claire, j’ai vingt-cinq ans et je suis professeure de français",
@@ -86,7 +86,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Nuance",
+    sourceRef: "Défi 1 U1 - Nuance",
     payload: {
       prompt: "Choose the correct formal French way to ask someone’s age and introduce a job (“How old are you? I am a journalist.”):",
       options: [
@@ -115,7 +115,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U1 · Cloze",
+    sourceRef: "Défi 1 U1 - Cloze",
     payload: {
       cue: "Conjugate avoir in the present tense for “nous”",
       before: "Nous",
@@ -133,7 +133,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U1 · Cloze",
+    sourceRef: "Défi 1 U1 - Cloze",
     payload: {
       cue: "Write the feminine form of the profession “musicien”",
       before: "Paul est musicien et Claire est",
@@ -151,7 +151,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U1 · Transform",
+    sourceRef: "Défi 1 U1 - Transform",
     payload: {
       cue: "Rewrite these informal “tu” questions politely using “vous”",
       sourceSentence: "Comment tu t’appelles et quel âge tu as ?",
@@ -168,7 +168,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U1 · Production",
+    sourceRef: "Défi 1 U1 - Production",
     payload: {
       cue: "Introduce yourself in 1 to 2 sentences using je m’appelle, j’ai (your age), and je suis (your profession or role).",
       patternHint: "Pattern: Bonjour, je m’appelle [prénom]. J’ai [nombre] ans et je suis [métier].",
@@ -187,7 +187,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Listening",
+    sourceRef: "Défi 1 U2 - Listening",
     payload: {
       askHint: "Listen for country prepositions (du, au, en, à), venir/aller, negation ne... pas, and moi non plus.",
       variants: [
@@ -202,7 +202,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Je viens du Brésil, mais j’habite à Lyon maintenant. Cet été, je vais au Japon et en Italie avec des amis.",
           english: "I come from Brazil, but I live in Lyon now. This summer, I am going to Japan and Italy with friends.",
-          note: "du Brésil (masculine origin) · à Lyon (city) · au Japon (masc.) · en Italie (fem./vowel)",
+          note: "du Brésil (masculine origin), à Lyon (city), au Japon (masc.), en Italie (fem./vowel)",
         },
         {
           audioText: "Est-ce que tu aimes le thé vert ? Non, je n’aime pas le thé, je préfère un café. Moi non plus, je prends un jus d’orange.",
@@ -215,7 +215,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Est-ce que tu aimes le thé vert ? Non, je n’aime pas le thé, je préfère un café. Moi non plus, je prends un jus d’orange.",
           english: "Do you like green tea? No, I do not like tea, I prefer a coffee. Me neither, I am having an orange juice.",
-          note: "est-ce que (question) · ne ... pas (negation) · moi non plus (agreeing with a negative)",
+          note: "est-ce que (question), ne ... pas (negation), moi non plus (agreeing with a negative)",
         },
       ],
     },
@@ -226,7 +226,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Reading",
+    sourceRef: "Défi 1 U2 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -246,7 +246,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Speaking",
+    sourceRef: "Défi 1 U2 - Speaking",
     payload: {
       cue: "Say aloud: Share where you come from, where you live, and what you like doing.",
       targetText: "Je viens du Brésil, j’habite en France et j’aime beaucoup voyager",
@@ -261,7 +261,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Nuance",
+    sourceRef: "Défi 1 U2 - Nuance",
     payload: {
       prompt: "Choose the sentence with the right city and country prepositions (“I live in Paris, and I am going to Portugal and Spain”):",
       options: [
@@ -290,7 +290,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U2 · Cloze",
+    sourceRef: "Défi 1 U2 - Cloze",
     payload: {
       cue: "Conjugate venir in the present tense for “ils”",
       before: "Ils",
@@ -308,7 +308,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U2 · Cloze",
+    sourceRef: "Défi 1 U2 - Cloze",
     payload: {
       cue: "Choose the agreed interrogative adjective (quel / quelle / quels / quelles)",
       before: "",
@@ -326,7 +326,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U2 · Transform",
+    sourceRef: "Défi 1 U2 - Transform",
     payload: {
       cue: "Rewrite both clauses in the negative using ne ... pas",
       sourceSentence: "J’aime le froid et je vais au Canada en hiver.",
@@ -343,7 +343,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U2 · Production",
+    sourceRef: "Défi 1 U2 - Production",
     payload: {
       cue: "Write 1 to 2 sentences saying where you live or come from (à / en / au / aux) and one thing you like or dislike using aimer.",
       patternHint: "Pattern: J’habite à [ville] / en [pays]. J’aime [chose], mais je n’aime pas [chose].",
@@ -362,7 +362,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Listening",
+    sourceRef: "Défi 1 U3 - Listening",
     payload: {
       askHint: "Listen for possessive determiners (mon, ma, mes), adjective agreement, c’est vs. il/elle est, and feminine nationalities.",
       variants: [
@@ -377,7 +377,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Voici ma sœur et mes parents sur la photo. Ma sœur est grande, souriante et très généreuse, mais mon frère est un peu timide.",
           english: "Here are my sister and my parents in the photo. My sister is tall, smiling, and very generous, but my brother is a bit shy.",
-          note: "ma sœur · mes parents · grande, souriante, généreuse (fem. adjectives) · mais",
+          note: "ma sœur, mes parents, grande, souriante, généreuse (fem. adjectives), mais",
         },
         {
           audioText: "C’est mon amie Sofia. Elle est espagnole, elle est médecin et c’est une personne formidable.",
@@ -390,7 +390,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "C’est mon amie Sofia. Elle est espagnole, elle est médecin et c’est une personne formidable.",
           english: "This is my friend Sofia. She is Spanish, she is a doctor, and she is a wonderful person.",
-          note: "mon amie (vowel rule) · C’est + determiner + noun · Elle est + adjective/job",
+          note: "mon amie (vowel rule), C’est + determiner + noun, Elle est + adjective/job",
         },
       ],
     },
@@ -401,7 +401,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Reading",
+    sourceRef: "Défi 1 U3 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -421,7 +421,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Speaking",
+    sourceRef: "Défi 1 U3 - Speaking",
     payload: {
       cue: "Say aloud: Introduce your sister, her nationality, and a personality trait.",
       targetText: "C’est ma sœur Léa, elle est brésilienne et elle est très souriante",
@@ -436,7 +436,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Nuance",
+    sourceRef: "Défi 1 U3 - Nuance",
     payload: {
       prompt: "Choose the sentence that correctly contrasts “c’est” and “il est” (“He is a good friend, and he is French”):",
       options: [
@@ -456,7 +456,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           explanation: "Correct! Use c’est + determiner + noun (C’est un bon ami) and il/elle est + standalone adjective or profession (il est français).",
         },
       ],
-      askHint: "Quick rule: C’est + un/une/mon/ma + noun · Il/Elle est + adjective, nationality, or profession without article.",
+      askHint: "Quick rule: C’est + un/une/mon/ma + noun, Il/Elle est + adjective, nationality, or profession without article.",
     },
   },
   {
@@ -465,7 +465,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U3 · Cloze",
+    sourceRef: "Défi 1 U3 - Cloze",
     payload: {
       cue: "Choose the right possessive determiner before a feminine noun starting with a vowel",
       before: "C’est",
@@ -483,7 +483,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U3 · Cloze",
+    sourceRef: "Défi 1 U3 - Cloze",
     payload: {
       cue: "Write the feminine form of the adjective “sportif”",
       before: "Marc est canadien et sportif, mais sa sœur est canadienne et",
@@ -501,7 +501,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U3 · Transform",
+    sourceRef: "Défi 1 U3 - Transform",
     payload: {
       cue: "Rewrite the entire sentence in the feminine (cousin -> cousine)",
       sourceSentence: "Mon cousin est italien, calme et très gentil.",
@@ -518,7 +518,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U3 · Production",
+    sourceRef: "Défi 1 U3 - Production",
     payload: {
       cue: "Describe a family member or close friend in 1 to 2 sentences using mon/ma/mes, c’est or il/elle est, and a connector (et, ou, mais).",
       patternHint: "Pattern: C’est ma [personne]. Elle est [nationalité] et [adjectif], mais ...",
@@ -537,7 +537,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Listening",
+    sourceRef: "Défi 1 U4 - Listening",
     payload: {
       askHint: "Listen for il y a / il n’y a pas de, colors, location prepositions (sur, à côté de), and devoir / il faut.",
       variants: [
@@ -552,7 +552,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Dans mon salon, il y a un canapé bleu et une grande table blanche, mais il n’y a pas de télévision. C’est très calme pour lire.",
           english: "In my living room, there is a blue sofa and a large white table, but there is no television. It is very quiet for reading.",
-          note: "il y a un/une · il n’y a pas de (no article) · blanche (fem. of blanc) · c’est + adj.",
+          note: "il y a un/une, il n’y a pas de (no article), blanche (fem. of blanc), c’est + adj.",
         },
         {
           audioText: "Les clés sont sur la table, à côté de la lampe verte. Pour louer l’appartement, il faut signer le contrat et on doit payer la caution.",
@@ -565,7 +565,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Les clés sont sur la table, à côté de la lampe verte. Pour louer l’appartement, il faut signer le contrat et on doit payer la caution.",
           english: "The keys are on the table, next to the green lamp. To rent the apartment, you have to sign the contract and you must pay the deposit.",
-          note: "sur · à côté de · il faut + infinitive · on doit + infinitive",
+          note: "sur, à côté de, il faut + infinitive, on doit + infinitive",
         },
       ],
     },
@@ -576,7 +576,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Reading",
+    sourceRef: "Défi 1 U4 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -596,7 +596,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Speaking",
+    sourceRef: "Défi 1 U4 - Speaking",
     payload: {
       cue: "Say aloud: Describe your bedroom using il y a, a color, a location preposition, and c’est + adjective.",
       targetText: "Dans ma chambre, il y a un bureau blanc à côté de la fenêtre, c’est très lumineux",
@@ -611,7 +611,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Nuance",
+    sourceRef: "Défi 1 U4 - Nuance",
     payload: {
       prompt: "Choose the grammatically correct sentence (“In this apartment, there is a balcony, but there is no garage”):",
       options: [
@@ -631,7 +631,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           explanation: "Do not use du after il n’y a pas: use plain de (or d’ before a vowel, as in il n’y a pas d’ascenseur).",
         },
       ],
-      askHint: "Negative existence pattern: il n’y a pas de + consonant noun · il n’y a pas d’ + vowel noun.",
+      askHint: "Negative existence pattern: il n’y a pas de + consonant noun, il n’y a pas d’ + vowel noun.",
     },
   },
   {
@@ -640,7 +640,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U4 · Cloze",
+    sourceRef: "Défi 1 U4 - Cloze",
     payload: {
       cue: "Conjugate pouvoir in the present tense for “vous”",
       before: "Est-ce que vous",
@@ -658,7 +658,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U4 · Cloze",
+    sourceRef: "Défi 1 U4 - Cloze",
     payload: {
       cue: "Conjugate devoir in the present tense for “nous”",
       before: "Dans la colocation, nous",
@@ -676,7 +676,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U4 · Transform",
+    sourceRef: "Défi 1 U4 - Transform",
     payload: {
       cue: "Make the first clause negative (il n’y a pas de) and replace “tu dois” with “il faut”",
       sourceSentence: "Il y a une machine à laver et tu dois fermer la porte à clé.",
@@ -693,7 +693,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U4 · Production",
+    sourceRef: "Défi 1 U4 - Production",
     payload: {
       cue: "Describe one room in your home in 1 to 2 sentences using il y a or il n’y a pas de, a location preposition (sur, sous, devant, à côté de), and a color or c’est + adjective.",
       patternHint: "Pattern: Dans mon/ma [pièce], il y a [objet + couleur] à côté de [meuble]. C’est [adjectif].",
@@ -712,7 +712,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Listening",
+    sourceRef: "Défi 1 U5 - Listening",
     payload: {
       askHint: "Listen for reflexive verbs (se réveiller, se lever, se coucher), time expressions, prendre, sortir, dormir, and frequency adverbs.",
       variants: [
@@ -727,7 +727,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "En semaine, je me réveille à sept heures moins le quart, je me lève tout de suite et je prends le métro à huit heures.",
           english: "On weekdays, I wake up at a quarter to seven, I get up right away, and I take the subway at eight o’clock.",
-          note: "je me réveille · je me lève · sept heures moins le quart (6:45) · je prends",
+          note: "je me réveille, je me lève, sept heures moins le quart (6:45), je prends",
         },
         {
           audioText: "Le vendredi soir, nous sortons souvent avec des amis, donc le samedi matin je dors jusqu’à dix heures et je ne me couche jamais tôt le week-end.",
@@ -740,7 +740,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Le vendredi soir, nous sortons souvent avec des amis, donc le samedi matin je dors jusqu’à dix heures et je ne me couche jamais tôt le week-end.",
           english: "On Friday evenings, we often go out with friends, so on Saturday mornings I sleep until ten o’clock and I never go to bed early on weekends.",
-          note: "nous sortons · je dors · jusqu’à dix heures · ne ... jamais",
+          note: "nous sortons, je dors, jusqu’à dix heures, ne ... jamais",
         },
       ],
     },
@@ -751,7 +751,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Reading",
+    sourceRef: "Défi 1 U5 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -771,7 +771,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Speaking",
+    sourceRef: "Défi 1 U5 - Speaking",
     payload: {
       cue: "Say aloud: Describe your wake-up time, commute, and bedtime using reflexive verbs and souvent.",
       targetText: "Je me lève à sept heures et demie, je prends le métro et je me couche souvent vers vingt-trois heures",
@@ -786,7 +786,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Nuance",
+    sourceRef: "Défi 1 U5 - Nuance",
     payload: {
       prompt: "Choose the sentence with the correct reflexive pronoun and frequency adverb placement (“We always get up at seven and we take the train”):",
       options: [
@@ -815,7 +815,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U5 · Cloze",
+    sourceRef: "Défi 1 U5 - Cloze",
     payload: {
       cue: "Conjugate the reflexive verb se réveiller in the negative for “ils”",
       before: "Le dimanche, mes enfants ne",
@@ -833,7 +833,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U5 · Cloze",
+    sourceRef: "Défi 1 U5 - Cloze",
     payload: {
       cue: "Conjugate prendre in the present tense for “ils”",
       before: "Ils",
@@ -851,7 +851,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U5 · Transform",
+    sourceRef: "Défi 1 U5 - Transform",
     payload: {
       cue: "Rewrite this routine from “je” to “nous”",
       sourceSentence: "Je me lève à sept heures, je sors de la maison et je dors tôt le soir.",
@@ -868,7 +868,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U5 · Production",
+    sourceRef: "Défi 1 U5 - Production",
     payload: {
       cue: "Write 1 to 2 sentences about your daily routine using a reflexive verb (se réveiller, se lever, se coucher), a clock time, and a frequency adverb (toujours, souvent, parfois, jamais).",
       patternHint: "Pattern: Je me lève toujours à [heure]. Le soir, je me couche souvent à [heure].",
@@ -887,7 +887,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Listening",
+    sourceRef: "Défi 1 U6 - Listening",
     payload: {
       askHint: "Listen for contracted articles (au, aux, du, de la), faire vs. jouer, on, pour vs. parce que, and accepting/refusing invitations.",
       variants: [
@@ -902,7 +902,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Le week-end, on fait du vélo au parc, et le soir ma sœur joue de la guitare pendant que mes cousins jouent aux cartes.",
           english: "On weekends, we go cycling at the park, and in the evening my sister plays guitar while my cousins play cards.",
-          note: "faire du vélo · jouer de la guitare (instrument) · jouer aux cartes (game)",
+          note: "faire du vélo, jouer de la guitare (instrument), jouer aux cartes (game)",
         },
         {
           audioText: "Tu veux venir au cinéma ce soir ? Désolé, je ne peux pas parce que je travaille tôt demain, mais je viens samedi pour fêter ton anniversaire.",
@@ -915,7 +915,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Tu veux venir au cinéma ce soir ? Désolé, je ne peux pas parce que je travaille tôt demain, mais je viens samedi pour fêter ton anniversaire.",
           english: "Do you want to come to the cinema tonight? Sorry, I cannot because I work early tomorrow, but I am coming Saturday to celebrate your birthday.",
-          note: "parce que + clause (reason) · pour + infinitive (goal) · polite refusal",
+          note: "parce que + clause (reason), pour + infinitive (goal), polite refusal",
         },
       ],
     },
@@ -926,7 +926,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Reading",
+    sourceRef: "Défi 1 U6 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -946,7 +946,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Speaking",
+    sourceRef: "Défi 1 U6 - Speaking",
     payload: {
       cue: "Say aloud: Talk about weekend activities using on, faire du, jouer au, and parce que.",
       targetText: "Le samedi, on fait du vélo au parc et on joue au tennis parce que c’est amusant",
@@ -961,7 +961,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Nuance",
+    sourceRef: "Défi 1 U6 - Nuance",
     payload: {
       prompt: "Choose the sentence that pairs faire and jouer with the right contracted articles (“I do sports in the morning and I play guitar in the evening”):",
       options: [
@@ -981,7 +981,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           explanation: "You do sport (faire du sport) and play an instrument (jouer de la guitare), not the reverse.",
         },
       ],
-      askHint: "Summary: faire + de (activity/sport) · jouer + à (game/team sport) · jouer + de (musical instrument).",
+      askHint: "Summary: faire + de (activity/sport), jouer + à (game/team sport), jouer + de (musical instrument).",
     },
   },
   {
@@ -990,7 +990,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U6 · Cloze",
+    sourceRef: "Défi 1 U6 - Cloze",
     payload: {
       cue: "Fill in the contracted article (au / à la / aux) for a plural game",
       before: "Les enfants jouent",
@@ -1008,7 +1008,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U6 · Cloze",
+    sourceRef: "Défi 1 U6 - Cloze",
     payload: {
       cue: "Choose pour (goal + infinitive) or parce que (cause + clause)",
       before: "Je pars à la montagne",
@@ -1026,7 +1026,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U6 · Transform",
+    sourceRef: "Défi 1 U6 - Transform",
     payload: {
       cue: "Rewrite this sentence in everyday conversational French by replacing “nous” with “on”",
       sourceSentence: "Nous faisons de la randonnée et nous allons au musée.",
@@ -1043,7 +1043,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U6 · Production",
+    sourceRef: "Défi 1 U6 - Production",
     payload: {
       cue: "Invite a friend to a weekend activity or respond to an invitation in 1 to 2 sentences using faire or jouer, on, and pour or parce que.",
       patternHint: "Pattern: Tu veux venir [lieu] samedi ? On fait du / joue au [loisir] parce que / pour ...",
@@ -1062,7 +1062,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Listening",
+    sourceRef: "Défi 1 U7 - Listening",
     payload: {
       askHint: "Listen for imperatives (prenez, tournez), demonstratives (cette, cet), futur proche (aller + infinitive), y, and COD pronouns (le, la, les).",
       variants: [
@@ -1077,7 +1077,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Prenez cette avenue tout droit, tournez à gauche devant cet hôtel, et vous allez voir la boulangerie sur votre droite.",
           english: "Take this avenue straight ahead, turn left in front of that hotel, and you are going to see the bakery on your right.",
-          note: "Prenez / tournez (imperative) · cette avenue · cet hôtel · vous allez voir (futur proche)",
+          note: "Prenez / tournez (imperative), cette avenue, cet hôtel, vous allez voir (futur proche)",
         },
         {
           audioText: "Tu vas visiter le musée d’Art moderne demain ? Oui, j’y vais avec Paul, et nous allons le visiter le matin avant le déjeuner.",
@@ -1090,7 +1090,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Tu vas visiter le musée d’Art moderne demain ? Oui, j’y vais avec Paul, et nous allons le visiter le matin avant le déjeuner.",
           english: "Are you going to visit the Museum of Modern Art tomorrow? Yes, I am going there with Paul, and we are going to visit it in the morning before lunch.",
-          note: "j’y vais (y = au musée) · nous allons le visiter (COD le before infinitive)",
+          note: "j’y vais (y = au musée), nous allons le visiter (COD le before infinitive)",
         },
       ],
     },
@@ -1101,7 +1101,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Reading",
+    sourceRef: "Défi 1 U7 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -1121,7 +1121,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Speaking",
+    sourceRef: "Défi 1 U7 - Speaking",
     payload: {
       cue: "Say aloud: Give polite directions to the market using vous imperatives and the futur proche.",
       targetText: "Prenez cette rue à droite, traversez la place et vous allez voir le marché",
@@ -1136,7 +1136,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Nuance",
+    sourceRef: "Défi 1 U7 - Nuance",
     payload: {
       prompt: "Choose the sentence with the correct demonstrative determiners (“This apartment is big, this street is quiet, and these shops are close”):",
       options: [
@@ -1165,7 +1165,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U7 · Cloze",
+    sourceRef: "Défi 1 U7 - Cloze",
     payload: {
       cue: "Replace “à la bibliothèque” with the place pronoun",
       before: "Tu vas souvent à la bibliothèque ? Oui, j’",
@@ -1183,7 +1183,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U7 · Cloze",
+    sourceRef: "Défi 1 U7 - Cloze",
     payload: {
       cue: "Conjugate tourner in the tu imperative (watch the final -s rule)",
       before: "",
@@ -1201,7 +1201,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U7 · Transform",
+    sourceRef: "Défi 1 U7 - Transform",
     payload: {
       cue: "Put both verbs into the futur proche (aller + infinitive) and replace “ces cartes postales” with the COD pronoun “les”",
       sourceSentence: "Je visite ce quartier demain et j’achète ces cartes postales.",
@@ -1218,7 +1218,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U7 · Production",
+    sourceRef: "Défi 1 U7 - Production",
     payload: {
       cue: "Write 1 to 2 sentences about your weekend plans in the city using the futur proche (aller + infinitive) and a demonstrative (ce, cet, cette, ces) or the pronoun y.",
       patternHint: "Pattern: Ce week-end, je vais visiter ce/cette [lieu]. J’y vais avec ...",
@@ -1237,7 +1237,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Listening",
+    sourceRef: "Défi 1 U8 - Listening",
     payload: {
       askHint: "Listen for partitives (du, de la, pas de), quantity adverbs (un peu de, trop de), and passé composé with avoir and être.",
       variants: [
@@ -1252,7 +1252,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Au marché, j’achète du pain, de la confiture et un peu de fromage, mais je ne mange pas de beurre et je n’achète pas trop de sucre.",
           english: "At the market, I buy bread, jam, and a little cheese, but I do not eat butter and I do not buy too much sugar.",
-          note: "du pain · de la confiture · un peu de / trop de / pas de (always plain de)",
+          note: "du pain, de la confiture, un peu de / trop de / pas de (always plain de)",
         },
         {
           audioText: "Hier soir, nous sommes allés au bistrot du quartier. J’ai pris une soupe, ma sœur a bu du jus de pomme, mais nous n’avons pas pris de dessert.",
@@ -1265,7 +1265,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
           ],
           transcript: "Hier soir, nous sommes allés au bistrot du quartier. J’ai pris une soupe, ma sœur a bu du jus de pomme, mais nous n’avons pas pris de dessert.",
           english: "Last night, we went to the neighborhood bistro. I had a soup, my sister drank apple juice, but we did not have dessert.",
-          note: "nous sommes allés (être + -s) · j’ai pris · a bu (irregular participles) · n’avons pas pris de",
+          note: "nous sommes allés (être + -s), j’ai pris, a bu (irregular participles), n’avons pas pris de",
         },
       ],
     },
@@ -1276,7 +1276,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Reading",
+    sourceRef: "Défi 1 U8 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -1296,7 +1296,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Speaking",
+    sourceRef: "Défi 1 U8 - Speaking",
     payload: {
       cue: "Say aloud: Talk about what you cooked and did not eat last night in the passé composé.",
       targetText: "Hier soir, j’ai préparé du poisson avec beaucoup de légumes et je n’ai pas mangé de dessert",
@@ -1311,7 +1311,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Nuance",
+    sourceRef: "Défi 1 U8 - Nuance",
     payload: {
       prompt: "Choose the sentence that uses partitives, quantity adverbs, and negative pas de correctly (“I drink water and I eat lots of fruit, but I do not take sugar”):",
       options: [
@@ -1340,7 +1340,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U8 · Cloze",
+    sourceRef: "Défi 1 U8 - Cloze",
     payload: {
       cue: "Conjugate aller in the passé composé (watch the auxiliary être and feminine agreement)",
       before: "Hier soir, Marie",
@@ -1358,7 +1358,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U8 · Cloze",
+    sourceRef: "Défi 1 U8 - Cloze",
     payload: {
       cue: "Conjugate boire in the negative passé composé for “je”",
       before: "Ce matin, je",
@@ -1376,7 +1376,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U8 · Transform",
+    sourceRef: "Défi 1 U8 - Transform",
     payload: {
       cue: "Rewrite this present-tense story in the passé composé (start with “Hier”)",
       sourceSentence: "Aujourd’hui, nous allons au marché, nous achetons du fromage et nous faisons une tarte.",
@@ -1393,7 +1393,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 1 U8 · Production",
+    sourceRef: "Défi 1 U8 - Production",
     payload: {
       cue: "Write 1 to 2 sentences about a meal you recently ate or cooked using the passé composé (avoir or être) and a partitive or quantity expression (du, de la, beaucoup de, un peu de, pas de).",
       patternHint: "Pattern: Hier, j’ai mangé / préparé du [plat] avec un peu de [ingrédient]. Je n’ai pas pris de [aliment].",
@@ -1411,7 +1411,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Listening II",
+    sourceRef: "Défi 1 U1 - Listening II",
     payload: {
       askHint: "Listen for professions, ages, and numbers in French.",
       variants: [
@@ -1448,7 +1448,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Listening II",
+    sourceRef: "Défi 1 U2 - Listening II",
     payload: {
       askHint: "Listen for countries, prepositions (en, au, aux, à), and likes or dislikes.",
       variants: [
@@ -1485,7 +1485,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Listening II",
+    sourceRef: "Défi 1 U3 - Listening II",
     payload: {
       askHint: "Listen for family ties, possessives (mon, ma, mes), and nationalities.",
       variants: [
@@ -1522,7 +1522,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Listening II",
+    sourceRef: "Défi 1 U4 - Listening II",
     payload: {
       askHint: "Listen for rooms, furniture, colors, and il y a / il n’y a pas de.",
       variants: [
@@ -1559,7 +1559,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Listening II",
+    sourceRef: "Défi 1 U5 - Listening II",
     payload: {
       askHint: "Listen for daily times, reflexive verbs, and frequency adverbs.",
       variants: [
@@ -1596,7 +1596,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Listening II",
+    sourceRef: "Défi 1 U6 - Listening II",
     payload: {
       askHint: "Listen for faire du / de la, jouer au / de la, and invitations.",
       variants: [
@@ -1633,7 +1633,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Listening II",
+    sourceRef: "Défi 1 U7 - Listening II",
     payload: {
       askHint: "Listen for futur proche (aller + infinitif), transport, and directions.",
       variants: [
@@ -1670,7 +1670,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Listening II",
+    sourceRef: "Défi 1 U8 - Listening II",
     payload: {
       askHint: "Listen for partitives (du, de la, pas de), recipe steps, and passé composé.",
       variants: [

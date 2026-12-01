@@ -331,7 +331,7 @@ export function StudyStream() {
           : t.exerciseTypes[currentItem.exerciseType];
     const isPt = locale === "pt";
     setPageContext({
-      label: `${t.nav.study} · ${unitCode} · ${shortHead}`,
+      label: `${t.nav.study}: ${unitCode} (${shortHead})`,
       threadKey: getStudyThreadKey(currentItem.id),
       contextText: JSON.stringify({
         unit: unit ? `${unit.code}: ${unit.title}` : currentItem.unitId,
@@ -935,8 +935,8 @@ export function StudyStream() {
               </svg>
               <span>
                 {locale === "pt"
-                  ? `Salvos · ${savedItems.length} →`
-                  : `Saved for later · ${savedItems.length} →`}
+                  ? `Salvos (${savedItems.length}) →`
+                  : `Saved for later (${savedItems.length}) →`}
               </span>
             </button>
           ) : null}
@@ -1008,7 +1008,7 @@ export function StudyStream() {
       {focusUnit && !effectiveSavedMode && kaiwaAudio && kaiwaAudio.unitId === focusUnit.id && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-2.5">
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
-            {focusUnit.code} · {locale === "pt" ? "Áudio Kaiwa" : "Kaiwa audio"}
+            {focusUnit.code}: {locale === "pt" ? "Áudio Kaiwa" : "Kaiwa audio"}
           </span>
           <audio
             controls
@@ -1185,8 +1185,8 @@ export function StudyStream() {
               {effectiveSavedMode && (
                 <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
                   {locale === "pt"
-                    ? `Salvo · ${savedItems.length}`
-                    : `Saved · ${savedItems.length}`}
+                    ? `Salvo (${savedItems.length})`
+                    : `Saved (${savedItems.length})`}
                 </span>
               )}
               <Link
@@ -1202,8 +1202,8 @@ export function StudyStream() {
                 }
                 className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
               >
-                {currentItem.language} · {unit ? unit.code : currentItem.unitId}
-                {defiSubLesson ? ` ${defiSubLesson.code}` : ""} ·{" "}
+                {currentItem.language} / {unit ? unit.code : currentItem.unitId}
+                {defiSubLesson ? ` ${defiSubLesson.code}` : ""} /{" "}
                 {unitStatus === "sprint"
                   ? t.lessons.sprint
                   : locale === "pt"
@@ -1212,7 +1212,7 @@ export function StudyStream() {
               </Link>
             </div>
 
-            {/* Universal ··· card overflow menu (all card types including Speak & Listen) */}
+            {/* Universal overflow menu (all card types including Speak and Listen) */}
             <div ref={cardMenuRef} className="relative shrink-0">
               <button
                 type="button"
@@ -1613,7 +1613,7 @@ export function StudyStream() {
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `${t.study.correct} · ${t.study.watchAccent}: ${evalResult.accentHint}`
+                              ? `${t.study.correct}. ${t.study.watchAccent}: ${evalResult.accentHint}`
                               : locale === "pt"
                                 ? "Correto!"
                                 : "Exact match"

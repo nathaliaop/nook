@@ -375,7 +375,7 @@ export function GradedReaderView({
       .join("\n")
       .slice(0, 1800);
     setPageContext({
-      label: `${t.desk.read} · ${reading.title}`,
+      label: `${t.desk.read}: ${reading.title}`,
       threadKey: getDeskStoryThreadKey(reading.id),
       contextText: JSON.stringify({
         mode: "Desk graded reading story",
@@ -911,13 +911,13 @@ export function GradedReaderView({
                 <span className="font-medium text-[var(--nook-accent)]">
                   {reading.origin === "classic"
                     ? locale === "pt"
-                      ? `Clássico · Cap. ${chapterIdx + 1} de ${totalChapters}`
-                      : `Classic · Ch. ${chapterIdx + 1} of ${totalChapters}`
+                      ? `Clássico, Cap. ${chapterIdx + 1} de ${totalChapters}`
+                      : `Classic, Ch. ${chapterIdx + 1} of ${totalChapters}`
                     : isBook
                       ? locale === "pt"
-                        ? `${t.desk.miniBook} · Cap. ${chapterIdx + 1} de ${totalChapters}`
-                        : `${t.desk.miniBook} · Ch. ${chapterIdx + 1} of ${totalChapters}`
-                      : `${t.desk.shortRead} · ${reading.readTimeLabel ?? "3 min"}`}
+                        ? `${t.desk.miniBook}, Cap. ${chapterIdx + 1} de ${totalChapters}`
+                        : `${t.desk.miniBook}, Ch. ${chapterIdx + 1} of ${totalChapters}`
+                      : `${t.desk.shortRead}, ${reading.readTimeLabel ?? "3 min"}`}
                 </span>
                 <div className="flex items-center gap-2">
                   <span
@@ -926,7 +926,7 @@ export function GradedReaderView({
                     {getReadingSourceLabel(sourceKind, locale)}
                   </span>
                   <span className="text-[var(--nook-ink-muted)]">
-                    {reading.language} ·{" "}
+                    {reading.language} /{" "}
                     {locale === "pt"
                       ? reading.levelBadge
                           .replace("Easy", "Leve")
@@ -963,10 +963,10 @@ export function GradedReaderView({
             <p className="text-xs text-[var(--nook-ink-muted)]">
               {ptOverlay?.portugueseTitle ?? reading.englishTitle}
               {reading.author ? (
-                <span className="text-[var(--nook-ink-subtle)]"> · {reading.author}</span>
+                <span className="text-[var(--nook-ink-subtle)]"> ({reading.author})</span>
               ) : null}
               {reading.sourceAttribution ? (
-                <span className="text-[var(--nook-ink-subtle)]"> · {reading.sourceAttribution}</span>
+                <span className="text-[var(--nook-ink-subtle)]">, {reading.sourceAttribution}</span>
               ) : null}
             </p>
           </div>
@@ -994,7 +994,7 @@ export function GradedReaderView({
                 )}
                 {(ptChapter?.subtitle ?? chapter.subtitle) ? (
                   <span className="ml-2 font-normal text-[var(--nook-ink-subtle)]">
-                    · {ptChapter?.subtitle ?? chapter.subtitle}
+                    ({ptChapter?.subtitle ?? chapter.subtitle})
                   </span>
                 ) : null}
               </div>

@@ -14,7 +14,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U1 · Écoute",
+    sourceRef: "Défi 2 U1 - Écoute",
     payload: {
       askHint: "Listen for online shopping and delivery vocabulary, quantities, and everyday consumption habits.",
       variants: [
@@ -42,7 +42,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Depuis un an, j’achète beaucoup moins de vêtements neufs. Je passe un peu de temps le dimanche à revendre mes anciens livres et mes pulls sur une appli de seconde main.",
           english: "For the past year, I’ve been buying far fewer new clothes. I spend a little time on Sundays reselling my old books and sweaters on a secondhand app.",
-          note: "quantité (beaucoup moins de, un peu de) · seconde main",
+          note: "quantité (beaucoup moins de, un peu de), seconde main",
         },
         {
           audioText: "Service client bonjour : nous sommes désolés pour l’erreur de taille dans votre commande. Vous avez une étiquette de retour gratuite dans le carton, et le remboursement prend trois jours.",
@@ -66,7 +66,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U2 · Écoute",
+    sourceRef: "Défi 2 U2 - Écoute",
     payload: {
       askHint: "Track direct (le, la, les) and indirect (lui, leur) object pronouns to see who does what to whom.",
       variants: [
@@ -118,7 +118,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U3 · Écoute",
+    sourceRef: "Défi 2 U3 - Écoute",
     payload: {
       askHint: "Listen for comparatives (plus/moins/aussi... que), superlatives (le plus / le meilleur), and housing location cues.",
       variants: [
@@ -146,7 +146,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Depuis que j’ai quitté Paris pour Toulouse, mon loyer coûte presque deux fois moins cher. Pour moi, le bord du canal est vraiment le quartier le plus agréable de la ville.",
           english: "Since I left Paris for Toulouse, my rent costs almost half as much. For me, the canal side is truly the most pleasant neighborhood in the city.",
-          note: "moins cher (comparatif) · le plus agréable (superlatif)",
+          note: "moins cher (comparatif), le plus agréable (superlatif)",
         },
         {
           audioText: "J’ai visité deux colocations ce matin : la première est plus proche du métro, mais la deuxième a la meilleure cuisine et un grand balcon ensoleillé.",
@@ -159,7 +159,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "J’ai visité deux colocations ce matin : la première est plus proche du métro, mais la deuxième a la meilleure cuisine et un grand balcon ensoleillé.",
           english: "I toured two shared apartments this morning: the first is closer to the metro, but the second has the best kitchen and a big sunny balcony.",
-          note: "plus proche de · la meilleure (superlatif irrégulier de bon)",
+          note: "plus proche de, la meilleure (superlatif irrégulier de bon)",
         },
       ],
     },
@@ -170,7 +170,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U4 · Écoute",
+    sourceRef: "Défi 2 U4 - Écoute",
     payload: {
       askHint: "Listen for passé composé with être vs. avoir and past participle agreements in past stories.",
       variants: [
@@ -222,7 +222,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U5 · Écoute",
+    sourceRef: "Défi 2 U5 - Écoute",
     payload: {
       askHint: "Listen for relative pronouns (qui, que, où) and futur simple verbs about work and study plans.",
       variants: [
@@ -237,7 +237,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bonjour, je vous appelle au sujet du poste que vous avez vu sur notre site. Nous vous enverrons demain le lien pour l’entretien, puis vous visiterez les locaux où travaille l’équipe.",
           english: "Hello, I’m calling about the position you saw on our website. Tomorrow we’ll send you the link for the interview, and then you’ll visit the offices where the team works.",
-          note: "relatifs (que, où) · futur simple (enverrons, visiterez)",
+          note: "relatifs (que, où), futur simple (enverrons, visiterez)",
         },
         {
           audioText: "Rappel étudiant : les entreprises qui recrutent des stagiaires bilingues seront présentes demain dans le hall B. Pensez à apporter un CV qui met en valeur vos projets.",
@@ -250,7 +250,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Rappel étudiant : les entreprises qui recrutent des stagiaires bilingues seront présentes demain dans le hall B. Pensez à apporter un CV qui met en valeur vos projets.",
           english: "Student reminder: companies recruiting bilingual interns will be present tomorrow in Hall B. Remember to bring a résumé that highlights your projects.",
-          note: "pronom relatif sujet (qui) · futur simple (seront)",
+          note: "pronom relatif sujet (qui), futur simple (seront)",
         },
         {
           audioText: "En septembre, je commencerai une formation en design numérique que j’ai choisie moi-même. C’est un domaine qui me passionne et j’aurai enfin un métier plus créatif.",
@@ -263,7 +263,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "En septembre, je commencerai une formation en design numérique que j’ai choisie moi-même. C’est un domaine qui me passionne et j’aurai enfin un métier plus créatif.",
           english: "In September, I’ll start a digital design training program that I chose myself. It’s a field that excites me, and I’ll finally have a more creative job.",
-          note: "que (COD) / qui (sujet) · futur simple (commencerai, aurai)",
+          note: "que (COD) / qui (sujet), futur simple (commencerai, aurai)",
         },
       ],
     },
@@ -274,7 +274,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U6 · Écoute",
+    sourceRef: "Défi 2 U6 - Écoute",
     payload: {
       askHint: "Listen for advice in the conditionnel (vous devriez, il faudrait) and imperatives with pronouns (reposez-vous, prenez-en).",
       variants: [
@@ -289,7 +289,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Pour votre cheville, vous devriez éviter de courir cette semaine. Appliquez cette crème deux fois par jour, reposez-vous bien et mettez-y de la glace le soir.",
           english: "For your ankle, you should avoid running this week. Apply this cream twice a day, get plenty of rest, and put ice on it in the evening.",
-          note: "conditionnel de conseil (devriez) · impératif + pronoms (reposez-vous, mettez-y)",
+          note: "conditionnel de conseil (devriez), impératif + pronoms (reposez-vous, mettez-y)",
         },
         {
           audioText: "Si vous travaillez assis toute la journée, vous pourriez faire une pause de cinq minutes chaque heure. Étirez-vous le dos et allez marcher à midi : ne la sautez pas, cette promenade !",
@@ -302,7 +302,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Si vous travaillez assis toute la journée, vous pourriez faire une pause de cinq minutes chaque heure. Étirez-vous le dos et allez marcher à midi : ne la sautez pas, cette promenade !",
           english: "If you work sitting down all day, you could take a five-minute break every hour. Stretch your back and go for a walk at noon. Don’t skip that walk!",
-          note: "pourriez (conseil) · impératif affirmatif (étirez-vous) vs. négatif (ne la sautez pas)",
+          note: "pourriez (conseil), impératif affirmatif (étirez-vous) vs. négatif (ne la sautez pas)",
         },
         {
           audioText: "Bonjour, c’est le secrétariat du docteur Laurent. Pour votre rendez-vous de jeudi, pensez à apporter votre carte Vitale, et rappelez-nous dès aujourd’hui si vous devez décaler l’horaire.",
@@ -315,7 +315,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bonjour, c’est le secrétariat du docteur Laurent. Pour votre rendez-vous de jeudi, pensez à apporter votre carte Vitale, et rappelez-nous dès aujourd’hui si vous devez décaler l’horaire.",
           english: "Hello, this is Dr. Laurent’s office. For your Thursday appointment, remember to bring your Carte Vitale, and call us back today if you need to move the time.",
-          note: "impératif + pronom (rappelez-nous) · santé (carte Vitale)",
+          note: "impératif + pronom (rappelez-nous), santé (carte Vitale)",
         },
       ],
     },
@@ -326,7 +326,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U7 · Écoute",
+    sourceRef: "Défi 2 U7 - Écoute",
     payload: {
       askHint: "Listen for imparfait descriptions, complex negations (ne... rien, ne... personne, ne... plus), and ne... que (only).",
       variants: [
@@ -341,7 +341,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Dans les années mille huit cent quatre-vingts, ce peintre sortait toujours à l’aube pour capter la lumière du port. Pourtant, de son vivant, il n’a vendu que deux tableaux.",
           english: "In the 1880s, this painter always went out at dawn to capture the harbor light. Yet during his lifetime, he only sold two paintings.",
-          note: "imparfait d’habitude (sortait) · restriction ne ... que (seulement)",
+          note: "imparfait d’habitude (sortait), restriction ne ... que (seulement)",
         },
         {
           audioText: "La pièce d’hier soir était formidable : rien n’était prévisible, les décors changeaient tout le temps et personne n’a quitté la salle avant le dernier salut.",
@@ -378,7 +378,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U8 · Écoute",
+    sourceRef: "Défi 2 U8 - Écoute",
     payload: {
       askHint: "Listen for y and en, the gérondif (en + -ant), and -ment adverbs describing travel experiences.",
       variants: [
@@ -393,7 +393,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "La Bretagne en automne ? J’y suis allée l’an dernier et j’en suis revenue complètement émerveillée : en marchant le long des falaises, on découvre des paysages incroyables.",
           english: "Brittany in autumn? I went there last year and came back completely amazed: walking along the cliffs, you discover incredible landscapes.",
-          note: "y (aller À) / en (revenir DE) · en marchant (gérondif) · complètement",
+          note: "y (aller À) / en (revenir DE), en marchant (gérondif), complètement",
         },
         {
           audioText: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement. Les navettes pour le parc national partent directement devant la place.",
@@ -419,7 +419,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux. J’en ai déjà mangé deux !",
           english: "Greetings from Montreal! I arrived safely, and while strolling peacefully through the Mile End this morning, I found a tiny shop with delicious bagels: I’ve already eaten two!",
-          note: "gérondif pronominal (en me promenant) · tranquillement · en (bagels)",
+          note: "gérondif pronominal (en me promenant), tranquillement, en (bagels)",
         },
       ],
     },
@@ -432,7 +432,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Écoute",
+    sourceRef: "Défi 3 U1 - Écoute",
     payload: {
       askHint: "Listen for the contrast between before (imparfait) and the turning point (passé composé), plus emotion cues.",
       variants: [
@@ -473,7 +473,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Au début de mon échange à Genève, j’étais assez inquiète parce que je ne connaissais personne. Mais dès que j’ai rencontré mes colocataires, j’ai été tout de suite soulagée.",
           english: "At the start of my exchange in Geneva, I was quite worried because I didn’t know anyone. But as soon as I met my roommates, I felt immediately relieved.",
-          note: "sentiments (inquiète → soulagée) · imparfait vs. passé composé",
+          note: "sentiments (inquiète → soulagée), imparfait vs. passé composé",
         },
       ],
     },
@@ -484,7 +484,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Écoute",
+    sourceRef: "Défi 3 U2 - Écoute",
     payload: {
       askHint: "Listen for subjonctif présent (il faut que, il est important que, je veux que) and emphasis (ce qui... c’est...).",
       variants: [
@@ -499,7 +499,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Pour notre fête d’hiver, il est important que les recettes traditionnelles ne disparaissent pas. Mais ce qui charme surtout les visiteurs, c’est la grande parade aux lanternes.",
           english: "For our winter festival, it’s important that traditional recipes don’t disappear. But what charms visitors most is the big lantern parade.",
-          note: "il est important que + subjonctif (disparaissent) · ce qui ..., c’est ...",
+          note: "il est important que + subjonctif (disparaissent), ce qui ..., c’est ...",
         },
         {
           audioText: "Bonsoir à tous ! Avant que le spectacle commence, je voudrais que chacun éteigne son portable. C’est une vieille légende bretonne qui ouvre la soirée ce soir.",
@@ -512,7 +512,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bonsoir à tous ! Avant que le spectacle commence, je voudrais que chacun éteigne son portable. C’est une vieille légende bretonne qui ouvre la soirée ce soir.",
           english: "Good evening everyone! Before the show begins, I’d like everyone to turn off their phone. It’s an old Breton legend that opens the evening tonight.",
-          note: "avant que / je voudrais que + subjonctif (commence, éteigne) · c’est ... qui",
+          note: "avant que / je voudrais que + subjonctif (commence, éteigne), c’est ... qui",
         },
         {
           audioText: "Bonjour, c’est le musée des Arts populaires. Pour participer à l’atelier de contes samedi, il faut que vous vous inscriviez en ligne avant jeudi soir, car les places sont limitées.",
@@ -536,7 +536,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Écoute",
+    sourceRef: "Défi 3 U3 - Écoute",
     payload: {
       askHint: "Listen for compound relative pronouns (duquel, dans laquelle), si-hypotheses, and indefinites (plusieurs, aucun, chacun).",
       variants: [
@@ -551,7 +551,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Dans ce podcast, on s’intéresse aux langues desquelles viennent nos mots du quotidien : plusieurs termes de cuisine sont d’origine arabe ou italienne, et chacun les utilise sans y penser.",
           english: "In this podcast, we look at the languages our everyday words come from: several kitchen terms are of Arabic or Italian origin, and everyone uses them without thinking.",
-          note: "relatif composé (desquelles) · indéfinis (plusieurs, chacun)",
+          note: "relatif composé (desquelles), indéfinis (plusieurs, chacun)",
         },
         {
           audioText: "Si nous traduisions chaque expression mot à mot, aucun lecteur ne comprendrait l’humour du roman ! Il faut parfois inventer une image différente dans la langue d’arrivée.",
@@ -564,7 +564,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Si nous traduisions chaque expression mot à mot, aucun lecteur ne comprendrait l’humour du roman ! Il faut parfois inventer une image différente dans la langue d’arrivée.",
           english: "If we translated every expression word for word, no reader would understand the novel’s humor! Sometimes you have to invent a different image in the target language.",
-          note: "si + imparfait → conditionnel · indéfini négatif (aucun lecteur ne)",
+          note: "si + imparfait → conditionnel, indéfini négatif (aucun lecteur ne)",
         },
         {
           audioText: "Attention, la table ronde à laquelle participent trois écrivains francophones n’aura pas lieu dans l’amphithéâtre : elle est déplacée en salle deux cent quatre.",
@@ -588,7 +588,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Écoute",
+    sourceRef: "Défi 3 U4 - Écoute",
     payload: {
       askHint: "Listen for dont, plus-que-parfait (avait rêvé / avait déjà joué), and en + gérondif in performing arts contexts.",
       variants: [
@@ -603,7 +603,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "C’est un rôle dont j’avais rêvé pendant dix ans ! Avant d’entrer sur scène, je calme toujours mon trac en respirant lentement dans les coulisses.",
           english: "It’s a role I had dreamed of for ten years! Before going on stage, I always calm my stage fright by breathing slowly backstage.",
-          note: "dont (rêver DE) + plus-que-parfait (avais rêvé) · en respirant",
+          note: "dont (rêver DE) + plus-que-parfait (avais rêvé), en respirant",
         },
         {
           audioText: "Ce soir, nous accueillons le violoniste dont le dernier album a remporté un prix international. Il avait déjà joué dans notre salle il y a cinq ans devant un public conquis.",
@@ -616,7 +616,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Ce soir, nous accueillons le violoniste dont le dernier album a remporté un prix international. Il avait déjà joué dans notre salle il y a cinq ans devant un public conquis.",
           english: "Tonight we welcome the violinist whose latest album won an international prize. He had already performed in our hall five years ago before a captivated audience.",
-          note: "dont (possession : son album) · plus-que-parfait (avait déjà joué)",
+          note: "dont (possession : son album), plus-que-parfait (avait déjà joué)",
         },
         {
           audioText: "On a ri aux larmes en reconnaissant nos propres manies dans son spectacle ! En plus, l’humoriste avait préparé un final inédit spécialement pour notre ville.",
@@ -629,7 +629,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "On a ri aux larmes en reconnaissant nos propres manies dans son spectacle ! En plus, l’humoriste avait préparé un final inédit spécialement pour notre ville.",
           english: "We laughed until we cried recognizing our own quirks in his show! On top of that, the comedian had prepared a brand-new finale especially for our city.",
-          note: "en + gérondif (en reconnaissant) · plus-que-parfait (avait préparé)",
+          note: "en + gérondif (en reconnaissant), plus-que-parfait (avait préparé)",
         },
       ],
     },
@@ -640,7 +640,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Écoute",
+    sourceRef: "Défi 3 U5 - Écoute",
     payload: {
       askHint: "Listen for concession (bien que, même si), purpose (pour que + subjonctif), and subjonctif passé (ait planté).",
       variants: [
@@ -655,7 +655,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "J’ai acheté un vieux réveil mécanique pour que mon téléphone reste hors de la chambre la nuit. Pourtant, bien que j’aie coupé les notifications, je le consulte encore trop tôt le matin.",
           english: "I bought an old mechanical alarm clock so that my phone stays out of the bedroom at night. Still, even though I turned off notifications, I still check it too early in the morning.",
-          note: "pour que + subjonctif (but) · bien que + subjonctif passé (j’aie coupé)",
+          note: "pour que + subjonctif (but), bien que + subjonctif passé (j’aie coupé)",
         },
         {
           audioText: "Salut l’équipe, petite mise à jour : bien que le serveur ait planté pendant une heure, nous avons sauvegardé tous les documents pour que le client ne perde aucune donnée.",
@@ -668,7 +668,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Salut l’équipe, petite mise à jour : bien que le serveur ait planté pendant une heure, nous avons sauvegardé tous les documents pour que le client ne perde aucune donnée.",
           english: "Hi team, quick update: although the server crashed for an hour, we backed up all the documents so that the client doesn’t lose any data.",
-          note: "bien que + subjonctif passé (ait planté) · pour que + subjonctif (ne perde)",
+          note: "bien que + subjonctif passé (ait planté), pour que + subjonctif (ne perde)",
         },
         {
           audioText: "Bien que nos collègues travaillent à distance trois jours par semaine, nous organisons un café visio chaque vendredi afin que les nouveaux venus se sentent intégrés.",
@@ -681,7 +681,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bien que nos collègues travaillent à distance trois jours par semaine, nous organisons un café visio chaque vendredi afin que les nouveaux venus se sentent intégrés.",
           english: "Even though our colleagues work remotely three days a week, we hold a video coffee every Friday so that newcomers feel included.",
-          note: "bien que + subjonctif (concession) · afin que + subjonctif (but)",
+          note: "bien que + subjonctif (concession), afin que + subjonctif (but)",
         },
       ],
     },
@@ -692,7 +692,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Écoute",
+    sourceRef: "Défi 3 U6 - Écoute",
     payload: {
       askHint: "Listen for passive voice (sont jetées, sont cultivées, a été réparé) and past reported speech (a annoncé que...).",
       variants: [
@@ -707,7 +707,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Chaque semaine, des tonnes d’aliments encore bons sont jetées en ville. Ce matin, la maire a annoncé que de nouveaux bacs à compost seraient installés dans chaque quartier.",
           english: "Every week, tons of still-good food are thrown away in the city. This morning, the mayor announced that new compost bins would be installed in every neighborhood.",
-          note: "voix passive (sont jetées, seraient installés) · discours rapporté au passé",
+          note: "voix passive (sont jetées, seraient installés), discours rapporté au passé",
         },
         {
           audioText: "Au marché bio, ces pommes sont cultivées sans pesticides par un verger voisin. Le producteur nous a expliqué que la récolte avait été retardée par les pluies de septembre.",
@@ -720,7 +720,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Au marché bio, ces pommes sont cultivées sans pesticides par un verger voisin. Le producteur nous a expliqué que la récolte avait été retardée par les pluies de septembre.",
           english: "At the organic market, these apples are grown without pesticides by a nearby orchard. The farmer explained to us that the harvest had been delayed by the September rains.",
-          note: "passif présent (sont cultivées) · discours rapporté + plus-que-parfait passif",
+          note: "passif présent (sont cultivées), discours rapporté + plus-que-parfait passif",
         },
         {
           audioText: "Je reviens du café réparation ! Mon grille-pain a été réparé en quinze minutes : le bénévole m’a dit qu’il suffisait juste de remplacer un petit câble.",
@@ -733,7 +733,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Je reviens du café réparation ! Mon grille-pain a été réparé en quinze minutes : le bénévole m’a dit qu’il suffisait juste de remplacer un petit câble.",
           english: "I’m just back from the repair café! My toaster was repaired in fifteen minutes: the volunteer told me it just needed a small cable replaced.",
-          note: "passif au passé composé (a été réparé) · discours rapporté (m’a dit qu’il suffisait)",
+          note: "passif au passé composé (a été réparé), discours rapporté (m’a dit qu’il suffisait)",
         },
       ],
     },
@@ -744,7 +744,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Écoute",
+    sourceRef: "Défi 3 U7 - Écoute",
     payload: {
       askHint: "Listen for cause (à cause de, grâce à), consequence (si bien que, tellement... que), and condition (à condition que, à moins que).",
       variants: [
@@ -759,7 +759,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "À cause de la sécheresse prolongée, l’arrosage des pelouses est interdit en journée. À condition que chacun réduise sa consommation, les réserves d’eau tiendront jusqu’à l’automne.",
           english: "Because of the prolonged drought, watering lawns is banned during the daytime. Provided everyone reduces their consumption, water reserves will hold until autumn.",
-          note: "cause (à cause de) · condition (à condition que + subjonctif)",
+          note: "cause (à cause de), condition (à condition que + subjonctif)",
         },
         {
           audioText: "Ces places goudronnées accumulaient tellement de chaleur en juillet que la ville a décidé de planter quatre cents arbres le long des avenues.",
@@ -796,7 +796,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Écoute",
+    sourceRef: "Défi 3 U8 - Écoute",
     payload: {
       askHint: "Listen for emphasis (ce qui / ce que / ce dont... c’est), determination (tenir à), and compound participles (ayant + participe passé).",
       variants: [
@@ -811,7 +811,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "M’étant entraînée tout l’hiver sous la pluie, je ne voulais surtout pas abandonner au trente-cinquième kilomètre. Ce qui m’a portée jusqu’à l’arrivée, c’est vraiment l’énergie du public.",
           english: "Having trained all winter in the rain, I really didn’t want to give up at kilometer 35. What carried me to the finish was truly the crowd’s energy.",
-          note: "participe passé composé (m’étant entraînée) · mise en relief (ce qui ... c’est)",
+          note: "participe passé composé (m’étant entraînée), mise en relief (ce qui ... c’est)",
         },
         {
           audioText: "Ce dont notre quartier a vraiment besoin, c’est d’une maison des jeunes ouverte le soir. Nous tenons absolument à ce que les habitants soient consultés sur le projet.",
@@ -824,7 +824,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Ce dont notre quartier a vraiment besoin, c’est d’une maison des jeunes ouverte le soir. Nous tenons absolument à ce que les habitants soient consultés sur le projet.",
           english: "What our neighborhood really needs is a youth center open in the evening. We strongly insist that residents be consulted on the project.",
-          note: "ce dont ... c’est de (avoir besoin DE) · tenir à ce que + subjonctif",
+          note: "ce dont ... c’est de (avoir besoin DE), tenir à ce que + subjonctif",
         },
         {
           audioText: "Bonne nouvelle : ayant enfin obtenu notre prêt bancaire, on commence les travaux lundi ! Ce que je souhaite par-dessus tout, c’est ouvrir la boulangerie avant Noël.",
@@ -837,7 +837,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bonne nouvelle : ayant enfin obtenu notre prêt bancaire, on commence les travaux lundi ! Ce que je souhaite par-dessus tout, c’est ouvrir la boulangerie avant Noël.",
           english: "Good news: having finally obtained our bank loan, we’re starting renovations Monday! What I want above all is to open the bakery before Christmas.",
-          note: "participe présent composé (ayant obtenu) · ce que ... c’est",
+          note: "participe présent composé (ayant obtenu), ce que ... c’est",
         },
       ],
     },
@@ -848,7 +848,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Écoute",
+    sourceRef: "Défi 3 U9 - Écoute",
     payload: {
       askHint: "Listen for past hypotheticals (si + plus-que-parfait → conditionnel passé), necessity, and n’importe qui/quoi.",
       variants: [
@@ -863,7 +863,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Si les architectes avaient pensé à l’accessibilité dès le départ, n’importe qui aurait pu entrer dans ce bâtiment sans demander d’aide. Aujourd’hui, il est indispensable de corriger ça.",
           english: "If the architects had thought about accessibility from the start, anyone could have entered this building without asking for help. Today, it’s essential to fix that.",
-          note: "si + plus-que-parfait → conditionnel passé (aurait pu) · n’importe qui",
+          note: "si + plus-que-parfait → conditionnel passé (aurait pu), n’importe qui",
         },
         {
           audioText: "J’aurais tellement aimé être bénévole au festival inclusif le mois dernier ! Si je n’avais pas été en déplacement à l’étranger, j’y serais allé sans hésiter.",
@@ -876,7 +876,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "J’aurais tellement aimé être bénévole au festival inclusif le mois dernier ! Si je n’avais pas été en déplacement à l’étranger, j’y serais allé sans hésiter.",
           english: "I would have loved to volunteer at the inclusive festival last month! If I hadn’t been away traveling abroad, I would have gone without hesitation.",
-          note: "regret (j’aurais aimé) · hypothèse au passé (si + PQP → conditionnel passé)",
+          note: "regret (j’aurais aimé), hypothèse au passé (si + PQP → conditionnel passé)",
         },
         {
           audioText: "En entreprise, il est nécessaire d’adapter les espaces de travail aux profils neuroatypiques : un peu de calme ne coûte presque rien, et on ne devrait jamais juger n’importe qui sur une première impression.",
@@ -889,7 +889,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "En entreprise, il est nécessaire d’adapter les espaces de travail aux profils neuroatypiques : un peu de calme ne coûte presque rien, et on ne devrait jamais juger n’importe qui sur une première impression.",
           english: "In companies, it’s necessary to adapt workspaces for neurodivergent profiles: a bit of quiet costs almost nothing, and we should never judge anyone by a first impression.",
-          note: "nécessité (il est nécessaire de) · n’importe qui",
+          note: "nécessité (il est nécessaire de), n’importe qui",
         },
       ],
     },

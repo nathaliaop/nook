@@ -12,7 +12,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "un déclic",
       reading: "n.m.",
@@ -29,7 +29,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "un tournant",
       reading: "n.m.",
@@ -46,7 +46,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "une reconversion",
       reading: "n.f.",
@@ -63,7 +63,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "s’épanouir",
       reading: "v. pron.",
@@ -80,7 +80,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "la nostalgie",
       reading: "n.f.",
@@ -97,7 +97,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "bouleverser",
       reading: "v.",
@@ -114,7 +114,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "tourner la page",
       reading: "expr.",
@@ -131,7 +131,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "remettre en question",
       reading: "expr.",
@@ -148,7 +148,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "soulagé",
       reading: "adj. (f. soulagée)",
@@ -165,7 +165,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "déçu",
       reading: "adj. (f. déçue)",
@@ -182,7 +182,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "appréhender",
       reading: "v.",
@@ -199,7 +199,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "le quotidien",
       reading: "n.m.",
@@ -216,7 +216,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "renoncer à",
       reading: "v.",
@@ -233,7 +233,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "un bouleversement",
       reading: "n.m.",
@@ -250,7 +250,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "avoir le cafard",
       reading: "expr.",
@@ -267,7 +267,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Lexique",
+    sourceRef: "Défi 3 U1 - Lexique",
     payload: {
       word: "prendre du recul",
       reading: "expr.",
@@ -286,7 +286,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "le patrimoine",
       reading: "n.m.",
@@ -303,7 +303,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "un conte",
       reading: "n.m.",
@@ -320,7 +320,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "transmettre",
       reading: "v.",
@@ -337,7 +337,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "une coutume",
       reading: "n.f.",
@@ -354,7 +354,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "ancestral",
       reading: "adj. (f. ancestrale)",
@@ -371,7 +371,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "le savoir-faire",
       reading: "n.m.",
@@ -388,7 +388,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "une légende",
       reading: "n.f.",
@@ -405,7 +405,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "perpétuer",
       reading: "v.",
@@ -422,7 +422,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "un récit",
       reading: "n.m.",
@@ -439,7 +439,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "envoûtant",
       reading: "adj. (f. envoûtante)",
@@ -456,7 +456,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "un rituel",
       reading: "n.m.",
@@ -473,7 +473,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "la veillée",
       reading: "n.f.",
@@ -490,7 +490,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "un ancêtre",
       reading: "n.m.",
@@ -507,7 +507,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "se dérouler",
       reading: "v. pron.",
@@ -524,7 +524,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "la morale",
       reading: "n.f.",
@@ -532,7 +532,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Les fables de La Fontaine se terminent presque toujours par une morale ironique.",
       exampleSentence: "Ce que j’aime dans ce conte, c’est que la morale reste valable aujourd’hui.",
       exampleEnglish: "What I like about this tale is that the moral still holds true today.",
-      askHint: "Gender trap! la morale (f.) = moral lesson / ethics · le moral (m.) = spirits / morale (avoir le moral = to be in good spirits).",
+      askHint: "Gender trap! la morale (f.) = moral lesson / ethics, le moral (m.) = spirits / morale (avoir le moral = to be in good spirits).",
     },
   },
   {
@@ -541,7 +541,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Lexique",
+    sourceRef: "Défi 3 U2 - Lexique",
     payload: {
       word: "de génération en génération",
       reading: "expr.",
@@ -560,7 +560,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "la francophonie",
       reading: "n.f.",
@@ -577,7 +577,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "un emprunt",
       reading: "n.m.",
@@ -594,7 +594,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "un faux ami",
       reading: "n.m.",
@@ -611,7 +611,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "un jeu de mots",
       reading: "n.m.",
@@ -628,7 +628,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "une nuance",
       reading: "n.f.",
@@ -645,7 +645,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "l’argot",
       reading: "n.m.",
@@ -662,7 +662,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "le registre",
       reading: "n.m.",
@@ -679,7 +679,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "intraduisible",
       reading: "adj.",
@@ -696,7 +696,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "enrichir",
       reading: "v.",
@@ -713,7 +713,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "un néologisme",
       reading: "n.m.",
@@ -730,7 +730,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "un malentendu",
       reading: "n.m.",
@@ -747,7 +747,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "maîtriser",
       reading: "v.",
@@ -764,7 +764,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "le bilinguisme",
       reading: "n.m.",
@@ -781,7 +781,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "une expression idiomatique",
       reading: "n.f.",
@@ -798,7 +798,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "avoir un accent",
       reading: "expr.",
@@ -815,7 +815,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Lexique",
+    sourceRef: "Défi 3 U3 - Lexique",
     payload: {
       word: "au sens figuré",
       reading: "expr.",
@@ -834,7 +834,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "une bête de scène",
       reading: "n.f.",
@@ -851,7 +851,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "avoir le trac",
       reading: "expr.",
@@ -868,7 +868,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "les coulisses",
       reading: "n.f.pl.",
@@ -885,7 +885,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "la mise en scène",
       reading: "n.f.",
@@ -902,7 +902,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "une répétition",
       reading: "n.f.",
@@ -919,7 +919,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "une réplique",
       reading: "n.f.",
@@ -936,7 +936,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "l’autodérision",
       reading: "n.f.",
@@ -953,7 +953,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "le spectacle vivant",
       reading: "n.m.",
@@ -970,7 +970,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "un metteur en scène",
       reading: "n.m. (f. une metteuse en scène)",
@@ -987,7 +987,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "improviser",
       reading: "v.",
@@ -1004,7 +1004,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "époustouflant",
       reading: "adj. (f. époustouflante)",
@@ -1021,7 +1021,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "faire un tabac",
       reading: "expr.",
@@ -1038,7 +1038,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "les applaudissements",
       reading: "n.m.pl.",
@@ -1055,7 +1055,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "incarner",
       reading: "v.",
@@ -1072,7 +1072,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "la tournée",
       reading: "n.f.",
@@ -1089,7 +1089,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Lexique",
+    sourceRef: "Défi 3 U4 - Lexique",
     payload: {
       word: "une ovation",
       reading: "n.f.",
@@ -1108,7 +1108,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "le numérique",
       reading: "n.m.",
@@ -1125,7 +1125,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "une infox",
       reading: "n.f.",
@@ -1142,7 +1142,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "un algorithme",
       reading: "n.m.",
@@ -1159,7 +1159,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "la vie privée",
       reading: "n.f.",
@@ -1176,7 +1176,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "les données personnelles",
       reading: "n.f.pl.",
@@ -1193,7 +1193,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "se déconnecter",
       reading: "v. pron.",
@@ -1210,7 +1210,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "la dépendance",
       reading: "n.f.",
@@ -1227,7 +1227,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "un abonnement",
       reading: "n.m.",
@@ -1244,7 +1244,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "fiable",
       reading: "adj.",
@@ -1261,7 +1261,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "vérifier ses sources",
       reading: "expr.",
@@ -1278,7 +1278,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "le cyberharcèlement",
       reading: "n.m.",
@@ -1295,7 +1295,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "accro",
       reading: "adj. (inv. f.sg., pl. accros)",
@@ -1312,7 +1312,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "un canular",
       reading: "n.m.",
@@ -1329,7 +1329,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "relayer",
       reading: "v.",
@@ -1346,7 +1346,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "mettre en ligne",
       reading: "expr.",
@@ -1363,7 +1363,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Lexique",
+    sourceRef: "Défi 3 U5 - Lexique",
     payload: {
       word: "rester joignable",
       reading: "expr.",
@@ -1382,7 +1382,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "le gaspillage",
       reading: "n.m.",
@@ -1399,7 +1399,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "un label",
       reading: "n.m.",
@@ -1416,7 +1416,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "le commerce équitable",
       reading: "n.m.",
@@ -1433,7 +1433,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "un circuit court",
       reading: "n.m.",
@@ -1450,7 +1450,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "l’obsolescence programmée",
       reading: "n.f.",
@@ -1467,7 +1467,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "un achat impulsif",
       reading: "n.m.",
@@ -1484,7 +1484,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "en vrac",
       reading: "expr.",
@@ -1501,7 +1501,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "de seconde main",
       reading: "expr.",
@@ -1518,7 +1518,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "la publicité mensongère",
       reading: "n.f.",
@@ -1535,7 +1535,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "boycotter",
       reading: "v.",
@@ -1552,7 +1552,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "une étiquette",
       reading: "n.f.",
@@ -1569,7 +1569,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "durable",
       reading: "adj.",
@@ -1586,7 +1586,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "la traçabilité",
       reading: "n.f.",
@@ -1603,7 +1603,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "privilégier",
       reading: "v.",
@@ -1620,7 +1620,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "le rapport qualité-prix",
       reading: "n.m.",
@@ -1637,7 +1637,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Lexique",
+    sourceRef: "Défi 3 U6 - Lexique",
     payload: {
       word: "consommer responsable",
       reading: "expr.",
@@ -1656,7 +1656,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "le réchauffement climatique",
       reading: "n.m.",
@@ -1673,7 +1673,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "une empreinte carbone",
       reading: "n.f.",
@@ -1690,7 +1690,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "la biodiversité",
       reading: "n.f.",
@@ -1707,7 +1707,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "les énergies renouvelables",
       reading: "n.f.pl.",
@@ -1724,7 +1724,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "le tri sélectif",
       reading: "n.m.",
@@ -1741,7 +1741,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "une espèce menacée",
       reading: "n.f.",
@@ -1758,7 +1758,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "la sécheresse",
       reading: "n.f.",
@@ -1775,7 +1775,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "la canicule",
       reading: "n.f.",
@@ -1792,7 +1792,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "préserver",
       reading: "v.",
@@ -1809,7 +1809,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "les déchets",
       reading: "n.m.pl.",
@@ -1826,7 +1826,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "la transition écologique",
       reading: "n.f.",
@@ -1843,7 +1843,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "le covoiturage",
       reading: "n.m.",
@@ -1860,7 +1860,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "épuiser",
       reading: "v.",
@@ -1868,7 +1868,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "La surpêche risque d’épuiser durablement certaines populations de poissons.",
       exampleSentence: "Si l’humanité continue à épuiser les ressources naturelles, les déséquilibres vont s’aggraver.",
       exampleEnglish: "If humanity continues to deplete natural resources, imbalances will worsen.",
-      askHint: "Reflexive s’épuiser = to run out / wear oneself out · adjective épuisé(e) = exhausted.",
+      askHint: "Reflexive s’épuiser = to run out / wear oneself out, adjective épuisé(e) = exhausted.",
     },
   },
   {
@@ -1877,7 +1877,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "un écogeste",
       reading: "n.m.",
@@ -1894,7 +1894,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "subir",
       reading: "v.",
@@ -1911,7 +1911,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Lexique",
+    sourceRef: "Défi 3 U7 - Lexique",
     payload: {
       word: "tirer la sonnette d’alarme",
       reading: "expr.",
@@ -1930,7 +1930,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "ne rien lâcher",
       reading: "expr.",
@@ -1947,7 +1947,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "s’engager",
       reading: "v. pron.",
@@ -1964,7 +1964,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "un bénévole",
       reading: "n.m. (f. une bénévole)",
@@ -1981,7 +1981,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "une revendication",
       reading: "n.f.",
@@ -1998,7 +1998,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "une pétition",
       reading: "n.f.",
@@ -2015,7 +2015,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "la solidarité",
       reading: "n.f.",
@@ -2032,7 +2032,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "manifester",
       reading: "v.",
@@ -2049,7 +2049,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "un collectif",
       reading: "n.m.",
@@ -2066,7 +2066,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "le ras-le-bol",
       reading: "n.m.",
@@ -2083,7 +2083,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "réclamer",
       reading: "v.",
@@ -2100,7 +2100,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "tenir tête à",
       reading: "expr.",
@@ -2117,7 +2117,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "un citoyen",
       reading: "n.m. (f. une citoyenne)",
@@ -2134,7 +2134,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "se mobiliser",
       reading: "v. pron.",
@@ -2151,7 +2151,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "une initiative locale",
       reading: "n.f.",
@@ -2168,7 +2168,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "râler",
       reading: "v.",
@@ -2185,7 +2185,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Lexique",
+    sourceRef: "Défi 3 U8 - Lexique",
     payload: {
       word: "faire bouger les choses",
       reading: "expr.",
@@ -2204,7 +2204,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "la parité",
       reading: "n.f.",
@@ -2221,7 +2221,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "un préjugé",
       reading: "n.m.",
@@ -2238,7 +2238,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "un stéréotype",
       reading: "n.m.",
@@ -2255,7 +2255,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "le vivre-ensemble",
       reading: "n.m.",
@@ -2272,7 +2272,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "la bienveillance",
       reading: "n.f.",
@@ -2289,7 +2289,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "l’accessibilité",
       reading: "n.f.",
@@ -2306,7 +2306,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "un handicap",
       reading: "n.m.",
@@ -2323,7 +2323,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "l’égalité des chances",
       reading: "n.f.",
@@ -2340,7 +2340,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "la mise à l’écart",
       reading: "n.f.",
@@ -2357,7 +2357,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "faire preuve d’empathie",
       reading: "expr.",
@@ -2374,7 +2374,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "briser un tabou",
       reading: "expr.",
@@ -2391,7 +2391,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "lutter contre",
       reading: "v.",
@@ -2408,7 +2408,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "un plafond de verre",
       reading: "n.m.",
@@ -2425,7 +2425,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "l’inclusion",
       reading: "n.f.",
@@ -2442,7 +2442,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "un droit fondamental",
       reading: "n.m. (pl. des droits fondamentaux)",
@@ -2459,7 +2459,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Lexique",
+    sourceRef: "Défi 3 U9 - Lexique",
     payload: {
       word: "sortir des cases",
       reading: "expr.",

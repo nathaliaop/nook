@@ -170,7 +170,7 @@ export function ReadShelfPanel() {
   useEffect(() => {
     if (openReading) return;
     setPageContext({
-      label: `${t.nav.desk} · ${t.desk.read}`,
+      label: `${t.nav.desk}: ${t.desk.read}`,
       threadKey: openReadingId
         ? getDeskStoryThreadKey(openReadingId)
         : getDeskTabThreadKey("read"),
@@ -310,7 +310,7 @@ export function ReadShelfPanel() {
         englishTitle: data.englishTitle ?? data.title,
         levelBadge:
           data.levelBadge ??
-          (activeComposerLang === "JP" ? "Steady · N4" : "Steady · B1"),
+          (activeComposerLang === "JP" ? "Steady (N4)" : "Steady (B1)"),
         readTimeLabel: data.readTimeLabel ?? "3 min",
         blurb: data.blurb ?? "",
         chapters: [
@@ -605,11 +605,11 @@ export function ReadShelfPanel() {
             const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
             const kindLabel = isClassic
               ? isPt
-                ? `Clássico · ${item.chapters.length} cap.`
-                : `Classic · ${item.chapters.length} ch.`
+                ? `Clássico, ${item.chapters.length} cap.`
+                : `Classic, ${item.chapters.length} ch.`
               : isBook
-                ? `${t.desk.miniBook} · ${item.chapters.length} ${isPt ? "cap." : "ch."}`
-                : `${t.desk.shortRead} · ${item.readTimeLabel ?? "3 min"}`;
+                ? `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`
+                : `${t.desk.shortRead}, ${item.readTimeLabel ?? "3 min"}`;
 
             return (
               <button
@@ -626,7 +626,7 @@ export function ReadShelfPanel() {
                         : "text-[var(--nook-ink-muted)]"
                     }
                   >
-                    {langFilter === "ALL" ? `${item.language} · ` : ""}
+                    {langFilter === "ALL" ? `${item.language} / ` : ""}
                     {kindLabel}
                   </span>
                   <span className="shrink-0 text-[var(--nook-ink-muted)]">
@@ -641,7 +641,7 @@ export function ReadShelfPanel() {
                   <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
                     {ptOverlay?.portugueseTitle ?? item.englishTitle}
                     {item.author ? (
-                      <span className="text-[var(--nook-ink-subtle)]"> · {item.author}</span>
+                      <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
                     ) : null}
                   </div>
                   <span

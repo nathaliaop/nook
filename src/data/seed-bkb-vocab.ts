@@ -28,7 +28,7 @@ export const BKB_ALL_VOCAB_ITEMS: StudyItem[] = (rawBkbVocab as BkbVocabTuple[])
       isQuickEligible: true,
       sourceRef:
         source === "box_exercise"
-          ? `BKB Vol.1 ${lessonLabel} · Writing Exercise`
+          ? `BKB Vol.1 ${lessonLabel}, Writing Exercise`
           : `BKB Vol.1 ${lessonLabel}`,
       payload: {
         word,

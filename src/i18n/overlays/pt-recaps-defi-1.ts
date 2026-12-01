@@ -69,7 +69,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Eu moro em Montreal, no Canadá, mas trabalho com frequência na França.",
           "Eles vão para os Estados Unidos e para a Espanha neste verão.",
         ],
-        tip: "Memorize o trio rápido: à + cidade (à Paris) · en + país feminino ou vogal (en France, en Iran) · au + país masculino (au Brésil) · aux + plural (aux États-Unis).",
+        tip: "Memorize o trio rápido: à + cidade (à Paris), en + país feminino ou vogal (en France, en Iran), au + país masculino (au Brésil), aux + plural (aux États-Unis).",
       },
       {
         summary:
@@ -361,7 +361,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Marie chegou ao meio-dia, mas suas irmãs não vieram.",
           "Nós não provamos o bolo, e ela não foi dormir tarde.",
         ],
-        tip: "Na negativa do passé composé, o pas vai sempre entre o auxiliar e o particípio: Je n’ai pas mangé · Elle n’est pas venue · Elle ne s’est pas couchée.",
+        tip: "Na negativa do passé composé, o pas vai sempre entre o auxiliar e o particípio: Je n’ai pas mangé, Elle n’est pas venue, Elle ne s’est pas couchée.",
       },
     ],
   },

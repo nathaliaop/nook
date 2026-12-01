@@ -10,17 +10,22 @@ import type { Language } from "@/types/nook";
 
 export const CUSTOM_READINGS_STORAGE_KEY = "nook_custom_readings_v1";
 
-function isValidLevelBadge(v: unknown): v is ReadingLevelBadge {
-  return (
-    v === "Easy · N5" ||
-    v === "Steady · N4" ||
-    v === "Stretch · N3" ||
-    v === "Stretch · N2" ||
-    v === "Easy · A2" ||
-    v === "Steady · B1" ||
-    v === "Stretch · B1+" ||
-    v === "Stretch · B2"
-  );
+function normalizeLevelBadge(v: unknown): ReadingLevelBadge | null {
+  if (typeof v !== "string") return null;
+  const normalized = v.replace(/\s*\u00b7\s*([A-Z0-9+]+)$/, " ($1)");
+  if (
+    normalized === "Easy (N5)" ||
+    normalized === "Steady (N4)" ||
+    normalized === "Stretch (N3)" ||
+    normalized === "Stretch (N2)" ||
+    normalized === "Easy (A2)" ||
+    normalized === "Steady (B1)" ||
+    normalized === "Stretch (B1+)" ||
+    normalized === "Stretch (B2)"
+  ) {
+    return normalized;
+  }
+  return null;
 }
 
 function sanitizeGlossary(raw: unknown): ReadingGlossaryEntry[] {
@@ -158,11 +163,9 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
         ? obj.titleRuby.trim()
         : undefined,
     englishTitle: englishTitle || (language === "JP" ? "Custom Japanese text" : "Custom French text"),
-    levelBadge: isValidLevelBadge(obj.levelBadge)
-      ? obj.levelBadge
-      : language === "JP"
-        ? "Steady · N4"
-        : "Steady · B1",
+    levelBadge:
+      normalizeLevelBadge(obj.levelBadge) ??
+      (language === "JP" ? "Steady (N4)" : "Steady (B1)"),
     readTimeLabel:
       typeof obj.readTimeLabel === "string" && obj.readTimeLabel.trim()
         ? obj.readTimeLabel.trim()
@@ -258,7 +261,7 @@ export function buildPastedReadingItem(params: {
     sourceKind: "user",
     title: derivedTitle,
     englishTitle: params.language === "JP" ? "Pasted Japanese text" : "Pasted French text",
-    levelBadge: params.language === "JP" ? "Steady · N4" : "Steady · B1",
+    levelBadge: params.language === "JP" ? "Steady (N4)" : "Steady (B1)",
     readTimeLabel: `${estMins} min`,
     blurb: "",
     chapters: [

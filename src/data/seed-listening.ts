@@ -13,7 +13,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L34 · Listening",
+    sourceRef: "MNN L34 - Listening",
     payload: {
       askHint: "Listen for 〜とおりに (just as / following instructions), 〜あとで (after), and 〜ないで (without doing).",
       variants: [
@@ -52,7 +52,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L33 · Listening",
+    sourceRef: "MNN L33 - Listening",
     payload: {
       askHint: "Listen for 〜という意味 (means...), 〜と書いてあります (it says...), and 〜と伝えていただけませんか (could you tell them...).",
       variants: [
@@ -104,7 +104,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L32 · Listening",
+    sourceRef: "MNN L32 - Listening",
     payload: {
       askHint: "Listen for 〜かもしれません (might), 〜でしょう (probably), and 〜たほうがいい (it’s better to).",
       variants: [
@@ -119,7 +119,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "午後は雨が降るかもしれませんから、傘を持って行ったほうがいいですよ。",
           english: "It might rain this afternoon, so you should bring an umbrella.",
-          note: "〜かもしれません (might) · 〜たほうがいい (advice)",
+          note: "〜かもしれません (might), 〜たほうがいい (advice)",
         },
         {
           audioText: "まだ熱があるかもしれませんから、今日は無理をしないで早く寝たほうがいいですよ。",
@@ -132,7 +132,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "まだ熱があるかもしれませんから、今日は無理をしないで早く寝たほうがいいですよ。",
           english: "You might still have a fever, so don’t overdo it. You should go to bed early today.",
-          note: "〜かもしれません · 〜たほうがいいですよ",
+          note: "〜かもしれません, 〜たほうがいいですよ",
         },
         {
           audioText: "道が込んでいますから、約束の時間に間に合わないかもしれません。",
@@ -156,7 +156,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L31 · Listening",
+    sourceRef: "MNN L31 - Listening",
     payload: {
       askHint: "Listen for 〜ようと思っています (planning to), 〜つもりです (intend to), and 〜予定です (scheduled to).",
       variants: [
@@ -195,7 +195,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L30 · Listening",
+    sourceRef: "MNN L30 - Listening",
     payload: {
       askHint: "Listen for 〜てあります (intentionally left in a state) vs. 〜ておきます (do in advance for later).",
       variants: [
@@ -234,7 +234,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L29 · Listening",
+    sourceRef: "MNN L29 - Listening",
     payload: {
       askHint: "Listen for 〜てしまいました (regret / accidental completion) and intransitive 〜ています (resulting state).",
       variants: [
@@ -273,7 +273,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L28 · Listening",
+    sourceRef: "MNN L28 - Listening",
     payload: {
       askHint: "Listen for 〜ながら (while doing two things) and 〜し、〜し (listing multiple reasons).",
       variants: [
@@ -312,7 +312,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L26 · Listening",
+    sourceRef: "MNN L26 - Listening",
     payload: {
       askHint: "Listen for 〜んです (explaining a situation/reason) and polite requests with 〜ていただけませんか.",
       variants: [
@@ -351,7 +351,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L25 · Listening",
+    sourceRef: "MNN L25 - Listening",
     payload: {
       askHint: "Listen for 〜たら (if / when) and 〜ても (even if).",
       variants: [
@@ -390,7 +390,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN L21 · Listening",
+    sourceRef: "MNN L21 - Listening",
     payload: {
       askHint: "Listen for plain form + と思います (opinion) and と言っていました (reporting what someone said).",
       variants: [
@@ -431,7 +431,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Listening",
+    sourceRef: "Défi 3 U7 - Listening",
     payload: {
       askHint: "Listen for contrast and consequence connectors: pourtant, alors que, donc, c'est pourquoi.",
       variants: [
@@ -470,7 +470,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Listening",
+    sourceRef: "Défi 3 U6 - Listening",
     payload: {
       askHint: "Listen for passive voice (est fabriqué / a été rénové) and reported speech (elle a dit que...).",
       variants: [
@@ -522,7 +522,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Listening",
+    sourceRef: "Défi 3 U5 - Listening",
     payload: {
       askHint: "Listen for bien que + subjonctif, malgré + nom, and expressions of surprise/concession.",
       variants: [
@@ -574,7 +574,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Listening",
+    sourceRef: "Défi 3 U4 - Listening",
     payload: {
       askHint: "Listen for en + gérondif (by doing / while doing), plus-que-parfait (had already done), and dont.",
       variants: [
@@ -626,7 +626,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Listening",
+    sourceRef: "Défi 3 U3 - Listening",
     payload: {
       askHint: "Listen for si + imparfait → conditionnel présent (hypothetical situations).",
       variants: [
@@ -665,7 +665,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Listening",
+    sourceRef: "Défi 3 U2 - Listening",
     payload: {
       askHint: "Listen for la mise en relief (ce que j'aime, c'est... / c'est ... qui) to spot what the speaker emphasizes.",
       variants: [
@@ -704,7 +704,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Listening",
+    sourceRef: "Défi 3 U1 - Listening",
     payload: {
       askHint: "Listen for imparfait (background scene/habit) vs. passé composé (sudden completed event).",
       variants: [
@@ -743,7 +743,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U8 · Listening",
+    sourceRef: "Défi 2 U8 - Listening",
     payload: {
       askHint: "Listen for futur simple verbs expressing plans and predictions.",
       variants: [
@@ -782,7 +782,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U6 · Listening",
+    sourceRef: "Défi 2 U6 - Listening",
     payload: {
       askHint: "Listen for y (places / à), en (quantities / de), and indirect object pronouns (lui / leur).",
       variants: [
@@ -797,7 +797,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Lyon ? Oui, j’y suis allé deux fois et j’en garde un excellent souvenir.",
           english: "Lyon? Yes, I’ve been there twice and I have wonderful memories of it.",
-          note: "y (aller À Lyon) · en (garder un souvenir DE Lyon)",
+          note: "y (aller À Lyon), en (garder un souvenir DE Lyon)",
         },
         {
           audioText: "Tu veux des pommes ? Il en reste encore quatre dans la cuisine, tu peux les prendre.",
@@ -810,7 +810,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Tu veux des pommes ? Il en reste encore quatre dans la cuisine, tu peux les prendre.",
           english: "Do you want some apples? There are still four left in the kitchen. You can take them.",
-          note: "en (quantity of pommes) · les (direct object)",
+          note: "en (quantity of pommes), les (direct object)",
         },
       ],
     },
@@ -821,7 +821,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U4 · Listening",
+    sourceRef: "Défi 2 U4 - Listening",
     payload: {
       askHint: "Listen carefully to comparison words: plus... que, moins... que, aussi... que, le meilleur.",
       variants: [

@@ -5,14 +5,14 @@ export type ReadingOrigin = "original" | "classic" | "custom";
 export type ReadingSourceKind = "original" | "adapted" | "ai" | "user";
 
 export type ReadingLevelBadge =
-  | "Easy · N5"
-  | "Steady · N4"
-  | "Stretch · N3"
-  | "Stretch · N2"
-  | "Easy · A2"
-  | "Steady · B1"
-  | "Stretch · B1+"
-  | "Stretch · B2";
+  | "Easy (N5)"
+  | "Steady (N4)"
+  | "Stretch (N3)"
+  | "Stretch (N2)"
+  | "Easy (A2)"
+  | "Steady (B1)"
+  | "Stretch (B1+)"
+  | "Stretch (B2)";
 
 export interface ReadingGlossaryEntry {
   word: string;
@@ -66,9 +66,9 @@ export interface GradedReadingItem {
   origin?: ReadingOrigin;
   /** Honest provenance tag: untouched human Original, Adapted classic, AI story, or user-pasted text */
   sourceKind?: ReadingSourceKind;
-  /** Optional attribution line for untouched Original texts (e.g. "Vikidia FR · CC BY-SA 3.0") */
+  /** Optional attribution line for untouched Original texts (e.g. "Vikidia FR, CC BY-SA 3.0") */
   sourceAttribution?: string;
-  /** Optional attribution for public-domain classics (e.g. "新美南吉 · Niimi Nankichi") */
+  /** Optional attribution for public-domain classics (e.g. "新美南吉, Niimi Nankichi") */
   author?: string;
   title: string;
   /** Optional ruby-annotated title for JP display */

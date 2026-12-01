@@ -84,7 +84,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "O médico lhe receita um comprimido de manhã, ao meio-dia e à noite.",
           "Meus amigos andam muito estressados: eu lhes recomendo meditação.",
         ],
-        tip: "Atenção: lui = a ele OU a ela · leur (sem -s!) = a eles OU a elas.",
+        tip: "Atenção: lui = a ele OU a ela, leur (sem -s!) = a eles OU a elas.",
       },
     ],
   },
@@ -107,7 +107,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Entre essas duas receitas camaronesas, qual você prefere?",
         ],
-        tip: "Combine com o gênero do substantivo retomado: un plat → lequel · une recette → laquelle · des épices (f.p.) → lesquelles.",
+        tip: "Combine com o gênero do substantivo retomado: un plat → lequel, une recette → laquelle, des épices (f.p.) → lesquelles.",
       },
       {
         summary:
@@ -383,7 +383,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Obrigatório após que ao expressar necessidade (il faut que), conselho, desejo ou sentimento sobre tradições e códigos culturais.",
         formation:
-          "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il·elle/ils·elles. Use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
+          "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il/elle/ils/elles. Use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
         exampleTranslations: [
           "É preciso que tiremos tempo para ouvir os mais velhos.",
         ],
@@ -575,7 +575,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Quando o verbo introdutor está no passado (elle a dit que...), recue um degrau o tempo verbal da fala original.",
         formation:
-          "Présent → imparfait · Passé composé → plus-que-parfait · Futur simple → conditionnel présent.",
+          "Présent → imparfait, Passé composé → plus-que-parfait, Futur simple → conditionnel présent.",
         exampleTranslations: [
           "Ela explicou que sempre verificava suas fontes antes de compartilhar um artigo.",
           "Ele prometeu que reduziria o número de anúncios.",
@@ -633,7 +633,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Destaque o que provoca indignação, esperança ou debate escolhendo ce qui / ce que / ce dont conforme a função gramatical, fechando com c’est / ce sont.",
         formation:
-          "ce qui (+ verbo) para sujeito · ce que (+ sujeito + verbo) para objeto direto · ce dont (+ verbo com de).",
+          "ce qui (+ verbo) para sujeito, ce que (+ sujeito + verbo) para objeto direto, ce dont (+ verbo com de).",
         exampleTranslations: [
           "O que é novo é a variedade das reivindicações.",
           "Do que me orgulho é de ter entendido as ideias principais.",
@@ -644,7 +644,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Gradue pedidos do educado (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne). Mesmo sujeito → infinitivo. Sujeitos diferentes → que + subjonctif.",
         formation:
-          "Mesmo sujeito → infinitivo (Je souhaite participer) · Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
+          "Mesmo sujeito → infinitivo (Je souhaite participer), Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
         exampleTranslations: [
           "Exigimos que as empresas alcancem a paridade.",
           "Os moradores exigem que a prefeitura aja contra o barulho.",
@@ -704,7 +704,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Defenda causas e direitos combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable) com de + infinitivo (geral) ou que + subjonctif (sujeito específico).",
         formation:
-          "Verdade geral → il est essentiel de + infinitivo · Sujeito nomeado → il est primordial que + subjonctif.",
+          "Verdade geral → il est essentiel de + infinitivo, Sujeito nomeado → il est primordial que + subjonctif.",
         exampleTranslations: [
           "É indispensável ser autônomo e solidário.",
           "É primordial que os deputados cumpram suas promessas sobre a paridade.",
@@ -715,7 +715,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Atenção à troca de modo: avant que exige subjonctif, enquanto après que e une fois que pedem indicativo! Use n’importe qui / quoi / où / quand / comment para “qualquer pessoa / coisa / lugar...”.",
         formation:
-          "avant que + subjonctif · après que / une fois que + indicatif · n’importe + pronome interrogativo.",
+          "avant que + subjonctif, après que / une fois que + indicatif, n’importe + pronome interrogativo.",
         exampleTranslations: [
           "Antes que a assembleia votasse esta lei, o debate durou meses.",
           "Depois que a guerra estourou, voluntários o acolheram. Qualquer pessoa pode ajudar.",

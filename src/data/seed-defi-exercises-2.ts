@@ -12,7 +12,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Reading",
+    sourceRef: "Défi 3 U1 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -33,7 +33,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U1 · Speaking",
+    sourceRef: "Défi 3 U1 - Speaking",
     payload: {
       cue: "Say aloud: Express that you are delighted your friend can come this weekend.",
       targetText: "Je suis vraiment ravi que tu puisses venir ce week-end",
@@ -49,7 +49,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U1 · Cloze",
+    sourceRef: "Défi 3 U1 - Cloze",
     payload: {
       cue: "Conjugate être in the subjonctif présent after a feeling with two different subjects",
       before: "Elle est très heureuse que ses amis",
@@ -60,7 +60,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       explanation:
         "After être heureux/heureuse que with a new subject (ses amis), use the subjonctif présent: être → qu’ils soient.",
       askHint:
-        "Same subject = être heureux de + infinitif · different subject = être heureux que + subjonctif.",
+        "Same subject = être heureux de + infinitif, different subject = être heureux que + subjonctif.",
     },
   },
   {
@@ -69,7 +69,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U1 · Transform",
+    sourceRef: "Défi 3 U1 - Transform",
     payload: {
       cue: "Combine these two ideas into a past narrative using imparfait for the scene and passé composé for the interruption",
       sourceSentence: "Nous dînions sur la terrasse. L’orage a éclaté d’un coup.",
@@ -87,7 +87,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U1 · Produce",
+    sourceRef: "Défi 3 U1 - Produce",
     payload: {
       cue: "Write 1 sentence contrasting a past habit (avant + imparfait) with a specific change you made (passé composé).",
       patternHint: "Pattern: Avant, je + [imparfait], mais [time marker] j’ai / je suis + [passé composé]",
@@ -108,7 +108,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Reading",
+    sourceRef: "Défi 3 U2 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -129,7 +129,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Speaking",
+    sourceRef: "Défi 3 U2 - Speaking",
     payload: {
       cue: "Say aloud: Emphasize what you love most about traditional folktales using ce que ... c’est.",
       targetText: "Ce que j’aime dans les contes, c’est qu’ils traversent les générations",
@@ -145,7 +145,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U2 · Nuance",
+    sourceRef: "Défi 3 U2 - Nuance",
     payload: {
       prompt:
         "Which sentence correctly uses mise en relief to highlight the subject (“What fascinates me in this legend is its ending”)?",
@@ -169,7 +169,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "To say “what fascinates me”, use the object pronoun me before fascine (Ce qui me fascine), not subject je.",
         },
       ],
-      askHint: "Quick check: verb right after → ce qui · subject + verb after → ce que.",
+      askHint: "Quick check: verb right after → ce qui, subject + verb after → ce que.",
     },
   },
   {
@@ -178,7 +178,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U2 · Transform",
+    sourceRef: "Défi 3 U2 - Transform",
     payload: {
       cue: "Put the spotlight on “les grands-parents” using ce sont / c’est ... qui",
       sourceSentence: "Les grands-parents gardent vivantes les recettes de famille.",
@@ -196,7 +196,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U2 · Produce",
+    sourceRef: "Défi 3 U2 - Produce",
     payload: {
       cue: "Write 1 sentence saying what we need to do to keep a cultural tradition alive, using il faut que + subjonctif.",
       patternHint: "Pattern: Il faut que nous / on + [subjonctif présent]...",
@@ -216,7 +216,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Reading",
+    sourceRef: "Défi 3 U3 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -237,7 +237,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Speaking",
+    sourceRef: "Défi 3 U3 - Speaking",
     payload: {
       cue: "Say aloud: Name a foreign language you’re interested in using à laquelle.",
       targetText: "Le japonais est une langue à laquelle je m’intéresse beaucoup",
@@ -253,7 +253,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U3 · Nuance",
+    sourceRef: "Défi 3 U3 - Nuance",
     payload: {
       prompt:
         "Choose the right compound relative pronoun for “the expressions I’m thinking about” (penser à + les expressions, f.pl.):",
@@ -287,7 +287,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U3 · Produce",
+    sourceRef: "Défi 3 U3 - Produce",
     payload: {
       cue: "Write 1 hypothetical sentence about learning or speaking another language (si + imparfait → conditionnel présent).",
       patternHint: "Pattern: Si je + [imparfait], je + [conditionnel présent]...",
@@ -308,7 +308,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Reading",
+    sourceRef: "Défi 3 U4 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -329,7 +329,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Nuance",
+    sourceRef: "Défi 3 U4 - Nuance",
     payload: {
       prompt:
         "You want to say “By rehearsing every evening, she gained confidence on stage.” Which sentence uses the gérondif correctly?",
@@ -363,7 +363,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U4 · Transform",
+    sourceRef: "Défi 3 U4 - Transform",
     payload: {
       cue: "Link these two sentences using the relative pronoun dont",
       sourceSentence: "J’admire beaucoup cette actrice. J’ai vu le dernier spectacle de cette actrice.",
@@ -382,7 +382,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U4 · Produce",
+    sourceRef: "Défi 3 U4 - Produce",
     payload: {
       cue: "Write 1 sentence about a show, movie, or outing where something had already happened before you arrived (plus-que-parfait).",
       patternHint:
@@ -404,7 +404,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Reading",
+    sourceRef: "Défi 3 U5 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -427,7 +427,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Reading",
+    sourceRef: "Défi 3 U6 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -448,7 +448,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U6 · Produce",
+    sourceRef: "Défi 3 U6 - Produce",
     payload: {
       cue: "Report something a friend or journalist told you in the past using discours rapporté au passé (tense backshift).",
       patternHint:
@@ -477,7 +477,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Reading",
+    sourceRef: "Défi 3 U7 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -498,7 +498,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U7 · Speaking",
+    sourceRef: "Défi 3 U7 - Speaking",
     payload: {
       cue: "Say aloud: Advise someone to bring a reusable bottle in case it gets very hot this afternoon.",
       targetText: "Prends une gourde au cas où il ferait très chaud cet après-midi",
@@ -514,7 +514,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U7 · Transform",
+    sourceRef: "Défi 3 U7 - Transform",
     payload: {
       cue: "Rewrite using grâce à + noun (positive cause) instead of parce que",
       sourceSentence: "La qualité de l’air s’est améliorée parce qu’on a développé les pistes cyclables.",
@@ -533,7 +533,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U7 · Produce",
+    sourceRef: "Défi 3 U7 - Produce",
     payload: {
       cue: "Write 1 sentence about protecting the environment using either à condition que + subjonctif OR si bien que (consequence).",
       patternHint: "Pattern: ... à condition que + [subjonctif]  OR  ..., si bien que + [indicatif]",
@@ -555,7 +555,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Listening",
+    sourceRef: "Défi 3 U8 - Listening",
     payload: {
       askHint:
         "Listen for workplace opposition (alors que, en revanche) and certainty vs. doubt (je trouve que + indicatif vs. je ne pense pas que + subjonctif).",
@@ -620,7 +620,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Reading",
+    sourceRef: "Défi 3 U8 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -641,7 +641,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Speaking",
+    sourceRef: "Défi 3 U8 - Speaking",
     payload: {
       cue: "Say aloud: Express polite doubt about finishing a file before Friday using je ne pense pas que + subjonctif.",
       targetText: "Je ne pense pas que nous puissions finir ce dossier avant vendredi",
@@ -657,7 +657,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Nuance",
+    sourceRef: "Défi 3 U8 - Nuance",
     payload: {
       prompt:
         "Which sentence correctly handles indicative vs. subjunctive with espérer que and ne pas penser que?",
@@ -691,7 +691,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U8 · Cloze",
+    sourceRef: "Défi 3 U8 - Cloze",
     payload: {
       cue: "Conjugate être in the right mood after negative “je ne crois pas que”",
       before: "Le projet est ambitieux, mais je ne crois pas que ce délai",
@@ -711,7 +711,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U8 · Transform",
+    sourceRef: "Défi 3 U8 - Transform",
     payload: {
       cue: "Turn this affirmative opinion into a negative one, switching from indicatif to subjonctif",
       sourceSentence: "Je pense que le télétravail est adapté à tous les métiers.",
@@ -729,7 +729,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U8 · Produce",
+    sourceRef: "Défi 3 U8 - Produce",
     payload: {
       cue: "Write 1 sentence contrasting two work styles or habits using alors que, tandis que, or en revanche.",
       patternHint:
@@ -752,7 +752,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Listening",
+    sourceRef: "Défi 3 U9 - Listening",
     payload: {
       askHint:
         "Listen for futur antérieur (dès que + aura + participe passé) and argumentation linkers (certes... mais, d’une part... d’autre part, en somme).",
@@ -814,7 +814,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Reading",
+    sourceRef: "Défi 3 U9 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -835,7 +835,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Speaking",
+    sourceRef: "Défi 3 U9 - Speaking",
     payload: {
       cue: "Say aloud: State a future milestone using quand + futur antérieur followed by futur simple.",
       targetText: "Quand nous aurons terminé ce projet, nous organiserons une grande fête",
@@ -851,7 +851,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Nuance",
+    sourceRef: "Défi 3 U9 - Nuance",
     payload: {
       prompt:
         "Which connector best introduces a concise wrap-up sentence at the end of a debate or essay (“In short, civic engagement benefits everyone”)?",
@@ -885,7 +885,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U9 · Cloze",
+    sourceRef: "Défi 3 U9 - Cloze",
     payload: {
       cue: "Conjugate finir in the futur antérieur (tu) to show completion before a future action",
       before: "Dès que tu",
@@ -905,7 +905,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U9 · Transform",
+    sourceRef: "Défi 3 U9 - Transform",
     payload: {
       cue: "Combine these two future events using quand + futur antérieur for the earlier action",
       sourceSentence: "Les bénévoles nettoieront la plage. Ensuite, ils trieront les déchets.",
@@ -923,7 +923,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U9 · Produce",
+    sourceRef: "Défi 3 U9 - Produce",
     payload: {
       cue: "Write 1–2 nuanced sentences defending a cause you care about using certes ... mais OR d’une part ... d’autre part.",
       patternHint:

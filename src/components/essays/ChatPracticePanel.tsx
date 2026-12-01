@@ -43,7 +43,7 @@ interface ChatTopic {
 
 function shortGrammarTag(targetGrammar?: string): string | null {
   if (!targetGrammar) return null;
-  const part = targetGrammar.split("·")[0]?.trim();
+  const part = targetGrammar.split(":")[0]?.trim();
   return part || null;
 }
 
@@ -85,42 +85,42 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Planning a weekend or trip",
     subtitle: "Share upcoming plans and intentions",
-    targetGrammar: "MNN L31 · 〜ようと思っています / 〜つもりです",
+    targetGrammar: "MNN L31: 〜ようと思っています / 〜つもりです",
     unitIds: ["mnn-31"],
   },
   {
     category: "grammar",
     title: "Giving gentle advice to a tired friend",
     subtitle: "Suggest ways to rest and recharge",
-    targetGrammar: "MNN L32 · 〜たほうがいいです / 〜かもしれません",
+    targetGrammar: "MNN L32: 〜たほうがいいです / 〜かもしれません",
     unitIds: ["mnn-32"],
   },
   {
     category: "grammar",
     title: "Explaining signs and passing on messages",
     subtitle: "Japanese signs and relaying information",
-    targetGrammar: "MNN L33 · 〜という意味です / 〜と伝えていただけませんか",
+    targetGrammar: "MNN L33: 〜という意味です / 〜と伝えていただけませんか",
     unitIds: ["mnn-33"],
   },
   {
     category: "grammar",
     title: "Habits you’re building little by little",
     subtitle: "Routines you keep up and what got easier",
-    targetGrammar: "MNN L36 · 〜ようにしています / 〜ようになりました",
+    targetGrammar: "MNN L36: 〜ようにしています / 〜ようになりました",
     unitIds: ["mnn-36"],
   },
   {
     category: "grammar",
     title: "Small everyday mishaps and surprises",
     subtitle: "A lighthearted story that went sideways",
-    targetGrammar: "MNN L29, L37 · 〜てしまいました / 受け身形",
+    targetGrammar: "MNN L29, L37: 〜てしまいました / 受け身形",
     unitIds: ["mnn-29", "mnn-37"],
   },
   {
     category: "grammar",
     title: "If you had a completely free month",
     subtitle: "Hypotheticals and trade-offs",
-    targetGrammar: "MNN L35 · 〜ば / 〜なら",
+    targetGrammar: "MNN L35: 〜ば / 〜なら",
     unitIds: ["mnn-35"],
   },
 
@@ -195,42 +195,42 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Déconnexion numérique et nuances",
     subtitle: "Concessions et souhaits autour des écrans",
-    targetGrammar: "Défi 3 U5 · bien que + subjonctif",
+    targetGrammar: "Défi 3 U5: bien que + subjonctif",
     unitIds: ["defi-3-5"],
   },
   {
     category: "grammar",
     title: "Comment tu apprends au quotidien",
     subtitle: "Actions simultanées et méthodes efficaces",
-    targetGrammar: "Défi 3 U4 · en + gérondif",
+    targetGrammar: "Défi 3 U4: en + gérondif",
     unitIds: ["defi-3-4"],
   },
   {
     category: "grammar",
     title: "Si tu pouvais réinventer ta ville",
     subtitle: "Hypothèses et idées concrètes",
-    targetGrammar: "Défi 3 U3 · si + imparfait → conditionnel",
+    targetGrammar: "Défi 3 U3: si + imparfait → conditionnel",
     unitIds: ["defi-3-3"],
   },
   {
     category: "grammar",
     title: "Un tournant récent dans ta routine",
     subtitle: "Contexte passé et événement antérieur",
-    targetGrammar: "Défi 3 U1, U4 · imparfait / passé composé / plus-que-parfait",
+    targetGrammar: "Défi 3 U1, U4: imparfait / passé composé / plus-que-parfait",
     unitIds: ["defi-3-1", "defi-3-4"],
   },
   {
     category: "grammar",
     title: "Consommation locale et artisanat",
     subtitle: "Fabrication locale et avis rapportés",
-    targetGrammar: "Défi 3 U6 · voix passive et discours rapporté",
+    targetGrammar: "Défi 3 U6: voix passive et discours rapporté",
     unitIds: ["defi-3-6"],
   },
   {
     category: "grammar",
     title: "Ta vie dans cinq ans",
     subtitle: "Projets et bilans futurs",
-    targetGrammar: "Défi 3 U9 · futur simple et futur antérieur",
+    targetGrammar: "Défi 3 U9: futur simple et futur antérieur",
     unitIds: ["defi-3-9"],
   },
 
@@ -1425,7 +1425,7 @@ export function ChatPracticePanel({
                           ({glossHere.reading})
                         </span>
                       )}
-                      <span className="mx-1.5 text-[var(--nook-ink-subtle)]">·</span>
+                      <span className="mx-1.5 text-[var(--nook-ink-subtle)]">:</span>
                       <span
                         className={
                           glossHere.loading
@@ -1450,7 +1450,7 @@ export function ChatPracticePanel({
                 {msg.role === "assistant" && (
                   <div className="flex items-center gap-2 text-[11px] text-[var(--nook-ink-subtle)]">
                     <span>nook</span>
-                    <span>·</span>
+                    <span>/</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1612,8 +1612,8 @@ export function ChatPracticePanel({
                     : "Listening and replying..."
                   : recording
                     ? isPt
-                      ? `Gravando · ${formatSeconds(recordSeconds)} · toque no mic para enviar`
-                      : `Listening · ${formatSeconds(recordSeconds)} · tap mic to send`
+                      ? `Gravando (${formatSeconds(recordSeconds)}), toque no mic para enviar`
+                      : `Listening (${formatSeconds(recordSeconds)}), tap mic to send`
                     : isPt
                       ? "Toque para falar"
                       : "Tap to speak"}

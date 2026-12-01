@@ -94,9 +94,9 @@ export default function WeakSpotsPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
                     <span className="font-mono">{unit?.code ?? item.unitId}</span>
-                    <span>·</span>
+                    <span>/</span>
                     <span>{t.exerciseTypes[item.exerciseType]}</span>
-                    <span>·</span>
+                    <span>/</span>
                     <span className="text-[var(--nook-warn)]">
                       {locale === "pt"
                         ? `Errou ${review.lapseCount}×`

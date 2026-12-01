@@ -65,7 +65,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L26",
+    sourceRef: "JP Class Notes - MNN L26",
     payload: {
       prompt: "You want to say “I don’t need a bag.” Which negative form uses the right verb group for 要る (to need)?",
       options: [
@@ -89,7 +89,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L26",
+    sourceRef: "JP Class Notes - MNN L26",
     payload: {
       prompt: "You notice your friend hasn’t packed for the party and want to confirm with mild surprise: “Aren’t you going to the party?”",
       options: [
@@ -113,7 +113,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L27",
+    sourceRef: "JP Class Notes - MNN L27",
     payload: {
       prompt: "Sitting by the window, the sound of ocean waves naturally reaches your ears. Which verb fits?",
       options: [
@@ -137,7 +137,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L27",
+    sourceRef: "JP Class Notes - MNN L27",
     payload: {
       prompt: "You want to emphasize that 10 minutes is NOT enough: “I only have 10 minutes left.”",
       options: [
@@ -161,7 +161,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L30",
+    sourceRef: "JP Class Notes - MNN L30",
     payload: {
       prompt: "Which kanji means “to stay overnight at a hotel”?",
       options: [
@@ -176,7 +176,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "止まる means stopping/halting (like a car, bus, or watch).",
         },
       ],
-      askHint: "Both read とまります: 泊まる = stay overnight · 止まる = come to a stop.",
+      askHint: "Both read とまります: 泊まる = stay overnight, 止まる = come to a stop.",
     },
   },
   {
@@ -185,7 +185,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L30",
+    sourceRef: "JP Class Notes - MNN L30",
     payload: {
       word: "隅 と 角",
       reading: "すみ / かど",
@@ -193,7 +193,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
       contextSentence: "部屋の隅に机を置いておきました。",
       exampleSentence: "次の角を右に曲がってください。",
       exampleEnglish: "Please turn right at the next street corner.",
-      askHint: "隅 (すみ) = inside corner of a room/page · 角 (かど) = outside corner of a street/table.",
+      askHint: "隅 (すみ) = inside corner of a room/page, 角 (かど) = outside corner of a street/table.",
     },
   },
   {
@@ -202,7 +202,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "JP Class Notes · MNN L30",
+    sourceRef: "JP Class Notes - MNN L30",
     payload: {
       cue: "Say you will buy the train tickets in advance before the trip",
       sourceSentence: "旅行の前に切符を買います。",
@@ -219,7 +219,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L25–L32",
+    sourceRef: "JP Class Notes - MNN L25–L32",
     payload: {
       prompt: "Your friend asks if you’ll pass the exam you studied hard for. Which word means “surely / I bet (strong expectation)”?",
       options: [
@@ -234,7 +234,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "ぜひ means “by all means / I’d love to” and pairs with requests, desires, or invitations.",
         },
       ],
-      askHint: "ぜひ = strong desire/invitation · きっと = high probability/belief · もちろん = of course (obvious).",
+      askHint: "ぜひ = strong desire/invitation, きっと = high probability/belief, もちろん = of course (obvious).",
     },
   },
   {
@@ -243,7 +243,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · Appearance vs Hearsay",
+    sourceRef: "JP Class Notes - Appearance vs Hearsay",
     payload: {
       prompt: "You see heavy gray clouds and want to say “It looks like it’s about to rain” (visual impression).",
       options: [
@@ -258,7 +258,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "Plain form + そうです reports hearsay (“I heard on the forecast that it will rain”).",
         },
       ],
-      askHint: "Stem + そうです (おいしい→おいしそうです) = looks like · Plain form + そうです (おいしいそうです) = I heard that.",
+      askHint: "Stem + そうです (おいしい→おいしそうです) = looks like, Plain form + そうです (おいしいそうです) = I heard that.",
     },
   },
   {
@@ -267,7 +267,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "JP Class Notes · MNN L25",
+    sourceRef: "JP Class Notes - MNN L25",
     payload: {
       cue: "Express “No matter how much I think, I don’t understand” using いくら〜ても",
       sourceSentence: "考えます → 分かりません。",
@@ -284,7 +284,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "JP Class Notes · MNN L24",
+    sourceRef: "JP Class Notes - MNN L24",
     payload: {
       prompt: "You want to politely offer to carry your teacher’s heavy bag. Which phrasing avoids sounding patronizing?",
       options: [
@@ -310,7 +310,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "FR Class Notes · Défi 3 U5",
+    sourceRef: "FR Class Notes - Défi 3 U5",
     payload: {
       prompt: "Which sentence naturally translates “I spend two hours a day on my phone”?",
       options: [
@@ -334,7 +334,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "FR Class Notes · Défi 3 U6",
+    sourceRef: "FR Class Notes - Défi 3 U6",
     payload: {
       prompt: "Pick the verb that means “to reach the widest audience”:",
       options: [
@@ -358,7 +358,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "FR Class Notes · Défi 3 U5",
+    sourceRef: "FR Class Notes - Défi 3 U5",
     payload: {
       prompt: "Which concession structure is grammatically correct with a noun phrase?",
       options: [
@@ -373,7 +373,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
           explanation: "Avoid malgré que: use bien que + subjonctif or même si + indicatif before a clause.",
         },
       ],
-      askHint: "Three clean concession paths: malgré + nom · bien que / quoique + subjonctif · même si + indicatif.",
+      askHint: "Three clean concession paths: malgré + nom, bien que / quoique + subjonctif, même si + indicatif.",
     },
   },
   {
@@ -382,7 +382,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "FR Class Notes · Défi 3 U4",
+    sourceRef: "FR Class Notes - Défi 3 U4",
     payload: {
       cue: "Use the infinitif passé after “Après” (“After finishing my studies”)",
       before: "Après",
@@ -400,7 +400,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "FR Class Notes · Défi 3 U3",
+    sourceRef: "FR Class Notes - Défi 3 U3",
     payload: {
       cue: "Complete with the compound relative pronoun (à + lequel, feminine singular)",
       before: "Tu peux apprendre une langue",
@@ -418,7 +418,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "FR Class Notes · Défi 3 U3",
+    sourceRef: "FR Class Notes - Défi 3 U3",
     payload: {
       cue: "Rewrite as a past unreal hypothesis (si + plus-que-parfait → conditionnel passé)",
       sourceSentence: "Je n’ai pas connu cet ami, donc je n’ai pas participé au concours.",

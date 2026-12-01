@@ -12,7 +12,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U1 · Listening",
+    sourceRef: "Défi 2 U1 - Listening",
     payload: {
       askHint: "Listen for frequency adverbs (souvent, parfois, rarement, jamais) and stem-changing verbs (acheter, préférer, payer).",
       variants: [
@@ -27,7 +27,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "J’achète rarement des vêtements en ligne parce que je préfère toucher les matières et soutenir les petites boutiques du quartier.",
           english: "I rarely buy clothes online because I prefer feeling the fabrics and supporting small neighborhood shops.",
-          note: "j’achète · je préfère (grave accent è) · rarement",
+          note: "j’achète, je préfère (grave accent è), rarement",
         },
         {
           audioText: "Avant, on commandait trop de colis sur Internet, mais maintenant nous achetons nos produits secs en vrac et nous payons toujours sur place.",
@@ -40,7 +40,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "Avant, on commandait trop de colis sur Internet, mais maintenant nous achetons nos produits secs en vrac et nous payons toujours sur place.",
           english: "Before, we used to order too many parcels online, but now we buy our dry goods in bulk and always pay on site.",
-          note: "trop de + nom · nous achetons (no accent) · nous payons",
+          note: "trop de + nom, nous achetons (no accent), nous payons",
         },
       ],
     },
@@ -51,7 +51,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U1 · Reading",
+    sourceRef: "Défi 2 U1 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -71,7 +71,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U1 · Speaking",
+    sourceRef: "Défi 2 U1 - Speaking",
     payload: {
       cue: "Say aloud: Explain why you rarely shop online using acheter and préférer.",
       targetText: "J’achète rarement en ligne parce que je préfère voir les produits en magasin",
@@ -86,7 +86,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U1 · Nuance",
+    sourceRef: "Défi 2 U1 - Nuance",
     payload: {
       prompt: "Choose the sentence with the correct stem-change accents (“We buy locally, and they prefer the market”):",
       options: [
@@ -115,7 +115,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U1 · Transform",
+    sourceRef: "Défi 2 U1 - Transform",
     payload: {
       cue: "Rewrite this shopping habit from “nous” to “je” (watch the stem changes on acheter and préférer)",
       sourceSentence: "Nous achetons nos livres en librairie et nous préférons payer par carte.",
@@ -132,7 +132,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U1 · Production",
+    sourceRef: "Défi 2 U1 - Production",
     payload: {
       cue: "Write 1–2 sentences about your shopping or consumption habits using a frequency adverb (souvent, parfois, rarement, ne...jamais) and acheter or préférer.",
       patternHint: "Pattern: J’achète rarement / souvent [produit] en ligne. Je préfère ...",
@@ -151,7 +151,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U2 · Listening",
+    sourceRef: "Défi 2 U2 - Listening",
     payload: {
       askHint: "Listen closely to COD pronouns (le, la, l’, les) vs. COI pronouns (lui, leur) and where they sit.",
       variants: [
@@ -166,7 +166,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "Ce roman policier ? Je l’ai prêté à ma sœur la semaine dernière, et elle le lit chaque soir avant de dormir.",
           english: "That detective novel? I lent it to my sister last week, and she reads it every evening before sleeping.",
-          note: "je l’ai prêté (COD before auxiliary) · elle le lit (COD before verb)",
+          note: "je l’ai prêté (COD before auxiliary), elle le lit (COD before verb)",
         },
         {
           audioText: "Mes grands-parents habitent dans le Sud, alors je leur téléphone tous les dimanches et je leur envoie des photos de mon jardin.",
@@ -190,7 +190,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U2 · Reading",
+    sourceRef: "Défi 2 U2 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -210,7 +210,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U2 · Speaking",
+    sourceRef: "Défi 2 U2 - Speaking",
     payload: {
       cue: "Say aloud: Explain that your sister lives far away, yet you call and write to her often.",
       targetText: "Ma sœur habite loin, mais je lui téléphone et je lui écris souvent",
@@ -225,7 +225,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U2 · Cloze",
+    sourceRef: "Défi 2 U2 - Cloze",
     payload: {
       cue: "Insert the indirect object pronoun (COI) replacing “à mon frère” right before the infinitive",
       before: "Mon frère adore le jazz : pour son anniversaire, je vais",
@@ -243,7 +243,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U2 · Transform",
+    sourceRef: "Défi 2 U2 - Transform",
     payload: {
       cue: "Replace the repeated nouns with the right COD (les) and COI (leur) pronouns",
       sourceSentence: "Je vois souvent mes amis et je parle à mes amis de mes projets.",
@@ -251,7 +251,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "Je les vois souvent et je leur parle de mes projets.",
       requiredKeywords: ["les vois", "leur parle"],
       explanation: "voir quelqu’un is direct (COD → les), whereas parler À quelqu’un is indirect (COI → leur).",
-      askHint: "Always check whether the verb takes à: voir Ø → les · parler à → leur.",
+      askHint: "Always check whether the verb takes à: voir Ø → les, parler à → leur.",
     },
   },
   {
@@ -260,7 +260,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U2 · Production",
+    sourceRef: "Défi 2 U2 - Production",
     payload: {
       cue: "Write 1–2 sentences about how you stay in touch with a friend or relative, using at least one COD (le, la, l’, les) or COI (lui, leur) pronoun.",
       patternHint: "Pattern: Mon meilleur ami ? Je le vois le week-end et je lui envoie des messages.",
@@ -279,7 +279,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U3 · Listening",
+    sourceRef: "Défi 2 U3 - Listening",
     payload: {
       askHint: "Listen for comparatives (plus/moins/aussi ... que, mieux) and superlatives (le/la plus ... de).",
       variants: [
@@ -294,7 +294,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "Notre nouvel appartement est un peu moins grand que l’ancien, mais il est beaucoup plus lumineux et surtout mieux isolé contre le bruit.",
           english: "Our new apartment is a bit smaller than the old one, but it’s much brighter and above all better insulated against noise.",
-          note: "moins grand que · plus lumineux · mieux isolé (bien → mieux)",
+          note: "moins grand que, plus lumineux, mieux isolé (bien → mieux)",
         },
         {
           audioText: "Pour moi, la Croix-Rousse est le quartier le plus agréable de Lyon : il y a moins de circulation que dans le centre et autant de petits cafés.",
@@ -307,7 +307,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "Pour moi, la Croix-Rousse est le quartier le plus agréable de Lyon : il y a moins de circulation que dans le centre et autant de petits cafés.",
           english: "For me, Croix-Rousse is the most pleasant neighborhood in Lyon: there is less traffic than downtown and just as many small cafés.",
-          note: "le plus agréable de · moins de + nom · autant de + nom",
+          note: "le plus agréable de, moins de + nom, autant de + nom",
         },
       ],
     },
@@ -318,7 +318,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U3 · Reading",
+    sourceRef: "Défi 2 U3 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -338,7 +338,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U3 · Speaking",
+    sourceRef: "Défi 2 U3 - Speaking",
     payload: {
       cue: "Say aloud: Compare a bright, slightly smaller apartment to your previous one.",
       targetText: "Cet appartement est plus lumineux mais un peu moins grand que l’ancien",
@@ -353,7 +353,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U3 · Cloze",
+    sourceRef: "Défi 2 U3 - Cloze",
     payload: {
       cue: "Use the irregular comparative of the adverb bien (“better”)",
       before: "Depuis que j’habite dans cette rue calme, je dors beaucoup",
@@ -362,7 +362,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["mieux"],
       answerDisplay: "mieux",
       explanation: "The comparative of the adverb bien is mieux (never ‘plus bien’). Here it modifies the verb dormir.",
-      askHint: "Adjective bon → meilleur(e)(s) · adverb bien → mieux.",
+      askHint: "Adjective bon → meilleur(e)(s), adverb bien → mieux.",
     },
   },
   {
@@ -371,7 +371,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U3 · Transform",
+    sourceRef: "Défi 2 U3 - Transform",
     payload: {
       cue: "Combine these two observations into one comparison using “plus ... que”",
       sourceSentence: "Mon nouveau quartier est calme. Mon ancien quartier était bruyant.",
@@ -388,7 +388,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U3 · Production",
+    sourceRef: "Défi 2 U3 - Production",
     payload: {
       cue: "Write 1–2 sentences comparing two homes, rooms, or neighborhoods using a comparative (plus/moins/aussi ... que) or a superlative (le/la plus ... de).",
       patternHint: "Pattern: Mon appartement est plus [adj] que ... / C’est le quartier le plus [adj] de la ville.",
@@ -407,7 +407,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U4 · Reading",
+    sourceRef: "Défi 2 U4 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -427,7 +427,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U4 · Speaking",
+    sourceRef: "Défi 2 U4 - Speaking",
     payload: {
       cue: "Say aloud: Recount two friends leaving early and meeting up at the station.",
       targetText: "Elles sont parties très tôt et elles se sont retrouvées devant la gare",
@@ -442,7 +442,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U4 · Nuance",
+    sourceRef: "Défi 2 U4 - Nuance",
     payload: {
       prompt: "Choose the sentence with the correct past-participle agreement (“The photos that I took are magnificent”):",
       options: [
@@ -471,7 +471,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U4 · Transform",
+    sourceRef: "Défi 2 U4 - Transform",
     payload: {
       cue: "Start with “Voici la lettre que...” so the feminine COD precedes avoir (watch the agreement!)",
       sourceSentence: "J’ai écrit cette lettre hier soir.",
@@ -488,7 +488,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U4 · Production",
+    sourceRef: "Défi 2 U4 - Production",
     payload: {
       cue: "Write 1–2 sentences telling a short memory from a trip or outing using at least one être verb or pronominal verb in the passé composé with accurate agreement.",
       patternHint: "Pattern: Nous sommes parti(e)s / Elle s’est levée / Les endroits que nous avons visités...",
@@ -507,7 +507,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U5 · Listening",
+    sourceRef: "Défi 2 U5 - Listening",
     payload: {
       askHint: "Listen for relative pronouns (qui, que, où) and futur simple verbs (regular and irregular stems).",
       variants: [
@@ -522,7 +522,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "En juin prochain, je terminerai mon master et je chercherai un poste dans une association qui travaille sur la transition écologique.",
           english: "Next June, I’ll finish my master’s and look for a position at a nonprofit that works on the ecological transition.",
-          note: "terminerai · chercherai (futur simple) · qui + verbe",
+          note: "terminerai, chercherai (futur simple), qui + verbe",
         },
         {
           audioText: "L’atelier où je fais mon stage est très lumineux, et les projets que l’équipe me confie me permettront d’apprendre vite.",
@@ -535,7 +535,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "L’atelier où je fais mon stage est très lumineux, et les projets que l’équipe me confie me permettront d’apprendre vite.",
           english: "The studio where I’m doing my internship is very bright, and the projects the team entrusts to me will let me learn quickly.",
-          note: "où (place) · que (direct object) · permettront (futur simple)",
+          note: "où (place), que (direct object), permettront (futur simple)",
         },
       ],
     },
@@ -546,7 +546,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U5 · Reading",
+    sourceRef: "Défi 2 U5 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -566,7 +566,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U5 · Speaking",
+    sourceRef: "Défi 2 U5 - Speaking",
     payload: {
       cue: "Say aloud: Share your plan for next year using the futur simple and “qui”.",
       targetText: "L’année prochaine, je parlerai mieux français et je chercherai un travail qui me passionne",
@@ -581,7 +581,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U5 · Nuance",
+    sourceRef: "Défi 2 U5 - Nuance",
     payload: {
       prompt: "Choose the sentence using “où” and “qui” accurately (“That’s the company where I’ll do my internship, and it’s a job that requires patience”):",
       options: [
@@ -601,7 +601,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           explanation: "When the relative pronoun is followed directly by a verb (demande), it is the subject → always use qui.",
         },
       ],
-      askHint: "Quick check: qui + verb · que + subject + verb · où = place or time.",
+      askHint: "Quick check: qui + verb, que + subject + verb, où = place or time.",
     },
   },
   {
@@ -610,7 +610,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U5 · Transform",
+    sourceRef: "Défi 2 U5 - Transform",
     payload: {
       cue: "Combine these two sentences with “où” and shift the second verb into the futur simple",
       sourceSentence: "Voici l’université. Je vais étudier le droit dans cette université l’an prochain.",
@@ -627,7 +627,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U5 · Production",
+    sourceRef: "Défi 2 U5 - Production",
     payload: {
       cue: "Write 1–2 sentences about a future study or work goal using the futur simple and at least one relative pronoun (qui, que, or où).",
       patternHint: "Pattern: L’an prochain, je [futur simple] dans une ville où ... / un métier qui ...",
@@ -646,7 +646,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U6 · Reading",
+    sourceRef: "Défi 2 U6 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -666,13 +666,13 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U6 · Speaking",
+    sourceRef: "Défi 2 U6 - Speaking",
     payload: {
       cue: "Say aloud: Give gentle well-being advice using tu devrais and a negative reflexive imperative.",
       targetText: "Tu as l’air fatigué : tu devrais te reposer un peu et ne te couche pas trop tard",
       englishGloss: "You look tired: you should rest a little, and don’t go to bed too late.",
       acceptedKeywords: ["fatigué", "devrais", "reposer", "couche"],
-      askHint: "Watch the pronoun switch: affirmative = Repose-toi ! · negative = Ne te couche pas !",
+      askHint: "Watch the pronoun switch: affirmative = Repose-toi !, negative = Ne te couche pas !",
     },
   },
   {
@@ -681,7 +681,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U6 · Nuance",
+    sourceRef: "Défi 2 U6 - Nuance",
     payload: {
       prompt: "Choose the sentence with correct pronoun placement in affirmative vs. negative imperatives (“Rest well tonight, and don’t worry about tomorrow!”):",
       options: [
@@ -701,7 +701,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           explanation: "In a negative command, never put -toi after the verb. Return to standard pre-verb order: ne t’inquiète pas.",
         },
       ],
-      askHint: "Affirmative imperative: Verb + -moi/-toi/-le/-la! · Negative imperative: Ne + me/te/le/la + Verb + pas!",
+      askHint: "Affirmative imperative: Verb + -moi/-toi/-le/-la!, Negative imperative: Ne + me/te/le/la + Verb + pas!",
     },
   },
   {
@@ -710,7 +710,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U6 · Transform",
+    sourceRef: "Défi 2 U6 - Transform",
     payload: {
       cue: "Soften this direct command into gentle advice using “tu devrais” (conditionnel présent)",
       sourceSentence: "Fais une vraie pause et bois plus d’eau pendant la journée !",
@@ -727,7 +727,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U6 · Production",
+    sourceRef: "Défi 2 U6 - Production",
     payload: {
       cue: "Write 1–2 sentences giving friendly health or lifestyle advice using the conditionnel présent (tu devrais, il faudrait, vous pourriez) or an imperative with a pronoun.",
       patternHint: "Pattern: Tu devrais [infinitif] / À ta place, je [conditionnel] / Repose-toi ! / Ne te [verbe] pas !",
@@ -746,7 +746,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U7 · Listening",
+    sourceRef: "Défi 2 U7 - Listening",
     payload: {
       askHint: "Listen for imparfait habits (-ais/-ait/-ions/-aient) and refined negations (ne...plus, ne...jamais, ne...que).",
       variants: [
@@ -774,7 +774,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
           ],
           transcript: "Avant, j’achetais plusieurs magazines culturels par mois, mais aujourd’hui je n’en achète plus : je n’écoute que des émissions de radio sur le cinéma.",
           english: "Before, I used to buy several cultural magazines a month, but today I don’t buy any anymore: I only listen to radio shows about cinema.",
-          note: "ne ... plus (no longer) · ne ... que (only)",
+          note: "ne ... plus (no longer), ne ... que (only)",
         },
       ],
     },
@@ -785,7 +785,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U7 · Reading",
+    sourceRef: "Défi 2 U7 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -805,7 +805,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U7 · Speaking",
+    sourceRef: "Défi 2 U7 - Speaking",
     payload: {
       cue: "Say aloud: Share a childhood reading habit using the imparfait.",
       targetText: "Quand j’étais petite, je lisais des bandes dessinées tous les soirs avant de dormir",
@@ -820,7 +820,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U7 · Nuance",
+    sourceRef: "Défi 2 U7 - Nuance",
     payload: {
       prompt: "Choose the sentence that forms complex negations cleanly (“In this quiet gallery, I didn’t see anyone and I don’t want to leave anymore”):",
       options: [
@@ -849,7 +849,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U7 · Cloze",
+    sourceRef: "Défi 2 U7 - Cloze",
     payload: {
       cue: "Conjugate choisir in the imparfait (nous) for a repeated past habit",
       before: "Quand nous étions adolescents, nous",
@@ -867,7 +867,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U7 · Production",
+    sourceRef: "Défi 2 U7 - Production",
     payload: {
       cue: "Write 1–2 sentences contrasting a past cultural or leisure habit (imparfait) with what you do now using ne...plus, ne...jamais, or ne...que.",
       patternHint: "Pattern: Avant, je [imparfait], mais maintenant je ne [verbe] plus / je ne [verbe] que ...",
@@ -886,7 +886,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U8 · Reading",
+    sourceRef: "Défi 2 U8 - Reading",
     payload: {
       instruction: "Read the passage aloud or silently, then reveal the translation.",
       segments: [
@@ -906,13 +906,13 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U8 · Speaking",
+    sourceRef: "Défi 2 U8 - Speaking",
     payload: {
       cue: "Say aloud: Talk about a region you visited using both y (there) and en (of it).",
       targetText: "La Bretagne ? J’y suis allé l’été dernier et j’en garde un merveilleux souvenir",
       englishGloss: "Brittany? I went there last summer and I keep a wonderful memory of it.",
       acceptedKeywords: ["bretagne", "allé", "garde", "souvenir"],
-      askHint: "aller en Bretagne (place) → j’y suis allé · garder un souvenir de la Bretagne (de + noun) → j’en garde.",
+      askHint: "aller en Bretagne (place) → j’y suis allé, garder un souvenir de la Bretagne (de + noun) → j’en garde.",
     },
   },
   {
@@ -921,7 +921,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 2 U8 · Nuance",
+    sourceRef: "Défi 2 U8 - Nuance",
     payload: {
       prompt: "Someone asks “Tu penses encore à ton voyage en Corse ?” Pick the natural reply (“Yes, I think about it often and I talk about it to my friends”):",
       options: [
@@ -938,10 +938,10 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Oui, j’y pense souvent et j’en parle à mes amis.",
           correct: true,
-          explanation: "Correct! penser À + thing → y (j’y pense) · parler DE + thing → en (j’en parle).",
+          explanation: "Correct! penser À + thing → y (j’y pense), parler DE + thing → en (j’en parle).",
         },
       ],
-      askHint: "Always check the verb’s preposition: à → y · de → en.",
+      askHint: "Always check the verb’s preposition: à → y, de → en.",
     },
   },
   {
@@ -950,7 +950,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U8 · Transform",
+    sourceRef: "Défi 2 U8 - Transform",
     payload: {
       cue: "Combine these two simultaneous actions using the gérondif (en + participe présent of marcher)",
       sourceSentence: "Nous marchons lentement dans les ruelles et nous admirons les maisons anciennes.",
@@ -967,7 +967,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     language: "FR",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U8 · Production",
+    sourceRef: "Défi 2 U8 - Production",
     payload: {
       cue: "Write 1–2 sentences about a place you visited or want to visit, using the pronoun y or en and an adverb in -ment (lentement, tranquillement, facilement, vraiment).",
       patternHint: "Pattern: [Lieu] ? J’y ai passé trois jours et nous nous sommes promenés tranquillement.",

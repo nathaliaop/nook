@@ -82,7 +82,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Os quatro tempos verbais no registro polido: presente/futuro afirmativo e negativo, e passado afirmativo e negativo.",
         formation:
-          "Troque a terminação após o radical de V-ます (ex.: 起きます → radical 起き-): Presente/Futuro (+ / −): 起きます · 起きません | Passado (+ / −): 起きました · 起きませんでした.",
+          "Troque a terminação após o radical de V-ます (ex.: 起きます → radical 起き-): Presente/Futuro (+ / −): 起きます, 起きません | Passado (+ / −): 起きました, 起きませんでした.",
         exampleTranslations: [
           "Estudei ontem. Anteontem não estudei.",
         ],
@@ -160,7 +160,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Adjetivos em い mantêm o い antes de substantivos (高い山) e negam com 〜くないです. Adjetivos em な levam な antes de substantivos (静かな町) e negam com 〜じゃありません.",
         formation:
-          "Negativo de い-adj: 高い → 高くないです · いい → よくないです (usa o radical よ-) | Negativo de な-adj: きれい → きれいじゃありません (termina em い, mas é な-adj!).",
+          "Negativo de い-adj: 高い → 高くないです, いい → よくないです (usa o radical よ-) | Negativo de な-adj: きれい → きれいじゃありません (termina em い, mas é な-adj!).",
         exampleTranslations: [
           "Esta cidade é muito tranquila. Aqui não é muito movimentado.",
         ],
@@ -246,7 +246,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Adjetivos em い trocam o い final por かったです (negativo: 〜くなかったです). Adjetivos em な e substantivos usam でした e じゃありませんでした.",
         formation:
-          "Passado de い-adj (+ / −): 高い → 高かったです · 高くなかったです | いい (irregular): よかったです · よくなかったです | Passado de な-adj / N (+ / −): 静かでした · 静かじゃありませんでした.",
+          "Passado de い-adj (+ / −): 高い → 高かったです, 高くなかったです | いい (irregular): よかったです, よくなかったです | Passado de な-adj / N (+ / −): 静かでした, 静かじゃありませんでした.",
         exampleTranslations: [
           "O filme de ontem foi bem interessante. Estava tranquilo por causa da chuva.",
         ],
@@ -268,7 +268,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa o que você quer ter (ほしい) ou quer fazer (〜たい). A forma 〜たい se conjuga exatamente como um い-adj!",
         formation:
-          "Retire ます e acrescente たいです (ex.: 食べます → 食べたいです): Presente (+ / −): 食べたいです · 食べたくないです | Passado (+ / −): 食べたかったです · 食べたくなかったです.",
+          "Retire ます e acrescente たいです (ex.: 食べます → 食べたいです): Presente (+ / −): 食べたいです, 食べたくないです | Passado (+ / −): 食べたかったです, 食べたくなかったです.",
         exampleTranslations: [
           "Quero uma câmera nova. Quero viajar para o Japão.",
         ],
@@ -291,7 +291,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "A forma て abre espaço para pedidos polidos (〜てください) e ações que estão acontecendo no momento (〜ています).",
         formation:
-          "A partir do radical de V-ます: Grupo 1 (い・ち・り → って: 買って・待って・取って | み・び・に → んで: 飲んで・呼んで・死んで | き → いて: 書いて | ぎ → いで: 急いで | し → して: 話して) | Grupo 2 (tira ます + て: 食べて・見て) | Grupo 3 (来ます → 来て [きて] · します → して).",
+          "A partir do radical de V-ます: Grupo 1 (い・ち・り → って: 買って・待って・取って | み・び・に → んで: 飲んで・呼んで・死んで | き → いて: 書いて | ぎ → いで: 急いで | し → して: 話して) | Grupo 2 (tira ます + て: 食べて・見て) | Grupo 3 (来ます → 来て [きて], します → して).",
         exampleTranslations: [
           "Com licença, poderia falar um pouco mais devagar, por favor?",
           "Está chovendo agora.",
@@ -343,7 +343,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Conecta qualidades de adjetivos ou substantivos de forma fluida dentro da mesma frase.",
         formation:
-          "Forma conectiva de adjetivos e substantivos: い-adj (troca い por くて: 広い → 広くて · 安い → 安くて · いい → よくて) | な-adj / N (+ で: 静か → 静かで · きれい → きれいで · 学生 → 学生で).",
+          "Forma conectiva de adjetivos e substantivos: い-adj (troca い por くて: 広い → 広くて, 安い → 安くて, いい → よくて) | な-adj / N (+ で: 静か → 静かで, きれい → きれいで, 学生 → 学生で).",
         exampleTranslations: [
           "Este quarto é amplo e bem iluminado. Quioto é uma cidade tranquila e bonita.",
         ],
@@ -359,7 +359,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Pede que alguém não faça algo (〜ないでください), expressa obrigação (“ter que / precisar”) ou dispensa (“não precisa fazer”).",
         formation:
-          "A partir do radical de V-ます: Grupo 1 (som -i → som -a + ない: 書きます → 書かない · 飲みます → 飲まない · 買います → 買わない [い → わ!]) | Grupo 2 (tira ます + ない: 食べない・見ない) | Grupo 3 (来ます → 来ない [こない] · します → しない).",
+          "A partir do radical de V-ます: Grupo 1 (som -i → som -a + ない: 書きます → 書かない, 飲みます → 飲まない, 買います → 買わない [い → わ!]) | Grupo 2 (tira ます + ない: 食べない・見ない) | Grupo 3 (来ます → 来ない [こない], します → しない).",
         exampleTranslations: [
           "Não se preocupe, por favor. Amanhã tenho que acordar cedo.",
           "No sábado não preciso ir ao escritório.",
@@ -383,7 +383,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Combina a forma de dicionário com こと para transformar um verbo em substantivo e falar de capacidades ou passatempos.",
         formation:
-          "A partir do radical de V-ます: Grupo 1 (som -i → som -u: 書きます → 書く · 飲みます → 飲む · 買います → 買う) | Grupo 2 (tira ます + る: 食べる・見る) | Grupo 3 (来ます → 来る [くる] · します → する).",
+          "A partir do radical de V-ます: Grupo 1 (som -i → som -u: 書きます → 書く, 飲みます → 飲む, 買います → 買う) | Grupo 2 (tira ます + る: 食べる・見る) | Grupo 3 (来ます → 来る [くる], します → する).",
         exampleTranslations: [
           "Consigo falar um pouco de japonês. Meu hobby é tirar fotos.",
         ],
@@ -405,7 +405,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Relata experiências já vividas (〜たことがあります) e cita ações representativas entre outras (“faço coisas como A e B”).",
         formation:
-          "A forma た segue exatamente as mesmas regras da forma て. Basta trocar て → た e で → だ: 書いて → 書いた · 食べて → 食べた · 行って → 行った | 飲んで → 飲んだ · 急いで → 急いだ.",
+          "A forma た segue exatamente as mesmas regras da forma て. Basta trocar て → た e で → だ: 書いて → 書いた, 食べて → 食べた, 行って → 行った | 飲んで → 飲んだ, 急いで → 急いだ.",
         exampleTranslations: [
           "Já subi o Monte Fuji.",
           "Aos domingos costumo fazer coisas como ler e caminhar.",
@@ -415,7 +415,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa uma mudança natural de estado (“ficar mais quente / ficar silencioso / tornar-se médico”).",
         formation:
-          "Forma adverbial antes de なります: い-adj (troca い por くなります: 暖かい → 暖かくなります · いい → よくなります) | な-adj / N (+ になります: 静か → 静かになります · 25歳 → 25歳になります).",
+          "Forma adverbial antes de なります: い-adj (troca い por くなります: 暖かい → 暖かくなります, いい → よくなります) | な-adj / N (+ になります: 静か → 静かになります, 25歳 → 25歳になります).",
         exampleTranslations: [
           "Foi ficando mais quente aos poucos, né? Minha irmã mais nova se tornou médica.",
         ],
@@ -430,7 +430,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Usada em conversas informais com amigos e família e também dentro de estruturas como 〜と思います, 〜と言います, 〜とき e orações que modificam substantivos.",
         formation:
-          "Equivalência polido → forma simples (普通形): Verbos (ます → 辞書形 · ません → ない · ました → た · ませんでした → なかった) | い-adj (basta retirar です: 高い · 高くない · 高かった · 高くなかった) | な-adj / N (です → だ · じゃありません → じゃない · でした → だった · じゃありませんでした → じゃなかった).",
+          "Equivalência polido → forma simples (普通形): Verbos (ます → 辞書形, ません → ない, ました → た, ませんでした → なかった) | い-adj (basta retirar です: 高い, 高くない, 高かった, 高くなかった) | な-adj / N (です → だ, じゃありません → じゃない, でした → だった, じゃありませんでした → じゃなかった).",
         exampleTranslations: [
           "Vai para Tóquio amanhã? / Aham, vou sim.",
         ],
@@ -584,7 +584,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Maneira mais curta e natural de dizer “conseguir / poder fazer” do que 〜ことができます. O objeto normalmente passa a usar が em vez de を.",
         formation:
-          "Todos os verbos na forma potencial se conjugam como Grupo 2: Grupo 1 (som -u → som -e + る: 書く → 書ける · 飲む → 飲める · 話す → 話せる) | Grupo 2 (tira る + られる: 食べる → 食べられる · 見る → 見られる) | Grupo 3 (来る → 来られる [こられる] · する → できる).",
+          "Todos os verbos na forma potencial se conjugam como Grupo 2: Grupo 1 (som -u → som -e + る: 書く → 書ける, 飲む → 飲める, 話す → 話せる) | Grupo 2 (tira る + られる: 食べる → 食べられる, 見る → 見られる) | Grupo 3 (来る → 来られる [こられる], する → できる).",
         exampleTranslations: [
           "Passei a conseguir ler kanji aos poucos.",
         ],
@@ -667,7 +667,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa uma intenção pessoal já considerada (“estou pensando em…”). Sozinha na fala informal, a forma volitiva significa “Vamos…!”.",
         formation:
-          "Construção da forma volitiva (意向形): Grupo 1 (som -u → som -o + う: 行く → 行こう · 飲む → 飲もう · 話す → 話そう) | Grupo 2 (tira る + よう: 食べる → 食べよう · 見る → 見よう) | Grupo 3 (来る → 来よう [こよう] · する → しよう).",
+          "Construção da forma volitiva (意向形): Grupo 1 (som -u → som -o + う: 行く → 行こう, 飲む → 飲もう, 話す → 話そう) | Grupo 2 (tira る + よう: 食べる → 食べよう, 見る → 見よう) | Grupo 3 (来る → 来よう [こよう], する → しよう).",
         exampleTranslations: [
           "Estou pensando em descansar com calma no fim de semana.",
         ],
@@ -710,7 +710,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Ordens diretas. Encontradas principalmente em placas de trânsito, torcidas esportivas, emergências ou falas citadas.",
         formation:
-          "Construção da forma imperativa (命令形): Grupo 1 (som -u → som -e: 急ぐ → 急げ · 行く → 行け · 飲む → 飲め · 待つ → 待て) | Grupo 2 (る → ろ: 食べる → 食べろ · 止める → 止めろ · 見る → 見ろ) | Grupo 3 (来る → 来い [こい] · する → しろ).",
+          "Construção da forma imperativa (命令形): Grupo 1 (som -u → som -e: 急ぐ → 急げ, 行く → 行け, 飲む → 飲め, 待つ → 待て) | Grupo 2 (る → ろ: 食べる → 食べろ, 止める → 止めろ, 見る → 見ろ) | Grupo 3 (来る → 来い [こい], する → しろ).",
         exampleTranslations: [
           "Anda logo! Já não temos mais tempo.",
           "Força! Falta só um pouquinho.",
@@ -720,7 +720,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Proibições diretas (“Não faça X!”), formadas de modo uniforme com V-辞書形 + な em todos os grupos verbais.",
         formation:
-          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな · 触るな · 行くな) | Grupo 2 (V-辞書形 + な: 止めるな · 食べるな · 開けるな) | Grupo 3 (するな · 来るな [くるな, nunca こな]).",
+          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな, 触るな, 行くな) | Grupo 2 (V-辞書形 + な: 止めるな, 食べるな, 開けるな) | Grupo 3 (するな, 来るな [くるな, nunca こな]).",
         exampleTranslations: [
           "Não estacione o carro aqui.",
           "É perigoso, não encoste!",
@@ -765,7 +765,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Enuncia uma condição geral ou hipotética (“se X acontecer, segue-se Y”). Também aparece em pedidos de conselho (interrogativo + V-ばいいですか) e em provérbios.",
         formation:
-          "Construção do condicional ば: Grupo 1 (som -u → som -e + ば: 行く → 行けば · 読む → 読めば · 買う → 買えば) | Grupo 2 (る → れば: 食べる → 食べれば · 見る → 見れば) | Grupo 3 / い-adj / Negativo (来る → 来れば · する → すれば · 安い → 安ければ · 行かない → 行かなければ).",
+          "Construção do condicional ば: Grupo 1 (som -u → som -e + ば: 行く → 行けば, 読む → 読めば, 買う → 買えば) | Grupo 2 (る → れば: 食べる → 食べれば, 見る → 見れば) | Grupo 3 / い-adj / Negativo (来る → 来れば, する → すれば, 安い → 安ければ, 行かない → 行かなければ).",
         exampleTranslations: [
           "Quando a primavera chega, as cerejeiras florescem. Onde devo comprar?",
         ],
@@ -788,7 +788,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Use ように para objetivos com verbos não volitivos (potencial, わかる, 忘れない). 〜ようになります expressa mudança gradual de habilidade ou costume. 〜ようにしています indica esforço contínuo para manter um hábito.",
         formation:
-          "Combine a forma verbal certa com cada padrão: Finalidade (“para que”): V-potencial / わかる / V-ない + ように、V2 | Mudança: V-potencial ようになります · V-なくなります (deixar de fazer) | Hábito consciente: V-辞書形 / V-ない + ようにしています.",
+          "Combine a forma verbal certa com cada padrão: Finalidade (“para que”): V-potencial / わかる / V-ない + ように、V2 | Mudança: V-potencial ようになります, V-なくなります (deixar de fazer) | Hábito consciente: V-辞書形 / V-ない + ようにしています.",
         exampleTranslations: [
           "Vou deixar anotado para não esquecer.",
           "Procuro treinar um pouco de kanji todos os dias.",
@@ -811,7 +811,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Coloca o foco em quem sofre a ação (Pessoa に V-passivo). No passivo indireto, expressa também incômodo ou prejuízo (“pisaram no meu pé / peguei chuva”).",
         formation:
-          "Todos os verbos na voz passiva se conjugam como Grupo 2: Grupo 1 (som -u → som -a + れる: 書く → 書かれる · 踏む → 踏まれる · 言う → 言われる [う → わ!]) | Grupo 2 (る → られる: 食べる → 食べられる · 褒める → 褒められる) | Grupo 3 (来る → 来られる [こられる] · する → される).",
+          "Todos os verbos na voz passiva se conjugam como Grupo 2: Grupo 1 (som -u → som -a + れる: 書く → 書かれる, 踏む → 踏まれる, 言う → 言われる [う → わ!]) | Grupo 2 (る → られる: 食べる → 食べられる, 褒める → 褒められる) | Grupo 3 (来る → 来られる [こられる], する → される).",
         exampleTranslations: [
           "Fui elogiado pelo professor. Pisaram no meu pé dentro do trem.",
         ],
@@ -834,7 +834,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Transforma uma oração verbal em substantivo com naturalidade: のは + adjetivo (avaliação), のが + 好き・上手・速い, のを + 忘れました・知っています e 〜のは N です para dar ênfase.",
         formation:
-          "Acopla の à forma simples (troque だ por な em な-adj e substantivos antes de のは): Avaliação/Ênfase: V-辞書形 + のは + おもしろい / 大変です · Forma simples + のは N です | Gostos/Habilidades: V-辞書形 + のが + 好き / 上手 / 速いです | Esquecer/Saber: V-辞書形 + のを忘れました · V-simples + のを知っています.",
+          "Acopla の à forma simples (troque だ por な em な-adj e substantivos antes de のは): Avaliação/Ênfase: V-辞書形 + のは + おもしろい / 大変です, Forma simples + のは N です | Gostos/Habilidades: V-辞書形 + のが + 好き / 上手 / 速いです | Esquecer/Saber: V-辞書形 + のを忘れました, V-simples + のを知っています.",
         exampleTranslations: [
           "Cultivar flores é muito prazeroso. Esqueci de comprar leite.",
           "Onde eu moro é uma cidade tranquila.",
@@ -857,7 +857,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "A forma て liga diretamente o gatilho a uma reação emocional ou efeito incontrolável (聞いて安心しました, 遅れてすみません). 〜ので apresenta um motivo mais objetivo e educado do que から.",
         formation:
-          "Causa com forma て: V-て / V-なくて · い-adj → くて · な-adj / N → で | Motivo suave com ので: V / い-adj (forma simples) + ので · な-adj / N + なので.",
+          "Causa com forma て: V-て / V-なくて, い-adj → くて, な-adj / N → で | Motivo suave com ので: V / い-adj (forma simples) + ので, な-adj / N + なので.",
         exampleTranslations: [
           "Levei um susto ao ouvir a notícia. Um prédio desabou por causa do terremoto.",
           "Como está chovendo, vou voltar de táxi.",
@@ -881,7 +881,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Insere uma pergunta dentro de outra oração usando a forma simples (sem だ!) + か (com pronome interrogativo) ou かどうか (perguntas de sim/não, “se… ou não”). Trocar o い final por さ transforma い-adj em substantivos de medida (長さ, 重さ, 高さ).",
         formation:
-          "Retire だ antes de か / かどうか: Interrogativo + か (何時に出発するか教えてください) | Sim/Não + かどうか (本当かどうか確かめます · 必要かどうか分かりません) | い-adj → Substantivo (長い → 長さ · 重い → 重さ · 高い → 高さ · 大きい → 大きさ).",
+          "Retire だ antes de か / かどうか: Interrogativo + か (何時に出発するか教えてください) | Sim/Não + かどうか (本当かどうか確かめます, 必要かどうか分かりません) | い-adj → Substantivo (長い → 長さ, 重い → 重さ, 高い → 高さ, 大きい → 大きさ).",
         exampleTranslations: [
           "Vou verificar quando chega. Não sei se o tamanho serve.",
           "Por favor, meça o peso da bagagem.",
@@ -904,7 +904,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Eleva もらいます → いただきます (humilde) e くれます → くださいます (respeitoso) ao falar de professores, chefes e pessoas mais velhas. Use やります para irmãos mais novos, animais de estimação ou plantas.",
         formation:
-          "Ajuste o verbo ao nível hierárquico tanto para objetos quanto para favores com V-て: De superior (eu recebo): N に いただきます · V-ていただきます | De superior (ele me dá/faz): N が くださいます · V-てくださいます | Para inferior/animal/planta: N に やります · V-てやります | Pedido suave: V-てくださいませんか.",
+          "Ajuste o verbo ao nível hierárquico tanto para objetos quanto para favores com V-て: De superior (eu recebo): N に いただきます, V-ていただきます | De superior (ele me dá/faz): N が くださいます, V-てくださいます | Para inferior/animal/planta: N に やります, V-てやります | Pedido suave: V-てくださいませんか.",
         exampleTranslations: [
           "Ganhei um dicionário do meu professor. O gerente teve a gentileza de me ajudar.",
           "Rego as flores do jardim todas as manhãs.",
@@ -927,7 +927,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "ために expressa um objetivo intencional (“para / a fim de / em prol de”). のに combina com 使う, 便利だ, いい, 時間がかかる e 必要だ para indicar para que algo serve ou o que exige.",
         formation:
-          "ために (objetivo deliberado): V-辞書形 (volitivo) + ために · N + の + ために | のに (uso/tempo/custo): V-辞書形 + のに + 使う / 便利です / かかります · N + に.",
+          "ために (objetivo deliberado): V-辞書形 (volitivo) + ために, N + の + ために | のに (uso/tempo/custo): V-辞書形 + のに + 使う / 便利です / かかります, N + に.",
         exampleTranslations: [
           "Caminho todos os dias pela minha saúde. Estudo direito para me tornar advogado.",
           "Este aplicativo é prático para memorizar kanji.",
@@ -951,7 +951,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa algo que parece prestes a acontecer (雨が降りそう) ou uma qualidade percebida pela aparência (おいしそう). Fique atento às exceções: いい → よさそう e ない → なさそう.",
         formation:
-          "Acopla そうです ao radical, nunca à forma de dicionário (isso é boato/ouvir dizer da Lição 47!): Verbos (radical de V-ます + そうです: 降りそうです · 落ちそうです) | い-adj (tira い + そうです: おいしそうです · いい → よさそうです · ない → なさそうです) | な-adj (radical + そうです: 丈夫そうです · 幸せそうです).",
+          "Acopla そうです ao radical, nunca à forma de dicionário (isso é boato/ouvir dizer da Lição 47!): Verbos (radical de V-ます + そうです: 降りそうです, 落ちそうです) | い-adj (tira い + そうです: おいしそうです, いい → よさそうです, ない → なさそうです) | な-adj (radical + そうです: 丈夫そうです, 幸せそうです).",
         exampleTranslations: [
           "Parece que vai chover a qualquer momento. Este bolo parece delicioso, né?",
           "Esta bolsa parece bem resistente.",
@@ -974,7 +974,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Acrescente すぎます ao radical de V-ます ou de adjetivos para indicar excesso (“bebi demais / pequeno demais”). Acrescente やすい ou にくい ao radical de V-ます para facilidade ou dificuldade.",
         formation:
-          "Liga-se diretamente ao radical de V-ます ou do adjetivo: 〜すぎます (verbo Grupo 2: 食べすぎます · 高すぎます · 静かすぎます) | 〜やすい / 〜にくい (い-adj: 書きやすい / 書きにくい · 分かりやすい).",
+          "Liga-se diretamente ao radical de V-ます ou do adjetivo: 〜すぎます (verbo Grupo 2: 食べすぎます, 高すぎます, 静かすぎます) | 〜やすい / 〜にくい (い-adj: 書きやすい / 書きにくい, 分かりやすい).",
         exampleTranslations: [
           "Ontem à noite bebi demais. Esta letra é miúda demais.",
           "Esta caneta é ótima de escrever. Em dias de neve, a rua fica fácil de escorregar.",
@@ -998,7 +998,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "場合は indica hipóteses formais ou instruções para eventualidades (“caso aconteça X, faça Y”). のに expressa surpresa, desapontamento ou frustração quando o resultado contraria o esperado (“apesar de / mesmo tendo…”).",
         formation:
-          "〜場合は liga-se como modificador nominal: V-辞書形 / V-た / V-ない / い-adj / な-adjな / Nの + 場合は | 〜のに liga-se como んです: V-simples / い-adj + のに · な-adj / N + なのに.",
+          "〜場合は liga-se como modificador nominal: V-辞書形 / V-た / V-ない / い-adj / な-adjな / Nの + 場合は | 〜のに liga-se como んです: V-simples / い-adj + のに, な-adj / N + なのに.",
         exampleTranslations: [
           "Caso vá se atrasar para a reunião, avise sem falta, por favor.",
           "Mesmo tendo treinado com todo esforço, acabei perdendo o jogo.",
@@ -1055,7 +1055,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa fazer ou permitir que alguém realize uma ação. Com verbos intransitivos, quem faz a ação leva を (子どもを留学させる). Com verbos transitivos, leva に (子どもに野菜を食べさせる).",
         formation:
-          "Todos os verbos na forma causativa se conjugam como Grupo 2: Grupo 1 (som -u → som -a + せる: 行く → 行かせる · 休む → 休ませる · 買う → 買わせる [う → わ!]) | Grupo 2 (る → させる: 食べる → 食べさせる · 見る → 見させる) | Grupo 3 (来る → 来させる [こさせる] · する → させる).",
+          "Todos os verbos na forma causativa se conjugam como Grupo 2: Grupo 1 (som -u → som -a + せる: 行く → 行かせる, 休む → 休ませる, 買う → 買わせる [う → わ!]) | Grupo 2 (る → させる: 食べる → 食べさせる, 見る → 見させる) | Grupo 3 (来る → 来させる [こさせる], する → させる).",
         exampleTranslations: [
           "O professor deixou os alunos apresentarem suas opiniões livremente.",
           "Quero deixar minha filha ir para a universidade que ela quiser.",
@@ -1078,7 +1078,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Eleva as ações de superiores, professores, clientes ou visitas usando (1) verbos respeitosos no molde passivo, (2) お + radical de V-ます + になります ou (3) verbos respeitosos especiais.",
         formation:
-          "Os três pilares da linguagem respeitosa (尊敬語): お + radical de V-ます + になります (帰ります → お帰りになります · 読みます → お読みになります) | Pedido polido お〜ください (お掛けください · お待ちください) | Verbos especiais (いる/行く/来る → いらっしゃる · 食べる/飲む → 召し上がる · 言う → おっしゃる · する → なさる · 見る → ご覧になる · 知っている → ご存じです).",
+          "Os três pilares da linguagem respeitosa (尊敬語): お + radical de V-ます + になります (帰ります → お帰りになります, 読みます → お読みになります) | Pedido polido お〜ください (お掛けください, お待ちください) | Verbos especiais (いる/行く/来る → いらっしゃる, 食べる/飲む → 召し上がる, 言う → おっしゃる, する → なさる, 見る → ご覧になる, 知っている → ご存じです).",
         exampleTranslations: [
           "O professor já voltou para casa. O que o senhor gostaria de beber?",
           "O presidente está na sala de reuniões.",
@@ -1095,7 +1095,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Demonstra respeito descrevendo de modo humilde as SUAS PRÓPRIAS ações dirigidas a um superior ou cliente, com お + radical de V-ます + します, ご + substantivo-する + します ou verbos humildes especiais, combinados a ございます / でございます.",
         formation:
-          "Estruturas centrais de 謙譲語 e 丁寧語: お + radical de V-ます + します (持ちます → お持ちします · 送ります → お送りします) | ご + substantivo-する + します (案内します → ご案内します · 説明します → ご説明します) | Verbos humildes especiais (行く/来る → 参る · いる → おる · 食べる/飲む/もらう → いただく · 言う → 申す · する → いたす · 見る → 拝見する · 聞く/visitar → 伺う · 会う → お目にかかる · 知る → 存じる).",
+          "Estruturas centrais de 謙譲語 e 丁寧語: お + radical de V-ます + します (持ちます → お持ちします, 送ります → お送りします) | ご + substantivo-する + します (案内します → ご案内します, 説明します → ご説明します) | Verbos humildes especiais (行く/来る → 参る, いる → おる, 食べる/飲む/もらう → いただく, 言う → 申す, する → いたす, 見る → 拝見する, 聞く/visitar → 伺う, 会う → お目にかかる, 知る → 存じる).",
         exampleTranslations: [
           "Eu o acompanharei. Entrarei em contato novamente amanhã.",
           "Li atentamente os documentos que o senhor me enviou ontem.",

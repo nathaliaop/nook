@@ -14,7 +14,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U1 · Conjugation",
+    sourceRef: "Défi 2 U1 - Conjugation",
     payload: {
       cue: "Conjugate savoir in the présent (ils)",
       before: "Les clients",
@@ -32,7 +32,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U2 · Conjugation",
+    sourceRef: "Défi 2 U2 - Conjugation",
     payload: {
       cue: "Conjugate mettre in the passé composé (elle)",
       before: "Elle",
@@ -50,7 +50,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U3 · Conjugation",
+    sourceRef: "Défi 2 U3 - Conjugation",
     payload: {
       cue: "Conjugate voir in the futur simple (nous)",
       before: "Depuis le balcon, nous",
@@ -68,7 +68,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U4 · Conjugation",
+    sourceRef: "Défi 2 U4 - Conjugation",
     payload: {
       cue: "Conjugate naître in the passé composé (ma grand-mère, watch auxiliary and agreement)",
       before: "Ma grand-mère",
@@ -86,7 +86,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U5 · Conjugation",
+    sourceRef: "Défi 2 U5 - Conjugation",
     payload: {
       cue: "Conjugate pouvoir in the futur simple (tu)",
       before: "Avec ce diplôme, tu",
@@ -104,7 +104,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U6 · Conjugation",
+    sourceRef: "Défi 2 U6 - Conjugation",
     payload: {
       cue: "Conjugate venir in the conditionnel présent (je)",
       before: "Si j’avais moins de travail, je",
@@ -122,7 +122,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U7 · Conjugation",
+    sourceRef: "Défi 2 U7 - Conjugation",
     payload: {
       cue: "Conjugate être in the imparfait (nous)",
       before: "Quand nous",
@@ -140,7 +140,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 2 U8 · Conjugation",
+    sourceRef: "Défi 2 U8 - Conjugation",
     payload: {
       cue: "Form the gérondif of savoir (irregular!)",
       before: "On voyage plus sereinement",
@@ -160,7 +160,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U1 · Conjugation",
+    sourceRef: "Défi 3 U1 - Conjugation",
     payload: {
       cue: "Conjugate devoir in the imparfait (je, past habit)",
       before: "Avant le télétravail, je",
@@ -178,7 +178,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U2 · Conjugation",
+    sourceRef: "Défi 3 U2 - Conjugation",
     payload: {
       cue: "Conjugate faire in the subjonctif présent (nous)",
       before: "Il vaut mieux que nous",
@@ -196,7 +196,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U3 · Conjugation",
+    sourceRef: "Défi 3 U3 - Conjugation",
     payload: {
       cue: "Conjugate pouvoir in the conditionnel présent (nous, si + imparfait)",
       before: "Si nous empruntions moins de mots, nous",
@@ -214,7 +214,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U4 · Conjugation",
+    sourceRef: "Défi 3 U4 - Conjugation",
     payload: {
       cue: "Conjugate partir in the plus-que-parfait (elle, before the curtain rose)",
       before: "Quand je suis arrivé au théâtre, la troupe",
@@ -232,7 +232,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U5 · Conjugation",
+    sourceRef: "Défi 3 U5 - Conjugation",
     payload: {
       cue: "Conjugate voir in the subjonctif passé (tu, anteriority after regretter que)",
       before: "Je regrette que tu n’",
@@ -250,7 +250,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U6 · Conjugation",
+    sourceRef: "Défi 3 U6 - Conjugation",
     payload: {
       cue: "Shift pouvoir into the imparfait for past reported speech (on)",
       before: "Le vendeur a expliqué qu’on",
@@ -268,7 +268,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U7 · Conjugation",
+    sourceRef: "Défi 3 U7 - Conjugation",
     payload: {
       cue: "Conjugate aller in the subjonctif présent (nous, watch the nous/vous stem!)",
       before: "Avant que nous",
@@ -286,7 +286,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U8 · Conjugation",
+    sourceRef: "Défi 3 U8 - Conjugation",
     payload: {
       cue: "Conjugate vouloir in the subjonctif présent (ils)",
       before: "Il est rare que les citoyens",
@@ -304,7 +304,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U9 · Conjugation",
+    sourceRef: "Défi 3 U9 - Conjugation",
     payload: {
       cue: "Conjugate savoir in the conditionnel passé (j’, unreal past hypothesis)",
       before: "Si j’avais lu sa biographie plus tôt, j’",

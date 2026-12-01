@@ -12,7 +12,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "bonjour",
       reading: "expr.",
@@ -29,7 +29,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "enchanté / enchantée",
       reading: "adj.",
@@ -46,7 +46,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "s’il vous plaît",
       reading: "expr.",
@@ -63,7 +63,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "merci",
       reading: "expr.",
@@ -80,7 +80,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "s’appeler",
       reading: "v.",
@@ -97,7 +97,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "le prénom",
       reading: "n.m.",
@@ -114,7 +114,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "le métro",
       reading: "n.m.",
@@ -131,7 +131,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un arrondissement",
       reading: "n.m.",
@@ -148,7 +148,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un monument",
       reading: "n.m.",
@@ -165,7 +165,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un numéro",
       reading: "n.m.",
@@ -182,7 +182,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "arobase",
       reading: "n.f.",
@@ -199,7 +199,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un boulanger / une boulangère",
       reading: "n.m. / n.f.",
@@ -216,7 +216,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un médecin",
       reading: "n.m. / n.f.",
@@ -233,7 +233,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un professeur / une professeure",
       reading: "n.m. / n.f.",
@@ -250,7 +250,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un serveur / une serveuse",
       reading: "n.m. / n.f.",
@@ -267,7 +267,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U1 · Lexique",
+    sourceRef: "Défi 1 U1 - Lexique",
     payload: {
       word: "un étudiant / une étudiante",
       reading: "n.m. / n.f.",
@@ -286,7 +286,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "une fête",
       reading: "n.f.",
@@ -303,7 +303,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "un défilé",
       reading: "n.m.",
@@ -320,7 +320,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "une spécialité",
       reading: "n.f.",
@@ -337,7 +337,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "la France",
       reading: "n.f.",
@@ -354,7 +354,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "la Belgique",
       reading: "n.f.",
@@ -371,7 +371,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "le Maroc",
       reading: "n.m.",
@@ -388,7 +388,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "la Suisse",
       reading: "n.f.",
@@ -405,7 +405,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "adorer",
       reading: "v.",
@@ -422,7 +422,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "préférer",
       reading: "v.",
@@ -439,7 +439,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "détester",
       reading: "v.",
@@ -456,7 +456,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "un voyage",
       reading: "n.m.",
@@ -473,7 +473,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "voyager",
       reading: "v.",
@@ -490,7 +490,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "un souvenir",
       reading: "n.m.",
@@ -507,7 +507,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "une carte postale",
       reading: "n.f.",
@@ -524,7 +524,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "la plage",
       reading: "n.f.",
@@ -541,7 +541,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U2 · Lexique",
+    sourceRef: "Défi 1 U2 - Lexique",
     payload: {
       word: "la montagne",
       reading: "n.f.",
@@ -560,7 +560,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "les parents",
       reading: "n.m. pl.",
@@ -577,7 +577,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "un beau-père / une belle-mère",
       reading: "n.m. / n.f.",
@@ -594,7 +594,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "une demi-sœur / un demi-frère",
       reading: "n.f. / n.m.",
@@ -611,7 +611,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "un petit-fils / une petite-fille",
       reading: "n.m. / n.f.",
@@ -628,7 +628,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "l’aîné / l’aînée",
       reading: "n.m. / n.f.",
@@ -645,7 +645,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "le cadet / la cadette",
       reading: "n.m. / n.f.",
@@ -662,7 +662,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "une famille recomposée",
       reading: "n.f.",
@@ -679,7 +679,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "marié / mariée",
       reading: "adj.",
@@ -696,7 +696,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "célibataire",
       reading: "adj.",
@@ -713,7 +713,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "en couple",
       reading: "expr.",
@@ -730,7 +730,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "pacsé / pacsée",
       reading: "adj.",
@@ -747,7 +747,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "français / française",
       reading: "adj.",
@@ -764,7 +764,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "brésilien / brésilienne",
       reading: "adj.",
@@ -781,7 +781,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "marocain / marocaine",
       reading: "adj.",
@@ -798,7 +798,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "suisse",
       reading: "adj.",
@@ -815,7 +815,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U3 · Lexique",
+    sourceRef: "Défi 1 U3 - Lexique",
     payload: {
       word: "mais",
       reading: "conj.",
@@ -834,7 +834,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un appartement",
       reading: "n.m.",
@@ -851,7 +851,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un studio",
       reading: "n.m.",
@@ -868,7 +868,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "une colocation",
       reading: "n.f.",
@@ -885,7 +885,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "la banlieue",
       reading: "n.f.",
@@ -902,7 +902,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un loyer",
       reading: "n.m.",
@@ -919,7 +919,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un étage",
       reading: "n.m.",
@@ -936,7 +936,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "la cuisine",
       reading: "n.f.",
@@ -953,7 +953,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "le salon",
       reading: "n.m.",
@@ -970,7 +970,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "la salle de bain",
       reading: "n.f.",
@@ -987,7 +987,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "le bureau",
       reading: "n.m.",
@@ -1004,7 +1004,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un ascenseur",
       reading: "n.m.",
@@ -1021,7 +1021,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "une armoire",
       reading: "n.f.",
@@ -1038,7 +1038,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "une étagère",
       reading: "n.f.",
@@ -1055,7 +1055,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "un canapé",
       reading: "n.m.",
@@ -1072,7 +1072,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "lumineux / lumineuse",
       reading: "adj.",
@@ -1089,7 +1089,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U4 · Lexique",
+    sourceRef: "Défi 1 U4 - Lexique",
     payload: {
       word: "en bois",
       reading: "expr.",
@@ -1108,7 +1108,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "se réveiller",
       reading: "v.",
@@ -1125,7 +1125,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "se lever",
       reading: "v.",
@@ -1142,7 +1142,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "se coucher",
       reading: "v.",
@@ -1159,7 +1159,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "prendre une douche",
       reading: "loc. verb.",
@@ -1176,7 +1176,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "prendre le métro",
       reading: "loc. verb.",
@@ -1193,7 +1193,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "le petit déjeuner",
       reading: "n.m.",
@@ -1210,7 +1210,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "le déjeuner",
       reading: "n.m.",
@@ -1227,7 +1227,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "le dîner",
       reading: "n.m.",
@@ -1244,7 +1244,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "tôt",
       reading: "adv.",
@@ -1261,7 +1261,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "tard",
       reading: "adv.",
@@ -1278,7 +1278,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "en semaine",
       reading: "expr.",
@@ -1295,7 +1295,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "le week-end",
       reading: "n.m.",
@@ -1312,7 +1312,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "tous les jours",
       reading: "expr.",
@@ -1329,7 +1329,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "parfois",
       reading: "adv.",
@@ -1346,7 +1346,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "un jour férié",
       reading: "n.m.",
@@ -1363,7 +1363,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U5 · Lexique",
+    sourceRef: "Défi 1 U5 - Lexique",
     payload: {
       word: "faire la sieste",
       reading: "loc. verb.",
@@ -1382,7 +1382,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "les loisirs",
       reading: "n.m. pl.",
@@ -1399,7 +1399,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "faire du sport",
       reading: "loc. verb.",
@@ -1416,7 +1416,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "jouer au tennis",
       reading: "loc. verb.",
@@ -1433,7 +1433,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "jouer de la guitare",
       reading: "loc. verb.",
@@ -1450,7 +1450,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "la randonnée",
       reading: "n.f.",
@@ -1467,7 +1467,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "visiter un musée",
       reading: "loc. verb.",
@@ -1484,7 +1484,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "un réseau social",
       reading: "n.m.",
@@ -1501,7 +1501,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "partager",
       reading: "v.",
@@ -1518,7 +1518,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "l’amitié",
       reading: "n.f.",
@@ -1535,7 +1535,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "un copain / une copine",
       reading: "n.m. / n.f.",
@@ -1552,7 +1552,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "timide",
       reading: "adj.",
@@ -1569,7 +1569,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "rêveur / rêveuse",
       reading: "adj.",
@@ -1586,7 +1586,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "paresseux / paresseuse",
       reading: "adj.",
@@ -1603,7 +1603,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "accueillant / accueillante",
       reading: "adj.",
@@ -1620,7 +1620,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "inviter",
       reading: "v.",
@@ -1637,7 +1637,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U6 · Lexique",
+    sourceRef: "Défi 1 U6 - Lexique",
     payload: {
       word: "un séjour",
       reading: "n.m.",
@@ -1656,7 +1656,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "la boulangerie",
       reading: "n.f.",
@@ -1673,7 +1673,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "une librairie",
       reading: "n.f.",
@@ -1690,7 +1690,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "un commerce de proximité",
       reading: "n.m.",
@@ -1707,7 +1707,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "le quartier",
       reading: "n.m.",
@@ -1724,7 +1724,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "la place",
       reading: "n.f.",
@@ -1741,7 +1741,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "tout droit",
       reading: "expr.",
@@ -1758,7 +1758,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "tourner à gauche",
       reading: "loc. verb.",
@@ -1775,7 +1775,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "le vélo",
       reading: "n.m.",
@@ -1792,7 +1792,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "le tramway",
       reading: "n.m.",
@@ -1809,7 +1809,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "un itinéraire",
       reading: "n.m.",
@@ -1826,7 +1826,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "une chemise",
       reading: "n.f.",
@@ -1843,7 +1843,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "une robe",
       reading: "n.f.",
@@ -1860,7 +1860,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "un manteau",
       reading: "n.m.",
@@ -1877,7 +1877,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "un sac en cuir",
       reading: "n.m.",
@@ -1894,7 +1894,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "à rayures",
       reading: "expr.",
@@ -1911,7 +1911,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U7 · Lexique",
+    sourceRef: "Défi 1 U7 - Lexique",
     payload: {
       word: "faire les courses",
       reading: "loc. verb.",
@@ -1930,7 +1930,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "le goûter",
       reading: "n.m.",
@@ -1947,7 +1947,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "un plat",
       reading: "n.m.",
@@ -1964,7 +1964,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "une recette",
       reading: "n.f.",
@@ -1981,7 +1981,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "le gaspillage alimentaire",
       reading: "n.m.",
@@ -1998,7 +1998,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "les produits laitiers",
       reading: "n.m. pl.",
@@ -2015,7 +2015,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "les légumes",
       reading: "n.m. pl.",
@@ -2032,7 +2032,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "les céréales",
       reading: "n.f. pl.",
@@ -2049,7 +2049,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "le beurre",
       reading: "n.m.",
@@ -2066,7 +2066,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "le fromage",
       reading: "n.m.",
@@ -2083,7 +2083,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "le poulet",
       reading: "n.m.",
@@ -2100,7 +2100,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "sucré / sucrée",
       reading: "adj.",
@@ -2117,7 +2117,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "salé / salée",
       reading: "adj.",
@@ -2134,7 +2134,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "acide",
       reading: "adj.",
@@ -2151,7 +2151,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "une cuillère",
       reading: "n.f.",
@@ -2168,7 +2168,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "verser",
       reading: "v.",
@@ -2185,7 +2185,7 @@ export const DEFI_1_VOCAB_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "vocab",
     isQuickEligible: true,
-    sourceRef: "Défi 1 U8 · Lexique",
+    sourceRef: "Défi 1 U8 - Lexique",
     payload: {
       word: "un producteur / une productrice",
       reading: "n.m. / n.f.",

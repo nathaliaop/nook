@@ -204,8 +204,8 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "1 estágio = 300 pts · 6 estágios até florir · Nunca murcham"
-              : "1 stage = 300 pts · 6 stages to bloom · Never wilts"}
+              ? "1 estágio = 300 pts, 6 estágios até florir, nunca murcham"
+              : "1 stage = 300 pts, 6 stages to bloom, never wilts"}
           </span>
         </div>
 

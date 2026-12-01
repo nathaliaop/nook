@@ -148,7 +148,7 @@ describe("JSON Backup & Restore", () => {
           origin: "custom",
           title: "Un café à Lyon",
           englishTitle: "A café in Lyon",
-          levelBadge: "Steady · B1",
+          levelBadge: "Steady (B1)",
           readTimeLabel: "2 min",
           blurb: "",
           chapters: [

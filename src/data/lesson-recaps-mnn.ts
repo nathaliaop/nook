@@ -13,7 +13,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         ],
       },
       {
-        pattern: "N も (also) · N1 の N2 (belonging) · 〜歳 (age)",
+        pattern: "N も (also) / N1 の N2 (belonging) / 〜歳 (age)",
         summary: "も replaces は when the same statement applies to another person. の links an institution or group to a noun. Ask ages politely with おいくつですか.",
         examples: [
           { text: "ミラーさんもIMCの社員です。", translation: "Mr. Miller is also an employee of IMC." },
@@ -84,8 +84,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Swap the ending after the ます-stem to shift tense and polarity:",
           exampleVerb: "起きます (wake up) → stem: 起き-",
           rows: [
-            { label: "Present / Future (+ / −)", value: "起きます · 起きません" },
-            { label: "Past (+ / −)", value: "起きました · 起きませんでした" },
+            { label: "Present / Future (+ / −)", value: "起きます, 起きません" },
+            { label: "Past (+ / −)", value: "起きました, 起きませんでした" },
           ],
         },
       },
@@ -163,7 +163,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Watch いい (good), its negative uses よ-:",
           rows: [
-            { label: "い-adj negative", value: "高い → 高くないです · いい → よくないです" },
+            { label: "い-adj negative", value: "高い → 高くないです, いい → よくないです" },
             { label: "な-adj negative", value: "きれい → きれいじゃありません (looks like い, acts like な!)" },
           ],
         },
@@ -250,15 +250,15 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to put い-adjectives and な-adjectives into the polite past:",
           rows: [
-            { label: "い-adj past (+ / −)", value: "高い → 高かったです · 高くなかったです" },
-            { label: "いい (irregular)", value: "よかったです · よくなかったです" },
-            { label: "な-adj / N past (+ / −)", value: "静かでした · 静かじゃありませんでした" },
+            { label: "い-adj past (+ / −)", value: "高い → 高かったです, 高くなかったです" },
+            { label: "いい (irregular)", value: "よかったです, よくなかったです" },
+            { label: "な-adj / N past (+ / −)", value: "静かでした, 静かじゃありませんでした" },
           ],
         },
         relatedLessons: [{ label: "Present adjectives", unitId: "mnn-8", unitCode: "MNN L8" }],
       },
       {
-        pattern: "Comparisons (より · のほうが · いちばん)",
+        pattern: "Comparisons (より / のほうが / いちばん)",
         summary: "Compare two items with A は B より Adj, choose between two with A と B と どちらが, and pick the superlative with いちばん.",
         examples: [
           { text: "夏より冬のほうが好きです。季節の中で秋がいちばん好きです。", translation: "I like winter more than summer. Among seasons, I like autumn best." },
@@ -279,8 +279,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Drop ます and attach たいです, conjugate 〜たい like an い-adjective:",
           exampleVerb: "食べます → 食べたいです",
           rows: [
-            { label: "Present (+ / −)", value: "食べたいです · 食べたくないです" },
-            { label: "Past (+ / −)", value: "食べたかったです · 食べたくなかったです" },
+            { label: "Present (+ / −)", value: "食べたいです, 食べたくないです" },
+            { label: "Past (+ / −)", value: "食べたかったです, 食べたくなかったです" },
           ],
           irregulars: "Objects of 〜たい can take either が or を (水が飲みたいです / 水を飲みたいです).",
         },
@@ -307,11 +307,11 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the て-form from the ます-stem (watch verb group!):",
           rows: [
-            { label: "Group 1 (い・ち・り → って)", value: "買います → 買って · 待ちます → 待って · 取ります → 取って" },
-            { label: "Group 1 (み・び・に → んで)", value: "飲みます → 飲んで · 呼びます → 呼んで · 死にます → 死んで" },
-            { label: "Group 1 (き → いて / ぎ → いで / し → して)", value: "書きます → 書いて · 急ぎます → 急いで · 話します → 話して" },
-            { label: "Group 2 (drop ます + て)", value: "食べます → 食べて · 見ます → 見て" },
-            { label: "Group 3 (irregular)", value: "来ます → 来て (きて) · します → して" },
+            { label: "Group 1 (い・ち・り → って)", value: "買います → 買って, 待ちます → 待って, 取ります → 取って" },
+            { label: "Group 1 (み・び・に → んで)", value: "飲みます → 飲んで, 呼びます → 呼んで, 死にます → 死んで" },
+            { label: "Group 1 (き → いて / ぎ → いで / し → して)", value: "書きます → 書いて, 急ぎます → 急いで, 話します → 話して" },
+            { label: "Group 2 (drop ます + て)", value: "食べます → 食べて, 見ます → 見て" },
+            { label: "Group 3 (irregular)", value: "来ます → 来て (きて), します → して" },
           ],
           irregulars: "One Group 1 exception: 行きます → 行って (not いいて).",
         },
@@ -366,8 +366,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Connect adjectives or nouns with their て-connective form:",
           rows: [
-            { label: "い-adj (drop い + くて)", value: "広い → 広くて · 安い → 安くて · いい → よくて" },
-            { label: "な-adj / Noun (+ で)", value: "静か → 静かで · きれい → きれいで · 学生 → 学生で" },
+            { label: "い-adj (drop い + くて)", value: "広い → 広くて, 安い → 安くて, いい → よくて" },
+            { label: "な-adj / Noun (+ で)", value: "静か → 静かで, きれい → きれいで, 学生 → 学生で" },
           ],
           irregulars: "Exception: いい → よくて (not いくて).",
         },
@@ -379,7 +379,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-17",
     grammarPoints: [
       {
-        pattern: "V-ないでください · V-なければなりません · V-なくてもいいです",
+        pattern: "V-ないでください / V-なければなりません / V-なくてもいいです",
         summary: "Ask someone not to do something (〜ないでください), state obligation (must do), or say something isn't necessary (don't have to).",
         examples: [
           { text: "心配しないでください。明日は早く起きなければなりません。", translation: "Please don't worry. Tomorrow I have to wake up early." },
@@ -388,9 +388,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the ない-form from the ます-stem:",
           rows: [
-            { label: "Group 1 (i-sound → a-sound + ない)", value: "書きます → 書かない · 飲みます → 飲まない · 買います → 買わない (い → わ!)" },
-            { label: "Group 2 (drop ます + ない)", value: "食べます → 食べない · 見ます → 見ない" },
-            { label: "Group 3 (irregular)", value: "来ます → 来ない (こない) · します → しない" },
+            { label: "Group 1 (i-sound → a-sound + ない)", value: "書きます → 書かない, 飲みます → 飲まない, 買います → 買わない (い → わ!)" },
+            { label: "Group 2 (drop ます + ない)", value: "食べます → 食べない, 見ます → 見ない" },
+            { label: "Group 3 (irregular)", value: "来ます → 来ない (こない), します → しない" },
           ],
           irregulars: "あります → ない (not あらない).",
         },
@@ -416,9 +416,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Dictionary form (辞書形) from the ます-stem:",
           rows: [
-            { label: "Group 1 (i-sound → u-sound)", value: "書きます → 書く · 飲みます → 飲む · 買います → 買う" },
-            { label: "Group 2 (drop ます + る)", value: "食べます → 食べる · 見ます → 見る" },
-            { label: "Group 3 (irregular)", value: "来ます → 来る (くる) · します → する" },
+            { label: "Group 1 (i-sound → u-sound)", value: "書きます → 書く, 飲みます → 飲む, 買います → 買う" },
+            { label: "Group 2 (drop ます + る)", value: "食べます → 食べる, 見ます → 見る" },
+            { label: "Group 3 (irregular)", value: "来ます → 来る (くる), します → する" },
           ],
         },
       },
@@ -444,8 +444,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "The た-form follows the exact same rules as the て-form, just swap て → た and で → だ:",
           rows: [
-            { label: "て → た", value: "書いて → 書いた · 食べて → 食べた · 行って → 行った" },
-            { label: "で → だ", value: "飲んで → 飲んだ · 急いで → 急いだ" },
+            { label: "て → た", value: "書いて → 書いた, 食べて → 食べた, 行って → 行った" },
+            { label: "で → だ", value: "飲んで → 飲んだ, 急いで → 急いだ" },
           ],
         },
         relatedLessons: [{ label: "て-form", unitId: "mnn-14", unitCode: "MNN L14" }],
@@ -459,8 +459,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Convert adjectives and nouns to adverbial form before なります:",
           rows: [
-            { label: "い-adj (drop い + くなります)", value: "暖かい → 暖かくなります · いい → よくなります" },
-            { label: "な-adj / Noun (+ になります)", value: "静か → 静かになります · 25歳 → 25歳になります" },
+            { label: "い-adj (drop い + くなります)", value: "暖かい → 暖かくなります, いい → よくなります" },
+            { label: "な-adj / Noun (+ になります)", value: "静か → 静かになります, 25歳 → 25歳になります" },
           ],
         },
       },
@@ -478,9 +478,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How every polite form maps to Plain form:",
           rows: [
-            { label: "Verbs", value: "ます → 辞書形 · ません → ない · ました → た · ませんでした → なかった" },
-            { label: "い-adj", value: "Simply drop です (高い · 高くない · 高かった · 高くなかった)" },
-            { label: "な-adj / Nouns", value: "です → だ · じゃありません → じゃない · でした → だった · じゃありませんでした → じゃなかった" },
+            { label: "Verbs", value: "ます → 辞書形, ません → ない, ました → た, ませんでした → なかった" },
+            { label: "い-adj", value: "Simply drop です (高い, 高くない, 高かった, 高くなかった)" },
+            { label: "な-adj / Nouns", value: "です → だ, じゃありません → じゃない, でした → だった, じゃありませんでした → じゃなかった" },
           ],
         },
         relatedLessons: [
@@ -569,7 +569,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-24",
     grammarPoints: [
       {
-        pattern: "V-てあげます · V-てくれます · V-てもらいます (favors)",
+        pattern: "V-てあげます / V-てくれます / V-てもらいます (favors)",
         summary: "Express doing or receiving a favor with clear directionality: あげます (I/someone does for another), くれます (someone kindly does for me), もらいます (I have someone do for me).",
         examples: [
           { text: "友達が駅まで送ってくれました。", translation: "My friend kindly drove me to the station." },
@@ -652,9 +652,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Potential form (all potential verbs conjugate like Group 2!):",
           rows: [
-            { label: "Group 1 (u-sound → e-sound + る)", value: "書く → 書ける · 飲む → 飲める · 話す → 話せる" },
-            { label: "Group 2 (drop る + られる)", value: "食べる → 食べられる · 見る → 見られる" },
-            { label: "Group 3 (irregular)", value: "来る → 来られる (こられる) · する → できる" },
+            { label: "Group 1 (u-sound → e-sound + る)", value: "書く → 書ける, 飲む → 飲める, 話す → 話せる" },
+            { label: "Group 2 (drop る + られる)", value: "食べる → 食べられる, 見る → 見られる" },
+            { label: "Group 3 (irregular)", value: "来る → 来られる (こられる), する → できる" },
           ],
         },
         relatedLessons: [{ label: "Dictionary form", unitId: "mnn-18", unitCode: "MNN L18" }],
@@ -742,9 +742,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Volitional form (意向形):",
           rows: [
-            { label: "Group 1 (u-sound → o-sound + う)", value: "行く → 行こう · 飲む → 飲もう · 話す → 話そう" },
-            { label: "Group 2 (drop る + よう)", value: "食べる → 食べよう · 見る → 見よう" },
-            { label: "Group 3 (irregular)", value: "来る → 来よう (こよう) · する → しよう" },
+            { label: "Group 1 (u-sound → o-sound + う)", value: "行く → 行こう, 飲む → 飲もう, 話す → 話そう" },
+            { label: "Group 2 (drop る + よう)", value: "食べる → 食べよう, 見る → 見よう" },
+            { label: "Group 3 (irregular)", value: "来る → 来よう (こよう), する → しよう" },
           ],
         },
       },
@@ -774,7 +774,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Plain form (no だ) + でしょう (probably) / かもしれません (might)",
-        summary: "Express probability: でしょう = fairly likely (often with たぶん) · かもしれません = uncertain possibility (“might”).",
+        summary: "Express probability: でしょう = fairly likely (often with たぶん), かもしれません = uncertain possibility (“might”).",
         examples: [
           { text: "明日は雨が降るかもしれません。", translation: "It might rain tomorrow." },
         ],
@@ -794,14 +794,14 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Imperative form (命令形):",
           rows: [
-            { label: "Group 1 (u → e)", value: "急ぐ → 急げ · 行く → 行け · 飲む → 飲め · 待つ → 待て" },
-            { label: "Group 2 (る → ろ)", value: "食べる → 食べろ · 止める → 止めろ · 見る → 見ろ" },
-            { label: "Group 3 (irregular)", value: "来る → 来い (こい) · する → しろ" },
+            { label: "Group 1 (u → e)", value: "急ぐ → 急げ, 行く → 行け, 飲む → 飲め, 待つ → 待て" },
+            { label: "Group 2 (る → ろ)", value: "食べる → 食べろ, 止める → 止めろ, 見る → 見ろ" },
+            { label: "Group 3 (irregular)", value: "来る → 来い (こい), する → しろ" },
           ],
         },
       },
       {
-        pattern: "Prohibitive form (禁止形 · V-辞書形 + な)",
+        pattern: "Prohibitive form (禁止形 / V-辞書形 + な)",
         summary: "Direct prohibitions (“Don’t do X!”). Built cleanly from the dictionary form + な for every verb group.",
         examples: [
           { text: "ここに車を止めるな。", translation: "Do not park here." },
@@ -810,15 +810,15 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Prohibitive form (禁止形):",
           rows: [
-            { label: "Group 1 (Dictionary + な)", value: "入る → 入るな · 触る → 触るな · 行く → 行くな" },
-            { label: "Group 2 (Dictionary + な)", value: "止める → 止めるな · 食べる → 食べるな · 開ける → 開けるな" },
-            { label: "Group 3 (Dictionary + な)", value: "する → するな · 来る → 来るな (くるな, never こな)" },
+            { label: "Group 1 (Dictionary + な)", value: "入る → 入るな, 触る → 触るな, 行く → 行くな" },
+            { label: "Group 2 (Dictionary + な)", value: "止める → 止めるな, 食べる → 食べるな, 開ける → 開けるな" },
+            { label: "Group 3 (Dictionary + な)", value: "する → するな, 来る → 来るな (くるな, never こな)" },
           ],
         },
         relatedLessons: [{ label: "Dictionary form", unitId: "mnn-18", unitCode: "MNN L18" }],
       },
       {
-        pattern: "〜と書いてあります · 〜という意味です · 〜と伝えていただけませんか",
+        pattern: "〜と書いてあります / 〜という意味です / 〜と伝えていただけませんか",
         summary: "Quote written signs (〜と書いてあります), explain meanings (〜という意味です), or politely ask someone to relay a message.",
         examples: [
           { text: "あそこに「立入禁止」と書いてあります。", translation: "It says “Keep Out” over there." },
@@ -860,9 +860,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the ば-conditional:",
           rows: [
-            { label: "Group 1 (u → e + ば)", value: "行く → 行けば · 読む → 読めば · 買う → 買えば" },
-            { label: "Group 2 (る → れば)", value: "食べる → 食べれば · 見る → 見れば" },
-            { label: "Group 3 / い-adj / Negative", value: "来る → 来れば · する → すれば · 安い → 安ければ · 行かない → 行かなければ" },
+            { label: "Group 1 (u → e + ば)", value: "行く → 行けば, 読む → 読めば, 買う → 買えば" },
+            { label: "Group 2 (る → れば)", value: "食べる → 食べれば, 見る → 見れば" },
+            { label: "Group 3 / い-adj / Negative", value: "来る → 来れば, する → すれば, 安い → 安ければ, 行かない → 行かなければ" },
           ],
         },
         relatedLessons: [{ label: "〜たら conditional", unitId: "mnn-25", unitCode: "MNN L25" }],
@@ -891,7 +891,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Pair the verb form carefully with each ように pattern:",
           rows: [
             { label: "Goal (so that)", value: "V-potential / わかる / V-ない + ように、V2" },
-            { label: "Change of ability", value: "V-potential ようになります · V-なくなります (stopped doing)" },
+            { label: "Change of ability", value: "V-potential ようになります, V-なくなります (stopped doing)" },
             { label: "Conscious habit", value: "V-辞書形 / V-ない + ようにしています (make an effort to)" },
           ],
         },
@@ -918,9 +918,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Passive form (all passive verbs conjugate like Group 2!):",
           rows: [
-            { label: "Group 1 (u → a + れる)", value: "書く → 書かれる · 踏む → 踏まれる · 言う → 言われる (う → わ!)" },
-            { label: "Group 2 (る → られる)", value: "食べる → 食べられる · 褒める → 褒められる" },
-            { label: "Group 3 (irregular)", value: "来る → 来られる (こられる) · する → される" },
+            { label: "Group 1 (u → a + れる)", value: "書く → 書かれる, 踏む → 踏まれる, 言う → 言われる (う → わ!)" },
+            { label: "Group 2 (る → られる)", value: "食べる → 食べられる, 褒める → 褒められる" },
+            { label: "Group 3 (irregular)", value: "来る → 来られる (こられる), する → される" },
           ],
         },
       },
@@ -947,9 +947,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Attach の to the plain form (replace だ with な for な-adj and nouns before のは):",
           rows: [
-            { label: "Evaluation / Cleft", value: "V-辞書形 + のは + おもしろい / 大変です · Plain + のは N です" },
+            { label: "Evaluation / Cleft", value: "V-辞書形 + のは + おもしろい / 大変です, Plain + のは N です" },
             { label: "Likes / Skills", value: "V-辞書形 + のが + 好き / 上手 / 速いです" },
-            { label: "Forgetting / Knowing", value: "V-辞書形 + のを忘れました · V-plain + のを知っています" },
+            { label: "Forgetting / Knowing", value: "V-辞書形 + のを忘れました, V-plain + のを知っています" },
           ],
         },
         relatedLessons: [{ label: "Plain form", unitId: "mnn-20", unitCode: "MNN L20" }],
@@ -977,8 +977,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to connect causes with て-form vs ので:",
           rows: [
-            { label: "て-form cause", value: "V-て / V-なくて · い-adj → くて · な-adj / N → で" },
-            { label: "ので (soft reason)", value: "V / い-adj plain + ので · な-adj / N + なので" },
+            { label: "て-form cause", value: "V-て / V-なくて, い-adj → くて, な-adj / N → で" },
+            { label: "ので (soft reason)", value: "V / い-adj plain + ので, な-adj / N + なので" },
           ],
           irregulars: "Never follow cause て-form with commands, requests, or personal volition. Use ので or から instead!",
         },
@@ -1007,8 +1007,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Drop だ before か / かどうか, and swap final い → さ for measurement nouns:",
           rows: [
             { label: "Wh-question + か", value: "何時に出発するか教えてください (no だ for nouns/な-adj!)" },
-            { label: "Yes/No + かどうか", value: "本当かどうか確かめます · 必要かどうか分かりません" },
-            { label: "Adj → Noun (さ)", value: "長い → 長さ · 重い → 重さ · 高い → 高さ · 大きい → 大きさ" },
+            { label: "Yes/No + かどうか", value: "本当かどうか確かめます, 必要かどうか分かりません" },
+            { label: "Adj → Noun (さ)", value: "長い → 長さ, 重い → 重さ, 高い → 高さ, 大きい → 大きさ" },
           ],
         },
         relatedLessons: [{ label: "Plain form", unitId: "mnn-20", unitCode: "MNN L20" }],
@@ -1027,7 +1027,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-41",
     grammarPoints: [
       {
-        pattern: "Polite giving and receiving (いただきます · くださいます · やります)",
+        pattern: "Polite giving and receiving (いただきます / くださいます / やります)",
         summary: "Upgrade もらいます → いただきます (humble) and くれます → くださいます (respectful) with superiors, teachers, and elders. Use やります for younger siblings, pets, or plants.",
         examples: [
           { text: "先生に辞書をいただきました。部長が手伝ってくださいました。", translation: "I received a dictionary from my teacher. The manager kindly helped me." },
@@ -1036,9 +1036,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Match recipient/giver status cleanly across items AND V-て favors:",
           rows: [
-            { label: "From superior (I receive)", value: "N に いただきます · V-ていただきます" },
-            { label: "From superior (they give to me)", value: "N が くださいます · V-てくださいます" },
-            { label: "To junior / pet / plant", value: "N に やります · V-てやります" },
+            { label: "From superior (I receive)", value: "N に いただきます, V-ていただきます" },
+            { label: "From superior (they give to me)", value: "N が くださいます, V-てくださいます" },
+            { label: "To junior / pet / plant", value: "N に やります, V-てやります" },
             { label: "Polite request", value: "V-てくださいませんか (softer than てください)" },
           ],
         },
@@ -1066,8 +1066,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Connect ために vs のに accurately:",
           rows: [
-            { label: "ために (deliberate goal)", value: "V-辞書形 (volitional) + ために · N + の + ために" },
-            { label: "のに (tool / cost / time)", value: "V-辞書形 + のに + 使う / 便利です / かかります · N + に" },
+            { label: "ために (deliberate goal)", value: "V-辞書形 (volitional) + ために, N + の + ために" },
+            { label: "のに (tool / cost / time)", value: "V-辞書形 + のに + 使う / 便利です / かかります, N + に" },
           ],
           irregulars: "Contrast with L36 ように: ために uses volitional verbs with the SAME subject. ように uses non-volitional verbs (potential, 忘れない).",
         },
@@ -1095,9 +1095,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Attach そうです to the stem, never to the full dictionary form (that’s L47 hearsay!):",
           rows: [
-            { label: "Verbs (ます-stem + そうです)", value: "降ります → 降りそうです · 落ちます → 落ちそうです" },
-            { label: "い-adj (drop い + そうです)", value: "おいしい → おいしそうです · いい → よさそうです · ない → なさそうです" },
-            { label: "な-adj (stem + そうです)", value: "丈夫 → 丈夫そうです · 幸せ → 幸せそうです" },
+            { label: "Verbs (ます-stem + そうです)", value: "降ります → 降りそうです, 落ちます → 落ちそうです" },
+            { label: "い-adj (drop い + そうです)", value: "おいしい → おいしそうです, いい → よさそうです, ない → なさそうです" },
+            { label: "な-adj (stem + そうです)", value: "丈夫 → 丈夫そうです, 幸せ → 幸せそうです" },
           ],
         },
         relatedLessons: [{ label: "Hearsay 〜そうです", unitId: "mnn-47", unitCode: "MNN L47" }],
@@ -1116,7 +1116,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-44",
     grammarPoints: [
       {
-        pattern: "〜すぎます (too much) · 〜やすい / 〜にくい (easy/hard to)",
+        pattern: "〜すぎます (too much) / 〜やすい / 〜にくい (easy/hard to)",
         summary: "Attach すぎます to V-ます stem or adjective stem for excess (“ate too much / too small”). Attach やすい/にくい to V-ます stem for ease or difficulty.",
         examples: [
           { text: "昨夜はお酒を飲みすぎました。この字は細かすぎます。", translation: "I drank too much last night. This print is too fine." },
@@ -1125,8 +1125,8 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Attach directly to the verb ます-stem or adjective stem:",
           rows: [
-            { label: "〜すぎます (Group 2 verb)", value: "食べます → 食べすぎます · 高い → 高すぎます · 静か → 静かすぎます" },
-            { label: "〜やすい / 〜にくい (い-adj)", value: "書きます → 書きやすい / 書きにくい · 分かります → 分かりやすい" },
+            { label: "〜すぎます (Group 2 verb)", value: "食べます → 食べすぎます, 高い → 高すぎます, 静か → 静かすぎます" },
+            { label: "〜やすい / 〜にくい (い-adj)", value: "書きます → 書きやすい / 書きにくい, 分かります → 分かりやすい" },
           ],
           irregulars: "With いい → よすぎます (not いすぎます)!",
         },
@@ -1155,7 +1155,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Connect 場合は like a noun modifier, and のに like んです (な for な-adj and nouns):",
           rows: [
             { label: "〜場合は", value: "V-辞書形 / V-た / V-ない / い-adj / な-adjな / Nの + 場合は" },
-            { label: "〜のに (unexpected)", value: "V plain / い-adj + のに · な-adj / N + なのに" },
+            { label: "〜のに (unexpected)", value: "V plain / い-adj + のに, な-adj / N + なのに" },
           ],
           irregulars: "Never follow 〜のに with commands, requests, or intentions. Use 〜ても instead!",
         },
@@ -1167,7 +1167,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "mnn-46",
     grammarPoints: [
       {
-        pattern: "〜ところです (exact timing) · 〜たばかりです (just did) · 〜はずです (ought to)",
+        pattern: "〜ところです (exact timing) / 〜たばかりです (just did) / 〜はずです (ought to)",
         summary: "ところです captures a precise moment (about to / right in the middle of / just finished). 〜たばかり expresses subjective recency (“feels like I just...”). 〜はずです states a logical expectation backed by evidence.",
         examples: [
           { text: "ちょうど今から出かけるところです。たった今、バスが出たところです。", translation: "I am just about to head out right now. The bus just left a second ago." },
@@ -1226,9 +1226,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "How to build the Causative form (all causative verbs conjugate like Group 2):",
           rows: [
-            { label: "Group 1 (u → a + せる)", value: "行く → 行かせる · 休む → 休ませる · 買う → 買わせる (う → わ!)" },
-            { label: "Group 2 (る → させる)", value: "食べる → 食べさせる · 見る → 見させる" },
-            { label: "Group 3 (irregular)", value: "来る → 来させる (こさせる) · する → させる" },
+            { label: "Group 1 (u → a + せる)", value: "行く → 行かせる, 休む → 休ませる, 買う → 買わせる (う → わ!)" },
+            { label: "Group 2 (る → させる)", value: "食べる → 食べさせる, 見る → 見させる" },
+            { label: "Group 3 (irregular)", value: "来る → 来させる (こさせる), する → させる" },
           ],
         },
       },
@@ -1255,9 +1255,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Three pillars of Respectful Japanese (尊敬語):",
           rows: [
-            { label: "お + V-ます stem + になります", value: "帰ります → お帰りになります · 読みます → お読みになります" },
-            { label: "Polite command (お〜ください)", value: "座ります → お掛けください · 待ちます → お待ちください" },
-            { label: "Special respectful verbs", value: "いる/行く/来る → いらっしゃる · 食べる/飲む → 召し上がる · 言う → おっしゃる · する → なさる · 見る → ご覧になる · 知っている → ご存じです" },
+            { label: "お + V-ます stem + になります", value: "帰ります → お帰りになります, 読みます → お読みになります" },
+            { label: "Polite command (お〜ください)", value: "座ります → お掛けください, 待ちます → お待ちください" },
+            { label: "Special respectful verbs", value: "いる/行く/来る → いらっしゃる, 食べる/飲む → 召し上がる, 言う → おっしゃる, する → なさる, 見る → ご覧になる, 知っている → ご存じです" },
           ],
           irregulars: "Never use お〜になります with 1-mora stems (見る, いる, 寝る) or する-verbs. Use special forms or ご〜になります!",
         },
@@ -1278,9 +1278,9 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Core Humble (謙譲語) and Polite (丁寧語) transformations:",
           rows: [
-            { label: "お + V-ます stem + します", value: "持ちます → お持ちします · 送ります → お送りします" },
-            { label: "ご + する-noun + します", value: "案内します → ご案内します · 説明します → ご説明します" },
-            { label: "Special humble verbs", value: "行く/来る → 参る · いる → おる · 食べる/飲む/もらう → いただく · 言う → 申す · する → いたす · 見る → 拝見する · 聞く/訪問 → 伺う · 会う → お目にかかる · 知る → 存じる" },
+            { label: "お + V-ます stem + します", value: "持ちます → お持ちします, 送ります → お送りします" },
+            { label: "ご + する-noun + します", value: "案内します → ご案内します, 説明します → ご説明します" },
+            { label: "Special humble verbs", value: "行く/来る → 参る, いる → おる, 食べる/飲む/もらう → いただく, 言う → 申す, する → いたす, 見る → 拝見する, 聞く/訪問 → 伺う, 会う → お目にかかる, 知る → 存じる" },
           ],
           irregulars: "Never apply 謙譲語 to the OTHER person's actions. 謙譲語 is strictly for yourself or your in-group!",
         },

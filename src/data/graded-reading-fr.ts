@@ -10,7 +10,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "book",
     title: "Le chat des toits de Lyon",
     englishTitle: "The Cat of Lyon’s Rooftops",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     blurb:
       "A ginger cat in a faded blue ribbon visits Camille’s Croix-Rousse windowsill every dusk, and carries secret notes across the rooftops.",
     chapters: [
@@ -155,7 +155,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "book",
     title: "La librairie du passage couvert",
     englishTitle: "The Bookshop in the Covered Passage",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "Sheltering from an October storm in a Parisian covered passage, Léo discovers a bookshop where every novel hides a handwritten clue.",
     chapters: [
@@ -300,7 +300,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "book",
     title: "Trois cartes postales de Bretagne",
     englishTitle: "Three Postcards from Brittany",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "In her grandmother’s attic near Saint-Malo, Inès uncovers three unsent 1978 postcards and follows them along the windy Breton coast.",
     chapters: [
@@ -415,7 +415,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "Le matin à la boulangerie",
     englishTitle: "Morning at the Bakery",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "At seven-fifteen in the morning, the warm smell of fresh yeast and crispy crust turns a sleepy street into a neighborhood ritual.",
@@ -462,7 +462,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "Le marché du samedi matin",
     englishTitle: "The Saturday Morning Market",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "Striped awnings, fragrant peaches, a sliver of aged comté on the tip of a knife, and a basket that always grows heavier than planned.",
@@ -510,7 +510,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "Les boîtes vertes de la Seine",
     englishTitle: "The Green Bookstalls Along the Seine",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "3 min",
     blurb:
       "When the padlocks open along the stone parapets of Paris, the iconic green boxes reveal yellowed novels, old engravings, and quiet discoveries.",
@@ -558,7 +558,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "Un dimanche sans téléphone",
     englishTitle: "A Sunday Without a Phone",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "3 min",
     blurb:
       "Slipping a switched-off phone into a kitchen drawer feels odd for the first hour, until Sunday suddenly stretches wide and peaceful.",
@@ -605,7 +605,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "La petite salle de quartier",
     englishTitle: "The Neighborhood Cinema",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "4 min",
     blurb:
       "Red velvet seats that creak softly, no booming ads, and the quiet companionship of strangers sharing a rainy Tuesday night film.",
@@ -653,7 +653,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     format: "short",
     title: "Première neige en Savoie",
     englishTitle: "First Snow in Savoie",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     readTimeLabel: "4 min",
     blurb:
       "Before even opening the wooden shutters, an unmistakable hushed silence announces that winter has quietly arrived over the Savoie valley.",

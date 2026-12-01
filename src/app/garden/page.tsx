@@ -266,8 +266,8 @@ export default function GardenPage() {
                   <p className="text-xs text-[var(--nook-ink-muted)]">
                     {locale === "pt"
                       ? `Nível ${selectedSpecimen.tier} de 4`
-                      : `Tier ${selectedSpecimen.tier} of 4`}{" "}
-                    ·{" "}
+                      : `Tier ${selectedSpecimen.tier} of 4`}
+                    ,{" "}
                     {getLocalizedSpeciesCountLabel(
                       selectedSpecimen.speciesId,
                       selectedSpecimen.count,

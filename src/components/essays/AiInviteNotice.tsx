@@ -41,7 +41,7 @@ export function AiInviteNotice({
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3.5 text-xs text-[var(--nook-ink-muted)]">
       <div className="min-w-0 space-y-0.5">
         <div className="text-sm font-medium text-[var(--nook-ink)]">
-          {isPt ? `${featureName} · por convite` : `${featureName} · invite-only`}
+          {isPt ? `${featureName} (por convite)` : `${featureName} (invite-only)`}
         </div>
         {extraNote && <p className="text-xs text-[var(--nook-ink-subtle)]">{extraNote}</p>}
       </div>

@@ -152,7 +152,7 @@ describe("Supabase cloud sync mappers", () => {
         origin: "custom",
         title: "マイメモ",
         englishTitle: "My note",
-        levelBadge: "Steady · N4",
+        levelBadge: "Steady (N4)",
         readTimeLabel: "2 min",
         blurb: "",
         chapters: [{ title: "マイメモ", paragraphs: [{ text: "今日は晴れです。", english: "" }], glossary: [] }],

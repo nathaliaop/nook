@@ -478,7 +478,7 @@ export function EssaysPanel() {
               {activeLang === "JP"
                 ? `${essayText.trim().length} ${t.desk.characters}`
                 : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} ${t.desk.words}`}
-              {essayText.trim().length > 0 ? ` · ${t.desk.draftSaved}` : ""}
+              {essayText.trim().length > 0 ? `, ${t.desk.draftSaved}` : ""}
             </span>
 
             <button
@@ -524,7 +524,7 @@ export function EssaysPanel() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                   <span className="font-mono">
-                    {entry.language} ·{" "}
+                    {entry.language},{" "}
                     {new Date(entry.createdAt).toLocaleDateString(
                       locale === "pt" ? "pt-BR" : undefined,
                       {

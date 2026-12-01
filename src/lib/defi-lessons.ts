@@ -624,7 +624,7 @@ export function formatDefiLessonTitle(
     : locale === "pt"
       ? sub.dossierLabelPt
       : sub.dossierLabelEn;
-  return `${unitTheme} · ${detailLabel}`;
+  return `${unitTheme}: ${detailLabel}`;
 }
 
 /**

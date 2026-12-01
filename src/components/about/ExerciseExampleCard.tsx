@@ -172,15 +172,15 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
   };
 
   const unitMetaByType: Record<ExerciseType, string> = {
-    vocab: `JP · MNN L33 · ${t.lessons.sprint}`,
-    nuance: `JP · MNN L33 · ${t.lessons.sprint}`,
-    reading: `JP · MNN L32 · ${t.lessons.sprint}`,
-    kanji: `JP · BKB L16 · ${t.lessons.sprint}`,
-    speak: `JP · MNN L33 · ${t.lessons.sprint}`,
-    listen: `JP · MNN L32 · ${t.lessons.sprint}`,
-    cloze: `JP · MNN L31 · ${t.lessons.sprint}`,
-    transform: `JP · MNN L32 · ${t.lessons.sprint}`,
-    produce: `JP · MNN L31 · ${t.lessons.sprint}`,
+    vocab: `JP / MNN L33 / ${t.lessons.sprint}`,
+    nuance: `JP / MNN L33 / ${t.lessons.sprint}`,
+    reading: `JP / MNN L32 / ${t.lessons.sprint}`,
+    kanji: `JP / BKB L16 / ${t.lessons.sprint}`,
+    speak: `JP / MNN L33 / ${t.lessons.sprint}`,
+    listen: `JP / MNN L32 / ${t.lessons.sprint}`,
+    cloze: `JP / MNN L31 / ${t.lessons.sprint}`,
+    transform: `JP / MNN L32 / ${t.lessons.sprint}`,
+    produce: `JP / MNN L31 / ${t.lessons.sprint}`,
   };
 
   return (

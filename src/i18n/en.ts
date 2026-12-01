@@ -280,7 +280,7 @@ export const EN_MESSAGES: Messages = {
     french: "French",
     japaneseShort: "JP",
     frenchShort: "FR",
-    aiInviteOnly: "AI · Invite-only",
+    aiInviteOnly: "AI (Invite-only)",
     worksWithoutAi: "Works without AI",
   },
   study: {
@@ -321,8 +321,8 @@ export const EN_MESSAGES: Messages = {
       reachedStage: (name, stage) => `Your ${name} reached ${stage}`,
       bloomSub: "Added to your greenhouse. Plant a fresh seed whenever you’re ready.",
       dayCompleteSub: "You hit today’s goal. Your garden is tended for today.",
-      step1Jp: "Step 1 of 2 · Choose your next Japanese seed",
-      step2Fr: "Step 2 of 2 · Choose your next French seed",
+      step1Jp: "Step 1 of 2: Choose your next Japanese seed",
+      step2Fr: "Step 2 of 2: Choose your next French seed",
       chooseJpSeed: "Choose your next Japanese seed to plant",
       chooseFrSeed: "Choose your next French seed to plant",
       change: "Change",
@@ -462,7 +462,7 @@ export const EN_MESSAGES: Messages = {
     weakSpotsBody:
       "Cards missed twice gather at the top of Lessons for focused review.",
     deskTitle: "Desk",
-    deskBadge: "Read offline · Essays and Chat AI",
+    deskBadge: "Read offline, Essays and Chat AI",
     deskBody:
       "Graded Short Reads and Mini-Books with comprehension checks offline, plus weekly Essays and voice Chat with AI.",
     livingGardenTitle: "Garden",

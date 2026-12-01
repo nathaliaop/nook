@@ -359,7 +359,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Lyon? Sim, já fui lá duas vezes e guardo uma excelente lembrança de lá.",
-        note: "y (aller À Lyon) · en (garder un souvenir DE Lyon)",
+        note: "y (aller À Lyon), en (garder un souvenir DE Lyon)",
       },
       {
         question: "O que sobrou na cozinha?",
@@ -371,7 +371,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Você quer maçãs? Ainda restam quatro na cozinha, pode pegá-las.",
-        note: "en (quantidade de maçãs) · les (objeto direto)",
+        note: "en (quantidade de maçãs), les (objeto direto)",
       },
     ],
   },
@@ -428,13 +428,13 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Os modos estão trocados: avant que pede subjonctif porque a ação ainda não ocorreu. Après que remete a um fato realizado e exige indicatif.",
     ],
     askHint:
-      "Regra prática: antes de acontecer (avant que) = incerto → subjonctif · depois de acontecer (après que / une fois que) = fato → indicatif.",
+      "Regra prática: antes de acontecer (avant que) = incerto → subjonctif, depois de acontecer (après que / une fois que) = fato → indicatif.",
   },
   "defi39-nuance-nimporte": {
     prompt:
       "Escolha a expressão natural em francês para “Qualquer pessoa pode participar do coletivo, mas não se deve falar bobagem”:",
     optionExplanations: [
-      "Correto! n’importe qui = qualquer pessoa · dire n’importe quoi = falar qualquer besteira / bobagem.",
+      "Correto! n’importe qui = qualquer pessoa, dire n’importe quoi = falar qualquer besteira / bobagem.",
       "qui se refere a pessoas (qualquer um). Quoi se refere a coisas ou falas (qualquer coisa / besteira).",
     ],
     askHint:
@@ -459,7 +459,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Como se plaindre exige a preposição DE (se plaindre de quelque chose = “reclamar de algo”), o início da estrutura de ênfase deve ser Ce dont (“Aquilo de que...”).",
     askHint:
-      "Teste a regência do verbo: sujeito → Ce qui · objeto direto → Ce que · regido por de → Ce dont.",
+      "Teste a regência do verbo: sujeito → Ce qui, objeto direto → Ce que, regido por de → Ce dont.",
   },
   "defi38-cloze-volonte-subj": {
     cue: "Conjugue atteindre no subjonctif présent depois de “exiger que”",
@@ -484,7 +484,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "se faire marcher dessus significa deixar que pisem em você sem reagir. Exatamente o oposto de ne rien lâcher!",
     ],
     askHint:
-      "Expressões-chave da U8: ne rien lâcher (não desistir) · broyer du noir (ficar melancólico) · avoir le sang chaud (ter sangue quente).",
+      "Expressões-chave da U8: ne rien lâcher (não desistir), broyer du noir (ficar melancólico), avoir le sang chaud (ter sangue quente).",
   },
   "defi38-produce-revendication": {
     cue: "Escreva 1 reivindicação de manifesto cívico usando « Nous réclamons / exigeons que + subjonctif ».",
@@ -578,7 +578,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "« plus bon » é incorreto em francês: use sempre « meilleur ».",
     ],
     askHint:
-      "bon → meilleur (adjetivo) · bien → mieux (advérbio).",
+      "bon → meilleur (adjetivo), bien → mieux (advérbio).",
   },
   "defi21-cloze-futur-simple": {
     cue: "Conjugue o verbo irregular faire no futur simple (nous)",
@@ -604,7 +604,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Eu raramente compro roupas pela internet porque prefiro tocar os tecidos e apoiar as pequenas lojas do bairro.",
-        note: "j’achète · je préfère (acento grave è) · rarement",
+        note: "j’achète, je préfère (acento grave è), rarement",
       },
       {
         question: "Como mudaram os hábitos de compra deles?",
@@ -617,7 +617,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Antes, a gente pedia encomendas demais pela internet, mas agora compramos nossos produtos secos a granel e pagamos sempre na loja.",
-        note: "trop de + substantivo · nous achetons (sem acento) · nous payons",
+        note: "trop de + substantivo, nous achetons (sem acento), nous payons",
       },
     ],
   },
@@ -677,7 +677,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Aquele romance policial? Eu emprestei para a minha irmã na semana passada, e ela o lê toda noite antes de dormir.",
-        note: "je l’ai prêté (COD antes do auxiliar) · elle le lit (COD antes do verbo)",
+        note: "je l’ai prêté (COD antes do auxiliar), elle le lit (COD antes do verbo)",
       },
       {
         question: "Como o falante mantém contato com os avós?",
@@ -721,7 +721,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "voir quelqu’un é transitivo direto (COD → les), enquanto parler À quelqu’un é indireto (COI → leur).",
     askHint:
-      "Confira sempre se o verbo pede preposição à: voir Ø → les · parler à → leur.",
+      "Confira sempre se o verbo pede preposição à: voir Ø → les, parler à → leur.",
   },
 
   // ── Chunk 4: Défi 2 U2–U8 + Défi 3 U1 Reading ──────────────────────────────
@@ -748,7 +748,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Nosso novo apartamento é um pouco menor que o antigo, mas é muito mais claro e sobretudo mais bem isolado contra o barulho.",
-        note: "moins grand que · plus lumineux · mieux isolé (bien → mieux)",
+        note: "moins grand que, plus lumineux, mieux isolé (bien → mieux)",
       },
       {
         question: "Por que o falante gosta do bairro da Croix-Rousse?",
@@ -761,7 +761,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Para mim, a Croix-Rousse é o bairro mais agradável de Lyon: tem menos trânsito do que no centro e tantos pequenos cafés quanto lá.",
-        note: "le plus agréable de · moins de + substantivo · autant de + substantivo",
+        note: "le plus agréable de, moins de + substantivo, autant de + substantivo",
       },
     ],
   },
@@ -784,7 +784,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "O comparativo do advérbio bien é mieux (nunca « plus bien »). Aqui ele modifica o verbo dormir (“durmo muito melhor”).",
     askHint:
-      "Adjetivo bon → meilleur(e)(s) · advérbio bien → mieux.",
+      "Adjetivo bon → meilleur(e)(s), advérbio bien → mieux.",
   },
   "defi23-transform-1": {
     cue: "Una estas duas observações em uma única comparação usando “plus ... que”",
@@ -858,7 +858,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Em junho do ano que vem, vou terminar meu mestrado e procurarei uma vaga em uma associação que trabalha com transição ecológica.",
-        note: "terminerai · chercherai (futur simple) · qui + verbo",
+        note: "terminerai, chercherai (futur simple), qui + verbo",
       },
       {
         question: "O que o falante diz sobre o estágio?",
@@ -871,7 +871,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "O ateliê onde faço meu estágio é muito claro, e os projetos que a equipe me confia vão me permitir aprender rápido.",
-        note: "où (lugar) · que (objeto direto) · permettront (futur simple)",
+        note: "où (lugar), que (objeto direto), permettront (futur simple)",
       },
     ],
   },
@@ -898,7 +898,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Quando o pronome relativo vem seguido diretamente de verbo (demande), ele é sujeito → use sempre qui.",
     ],
     askHint:
-      "Checagem rápida: qui + verbo · que + sujeito + verbo · où = lugar ou tempo.",
+      "Checagem rápida: qui + verbo, que + sujeito + verbo, où = lugar ou tempo.",
   },
   "defi25-transform-1": {
     cue: "Una as duas frases com “où” e passe o segundo verbo para o futur simple",
@@ -928,7 +928,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     englishGloss:
       "Você parece cansado: deveria descansar um pouco, e não vá dormir tarde demais.",
     askHint:
-      "Repare na inversão do pronome: afirmativo = Repose-toi ! · negativo = Ne te couche pas !",
+      "Repare na inversão do pronome: afirmativo = Repose-toi !, negativo = Ne te couche pas !",
   },
   "defi26-nuance-1": {
     prompt:
@@ -939,7 +939,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "No imperativo negativo, nunca coloque -toi depois do verbo. Volte à ordem padrão antes do verbo: ne t’inquiète pas.",
     ],
     askHint:
-      "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la! · Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
+      "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la!, Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
   },
   "defi26-transform-1": {
     cue: "Suavize esta ordem direta transformando-a em conselho com “tu devrais” (conditionnel présent)",
@@ -985,7 +985,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Antes eu comprava várias revistas culturais por mês, mas hoje não compro mais nenhuma: só ouço programas de rádio sobre cinema.",
-        note: "ne ... plus (não mais) · ne ... que (só / apenas)",
+        note: "ne ... plus (não mais), ne ... que (só / apenas)",
       },
     ],
   },
@@ -1041,7 +1041,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     englishGloss:
       "A Bretanha? Fui lá no verão passado e guardo uma lembrança maravilhosa de lá.",
     askHint:
-      "aller en Bretagne (lugar) → j’y suis allé · garder un souvenir de la Bretagne (de + substantivo) → j’en garde.",
+      "aller en Bretagne (lugar) → j’y suis allé, garder un souvenir de la Bretagne (de + substantivo) → j’en garde.",
   },
   "defi28-nuance-1": {
     prompt:
@@ -1049,10 +1049,10 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     optionExplanations: [
       "Os dois pronomes estão invertidos: penser À pede y, enquanto parler DE pede en.",
       "j’y pense está correto (penser à), mas parler DE quelque chose exige en → j’en parle.",
-      "Correto! penser À + coisa → y (j’y pense) · parler DE + coisa → en (j’en parle).",
+      "Correto! penser À + coisa → y (j’y pense), parler DE + coisa → en (j’en parle).",
     ],
     askHint:
-      "Verifique sempre a preposição do verbo: à → y · de → en.",
+      "Verifique sempre a preposição do verbo: à → y, de → en.",
   },
   "defi28-transform-1": {
     cue: "Una estas duas ações simultâneas usando o gérondif (en + participe présent de marcher)",
@@ -1091,7 +1091,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Depois de être heureux/heureuse que com outro sujeito (ses amis), usa-se o subjonctif présent: être → qu’ils soient (“que seus amigos estejam”).",
     askHint:
-      "Mesmo sujeito = être heureux de + infinitif · sujeitos diferentes = être heureux que + subjonctif.",
+      "Mesmo sujeito = être heureux de + infinitif, sujeitos diferentes = être heureux que + subjonctif.",
   },
   "defi31-transform-1": {
     cue: "Una estas duas ideias em uma narrativa no passado usando o imparfait para o cenário e o passé composé para a interrupção",
@@ -1132,7 +1132,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Para dizer “o que me fascina”, use o pronome objeto me antes de fascine (Ce qui me fascine), e não o sujeito je.",
     ],
     askHint:
-      "Checagem rápida: verbo logo em seguida → ce qui · sujeito + verbo em seguida → ce que.",
+      "Checagem rápida: verbo logo em seguida → ce qui, sujeito + verbo em seguida → ce que.",
   },
   "defi32-transform-1": {
     cue: "Destaque “les grands-parents” usando ce sont / c’est ... qui",
@@ -1485,7 +1485,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Evite malgré que: antes de uma oração com verbo conjugado, use bien que + subjonctif ou même si + indicatif.",
     ],
     askHint:
-      "Três caminhos seguros para concessão: malgré + substantivo · bien que / quoique + subjonctif · même si + indicatif.",
+      "Três caminhos seguros para concessão: malgré + substantivo, bien que / quoique + subjonctif, même si + indicatif.",
   },
   "notes-fr-cloze-apres-avoir": {
     cue: "Use o infinitif passé depois de “Après” (“Depois de terminar meus estudos”)",
@@ -1523,7 +1523,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Aqui os tempos estão invertidos: a ação de fundo contínua precisa do imparfait.",
     ],
     askHint:
-      "Essência do Défi 3 U1: imparfait = cenário/hábito · passé composé = acontecimento pontual.",
+      "Essência do Défi 3 U1: imparfait = cenário/hábito, passé composé = acontecimento pontual.",
   },
   "defi28-cloze-y-en": {
     cue: "Substitua “de la piscine” pelo pronome correto (y / en)",
@@ -1544,7 +1544,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "nous cherchions [le restaurant] → objeto direto, portanto use que.",
     askHint:
-      "qui = sujeito (seguido de verbo) · que = objeto direto (seguido de sujeito + verbo) · où = lugar ou tempo.",
+      "qui = sujeito (seguido de verbo), que = objeto direto (seguido de sujeito + verbo), où = lugar ou tempo.",
   },
   "defi22-nuance-cod-coi": {
     prompt:

@@ -30,7 +30,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L1 · Listening",
+    sourceRef: "MNN I L1 - Listening",
     payload: {
       askHint:
         "Listen for N1 は N2 です / じゃありません (identity) and N1 の N2 (company or school affiliation).",
@@ -76,7 +76,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L1 · Reading",
+    sourceRef: "MNN I L1 - Reading",
     payload: buildReadingPayload(
       "ワットさんはイギリス人[じん]の先生[せんせい]です。イーさんも富士大学[ふじだいがく]の先生[せんせい]です。",
       "Mr. Watt is a British teacher. Ms. Lee is also a teacher at Fuji University.",
@@ -89,7 +89,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L1 · Speaking",
+    sourceRef: "MNN I L1 - Speaking",
     payload: {
       cue: "Say aloud: Mention that Mr. Miller is also an employee of IMC.",
       targetText: "ミラーさんもIMCの社員です",
@@ -105,7 +105,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L1 · Nuance",
+    sourceRef: "MNN I L1 - Nuance",
     payload: {
       prompt:
         "You just said you are a student, and now you want to add that Tanaka is also a student. Which sentence is natural?",
@@ -135,7 +135,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L1 · Cloze",
+    sourceRef: "MNN I L1 - Cloze",
     payload: {
       cue: "Complete the polite negative copula (“I am not a doctor”)",
       before: "わたしは医者",
@@ -153,7 +153,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L1 · Transform",
+    sourceRef: "MNN I L1 - Transform",
     payload: {
       cue: "Turn this statement into a polite yes/no question.",
       sourceSentence: "サントスさんは会社員です。",
@@ -170,7 +170,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L1 · Produce",
+    sourceRef: "MNN I L1 - Produce",
     payload: {
       cue: "Introduce yourself or a colleague with an affiliation using N1 は N2 の N3 です.",
       patternHint: "Pattern: [Name/わたし] は [Company/School] の [Role] です。",
@@ -189,7 +189,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L2 · Listening",
+    sourceRef: "MNN I L2 - Listening",
     payload: {
       askHint:
         "Listen for これ/それ/あれ (this/that), N1 の N2 (topic or owner), and いいえ、ちがいます.",
@@ -233,7 +233,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L2 · Reading",
+    sourceRef: "MNN I L2 - Reading",
     payload: buildReadingPayload(
       "これは日本語[にほんご]の本[ほん]です。その辞書[じしょ]は田中[たなか]さんのです。",
       "This is a Japanese book. That dictionary is Tanaka’s.",
@@ -246,7 +246,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L2 · Speaking",
+    sourceRef: "MNN I L2 - Speaking",
     payload: {
       cue: "Say aloud: Ask what kind of magazine the listener is holding.",
       targetText: "それは何の雑誌ですか",
@@ -262,7 +262,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L2 · Nuance",
+    sourceRef: "MNN I L2 - Nuance",
     payload: {
       prompt:
         "You are holding a notebook in your own hand and want to say “This notebook is mine.” Which is correct?",
@@ -292,7 +292,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L2 · Cloze",
+    sourceRef: "MNN I L2 - Cloze",
     payload: {
       cue: "Choose the demonstrative for an object near the listener (“that bag”)",
       before: "",
@@ -310,7 +310,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L2 · Transform",
+    sourceRef: "MNN I L2 - Transform",
     payload: {
       cue: "Combine into a single either/or question (“Is this a ‘1’ or a ‘7’?”).",
       sourceSentence: "これは「1」です。これは「7」です。",
@@ -327,7 +327,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L2 · Produce",
+    sourceRef: "MNN I L2 - Produce",
     payload: {
       cue: "Point to an item and state what it is about or who owns it using これ/それ/この/その and の.",
       patternHint: "Pattern: これは [Topic] の [Noun] です。 / この [Noun] は [Owner] のです。",
@@ -346,7 +346,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L3 · Listening",
+    sourceRef: "MNN I L3 - Listening",
     payload: {
       askHint:
         "Listen for あちら (polite direction), floor numbers (〜階), どこの (origin), and prices (〜円).",
@@ -390,7 +390,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L3 · Reading",
+    sourceRef: "MNN I L3 - Reading",
     payload: buildReadingPayload(
       "会議室[かいぎしつ]は三階[さんがい]です。受付[うけつけ]は一階[いっかい]です。",
       "The conference room is on the third floor. The reception desk is on the first floor.",
@@ -403,7 +403,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L3 · Speaking",
+    sourceRef: "MNN I L3 - Speaking",
     payload: {
       cue: "Say aloud: Politely ask a shop clerk how much this necktie costs.",
       targetText: "すみません、このネクタイはいくらですか",
@@ -419,7 +419,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L3 · Nuance",
+    sourceRef: "MNN I L3 - Nuance",
     payload: {
       prompt:
         "You meet a new business client and want to politely ask which company they work for. Which is most appropriate?",
@@ -449,7 +449,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L3 · Cloze",
+    sourceRef: "MNN I L3 - Cloze",
     payload: {
       cue: "Ask where a product was made (“Where is this car from?”)",
       before: "これは",
@@ -467,7 +467,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L3 · Transform",
+    sourceRef: "MNN I L3 - Transform",
     payload: {
       cue: "Make this direction more polite for a customer using こちら・そちら・あちら.",
       sourceSentence: "エレベーターはあそこです。",
@@ -475,7 +475,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "エレベーターはあちらです。",
       requiredKeywords: ["あちら"],
       explanation: "あちら is the polite equivalent of あそこ when guiding guests or customers.",
-      askHint: "ここ → こちら · そこ → そちら · あそこ → あちら · どこ → どちら.",
+      askHint: "ここ → こちら, そこ → そちら, あそこ → あちら, どこ → どちら.",
     },
   },
   {
@@ -484,7 +484,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L3 · Produce",
+    sourceRef: "MNN I L3 - Produce",
     payload: {
       cue: "Ask where a facility in a building is, or ask the price/origin of an item.",
       patternHint: "Pattern: [Place] はどこ/どちらですか。 / この [Item] はいくらですか。",
@@ -503,7 +503,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L4 · Listening",
+    sourceRef: "MNN I L4 - Listening",
     payload: {
       askHint:
         "Listen for 〜から〜まで (from…to…), days of the week, and past negative 〜ませんでした.",
@@ -549,7 +549,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L4 · Reading",
+    sourceRef: "MNN I L4 - Reading",
     payload: buildReadingPayload(
       "毎朝[まいあさ]六時半[ろくじはん]に起[お]きます。仕事[しごと]は九時[くじ]から五時[ごじ]までです。",
       "I wake up at 6:30 every morning. Work is from 9:00 to 5:00.",
@@ -562,7 +562,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L4 · Speaking",
+    sourceRef: "MNN I L4 - Speaking",
     payload: {
       cue: "Say aloud: Tell someone that you wake up at 7:00 every morning.",
       targetText: "毎朝七時に起きます",
@@ -578,7 +578,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L4 · Nuance",
+    sourceRef: "MNN I L4 - Nuance",
     payload: {
       prompt:
         "You want to say “I studied at 9:00 yesterday.” Which sentence uses time particles accurately?",
@@ -599,7 +599,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           explanation: "で is not used to mark a specific clock time for an action. Use に.",
         },
       ],
-      askHint: "Rule: Specific numeric times (七時, 三月) → に · relative words (きのう, 毎日) → no に.",
+      askHint: "Rule: Specific numeric times (七時, 三月) → に, relative words (きのう, 毎日) → no に.",
     },
   },
   {
@@ -608,7 +608,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L4 · Cloze",
+    sourceRef: "MNN I L4 - Cloze",
     payload: {
       cue: "Put the verb into polite past negative (“I did not study last night”)",
       before: "きのうの晩、",
@@ -617,7 +617,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["勉強しませんでした", "べんきょうしませんでした"],
       answerDisplay: "勉強しませんでした (べんきょうしませんでした)",
       explanation: "Polite past negative attaches でした to the negative 〜ません form.",
-      askHint: "The 4 polite endings: 〜ます · 〜ません · 〜ました · 〜ませんでした.",
+      askHint: "The 4 polite endings: 〜ます, 〜ません, 〜ました, 〜ませんでした.",
     },
   },
   {
@@ -626,7 +626,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L4 · Transform",
+    sourceRef: "MNN I L4 - Transform",
     payload: {
       cue: "Rewrite to say you did not work yesterday (past negative).",
       sourceSentence: "わたしは毎日働きます。",
@@ -643,7 +643,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L4 · Produce",
+    sourceRef: "MNN I L4 - Produce",
     payload: {
       cue: "Describe part of your daily routine using a clock time with に or a time span with から〜まで.",
       patternHint: "Pattern: 毎朝 [Time] に [V-ます]。 / [Time] から [Time] まで [V-ます]。",
@@ -662,7 +662,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L5 · Listening",
+    sourceRef: "MNN I L5 - Listening",
     payload: {
       askHint:
         "Listen for destination へ, transport で, companion と, and dates (〜月〜日).",
@@ -705,7 +705,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L5 · Reading",
+    sourceRef: "MNN I L5 - Reading",
     payload: buildReadingPayload(
       "先週[せんしゅう]の日曜日[にちようび]、家族[かぞく]と電車[でんしゃ]で大阪[おおさか]へ行[い]きました。きのうの夜[よる]、家[いえ]へ帰[かえ]りました。",
       "Last Sunday, I went to Osaka by train with my family. Yesterday evening, I returned home.",
@@ -718,7 +718,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L5 · Speaking",
+    sourceRef: "MNN I L5 - Speaking",
     payload: {
       cue: "Say aloud: Say that you went to Kyoto by train with a friend.",
       targetText: "友達と電車で京都へ行きました",
@@ -734,7 +734,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L5 · Nuance",
+    sourceRef: "MNN I L5 - Nuance",
     payload: {
       prompt:
         "You want to say “I go to the station on foot alone.” Which sentence handles particles correctly?",
@@ -764,7 +764,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L5 · Cloze",
+    sourceRef: "MNN I L5 - Cloze",
     payload: {
       cue: "Insert the particle for means of transportation (“by bus”)",
       before: "毎日バス",
@@ -782,7 +782,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L5 · Transform",
+    sourceRef: "MNN I L5 - Transform",
     payload: {
       cue: "Change to total negation (“I didn’t go anywhere on Sunday”).",
       sourceSentence: "日曜日、スーパーへ行きました。",
@@ -799,7 +799,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L5 · Produce",
+    sourceRef: "MNN I L5 - Produce",
     payload: {
       cue: "Write where you went (or will go), with whom (と), and how you traveled (で).",
       patternHint: "Pattern: [Person] と [Vehicle] で [Place] へ 行きます/行きました。",
@@ -818,7 +818,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L6 · Listening",
+    sourceRef: "MNN I L6 - Listening",
     payload: {
       askHint:
         "Listen for V-ませんか (invitation), V-ましょう (let’s), Place で Object を V, and それから.",
@@ -864,7 +864,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L6 · Reading",
+    sourceRef: "MNN I L6 - Reading",
     payload: buildReadingPayload(
       "毎朝[まいあさ]、家[いえ]でコーヒーを飲[の]みます。それから、駅[えき]で新聞[しんぶん]を買[か]います。",
       "Every morning, I drink coffee at home. After that, I buy a newspaper at the station.",
@@ -877,7 +877,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L6 · Speaking",
+    sourceRef: "MNN I L6 - Speaking",
     payload: {
       cue: "Say aloud: Invite a coworker to have lunch together.",
       targetText: "いっしょに昼ごはんを食べませんか",
@@ -893,7 +893,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L6 · Cloze",
+    sourceRef: "MNN I L6 - Cloze",
     payload: {
       cue: "Form a polite invitation (“Won’t you watch a movie together tomorrow?”)",
       before: "あした、いっしょに映画を",
@@ -911,7 +911,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L6 · Transform",
+    sourceRef: "MNN I L6 - Transform",
     payload: {
       cue: "Turn this statement into a friendly suggestion (“Let’s take a short break”).",
       sourceSentence: "ちょっと休みます。",
@@ -928,7 +928,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L6 · Produce",
+    sourceRef: "MNN I L6 - Produce",
     payload: {
       cue: "Write a sentence about an action you do at a specific place using Place で Object を V.",
       patternHint: "Pattern: [Place] で [Object] を [V-ます/ました]。",
@@ -947,7 +947,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L7 · Listening",
+    sourceRef: "MNN I L7 - Listening",
     payload: {
       askHint:
         "Listen for もらいます (receive), あげます (give), Tool で, and もう〜ましたか / まだです.",
@@ -991,7 +991,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L7 · Reading",
+    sourceRef: "MNN I L7 - Reading",
     payload: buildReadingPayload(
       "わたしは日本語[にほんご]で友達[ともだち]に手紙[てがみ]を書[か]きました。きのう、母[はは]からきれいな花[はな]をもらいました。",
       "I wrote a letter to my friend in Japanese. Yesterday, I received pretty flowers from my mother.",
@@ -1004,7 +1004,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L7 · Speaking",
+    sourceRef: "MNN I L7 - Speaking",
     payload: {
       cue: "Say aloud: Say that you received a watch from your father on your birthday.",
       targetText: "誕生日に父に時計をもらいました",
@@ -1020,7 +1020,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L7 · Nuance",
+    sourceRef: "MNN I L7 - Nuance",
     payload: {
       prompt:
         "You want to tell a friend “I received this watch from my father.” Which verb expresses the right direction?",
@@ -1050,7 +1050,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L7 · Cloze",
+    sourceRef: "MNN I L7 - Cloze",
     payload: {
       cue: "Fill in the past tense of “to borrow (from someone)”",
       before: "きのう、友達にCDを",
@@ -1068,7 +1068,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L7 · Transform",
+    sourceRef: "MNN I L7 - Transform",
     payload: {
       cue: "Rewrite from Maria’s perspective using もらいました (“Maria received flowers from Mr. Miller”).",
       sourceSentence: "ミラーさんはマリアさんに花をあげました。",
@@ -1085,7 +1085,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L7 · Produce",
+    sourceRef: "MNN I L7 - Produce",
     payload: {
       cue: "Write a sentence about doing something with a tool/language (で), or giving/receiving something (あげます・もらいます).",
       patternHint: "Pattern: [Tool/Lang] で [Obj] を V。 / [Person] に [Obj] を あげました/もらいました。",
@@ -1104,7 +1104,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L8 · Listening",
+    sourceRef: "MNN I L8 - Listening",
     payload: {
       askHint:
         "Listen for い-adjectives, な-adjectives, とても (very), あまり + negative (not very), and 〜が、〜 (but).",
@@ -1150,7 +1150,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L8 · Reading",
+    sourceRef: "MNN I L8 - Reading",
     payload: buildReadingPayload(
       "この部屋[へや]は新[あたら]しいです。とても静[しず]かですが、あまり大[おお]きくないです。",
       "This room is new. It is very quiet, but it is not very big.",
@@ -1163,7 +1163,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L8 · Speaking",
+    sourceRef: "MNN I L8 - Speaking",
     payload: {
       cue: "Say aloud: Say that this job is busy, but very interesting.",
       targetText: "この仕事は忙しいですが、とてもおもしろいです",
@@ -1179,7 +1179,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L8 · Nuance",
+    sourceRef: "MNN I L8 - Nuance",
     payload: {
       prompt:
         "You want to say “My room is not very clean.” Watch how きれい conjugates!",
@@ -1209,7 +1209,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L8 · Cloze",
+    sourceRef: "MNN I L8 - Cloze",
     payload: {
       cue: "Give the negative form of the irregular adjective いい (“not very good”)",
       before: "この辞書はあまり",
@@ -1227,7 +1227,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L8 · Transform",
+    sourceRef: "MNN I L8 - Transform",
     payload: {
       cue: "Join these two contrasting sentences with が (“but”).",
       sourceSentence: "このカメラは新しいです。あまり高くないです。",
@@ -1244,7 +1244,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L8 · Produce",
+    sourceRef: "MNN I L8 - Produce",
     payload: {
       cue: "Describe a town, room, or food using an い-adjective or な-adjective with とても or あまり.",
       patternHint: "Pattern: [Topic] はとても [Adj] です。 / あまり [Adj-neg] です。",
@@ -1263,7 +1263,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L9 · Listening",
+    sourceRef: "MNN I L9 - Listening",
     payload: {
       askHint:
         "Listen for N が あります・わかります・好きです, degree adverbs (よく・あまり), and 〜から (because).",
@@ -1307,7 +1307,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L9 · Reading",
+    sourceRef: "MNN I L9 - Reading",
     payload: buildReadingPayload(
       "わたしは音楽[おんがく]が好[す]きですから、よくコンサートへ行[い]きます。きょうは時間[じかん]がありませんから、新聞[しんぶん]を読[よ]みません。",
       "Because I like music, I often go to concerts. Because I don’t have time today, I won’t read the newspaper.",
@@ -1320,7 +1320,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L9 · Speaking",
+    sourceRef: "MNN I L9 - Speaking",
     payload: {
       cue: "Say aloud: Explain that you don’t read the newspaper because you don’t have time.",
       targetText: "時間がありませんから、新聞を読みません",
@@ -1336,7 +1336,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L9 · Nuance",
+    sourceRef: "MNN I L9 - Nuance",
     payload: {
       prompt:
         "You want to say “I understand a little Japanese.” Which sentence is grammatically accurate?",
@@ -1366,7 +1366,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L9 · Cloze",
+    sourceRef: "MNN I L9 - Cloze",
     payload: {
       cue: "Connect the reason to the result (“Because I have an exam tomorrow, I will study tonight”)",
       before: "あした試験があります",
@@ -1384,7 +1384,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L9 · Transform",
+    sourceRef: "MNN I L9 - Transform",
     payload: {
       cue: "Combine into one cause-and-effect sentence using から.",
       sourceSentence: "細かいお金がありません。コーヒーを買いません。",
@@ -1401,7 +1401,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L9 · Produce",
+    sourceRef: "MNN I L9 - Produce",
     payload: {
       cue: "Write about something you like, are good at, or understand (with が), or give a reason with から.",
       patternHint: "Pattern: わたしは [N] が 好きです/わかります。 / [Reason] から、[Result]。",
@@ -1420,7 +1420,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L10 · Listening",
+    sourceRef: "MNN I L10 - Listening",
     payload: {
       askHint:
         "Listen for あります (inanimate) vs います (people/animals), position nouns, and N1 や N2 など.",
@@ -1466,7 +1466,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L10 · Reading",
+    sourceRef: "MNN I L10 - Reading",
     payload: buildReadingPayload(
       "駅[えき]の近[ちか]くに大[おお]きいスーパーがあります。その隣[となり]に静[しず]かな喫茶店[きっさてん]があります。",
       "Near the station there is a big supermarket. Next to it there is a quiet coffee shop.",
@@ -1479,7 +1479,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L10 · Speaking",
+    sourceRef: "MNN I L10 - Speaking",
     payload: {
       cue: "Say aloud: Explain that the bank is between the post office and the bookstore.",
       targetText: "銀行は郵便局と本屋の間にあります",
@@ -1495,7 +1495,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L10 · Cloze",
+    sourceRef: "MNN I L10 - Cloze",
     payload: {
       cue: "Insert the particle for a partial list of examples (“a wallet, keys, and so on”)",
       before: "かばんの中に財布",
@@ -1504,7 +1504,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["や"],
       answerDisplay: "や",
       explanation: "や connects representative examples (often paired with など), whereas と lists every item exhaustively.",
-      askHint: "A と B = A and B (complete list) · A や B など = A, B, and other things.",
+      askHint: "A と B = A and B (complete list), A や B など = A, B, and other things.",
     },
   },
   {
@@ -1513,7 +1513,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L10 · Transform",
+    sourceRef: "MNN I L10 - Transform",
     payload: {
       cue: "Shift the topic to the dictionary (“My dictionary is on the desk”).",
       sourceSentence: "机の上にわたしの辞書があります。",
@@ -1530,7 +1530,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L10 · Produce",
+    sourceRef: "MNN I L10 - Produce",
     payload: {
       cue: "Describe where something or someone is using a position word (上・下・中・隣・近く・間) and あります/います.",
       patternHint: "Pattern: [Ref] の [Position] に [Item/Person] が あります/います。",
@@ -1549,7 +1549,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L11 · Listening",
+    sourceRef: "MNN I L11 - Listening",
     payload: {
       askHint:
         "Listen for native counters (ひとつ・ふたつ…), 全部で (in total), どのくらい (how long), and かかります.",
@@ -1595,7 +1595,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L11 · Reading",
+    sourceRef: "MNN I L11 - Reading",
     payload: buildReadingPayload(
       "わたしは一週間[いっしゅうかん]に二回[にかい]テニスをします。国[くに]から日本[にほん]まで飛行機[ひこうき]で十時間[じゅうじかん]ぐらいかかります。",
       "I play tennis twice a week. It takes about ten hours by plane from my country to Japan.",
@@ -1608,7 +1608,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L11 · Speaking",
+    sourceRef: "MNN I L11 - Speaking",
     payload: {
       cue: "Say aloud: Say that you study Japanese twice a week.",
       targetText: "一週間に二回日本語を勉強します",
@@ -1624,7 +1624,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L11 · Nuance",
+    sourceRef: "MNN I L11 - Nuance",
     payload: {
       prompt:
         "You want to say “I bought three apples.” Which sentence places the counter correctly?",
@@ -1654,7 +1654,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L11 · Cloze",
+    sourceRef: "MNN I L11 - Cloze",
     payload: {
       cue: "Write the counter for “four people” (watch the reading!)",
       before: "わたしの家族は",
@@ -1663,7 +1663,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["四人", "よにん", "4人"],
       answerDisplay: "四人 (よにん)",
       explanation: "Four people is read よにん (never しにん). Remember 一人 (ひとり) and 二人 (ふたり) are also irregular.",
-      askHint: "People counter: ひとり · ふたり · さんにん · よにん · ごにん.",
+      askHint: "People counter: ひとり, ふたり, さんにん, よにん, ごにん.",
     },
   },
   {
@@ -1672,7 +1672,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L11 · Transform",
+    sourceRef: "MNN I L11 - Transform",
     payload: {
       cue: "Turn this statement into a question asking how long it takes.",
       sourceSentence: "家から駅まで歩いて十五分ぐらいかかります。",
@@ -1689,7 +1689,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L11 · Produce",
+    sourceRef: "MNN I L11 - Produce",
     payload: {
       cue: "State how often you do an activity (Period に 〜回) or how long a trip takes (〜かかります).",
       patternHint: "Pattern: [Period] に [N] 回 [V]。 / [A] から [B] まで [Duration] かかります。",
@@ -1708,7 +1708,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L12 · Listening",
+    sourceRef: "MNN I L12 - Listening",
     payload: {
       askHint:
         "Listen for past adjectives (〜かったです / 〜でした) and two-way comparisons (どちらが / のほうが).",
@@ -1727,7 +1727,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "きのうのパーティーはどうでしたか。とてもにぎやかでした。料理もおいしかったですよ。",
           english:
             "How was yesterday’s party? It was very lively. The food was delicious too.",
-          note: "な-adj past: 〜でした · い-adj past: 〜かったです",
+          note: "な-adj past: 〜でした, い-adj past: 〜かったです",
         },
         {
           audioText:
@@ -1754,7 +1754,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L12 · Reading",
+    sourceRef: "MNN I L12 - Reading",
     payload: buildReadingPayload(
       "きのうの天気[てんき]はとてもよかったです。わたしは季節[きせつ]の中[なか]で秋[あき]がいちばん好[す]きです。",
       "Yesterday’s weather was very good. Among the seasons, I like autumn the best.",
@@ -1767,7 +1767,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L12 · Speaking",
+    sourceRef: "MNN I L12 - Speaking",
     payload: {
       cue: "Say aloud: Say that you like winter more than summer.",
       targetText: "夏より冬のほうが好きです",
@@ -1783,7 +1783,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L12 · Nuance",
+    sourceRef: "MNN I L12 - Nuance",
     payload: {
       prompt:
         "You want to say “Trains are faster than buses.” Which sentence has the comparison in the right direction?",
@@ -1813,7 +1813,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L12 · Cloze",
+    sourceRef: "MNN I L12 - Cloze",
     payload: {
       cue: "Conjugate the い-adjective into polite past (“Last week’s trip was very fun”)",
       before: "先週の旅行はとても",
@@ -1822,7 +1822,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["楽しかったです", "たのしかったです"],
       answerDisplay: "楽しかったです (たのしかったです)",
       explanation: "For い-adjectives, replace the final い with かったです to form the polite past.",
-      askHint: "楽しい → 楽しかったです (past aff.) · 楽しくなかったです (past neg.).",
+      askHint: "楽しい → 楽しかったです (past aff.), 楽しくなかったです (past neg.).",
     },
   },
   {
@@ -1831,7 +1831,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L12 · Transform",
+    sourceRef: "MNN I L12 - Transform",
     payload: {
       cue: "Rewrite this past い-adjective sentence into the past negative (“was not busy”).",
       sourceSentence: "きのうは忙しかったです。",
@@ -1848,7 +1848,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L12 · Produce",
+    sourceRef: "MNN I L12 - Produce",
     payload: {
       cue: "Compare two items with より / のほうが, or name your #1 choice with 〜の中で〜がいちばん.",
       patternHint: "Pattern: A より B のほうが [Adj] です。 / [Group] の中で [X] がいちばん [Adj] です。",
@@ -1867,7 +1867,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L13 · Listening",
+    sourceRef: "MNN I L13 - Listening",
     payload: {
       askHint:
         "Listen for Place へ V-stem に 行きます (purpose of going), N が ほしいです, and V-たいです.",
@@ -1900,7 +1900,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "今、何がいちばんほしいですか。新しいカメラがほしいです。そして、京都で写真をたくさん撮りたいです。",
           english:
             "What do you want most right now? I want a new camera. And I want to take lots of photos in Kyoto.",
-          note: "N が ほしいです (want a thing) · V-ます stem + たいです (want to do)",
+          note: "N が ほしいです (want a thing), V-ます stem + たいです (want to do)",
         },
       ],
     },
@@ -1911,7 +1911,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L13 · Reading",
+    sourceRef: "MNN I L13 - Reading",
     payload: buildReadingPayload(
       "あした、友達[ともだち]とデパートへ靴[くつ]を買[か]いに行[い]きます。わたしは新[あたら]しいかばんもほしいです。",
       "Tomorrow, I am going to the department store with a friend to buy shoes. I also want a new bag.",
@@ -1924,7 +1924,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L13 · Speaking",
+    sourceRef: "MNN I L13 - Speaking",
     payload: {
       cue: "Say aloud: Say that you want to go to Kyoto to see temples.",
       targetText: "京都へお寺を見に行きたいです",
@@ -1940,7 +1940,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L13 · Nuance",
+    sourceRef: "MNN I L13 - Nuance",
     payload: {
       prompt:
         "It’s a hot afternoon and you want to say “I want to drink cold water.” Which sentence is natural?",
@@ -1970,7 +1970,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L13 · Cloze",
+    sourceRef: "MNN I L13 - Cloze",
     payload: {
       cue: "State the purpose of going to the museum (“to see paintings”)",
       before: "日曜日、美術館へ絵を",
@@ -1988,7 +1988,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L13 · Transform",
+    sourceRef: "MNN I L13 - Transform",
     payload: {
       cue: "Rewrite to express desire (“I want to go on a trip to Japan”).",
       sourceSentence: "日本へ旅行に行きます。",
@@ -1996,7 +1996,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "日本へ旅行に行きたいです。",
       requiredKeywords: ["行きたいです", "いきたいです"],
       explanation: "Replace 〜ます with 〜たいです on the final verb to say you want to do it.",
-      askHint: "〜たい conjugates just like an い-adjective: 行きたくないです · 行きたかったです.",
+      askHint: "〜たい conjugates just like an い-adjective: 行きたくないです, 行きたかったです.",
     },
   },
   {
@@ -2005,7 +2005,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L13 · Produce",
+    sourceRef: "MNN I L13 - Produce",
     payload: {
       cue: "Write something you want (ほしいです), want to do (〜たいです), or go somewhere to do (〜に行きます).",
       patternHint: "Pattern: [N] が ほしいです。 / [V-ます stem] たいです。 / [Place] へ [Purpose] に 行きます。",
@@ -2024,7 +2024,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L14 · Listening",
+    sourceRef: "MNN I L14 - Listening",
     payload: {
       askHint:
         "Listen for V-ましょうか (offering help), V-てください (polite request), and V-ています (ongoing action).",
@@ -2068,7 +2068,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L14 · Reading",
+    sourceRef: "MNN I L14 - Reading",
     payload: buildReadingPayload(
       "今[いま]、外[そと]で雨[あめ]が降[ふ]っています。すみませんが、窓[まど]を閉[し]めてください。",
       "It is raining outside right now. Excuse me, please close the window.",
@@ -2081,7 +2081,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L14 · Speaking",
+    sourceRef: "MNN I L14 - Speaking",
     payload: {
       cue: "Say aloud: Politely ask someone to speak a little more slowly.",
       targetText: "すみませんが、もう少しゆっくり話してください",
@@ -2097,7 +2097,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L14 · Nuance",
+    sourceRef: "MNN I L14 - Nuance",
     payload: {
       prompt:
         "You see a colleague struggling with heavy luggage and want to offer to carry it for them. Which should you say?",
@@ -2127,7 +2127,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L14 · Cloze",
+    sourceRef: "MNN I L14 - Cloze",
     payload: {
       cue: "Use the て-form of 書きます to make a polite request (“Please write your name and address here”)",
       before: "ここに名前と住所を",
@@ -2136,7 +2136,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       acceptedAnswers: ["書いて", "かいて"],
       answerDisplay: "書いて (かいて)",
       explanation: "Group 1 verbs ending in き change to いて for the て-form (書きます → 書いて, exception: 行きます → 行って).",
-      askHint: "き → いて · ぎ → いで · し → して · い/ち/り → って · み/び/に → んで.",
+      askHint: "き → いて, ぎ → いで, し → して, い/ち/り → って, み/び/に → んで.",
     },
   },
   {
@@ -2145,7 +2145,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L14 · Transform",
+    sourceRef: "MNN I L14 - Transform",
     payload: {
       cue: "Rewrite as an action happening right now (“Sato is drinking coffee right now”).",
       sourceSentence: "佐藤さんはコーヒーを飲みます。",
@@ -2162,7 +2162,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L14 · Produce",
+    sourceRef: "MNN I L14 - Produce",
     payload: {
       cue: "Make a polite request using V-てください or offer help using V-ましょうか.",
       patternHint: "Pattern: すみませんが、[V-て] ください。 / [V-ます stem] ましょうか。",
@@ -2181,7 +2181,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L15 · Listening",
+    sourceRef: "MNN I L15 - Listening",
     payload: {
       askHint:
         "Listen for V-てもいいですか (asking permission), V-ています (ongoing states like 住んでいます), and 知りません.",
@@ -2227,7 +2227,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L15 · Reading",
+    sourceRef: "MNN I L15 - Reading",
     payload: buildReadingPayload(
       "この美術館[びじゅつかん]で写真[しゃしん]を撮[と]ってはいけません。でも、ロビーでコーヒーを飲[の]んでもいいです。",
       "You must not take photos in this art museum. However, you may drink coffee in the lobby.",
@@ -2240,7 +2240,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L15 · Speaking",
+    sourceRef: "MNN I L15 - Speaking",
     payload: {
       cue: "Say aloud: Politely ask if you may sit here.",
       targetText: "すみません、ここに座ってもいいですか",
@@ -2256,7 +2256,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L15 · Cloze",
+    sourceRef: "MNN I L15 - Cloze",
     payload: {
       cue: "Give the natural negative reply to 知っていますか (“No, I don’t know”)",
       before: "田中さんの電話番号を知っていますか。 いいえ、",
@@ -2274,7 +2274,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L15 · Transform",
+    sourceRef: "MNN I L15 - Transform",
     payload: {
       cue: "Turn this into a rule prohibiting smoking here (“You must not smoke here”).",
       sourceSentence: "ここでたばこを吸います。",
@@ -2291,7 +2291,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L15 · Produce",
+    sourceRef: "MNN I L15 - Produce",
     payload: {
       cue: "Ask permission (〜てもいいですか), state a rule (〜てはいけません), or describe where you live/work (〜ています).",
       patternHint: "Pattern: [V-て] もいいですか。 / [V-て] はいけません。 / [Place] に住んでいます。",
@@ -2310,7 +2310,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L16 · Listening",
+    sourceRef: "MNN I L16 - Listening",
     payload: {
       askHint:
         "Listen for chained actions (V1-て、V2-て、V3 / 〜てから) and chained adjectives (〜くて / 〜で).",
@@ -2345,7 +2345,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "奈良はどんな町ですか。静かできれいな町です。お寺が多くて、とてもいいですよ。",
           english:
             "What kind of town is Nara? It’s a quiet and pretty town. It has many temples and is very nice.",
-          note: "な-adj + で (静かで) · い-adj → くて (多くて) to connect descriptions",
+          note: "な-adj + で (静かで), い-adj → くて (多くて) to connect descriptions",
         },
       ],
     },
@@ -2356,7 +2356,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L16 · Reading",
+    sourceRef: "MNN I L16 - Reading",
     payload: buildReadingPayload(
       "仕事[しごと]が終[お]わってから、駅[えき]のレストランで晩[ばん]ごはんを食[た]べました。その店[みせ]は安[やす]くて、料理[りょうり]がとてもおいしいです。",
       "After work finished, I ate dinner at a restaurant at the station. That place is inexpensive, and the food is very delicious.",
@@ -2369,7 +2369,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L16 · Speaking",
+    sourceRef: "MNN I L16 - Speaking",
     payload: {
       cue: "Say aloud: Chain your morning routine. Wake up, drink coffee, and go to work.",
       targetText: "朝起きて、コーヒーを飲んで、会社へ行きます",
@@ -2385,7 +2385,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L16 · Nuance",
+    sourceRef: "MNN I L16 - Nuance",
     payload: {
       prompt:
         "You want to say “This park is quiet and spacious.” Watch how the な-adjective 静か chains into 広い!",
@@ -2406,7 +2406,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           explanation: "な connects a な-adjective directly to a noun (静かな公園), not to another adjective.",
         },
       ],
-      askHint: "Chaining rule: い-adj → くて (広くて明るい) · な-adj / Noun → で (静かできれい).",
+      askHint: "Chaining rule: い-adj → くて (広くて明るい), な-adj / Noun → で (静かできれい).",
     },
   },
   {
@@ -2415,7 +2415,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "MNN I L16 · Cloze",
+    sourceRef: "MNN I L16 - Cloze",
     payload: {
       cue: "Use V-てから to mean “after washing your hands”",
       before: "手を",
@@ -2433,7 +2433,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L16 · Transform",
+    sourceRef: "MNN I L16 - Transform",
     payload: {
       cue: "Combine these two sentences into one by chaining the first い-adjective.",
       sourceSentence: "このホテルは新しいです。きれいです。",
@@ -2450,7 +2450,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L16 · Produce",
+    sourceRef: "MNN I L16 - Produce",
     payload: {
       cue: "Chain two sequential actions (〜て、〜 / 〜てから、〜) or chain two adjectives (〜くて / 〜で).",
       patternHint: "Pattern: [V1-て]、[V2]。 / [V1-てから]、[V2]。 / [い-adj くて / な-adj で]、[Adj2]。",
@@ -2469,7 +2469,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "listen",
     isQuickEligible: true,
-    sourceRef: "MNN I L17 · Listening",
+    sourceRef: "MNN I L17 - Listening",
     payload: {
       askHint:
         "Listen for V-ないでください (please don’t), V-なければなりません (must), V-なくてもいいです (don’t have to), and までに (by).",
@@ -2488,7 +2488,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "熱がありますから、きょうはお風呂に入らないでください。そして、この薬を飲まなければなりません。",
           english:
             "Because you have a fever, please don’t take a bath today. And you must take this medicine.",
-          note: "V-ないでください (please don’t) · V-なければなりません (must do)",
+          note: "V-ないでください (please don’t), V-なければなりません (must do)",
         },
         {
           audioText:
@@ -2515,7 +2515,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "MNN I L17 · Reading",
+    sourceRef: "MNN I L17 - Reading",
     payload: buildReadingPayload(
       "土曜日[どようび]は会社[かいしゃ]へ行[い]かなくてもいいです。でも、月曜日[げつようび]までにこのレポートを書[か]かなければなりません。",
       "I don’t have to go to the office on Saturday. However, I must write this report by Monday.",
@@ -2528,7 +2528,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L17 · Speaking",
+    sourceRef: "MNN I L17 - Speaking",
     payload: {
       cue: "Say aloud: Reassure a friend by saying “Please don’t worry. It’s fine.”",
       targetText: "心配しないでください。大丈夫ですよ",
@@ -2544,7 +2544,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L17 · Nuance",
+    sourceRef: "MNN I L17 - Nuance",
     payload: {
       prompt:
         "You want to tell a visitor “You don’t have to take off your shoes” (it’s optional, not forbidden). Which sentence is right?",
@@ -2565,7 +2565,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           explanation: "〜なくてもいいです removes the obligation ('you don’t have to').",
         },
       ],
-      askHint: "Must: 〜なければなりません · Don’t have to: 〜なくてもいいです · Must not: 〜てはいけません.",
+      askHint: "Must: 〜なければなりません, Don’t have to: 〜なくてもいいです, Must not: 〜てはいけません.",
     },
   },
   {
@@ -2574,7 +2574,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "MNN I L17 · Transform",
+    sourceRef: "MNN I L17 - Transform",
     payload: {
       cue: "Turn this into a polite negative request (“Please don’t forget your passport”).",
       sourceSentence: "パスポートを忘れます。",
@@ -2591,7 +2591,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     language: "JP",
     exerciseType: "produce",
     isQuickEligible: false,
-    sourceRef: "MNN I L17 · Produce",
+    sourceRef: "MNN I L17 - Produce",
     payload: {
       cue: "Write a sentence using V-ないでください, V-なければなりません, or V-なくてもいいです.",
       patternHint: "Pattern: [V-ない] でください / [V-な] ければなりません / [V-な] くてもいいです。",

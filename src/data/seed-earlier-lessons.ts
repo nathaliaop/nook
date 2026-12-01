@@ -25,7 +25,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["行こう", "いこう"],
       answerDisplay: "行こう (いこう)",
       explanation: "Group I u-row changes to o-row + う (行く → 行こう) for volitional.",
-      askHint: "〜ようと思っています = ongoing intention · 〜つもりです = firmer plan · 〜予定です = scheduled plan.",
+      askHint: "〜ようと思っています = ongoing intention, 〜つもりです = firmer plan, 〜予定です = scheduled plan.",
     },
   },
   {
@@ -83,7 +83,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "このカフェは静かだし、コーヒーもおいしいし、よく来ます。",
       requiredKeywords: ["し"],
       explanation: "〜し stacks multiple natural reasons toward a conclusion (remember だ before し for な-adjectives/nouns).",
-      askHint: "静かだ → 静かだし · おいしい → おいしいし · 近い → 近いし.",
+      askHint: "静かだ → 静かだし, おいしい → おいしいし, 近い → 近いし.",
     },
   },
 
@@ -203,7 +203,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜てはいけません states prohibition (“you must not...”).",
         },
       ],
-      askHint: "Permission = 〜てもいいです · Prohibition = 〜てはいけません.",
+      askHint: "Permission = 〜てもいいです, Prohibition = 〜てはいけません.",
     },
   },
   {
@@ -268,7 +268,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "に is for static existence (あります・います) or destinations (行きます), not action venues.",
         },
       ],
-      askHint: "Quick rule: Action happens at X → Xで · Exists at / goes to X → Xに.",
+      askHint: "Quick rule: Action happens at X → Xで, Exists at / goes to X → Xに.",
     },
   },
 
@@ -287,7 +287,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       contextSentence: "秋になると、夕方から涼しくなります。",
       exampleSentence: "春は暖かくて過ごしやすいです。",
       exampleEnglish: "Spring is warm and pleasant to spend time in.",
-      askHint: "Weather temperature quartet: 暑い (hot) · 暖かい (warm) · 涼しい (cool) · 寒い (cold).",
+      askHint: "Weather temperature quartet: 暑い (hot), 暖かい (warm), 涼しい (cool), 寒い (cold).",
     },
   },
   {
@@ -348,7 +348,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "Here the tenses are inverted: the background action needs the imparfait.",
         },
       ],
-      askHint: "Défi 3 U1 core skill: imparfait = décor/habitude · passé composé = événement ponctuel.",
+      askHint: "Défi 3 U1 core skill: imparfait = décor/habitude, passé composé = événement ponctuel.",
     },
   },
 
@@ -403,7 +403,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["que"],
       answerDisplay: "que",
       explanation: "nous cherchions [le restaurant] → direct object, so use que.",
-      askHint: "qui = subject (followed by verb) · que = object (followed by subject + verb) · où = place/time.",
+      askHint: "qui = subject (followed by verb), que = object (followed by subject + verb), où = place/time.",
     },
   },
   {

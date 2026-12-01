@@ -24,7 +24,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Olá, eu me chamo Camille, tenho vinte e oito anos e sou arquiteta. Aqui estão as plantas da casa.",
-        note: "je m’appelle · j’ai vingt-huit ans (avoir para idade) · je suis architecte (sem artigo)",
+        note: "je m’appelle, j’ai vingt-huit ans (avoir para idade), je suis architecte (sem artigo)",
       },
       {
         question: "O que o falante diz para a mulher?",
@@ -37,7 +37,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Bom dia, senhora, a senhora é a segunda pessoa da lista. A senhora está com o crachá e as chaves do escritório?",
-        note: "vous êtes (formal) · la deuxième (ordinal) · le badge, les clés (artigos definidos)",
+        note: "vous êtes (formal), la deuxième (ordinal), le badge, les clés (artigos definidos)",
       },
     ],
   },
@@ -112,7 +112,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Eu venho do Brasil, mas moro em Lyon agora. Neste verão, vou para o Japão e para a Itália com amigos.",
-        note: "du Brésil (origem masc.) · à Lyon (cidade) · au Japon (masc.) · en Italie (fem./vogal)",
+        note: "du Brésil (origem masc.), à Lyon (cidade), au Japon (masc.), en Italie (fem./vogal)",
       },
       {
         question: "Em que os dois falantes concordam?",
@@ -124,7 +124,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Você gosta de chá verde? Não, eu não gosto de chá, prefiro um café. Eu também não, vou pegar um suco de laranja.",
-        note: "est-ce que (pergunta) · ne ... pas (negação) · moi non plus (concordar com frase negativa)",
+        note: "est-ce que (pergunta), ne ... pas (negação), moi non plus (concordar com frase negativa)",
       },
     ],
   },
@@ -200,7 +200,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Aqui estão minha irmã e meus pais na foto. Minha irmã é alta, sorridente e muito generosa, mas meu irmão é um pouco tímido.",
-        note: "ma sœur · mes parents · grande, souriante, généreuse (adjetivos fem.) · mais",
+        note: "ma sœur, mes parents, grande, souriante, généreuse (adjetivos fem.), mais",
       },
       {
         question: "O que ficamos sabendo sobre Sofia?",
@@ -212,7 +212,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Esta é minha amiga Sofia. Ela é espanhola, é médica e é uma pessoa formidável.",
-        note: "mon amie (regra da vogal) · C’est + determinante + nome · Elle est + adjetivo/profissão",
+        note: "mon amie (regra da vogal), C’est + determinante + nome, Elle est + adjetivo/profissão",
       },
     ],
   },
@@ -239,7 +239,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Correto! Usa-se c’est + determinante + substantivo (C’est un bon ami) e il/elle est + adjetivo ou profissão sem artigo (il est français).",
     ],
     askHint:
-      "Regra rápida: C’est + un/une/mon/ma + substantivo · Il/Elle est + adjetivo, nacionalidade ou profissão sem artigo.",
+      "Regra rápida: C’est + un/une/mon/ma + substantivo, Il/Elle est + adjetivo, nacionalidade ou profissão sem artigo.",
   },
   "defi1u3-cloze-1": {
     cue: "Escolha o possessivo correto antes de um substantivo feminino iniciado por vogal",
@@ -287,7 +287,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Na minha sala, há um sofá azul e uma mesa branca grande, mas não há televisão. É muito calmo para ler.",
-        note: "il y a un/une · il n’y a pas de (sem artigo) · blanche (fem. de blanc) · c’est + adj.",
+        note: "il y a un/une, il n’y a pas de (sem artigo), blanche (fem. de blanc), c’est + adj.",
       },
       {
         question: "Onde estão as chaves?",
@@ -299,7 +299,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "As chaves estão sobre a mesa, ao lado do abajur verde. Para alugar o apartamento, é preciso assinar o contrato e devemos pagar o depósito caução.",
-        note: "sur · à côté de · il faut + infinitivo · on doit + infinitivo",
+        note: "sur, à côté de, il faut + infinitivo, on doit + infinitivo",
       },
     ],
   },
@@ -326,7 +326,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Não se usa du depois de il n’y a pas: use apenas de (ou d’ antes de vogal, como em il n’y a pas d’ascenseur).",
     ],
     askHint:
-      "Padrão negativo de existência: il n’y a pas de + substantivo com consoante · il n’y a pas d’ + substantivo com vogal.",
+      "Padrão negativo de existência: il n’y a pas de + substantivo com consoante, il n’y a pas d’ + substantivo com vogal.",
   },
   "defi1u4-cloze-1": {
     cue: "Conjugue pouvoir no presente para “vous”",
@@ -374,7 +374,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Durante a semana, eu acordo às seis e quarenta e cinco, me levanto logo em seguida e pego o metrô às oito horas.",
-        note: "je me réveille · je me lève · sept heures moins le quart (6h45) · je prends",
+        note: "je me réveille, je me lève, sept heures moins le quart (6h45), je prends",
       },
       {
         question: "O que o falante faz às sextas à noite e aos sábados de manhã?",
@@ -387,7 +387,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Na sexta à noite, saímos frequentemente com amigos, então no sábado de manhã eu durmo até as dez horas e nunca vou dormir cedo no fim de semana.",
-        note: "nous sortons · je dors · jusqu’à dix heures · ne ... jamais",
+        note: "nous sortons, je dors, jusqu’à dix heures, ne ... jamais",
       },
     ],
   },
@@ -462,7 +462,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "No fim de semana, a gente anda de bicicleta no parque, e à noite minha irmã toca violão enquanto meus primos jogam cartas.",
-        note: "faire du vélo · jouer de la guitare (instrumento) · jouer aux cartes (jogo)",
+        note: "faire du vélo, jouer de la guitare (instrumento), jouer aux cartes (jogo)",
       },
       {
         question: "Por que o falante recusa o convite para o cinema hoje à noite?",
@@ -475,7 +475,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Você quer ir ao cinema hoje à noite? Desculpe, não posso porque trabalho cedo amanhã, mas vou no sábado para comemorar seu aniversário.",
-        note: "parce que + oração (causa) · pour + infinitivo (objetivo) · recusa educada",
+        note: "parce que + oração (causa), pour + infinitivo (objetivo), recusa educada",
       },
     ],
   },
@@ -502,7 +502,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Faz-se esporte (faire du sport) e toca-se instrumento (jouer de la guitare), e não o contrário.",
     ],
     askHint:
-      "Resumo: faire + de (atividade/esporte) · jouer + à (jogo/esporte coletivo) · jouer + de (instrumento musical).",
+      "Resumo: faire + de (atividade/esporte), jouer + à (jogo/esporte coletivo), jouer + de (instrumento musical).",
   },
   "defi1u6-cloze-1": {
     cue: "Complete com o artigo contraído (au / à la / aux) para um jogo no plural",
@@ -551,7 +551,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Siga reto por esta avenida, vire à esquerda em frente àquele hotel e você vai ver a padaria à sua direita.",
-        note: "Prenez / tournez (imperativo) · cette avenue · cet hôtel · vous allez voir (futur proche)",
+        note: "Prenez / tournez (imperativo), cette avenue, cet hôtel, vous allez voir (futur proche)",
       },
       {
         question: "Quando eles vão visitar o Museu de Arte Moderna?",
@@ -563,7 +563,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Você vai visitar o Museu de Arte Moderna amanhã? Sim, vou lá com o Paul e vamos visitá-lo de manhã antes do almoço.",
-        note: "j’y vais (y = au musée) · nous allons le visiter (COD le antes do infinitivo)",
+        note: "j’y vais (y = au musée), nous allons le visiter (COD le antes do infinitivo)",
       },
     ],
   },
@@ -638,7 +638,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Na feira, eu compro pão, geleia e um pouco de queijo, mas não como manteiga e não compro açúcar demais.",
-        note: "du pain · de la confiture · un peu de / trop de / pas de (sempre de simples)",
+        note: "du pain, de la confiture, un peu de / trop de / pas de (sempre de simples)",
       },
       {
         question: "O que eles consumiram no bistrô do bairro ontem à noite?",
@@ -651,7 +651,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Ontem à noite, fomos ao bistrô do bairro. Eu pedi uma sopa, minha irmã bebeu suco de maçã, mas não pedimos sobremesa.",
-        note: "nous sommes allés (être + -s) · j’ai pris · a bu (particípios irregulares) · n’avons pas pris de",
+        note: "nous sommes allés (être + -s), j’ai pris, a bu (particípios irregulares), n’avons pas pris de",
       },
     ],
   },

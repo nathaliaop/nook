@@ -12,7 +12,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     author: "Alphonse Daudet",
     title: "Les Étoiles",
     englishTitle: "The Stars",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     blurb:
       "Alphonse Daudet’s tender Provençal tale of a young shepherd on the Luberon mountain who shares a magical night beneath the stars with his master’s daughter.",
     chapters: [
@@ -129,7 +129,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     author: "Guy de Maupassant",
     title: "Le Horla (extraits adaptés)",
     englishTitle: "The Horla (Adapted)",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     blurb:
       "Guy de Maupassant’s haunting 1887 psychological journal, tracing a man’s descent from sunlit serenity beside the Seine into terror of an invisible presence.",
     chapters: [
@@ -246,7 +246,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     author: "Jeanne-Marie Leprince de Beaumont",
     title: "La Belle et la Bête",
     englishTitle: "Beauty and the Beast",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     blurb:
       "Jeanne-Marie Leprince de Beaumont’s classic 1756 French fairy tale of a courageous young woman who sees past a frightening appearance to a gentle heart.",
     chapters: [
@@ -363,7 +363,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     author: "Jules Verne",
     title: "Le Tour du monde en 80 jours",
     englishTitle: "Around the World in 80 Days, The Wager",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "From Jules Verne’s 1872 adventure classic: the clockwork routine of Phileas Fogg, an audacious twenty-thousand-pound wager, and a breathless departure from London.",
     chapters: [
@@ -482,7 +482,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "L’Atelier oublié de Montmartre",
     englishTitle: "The Forgotten Studio of Montmartre",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "While restoring a forgotten glass-roofed studio on the slopes of Montmartre, a young art conservator uncovers a hidden 1924 sketch and a painter erased from history.",
     chapters: [
@@ -628,7 +628,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Le Gardien du Phare des Brumes",
     englishTitle: "The Keeper of the Misty Lighthouse",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "On a wild Breton headland, a young lighthouse apprentice discovers that the old lantern guides more than fishing boats through the silver winter fog.",
     chapters: [
@@ -777,7 +777,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Le Chat de la librairie de Bordeaux",
     englishTitle: "The Cat of the Bordeaux Bookshop",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "In a sunny independent bookshop in Bordeaux, a ginger cat named Montaigne has a quiet gift for helping hesitant readers find the right book.",
@@ -826,7 +826,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Le Train de nuit vers Nice",
     englishTitle: "The Night Train to Nice",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "Boarding the sleeper train in Paris on a rainy evening, a traveler trades city rush for warm conversation and wakes to the blue Mediterranean coast.",
@@ -875,7 +875,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Les Secrets de la fromagerie du village",
     englishTitle: "Secrets of the Village Cheese Shop",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "3 min",
     blurb:
       "Inside a stone-vaulted cheese shop in the Jura mountains, an artisan cheesemonger shares how seasons, milk, and patience shape every wheel of cheese.",
@@ -924,7 +924,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Une lettre dans le grenier",
     englishTitle: "A Letter in the Attic",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "4 min",
     blurb:
       "Clearing out a rainy Normandy attic with her grandfather, Léa discovers an unmailed 1968 letter hidden inside an old accordion case.",
@@ -973,7 +973,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "Imaginer nos villes sans voitures",
     englishTitle: "Imagining Car-Free Cities",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     readTimeLabel: "4 min",
     blurb:
       "As more French cities pedestrianize their historic centers, what changes when streets belong to walkers, cyclists, and trees, and what challenges remain?",
@@ -1022,7 +1022,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "original",
     title: "La Fête de la Musique sous la pluie",
     englishTitle: "Fête de la Musique in the Rain",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "When a sudden summer shower interrupts June 21st concerts in Lyon, an impromptu jazz trio turns a covered passage into the warmest stage of the night.",

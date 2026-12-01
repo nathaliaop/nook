@@ -12,14 +12,14 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "路地裏の古時計と青い封筒",
     titleRuby: "路地裏[ろじうら]の古時計[ふるどけい]と青[あお]い封筒[ふうとう]",
     englishTitle: "The Alleyway Clock and the Blue Envelope",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Inside a quiet Kyoto antique shop, a stopped wall clock hides a faded blue envelope, and a gentle decades-old mystery.",
     chapters: [
       {
         title: "第一章・止まった振り子",
         titleRuby: "第一章[だいいっしょう]・止[と]まった振[ふ]り子[こ]",
-        subtitle: "Chapter 1 · The Stopped Pendulum",
+        subtitle: "Chapter 1: The Stopped Pendulum",
         paragraphs: [
           {
             text: "京都[きょうと]の静[しず]かな路地裏[ろじうら]に、わたしの祖父[そふ]が営[いとな]む小[ちい]さな古道具屋[ふるどうぐや]があります。古[ふる]い茶碗[ちゃわん]や木[き]の箱[はこ]、ガラスの瓶[びん]が並[なら]ぶ店内[てんない]は、いつも少[すこ]し甘[あま]い木[き]の香[かお]りがします。大学[だいがく]の授業[じゅぎょう]がない土曜日[どようび]、わたしは店番[みせばん]を手伝[てつだ]うのが好[す]きです。",
@@ -54,7 +54,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第二章・消印のない手紙",
         titleRuby: "第二章[だいにしょう]・消印[けしいん]のない手紙[てがみ]",
-        subtitle: "Chapter 2 · The Unstamped Letter",
+        subtitle: "Chapter 2: The Unstamped Letter",
         paragraphs: [
           {
             text: "わたしたちはすぐ女性[じょせい]に電話[でんわ]をして、時計[とけい]の中[なか]から封筒[ふうとう]が出[で]てきたことを伝[つた]えました。すると女性[じょせい]は驚[おどろ]いた声[こえ]で、「ぜひ中[なか]を確[たし]かめてみてください。叔父[おじ]が誰[だれ]かに渡[わた]したかったものかもしれません」と言[い]いました。",
@@ -88,12 +88,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第三章・柳の橋の喫茶店",
         titleRuby: "第三章[だいさんしょう]・柳[やなぎ]の橋[はし]の喫茶店[きっさてん]",
-        subtitle: "Chapter 3 · The Café by Willow Bridge",
+        subtitle: "Chapter 3: The Café by Willow Bridge",
         paragraphs: [
           {
             text: "翌日[よくじつ]の午後[ごご]、わたしはメモを手掛[てが]かりに、高瀬川[たかせがわ]沿[ぞ]いの細[ほそ]い道[みち]を歩[ある]きました。川[かわ]の上[うえ]に柳[やなぎ]の枝[えだ]が揺[ゆ]れる小[ちい]さな橋[はし]を渡[わた]ると、すぐ角[かど]に古[ふる]い木造[もくぞう]の喫茶店[きっさてん]が見[み]つかりました。ガラス戸[ど]には『珈琲[こーひー]・つばき』と書[か]かれていました。",
             english:
-              "The next afternoon, following the note as my clue, I walked down the narrow lane beside the Takase Canal. Crossing a small bridge where willow branches swayed above the water, I spotted an old wooden coffee shop right on the corner. Painted on its glass door were the words 'Coffee · Tsubaki.'",
+              "The next afternoon, following the note as my clue, I walked down the narrow lane beside the Takase Canal. Crossing a small bridge where willow branches swayed above the water, I spotted an old wooden coffee shop right on the corner. Painted on its glass door were the words 'Coffee Tsubaki.'",
           },
           {
             text: "チリンと鈴[すず]の音[おと]が鳴[な]り、カウンターの奥[おく]から白髪[しらが]の優[やさ]しそうな店主[てんしゅ]が迎[むか]えてくれました。店内[てんない]には焙煎[ばいせん]した豆[まめ]の香[かお]りが満[み]ちていて、壁[かべ]には古[ふる]い白黒[しろくろ]写真[しゃしん]が何枚[なんまい]も飾[かざ]られていました。",
@@ -123,7 +123,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第四章・五時の鐘",
         titleRuby: "第四章[だいよんしょう]・五時[ごじ]の鐘[かね]",
-        subtitle: "Chapter 4 · The Five O’Clock Chime",
+        subtitle: "Chapter 4: The Five O’Clock Chime",
         paragraphs: [
           {
             text: "その週[しゅう]の終[お]わり、祖父[そふ]は時計[とけい]の錆[さび]をていねいに落[お]とし、細[こま]かい歯車[はぐるま]に油[あぶら]をさして、ついに修理[しゅうり]を終[お]えました。振[ふ]り子[こ]をそっと押[お]すと、コチ、コチ、と落[お]ち着[つ]いた音[おと]がお店[みせ]に響[ひび]き始[はじ]めました。",
@@ -166,14 +166,14 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "星明かりの夜間列車",
     titleRuby: "星明[ほしあ]かりの夜間列車[やかんれっしゃ]",
     englishTitle: "The Starlight Night Train",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     blurb:
       "At 11:47 p.m., a quiet brass-trimmed train appears on a disused seaside platform, carrying travelers to forgotten coastal towns.",
     chapters: [
       {
         title: "第一章・時刻表にないホーム",
         titleRuby: "第一章[だいいっしょう]・時刻表[じこくひょう]にないホーム",
-        subtitle: "Chapter 1 · The Unlisted Platform",
+        subtitle: "Chapter 1: The Unlisted Platform",
         paragraphs: [
           {
             text: "晩秋[ばんしゅう]の夜[よる]、海辺[うみべ]の支線[しせん]の終電[しゅうでん]を乗[の]り過[す]ごしたぼくは、人気[ひとけ]のない無人駅[むじんえき]のベンチで風[かぜ]をしのいでいた。波[なみ]の音[おと]だけが暗闇[くらやみ]の向[む]こうから寄[よ]せては返[かえ]し、改札[かいさつ]の上[うえ]の古[ふる]い時計[とけい]は十一時[じゅういちじ]四十五分[よんじゅうごふん]を指[さ]していた。",
@@ -208,7 +208,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第二章・潮風の車掌",
         titleRuby: "第二章[だいにしょう]・潮風[しおかぜ]の車掌[しゃしょう]",
-        subtitle: "Chapter 2 · The Sea-Breeze Conductor",
+        subtitle: "Chapter 2: The Sea-Breeze Conductor",
         paragraphs: [
           {
             text: "車内[しゃない]の座席[ざせき]は深[ふか]い緑色[みどりいろ]のビロードで、窓辺[まどべ]ごとに小[ちい]さな読書灯[どくしょとう]が灯[とも]っていた。乗客[じょうきゃく]は数人[すうにん]だけだった。望遠鏡[ぼうえんきょう]を膝[ひざ]に置[お]いた天文学者[てんもんがくしゃ]らしい女性[じょせい]や、シナモンの香[かお]る缶[かん]を抱[かか]えたパン職人[しょくにん]が、思[おも]い思[おも]いに夜[よる]の海[うみ]を眺[なが]めている。",
@@ -243,12 +243,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第三章・忘れられた灯台駅",
         titleRuby: "第三章[だいさんしょう]・忘[わす]れられた灯台駅[とうだいえき]",
-        subtitle: "Chapter 3 · The Forgotten Lighthouse Station",
+        subtitle: "Chapter 3: The Forgotten Lighthouse Station",
         paragraphs: [
           {
             text: "やがて列車[れっしゃ]が速度[そくど]を落[お]とし、石造[いしづく]りの白[しろ]い灯台[とうだい]が立[た]つ小[ちい]さな湾[わん]のほとりに停車[ていしゃ]した。木造[もくぞう]の駅舎[えきしゃ]には『星見岬[ほしみみさき]・停車[ていしゃ]二十分[にじゅっぷん]』と書[か]かれた看板[かんばん]が揺[ゆ]れている。ホームに降[お]りると、冷[つめ]たく澄[す]んだ潮風[しおかぜ]が頬[ほお]をなでた。",
             english:
-              "Before long, the train slowed and halted beside a quiet cove where a white stone lighthouse stood watch. On the wooden station house swayed a sign reading 'Cape Hoshimi · 20-Minute Stop.' Stepping onto the platform, I felt the crisp, clean sea breeze brush my cheeks.",
+              "Before long, the train slowed and halted beside a quiet cove where a white stone lighthouse stood watch. On the wooden station house swayed a sign reading 'Cape Hoshimi: 20-Minute Stop.' Stepping onto the platform, I felt the crisp, clean sea breeze brush my cheeks.",
           },
           {
             text: "桟橋[さんばし]の近[ちか]くには、十人[じゅうにん]ほどの町[まち]の人[ひと]たちがランタンを提[さ]げて待[ま]っていた。さきほどのパン職人[しょくにん]が焼[や]きたてのビスケットを手渡[てわた]し、代[か]わりに乾燥[かんそう]させた海藻[かいそう]や野草[やそう]の束[たば]、手書[てが]きの手紙[てがみ]を受[う]け取[と]っている。",
@@ -278,7 +278,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
       {
         title: "第四章・夜明け前の終点",
         titleRuby: "第四章[だいよんしょう]・夜明[よあ]け前[まえ]の終点[しゅうてん]",
-        subtitle: "Chapter 4 · The Pre-Dawn Terminus",
+        subtitle: "Chapter 4: The Pre-Dawn Terminus",
         paragraphs: [
           {
             text: "復路[ふくろ]の車内[しゃない]はさらに静[しず]かだった。生姜湯[しょうがゆ]の温[あたた]かさが指先[ゆびさき]に広[ひろ]がり、ぼくは窓[まど]ガラスに額[ひたい]を寄[よ]せて、水平線[すいへいせん]の向[む]こうがわずかに白[しろ]み始[はじ]めるのを眺[なが]めていた。天井[てんじょう]の星明[ほしあ]かりパネルが、夜明[よあ]けとともにゆっくり光[ひかり]を収[おさ]めていく。",
@@ -324,7 +324,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "猫と雨宿りのブックカフェ",
     titleRuby: "猫[ねこ]と雨宿[あまやど]りのブックカフェ",
     englishTitle: "The Book Café Where Cats Shelter from Rain",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     readTimeLabel: "3 min",
     blurb:
       "When a sudden afternoon shower begins, a quiet neighborhood book café welcomes both readers and two sleepy tabby cats.",
@@ -375,7 +375,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "AIと書くわたしの日記",
     titleRuby: "AIと書[か]くわたしの日記[にっき]",
     englishTitle: "Writing My Diary Alongside AI",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     readTimeLabel: "4 min",
     blurb:
       "A reflective essay on using AI as a gentle evening sounding board, while keeping the messy, human words truly our own.",
@@ -426,7 +426,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "日本のコンビニと季節の味",
     titleRuby: "日本[にほん]のコンビニと季節[きせつ]の味[あじ]",
     englishTitle: "Japanese Convenience Stores and Seasonal Flavors",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "From spring sakura sweets to steaming winter oden, Japanese convenience stores quietly mark the turning of the seasons.",
@@ -479,7 +479,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     origin: "original",
     title: "L’Énigme du carnet bleu",
     englishTitle: "The Mystery of the Blue Notebook",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "In a sunlit Bordeaux bookshop in the Chartrons district, a forgotten blue leather notebook sparks a gentle trail of clues along the Garonne.",
     chapters: [
@@ -627,7 +627,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     origin: "original",
     title: "La Serre au-dessus des nuages",
     englishTitle: "The Greenhouse Above the Clouds",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     blurb:
       "Aboard a floating botanical conservatory drifting gently above an ocean of clouds, a young botanist tends rare plants that remember rain.",
     chapters: [
@@ -780,7 +780,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     origin: "original",
     title: "Le chat de la boulangerie du coin",
     englishTitle: "The Cat of the Corner Bakery",
-    levelBadge: "Easy · A2",
+    levelBadge: "Easy (A2)",
     readTimeLabel: "3 min",
     blurb:
       "Every morning at seven, a plump gray cat greets the neighborhood from the warm stone step of Madame Lemoine’s bakery.",
@@ -829,7 +829,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     origin: "original",
     title: "L’IA, les livres et notre temps d’attention",
     englishTitle: "AI, Books, and Our Attention Span",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     readTimeLabel: "4 min",
     blurb:
       "When artificial intelligence can summarize a novel in three seconds, why does slow, unhurried reading matter more than ever?",
@@ -878,7 +878,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     origin: "original",
     title: "Pourquoi les cinémas de quartier résistent",
     englishTitle: "Why Neighborhood Cinemas Endure",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     readTimeLabel: "3 min",
     blurb:
       "In the age of home streaming, how do France’s independent neighborhood cinemas keep drawing curious crowds week after week?",

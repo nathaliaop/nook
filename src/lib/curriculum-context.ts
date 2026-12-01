@@ -189,7 +189,7 @@ export function buildUnlockedChatGrammarTopics(params: {
         params.language === "JP"
           ? `Everyday chat using your ${displayCode} patterns`
           : `Échange naturel autour de ${displayCode}`,
-      targetGrammar: `${displayCode} · ${patterns}`,
+      targetGrammar: `${displayCode}: ${patterns}`,
       unitIds: [unit.id],
     });
     if (out.length >= maxCount) break;

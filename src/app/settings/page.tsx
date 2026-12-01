@@ -369,11 +369,10 @@ export default function SettingsPage() {
             </div>
             {tripActive && state.settings.tripModeStartedAt && (
               <p className="text-xs font-medium text-[var(--nook-warn)]">
-                {t.settings.tripActive} ·{" "}
-                {new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
+                {t.settings.tripActive} ({new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
-                })}
+                })})
               </p>
             )}
           </div>
@@ -618,8 +617,8 @@ export default function SettingsPage() {
               <p className="text-xs text-[var(--nook-ink-subtle)]">
                 {dailySnapshots.length > 0
                   ? isPt
-                    ? `Backup diário automático · Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
-                    : `Auto-saved daily · Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
+                    ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
+                    : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
                   : isPt
                     ? "Backup diário automático (últimos 7 dias)"
                     : "Auto-saved daily (last 7 days)"}
@@ -699,8 +698,8 @@ export default function SettingsPage() {
                       </div>
                       <div className="text-[11px] text-[var(--nook-ink-subtle)]">
                         {snap.summary.studiedUnitCount}{" "}
-                        {isPt ? "lições" : "lessons"} · {snap.summary.reviewCount}{" "}
-                        {isPt ? "revisões" : "reviews"} · {snap.summary.bloomCount}{" "}
+                        {isPt ? "lições" : "lessons"}, {snap.summary.reviewCount}{" "}
+                        {isPt ? "revisões" : "reviews"}, {snap.summary.bloomCount}{" "}
                         {isPt ? "flores" : "blooms"}
                       </div>
                     </div>
@@ -743,9 +742,9 @@ export default function SettingsPage() {
                 ?
               </div>
               <div className="text-[var(--nook-ink-muted)]">
-                {pendingRestore.summary.studiedUnitCount} studied lessons ·{" "}
-                {pendingRestore.summary.reviewCount} reviews ·{" "}
-                {pendingRestore.summary.bloomCount} garden blooms ·{" "}
+                {pendingRestore.summary.studiedUnitCount} studied lessons,{" "}
+                {pendingRestore.summary.reviewCount} reviews,{" "}
+                {pendingRestore.summary.bloomCount} garden blooms,{" "}
                 {pendingRestore.summary.essayCount} essays
               </div>
             </div>

@@ -15,7 +15,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       "Uma pequena gata tricolor se abriga sob o toldo de uma papelaria tranquila, dando início a uma doce amizade em dias chuvosos.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · Uma terça-feira chuvosa",
+        subtitle: "Capítulo 1: Uma terça-feira chuvosa",
         paragraphTranslations: [
           "Na ponta de uma antiga rua comercial fica a minha pequena papelaria. Vendo cadernos, lápis e cartões-postais bonitos. Em dias de chuva aparecem poucos clientes, então a loja fica bem silenciosa.",
           "Foi numa terça-feira chuvosa, por volta das três da tarde. Do lado de fora da porta de vidro, ouvi uma vozinha baixa, um “miau” bem fininho. Quando espiei lá fora sem fazer barulho, havia uma gata tricolor sentada sob o toldo da loja.",
@@ -31,7 +31,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 2 · O encontro das três horas",
+        subtitle: "Capítulo 2: O encontro das três horas",
         paragraphTranslations: [
           "Três dias depois, na sexta-feira, choveu de novo desde cedo. Enquanto abria a loja de manhã, fiquei pensando: “Será que ela vem hoje também?” Eu estava arrumando os cadernos na prateleira quando deram três da tarde.",
           "Bem nessa hora, apareceu na frente da porta um rabinho branco, marrom e preto. Era aquela gata tricolor. Hoje ela parecia um pouco mais tranquila do que da outra vez e olhava para mim através do vidro.",
@@ -47,7 +47,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 3 · O cartão-postal da Ame-chan",
+        subtitle: "Capítulo 3: O cartão-postal da Ame-chan",
         paragraphTranslations: [
           "A partir daí, toda vez que chovia, a gata tricolor passou a aparecer na loja para fazer visita. No meu íntimo, decidi chamá-la de “Ame-chan”.",
           "Quando chegavam clientes em dias de chuva, a Ame-chan os cumprimentava quietinha lá de cima da caixa de madeira. Tanto as crianças da escola quanto as senhoras da vizinhança abriam um sorriso assim que a viam.",
@@ -63,7 +63,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 4 · O segredo depois da chuva",
+        subtitle: "Capítulo 4: O segredo depois da chuva",
         paragraphTranslations: [
           "No quarto dia de chuva, a garoa parou no fim da tarde e uma luz suave passou por entre as nuvens. A Ame-chan parou na frente da porta e soltou um “miau” mais alto do que de costume.",
           "Mesmo depois que abri a porta, ela não foi embora na hora. Andava uns passinhos, parava e olhava para trás várias vezes, como se dissesse: “Vem comigo”. Pendurei na porta da loja a plaquinha de “Volto já” e fui atrás dela.",
@@ -87,7 +87,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       "Depois de perder o ônibus cedo em uma cidadezinha cercada de cedros e névoa, um viajante segue o cheiro de pão de canela até uma padaria que abre ao nascer do sol.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · Manhã de névoa e cheiro doce",
+        subtitle: "Capítulo 1: Manhã de névoa e cheiro doce",
         paragraphTranslations: [
           "Fui passar uma única noite de viagem numa cidadezinha tranquila nas colinas, cheia de cedros. No domingo de manhã, acabei dormindo demais um pouquinho e perdi o ônibus das seis e quinze.",
           "O próximo ônibus só passaria dali a duas horas. O ar da manhã estava fresquinho e uma névoa branca cobria a estrada. Sem ter muito o que fazer, peguei minha mochila e resolvi caminhar por uma ruazinha estreita perto da floresta.",
@@ -103,7 +103,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 2 · O pequeno forno do padeiro",
+        subtitle: "Capítulo 2: O pequeno forno do padeiro",
         paragraphTranslations: [
           "Quando abri a porta, um sininho tocou bem suave. Por dentro, a padaria estava tomada pelo calor dos pães. Um senhor simpático, com o avental branco salpicado de farinha de trigo, me recebeu sorrindo: “Seja bem-vindo! Acordou cedo, hein?”",
           "Contei a ele que tinha perdido o ônibus. O senhor concordou com a cabeça e serviu no balcão um pão de canela quentinho e um copo de leite morno. Na primeira mordida, crocante por fora e bem fofinho por dentro, não resisti e soltei um “Que delícia!”",
@@ -119,7 +119,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 3 · Uma manhã de domingo animada",
+        subtitle: "Capítulo 3: Uma manhã de domingo animada",
         paragraphTranslations: [
           "Peguei emprestado um avental reserva, lavei as mãos e logo os clientes começaram a chegar: gente passeando com cachorro, pessoas indo fazer trilha na montanha, crianças da escola ainda com carinha de sono. Todos abriam a porta dando um “Bom dia!” animado.",
           "Enquanto o senhor tirava do forno uma fornada atrás da outra de pãezinhos redondos e pão de nozes, eu ia colocando tudo em saquinhos de papel pardo e entregando aos clientes. Deu bastante trabalho, mas como todo mundo abria um sorriso só de sentir o cheiro do pão, meu coração também ficou quentinho.",
@@ -143,7 +143,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       "Em visita à cidade litorânea da avó, uma estudante descobre a história de uma torre do relógio silenciosa e do relojoeiro que guardou sua chave de latão.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · Os ponteiros parados",
+        subtitle: "Capítulo 1: Os ponteiros parados",
         paragraphTranslations: [
           "Nas férias de verão, voltei à pequena cidade litorânea onde mora a minha avó. No alto da colina que dá para o porto, ergue-se uma velha torre do relógio de tijolos vermelhos. No mostrador branco, os ponteiros continuam imóveis, marcando cinco e quinze.",
           "Enquanto tomava chá de cevada gelado na varanda, resolvi perguntar sobre a torre. “Aquele relógio está parado faz muito tempo, né? Por que será?”",
@@ -159,10 +159,10 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 2 · O caderno desenhado à mão",
+        subtitle: "Capítulo 2: O caderno desenhado à mão",
         paragraphTranslations: [
           "Na tarde seguinte, como o sol estava forte demais, fui à biblioteca da cidade para me refrescar um pouco. Era um prédio acolhedor cujo assoalho de madeira rangia devagar. Enquanto procurava algo na estante de acervo histórico local lá nos fundos, um caderno desbotado chamou minha atenção.",
-          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar · Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo, tudo feito à mão.",
+          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar, Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo, tudo feito à mão.",
           "No meio do caderno, havia também este trecho: “Nas tardes de neblina densa, os barcos pesqueiros em alto-mar têm dificuldade para enxergar as luzes do porto. O sino das cinco horas é o guia para que voltem sem se perder.” A torre não servia apenas para marcar as horas.",
           "Na última página, ao lado de um pequeno carimbo, estava anotado o nome: “Relojoaria Morita, Kenichi Morita”. Perguntei à bibliotecária, e ela me contou que o senhor Morita ainda morava na rua comercial em frente à estação.",
         ],
@@ -175,7 +175,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 3 · A chave de latão",
+        subtitle: "Capítulo 3: A chave de latão",
         paragraphTranslations: [
           "Na esquina da rua comercial ficava a “Relojoaria Morita”, com sua antiga vitrine de vidro. Lá dentro, dezenas de relógios pendurados nas paredes marcavam o tempo num “tique-taque” sereno. Atrás do balcão, um senhor de cabelos brancos e olhar gentil levantou o rosto.",
           "Mostrei a ele uma foto do caderno que tinha encontrado na biblioteca e perguntei sobre a torre do relógio. O senhor Morita apertou os olhos, surpreso, e sorriu satisfeito: “Quem diria que ainda tem alguém lendo aquilo!”",
@@ -191,7 +191,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
       },
       {
-        subtitle: "Capítulo 4 · O sino das cinco ecoa pelo porto",
+        subtitle: "Capítulo 4: O sino das cinco ecoa pelo porto",
         paragraphTranslations: [
           "Às quatro da tarde do dia seguinte, seguimos para a torre do relógio na colina. Minha avó, a bibliotecária e alguns pescadores que tinham ficado sabendo da novidade acompanhavam tudo lá de baixo, da praça.",
           "Subindo degrau por degrau a escada estreita coberta de poeira, chegamos à sala do topo, onde enormes engrenagens repousavam em silêncio. Com gestos experientes, o senhor Morita espanou o pó, aplicou óleo, encaixou a chave de latão e girou-a devagar.",

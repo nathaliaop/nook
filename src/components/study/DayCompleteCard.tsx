@@ -102,7 +102,7 @@ export function DayCompleteCard({
             </div>
             {displayedPlants.length === 2 && !isBloomDay && (
               <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                {plant.language} · {getLocalizedStageLabel(plant.stage, locale)}
+                {plant.language}: {getLocalizedStageLabel(plant.stage, locale)}
               </span>
             )}
           </div>

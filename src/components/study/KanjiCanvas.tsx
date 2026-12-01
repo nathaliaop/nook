@@ -230,7 +230,7 @@ export function KanjiCanvas({
           <span className="text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
             {payload.promptKana}
           </span>
-          <span className="text-sm text-[var(--nook-ink-muted)]">· {payload.promptMeaning}</span>
+          <span className="text-sm text-[var(--nook-ink-muted)]">({payload.promptMeaning})</span>
         </div>
 
         <button

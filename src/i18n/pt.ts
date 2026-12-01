@@ -50,7 +50,7 @@ export const PT_MESSAGES: Messages = {
     french: "Francês",
     japaneseShort: "JP",
     frenchShort: "FR",
-    aiInviteOnly: "IA · Por convite",
+    aiInviteOnly: "IA (Por convite)",
     worksWithoutAi: "Funciona sem IA",
   },
   study: {
@@ -91,8 +91,8 @@ export const PT_MESSAGES: Messages = {
       reachedStage: (name, stage) => `${name} chegou a ${stage}`,
       bloomSub: "Adicionada à sua estufa. Plante uma nova semente quando quiser.",
       dayCompleteSub: "Você atingiu a meta de hoje. Seu jardim está cuidado por hoje.",
-      step1Jp: "Passo 1 de 2 · Escolha sua próxima semente japonesa",
-      step2Fr: "Passo 2 de 2 · Escolha sua próxima semente francesa",
+      step1Jp: "Passo 1 de 2: Escolha sua próxima semente japonesa",
+      step2Fr: "Passo 2 de 2: Escolha sua próxima semente francesa",
       chooseJpSeed: "Escolha sua próxima semente japonesa",
       chooseFrSeed: "Escolha sua próxima semente francesa",
       change: "Trocar",
@@ -237,7 +237,7 @@ export const PT_MESSAGES: Messages = {
     weakSpotsBody:
       "Cartões errados duas vezes aparecem no topo de Lições.",
     deskTitle: "Mesa",
-    deskBadge: "Leitura offline · Redações e Conversa IA",
+    deskBadge: "Leitura offline, Redações e Conversa IA",
     deskBody:
       "Leituras curtas e minilivros com perguntas de compreensão offline, além de Redações semanais e Conversa por voz com IA.",
     livingGardenTitle: "Jardim",

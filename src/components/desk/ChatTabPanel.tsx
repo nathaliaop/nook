@@ -132,7 +132,7 @@ export function ChatTabPanel() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                   <span className="font-mono">
-                    {entry.language} ·{" "}
+                    {entry.language},{" "}
                     {new Date(entry.createdAt).toLocaleDateString(
                       locale === "pt" ? "pt-BR" : undefined,
                       {

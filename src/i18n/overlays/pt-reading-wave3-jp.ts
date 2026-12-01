@@ -15,7 +15,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "O inesquecível clássico de Niimi Nankichi (1932), sobre uma raposinha solitária e travessa que tenta se redimir em segredo diante de um aldeão enlutado.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · A raposinha travessa",
+        subtitle: "Capítulo 1: A raposinha travessa",
         paragraphTranslations: [
           "Há muito tempo, num matagal ao lado de um pequeno castelo num lugar chamado Nakayama, vivia sozinha uma raposinha chamada Gon. Dia e noite, Gon aparecia nos vilarejos das redondezas e só aprontava travessuras, desenterrava batatas das roças e arrancava pimentas vermelhas postas para secar.",
           "Certo dia de outono, a chuva que já durava dois ou três dias finalmente parou. Aliviado, Gon saiu rastejando da toca e caminhou sob o céu límpido até a margem do riacho. Foi quando avistou, dentro da água barrenta do rio, Hyōjū, um jovem do vilarejo, sacudindo uma rede de pesca.",
@@ -32,7 +32,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · A mãe de Hyōjū e a reparação",
+        subtitle: "Capítulo 2: A mãe de Hyōjū e a reparação",
         paragraphTranslations: [
           "Uns dez dias depois, quando Gon passava pelos fundos da casa de um vizinho chamado Yasuke, viu pessoas cozinhando alguma coisa num caldeirão enorme. Logo em seguida, gente vestida de quimono branco começou a sair em fila da casa de Hyōjū, seguindo em cortejo fúnebre rumo ao cemitério.",
           "Ao entardecer, enquanto Gon apurava os ouvidos escondido atrás do poço, Hyōjū, com o rosto avermelhado de tristeza, murmurou baixinho: “Antes de morrer, a mamãe disse que tinha vontade de comer enguia…” No instante em que ouviu aquelas palavras, o peito de Gon apertou de dor.",
@@ -49,7 +49,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · A fumaça azul",
+        subtitle: "Capítulo 3: A fumaça azul",
         paragraphTranslations: [
           "Numa noite clara de luar, enquanto Gon caminhava pela estradinha da aldeia, cruzou com Hyōjū e seu amigo Kasuke voltando para casa conversando. Quando Hyōjū comentou, intrigado, que alguém vinha deixando castanhas e matsutake todos os dias, Kasuke respondeu: “Isso com certeza é obra de Deus.”",
           "“É mesmo, vou agradecer a Deus todos os dias”, disse Hyōjū. Ouvindo a conversa escondido na sombra, Gon sentiu uma pontada de tristeza: “Puxa, que sem graça… sou eu quem carrega tudo com tanto esforço, e quem leva o agradecimento é Deus.” Mesmo assim, no dia seguinte, Gon voltou a juntar castanhas frescas nos braços e seguiu mais uma vez para a casa de Hyōjū.",
@@ -74,11 +74,11 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "O conto bem-humorado e sinistro de Kenji Miyazawa (1924), sobre dois caçadores arrogantes da cidade que encontram um misterioso restaurante ocidental no fundo das montanhas.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · O restaurante ocidental no fundo da montanha",
+        subtitle: "Capítulo 1: O restaurante ocidental no fundo da montanha",
         paragraphTranslations: [
           "Dois jovens cavalheiros, trajando vistosas roupas de caça à moda inglesa, carregando espingardas brilhantes nos ombros e conduzindo dois cães do tamanho de ursos-polares, embrenharam-se nas montanhas para caçar. “Sinceramente, estas montanhas são um absurdo, não aparece nem um passarinho, nem um bicho sequer!”, riam os dois, aborrecidos.",
           "Só que, além de se perderem do caçador que lhes servia de guia e errarem a trilha, até os dois cães ficaram tontos de repente e caíram no chão. O vento uivava forte, o capim farfalhava e as folhas das árvores tremulavam. Mortos de fome e tremendo de frio, os dois queriam voltar, mas não faziam ideia do caminho.",
-          "Nesse instante, ao olharem para trás por acaso, avistaram uma bela casa em estilo ocidental bem ali. Na entrada pendia uma placa onde se lia: “Restaurante Ocidental · Casa do Gato-do-Mato”. “Que maravilha! Vamos comer alguma coisa aqui”, disseram os dois, animados, subindo a escadaria de pedra.",
+          "Nesse instante, ao olharem para trás por acaso, avistaram uma bela casa em estilo ocidental bem ali. Na entrada pendia uma placa onde se lia: “Restaurante Ocidental, Casa do Gato-do-Mato”. “Que maravilha! Vamos comer alguma coisa aqui”, disseram os dois, animados, subindo a escadaria de pedra.",
           "Na porta de vidro estava escrito em letras douradas: “Por favor, entre quem quiser. Não faça cerimônia alguma.” E, do lado de dentro da porta, lia-se ainda: “Em especial, hóspedes rechonchudos e jovens são muitíssimo bem-vindos.” Cheios de bom humor, os dois cavalheiros entraram.",
         ],
         glossaryMeanings: [
@@ -91,7 +91,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · Os pedidos estranhos nas portas",
+        subtitle: "Capítulo 2: Os pedidos estranhos nas portas",
         paragraphTranslations: [
           "Seguindo pelo corredor, encontraram outra porta com o seguinte aviso: “Este estabelecimento é um restaurante de muitos pedidos. Por favor, esteja ciente disso.” “Com certeza é um restaurante famoso e movimentado demais”, comentaram os dois, impressionados, enquanto abriam a porta.",
           "A partir da porta seguinte, porém, começaram a surgir exigências cada vez mais esquisitas. Mandavam pentear os cabelos e limpar a lama das botas, deixar as espingardas e munições de lado, tirar chapéu, sobretudo e sapatos, e até colocar sobre uma prateleira todos os objetos de metal, incluindo óculos e carteiras.",
@@ -108,7 +108,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · Olhos azuis atrás da fechadura",
+        subtitle: "Capítulo 3: Olhos azuis atrás da fechadura",
         paragraphTranslations: [
           "Tremendo dos pés à cabeça, os dois se jogaram desesperados contra a porta de trás. Mas ela não cedeu nem um milímetro. Pior ainda: pelos dois buracos de fechadura da porta à frente, olhos azuis reluzentes giravam, espiando diretamente para eles.",
           "Do outro lado da porta vinham sussurros abafados: “Ora, parece que os clientes já perceberam.” “Eles não vão esfregar o sal?” “E o chefe já deixou os pratos todos alinhados esperando!” Tomados de pavor, os rostos dos dois cavalheiros encolheram e se amassaram como papel amarrotado, e eles desataram a chorar alto.",
@@ -133,7 +133,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "A célebre fábula filosófica de Ryūnosuke Akutagawa (1920), sobre um jovem desiludido da capital Tang que busca tornar-se imortal, até redescobrir o valor de um coração humano.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · O crepúsculo em Luoyang e Tekkanshi",
+        subtitle: "Capítulo 1: O crepúsculo em Luoyang e Tekkanshi",
         paragraphTranslations: [
           "Num fim de tarde de primavera, sob o Portão Oeste de Luoyang, a capital da dinastia Tang, um jovem chamado Toshishun olhava distraidamente para o céu. Filho de um homem riquíssimo no passado, ele havia esbanjado toda a fortuna e agora não tinha sequer um lugar onde dormir naquela noite.",
           "Foi então que apareceu um ancião caolho e lhe disse: “Esta noite, sob a luz da lua, cave exatamente no ponto onde cair a cabeça da sua sombra.” Obedecendo ao conselho, ele cavou a terra e encontrou nada menos que uma carroça inteira de ouro. De volta à condição de milionário da noite para o dia, viu os antigos conhecidos que o desprezavam mudarem de atitude num instante e correrem para bajulá-lo.",
@@ -150,7 +150,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · A provação no Monte Emei",
+        subtitle: "Capítulo 2: A provação no Monte Emei",
         paragraphTranslations: [
           "Montados num único cajado de bambu, os dois atravessaram as nuvens e pousaram sobre um penhasco íngreme do Monte Emei. “Enquanto eu subo aos céus, permaneça sentado sobre esta rocha. Aconteça o que acontecer, jamais profira uma única palavra”, advertiu Tekkanshi antes de desaparecer.",
           "Assim que caiu a noite, visões pavorosas assaltaram Toshishun uma após a outra. Um tigre gigantesco e uma serpente branca arreganhavam as presas diante dele, raios partiam a pedra a seus pés vindos do céu escuro, e um guerreiro celestial de armadura dourada encostava a lança em seu peito para intimidá-lo. Ainda assim, ele cerrou firmemente os lábios e não moveu um único músculo.",
@@ -167,7 +167,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · Apenas uma palavra: “Mãe!”",
+        subtitle: "Capítulo 3: Apenas uma palavra: “Mãe!”",
         paragraphTranslations: [
           "O que os demônios trouxeram arrastando foram dois cavalos esquálidos, só pele e osso. Mas aqueles rostos desamparados guardavam, sem sombra de dúvida, as feições de seus falecidos pais. Erguendo chicotes de ferro, os demônios começaram a açoitar os dois animais sem piedade.",
           "Toshishun fechou os olhos com força tentando resistir. Foi quando a égua caída no chão, coberta de sangue, que era sua mãe, falou-lhe num fio de voz: “Não se preocupe conosco, meu filho. Não importa o que aconteça com a gente. Se isso vai te fazer feliz, continue calado.”",
@@ -192,7 +192,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "O conto poético e melancólico de Mimei Ogawa (1921), sobre uma menina sereia criada por um casal de fabricantes de velas à beira do mar do norte e as velas carmesim deixadas numa noite de tempestade.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · A criança confiada pelo mar do norte",
+        subtitle: "Capítulo 1: A criança confiada pelo mar do norte",
         paragraphTranslations: [
           "Nas águas frias do mar do norte vivia uma sereia solitária. À noite, ela subia numa rocha para observar as luzes acolhedoras que brilhavam na cidade distante, acreditando com sinceridade que os seres humanos deviam ter um coração muito mais bondoso do que os peixes e os animais.",
           "Logo chegou a hora de a sereia dar à luz. Pensando que seria cruel demais criar a filha nas profundezas escuras e geladas do oceano, a mãe desejou a felicidade da recém-nascida, deixou-a delicadamente perto de um santuário à beira-mar e retornou às águas.",
@@ -209,7 +209,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · Tinta vermelha e velas milagrosas",
+        subtitle: "Capítulo 2: Tinta vermelha e velas milagrosas",
         paragraphTranslations: [
           "A filha da sereia cresceu e tornou-se uma jovem quieta e belíssima de olhos escuros. Embora não pudesse sair de casa, queria ajudar os pais adotivos e todos os dias pintava com capricho peixes, conchas e algas em tinta vermelha nas velas brancas.",
           "Por um mistério curioso, logo se espalhou a fama de que, se os marinheiros oferecessem uma daquelas velas de desenho vermelho no santuário e guardassem o toquinho restante como amuleto, o navio jamais afundaria, mesmo sob a pior tempestade. Navegantes de portos distantes vinham comprá-las, e a casa outrora pobre do casal enriqueceu depressa.",
@@ -226,7 +226,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · Chamas rubras na noite de tempestade",
+        subtitle: "Capítulo 3: Chamas rubras na noite de tempestade",
         paragraphTranslations: [
           "Ao descobrir que seria vendida para o sul distante, a jovem sereia chorou e implorou: “Por favor, deixem-me ficar aqui! Prometo pintar ainda mais velas!” Mas o coração do casal já não se comovia. Na véspera da partida, chorando em silêncio, ela pintou duas ou três velas completamente de vermelho, de cima a baixo, sem desenho algum, e deixou-as ali.",
           "No dia seguinte, a moça foi trancada numa jaula de ferro, colocada no navio do mercador e levada mar adentro. Naquela mesma tarde, uma mulher desconhecida de cabelos molhados visitou a loja de velas, comprou uma das velas inteiramente vermelhas deixadas para trás e subiu em silêncio a escadaria de pedra do santuário.",
@@ -254,10 +254,10 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "Em uma acolhedora pousada de águas termais num vale de cedros, uma chave de latão esquecida com o número “304” leva Haruka a um caderno de esboços de quarenta anos atrás, e a uma hóspede que enfim volta para casa.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · O dia em que a chave antiga apareceu",
+        subtitle: "Capítulo 1: O dia em que a chave antiga apareceu",
         paragraphTranslations: [
           "Num vale entre as montanhas de Izu fica a “Pousada Komorebi”, uma pequena hospedaria de águas termais cuidada há décadas pela minha avó. Numa tarde de outubro, quando a grande árvore de ginkgo do jardim começava a ficar dourada, eu ajudava a arrumar o depósito tradicional antes da temporada das folhas de outono.",
-          "Ao afastar uma caixa de almofadas antigas, uma pequena chave de latão rolou lá do fundo da prateleira. Tinha uma fita verde desbotada amarrada, e na plaquinha de madeira lia-se em letra caprichada: “304 · Akari”.",
+          "Ao afastar uma caixa de almofadas antigas, uma pequena chave de latão rolou lá do fundo da prateleira. Tinha uma fita verde desbotada amarrada, e na plaquinha de madeira lia-se em letra caprichada: “304, Akari”.",
           "Inclinei a cabeça, intrigada. Os quartos da Pousada Komorebi só iam até o quarto 303, no terceiro andar. Em toda a minha vida, eu jamais tinha visto um quarto com o número 304.",
           "Quando mostrei a chave para a minha avó, que preparava chá na sala, seus olhos se apertaram num sorriso nostálgico. “Ora, estava guardada lá todo esse tempo… Essa letra é do seu falecido avô.” Dizendo isso, ela trouxe um antigo livro de registros de hóspedes.",
         ],
@@ -270,9 +270,9 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · O número sumido do livro de registros",
+        subtitle: "Capítulo 2: O número sumido do livro de registros",
         paragraphTranslations: [
-          "Tirando a poeira e abrindo um livro de registros de quarenta anos atrás, encontrei o mesmo nome anotado nas páginas de outono por três anos seguidos: “Akari Shiraishi · Pintora · Quarto 304”. E, em todas as vezes, ela havia se hospedado durante uma semana no final de outubro.",
+          "Tirando a poeira e abrindo um livro de registros de quarenta anos atrás, encontrei o mesmo nome anotado nas páginas de outono por três anos seguidos: “Akari Shiraishi, Pintora, Quarto 304”. E, em todas as vezes, ela havia se hospedado durante uma semana no final de outubro.",
           "“Vó, onde ficava esse Quarto 304?”, perguntei. Ela apontou para o bambuzal atrás do banho termal ao ar livre. “Antigamente, havia um pequeno pavilhão de cedro logo atrás daquelas árvores. O seu avô gostava de brincar e chamava o anexo de ‘304’.”",
           "Akari era uma jovem pintora recém-formada em belas-artes que se hospedava naquele anexo todos os outonos para pintar em aquarela o jardim de ginkgo e o vapor subindo das fontes termais. No quarto outono, porém, um tufão forte danificou a trilha e o pavilhão acabou ficando fechado.",
           "“Pensando bem, no último ano, antes de viajar para estudar fora, tenho a impressão de que a Akari pediu para guardarmos uma coisa preciosa para ela”, comentou minha avó. Ao ouvir aquilo, meu coração se encheu de empolgação. “Vó, posso ir abrir o anexo para dar uma olhada?”",
@@ -286,7 +286,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · Atrás da porta treliçada do pavilhão",
+        subtitle: "Capítulo 3: Atrás da porta treliçada do pavilhão",
         paragraphTranslations: [
           "Na manhã seguinte, varrendo as folhas secas das pedras cobertas de musgo, caminhei fundo no bambuzal. Entre os galhos das árvores, revelou-se discretamente um pequeno pavilhão encantador com janela redonda.",
           "Quando encaixei a chave de latão na fechadura antiga e girei devagar, ouviu-se um estalo suave e agradável. Ao deslizar a porta treliçada de madeira, um perfume fresco de cedro, vivo mesmo depois de tantos anos, envolveu o ar.",
@@ -302,7 +302,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 4 · O retorno quarenta anos depois",
+        subtitle: "Capítulo 4: O retorno quarenta anos depois",
         paragraphTranslations: [
           "Justamente naquele fim de semana, uma senhora elegante usando um lenço verde fez check-in sozinha. No segundo em que li o nome “Akari Shiraishi” escrito no livro de registros, deixei escapar um “Ah!” sem querer.",
           "Depois do jantar, enquanto Akari descansava no saguão, minha avó e eu colocamos delicadamente diante dela a caixa de paulônia e a chave de latão. “Seja muito bem-vinda de volta, dona Akari. Aqui está o que a senhora deixou guardado no Quarto 304.”",
@@ -326,7 +326,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       "Todo entardecer, quando o céu fica alaranjado, o jovem carteiro Sora pedala sua bicicleta azul voadora até as nuvens para entregar cartas que as pessoas só escreveram no coração.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · A bicicleta azul que voa para o céu",
+        subtitle: "Capítulo 1: A bicicleta azul que voa para o céu",
         paragraphTranslations: [
           "Numa cidadezinha tranquila com vista para o mar mora um jovem carteiro chamado Sora. Durante o dia, ele anda numa bicicleta comum entregando cartões-postais e encomendas de casa em casa. Ouvir o chamado alegre de Sora, “Olá, chegou correspondência!”, é sempre uma alegria para os moradores.",
           "Mas, quando chega o fim da tarde e o céu se tinge de laranja, começa o segundo trabalho de Sora. Ele pedala até a pracinha no alto da colina e toca, trim-trim, a campainha prateada da sua velha bicicleta azul.",
@@ -342,7 +342,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 2 · A caixa das cartas que não chegaram",
+        subtitle: "Capítulo 2: A caixa das cartas que não chegaram",
         paragraphTranslations: [
           "Quando Sora abriu a porta dos correios, foi recebido pelo senhor coruja, o chefe da agência, com seus óculos redondos. “Boa noite, Sora! Hoje também se juntaram muitas cartas por aqui.”",
           "As cartas que chegam a esse correio são aquelas que as pessoas escreveram apenas dentro do coração. Um “obrigado” que a timidez impediu de dizer, um “desculpa” depois de uma briga ou um “como você está?” para um amigo distante vêm todos flutuando até ali na brisa noturna.",
@@ -358,7 +358,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 3 · Atravessando as nuvens de chuva",
+        subtitle: "Capítulo 3: Atravessando as nuvens de chuva",
         paragraphTranslations: [
           "Sora subiu na bicicleta azul e avançou firme pelo mar de estrelas. No meio do caminho, porém, uma nuvem de chuva enorme e escura se estendia à sua frente, e gotinhas frias começaram a bater em seu rosto.",
           "“Vou entregar o carinho da Mei de qualquer jeito!” Sora acendeu bem forte a lanterna presa no guidão e pedalou com toda a energia. Dentro da bolsa, a carta amarela também brilhava suavemente, como se estivesse torcendo por ele.",
@@ -374,7 +374,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         ],
       },
       {
-        subtitle: "Capítulo 4 · A luz da manhã e uma resposta carinhosa",
+        subtitle: "Capítulo 4: A luz da manhã e uma resposta carinhosa",
         paragraphTranslations: [
           "Na manhã seguinte, ao acordar, Yūto se lembrou de ter tido um sonho muito quentinho. No sonho, Mei sorria para ele dizendo: “Vou me esforçar na escola nova, viu? Não vou me esquecer de você, Yūto.”",
           "Yūto correu na hora para a escrivaninha e pegou um cartão-postal em branco. Com giz de cera, desenhou um mar azul e girassóis, e escreveu em letras bem grandes: “Mei, tudo bem? Vamos brincar juntos de novo nas férias de verão!”",

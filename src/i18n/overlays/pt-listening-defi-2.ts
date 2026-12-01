@@ -31,7 +31,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Há um ano, compro muito menos roupas novas. Passo um tempinho no domingo revendendo meus livros antigos e meus suéteres num aplicativo de segunda mão.",
-        note: "quantidade (beaucoup moins de, un peu de) · seconde main",
+        note: "quantidade (beaucoup moins de, un peu de), seconde main",
       },
       {
         question: "O que o atendimento ao cliente explica sobre o erro no pedido?",
@@ -113,7 +113,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Desde que saí de Paris para Toulouse, meu aluguel custa quase duas vezes menos. Para mim, a beira do canal é realmente o bairro mais agradável da cidade.",
-        note: "moins cher (comparativo) · le plus agréable (superlativo)",
+        note: "moins cher (comparativo), le plus agréable (superlativo)",
       },
       {
         question: "Qual é a vantagem do segundo apartamento compartilhado?",
@@ -125,7 +125,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Visitei duas repúblicas hoje de manhã: a primeira é mais perto do metrô, mas a segunda tem a melhor cozinha e uma varanda grande e ensolarada.",
-        note: "plus proche de · la meilleure (superlativo irregular de bon)",
+        note: "plus proche de, la meilleure (superlativo irregular de bon)",
       },
     ],
   },
@@ -183,7 +183,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Olá, estou ligando sobre a vaga que você viu no nosso site. Amanhã enviaremos o link para a entrevista e depois você visitará o escritório onde a equipe trabalha.",
-        note: "relativos (que, où) · futur simple (enverrons, visiterez)",
+        note: "relativos (que, où), futur simple (enverrons, visiterez)",
       },
       {
         question: "Onde estarão amanhã as empresas que recrutam estagiários bilíngues?",
@@ -195,7 +195,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Lembrete aos estudantes: as empresas que recrutam estagiários bilíngues estarão presentes amanhã no hall B. Lembre-se de levar um currículo que valorize seus projetos.",
-        note: "pronome relativo sujeito (qui) · futur simple (seront)",
+        note: "pronome relativo sujeito (qui), futur simple (seront)",
       },
       {
         question: "O que a pessoa vai começar em setembro?",
@@ -207,7 +207,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Em setembro, vou começar uma formação em design digital que eu mesma escolhi. É uma área que me apaixona e finalmente terei uma profissão mais criativa.",
-        note: "que (COD) / qui (sujeito) · futur simple (commencerai, aurai)",
+        note: "que (COD) / qui (sujeito), futur simple (commencerai, aurai)",
       },
     ],
   },
@@ -224,7 +224,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Para o seu tornozelo, você deveria evitar correr esta semana. Aplique esta pomada duas vezes por dia, descanse bem e coloque gelo nele à noite.",
-        note: "condicional de conselho (devriez) · imperativo + pronomes (reposez-vous, mettez-y)",
+        note: "condicional de conselho (devriez), imperativo + pronomes (reposez-vous, mettez-y)",
       },
       {
         question: "O que o podcast de bem-estar recomenda para quem trabalha sentado?",
@@ -236,7 +236,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Se você trabalha sentado o dia todo, poderia fazer uma pausa de cinco minutos a cada hora. Alongue as costas e dê uma caminhada ao meio-dia: não pule essa caminhada!",
-        note: "pourriez (conselho) · imperativo afirmativo (étirez-vous) vs. negativo (ne la sautez pas)",
+        note: "pourriez (conselho), imperativo afirmativo (étirez-vous) vs. negativo (ne la sautez pas)",
       },
       {
         question: "O que a secretaria do médico lembra o paciente de fazer?",
@@ -248,7 +248,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Olá, aqui é da secretaria do doutor Laurent. Para sua consulta de quinta-feira, lembre-se de trazer sua carte Vitale e nos ligue de volta ainda hoje se precisar mudar o horário.",
-        note: "imperativo + pronome (rappelez-nous) · saúde (carte Vitale)",
+        note: "imperativo + pronome (rappelez-nous), saúde (carte Vitale)",
       },
     ],
   },
@@ -265,7 +265,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Nos anos mil oitocentos e oitenta, esse pintor sempre saía ao amanhecer para captar a luz do porto. No entanto, em vida, ele só vendeu dois quadros.",
-        note: "imparfait de hábito (sortait) · restrição ne ... que (apenas / só)",
+        note: "imparfait de hábito (sortait), restrição ne ... que (apenas / só)",
       },
       {
         question: "Como a crítica e o público reagiram à peça de ontem à noite?",
@@ -306,7 +306,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "A Bretanha no outono? Fui lá no ano passado e voltei completamente maravilhada: caminhando ao longo das falésias, a gente descobre paisagens incríveis.",
-        note: "y (aller À) / en (revenir DE) · en marchant (gerúndio) · complètement",
+        note: "y (aller À) / en (revenir DE), en marchant (gerúndio), complètement",
       },
       {
         question: "De onde saem os ônibus de traslado para o parque nacional?",
@@ -330,7 +330,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Saudações de Montreal! Cheguei bem e, passeando tranquilamente pelo Mile End hoje de manhã, encontrei uma padariazinha de bagels deliciosos, já comi dois!",
-        note: "gérondif pronominal (en me promenant) · tranquillement · en (bagels)",
+        note: "gérondif pronominal (en me promenant), tranquillement, en (bagels)",
       },
     ],
   },
@@ -373,7 +373,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "No começo do meu intercâmbio em Genebra, eu estava bastante preocupada porque não conhecia ninguém. Mas assim que conheci meus colegas de apartamento, fiquei aliviada na hora.",
-        note: "sentimentos (inquiète → soulagée) · imparfait vs. passé composé",
+        note: "sentimentos (inquiète → soulagée), imparfait vs. passé composé",
       },
     ],
   },
@@ -390,7 +390,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Para a nossa festa de inverno, é importante que as receitas tradicionais não desapareçam. Mas o que mais encanta os visitantes é o grande desfile de lanternas.",
-        note: "il est important que + subjuntivo (disparaissent) · ce qui ..., c’est ...",
+        note: "il est important que + subjuntivo (disparaissent), ce qui ..., c’est ...",
       },
       {
         question: "O que abre o espetáculo de contação de histórias desta noite?",
@@ -402,7 +402,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Boa noite a todos! Antes que o espetáculo comece, gostaria que cada um desligasse o celular. É uma velha lenda bretã que abre a noite hoje.",
-        note: "avant que / je voudrais que + subjuntivo (commence, éteigne) · c’est ... qui",
+        note: "avant que / je voudrais que + subjuntivo (commence, éteigne), c’est ... qui",
       },
       {
         question: "O que os participantes precisam fazer para a oficina de contos de sábado?",
@@ -431,7 +431,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Neste podcast, nos interessamos pelas línguas das quais vêm nossas palavras do dia a dia: vários termos de culinária são de origem árabe ou italiana, e todo mundo os usa sem nem pensar.",
-        note: "relativo composto (desquelles) · indefinidos (plusieurs, chacun)",
+        note: "relativo composto (desquelles), indefinidos (plusieurs, chacun)",
       },
       {
         question: "Por que o tradutor diz que a tradução literal nem sempre funciona?",
@@ -443,7 +443,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Se traduzíssemos cada expressão palavra por palavra, nenhum leitor entenderia o humor do romance! Às vezes é preciso inventar uma imagem diferente na língua de chegada.",
-        note: "si + imparfait → conditionnel · indefinido negativo (aucun lecteur ne)",
+        note: "si + imparfait → conditionnel, indefinido negativo (aucun lecteur ne)",
       },
       {
         question: "O que mudou na mesa-redonda com os três escritores francófonos?",
@@ -472,7 +472,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "É um papel com o qual eu tinha sonhado durante dez anos! Antes de entrar no palco, sempre acalmo meu nervosismo respirando devagar nos bastidores.",
-        note: "dont (rêver DE) + plus-que-parfait (avais rêvé) · en respirant",
+        note: "dont (rêver DE) + plus-que-parfait (avais rêvé), en respirant",
       },
       {
         question: "O que ficamos sabendo sobre o violinista desta noite?",
@@ -484,7 +484,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Hoje à noite recebemos o violinista cujo último álbum conquistou um prêmio internacional. Ele já tinha tocado na nossa sala há cinco anos diante de um público encantado.",
-        note: "dont (posse: son album) · plus-que-parfait (avait déjà joué)",
+        note: "dont (posse: son album), plus-que-parfait (avait déjà joué)",
       },
       {
         question: "O que tornou o show de humor ainda mais especial para o público?",
@@ -496,7 +496,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Rimos até chorar reconhecendo nossas próprias manias no espetáculo dele! Além disso, o humorista tinha preparado um final inédito especialmente para a nossa cidade.",
-        note: "en + gérondif (en reconnaissant) · plus-que-parfait (avait préparé)",
+        note: "en + gérondif (en reconnaissant), plus-que-parfait (avait préparé)",
       },
     ],
   },
@@ -513,7 +513,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Comprei um despertador mecânico antigo para que meu celular fique fora do quarto à noite. Mesmo assim, embora eu tenha desativado as notificações, ainda olho o aparelho cedo demais de manhã.",
-        note: "pour que + subjuntivo (finalidade) · bien que + subjonctif passé (j’aie coupé)",
+        note: "pour que + subjuntivo (finalidade), bien que + subjonctif passé (j’aie coupé)",
       },
       {
         question: "Qual foi o desfecho da queda do servidor de uma hora?",
@@ -525,7 +525,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Oi, equipe, rápida atualização: embora o servidor tenha caído por uma hora, salvamos todos os documentos para que o cliente não perca nenhum dado.",
-        note: "bien que + subjonctif passé (ait planté) · pour que + subjuntivo (ne perde)",
+        note: "bien que + subjonctif passé (ait planté), pour que + subjuntivo (ne perde)",
       },
       {
         question: "Por que a equipe faz um café por vídeo às sextas-feiras?",
@@ -537,7 +537,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Embora nossos colegas trabalhem remotamente três dias por semana, organizamos um café por videochamada toda sexta a fim de que os recém-chegados se sintam integrados.",
-        note: "bien que + subjuntivo (concessão) · afin que + subjuntivo (finalidade)",
+        note: "bien que + subjuntivo (concessão), afin que + subjuntivo (finalidade)",
       },
     ],
   },
@@ -554,7 +554,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Toda semana, toneladas de alimentos ainda bons são jogadas fora na cidade. Hoje de manhã, a prefeita anunciou que novas composteiras seriam instaladas em cada bairro.",
-        note: "voz passiva (sont jetées, seraient installés) · discurso indireto no passado",
+        note: "voz passiva (sont jetées, seraient installés), discurso indireto no passado",
       },
       {
         question: "Por que a colheita das maçãs atrasou?",
@@ -566,7 +566,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Na feira orgânica, estas maçãs são cultivadas sem agrotóxicos por um pomar vizinho. O produtor nos explicou que a colheita havia sido atrasada pelas chuvas de setembro.",
-        note: "passiva no presente (sont cultivées) · discurso indireto + mais-que-perfeito passivo",
+        note: "passiva no presente (sont cultivées), discurso indireto + mais-que-perfeito passivo",
       },
       {
         question: "O que o voluntário disse ao falante no café de reparos?",
@@ -578,7 +578,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Estou voltando do café de reparos! Minha torradeira foi consertada em quinze minutos: o voluntário me disse que bastava substituir um pequeno cabo.",
-        note: "passiva no passé composé (a été réparé) · discurso indireto (m’a dit qu’il suffisait)",
+        note: "passiva no passé composé (a été réparé), discurso indireto (m’a dit qu’il suffisait)",
       },
     ],
   },
@@ -595,7 +595,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Por causa da seca prolongada, regar gramados está proibido durante o dia. Contanto que cada um reduza seu consumo, as reservas de água vão aguentar até o outono.",
-        note: "causa (à cause de) · condição (à condition que + subjuntivo)",
+        note: "causa (à cause de), condição (à condition que + subjuntivo)",
       },
       {
         question: "Por que a cidade decidiu plantar 400 árvores ao longo das avenidas?",
@@ -636,7 +636,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Tendo treinado o inverno inteiro na chuva, eu não queria de jeito nenhum desistir no quilômetro trinta e cinco. O que me carregou até a chegada foi realmente a energia do público.",
-        note: "particípio composto (m’étant entraînée) · ênfase (ce qui ... c’est)",
+        note: "particípio composto (m’étant entraînée), ênfase (ce qui ... c’est)",
       },
       {
         question: "Em que a associação de bairro faz questão absoluta?",
@@ -648,7 +648,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Do que o nosso bairro realmente precisa é de uma casa da juventude aberta à noite. Fazemos questão absoluta de que os moradores sejam consultados sobre o projeto.",
-        note: "ce dont ... c’est de (avoir besoin DE) · tenir à ce que + subjuntivo",
+        note: "ce dont ... c’est de (avoir besoin DE), tenir à ce que + subjuntivo",
       },
       {
         question: "O que acontece agora que a falante conseguiu o empréstimo bancário?",
@@ -660,7 +660,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Boa notícia: tendo finalmente conseguido nosso empréstimo bancário, começamos as obras na segunda! O que desejo acima de tudo é abrir a padaria antes do Natal.",
-        note: "particípio composto (ayant obtenu) · ce que ... c’est",
+        note: "particípio composto (ayant obtenu), ce que ... c’est",
       },
     ],
   },
@@ -677,7 +677,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Se os arquitetos tivessem pensado na acessibilidade desde o começo, qualquer pessoa teria podido entrar neste prédio sem pedir ajuda. Hoje, é indispensável corrigir isso.",
-        note: "si + mais-que-perfeito → conditionnel passé (aurait pu) · n’importe qui",
+        note: "si + mais-que-perfeito → conditionnel passé (aurait pu), n’importe qui",
       },
       {
         question: "Por que o falante não foi voluntário no festival do mês passado?",
@@ -689,7 +689,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Eu teria adorado ser voluntário no festival inclusivo no mês passado! Se eu não tivesse estado viajando no exterior, teria ido sem hesitar.",
-        note: "arrependimento (j’aurais aimé) · hipótese no passado (si + PQP → conditionnel passé)",
+        note: "arrependimento (j’aurais aimé), hipótese no passado (si + PQP → conditionnel passé)",
       },
       {
         question: "O que o comentarista de rádio defende?",
@@ -701,7 +701,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Nas empresas, é necessário adaptar os espaços de trabalho aos perfis neuroatípicos: um pouco de silêncio quase não custa nada, e nunca deveríamos julgar ninguém por uma primeira impressão.",
-        note: "necessidade (il est nécessaire de) · n’importe qui",
+        note: "necessidade (il est nécessaire de), n’importe qui",
       },
     ],
   },

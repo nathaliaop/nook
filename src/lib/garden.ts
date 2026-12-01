@@ -864,9 +864,9 @@ export function condenseGardenBlooms(
       const nextThreshold = getNextTierThreshold(tier)!;
       const remaining = nextThreshold - count;
       const nextTierLabel = meta.tierNames[tier].split(" (")[0];
-      subtitle = `${count} ${plural} · ${remaining} more → ${nextTierLabel}`;
+      subtitle = `${count} ${plural}, ${remaining} more → ${nextTierLabel}`;
     } else {
-      subtitle = `${count} ${plural} · Full sanctuary`;
+      subtitle = `${count} ${plural}, Full sanctuary`;
     }
 
     results.push({

@@ -56,7 +56,7 @@ describe("Custom readings sanitization & paste builder", () => {
     expect(cleaned).toHaveLength(1);
     expect(cleaned[0].format).toBe("book");
     expect(cleaned[0].origin).toBe("custom");
-    expect(cleaned[0].levelBadge).toBe("Steady · B1");
+    expect(cleaned[0].levelBadge).toBe("Steady (B1)");
     expect(cleaned[0].chapters[0].glossary).toEqual([{ word: "se lever", meaning: "to rise" }]);
     expect(cleaned[0].chapters[0].comprehension).toHaveLength(1);
     expect(cleaned[0].chapters[0].comprehension?.[0].correctIndex).toBe(0);

@@ -9,7 +9,7 @@ import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const NO_EMDASH_AMP_RULE =
-  "Never use em dashes, semicolons, or ampersands in your prose. Use commas, periods, colons, or the full word for and instead.";
+  "Never use em dashes, semicolons, ampersands, or middle dots in your prose. Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead.";
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
@@ -1142,12 +1142,12 @@ export interface GeneratedReadingOutput {
   titleRuby?: string;
   englishTitle: string;
   levelBadge:
-    | "Easy · N5"
-    | "Steady · N4"
-    | "Stretch · N3"
-    | "Easy · A2"
-    | "Steady · B1"
-    | "Stretch · B1+";
+    | "Easy (N5)"
+    | "Steady (N4)"
+    | "Stretch (N3)"
+    | "Easy (A2)"
+    | "Steady (B1)"
+    | "Stretch (B1+)";
   readTimeLabel: string;
   blurb: string;
   paragraphs: Array<{ text: string; english: string }>;
@@ -1195,7 +1195,7 @@ export async function generateCustomReading(params: {
           "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 雨[あめ]の日[ひ]に古[ふる]い喫茶店[きっさてん]へ入[はい]りました. Never leave any kanji unannotated.",
           NO_EMDASH_AMP_RULE,
           `Write title (plain Japanese without brackets), titleRuby (same Japanese with kanji[furigana]), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, reading, meaning } where meaning is in ${translationLang} and word matches the text without brackets), and 3 JLPT-style reading comprehension questions ({ question (in natural level-matched Japanese with kanji[furigana] on every kanji), options (4 plausible paraphrased Japanese choices with kanji[furigana] on every kanji), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief plain-Japanese clue without ruby brackets) }).`,
-          'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy · N5" | "Steady · N4" | "Stretch · N3", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
+          'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy (N5)" | "Steady (N4)" | "Stretch (N3)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]
           .filter(Boolean)
           .join(" ")
@@ -1210,7 +1210,7 @@ export async function generateCustomReading(params: {
             : "",
           NO_EMDASH_AMP_RULE,
           `Write title (French), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, meaning } where meaning is in ${translationLang} and word appears in the story), and 3 DELF-style reading comprehension questions ({ question (in natural level-matched French), options (4 plausible paraphrased French choices), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief French clue) }).`,
-          'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy · A2" | "Steady · B1" | "Stretch · B1+", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
+          'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy (A2)" | "Steady (B1)" | "Stretch (B1+)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]
           .filter(Boolean)
           .join(" ");
@@ -1299,15 +1299,17 @@ export async function generateCustomReading(params: {
         }))
     : [];
 
-  const defaultBadge = params.language === "JP" ? "Steady · N4" : "Steady · B1";
+  const defaultBadge = params.language === "JP" ? "Steady (N4)" : "Steady (B1)";
   const validBadges =
     params.language === "JP"
-      ? ["Easy · N5", "Steady · N4", "Stretch · N3"]
-      : ["Easy · A2", "Steady · B1", "Stretch · B1+"];
+      ? ["Easy (N5)", "Steady (N4)", "Stretch (N3)"]
+      : ["Easy (A2)", "Steady (B1)", "Stretch (B1+)"];
+  const rawBadge =
+    typeof parsed.levelBadge === "string"
+      ? parsed.levelBadge.replace(/\s*\u00b7\s*([A-Z0-9+]+)$/, " ($1)")
+      : "";
   const levelBadge = (
-    typeof parsed.levelBadge === "string" && validBadges.includes(parsed.levelBadge)
-      ? parsed.levelBadge
-      : defaultBadge
+    validBadges.includes(rawBadge) ? rawBadge : defaultBadge
   ) as GeneratedReadingOutput["levelBadge"];
 
   return {

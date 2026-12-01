@@ -169,7 +169,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "田中さんはあした少し遅れると言っていました。",
       requiredKeywords: ["と言っていました", "といっていました", "と言いました", "といいました"],
       explanation: "Use plain form + と言っていました to relay what someone said (especially when passing it on).",
-      askHint: "と言いました = said directly to me · と言っていました = relayed or mentioned indirectly.",
+      askHint: "と言いました = said directly to me, と言っていました = relayed or mentioned indirectly.",
     },
   },
 

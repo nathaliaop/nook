@@ -318,9 +318,9 @@ function FormationQuickDrill({
                   <span className="font-medium">
                     {checked.accentHint
                       ? isPt
-                        ? `Correto · Atenção ao acento: ${checked.accentHint}`
-                        : `Correct · Watch the accent: ${checked.accentHint}`
-                      : `${isPt ? "Correto" : "Correct"} · ${current.displayAnswer}`}
+                        ? `Correto. Atenção ao acento: ${checked.accentHint}`
+                        : `Correct. Watch the accent: ${checked.accentHint}`
+                      : `${isPt ? "Correto" : "Correct"}: ${current.displayAnswer}`}
                   </span>
                 ) : (
                   <span>
@@ -745,7 +745,7 @@ function LessonRecapContent() {
     if (!unit || practicing) return;
     const grammarList = visibleGrammarPoints.map((g) => g.pattern);
     setPageContext({
-      label: `${t.nav.lessons} · ${displayCode}`,
+      label: `${t.nav.lessons}: ${displayCode}`,
       threadKey: getLessonRecapThreadKey(
         unit.id,
         isDefi && activeDefiSub ? activeDefiSub.index : undefined
@@ -887,7 +887,7 @@ function LessonRecapContent() {
           >
             {fromEssays
               ? `← ${t.lessons.backToEssays}`
-              : `← ${t.lessons.backToLessons} · ${BOOK_NAMES[unit.track] ?? unit.track}`}
+              : `← ${t.lessons.backToLessons} (${BOOK_NAMES[unit.track] ?? unit.track})`}
           </Link>
 
           {effectiveIsLocked ? (
@@ -937,7 +937,7 @@ function LessonRecapContent() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="font-mono text-xs text-[var(--nook-ink-muted)]">
-              {displayCode} · {t.lessons.recap}
+              {displayCode} {t.lessons.recap}
             </div>
             <h1 className="text-lg font-semibold leading-snug text-[var(--nook-ink)]">
               {displayTitle}
@@ -960,7 +960,7 @@ function LessonRecapContent() {
       {kaiwaAudioUrl && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3">
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
-            {unit.code} · {isPt ? "Áudio do diálogo Kaiwa" : "Kaiwa dialogue audio"}
+            {unit.code}: {isPt ? "Áudio do diálogo Kaiwa" : "Kaiwa dialogue audio"}
           </span>
           <audio
             controls
@@ -1020,7 +1020,7 @@ function LessonRecapContent() {
                   </div>
                   <div className="space-y-0.5">
                     <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                      {selectedKanji.fullWord} · {selectedKanji.meaning}
+                      {selectedKanji.fullWord} ({selectedKanji.meaning})
                     </div>
                     <div className="text-xs text-[var(--nook-accent)]">
                       {selectedKanji.promptKana}

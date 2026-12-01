@@ -11,14 +11,14 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "雨の日のねこ",
     titleRuby: "雨[あめ]の日[ひ]のねこ",
     englishTitle: "The Rainy-Day Cat",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     blurb:
       "A small calico cat shelters under a quiet stationery shop awning, beginning a gentle rainy-day friendship.",
     chapters: [
       {
         title: "第一章・雨の火曜日",
         titleRuby: "第一章[だいいっしょう]・雨[あめ]の火曜日[かようび]",
-        subtitle: "Chapter 1 · A Rainy Tuesday",
+        subtitle: "Chapter 1: A Rainy Tuesday",
         paragraphs: [
           {
             text: "古[ふる]い商店街[しょうてんがい]のはしに、わたしの小[ちい]さな文房具屋[ぶんぼうぐや]があります。ノートや鉛筆[えんぴつ]、きれいな絵[え]はがきを売[う]っています。雨[あめ]の日[ひ]はお客[きゃく]さんが少[すく]ないので、お店[みせ]はとても静[しず]かです。",
@@ -52,7 +52,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第二章・三時の約束",
         titleRuby: "第二章[だいにしょう]・三時[さんじ]の約束[やくそく]",
-        subtitle: "Chapter 2 · The Three O'Clock Routine",
+        subtitle: "Chapter 2: The Three O'Clock Routine",
         paragraphs: [
           {
             text: "三日[みっか]あとの金曜日[きんようび]、また朝[あさ]から雨[あめ]がふりました。わたしは朝[あさ]、お店[みせ]をあけながら「きょうも来[く]るかな」と思[おも]いました。棚[たな]のノートをならべていると、午後[ごご]三時[さんじ]になりました。",
@@ -86,7 +86,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第三章・あめちゃんの絵はがき",
         titleRuby: "第三章[だいさんしょう]・あめちゃんの絵[え]はがき",
-        subtitle: "Chapter 3 · Ame's Postcard",
+        subtitle: "Chapter 3: Ame's Postcard",
         paragraphs: [
           {
             text: "それから雨[あめ]の日[ひ]になるたびに、三毛猫[みけねこ]はお店[みせ]へ遊[あそ]びに来[く]るようになりました。わたしは心[こころ]の中[なか]で、そのねこのことを「あめちゃん」と呼[よ]ぶことにしました。",
@@ -120,7 +120,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第四章・雨あがりのひみつ",
         titleRuby: "第四章[だいよんしょう]・雨[あめ]あがりのひみつ",
-        subtitle: "Chapter 4 · A Secret After the Rain",
+        subtitle: "Chapter 4: A Secret After the Rain",
         paragraphs: [
           {
             text: "四回目[よんかいめ]の雨[あめ]の日[ひ]、夕方[ゆうがた]になると雨[あめ]がやんで、雲[くも]のあいだからうすい光[ひかり]がさしました。あめちゃんはドアの前[まえ]に立[た]って、いつになく大[おお]きな声[こえ]で「にゃあ」と鳴[な]きました。",
@@ -160,14 +160,14 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "森のパン屋さん",
     titleRuby: "森[もり]のパン屋[や]さん",
     englishTitle: "The Forest Bakery",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     blurb:
       "After missing the early bus in a misty cedar town, a traveler follows the scent of cinnamon bread to a sunrise bakery.",
     chapters: [
       {
         title: "第一章・霧の朝と甘いにおい",
         titleRuby: "第一章[だいいっしょう]・霧[きり]の朝[あさ]と甘[あま]いにおい",
-        subtitle: "Chapter 1 · A Misty Morning and a Sweet Scent",
+        subtitle: "Chapter 1: A Misty Morning and a Sweet Scent",
         paragraphs: [
           {
             text: "杉[すぎ]の木[き]がたくさんある静[しず]かな丘[おか]の町[まち]に、わたしは一泊[いっぱく]だけ旅行[りょこう]に来[き]ました。日曜日[にちようび]の朝[あさ]、少[すこ]しねぼうしてしまい、六時[ろくじ]十五分[じゅうごふん]のバスに乗[の]りおくれてしまいました。",
@@ -201,7 +201,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第二章・おじいさんの小さなオーブン",
         titleRuby: "第二章[だいにしょう]・おじいさんの小[ちい]さなオーブン",
-        subtitle: "Chapter 2 · The Old Baker's Oven",
+        subtitle: "Chapter 2: The Old Baker's Oven",
         paragraphs: [
           {
             text: "ドアを開[あ]けると、ちいさな鈴[すず]が「ちりん」と鳴[な]りました。お店[みせ]の中[なか]はパンのあたたかさでいっぱいです。白[しろ]いエプロンに小麦粉[こむぎこ]をつけたやさしいおじいさんが、「いらっしゃい、早起[はやお]きだね」と笑[わら]って迎[むか]えてくれました。",
@@ -235,7 +235,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第三章・にぎやかな日曜日の朝",
         titleRuby: "第三章[だいさんしょう]・にぎやかな日曜日[にちようび]の朝[あさ]",
-        subtitle: "Chapter 3 · A Lively Sunday Morning",
+        subtitle: "Chapter 3: A Lively Sunday Morning",
         paragraphs: [
           {
             text: "予備[よび]のエプロンを借[か]りて手[て]を洗[あら]うと、すぐにお客[きゃく]さんが来[き]はじめました。犬[いぬ]と散歩[さんぽ]している人[ひと]、山[やま]へ登[のぼ]る人[ひと]、ねむそうな顔[かお]の小学生[しょうがくせい]。みんな「おはようございます」と元気[げんき]にドアを開[あ]けます。",
@@ -275,14 +275,14 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "海辺の古い時計台",
     titleRuby: "海辺[うみべ]の古[ふる]い時計台[とけいだい]",
     englishTitle: "The Old Clock Tower by the Sea",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Visiting her grandmother's seaside town, a student uncovers the history of a silent clock tower and the watchmaker who kept its brass key.",
     chapters: [
       {
         title: "第一章・止まったままの針",
         titleRuby: "第一章[だいいっしょう]・止[と]まったままの針[はり]",
-        subtitle: "Chapter 1 · Frozen Hands",
+        subtitle: "Chapter 1: Frozen Hands",
         paragraphs: [
           {
             text: "夏休[なつやす]みに、わたしは祖母[そぼ]が住[す]む海辺[うみべ]の小[ちい]さな町[まち]へ帰[かえ]ってきました。港[みなと]を見[み]おろす丘[おか]の上[うえ]には、赤[あか]いレンガでできた古[ふる]い時計台[とけいだい]が立[た]っています。白[しろ]い文字盤[もじばん]の針[はり]は、五時[ごじ]十五分[じゅうごふん]をさしたまま動[うご]きません。",
@@ -316,7 +316,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第二章・図書館の手描きノート",
         titleRuby: "第二章[だいにしょう]・図書館[としょかん]の手描[てが]きノート",
-        subtitle: "Chapter 2 · The Hand-Drawn Notebook",
+        subtitle: "Chapter 2: The Hand-Drawn Notebook",
         paragraphs: [
           {
             text: "次[つぎ]の日[ひ]の午後[ごご]、日[ひ]ざしが強[つよ]かったので、わたしは涼[すず]みがてら町[まち]の図書館[としょかん]へ行[い]きました。木[き]の床[ゆか]がぎしっと鳴[な]る、落[お]ち着[つ]いた建物[たてもの]です。奥[おく]の郷土資料[きょうどしりょう]の棚[たな]をさがしていると、色[いろ]あせた一冊[いっさつ]のノートが目[め]にとまりました。",
@@ -350,7 +350,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第三章・真鍮の鍵",
         titleRuby: "第三章[だいさんしょう]・真鍮[しんちゅう]の鍵[かぎ]",
-        subtitle: "Chapter 3 · The Brass Key",
+        subtitle: "Chapter 3: The Brass Key",
         paragraphs: [
           {
             text: "商店街[しょうてんがい]の角[かど]に、古[ふる]いガラス窓[まど]の「森田時計店[もりたとけいてん]」はありました。中[なか]に入[はい]ると、壁[かべ]じゅうに掛[か]けられた時計[とけい]が「カチ、コチ」と静[しず]かに時[とき]をきざんでいます。カウンターの奥[おく]から、白髪[しらが]の優[やさ]しそうな男性[だんせい]が顔[かお]を上[あ]げました。",
@@ -384,7 +384,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第四章・港にひびく五時の鐘",
         titleRuby: "第四章[だいよんしょう]・港[みなと]にひびく五時[ごじ]の鐘[かね]",
-        subtitle: "Chapter 4 · The Five O'Clock Bell",
+        subtitle: "Chapter 4: The Five O'Clock Bell",
         paragraphs: [
           {
             text: "翌日[よくじつ]の午後[ごご]四時[よじ]、わたしたちは丘[おか]の時計台[とけいだい]へ向[む]かいました。話[はなし]を聞[き]いた祖母[そぼ]や図書館[としょかん]の司書[ししょ]さん、そして何人[なんにん]かの漁師[りょうし]さんたちも、広場[ひろば]の下[した]から見守[みまも]っています。",
@@ -428,7 +428,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "駅前の小さな喫茶店",
     titleRuby: "駅前[えきまえ]の小[ちい]さな喫茶店[きっさてん]",
     englishTitle: "The Little Café by the Station",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "A warm retro kissaten two minutes from the busy station where time slows down over hand-dripped coffee.",
@@ -475,7 +475,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "雨の図書館",
     titleRuby: "雨[あめ]の図書館[としょかん]",
     englishTitle: "A Rainy Afternoon at the Library",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     readTimeLabel: "3 min",
     blurb:
       "When Saturday rain cancels outdoor plans, a neighborhood library becomes the coziest retreat in town.",
@@ -522,7 +522,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "日曜日の朝市",
     titleRuby: "日曜日[にちようび]の朝市[あさいち]",
     englishTitle: "The Sunday Morning Market",
-    levelBadge: "Easy · N5",
+    levelBadge: "Easy (N5)",
     readTimeLabel: "3 min",
     blurb:
       "Bright vegetables, homemade jam, and friendly voices along the river on a crisp Sunday morning.",
@@ -569,7 +569,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "夕方の各駅停車",
     titleRuby: "夕方[ゆうがた]の各駅停車[かくえきていしゃ]",
     englishTitle: "The Evening Local Train",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "Skipping the crowded express on Friday evening for a slow, sunset-lit ride home on the local train.",
@@ -616,7 +616,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "古本屋のしおり",
     titleRuby: "古本屋[ふるほんや]のしおり",
     englishTitle: "A Bookmark in a Used Bookshop",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "4 min",
     blurb:
       "Inside an out-of-print travel book from a narrow secondhand bookshop hides a quiet note from fifteen years ago.",
@@ -663,7 +663,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "山あいの小さな温泉",
     titleRuby: "山[やま]あいの小[ちい]さな温泉[おんせん]",
     englishTitle: "A Quiet Mountain Hot Spring",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     readTimeLabel: "4 min",
     blurb:
       "Late-autumn steam, cedar air, and the steady rush of a mountain stream at a secluded hillside hot spring inn.",

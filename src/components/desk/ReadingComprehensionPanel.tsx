@@ -227,11 +227,11 @@ export function ReadingComprehensionPanel({
             <span className="font-medium">
               {correctCount === questions.length
                 ? isPt
-                  ? `${correctCount}/${questions.length} · Excelente compreensão!`
-                  : `${correctCount}/${questions.length} · Spot-on comprehension!`
+                  ? `${correctCount}/${questions.length}: Excelente compreensão!`
+                  : `${correctCount}/${questions.length}: Spot-on comprehension!`
                 : isPt
-                  ? `${correctCount}/${questions.length} · Bom trabalho. Releia os trechos acima se quiser.`
-                  : `${correctCount}/${questions.length} · Good catch. Revisit the highlighted clues above anytime.`}
+                  ? `${correctCount}/${questions.length}: Bom trabalho. Releia os trechos acima se quiser.`
+                  : `${correctCount}/${questions.length}: Good catch. Revisit the highlighted clues above anytime.`}
             </span>
             {correctCount < questions.length && (
               <button

@@ -215,7 +215,7 @@ export function LessonPracticeDeck({
           : t.exerciseTypes[currentItem.exerciseType];
     const practiceThreadKey = getLessonPracticeThreadKey(unit.id, currentItem.id);
     setPageContext({
-      label: `${unit.code} · ${shortHead}`,
+      label: `${unit.code}: ${shortHead}`,
       threadKey: practiceThreadKey,
       contextText: JSON.stringify({
         unit: `${unit.code}: ${unit.title}`,
@@ -461,7 +461,7 @@ export function LessonPracticeDeck({
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
               <span className="text-xs text-[var(--nook-ink-muted)]">
-                {unit.code} · {unit.title}
+                {unit.code}: {unit.title}
               </span>
             </div>
             <button
@@ -762,7 +762,7 @@ export function LessonPracticeDeck({
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `${t.study.correct} · ${t.study.watchAccent.toLowerCase()}: ${evalResult.accentHint}`
+                              ? `${t.study.correct}. ${t.study.watchAccent}: ${evalResult.accentHint}`
                               : t.study.correct
                             : `${t.study.expected}: ${p.answerDisplay}`}
                         </div>

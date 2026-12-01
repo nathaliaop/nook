@@ -73,7 +73,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L35 · Speaking",
+    sourceRef: "MNN II L35 - Speaking",
     payload: {
       cue: "Say aloud: Recommend autumn if someone is going to Kyoto.",
       targetText: "京都へ行くなら、秋がいいですよ",
@@ -124,7 +124,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜ようになりました describes a change that occurred (“came to walk”), not the deliberate daily effort.",
         },
       ],
-      askHint: "ようにしています = deliberately try to keep doing · ようになりました = came to / became able to.",
+      askHint: "ようにしています = deliberately try to keep doing, ようになりました = came to / became able to.",
     },
   },
   {
@@ -150,14 +150,14 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L36 · Speaking",
+    sourceRef: "MNN II L36 - Speaking",
     payload: {
       cue: "Say aloud: Mention that you make a point of writing a little kanji every day.",
       targetText: "毎日少しずつ漢字を書くようにしています",
       readingHint: "まいにち すこしずつ かんじを かくように しています",
       englishGloss: "I make a habit of writing a little kanji every day.",
       acceptedKeywords: ["少しずつ", "漢字", "かんじ", "ようにしています"],
-      askHint: "〜ずつ = a little at a time · 〜ようにしています = make an effort to.",
+      askHint: "〜ずつ = a little at a time, 〜ようにしています = make an effort to.",
     },
   },
 
@@ -322,7 +322,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L38 · Speaking",
+    sourceRef: "MNN II L38 - Speaking",
     payload: {
       cue: "Say aloud: Mention that you enjoy growing flowers on your balcony.",
       targetText: "ベランダで花を育てるのが好きです",
@@ -373,7 +373,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Cause て-form (〜て / 〜なくて) cannot be followed by requests, commands, or volition.",
         },
       ],
-      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only · 〜ので → works with requests and polite excuses!",
+      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only, 〜ので → works with requests and polite excuses!",
     },
   },
   {
@@ -399,7 +399,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L39 · Speaking",
+    sourceRef: "MNN II L39 - Speaking",
     payload: {
       cue: "Say aloud: Apologize for being late because there was an accident on the way.",
       targetText: "途中で事故があったので、遅れてすみません",
@@ -426,7 +426,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["合うかどうか", "あうかどうか"],
       answerDisplay: "合うかどうか (あうかどうか)",
       explanation: "Yes/no embedded questions attach かどうか to the plain form (drop だ for nouns/な-adj).",
-      askHint: "Wh-question → か · Yes/No question → かどうか.",
+      askHint: "Wh-question → か, Yes/No question → かどうか.",
     },
   },
   {
@@ -476,7 +476,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L40 · Speaking",
+    sourceRef: "MNN II L40 - Speaking",
     payload: {
       cue: "Say aloud: Ask if you may try on these trousers.",
       targetText: "このズボンをはいてみてもいいですか",
@@ -527,7 +527,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "くださいます requires the superior as the subject (先生が私にくださいました).",
         },
       ],
-      askHint: "Subject = 私 → いただきます · Subject = 先生/部長 → くださいます.",
+      askHint: "Subject = 私 → いただきます, Subject = 先生/部長 → くださいます.",
     },
   },
   {
@@ -553,7 +553,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L41 · Speaking",
+    sourceRef: "MNN II L41 - Speaking",
     payload: {
       cue: "Say aloud: Thank someone warmly because their help really saved you.",
       targetText: "手伝っていただいて本当に助かりました",
@@ -604,7 +604,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "ために expresses an agent’s deliberate goal (“I do X in order to Y”), not a tool’s evaluation with 便利です.",
         },
       ],
-      askHint: "Remember: 使う / 便利 / かかる / 必要 → のに · deliberate human goal → ために.",
+      askHint: "Remember: 使う / 便利 / かかる / 必要 → のに, deliberate human goal → ために.",
     },
   },
   {
@@ -630,7 +630,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L42 · Speaking",
+    sourceRef: "MNN II L42 - Speaking",
     payload: {
       cue: "Say aloud: Explain that this dictionary is convenient for looking up kanji.",
       targetText: "この辞書は漢字を調べるのに便利です",
@@ -681,7 +681,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Dictionary form (降る) + そうです means hearsay (“I heard it will rain”), which clashes with 今にも.",
         },
       ],
-      askHint: "Stem + そうです = looks like (visual) · Plain form + そうです = I heard (hearsay, L47).",
+      askHint: "Stem + そうです = looks like (visual), Plain form + そうです = I heard (hearsay, L47).",
     },
   },
   {
@@ -707,7 +707,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L43 · Speaking",
+    sourceRef: "MNN II L43 - Speaking",
     payload: {
       cue: "Say aloud: Warn someone that their coat button looks about to come off.",
       targetText: "コートのボタンがとれそうですよ",
@@ -784,7 +784,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L44 · Speaking",
+    sourceRef: "MNN II L44 - Speaking",
     payload: {
       cue: "Say aloud: Ask someone to turn the television volume down a little.",
       targetText: "すみません、テレビの音をもう少し小さくしてください",
@@ -835,7 +835,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "のに expresses frustration/contrast (“even though”) and cannot precede commands.",
         },
       ],
-      askHint: "Formal contingency rules = 〜場合は · disappointed contrast = 〜のに.",
+      askHint: "Formal contingency rules = 〜場合は, disappointed contrast = 〜のに.",
     },
   },
   {
@@ -861,7 +861,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L45 · Speaking",
+    sourceRef: "MNN II L45 - Speaking",
     payload: {
       cue: "Say aloud: Ask someone to contact you by the day before if they cancel a reservation.",
       targetText: "予約をキャンセルする場合は、前日までにご連絡ください",
@@ -888,7 +888,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["出た", "でた"],
       answerDisplay: "出た (でた)",
       explanation: "たった今 always pairs with V-たところです to mark an action completed moments ago.",
-      askHint: "V-辞書形 ところ = about to · V-ている ところ = in the middle of · V-た ところ = just finished.",
+      askHint: "V-辞書形 ところ = about to, V-ている ところ = in the middle of, V-た ところ = just finished.",
     },
   },
   {
@@ -912,7 +912,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜たところです is strictly for actions completed literally seconds or minutes ago.",
         },
       ],
-      askHint: "Seconds ago → 〜たところです · feels recent (days/months) → 〜たばかりです.",
+      askHint: "Seconds ago → 〜たところです, feels recent (days/months) → 〜たばかりです.",
     },
   },
   {
@@ -1004,7 +1004,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Plain + そうです reports hearsay told by someone else, not your own sensory deduction.",
         },
       ],
-      askHint: "Heard from a source (によると) → そうです · inferred from clues (どうも) → ようです.",
+      askHint: "Heard from a source (によると) → そうです, inferred from clues (どうも) → ようです.",
     },
   },
   {
@@ -1030,7 +1030,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L47 · Speaking",
+    sourceRef: "MNN II L47 - Speaking",
     payload: {
       cue: "Say aloud: Comment that a wonderful smell is coming from the kitchen.",
       targetText: "台所からいいにおいがしますね",
@@ -1081,7 +1081,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Avoid double を in a single clause: use に for the causee with transitive verbs.",
         },
       ],
-      askHint: "Intransitive verb → Person を (娘を留学させる) · Transitive verb → Person に + Object を.",
+      askHint: "Intransitive verb → Person を (娘を留学させる), Transitive verb → Person に + Object を.",
     },
   },
   {
@@ -1107,7 +1107,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L48 · Speaking",
+    sourceRef: "MNN II L48 - Speaking",
     payload: {
       cue: "Say aloud: Politely ask your manager if you could take three days off next week.",
       targetText: "来週、三日間休ませていただけませんか",
@@ -1158,7 +1158,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "いただく is humble (謙譲語), never use a humble verb for your guest’s action!",
         },
       ],
-      askHint: "Guest/Teacher eats or drinks → 召し上がる · I eat or drink → いただく.",
+      askHint: "Guest/Teacher eats or drinks → 召し上がる, I eat or drink → いただく.",
     },
   },
   {
@@ -1184,7 +1184,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L49 · Speaking",
+    sourceRef: "MNN II L49 - Speaking",
     payload: {
       cue: "Say aloud: Politely invite a guest to have a seat on this chair.",
       targetText: "どうぞこちらのいすにお掛けください",
@@ -1299,7 +1299,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L50 · Speaking",
+    sourceRef: "MNN II L50 - Speaking",
     payload: {
       cue: "Say aloud: Introduce yourself formally and offer to show the guest around.",
       targetText: "田中と申します。私がご案内いたします",
@@ -1342,7 +1342,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L1 · Speaking",
+    sourceRef: "MNN I L1 - Speaking",
     payload: {
       cue: "Say aloud: Politely introduce yourself as a student and say nice to meet you.",
       targetText: "はじめまして、学生です。よろしくお願いします",
@@ -1428,7 +1428,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L3 · Speaking",
+    sourceRef: "MNN I L3 - Speaking",
     payload: {
       cue: "Say aloud: Ask a shop clerk how much this wine is.",
       targetText: "すみません、このワインはいくらですか",
@@ -1505,7 +1505,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Use で with vehicles (電車で, バスで), never with 歩いて.",
         },
       ],
-      askHint: "Vehicle + で (電車で行きます), but on foot = 歩いて行きます (no で) · alone = 一人で行きます (no と).",
+      askHint: "Vehicle + で (電車で行きます), but on foot = 歩いて行きます (no で), alone = 一人で行きます (no と).",
     },
   },
   {
@@ -1523,7 +1523,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["で"],
       answerDisplay: "で",
       explanation: "で marks the vehicle or means of transportation.",
-      askHint: "Person と · Vehicle で · Place へ.",
+      askHint: "Person と, Vehicle で, Place へ.",
     },
   },
 
@@ -1534,7 +1534,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L6 · Speaking",
+    sourceRef: "MNN I L6 - Speaking",
     payload: {
       cue: "Say aloud: Politely invite a friend to have lunch together.",
       targetText: "いっしょに昼ごはんを食べませんか",
@@ -1585,7 +1585,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "食べませんでした implies you skipped it completely rather than “not yet”.",
         },
       ],
-      askHint: "もう V-ましたか → Yes: はい、もう V-ました · Not yet: いいえ、まだです.",
+      askHint: "もう V-ましたか → Yes: はい、もう V-ました, Not yet: いいえ、まだです.",
     },
   },
 
@@ -1655,7 +1655,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "わかります is stative/intransitive and takes が, never を.",
         },
       ],
-      askHint: "L9 が-set: が わかります · が あります · が 好きです · が 上手です.",
+      askHint: "L9 が-set: が わかります, が あります, が 好きです, が 上手です.",
     },
   },
   {
@@ -1788,7 +1788,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L12 · Speaking",
+    sourceRef: "MNN I L12 - Speaking",
     payload: {
       cue: "Say aloud: Express that you like autumn best among the seasons.",
       targetText: "季節の中で秋がいちばん好きです",
@@ -1859,7 +1859,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["話してください", "はなしてください"],
       answerDisplay: "話してください (はなしてください)",
       explanation: "Group I し → して (話します → 話して) + ください.",
-      askHint: "Group I て-form: いちり→って · みびに→んで · き→いて · ぎ→いで · し→して.",
+      askHint: "Group I て-form: いちり→って, みびに→んで, き→いて, ぎ→いで, し→して.",
     },
   },
   {
@@ -1868,7 +1868,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L14 · Speaking",
+    sourceRef: "MNN I L14 - Speaking",
     payload: {
       cue: "Say aloud: Politely offer to carry someone’s luggage.",
       targetText: "荷物を持ちましょうか",
@@ -1921,7 +1921,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["広くて", "ひろくて"],
       answerDisplay: "広くて (ひろくて)",
       explanation: "い-adjectives drop final い and add くて to chain onto another adjective.",
-      askHint: "い-adj → くて (広くて) · な-adj / N → で (静かで).",
+      askHint: "い-adj → くて (広くて), な-adj / N → で (静かで).",
     },
   },
   {
@@ -1988,7 +1988,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "まで means “continuously until” (e.g., 5時まで働きます), not a submission deadline.",
         },
       ],
-      askHint: "Continuous until = まで · one-time deadline by = までに.",
+      askHint: "Continuous until = まで, one-time deadline by = までに.",
     },
   },
 
@@ -2017,7 +2017,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L18 · Speaking",
+    sourceRef: "MNN I L18 - Speaking",
     payload: {
       cue: "Say aloud: Share that your hobby is reading books and taking photos.",
       targetText: "わたしの趣味は本を読むことです",
@@ -2050,7 +2050,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "に is for な-adjectives and nouns (静かになります), while い-adjectives take く.",
         },
       ],
-      askHint: "い-adj → くなります · な-adj / N → になります.",
+      askHint: "い-adj → くなります, な-adj / N → になります.",
     },
   },
 
@@ -2079,7 +2079,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L20 · Speaking",
+    sourceRef: "MNN I L20 - Speaking",
     payload: {
       cue: "Say aloud casually to a friend: Ask if they’re going to Tokyo tomorrow.",
       targetText: "あした東京へ行く？",
@@ -2130,7 +2130,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "に is for static physical objects (京都にお寺があります). Events being held take で.",
         },
       ],
-      askHint: "Static object exists → Place に あります · Event takes place → Place で あります.",
+      askHint: "Static object exists → Place に あります, Event takes place → Place で あります.",
     },
   },
 
@@ -2210,8 +2210,8 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       after: "とき、新しいかばんを買いました。",
       acceptedAnswers: ["行く", "いく"],
       answerDisplay: "行く (いく)",
-      explanation: "Dictionary form + とき = before or on the way to the action · た-form + とき = after arriving/completing it.",
-      askHint: "行くとき = before going · 行ったとき = once there.",
+      explanation: "Dictionary form + とき = before or on the way to the action, た-form + とき = after arriving/completing it.",
+      askHint: "行くとき = before going, 行ったとき = once there.",
     },
   },
 
@@ -2240,7 +2240,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN I L24 · Speaking",
+    sourceRef: "MNN I L24 - Speaking",
     payload: {
       cue: "Say aloud: Mention that you had your teacher check your essay.",
       targetText: "先生に作文を直してもらいました",

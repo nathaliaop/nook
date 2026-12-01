@@ -25,7 +25,7 @@ export type { AskMessage };
 const EMPTY_MESSAGES: AskMessage[] = [];
 
 export interface AskPageContext {
-  /** Short badge shown in the drawer header, e.g. "Study · 伝える (MNN L33)" */
+  /** Short badge shown in the drawer header, e.g. "Study: 伝える (MNN L33)" */
   label: string;
   /** Rich context passed to /api/ai/ask */
   contextText: string;

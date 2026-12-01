@@ -406,7 +406,7 @@ describe("Défi grammar-point lesson structure", () => {
       SEED_STUDY_ITEMS.filter((i) => i.unitId === unit.id)
     );
     const title = formatDefiLessonTitle(unit.title, subLessons[0], "en");
-    expect(title).toContain(" · ");
+    expect(title).toContain(": ");
     expect(title.includes("(")).toBe(false);
   });
 });

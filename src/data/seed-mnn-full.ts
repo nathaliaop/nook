@@ -46,7 +46,7 @@ export const MNN_SPEAK_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L33 · Speaking",
+    sourceRef: "MNN II L33 - Speaking",
     payload: {
       cue: "Say aloud: Politely ask someone to tell Tanaka that you’ll arrive at 10 tomorrow.",
       targetText: "田中さんに明日十時に来ると伝えていただけませんか",
@@ -62,7 +62,7 @@ export const MNN_SPEAK_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L33 · Speaking",
+    sourceRef: "MNN II L33 - Speaking",
     payload: {
       cue: "Say aloud: Let a caller know Tanaka is away from his desk right now.",
       targetText: "田中さんは今席を外しています",
@@ -78,7 +78,7 @@ export const MNN_SPEAK_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L32 · Speaking",
+    sourceRef: "MNN II L32 - Speaking",
     payload: {
       cue: "Say aloud: Advise a tired friend that they shouldn’t push themselves too hard.",
       targetText: "あまり無理をしないほうがいいですよ",
@@ -94,7 +94,7 @@ export const MNN_SPEAK_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "MNN II L34 · Speaking",
+    sourceRef: "MNN II L34 - Speaking",
     payload: {
       cue: "Say aloud: Ask someone to fold the paper along this line.",
       targetText: "この線のとおりに折ってください",

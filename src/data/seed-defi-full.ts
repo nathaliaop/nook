@@ -75,7 +75,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
           explanation: "The moods are inverted: avant que requires subjonctif because the action hadn’t happened yet. Après que refers to an accomplished fact (indicatif).",
         },
       ],
-      askHint: "Memory hook: before it happens (avant que) = uncertain → subjonctif · after it happened (après que / une fois que) = fact → indicatif.",
+      askHint: "Memory hook: before it happens (avant que) = uncertain → subjonctif, after it happened (après que / une fois que) = fact → indicatif.",
     },
   },
   {
@@ -91,7 +91,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "N’importe qui peut participer au collectif, mais il ne faut pas dire n’importe quoi !",
           correct: true,
-          explanation: "Correct! n’importe qui = anyone · dire n’importe quoi = to talk nonsense.",
+          explanation: "Correct! n’importe qui = anyone, dire n’importe quoi = to talk nonsense.",
         },
         {
           text: "N’importe quoi peut participer au collectif, mais il ne faut pas dire n’importe qui !",
@@ -125,7 +125,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 · Speaking",
+    sourceRef: "Défi 3 U9 - Speaking",
     payload: {
       cue: "Say aloud: Express a past regret and solidarity using the conditionnel passé.",
       targetText: "J’aurais tellement adoré participer à ce projet solidaire",
@@ -151,7 +151,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
       acceptedAnswers: ["Ce dont", "ce dont"],
       answerDisplay: "Ce dont",
       explanation: "Because se plaindre takes the preposition DE (se plaindre de quelque chose), the cleft opener must be Ce dont.",
-      askHint: "Test the verb: subject → Ce qui · direct object → Ce que · takes de → Ce dont.",
+      askHint: "Test the verb: subject → Ce qui, direct object → Ce que, takes de → Ce dont.",
     },
   },
   {
@@ -215,7 +215,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
           explanation: "se faire marcher dessus means to let people walk all over you. The exact opposite of ne rien lâcher!",
         },
       ],
-      askHint: "Key U8 idioms: ne rien lâcher (never give up) · broyer du noir (feel gloomy) · avoir le sang chaud (be hot-tempered).",
+      askHint: "Key U8 idioms: ne rien lâcher (never give up), broyer du noir (feel gloomy), avoir le sang chaud (be hot-tempered).",
     },
   },
   {
@@ -241,7 +241,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 · Speaking",
+    sourceRef: "Défi 3 U8 - Speaking",
     payload: {
       cue: "Say aloud: Express what frustrates you in everyday city life using Ce qui ... ce sont ...",
       targetText: "Ce qui me fait râler, ce sont les incivilités dans les transports",
@@ -307,7 +307,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U6 · Speaking",
+    sourceRef: "Défi 3 U6 - Speaking",
     payload: {
       cue: "Say aloud: Explain that you never watch TV news to avoid information overload.",
       targetText: "Je n’écoute jamais les infos à la télé pour éviter l’infobésité",
@@ -342,7 +342,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U5 · Speaking",
+    sourceRef: "Défi 3 U5 - Speaking",
     payload: {
       cue: "Say aloud: Express a concession using bien que + subjonctif.",
       targetText: "Bien que je passe du temps en ligne, j’aime aussi me déconnecter",
@@ -377,7 +377,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "speak",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U4 · Speaking",
+    sourceRef: "Défi 3 U4 - Speaking",
     payload: {
       cue: "Say aloud: Describe a film whose story really moved you using dont.",
       targetText: "C’est un film dont l’histoire m’a vraiment touchée",
@@ -450,7 +450,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
           explanation: "‘plus bon’ is ungrammatical in French. Always use ‘meilleur’.",
         },
       ],
-      askHint: "bon → meilleur (adj.) · bien → mieux (adv.).",
+      askHint: "bon → meilleur (adj.), bien → mieux (adv.).",
     },
   },
   {

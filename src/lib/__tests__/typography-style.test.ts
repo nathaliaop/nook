@@ -18,7 +18,7 @@ function collectSourceFiles(dir: string): string[] {
   return out;
 }
 
-describe("Typography style guard: avoid em dashes, semicolons, and user-facing ampersands", () => {
+describe("Typography style guard: avoid em dashes, semicolons, middle dots, and user-facing ampersands", () => {
   const files = collectSourceFiles(SRC_ROOT);
 
   it("contains zero em dashes or Japanese double-dashes in user-facing source strings", () => {
@@ -138,6 +138,30 @@ describe("Typography style guard: avoid em dashes, semicolons, and user-facing a
         if (cleaned.includes("&")) {
           violations.push(`${rel}:${idx + 1} ${trimmed.slice(0, 120)}`);
         }
+      });
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("contains zero middle dots in user-facing source strings", () => {
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const rel = path.relative(process.cwd(), file);
+      const lines = fs.readFileSync(file, "utf-8").split("\n");
+      lines.forEach((line, idx) => {
+        const trimmed = line.trim();
+        if (
+          trimmed.startsWith("//") ||
+          trimmed.startsWith("*") ||
+          trimmed.startsWith("/*") ||
+          trimmed.startsWith("{/*")
+        ) {
+          return;
+        }
+        if (!line.includes("\u00b7")) return;
+        violations.push(`${rel}:${idx + 1} ${trimmed.slice(0, 120)}`);
       });
     }
 

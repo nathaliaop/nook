@@ -15,7 +15,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       "O clássico conto de inverno de Niimi Nankichi (1933), sobre uma raposinha que vai sozinha até a cidade nevada comprar luvas quentinhas de lã.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · Uma manhã fria de neve",
+        subtitle: "Capítulo 1: Uma manhã fria de neve",
         paragraphTranslations: [
           "O inverno rigoroso chegou à floresta do norte. Certa manhã, a raposinha tentou sair da toca, mas voltou correndo, toda apressada. “Mamãe, alguma coisa espetou meus olhos! Tira pra mim!”, gritou ela. A mãe raposa olhou assustada, mas não havia absolutamente nada dentro dos olhos do filhote.",
           "Quando a mãe raposa espiou devagarinho lá fora, viu que havia nevado de montão durante a noite. O sol da manhã refletia sobre o manto branco de neve que cobria tudo, brilhando de um jeito ofuscante. A raposinha, que via neve pela primeira vez na vida, tinha se assustado com aquela claridade tão forte.",
@@ -32,7 +32,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 2 · A mão humana e a chapelaria",
+        subtitle: "Capítulo 2: A mão humana e a chapelaria",
         paragraphTranslations: [
           "Quando as luzes da cidade ficaram próximas, os passos da mãe raposa estacaram de repente. Ela se lembrou de uma vez, muito tempo atrás, em que fora à cidade, tinha sido perseguida pelos humanos e passara por um baita sufoco. “A mamãe está com medo e não consegue ir mais longe. Meu pequeno, vá sozinho, por favor.” Dizendo isso, a mãe raposa transformou uma das patas do filhote numa mãozinha graciosa de criança humana.",
           "“Escute bem: a casa com uma placa de chapéu preto pendurada é a chapelaria. Bata de leve na porta, toc, toc, e, quando ela abrir só um pouquinho, estenda sem falta esta mão de gente. Nunca, de jeito nenhum, mostre a pata de raposa.” A mãe raposa colocou duas moedas de níquel na mão dele e o acompanhou com o olhar, cheia de preocupação.",
@@ -49,7 +49,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 3 · Os humanos são mesmo bondosos",
+        subtitle: "Capítulo 3: Os humanos são mesmo bondosos",
         paragraphTranslations: [
           "“Ah, não, errei!” O peito da raposinha disparou como um sino tocando depressa. O dono da chapelaria pareceu surpreso por um instante, mas não gritou nem fez alarde: pegou com delicadeza as duas moedas apoiadas na pata de raposa. Depois de bater uma moeda de níquel na outra para conferir se eram verdadeiras, tirou da prateleira um par de luvas infantis bem quentinhas e entregou na pata dela.",
           "“Obrigado”, agradeceu a raposinha num fio de voz, abraçou firme as luvas e saiu em disparada. Já não sentia medo nenhum. No caminho de volta, ao passar debaixo de uma janela, ouviu lá de dentro a cantiga de ninar suave de uma mãe humana colocando seu bebê para dormir.",
@@ -74,7 +74,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       "A célebre fábula moral de Akutagawa Ryūnosuke (1918), em que Buda baixa um único fio prateado de aranha até as profundezas do inferno para salvar o bandido Kandata.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · O lago de lótus do Paraíso",
+        subtitle: "Capítulo 1: O lago de lótus do Paraíso",
         paragraphTranslations: [
           "Aconteceu certo dia. O Buda Shakyamuni passeava sozinho, sem pressa, à beira do lago de lótus do Paraíso. As flores de lótus que desabrochavam no lago eram todas brancas como pérolas e, de seus miolos dourados, um perfume indescritivelmente doce espalhava-se sem cessar por todo o ambiente. Era justamente manhã no Paraíso.",
           "Logo o Buda parou à margem do lago e, por entre as folhas de lótus que cobriam a superfície da água, lançou por acaso um olhar para baixo. Como o fundo do lago de lótus do Paraíso fica exatamente acima das profundezas do Inferno, através da água transparente feito cristal avistavam-se com nitidez o Rio Sanzu e a Montanha de Agulhas, como se olhasse por uma luneta mágica.",
@@ -91,7 +91,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 2 · Subindo pelo fio de prata",
+        subtitle: "Capítulo 2: Subindo pelo fio de prata",
         paragraphTranslations: [
           "Lá embaixo, no Lago de Sangue do fundo do Inferno, estava Kandata, afundando e voltando à tona junto com os demais condenados. Para onde quer que olhasse, tudo era breu fechado. Quando algo parecia despontar vagamente na escuridão, era apenas o brilho sinistro das agulhas da Montanha de Agulhas. O silêncio ao redor lembrava o de um cemitério, quebrado somente pelos suspiros fracos dos condenados.",
           "Contudo, num dado momento, Kandata olhou sem querer para o alto e viu que, naquela escuridão quieta, descia suavemente bem sobre ele, vindo lá do céu longínquo, um único fio prateado de aranha que reluzia bem fino. Assim que o avistou, Kandata bateu palmas de alegria sem pensar duas vezes. “Se eu me agarrar a este fio e subir até o fim, com certeza vou conseguir escapar do Inferno! Com sorte, talvez dê até para entrar no Paraíso!”",
@@ -108,7 +108,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 3 · O fio partido e a tarde tranquila",
+        subtitle: "Capítulo 3: O fio partido e a tarde tranquila",
         paragraphTranslations: [
           "Ao ver aquilo, Kandata ficou paralisado de espanto e pavor, de boca aberta. Se aquele fio fininho de aranha já parecia prestes a arrebentar só com o peso dele, como poderia suportar o peso de tanta gente? Se se partisse no meio do caminho, até ele, que tinha tido tanto trabalho para subir até ali, despencaria de cabeça de volta ao Inferno.",
           "Enquanto esses pensamentos lhe passavam pela cabeça, centenas e milhares de condenados rastejavam para fora do sombrio Lago de Sangue e iam subindo em fila indiana, cheios de empenho, pelo fio levemente luminoso. Sem aguentar mais, Kandata soltou enfim um berro a plenos pulmões: “Ei, seus condenados! Este fio de aranha é meu! Quem deu licença para vocês subirem por aqui? Desçam! Desçam já!”",
@@ -257,7 +257,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       "Em uma tranquila loja de antiguidades em Kyoto, um relógio de parede parado há quarenta anos esconde um envelope azul desbotado, e um delicado mistério do passado.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · O pêndulo parado",
+        subtitle: "Capítulo 1: O pêndulo parado",
         paragraphTranslations: [
           "Num beco tranquilo de Kyoto fica a pequena loja de antiguidades tocada pelo meu avô. Lá dentro, onde se alinham tigelas antigas de chá, caixas de madeira e garrafas de vidro, paira sempre um cheiro levemente adocicado de madeira envelhecida. Nos sábados em que não tenho aula na faculdade, adoro ajudar a cuidar do balcão.",
           "Numa tarde de outono, uma mulher de modos delicados entrou na loja carregando com todo cuidado um velho relógio de parede. “Encontrei isto quando estava arrumando o quarto do meu tio. Ficou parado por quarenta anos, mas será que tem conserto?”, perguntou ela em voz baixa.",
@@ -274,7 +274,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 2 · A carta sem carimbo",
+        subtitle: "Capítulo 2: A carta sem carimbo",
         paragraphTranslations: [
           "Ligamos na mesma hora para a cliente para avisar que havia saído um envelope de dentro do relógio. Com a voz surpresa, ela respondeu: “Por favor, dê uma olhada no que tem dentro. Pode ser algo que meu tio queria entregar a alguém.”",
           "O envelope azul não tinha selo nem carimbo postal. Na frente, escrito a caneta-tinteiro, havia apenas “Para Tsubaki”. Quando abri com cuidado, encontrei um cartão-postal antigo, um bilhete e uma pétala seca de camélia.",
@@ -290,9 +290,9 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 3 · A cafeteria da ponte dos salgueiros",
+        subtitle: "Capítulo 3: A cafeteria da ponte dos salgueiros",
         paragraphTranslations: [
-          "Na tarde seguinte, levando o bilhete como pista, caminhei pela ruazinha estreita à beira do canal Takase. Assim que atravessei uma ponte pequena onde galhos de salgueiro balançavam sobre a água, avistei bem na esquina uma antiga cafeteria de madeira. Na porta de vidro estava escrito “Café · Tsubaki”.",
+          "Na tarde seguinte, levando o bilhete como pista, caminhei pela ruazinha estreita à beira do canal Takase. Assim que atravessei uma ponte pequena onde galhos de salgueiro balançavam sobre a água, avistei bem na esquina uma antiga cafeteria de madeira. Na porta de vidro estava escrito “Café, Tsubaki”.",
           "Um sininho tilintou, e de trás do balcão veio me receber um dono de cabelos brancos e ar acolhedor. O salão estava tomado pelo cheiro de grãos torrados, e várias fotografias antigas em preto e branco enfeitavam a parede.",
           "Depois de pedir um café coado quentinho, mostrei com delicadeza o envelope azul e uma foto do relógio. O dono arregalou os olhos e abriu um sorriso cheio de saudade. “Ah, esta é a letra do Ken’ichi, um rapaz que estava fazendo aprendizado de relojoeiro”, disse ele.",
           "Segundo o dono, Ken’ichi passava ali todo dia depois do trabalho para tomar café. No dia em que precisou se mudar às pressas para Osaka, pretendia presentear a cafeteria com aquele relógio em agradecimento, mas um tufão adiantou o horário do trem e ele acabou indo embora sem conseguir entregá-lo.",
@@ -307,7 +307,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 4 · As badaladas das cinco",
+        subtitle: "Capítulo 4: As badaladas das cinco",
         paragraphTranslations: [
           "No fim daquela semana, meu avô removeu com paciência toda a ferrugem do relógio, passou óleo nas engrenagens miúdas e enfim concluiu o conserto. Quando ele deu um leve toque no pêndulo, um tique-taque sereno começou a ecoar pela loja.",
           "No domingo no fim da tarde, a sobrinha que trouxera o relógio e eu fomos até o “Tsubaki” levando o relógio consertado e o envelope azul. O dono pendurou o relógio com todo zelo num prego vazio que havia deixado reservado na parede ao lado do balcão.",
@@ -332,7 +332,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       "Às 23h47, um silencioso trem com detalhes em latão surge em uma plataforma desativada à beira-mar, levando viajantes até pequenas cidades costeiras esquecidas.",
     chapters: [
       {
-        subtitle: "Capítulo 1 · A plataforma fora do horário",
+        subtitle: "Capítulo 1: A plataforma fora do horário",
         paragraphTranslations: [
           "Numa noite de fim de outono, depois de perder o último trem de um ramal à beira-mar, eu me protegia do vento no banco de uma estação sem funcionários. Apenas o som das ondas ia e vinha do outro lado da escuridão, e o relógio antigo acima das catracas marcava onze e quarenta e cinco.",
           "Ao olhar sem querer para o outro lado dos trilhos, vi uma lanterna de luz âmbar suave acesa na plataforma três, que deveria estar desativada. Atraído por aquele clarão que eu nem percebera quando se acendera, atravessei devagar a passarela enferrujada sobre a linha.",
@@ -349,7 +349,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 2 · O condutor da brisa do mar",
+        subtitle: "Capítulo 2: O condutor da brisa do mar",
         paragraphTranslations: [
           "Os bancos do vagão eram de veludo verde-escuro e, junto a cada janela, havia uma pequena luminária de leitura acesa. Os passageiros eram apenas uns poucos: uma mulher com jeito de astrônoma que apoiava um telescópio no colo e um padeiro abraçado a uma lata com cheiro de canela, cada um contemplando o mar noturno à sua maneira.",
           "“As estrelas estão límpidas hoje à noite, não? Sua passagem, por favor”, disse com voz serena um condutor de uniforme azul-marinho. Quando ele picotou o bilhete de papelão grosso que me entregou, abriu-se ali um furinho em formato de lua crescente.",
@@ -366,9 +366,9 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 3 · A estação esquecida do farol",
+        subtitle: "Capítulo 3: A estação esquecida do farol",
         paragraphTranslations: [
-          "Logo o trem diminuiu a velocidade e parou à beira de uma pequena enseada onde se erguia um farol branco de pedra. Na estação de madeira balançava uma placa onde se lia “Cabo Hoshimi · Parada de 20 minutos”. Ao descer para a plataforma, uma brisa marinha fria e límpida roçou meu rosto.",
+          "Logo o trem diminuiu a velocidade e parou à beira de uma pequena enseada onde se erguia um farol branco de pedra. Na estação de madeira balançava uma placa onde se lia “Cabo Hoshimi, Parada de 20 minutos”. Ao descer para a plataforma, uma brisa marinha fria e límpida roçou meu rosto.",
           "Perto do píer, cerca de dez moradores esperavam segurando lanternas de mão. O padeiro do trem entregou biscoitos recém-assados e recebeu em troca feixes de algas secas, ervas silvestres e cartas escritas à mão.",
           "Enquanto eu caminhava perto da arrebentação, um velho faroleiro me estendeu um copo de papel com chá quente de gengibre. “Dizem que este lugar sumiu dos mapas, mas enquanto houver quem cuide da luz, ele continua bem aqui”, disse o senhor, erguendo os olhos para o céu.",
           "Na areia aos meus pés, cacos de vidro do mar polidos pelas ondas espalhavam-se como grãos de estrela. Ao longe, o sino suave do trem tocou duas vezes, e os moradores acenaram prometendo se reencontrar na próxima lua nova.",
@@ -383,7 +383,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         ],
       },
       {
-        subtitle: "Capítulo 4 · O ponto final antes do amanhecer",
+        subtitle: "Capítulo 4: O ponto final antes do amanhecer",
         paragraphTranslations: [
           "Na viagem de volta, o vagão estava ainda mais silencioso. O calor do chá de gengibre espalhava-se até a ponta dos dedos enquanto eu encostava a testa no vidro da janela, vendo o horizonte começar a clarear de leve. No teto, os painéis de luz estelar iam recolhendo suavemente seu brilho conforme o amanhecer chegava.",
           "Ao se levantar do banco, a astrônoma me disse: “Há distâncias neste mundo que não se medem apenas por eficiência ou velocidade.” Com um sorriso, fechou o caderninho onde registrava constelações.",

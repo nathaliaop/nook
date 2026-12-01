@@ -411,8 +411,8 @@ export function SpeakCard({
               : listening
                 ? aiAllowed
                   ? locale === "pt"
-                    ? `Parar e verificar · ${formatSeconds(recordSeconds)}`
-                    : `Stop and check · ${formatSeconds(recordSeconds)}`
+                    ? `Parar e verificar (${formatSeconds(recordSeconds)})`
+                    : `Stop and check (${formatSeconds(recordSeconds)})`
                   : locale === "pt"
                     ? "Parar gravação"
                     : "Stop recording"

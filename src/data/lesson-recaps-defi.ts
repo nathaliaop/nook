@@ -45,7 +45,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Check auxiliary first, then add -e (fem.) and/or -s (pl.) when agreement applies:",
           rows: [
-            { label: "Auxiliary être", value: "Always matches subject: elle est allée · ils sont venus" },
+            { label: "Auxiliary être", value: "Always matches subject: elle est allée, ils sont venus" },
             { label: "Auxiliary avoir", value: "No agreement unless COD comes BEFORE verb: les photos que j’ai prises" },
           ],
           irregulars: "Pronominal verbs don't agree if followed by a direct object: Elle s’est lavé les mains.",
@@ -121,7 +121,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "tu (-er verbs)", value: "tu tournes → Tourne ! (keep -s before en/y: Manges-en !)" },
             { label: "nous / vous", value: "Tournons ! / Tournez !" },
           ],
-          irregulars: "être (sois, soyons, soyez) · avoir (aie, ayons, ayez) · savoir (sache, sachons, sachez).",
+          irregulars: "être (sois, soyons, soyez), avoir (aie, ayons, ayez), savoir (sache, sachons, sachez).",
         },
       },
       {
@@ -147,10 +147,10 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Keep the full infinitive (drop final -e for -re verbs) as the stem, then add the avoir-like endings:",
           exampleVerb: "parler → parler- | prendre → prendr-",
           rows: [
-            { label: "je / tu / il·elle", value: "parlerai (-ai) · parleras (-as) · parlera (-a)" },
-            { label: "nous / vous / ils·elles", value: "parlerons (-ons) · parlerez (-ez) · parleront (-ont)" },
+            { label: "je / tu / il/elle", value: "parlerai (-ai), parleras (-as), parlera (-a)" },
+            { label: "nous / vous / ils/elles", value: "parlerons (-ons), parlerez (-ez), parleront (-ont)" },
           ],
-          irregulars: "être → ser- · avoir → aur- · aller → ir- · faire → fer- · pouvoir → pourr- · vouloir → voudr- · venir → viendr- · voir → verr-.",
+          irregulars: "être → ser-, avoir → aur-, aller → ir-, faire → fer-, pouvoir → pourr-, vouloir → voudr-, venir → viendr-, voir → verr-.",
         },
       },
       {
@@ -170,8 +170,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Take the exact same stem as the futur simple, and add the imparfait endings (-ais, -ais, -ait, -ions, -iez, -aient):",
           exampleVerb: "devoir → futur stem devr- + imparfait endings",
           rows: [
-            { label: "je / tu / il·elle", value: "devrais · devrais · devrait" },
-            { label: "nous / vous / ils·elles", value: "devrions · devriez · devraient" },
+            { label: "je / tu / il/elle", value: "devrais, devrais, devrait" },
+            { label: "nous / vous / ils/elles", value: "devrions, devriez, devraient" },
           ],
           irregulars: "Uses the exact same irregular stems as futur simple (ser-, aur-, ir-, fer-, pourr-, voudr-).",
         },
@@ -272,8 +272,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Take the nous form in the present tense, drop -ons to get the stem, and add the imparfait endings:",
           exampleVerb: "courir → nous courons → stem: cour-",
           rows: [
-            { label: "je / tu / il·elle", value: "je courais (-ais) · tu courais (-ais) · il/elle courait (-ait)" },
-            { label: "nous / vous / ils·elles", value: "nous courions (-ions) · vous couriez (-iez) · ils/elles couraient (-aient)" },
+            { label: "je / tu / il/elle", value: "je courais (-ais), tu courais (-ais), il/elle courait (-ait)" },
+            { label: "nous / vous / ils/elles", value: "nous courions (-ions), vous couriez (-iez), ils/elles couraient (-aient)" },
           ],
           irregulars: "Only ONE irregular stem in the entire language: être → ét- (j’étais, tu étais, nous étions...).",
         },
@@ -316,9 +316,9 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Take the feminine singular adjective + -ment (or masculine + -ment if it already ends in a vowel):",
           rows: [
-            { label: "Standard (fem. + -ment)", value: "lent → lente → lentement · doux → douce → doucement" },
-            { label: "Ends in vowel", value: "vrai → vraiment · facile → facilement" },
-            { label: "-ant / -ent", value: "courant → couramment · prudent → prudemment" },
+            { label: "Standard (fem. + -ment)", value: "lent → lente → lentement, doux → douce → doucement" },
+            { label: "Ends in vowel", value: "vrai → vraiment, facile → facilement" },
+            { label: "-ant / -ent", value: "courant → couramment, prudent → prudemment" },
           ],
         },
       },
@@ -353,7 +353,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           rows: [
             { label: "Formula", value: "en + stem (nous présent minus -ons) + -ant" },
           ],
-          irregulars: "Only 3 irregulars: être → en étant · avoir → en ayant · savoir → en sachant.",
+          irregulars: "Only 3 irregulars: être → en étant, avoir → en ayant, savoir → en sachant.",
         },
       },
     ],
@@ -407,13 +407,13 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "Il faut que nous prenions le temps d’écouter les anciens.", translation: "We need to take the time to listen to the elders." },
         ],
         formation: {
-          rule: "Take the ils/elles present form, drop -ent for the stem of je/tu/il·elle/ils·elles. Use the nous/vous imparfait stem for nous/vous:",
+          rule: "Take the ils/elles present form, drop -ent for the stem of je/tu/il/elle/ils/elles. Use the nous/vous imparfait stem for nous/vous:",
           exampleVerb: "courir → ils courent (cour-) | prendre → ils prennent / nous prenions",
           rows: [
-            { label: "je / tu / il·elle", value: "que je coure (-e) · que tu coures (-es) · qu’il coure (-e)" },
-            { label: "nous / vous / ils·elles", value: "que nous courions (-ions) · que vous couriez (-iez) · qu’ils courent (-ent)" },
+            { label: "je / tu / il/elle", value: "que je coure (-e), que tu coures (-es), qu’il coure (-e)" },
+            { label: "nous / vous / ils/elles", value: "que nous courions (-ions), que vous couriez (-iez), qu’ils courent (-ent)" },
           ],
-          irregulars: "Key irregulars: être (sois/soyons) · avoir (aie/ayons) · aller (aille/allions) · faire (fasse) · pouvoir (puisse) · savoir (sache) · vouloir (veuille/voulions).",
+          irregulars: "Key irregulars: être (sois/soyons), avoir (aie/ayons), aller (aille/allions), faire (fasse), pouvoir (puisse), savoir (sache), vouloir (veuille/voulions).",
         },
       },
       {
@@ -457,9 +457,9 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Match gender and number. Contract à + lequel → auquel / auxquels / auxquelles, and de + lequel → duquel / desquels / desquelles:",
           rows: [
-            { label: "Base", value: "lequel (m.s.) · laquelle (f.s.) · lesquels (m.p.) · lesquelles (f.p.)" },
-            { label: "With à", value: "auquel · à laquelle · auxquels · auxquelles" },
-            { label: "With de", value: "duquel · de laquelle · desquels · desquelles" },
+            { label: "Base", value: "lequel (m.s.), laquelle (f.s.), lesquels (m.p.), lesquelles (f.p.)" },
+            { label: "With à", value: "auquel, à laquelle, auxquels, auxquelles" },
+            { label: "With de", value: "duquel, de laquelle, desquels, desquelles" },
           ],
         },
       },
@@ -523,8 +523,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Auxiliary (avoir or être in the imparfait) + participe passé:",
           exampleVerb: "commencer → avait commencé | partir → était partie",
           rows: [
-            { label: "With avoir", value: "j’avais · tu avais · il avait · nous avions · vous aviez · ils avaient + PP" },
-            { label: "With être", value: "j’étais · tu étais · elle était · nous étions · vous étiez · ils étaient + PP (agrees)" },
+            { label: "With avoir", value: "j’avais, tu avais, il avait, nous avions, vous aviez, ils avaient + PP" },
+            { label: "With être", value: "j’étais, tu étais, elle était, nous étions, vous étiez, ils étaient + PP (agrees)" },
           ],
         },
         relatedLessons: [
@@ -546,7 +546,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-5",
     grammarPoints: [
       {
-        pattern: "Exprimer la concession (bien que / quoique + subjonctif · malgré + nom)",
+        pattern: "Exprimer la concession (bien que / quoique + subjonctif / malgré + nom)",
         summary: "Acknowledge a contrast (“although / despite”). Bien que takes a clause with subjonctif. Malgré takes a noun directly (never malgré que).",
         examples: [
           { text: "Bien que les applis soient pratiques, je préfère lire sur papier.", translation: "Although apps are handy, I prefer reading on paper." },
@@ -562,7 +562,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         ],
       },
       {
-        pattern: "Exprimer le but (pour que / afin que + subjonctif · pour / afin de + infinitif)",
+        pattern: "Exprimer le but (pour que / afin que + subjonctif / pour / afin de + infinitif)",
         summary: "Use pour / afin de + infinitif when both clauses share the same subject, and pour que / afin que + subjonctif when the subjects differ.",
         examples: [
           { text: "Ce prof publie des vidéos courtes pour que ses élèves comprennent mieux la leçon.", translation: "This teacher posts short videos so that his students understand the lesson better." },
@@ -577,8 +577,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Auxiliary (avoir or être in the subjonctif présent) + participe passé:",
           rows: [
-            { label: "With avoir", value: "que j’aie · que tu aies · qu’il ait · que nous ayons · que vous ayez · qu’ils aient + PP" },
-            { label: "With être", value: "que je sois · que tu sois · qu’elle soit · que nous soyons · que vous soyez · qu’ils soient + PP" },
+            { label: "With avoir", value: "que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient + PP" },
+            { label: "With être", value: "que je sois, que tu sois, qu’elle soit, que nous soyons, que vous soyez, qu’ils soient + PP" },
           ],
         },
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
@@ -599,7 +599,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "être (in the target tense) + participe passé (agrees with subject) + par (action) or de (state/feeling):",
           rows: [
-            { label: "Présent", value: "Le produit est vendu · Les légumes sont cultivés" },
+            { label: "Présent", value: "Le produit est vendu, Les légumes sont cultivés" },
             { label: "Passé composé", value: "La loi a été votée" },
             { label: "Futur simple", value: "L’objet sera réparé" },
           ],
@@ -607,7 +607,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Passé composé et accords", unitId: "defi-2-1", unitCode: "Défi 2 U1" }],
       },
       {
-        pattern: "Exprimer la certitude et le doute (être sûr que + indicatif · douter que + subjonctif)",
+        pattern: "Exprimer la certitude et le doute (être sûr que + indicatif / douter que + subjonctif)",
         summary: "Evaluate media claims accurately: certainty (je suis sûr que, il est évident que) takes indicatif. Doubt (je doute que, il est peu probable que) triggers subjonctif.",
         examples: [
           { text: "Je suis certaine que cette source est fiable, mais je doute que cette pub dise toute la vérité.", translation: "I'm certain this source is reliable, yet I doubt this ad tells the whole truth." },
@@ -716,9 +716,9 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "Les riverains réclament que la mairie agisse contre le bruit.", translation: "Local residents demand that city hall act against the noise." },
         ],
         formation: {
-          rule: "Same subject → infinitive · Different subjects → que + subjonctif:",
+          rule: "Same subject → infinitive, Different subjects → que + subjonctif:",
           rows: [
-            { label: "Same subject", value: "Je souhaite participer · J’exige d’être écoutée" },
+            { label: "Same subject", value: "Je souhaite participer, J’exige d’être écoutée" },
             { label: "Different subjects", value: "Je veux / souhaite / réclame / exige / ordonne que + subjonctif" },
           ],
           irregulars: "Key U8 lexique: une revendication (demand), le mécontentement, la grogne, le ras-le-bol, ne rien lâcher (never give up).",
@@ -735,8 +735,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Build with ayant or étant (with agreement!) + participe passé. Negation wraps around ayant/étant:",
           rows: [
-            { label: "With avoir", value: "ayant + PP (ayant constaté · n’ayant pas reçu)" },
-            { label: "With être / pronominal", value: "étant + PP (étant partis · s’étant disputée)" },
+            { label: "With avoir", value: "ayant + PP (ayant constaté, n’ayant pas reçu)" },
+            { label: "With être / pronominal", value: "étant + PP (étant partis, s’étant disputée)" },
           ],
         },
         relatedLessons: [
@@ -769,8 +769,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Auxiliary (avoir or être in the conditionnel présent) + participe passé:",
           rows: [
-            { label: "With avoir", value: "j’aurais · tu aurais · il aurait · nous aurions · vous auriez · ils auraient + PP" },
-            { label: "With être", value: "je serais · tu serais · elle serait · nous serions · vous seriez · ils seraient + PP (agrees)" },
+            { label: "With avoir", value: "j’aurais, tu aurais, il aurait, nous aurions, vous auriez, ils auraient + PP" },
+            { label: "With être", value: "je serais, tu serais, elle serait, nous serions, vous seriez, ils seraient + PP (agrees)" },
           ],
           irregulars: "Most frequent regret/reproach pairs: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu.",
         },
@@ -825,9 +825,9 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Mood after time connectors and indefinite n’importe + interrogative word:",
           rows: [
-            { label: "avant que", value: "+ subjonctif (avant qu’il parte · avant que nous votions)" },
-            { label: "après que / une fois que", value: "+ indicatif (après qu’il est arrivé · une fois que tu auras fini)" },
-            { label: "n’importe + ?", value: "qui (anyone) · quoi (anything / nonsense!) · où (anywhere) · quand (anytime) · comment (any way)" },
+            { label: "avant que", value: "+ subjonctif (avant qu’il parte, avant que nous votions)" },
+            { label: "après que / une fois que", value: "+ indicatif (après qu’il est arrivé, une fois que tu auras fini)" },
+            { label: "n’importe + ?", value: "qui (anyone), quoi (anything / nonsense!), où (anywhere), quand (anytime), comment (any way)" },
           ],
           irregulars: "Informal exclamation: « Tu dis n’importe quoi ! » = You’re talking total nonsense!",
         },

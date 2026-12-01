@@ -9,18 +9,18 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "新美南吉 · Niimi Nankichi",
+    author: "新美南吉 (Niimi Nankichi)",
     title: "手袋を買いに",
     titleRuby: "手袋[てぶくろ]を買[か]いに",
     englishTitle: "Buying Mittens",
-    levelBadge: "Steady · N4",
+    levelBadge: "Steady (N4)",
     blurb:
       "Niimi Nankichi’s beloved 1933 winter tale of a little fox who ventures into a snowy town alone to buy warm woolen mittens.",
     chapters: [
       {
         title: "第一章・冷たい雪の朝",
         titleRuby: "第一章[だいいっしょう]・冷[つめ]たい雪[ゆき]の朝[あさ]",
-        subtitle: "Chapter 1 · A Cold Snowy Morning",
+        subtitle: "Chapter 1: A Cold Snowy Morning",
         paragraphs: [
           {
             text: "寒[さむ]い冬[ふゆ]が北[きた]の国[くに]の森[もり]へやって来[き]ました。ある朝[あさ]、子[こ]ぎつねが洞穴[ほらあな]から外[そと]へ出[で]ようとして、あわてて戻[もど]ってきました。「おかあちゃん、目[め]に何[なに]か刺[さ]さったよ。ぬいてちょうだい！」と叫[さけ]んだのです。母[はは]ぎつねがびっくりして見[み]ましたが、目[め]の中[なか]には何[なに]も入[はい]っていませんでした。",
@@ -55,7 +55,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第二章・人間の手と帽子屋",
         titleRuby: "第二章[だいにしょう]・人間[にんげん]の手[て]と帽子屋[ぼうしや]",
-        subtitle: "Chapter 2 · The Human Hand and the Hat Shop",
+        subtitle: "Chapter 2: The Human Hand and the Hat Shop",
         paragraphs: [
           {
             text: "町[まち]の明[あ]かりが近[ちか]づくと、母[はは]ぎつねの足[あし]がぴたりと止[と]まりました。むかし町[まち]へ行[い]ったとき、人間[にんげん]に追[お]いかけられてひどい目[め]にあったことを思[おも]い出[だ]したのです。「かあちゃんは怖[こわ]くてこれ以上[いじょう]行[い]けないの。ぼうや、ひとりで行[い]っておくれ」。そう言[い]うと、母[はは]ぎつねは子[こ]ぎつねの片方[かたほう]の手[て]を、かわいい人間[にんげん]の子[こ]どもの手[て]に変[か]えてやりました。",
@@ -90,7 +90,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第三章・人間はほんとうにいいもの",
         titleRuby: "第三章[だいさんしょう]・人間[にんげん]はほんとうにいいもの",
-        subtitle: "Chapter 3 · Humans Really Are Kind",
+        subtitle: "Chapter 3: Humans Really Are Kind",
         paragraphs: [
           {
             text: "しまった、まちがえた！と子[こ]ぎつねの胸[むね]は早鐘[はやがね]のように鳴[な]りました。帽子屋[ぼうしや]の主人[しゅじん]は一瞬[いっしゅん]おどろいた様子[ようす]でしたが、大声[おおごえ]も出[だ]さず、きつねの手[て]にのった二枚[にまい]のお金[かね]をそっと受[う]け取[と]りました。そして白銅貨[はくどうか]をカチカチと鳴[な]らして本物[ほんもの]だと確[たし]かめると、棚[たな]から子[こ]ども用[よう]のあたたかい手袋[てぶくろ]を取[と]り出[だ]して手[て]に持[も]たせてくれたのです。",
@@ -130,18 +130,18 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
     language: "JP",
     format: "book",
     origin: "classic",
-    author: "芥川龍之介 · Akutagawa Ryūnosuke",
+    author: "芥川龍之介 (Akutagawa Ryūnosuke)",
     title: "蜘蛛の糸",
     titleRuby: "蜘蛛[くも]の糸[いと]",
     englishTitle: "The Spider’s Thread",
-    levelBadge: "Stretch · N3",
+    levelBadge: "Stretch (N3)",
     blurb:
       "Akutagawa Ryūnosuke’s iconic 1918 moral fable of the Buddha lowering a single silver spider’s thread into the depths of Hell for the robber Kandata.",
     chapters: [
       {
         title: "第一章・極楽の蓮池",
         titleRuby: "第一章[だいいっしょう]・極楽[ごくらく]の蓮池[はすいけ]",
-        subtitle: "Chapter 1 · The Lotus Pond of Paradise",
+        subtitle: "Chapter 1: The Lotus Pond of Paradise",
         paragraphs: [
           {
             text: "ある日[ひ]のことでございます。お釈迦様[しゃかさま]は極楽[ごくらく]の蓮池[はすいけ]のふちを、ひとりでぶらぶら歩[ある]いていらっしゃいました。池[いけ]の中[なか]に咲[さ]いている蓮[はす]の花[はな]は、どれも玉[たま]のように真[ま]っ白[しろ]で、真[ま]ん中[なか]にある金色[きんいろ]の蕊[ずい]からは、何[なん]とも言[い]えないよい匂[にお]いが絶[た]え間[ま]なくあたりへ満[み]ちあふれておりました。極楽[ごくらく]はちょうど朝[あさ]なのでございます。",
@@ -176,7 +176,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第二章・銀の糸をのぼる",
         titleRuby: "第二章[だいにしょう]・銀[ぎん]の糸[いと]をのぼる",
-        subtitle: "Chapter 2 · Climbing the Silver Thread",
+        subtitle: "Chapter 2: Climbing the Silver Thread",
         paragraphs: [
           {
             text: "こちらは地獄[じごく]の底[そこ]の血[ち]の池[いけ]で、ほかの罪人[ざいにん]といっしょに浮[う]いたり沈[しず]んだりしていた犍陀多[かんだた]でございます。どこを見[み]ても真[ま]っ暗[くら]で、たまに暗闇[くらやみ]からぼんやり浮[う]かび上[あ]がるものがあると思[おも]えば、それは恐[おそ]ろしい針[はり]の山[やま]の針[はり]が光[ひか]っているのでした。あたりは墓場[はかば]のようにしんとして、ただ罪人[ざいにん]たちの弱々[よわよわ]しいため息[いき]ばかりが聞[き]こえます。",
@@ -211,7 +211,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
       {
         title: "第三章・切れた糸と静かな午後",
         titleRuby: "第三章[だいさんしょう]・切[き]れた糸[いと]と静[しず]かな午後[ごご]",
-        subtitle: "Chapter 3 · The Snapped Thread and a Quiet Afternoon",
+        subtitle: "Chapter 3: The Snapped Thread and a Quiet Afternoon",
         paragraphs: [
           {
             text: "犍陀多[かんだた]はそれを見[み]ると、驚[おどろ]きと恐[おそ]れでしばらく口[くち]を開[あ]けたまま動[うご]けなくなりました。自分[じぶん]ひとりの重[おも]さでさえ切[き]れそうなこの細[ほそ]い蜘蛛[くも]の糸[いと]が、どうしてあれほど大勢[おおぜい]の人間[にんげん]の重[おも]みに耐[た]えられるでしょうか。もし途中[とちゅう]で切[き]れてしまったら、せっかくここまで上[のぼ]ってきた自分[じぶん]まで、もとの地獄[じごく]へ真[ま]っ逆[さか]さまに落[お]ちてしまいます。",
@@ -257,7 +257,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
     author: "Alphonse Daudet",
     title: "La Chèvre de monsieur Seguin",
     englishTitle: "Monsieur Seguin’s Goat",
-    levelBadge: "Steady · B1",
+    levelBadge: "Steady (B1)",
     blurb:
       "Alphonse Daudet’s classic Provençal fable from Lettres de mon moulin (1866), about a spirited little white goat who longs for the wild mountain.",
     chapters: [
@@ -374,7 +374,7 @@ export const CLASSIC_GRADED_READINGS: GradedReadingItem[] = [
     author: "Guy de Maupassant",
     title: "La Parure",
     englishTitle: "The Necklace",
-    levelBadge: "Stretch · B1+",
+    levelBadge: "Stretch (B1+)",
     blurb:
       "Guy de Maupassant’s celebrated 1884 tale of vanity and irony, following Mathilde Loisel through one glittering ball and ten relentless years of debt.",
     chapters: [
