@@ -280,6 +280,7 @@ async function callOpenRouter(params: {
 
 export async function evaluateProductionAnswer(params: {
   language: Language;
+  exerciseType?: "transform" | "produce";
   cue: string;
   userAnswer: string;
   sampleAnswer: string;
@@ -288,6 +289,7 @@ export async function evaluateProductionAnswer(params: {
   uiLocale?: UiLocale;
 }): Promise<{ passed: boolean; feedback: string; modelAnswer: string }> {
   const isPt = params.uiLocale === "pt";
+  const isProduce = params.exerciseType === "produce";
   const cleaned = params.userAnswer.trim();
   if (!cleaned) {
     return {
@@ -304,25 +306,41 @@ export async function evaluateProductionAnswer(params: {
 
   if (isOpenRouterConfigured()) {
     try {
+      const systemPrompt = isProduce
+        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string} where \`modelAnswer\` is \`referenceAnswer\` (so the learner also sees the lesson phrasing).`
+        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`;
+
+      const userPayload = isProduce
+        ? {
+            language: params.language,
+            prompt: params.cue,
+            learnerAnswer: cleaned,
+            ...(params.language === "JP" && normalizedJp !== cleaned
+              ? { learnerAnswerKana: normalizedJp }
+              : {}),
+            referenceAnswer: params.sampleAnswer,
+          }
+        : {
+            language: params.language,
+            cue: params.cue,
+            ...(params.explanation ? { targetGrammarRule: params.explanation } : {}),
+            ...(params.requiredKeywords.length > 0
+              ? { targetPatternHints: params.requiredKeywords }
+              : {}),
+            learnerAnswer: cleaned,
+            ...(params.language === "JP" && normalizedJp !== cleaned
+              ? { learnerAnswerKana: normalizedJp }
+              : {}),
+            referenceAnswer: params.sampleAnswer,
+          };
+
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
         surface: "evaluate",
         uiLocale: params.uiLocale,
-        system: `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`,
-        user: JSON.stringify({
-          language: params.language,
-          cue: params.cue,
-          ...(params.explanation ? { targetGrammarRule: params.explanation } : {}),
-          ...(params.requiredKeywords.length > 0
-            ? { targetPatternHints: params.requiredKeywords }
-            : {}),
-          learnerAnswer: cleaned,
-          ...(params.language === "JP" && normalizedJp !== cleaned
-            ? { learnerAnswerKana: normalizedJp }
-            : {}),
-          referenceAnswer: params.sampleAnswer,
-        }),
+        system: systemPrompt,
+        user: JSON.stringify(userPayload),
       });
       const parsed = parseAiJson<{
         passed?: boolean;
@@ -346,12 +364,13 @@ export async function evaluateProductionAnswer(params: {
 
   const lower = cleaned.toLowerCase();
   const kanaLower = normalizedJp.toLowerCase();
+  const matchedKeyword = params.requiredKeywords.some((kw) => {
+    const kwLower = kw.toLowerCase();
+    return lower.includes(kwLower) || kanaLower.includes(kwLower);
+  });
   const matched =
     cleaned.length >= 4 &&
-    params.requiredKeywords.some((kw) => {
-      const kwLower = kw.toLowerCase();
-      return lower.includes(kwLower) || kanaLower.includes(kwLower);
-    });
+    (isProduce ? matchedKeyword || normalizedJp.length >= 6 : matchedKeyword);
   return {
     passed: matched,
     feedback: matched
@@ -359,8 +378,8 @@ export async function evaluateProductionAnswer(params: {
         ? `Natural e correto. ${params.explanation}`
         : `Natural and accurate. ${params.explanation}`
       : isPt
-        ? `Revise o padrão abaixo. ${params.explanation}`
-        : `Review the target pattern below. ${params.explanation}`,
+        ? `Compare com o exemplo abaixo. ${params.explanation}`
+        : `Compare with the model phrasing below. ${params.explanation}`,
     modelAnswer: params.sampleAnswer,
   };
 }

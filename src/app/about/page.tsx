@@ -70,7 +70,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         label: "Produção",
         quickEligible: false,
         aiOnly: true,
-        summary: "Crie sua própria frase original usando o padrão gramatical da lição.",
+        summary: "Expresse uma ideia do dia a dia em japonês ou francês, sem dicas de gramática.",
       },
     ];
   }
@@ -130,7 +130,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       label: "Produce",
       quickEligible: false,
       aiOnly: true,
-      summary: "Build your own original sentence using the lesson’s target grammar.",
+      summary: "Express an everyday idea naturally in Japanese or French, with no grammar hints.",
     },
   ];
 }

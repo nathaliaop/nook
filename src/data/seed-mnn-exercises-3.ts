@@ -168,7 +168,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L35 - Produce",
     payload: {
-      cue: "Write a conditional sentence giving a condition or advice about weather, travel, or study using 〜ば or 〜なら.",
+      cue: "If the weather is nice, I want to go hike a mountain this weekend.",
       patternHint: "Pattern: [Condition]-ば、[result] ／ [Topic] なら、[advice]",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "天気がよければ、週末に山へ登りに行きたいです。",
@@ -416,7 +416,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L36 - Produce",
     payload: {
-      cue: "Describe a healthy or productive daily habit you make a point of keeping using 〜ようにしています.",
+      cue: "I make an effort not to look at my smartphone before bed.",
       patternHint: "Pattern: [V-dict / V-ない] + ようにしています",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "寝る前にスマートフォンを見ないようにしています。",
@@ -664,7 +664,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L37 - Produce",
     payload: {
-      cue: "Write a sentence about an experience where someone praised, invited, or inconvenienced you using the passive form.",
+      cue: "Yesterday, I was invited to a movie by a friend.",
       patternHint: "Pattern: [Person] に [Object を] V-られました",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "昨日、友達に映画に誘われました。",
@@ -912,7 +912,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L38 - Produce",
     payload: {
-      cue: "Write a sentence about an activity you like, are good at, or recently forgot to do using のが or のを.",
+      cue: "I like baking bread unhurriedly on my days off.",
       patternHint: "Pattern: [V-dict] のが好きです ／ [V-dict] のを忘れました",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "休みの日にゆっくりパンを焼くのが好きです。",
@@ -1160,7 +1160,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L39 - Produce",
     payload: {
-      cue: "Write a polite sentence giving a reason for changing plans or asking a favor using 〜ので.",
+      cue: "Because the rain is heavy, I’ll go home by taxi today.",
       patternHint: "Pattern: [Plain form / N な] + ので、[polite outcome/request]",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "雨が強いので、今日はタクシーで帰ります。",
@@ -1408,7 +1408,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L40 - Produce",
     payload: {
-      cue: "Write a sentence about something you want to check or aren't sure about using 〜かどうか or 〜てみます.",
+      cue: "I don’t know whether it will be sunny tomorrow, but I’ll try going.",
       patternHint: "Pattern: 〜かどうかわかりません ／ 〜てみたいです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "明日は晴れるかどうかわかりませんが、行ってみます。",
@@ -1656,7 +1656,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L41 - Produce",
     payload: {
-      cue: "Write a sentence expressing gratitude for something a teacher or boss gave you or did for you using いただきました or くださいました.",
+      cue: "My teacher kindly wrote a recommendation letter for me (polite).",
       patternHint: "Pattern: [Superior] に 〜ていただきました ／ [Superior] が 〜てくださいました",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "先生に推薦状を書いていただきました。",
@@ -1904,7 +1904,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L42 - Produce",
     payload: {
-      cue: "Write a sentence about a goal you are working toward using 〜ために, OR a tool that is useful using 〜のに便利です.",
+      cue: "I study Japanese every day so I can study abroad in Japan.",
       patternHint: "Pattern: [V-dict / N の] ために〜 ／ [Tool] は [V-dict] のに便利です",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "日本へ留学するために、毎日日本語を勉強しています。",
@@ -2152,7 +2152,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L43 - Produce",
     payload: {
-      cue: "Describe how something looks (food, weather, or an object about to happen) using 〜そうです.",
+      cue: "This apple is bright red and looks very sweet.",
       patternHint: "Pattern: [V-ます stem / Adj stem] + そうです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "このりんごは真っ赤でとても甘そうです。",
@@ -2400,7 +2400,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L44 - Produce",
     payload: {
-      cue: "Write a sentence evaluating an everyday item (pen, shoes, app, neighborhood) using 〜やすい or 〜にくい.",
+      cue: "The supermarket is close by in this town, so it’s very easy to live here.",
       patternHint: "Pattern: [Item] は [V-ます stem] + やすいです ／ にくいです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "この町はスーパーが近くて、とても住みやすいです。",
@@ -2648,7 +2648,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L45 - Produce",
     payload: {
-      cue: "Write a contingency rule using 〜場合は, OR an unexpected-contrast sentence using 〜のに.",
+      cue: "Even though I practiced a lot, I ended up getting a little nervous on the real day.",
       patternHint: "Pattern: [Plain / N の] 場合は〜 ／ [Plain / N な] のに〜",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "たくさん練習したのに、本番では少し緊張してしまいました。",
@@ -2896,7 +2896,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L46 - Produce",
     payload: {
-      cue: "Write a sentence describing exact timing (〜ところです), something recent (〜たばかり), or a logical expectation (〜はずです).",
+      cue: "I just ate lunch, so I’m still full.",
       patternHint: "Pattern: 今ちょうど〜ところです ／ 〜たばかりです ／ 〜はずです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "昼ごはんを食べたばかりなので、まだおなかがいっぱいです。",
@@ -3144,7 +3144,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L47 - Produce",
     payload: {
-      cue: "Write a hearsay sentence with 〜によると〜そうです, OR a sensory inference with 〜ようです.",
+      cue: "According to the weather forecast, a typhoon is going to approach this weekend.",
       patternHint: "Pattern: [Source] によると、[Plain] そうです ／ [Clue] ので、[Plain] ようです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "天気予報によると、週末は台風が近づくそうです。",
@@ -3392,7 +3392,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L48 - Produce",
     payload: {
-      cue: "Write a sentence asking polite permission with 〜させていただけませんか, OR describing what parents/teachers make or let someone do.",
+      cue: "My parents kindly let me freely choose what I like.",
       patternHint: "Pattern: 〜(さ)せていただけませんか ／ [Person] に 〜(さ)せます",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "両親はわたしに好きなことを自由に選ばせてくれました。",
@@ -3640,7 +3640,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L49 - Produce",
     payload: {
-      cue: "Write a respectful sentence describing or asking about a teacher's, boss's, or guest's action using 尊敬語.",
+      cue: "Have you already had lunch, Professor? (respectful)",
       patternHint: "Pattern: [Superior] は お[V-ます stem]になります ／ いらっしゃる・召し上がる・ご覧になる",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "先生はもう昼ごはんを召し上がりましたか。",
@@ -3888,7 +3888,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L50 - Produce",
     payload: {
-      cue: "Write a humble sentence offering help or reporting your own action to a teacher or client using 謙譲語.",
+      cue: "I just read the email you kindly sent me (humble/formal).",
       patternHint: "Pattern: お[V-ます stem]します ／ ご[する-noun]いたします ／ 参る・申す・拝見する・伺う",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "お送りいただいたメールを先ほど拝見いたしました。",

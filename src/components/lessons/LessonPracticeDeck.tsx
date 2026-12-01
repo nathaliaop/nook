@@ -314,6 +314,7 @@ export function LessonPracticeDeck({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             language: currentItem.language,
+            exerciseType: currentItem.exerciseType,
             cue: p.cue,
             userAnswer: finalInput,
             sampleAnswer: p.sampleAnswer,
@@ -776,25 +777,55 @@ export function LessonPracticeDeck({
               {(currentItem.exerciseType === "transform" ||
                 currentItem.exerciseType === "produce") && (() => {
                 const p = currentItem.payload as TransformPayload | ProducePayload;
+                const isProduce = currentItem.exerciseType === "produce";
+                const produceLabel =
+                  currentItem.language === "JP"
+                    ? locale === "pt"
+                      ? "Expresse em japonês"
+                      : "Express in Japanese"
+                    : locale === "pt"
+                      ? "Expresse em francês"
+                      : "Express in French";
+                const producePlaceholder =
+                  currentItem.language === "JP"
+                    ? locale === "pt"
+                      ? "Escreva em japonês..."
+                      : "Write in Japanese..."
+                    : locale === "pt"
+                      ? "Escreva em francês..."
+                      : "Write in French...";
                 return (
                   <div className="space-y-3.5">
-                    <div className="text-sm font-medium text-[var(--nook-ink)]">{p.cue}</div>
-                    {"sourceSentence" in p && (
-                      <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
-                        “
-                        {currentItem.language === "JP" ? (
-                          <RubyText text={p.sourceSentence} studiedKanji={studiedKanji} />
-                        ) : (
-                          p.sourceSentence
-                        )}
-                        ”
+                    {isProduce ? (
+                      <div className="space-y-1.5">
+                        <div className="text-xs font-medium text-[var(--nook-accent)]">
+                          {produceLabel}
+                        </div>
+                        <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
+                          {p.cue}
+                        </div>
                       </div>
+                    ) : (
+                      <>
+                        <div className="text-sm font-medium text-[var(--nook-ink)]">{p.cue}</div>
+                        {"sourceSentence" in p && (
+                          <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
+                            “
+                            {currentItem.language === "JP" ? (
+                              <RubyText text={p.sourceSentence} studiedKanji={studiedKanji} />
+                            ) : (
+                              p.sourceSentence
+                            )}
+                            ”
+                          </div>
+                        )}
+                      </>
                     )}
                     <textarea
                       rows={3}
                       value={textInput}
                       onChange={handleTypedInputChange}
-                      placeholder={p.placeholder}
+                      placeholder={isProduce ? producePlaceholder : p.placeholder}
                       className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {evalError && (

@@ -77,7 +77,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L28",
     payload: {
-      cue: "Give two reasons why you like a café or neighborhood using 〜し、〜し。",
+      cue: "This café is quiet and the coffee is delicious too, so I come here often.",
       patternHint: "Pattern: Plain form + し、Plain form + し、それに〜",
       placeholder: "このカフェは静かだし、コーヒーもおいしいし...",
       sampleAnswer: "このカフェは静かだし、コーヒーもおいしいし、よく来ます。",

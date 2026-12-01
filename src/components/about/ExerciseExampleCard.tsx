@@ -801,10 +801,15 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
 
       {type === "produce" && (
         <div className="space-y-3.5">
-          <div className="text-sm font-medium text-[var(--nook-ink)]">
-            {isPt
-              ? "Escreva uma frase própria usando 〜つもりです (pretendo / tenho intenção de):"
-              : "Write one original sentence using 〜つもりです (plan / intend to):"}
+          <div className="space-y-1.5">
+            <div className="text-xs font-medium text-[var(--nook-accent)]">
+              {isPt ? "Expresse em japonês" : "Express in Japanese"}
+            </div>
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
+              {isPt
+                ? "Pretendo ficar em casa e ler livros com calma no fim de semana."
+                : "I plan to stay home and read calmly this weekend."}
+            </div>
           </div>
           <textarea
             rows={3}
@@ -830,19 +835,24 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 });
               }
             }}
-            placeholder={isPt ? "Sua frase em japonês..." : "Your sentence in Japanese..."}
+            placeholder={isPt ? "Escreva em japonês..." : "Write in Japanese..."}
             className="min-h-[96px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
           {revealed && (
-            <div className="space-y-1 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-3.5 text-xs">
+            <div className="space-y-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-3.5 text-xs">
               <div className="font-semibold text-[var(--nook-accent)]">
-                {isPt ? "Exemplo natural:" : "Model answer:"}
+                {t.study.natural}
               </div>
-              <div className="text-sm text-[var(--nook-ink)]">
+              <div className="text-sm leading-loose text-[var(--nook-ink)]">
                 <RubyText
                   text="週末は家でゆっくり本を読むつもりです。"
                   studiedKanji={EMPTY_STUDIED_KANJI}
                 />
+              </div>
+              <div className="text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "Qualquer frase natural em japonês que passe a mesma ideia é aceita."
+                  : "Any natural Japanese phrasing that expresses this idea is accepted."}
               </div>
             </div>
           )}

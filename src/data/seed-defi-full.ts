@@ -110,7 +110,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U9 Grammaire",
     payload: {
-      cue: "Write 1 sentence expressing necessity for gender parity or human rights using « Il est essentiel / primordial / indispensable que + subjonctif ».",
+      cue: "It is essential that politicians keep their promises on gender parity.",
       patternHint: "Pattern: Il est essentiel / indispensable / primordial que + [sujet] + [subjonctif]",
       placeholder: "Il est essentiel que les députés...",
       sampleAnswer: "Il est primordial que les politiciens tiennent leurs promesses sur la parité.",
@@ -226,7 +226,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 Grammaire",
     payload: {
-      cue: "Write 1 civic manifesto demand using « Nous réclamons / exigeons que + subjonctif ».",
+      cue: "For a fairer society, we demand that public transportation be free.",
       patternHint: "Pattern: Pour une société plus juste, nous réclamons / exigeons que + [sujet] + [subjonctif]",
       placeholder: "Nous réclamons que la ville...",
       sampleAnswer: "Pour une société plus juste, nous réclamons que les transports publics soient gratuits.",

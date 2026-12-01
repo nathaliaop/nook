@@ -332,7 +332,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 Grammaire",
     payload: {
-      cue: "Write 1 sentence expressing surprise about something that already happened (subjonctif passé).",
+      cue: "It surprises me that he has already quit his job.",
       patternHint: "Pattern: Ça me surprend / Je suis surpris(e) que + avoir/être (subj.) + participe passé",
       placeholder: "Ça me surprend qu’il ait...",
       sampleAnswer: "Ça me surprend qu’il ait déjà quitté son travail.",

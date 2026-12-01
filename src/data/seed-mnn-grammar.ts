@@ -135,7 +135,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L36 Grammar",
     payload: {
-      cue: "Write 1 sentence about a healthy or study habit you intentionally maintain using 〜ようにしています。",
+      cue: "So I don’t forget kanji, I try to write a little every day.",
       patternHint: "Pattern: [Reason] のために、毎日 [V-辞書形 / V-ない] ようにしています。",
       placeholder: "忘れないように...",
       sampleAnswer: "漢字を忘れないように、毎日少しずつ書くようにしています。",
@@ -461,7 +461,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L40 Grammar",
     payload: {
-      cue: "Write 1 sentence about something new you tried or want to try doing using 〜てみます / 〜てみたいです。",
+      cue: "This weekend, I’ll try making a new Japanese dish.",
       patternHint: "Pattern: [Object] を [V-て] みます / みました / みたいです。",
       placeholder: "新しい料理を...",
       sampleAnswer: "今週末、新しい日本の料理を作ってみます。",
@@ -615,7 +615,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L42 Grammar",
     payload: {
-      cue: "Write 1 sentence stating a personal goal and what you are doing for it using 〜ために。",
+      cue: "I study Japanese every day in order to work in Japan.",
       patternHint: "Pattern: [V-辞書形 / N の] ために、[Action] ています。",
       placeholder: "将来...",
       sampleAnswer: "日本で働くために、毎日日本語を勉強しています。",
@@ -846,7 +846,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L45 Grammar",
     payload: {
-      cue: "Write 1 sentence expressing a surprising or disappointing contrast using 〜のに。",
+      cue: "Even though I set two alarm clocks, I couldn’t wake up in the morning.",
       patternHint: "Pattern: [Expected condition] のに、[Unexpected result]。",
       placeholder: "一生懸命練習したのに...",
       sampleAnswer: "目覚まし時計を二つセットしたのに、朝起きられませんでした。",
@@ -1246,7 +1246,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L50 Grammar",
     payload: {
-      cue: "Write 1 polite business sentence offering to send documents or guide a guest using お〜します / ご〜いたします。",
+      cue: "Tomorrow, I will send you the new documents by email (very polite).",
       patternHint: "Pattern: 私が [お + stem + します / ご + する-noun + いたします]。",
       placeholder: "明日、資料を...",
       sampleAnswer: "明日、新しい資料をメールでお送りいたします。",

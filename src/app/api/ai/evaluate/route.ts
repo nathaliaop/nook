@@ -5,6 +5,7 @@ import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
+  exerciseType: z.enum(["transform", "produce"]).optional(),
   cue: z.string().min(1).max(600),
   userAnswer: z.string().max(1500),
   sampleAnswer: z.string().max(600),

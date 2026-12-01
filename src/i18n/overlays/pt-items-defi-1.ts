@@ -89,7 +89,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Na forma com vous, s’appeler usa apenas um l: vous vous appelez.",
   },
   "defi1u1-produce-1": {
-    cue: "Apresente-se em 1 ou 2 frases usando je m’appelle, j’ai (sua idade) e je suis (sua profissão ou ocupação).",
+    cue: "Olá, me chamo Clara. Tenho trinta anos e sou designer gráfica.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combine s’appeler, avoir + ans e être + profissão (sem un/une) para uma apresentação natural em francês.",
@@ -176,7 +176,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Antes de som vocálico como aime, ne vira n’: Je n’aime pas.",
   },
   "defi1u2-produce-1": {
-    cue: "Escreva 1 ou 2 frases dizendo onde você mora ou de onde vem (à / en / au / aux) e algo de que gosta ou não gosta usando aimer.",
+    cue: "Moro em São Paulo, no Brasil. Gosto de música e de café, mas não gosto de frio.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combine preposições de lugar (à, en, au, aux) com aimer + artigo definido (le, la, l’, les) para expressar gostos gerais.",
@@ -264,7 +264,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Atenção às consoantes dobradas em italienne (-ienne) e gentille (-ille).",
   },
   "defi1u3-produce-1": {
-    cue: "Descreva um familiar ou amigo próximo em 1 ou 2 frases usando mon/ma/mes, c’est ou il/elle est e um conector (et, ou, mais).",
+    cue: "Este é meu irmão Lucas. Ele é brasileiro e muito engraçado, mas às vezes é impaciente.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Concorde os possessivos com o gênero do substantivo possuído e os adjetivos com a pessoa descrita.",
@@ -351,7 +351,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se: il faut é invariável e vem sempre seguido diretamente de um infinitivo (il faut fermer).",
   },
   "defi1u4-produce-1": {
-    cue: "Descreva um cômodo da sua casa em 1 ou 2 frases usando il y a ou il n’y a pas de, uma preposição de lugar (sur, sous, devant, à côté de) e uma cor ou c’est + adjetivo.",
+    cue: "Na minha sala, há uma mesa azul em frente à janela e duas cadeiras brancas. É confortável.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Adjetivos de cor vêm depois do substantivo e concordam em gênero e número (une table bleue, des chaises blanches).",
@@ -439,7 +439,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Observe o retorno da consoante no plural: je sors -> nous sortons, je dors -> nous dormons.",
   },
   "defi1u5-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre sua rotina diária usando um verbo pronominal (se réveiller, se lever, se coucher), um horário e um advérbio de frequência (toujours, souvent, parfois, jamais).",
+    cue: "Eu sempre acordo às sete horas e depois tomo café. À noite, às vezes vou dormir tarde.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combine verbos pronominais, à + hora e advérbios de frequência logo depois do verbo para narrar hábitos diários.",
@@ -527,7 +527,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Confira os dois verbos irregulares na 3ª pessoa do singular: faire -> fait, aller -> va.",
   },
   "defi1u6-produce-1": {
-    cue: "Convide um amigo para uma atividade de fim de semana ou responda a um convite em 1 ou 2 frases usando faire ou jouer, on e pour ou parce que.",
+    cue: "Topa ir ao parque no domingo? Vamos fazer ioga para relaxar porque a semana foi longa.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Convites naturais usam Tu veux venir... ? ou Ça te dit de... ?, respondidos com Avec plaisir ! ou Désolé(e), je ne peux pas parce que...",
@@ -615,7 +615,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Padrão: sujeito + aller (presente) + [pronome COD] + infinitivo.",
   },
   "defi1u7-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre seus planos de fim de semana na cidade usando o futur proche (aller + infinitivo) e um demonstrativo (ce, cet, cette, ces) ou o pronome y.",
+    cue: "No sábado, vou conhecer essa nova exposição no centro. Vou para lá de metrô com uma amiga.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "O futur proche (je vais + infinitivo) é a maneira mais natural em francês de falar sobre planos próximos.",
@@ -703,7 +703,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Se “nous” representar um grupo só de mulheres, nous sommes allées também está perfeitamente correto!",
   },
   "defi1u8-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre uma refeição que você comeu ou preparou recentemente usando o passé composé (avoir ou être) e um partitivo ou expressão de quantidade (du, de la, beaucoup de, un peu de, pas de).",
+    cue: "Ontem à noite, fomos ao restaurante. Comi massa com um pouco de parmesão, mas não bebi vinho.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combine os auxiliares do passé composé (avoir/être) com partitivos e advérbios de quantidade para contar refeições passadas naturalmente.",

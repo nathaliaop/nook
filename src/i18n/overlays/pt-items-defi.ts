@@ -36,7 +36,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se: bien que / quoique + subjonctif. Malgré + substantivo. Même si + indicatif.",
   },
   "defi35-produce-subjpasse": {
-    cue: "Escreva 1 frase expressando surpresa sobre algo que já aconteceu (subjonctif passé).",
+    cue: "Me surpreende que ele já tenha saído do trabalho.",
     explanation:
       "Use o subjonctif présent de avoir/être + particípio passado quando o fato ocorreu antes do sentimento de surpresa (equivalente a “que ele tenha...” em português).",
     askHint:
@@ -441,7 +441,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "n’importe + qui (pessoa) / quoi (coisa) / où (lugar) / quand (tempo) / comment (modo).",
   },
   "defi39-produce-necessite": {
-    cue: "Escreva 1 frase expressando necessidade sobre paridade de gênero ou direitos humanos com « Il est essentiel / primordial / indispensable que + subjonctif ».",
+    cue: "É essencial que os políticos cumpram suas promessas sobre a paridade.",
     explanation:
       "Expressões impessoais de necessidade seguidas de que + sujeito específico sempre exigem o subjuntivo (como em PT: “É essencial que os deputados...”). Sem sujeito determinado, usa-se de + infinitif.",
     askHint:
@@ -487,7 +487,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Expressões-chave da U8: ne rien lâcher (não desistir), broyer du noir (ficar melancólico), avoir le sang chaud (ter sangue quente).",
   },
   "defi38-produce-revendication": {
-    cue: "Escreva 1 reivindicação de manifesto cívico usando « Nous réclamons / exigeons que + subjonctif ».",
+    cue: "Por uma sociedade mais justa, reivindicamos que o transporte público seja gratuito.",
     explanation:
       "Verbos de reivindicação (réclamer, exiger, souhaiter, demander) exigem que + subjuntivo sempre que os sujeitos das duas orações forem diferentes.",
     askHint:
@@ -655,7 +655,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Não se esqueça de trocar nos → mes além dos acentos em achète e préfère.",
   },
   "defi21-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre seus hábitos de compra usando um advérbio de frequência (souvent, parfois, rarement, ne...jamais) e acheter ou préférer.",
+    cue: "Às vezes peço livros pela internet, mas prefiro comprar minhas roupas em loja física.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Em tempos simples, advérbios de frequência (souvent, parfois, rarement) vão logo depois do verbo conjugado.",
@@ -726,7 +726,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
 
   // ── Chunk 4: Défi 2 U2–U8 + Défi 3 U1 Reading ──────────────────────────────
   "defi22-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre como você mantém contato com um amigo ou familiar, usando pelo menos um pronome COD (le, la, l’, les) ou COI (lui, leur).",
+    cue: "Minha mãe mora no exterior, então ligo para ela aos domingos e mando fotos para ela.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Pronomes COD (le, la, l’, les) substituem objetos diretos. Pronomes COI (lui, leur) substituem pessoas regidas pela preposição à.",
@@ -795,7 +795,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Confira a estrutura: [A] est plus [adjetivo] que [B].",
   },
   "defi23-produce-1": {
-    cue: "Escreva 1 ou 2 frases comparando duas casas, cômodos ou bairros usando um comparativo (plus/moins/aussi ... que) ou um superlativo (le/la plus ... de).",
+    cue: "Meu quarto é menor do que a sala, mas é o cômodo mais iluminado do apartamento.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Depois de um superlativo, use de (nunca dans) para indicar o conjunto ou lugar: le plus calme de la ville (“o mais calmo da cidade”).",
@@ -836,7 +836,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Compare: J’ai écrit la lettre (sem -e) vs. La lettre que j’ai écrite (-e porque o COD vem antes).",
   },
   "defi24-produce-1": {
-    cue: "Escreva 1 ou 2 frases contando uma pequena lembrança de viagem ou passeio usando pelo menos um verbo com être ou um pronominal no passé composé com concordância correta.",
+    cue: "No domingo, passeamos na beira do lago e voltamos para casa na chuva.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Todos os verbos pronominais e os verbos de deslocamento/mudança de estado usam être. Confira gênero e número no particípio.",
@@ -909,7 +909,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se: où substitui todo o sintagma de lugar « dans cette université ».",
   },
   "defi25-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre uma meta futura de estudo ou trabalho usando o futur simple e pelo menos um pronome relativo (qui, que ou où).",
+    cue: "Daqui a dois anos, vou trabalhar em uma área que une línguas e design.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combine as terminações do futur simple (-ai, -as, -a, -ons, -ez, -ont) com qui/que/où para construir frases fluidas.",
@@ -950,7 +950,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se de voltar os dois imperativos ao infinitivo depois de tu devrais: fais → faire, bois → boire.",
   },
   "defi26-produce-1": {
-    cue: "Escreva 1 ou 2 frases dando um conselho amigável de saúde ou estilo de vida usando o conditionnel présent (tu devrais, il faudrait, vous pourriez) ou um imperativo com pronome.",
+    cue: "Você deveria caminhar trinta minutos por dia e ir dormir um pouco mais cedo.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "O conditionnel présent suaviza conselhos com elegância, enquanto imperativos com pronome funcionam muito bem entre amigos.",
@@ -1022,7 +1022,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Verbos regulares em -ir como finir e choisir mantêm o infixo -iss- em todo o imparfait!",
   },
   "defi27-produce-1": {
-    cue: "Escreva 1 ou 2 frases contrastando um hábito cultural ou de lazer do passado (imparfait) com o que você faz hoje usando ne...plus, ne...jamais ou ne...que.",
+    cue: "Antes, eu assistia bastante a séries à noite, mas agora só leio romances.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Contrastar avant + imparfait com maintenant + ne...plus / ne...que é um recurso clássico e muito natural para narrar mudanças de hábito.",
@@ -1063,7 +1063,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Você pode colocar o gérondif tanto no início (« En marchant..., nous admirons... ») quanto no final da frase.",
   },
   "defi28-produce-1": {
-    cue: "Escreva 1 ou 2 frases sobre um lugar que você visitou ou quer visitar, usando o pronome y ou en e um advérbio em -ment (lentement, tranquillement, facilement, vraiment).",
+    cue: "Annecy? Fui para lá na primavera e caminhei tranquilamente ao redor do lago.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "A maioria dos advérbios em -ment vem do adjetivo no feminino + -ment (douce → doucement, tranquille → tranquillement), assim como os advérbios em “-mente” do português.",
@@ -1102,7 +1102,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Imparfait (cena de fundo) + quand + passé composé (fato súbito).",
   },
   "defi31-produce-1": {
-    cue: "Escreva 1 frase contrastando um hábito passado (avant + imparfait) com uma mudança específica que você fez (passé composé).",
+    cue: "Antes, eu trabalhava até tarde todas as noites, mas no ano passado mudei de ritmo.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Use o imparfait para a rotina repetida no passado e o passé composé para o ponto de virada concreto.",
@@ -1143,7 +1143,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Para destacar um sujeito → C’est / Ce sont [elemento] qui + verbo.",
   },
   "defi32-produce-1": {
-    cue: "Escreva 1 frase dizendo o que precisamos fazer para manter viva uma tradição cultural, usando il faut que + subjonctif.",
+    cue: "Precisamos reservar um tempo para contar nossas histórias aos mais jovens.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Il faut que exige sempre o subjonctif présent (por exemplo: que nous prenions, que l’on protège, qu’ils apprennent).",
@@ -1176,7 +1176,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Verifique o gênero e o número do substantivo além da preposição do verbo (à → auquel / à laquelle / auxquels / auxquelles).",
   },
   "defi33-produce-1": {
-    cue: "Escreva 1 frase hipotética sobre aprender ou falar outro idioma (si + imparfait → conditionnel présent).",
+    cue: "Se eu dominasse melhor o italiano, leria romances em Roma o verão inteiro.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Nunca coloque o conditionnel logo após si: use o imparfait na oração com si e o conditionnel présent na consequência (em PT: “Se eu dominasse..., leria...”).",
@@ -1210,7 +1210,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ao usar dont com valor de posse, mantenha le/la/les (nunca son/sa/ses): « l’actrice dont j’ai vu le spectacle ».",
   },
   "defi34-produce-1": {
-    cue: "Escreva 1 frase sobre um espetáculo, filme ou passeio em que algo já tinha acontecido antes de você chegar (plus-que-parfait).",
+    cue: "Quando cheguei ao teatro, a cortina já tinha subido.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "O plus-que-parfait (imparfait de avoir/être + particípio passado) marca um fato concluído antes de outro momento no passado (igual ao “já tinha acontecido” em português).",
@@ -1232,7 +1232,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Observe a voz passiva (sont triés par) e a concordância dos tempos no discurso indireto no passado (avait lancé = plus-que-parfait, préféraient = imparfait).",
   },
   "defi36-produce-1": {
-    cue: "Relate algo que um amigo ou jornalista contou no passado usando o discurso indireto no passado (concordância de tempos).",
+    cue: "Minha amiga me explicou que agora compra suas roupas em brechó.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Após um verbo introdutório no passado (a dit, a expliqué), adapte o tempo verbal: présent → imparfait, passé composé → plus-que-parfait e futur simple → conditionnel présent.",
@@ -1262,7 +1262,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Nominalize o verbo ou aponte direto para o substantivo: grâce au développement des... ou grâce aux pistes cyclables.",
   },
   "defi37-produce-1": {
-    cue: "Escreva 1 frase sobre proteção ambiental usando à condition que + subjonctif OU si bien que (consequência).",
+    cue: "A reciclagem funciona bem no nosso prédio, de modo que nosso lixo caiu pela metade.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Use à condition que + subjonctif para uma condição indispensável, ou si bien que + indicatif para destacar uma consequência concreta.",
@@ -1356,7 +1356,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Je pense que + indicatif (est) → Je ne pense pas que + subjonctif (soit).",
   },
   "defi38-produce-1": {
-    cue: "Escreva 1 frase contrastando dois estilos ou hábitos de trabalho usando alors que, tandis que ou en revanche.",
+    cue: "Sou muito produtivo de manhã cedo, enquanto meus colegas preferem trabalhar à tarde.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "alors que e tandis que usam o indicativo para contrapor dois fatos paralelos. En revanche equilibra um ponto negativo com uma vantagem (ou vice-versa).",
@@ -1450,7 +1450,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Futur antérieur = futur simple de avoir/être (auront) + particípio passado (nettoyé).",
   },
   "defi39-produce-1": {
-    cue: "Escreva 1 ou 2 frases bem equilibradas defendendo uma causa importante para você usando certes ... mais OU d’une part ... d’autre part.",
+    cue: "É verdade que mudar nossos hábitos exige um esforço coletivo, mas é a única forma de proteger o futuro.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
     explanation:
       "Combinar certes com mais reconhece um contra-argumento antes de firmar a sua tese. Marca registrada da argumentação persuasiva em francês B1/B2.",

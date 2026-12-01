@@ -89,7 +89,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 - Produce",
     payload: {
-      cue: "Write 1 sentence contrasting a past habit (avant + imparfait) with a specific change you made (passé composé).",
+      cue: "Before, I used to work late every evening, but last year I changed my pace.",
       patternHint: "Pattern: Avant, je + [imparfait], mais [time marker] j’ai / je suis + [passé composé]",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Avant, je travaillais tard tous les soirs, mais l’an dernier j’ai changé de rythme.",
@@ -198,7 +198,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U2 - Produce",
     payload: {
-      cue: "Write 1 sentence saying what we need to do to keep a cultural tradition alive, using il faut que + subjonctif.",
+      cue: "We need to take the time to tell our stories to the younger generation.",
       patternHint: "Pattern: Il faut que nous / on + [subjonctif présent]...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Il faut que nous prenions le temps de raconter nos histoires aux plus jeunes.",
@@ -289,7 +289,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U3 - Produce",
     payload: {
-      cue: "Write 1 hypothetical sentence about learning or speaking another language (si + imparfait → conditionnel présent).",
+      cue: "If I spoke Italian better, I would read novels in Rome all summer.",
       patternHint: "Pattern: Si je + [imparfait], je + [conditionnel présent]...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Si je maîtrisais mieux l’italien, je lirais des romans à Rome tout l’été.",
@@ -384,7 +384,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U4 - Produce",
     payload: {
-      cue: "Write 1 sentence about a show, movie, or outing where something had already happened before you arrived (plus-que-parfait).",
+      cue: "When I arrived at the theater, the curtain had already gone up.",
       patternHint:
         "Pattern: Quand nous sommes arrivés / Quand je suis arrivé(e), ... avait / était + [participe passé]",
       placeholder: "Write your own French sentence...",
@@ -450,7 +450,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Produce",
     payload: {
-      cue: "Report something a friend or journalist told you in the past using discours rapporté au passé (tense backshift).",
+      cue: "My friend explained to me that she now buys her clothes secondhand.",
       patternHint:
         "Pattern: Il / Elle m’a dit / a expliqué que + [imparfait / plus-que-parfait / conditionnel présent]",
       placeholder: "Write your own French sentence...",
@@ -535,7 +535,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U7 - Produce",
     payload: {
-      cue: "Write 1 sentence about protecting the environment using either à condition que + subjonctif OR si bien que (consequence).",
+      cue: "Recycling works well in our building, so much so that our trash has dropped by half.",
       patternHint: "Pattern: ... à condition que + [subjonctif]  OR  ..., si bien que + [indicatif]",
       placeholder: "Write your own French sentence...",
       sampleAnswer:
@@ -731,7 +731,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 - Produce",
     payload: {
-      cue: "Write 1 sentence contrasting two work styles or habits using alors que, tandis que, or en revanche.",
+      cue: "I am very productive early in the morning, whereas my colleagues prefer working in the afternoon.",
       patternHint:
         "Pattern: [Fact A], alors que / tandis que [Fact B]  OR  [Fact A] / en revanche, [Fact B]",
       placeholder: "Write your own French sentence...",
@@ -925,7 +925,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U9 - Produce",
     payload: {
-      cue: "Write 1–2 nuanced sentences defending a cause you care about using certes ... mais OR d’une part ... d’autre part.",
+      cue: "Admittedly, changing our habits takes a collective effort, but it’s the only way to protect the future.",
       patternHint:
         "Pattern: Certes, [concession], mais [main point]  OR  D’une part, [arg 1]. D’autre part, [arg 2].",
       placeholder: "Write your own French sentence...",

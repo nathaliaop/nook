@@ -170,7 +170,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U1 - Production",
     payload: {
-      cue: "Introduce yourself in 1 to 2 sentences using je m’appelle, j’ai (your age), and je suis (your profession or role).",
+      cue: "Hello, my name is Clara. I am thirty years old and I am a graphic designer.",
       patternHint: "Pattern: Bonjour, je m’appelle [prénom]. J’ai [nombre] ans et je suis [métier].",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Bonjour, je m’appelle Clara. J’ai trente ans et je suis graphiste.",
@@ -345,7 +345,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U2 - Production",
     payload: {
-      cue: "Write 1 to 2 sentences saying where you live or come from (à / en / au / aux) and one thing you like or dislike using aimer.",
+      cue: "I live in São Paulo, in Brazil. I like music and coffee, but I don’t like the cold.",
       patternHint: "Pattern: J’habite à [ville] / en [pays]. J’aime [chose], mais je n’aime pas [chose].",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "J’habite à São Paulo, au Brésil. J’aime la musique et le café, mais je n’aime pas le froid.",
@@ -520,7 +520,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U3 - Production",
     payload: {
-      cue: "Describe a family member or close friend in 1 to 2 sentences using mon/ma/mes, c’est or il/elle est, and a connector (et, ou, mais).",
+      cue: "This is my brother Lucas. He is Brazilian and very funny, but he is sometimes impatient.",
       patternHint: "Pattern: C’est ma [personne]. Elle est [nationalité] et [adjectif], mais ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "C’est mon frère Lucas. Il est brésilien et très drôle, mais il est parfois impatient.",
@@ -695,7 +695,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U4 - Production",
     payload: {
-      cue: "Describe one room in your home in 1 to 2 sentences using il y a or il n’y a pas de, a location preposition (sur, sous, devant, à côté de), and a color or c’est + adjective.",
+      cue: "In my living room, there is a blue table in front of the window and two white chairs. It’s comfortable.",
       patternHint: "Pattern: Dans mon/ma [pièce], il y a [objet + couleur] à côté de [meuble]. C’est [adjectif].",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Dans mon salon, il y a une table bleue devant la fenêtre et deux chaises blanches. C’est confortable.",
@@ -870,7 +870,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U5 - Production",
     payload: {
-      cue: "Write 1 to 2 sentences about your daily routine using a reflexive verb (se réveiller, se lever, se coucher), a clock time, and a frequency adverb (toujours, souvent, parfois, jamais).",
+      cue: "I always wake up at seven, then I have a coffee. In the evening, I sometimes go to bed late.",
       patternHint: "Pattern: Je me lève toujours à [heure]. Le soir, je me couche souvent à [heure].",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Je me réveille toujours à sept heures, puis je prends un café. Le soir, je me couche parfois tard.",
@@ -1045,7 +1045,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U6 - Production",
     payload: {
-      cue: "Invite a friend to a weekend activity or respond to an invitation in 1 to 2 sentences using faire or jouer, on, and pour or parce que.",
+      cue: "Feel like coming to the park on Sunday? We’re doing yoga to relax because the week was long.",
       patternHint: "Pattern: Tu veux venir [lieu] samedi ? On fait du / joue au [loisir] parce que / pour ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Ça te dit de venir au parc dimanche ? On fait du yoga pour se détendre parce que la semaine a été longue.",
@@ -1220,7 +1220,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U7 - Production",
     payload: {
-      cue: "Write 1 to 2 sentences about your weekend plans in the city using the futur proche (aller + infinitive) and a demonstrative (ce, cet, cette, ces) or the pronoun y.",
+      cue: "On Saturday, I’m going to check out that new exhibition downtown. I’m going there by subway with a friend.",
       patternHint: "Pattern: Ce week-end, je vais visiter ce/cette [lieu]. J’y vais avec ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Samedi, je vais découvrir cette nouvelle exposition au centre-ville. J’y vais en métro avec une amie.",
@@ -1395,7 +1395,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U8 - Production",
     payload: {
-      cue: "Write 1 to 2 sentences about a meal you recently ate or cooked using the passé composé (avoir or être) and a partitive or quantity expression (du, de la, beaucoup de, un peu de, pas de).",
+      cue: "Last night, we went to a restaurant. I ate pasta with a little parmesan, but I didn’t drink any wine.",
       patternHint: "Pattern: Hier, j’ai mangé / préparé du [plat] avec un peu de [ingrédient]. Je n’ai pas pris de [aliment].",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Hier soir, nous sommes allés au restaurant. J’ai mangé des pâtes avec un peu de parmesan, mais je n’ai pas bu de vin.",

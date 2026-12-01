@@ -134,7 +134,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U1 - Production",
     payload: {
-      cue: "Write 1–2 sentences about your shopping or consumption habits using a frequency adverb (souvent, parfois, rarement, ne...jamais) and acheter or préférer.",
+      cue: "I sometimes order books online, but I prefer buying my clothes in a shop.",
       patternHint: "Pattern: J’achète rarement / souvent [produit] en ligne. Je préfère ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Je commande parfois des livres en ligne, mais je préfère acheter mes vêtements en boutique.",
@@ -262,7 +262,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U2 - Production",
     payload: {
-      cue: "Write 1–2 sentences about how you stay in touch with a friend or relative, using at least one COD (le, la, l’, les) or COI (lui, leur) pronoun.",
+      cue: "My mother lives abroad, so I call her on Sundays and send her photos.",
       patternHint: "Pattern: Mon meilleur ami ? Je le vois le week-end et je lui envoie des messages.",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Ma mère habite à l’étranger, alors je l’appelle le dimanche et je lui envoie des photos.",
@@ -390,7 +390,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U3 - Production",
     payload: {
-      cue: "Write 1–2 sentences comparing two homes, rooms, or neighborhoods using a comparative (plus/moins/aussi ... que) or a superlative (le/la plus ... de).",
+      cue: "My bedroom is smaller than the living room, but it’s the brightest room in the apartment.",
       patternHint: "Pattern: Mon appartement est plus [adj] que ... / C’est le quartier le plus [adj] de la ville.",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Ma chambre est plus petite que le salon, mais c’est la pièce la plus lumineuse de l’appartement.",
@@ -490,7 +490,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 - Production",
     payload: {
-      cue: "Write 1–2 sentences telling a short memory from a trip or outing using at least one être verb or pronominal verb in the passé composé with accurate agreement.",
+      cue: "On Sunday, we went for a walk by the lake and came back home in the rain.",
       patternHint: "Pattern: Nous sommes parti(e)s / Elle s’est levée / Les endroits que nous avons visités...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Dimanche, nous nous sommes promenés au bord du lac et nous sommes rentrés sous la pluie.",
@@ -629,7 +629,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U5 - Production",
     payload: {
-      cue: "Write 1–2 sentences about a future study or work goal using the futur simple and at least one relative pronoun (qui, que, or où).",
+      cue: "In two years, I will work in a field that brings together language and design.",
       patternHint: "Pattern: L’an prochain, je [futur simple] dans une ville où ... / un métier qui ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Dans deux ans, je travaillerai dans un domaine qui unit la langue et le design.",
@@ -729,7 +729,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U6 - Production",
     payload: {
-      cue: "Write 1–2 sentences giving friendly health or lifestyle advice using the conditionnel présent (tu devrais, il faudrait, vous pourriez) or an imperative with a pronoun.",
+      cue: "You should walk thirty minutes a day and go to bed a little earlier.",
       patternHint: "Pattern: Tu devrais [infinitif] / À ta place, je [conditionnel] / Repose-toi ! / Ne te [verbe] pas !",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Tu devrais marcher trente minutes par jour et te coucher un peu plus tôt.",
@@ -869,7 +869,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U7 - Production",
     payload: {
-      cue: "Write 1–2 sentences contrasting a past cultural or leisure habit (imparfait) with what you do now using ne...plus, ne...jamais, or ne...que.",
+      cue: "Before, I often watched TV shows in the evening, but now I only read novels.",
       patternHint: "Pattern: Avant, je [imparfait], mais maintenant je ne [verbe] plus / je ne [verbe] que ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Avant, je regardais souvent des séries le soir, mais maintenant je ne lis que des romans.",
@@ -969,7 +969,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U8 - Production",
     payload: {
-      cue: "Write 1–2 sentences about a place you visited or want to visit, using the pronoun y or en and an adverb in -ment (lentement, tranquillement, facilement, vraiment).",
+      cue: "Annecy? I went there in the spring and walked peacefully around the lake.",
       patternHint: "Pattern: [Lieu] ? J’y ai passé trois jours et nous nous sommes promenés tranquillement.",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Annecy ? J’y suis allée au printemps et j’ai marché tranquillement autour du lac.",

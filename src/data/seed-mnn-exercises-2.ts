@@ -162,7 +162,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L18 - Produce",
     payload: {
-      cue: "Write a sentence telling someone what your hobby is using 趣味は〜ことです.",
+      cue: "My hobby is taking photos.",
       patternHint: "Pattern: 私の趣味は [V-辞書形] ことです。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "私の趣味は写真を撮ることです。",
@@ -295,7 +295,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L19 - Produce",
     payload: {
-      cue: "Write a sentence describing a change in weather, season, or skill using 〜くなります or 〜になります.",
+      cue: "It gradually became cooler.",
       patternHint: "Pattern: い-adj(く) / な-adj・N(に) + なります / なりました",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "だんだん涼しくなりました。",
@@ -446,7 +446,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L20 - Produce",
     payload: {
-      cue: "Write a casual plain-form sentence to a friend about something you did (or didn’t do) yesterday.",
+      cue: "I watched a movie at home yesterday (casual, to a friend).",
       patternHint: "Pattern: きのう [V-た / V-なかった]。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "きのう家で映画を見たよ。",
@@ -558,7 +558,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L21 - Produce",
     payload: {
-      cue: "Share your opinion about a city, a season, or studying Japanese using Plain form + と思います.",
+      cue: "I think autumn in Japan is very beautiful.",
       patternHint: "Pattern: [Topic] は [Plain form] と思います。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "日本の秋はとてもきれいだと思います。",
@@ -692,7 +692,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L22 - Produce",
     payload: {
-      cue: "Describe a place you want to live or something you bought/received using a noun-modifying clause.",
+      cue: "I want to live somewhere with a view of the ocean.",
       patternHint: "Pattern: [Plain clause] + ところ / 本 / ケーキ / 店",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "私は海が見えるところに住みたいです。",
@@ -814,7 +814,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L23 - Produce",
     payload: {
-      cue: "Write a sentence about something you do when you’re tired, free, or traveling using 〜とき.",
+      cue: "When I have free time, I often take walks in the park.",
       patternHint: "Pattern: [Clause] とき、〜ます。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "ひまなとき、よく公園を散歩します。",
@@ -936,7 +936,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L24 - Produce",
     payload: {
-      cue: "Write a sentence about a favor someone did for you (or you did for someone) using 〜てくれました, 〜てもらいました, or 〜てあげました.",
+      cue: "My mother made a sweater for me for my birthday.",
       patternHint: "Pattern: [Person] が V-てくれました / [Person] に V-てもらいました",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "母が誕生日にセーターを作ってくれました。",
@@ -1002,7 +1002,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L25 - Produce",
     payload: {
-      cue: "Write a sentence about a plan or determination using 〜たら (“if / when”) or 〜ても / 〜でも (“even if”).",
+      cue: "When the holidays come, I want to take a trip to Hokkaido.",
       patternHint: "Pattern: [V-た/Adj-かった] ら、〜 / [V-て / い-adj くて / な-adj・N で] も、〜",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "休みになったら、北海道へ旅行に行きたいです。",
@@ -1085,7 +1085,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L26 - Produce",
     payload: {
-      cue: "Give a polite explanation using 〜んです (for example, why you are tired, late, or studying Japanese) or ask for advice with 〜たらいいですか.",
+      cue: "My head hurts a little, so I’d like to go home early (explaining why).",
       patternHint: "Pattern: [Plain form] + んです (な-adj/N + なんです) / 〜たらいいですか",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "ちょっと頭が痛いので、早く帰りたいんです。",
@@ -1207,7 +1207,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L27 - Produce",
     payload: {
-      cue: "Write a sentence about something you can (or cannot yet) do using potential form, or express a limitation with 〜しか + negative.",
+      cue: "I can write hiragana, but I can only write a little kanji so far.",
       patternHint: "Pattern: [N] が [Potential V] / [Amount] しか + negative",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "ひらがなは書けますが、漢字はまだ少ししか書けません。",
@@ -1368,7 +1368,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L29 - Produce",
     payload: {
-      cue: "Write a sentence about a small mishap you regret OR something you finished completely using 〜てしまいました.",
+      cue: "I accidentally fell asleep on the train and missed my station.",
       patternHint: "Pattern: 〜を V-てしまいました (or V-でしまいました)",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "電車の中で寝てしまって、駅を乗り過ごしました。",
@@ -1434,7 +1434,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L30 - Produce",
     payload: {
-      cue: "Write a sentence about something you prepare ahead of time (before a trip, test, or party) using 〜ておきます.",
+      cue: "I will chill the drinks in advance before the party.",
       patternHint: "Pattern: 〜まえに、〜を V-ておきます。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "パーティーの前に飲み物を冷やしておきます。",
@@ -1528,7 +1528,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L31 - Produce",
     payload: {
-      cue: "Write a sentence sharing a personal plan or goal for next month or next year using 〜ようと思っています or 〜つもりです.",
+      cue: "I plan to take a Japanese exam next year.",
       patternHint: "Pattern: [Volitional] と思っています / [V-辞書形・V-ない] つもりです",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "来年、日本語の試験を受けるつもりです。",
@@ -1582,7 +1582,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L32 - Produce",
     payload: {
-      cue: "Give friendly advice to someone who caught a cold or is preparing for an exam using V-た / V-ない + ほうがいいです.",
+      cue: "When you have a cold, it’s better to drink something warm.",
       patternHint: "Pattern: [V-た / V-ない] + ほうがいいですよ。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "風邪のときは、温かいものを飲んだほうがいいですよ。",
@@ -1614,7 +1614,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L33 - Produce",
     payload: {
-      cue: "Write a sentence explaining what a sign says or means (〜と書いてあります / 〜という意味です), or politely asking someone to relay a message (〜と伝えていただけませんか).",
+      cue: "“No entry” means “do not go inside.”",
       patternHint: "Pattern: 「〜」と書いてあります / 〜という意味です / 〜と伝えていただけませんか",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "「立入禁止」は中に入るなという意味です。",
@@ -1710,7 +1710,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L34 - Produce",
     payload: {
-      cue: "Write a sentence about your routine or following instructions using 〜とおりに, 〜あとで, or 〜ないで.",
+      cue: "I was in a hurry this morning, so I left home without eating breakfast.",
       patternHint: "Pattern: [V-た / N の] とおりに / [V-た / N の] あとで / [V-ないで]",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "今朝は急いでいたので、朝ごはんを食べないで家を出ました。",

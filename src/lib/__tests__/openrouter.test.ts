@@ -215,4 +215,56 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
 
     expect(sentModels).toEqual(["anthropic/claude-sonnet-4"]);
   });
+
+  it("uses meaning-first natural phrasing evaluation for Produce cards without targetPatternHints", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+
+    const capturedMessages: Array<{ system: string; user: Record<string, unknown> }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          messages?: Array<{ role: string; content: string }>;
+        };
+        const sys = body.messages?.find((m) => m.role === "system")?.content ?? "";
+        const usr = JSON.parse(
+          body.messages?.find((m) => m.role === "user")?.content ?? "{}"
+        ) as Record<string, unknown>;
+        capturedMessages.push({ system: sys, user: usr });
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    passed: true,
+                    feedback: "Natural and accurate.",
+                    modelAnswer: "来年、日本語の試験を受けるつもりです。",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "I plan to take a Japanese exam next year.",
+      userAnswer: "らいねん、にほんごのしけんをうけようとおもっています。",
+      sampleAnswer: "来年、日本語の試験を受けるつもりです。",
+      requiredKeywords: ["つもり"],
+      explanation: "Expressing plans.",
+      uiLocale: "en",
+    });
+
+    expect(res.passed).toBe(true);
+    expect(capturedMessages).toHaveLength(1);
+    expect(capturedMessages[0].system).toContain("Accept ANY natural, grammatically accurate phrasing");
+    expect(capturedMessages[0].user).not.toHaveProperty("targetPatternHints");
+    expect(capturedMessages[0].user.prompt).toBe("I plan to take a Japanese exam next year.");
+  });
 });

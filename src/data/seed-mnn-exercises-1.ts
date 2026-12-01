@@ -172,7 +172,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L1 - Produce",
     payload: {
-      cue: "Introduce yourself or a colleague with an affiliation using N1 は N2 の N3 です.",
+      cue: "I am a student at Sakura University.",
       patternHint: "Pattern: [Name/わたし] は [Company/School] の [Role] です。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "わたしはさくら大学の学生です。",
@@ -329,7 +329,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L2 - Produce",
     payload: {
-      cue: "Point to an item and state what it is about or who owns it using これ/それ/この/その and の.",
+      cue: "This is a magazine about cameras.",
       patternHint: "Pattern: これは [Topic] の [Noun] です。 / この [Noun] は [Owner] のです。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "これはカメラの雑誌です。",
@@ -486,7 +486,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L3 - Produce",
     payload: {
-      cue: "Ask where a facility in a building is, or ask the price/origin of an item.",
+      cue: "Excuse me, where is the cafeteria?",
       patternHint: "Pattern: [Place] はどこ/どちらですか。 / この [Item] はいくらですか。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "すみません、食堂はどちらですか。",
@@ -645,7 +645,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L4 - Produce",
     payload: {
-      cue: "Describe part of your daily routine using a clock time with に or a time span with から〜まで.",
+      cue: "Lunch break is from 12:00 to 1:00.",
       patternHint: "Pattern: 毎朝 [Time] に [V-ます]。 / [Time] から [Time] まで [V-ます]。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "昼休みは十二時から一時までです。",
@@ -801,7 +801,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L5 - Produce",
     payload: {
-      cue: "Write where you went (or will go), with whom (と), and how you traveled (で).",
+      cue: "I went to Tokyo by bus with a friend.",
       patternHint: "Pattern: [Person] と [Vehicle] で [Place] へ 行きます/行きました。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "友達とバスで東京へ行きました。",
@@ -930,7 +930,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L6 - Produce",
     payload: {
-      cue: "Write a sentence about an action you do at a specific place using Place で Object を V.",
+      cue: "I drink coffee at the café in the station.",
       patternHint: "Pattern: [Place] で [Object] を [V-ます/ました]。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "駅のカフェでコーヒーを飲みます。",
@@ -1087,7 +1087,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L7 - Produce",
     payload: {
-      cue: "Write a sentence about doing something with a tool/language (で), or giving/receiving something (あげます・もらいます).",
+      cue: "I eat meals with chopsticks.",
       patternHint: "Pattern: [Tool/Lang] で [Obj] を V。 / [Person] に [Obj] を あげました/もらいました。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "わたしははしでごはんを食べます。",
@@ -1246,7 +1246,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L8 - Produce",
     payload: {
-      cue: "Describe a town, room, or food using an い-adjective or な-adjective with とても or あまり.",
+      cue: "This town is very quiet, and not very lively.",
       patternHint: "Pattern: [Topic] はとても [Adj] です。 / あまり [Adj-neg] です。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "この町はとても静かですが、あまりにぎやかじゃありません。",
@@ -1403,7 +1403,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L9 - Produce",
     payload: {
-      cue: "Write about something you like, are good at, or understand (with が), or give a reason with から.",
+      cue: "Because I like sports, I often play tennis.",
       patternHint: "Pattern: わたしは [N] が 好きです/わかります。 / [Reason] から、[Result]。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "わたしはスポーツが好きですから、よくテニスをします。",
@@ -1532,7 +1532,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L10 - Produce",
     payload: {
-      cue: "Describe where something or someone is using a position word (上・下・中・隣・近く・間) and あります/います.",
+      cue: "There is a computer and a notebook on the desk.",
       patternHint: "Pattern: [Ref] の [Position] に [Item/Person] が あります/います。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "机の上にパソコンとノートがあります。",
@@ -1691,7 +1691,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L11 - Produce",
     payload: {
-      cue: "State how often you do an activity (Period に 〜回) or how long a trip takes (〜かかります).",
+      cue: "I go to the gym three times a week.",
       patternHint: "Pattern: [Period] に [N] 回 [V]。 / [A] から [B] まで [Duration] かかります。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "一週間に三回ジムへ行きます。",
@@ -1850,7 +1850,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L12 - Produce",
     payload: {
-      cue: "Compare two items with より / のほうが, or name your #1 choice with 〜の中で〜がいちばん.",
+      cue: "Among Japanese dishes, I like ramen the best.",
       patternHint: "Pattern: A より B のほうが [Adj] です。 / [Group] の中で [X] がいちばん [Adj] です。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "日本料理の中でラーメンがいちばん好きです。",
@@ -2007,7 +2007,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L13 - Produce",
     payload: {
-      cue: "Write something you want (ほしいです), want to do (〜たいです), or go somewhere to do (〜に行きます).",
+      cue: "I want to go to the park this weekend to see the cherry blossoms.",
       patternHint: "Pattern: [N] が ほしいです。 / [V-ます stem] たいです。 / [Place] へ [Purpose] に 行きます。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "週末、公園へ桜を見に行きたいです。",
@@ -2164,7 +2164,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L14 - Produce",
     payload: {
-      cue: "Make a polite request using V-てください or offer help using V-ましょうか.",
+      cue: "It’s hot, isn’t it? Shall I open the window?",
       patternHint: "Pattern: すみませんが、[V-て] ください。 / [V-ます stem] ましょうか。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "暑いですね。窓を開けましょうか。",
@@ -2293,7 +2293,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L15 - Produce",
     payload: {
-      cue: "Ask permission (〜てもいいですか), state a rule (〜てはいけません), or describe where you live/work (〜ています).",
+      cue: "I live in Tokyo.",
       patternHint: "Pattern: [V-て] もいいですか。 / [V-て] はいけません。 / [Place] に住んでいます。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "わたしは東京に住んでいます。",
@@ -2452,7 +2452,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L16 - Produce",
     payload: {
-      cue: "Chain two sequential actions (〜て、〜 / 〜てから、〜) or chain two adjectives (〜くて / 〜で).",
+      cue: "After eating lunch, I will study at the library.",
       patternHint: "Pattern: [V1-て]、[V2]。 / [V1-てから]、[V2]。 / [い-adj くて / な-adj で]、[Adj2]。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "昼ごはんを食べてから、図書館で勉強します。",
@@ -2593,7 +2593,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L17 - Produce",
     payload: {
-      cue: "Write a sentence using V-ないでください, V-なければなりません, or V-なくてもいいです.",
+      cue: "I have to wake up early tomorrow.",
       patternHint: "Pattern: [V-ない] でください / [V-な] ければなりません / [V-な] くてもいいです。",
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "あしたは早く起きなければなりません。",
