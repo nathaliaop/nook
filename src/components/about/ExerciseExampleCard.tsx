@@ -525,17 +525,12 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
 
       {type === "listen" && (() => {
         const audioSentence = "雨が降りそうだから、傘を持って行ったほうがいいですよ。";
-        const options = isPt
-          ? [
-              { label: "Levar um guarda-chuva porque parece que vai chover", correct: true },
-              { label: "Cancelar o passeio porque já está nevando", correct: false },
-              { label: "Comprar um guarda-chuva novo no caminho", correct: false },
-            ]
-          : [
-              { label: "Taking an umbrella because it looks like rain", correct: true },
-              { label: "Canceling the trip because it’s already snowing", correct: false },
-              { label: "Buying a new umbrella on the way", correct: false },
-            ];
+        const question = "話している人は何をすすめていますか。";
+        const options = [
+          { label: "雨が降りそうなので、傘を持って行くこと", correct: true },
+          { label: "もう雪が降っているので、出かけるのをやめること", correct: false },
+          { label: "途中で新しい傘を買うこと", correct: false },
+        ];
         return (
           <div className="space-y-4">
             <div className="flex flex-col items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 py-5 text-center">
@@ -557,8 +552,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-medium text-[var(--nook-ink)] sm:text-sm">
-                {isPt ? "O que a pessoa está sugerindo?" : "What is the speaker suggesting?"}
+              <div className="text-xs font-medium leading-[2.1] text-[var(--nook-ink)] sm:text-sm">
+                <RubyText text={question} studiedKanji={EMPTY_STUDIED_KANJI} />
               </div>
               <div className="space-y-2">
                 {options.map((opt, idx) => {
@@ -582,9 +577,9 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                       type="button"
                       disabled={pickedChoice !== null}
                       onClick={() => setPickedChoice(idx)}
-                      className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors sm:text-sm ${cls}`}
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-[2] transition-colors sm:text-sm ${cls}`}
                     >
-                      {opt.label}
+                      <RubyText text={opt.label} studiedKanji={EMPTY_STUDIED_KANJI} />
                     </button>
                   );
                 })}
@@ -593,8 +588,15 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
 
             {pickedChoice !== null && (
               <div className="space-y-3">
-                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-xs leading-loose text-[var(--nook-ink)]">
-                  <RubyText text={audioSentence} studiedKanji={EMPTY_STUDIED_KANJI} />
+                <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-xs">
+                  <div className="text-sm font-medium leading-loose text-[var(--nook-ink)]">
+                    <RubyText text={audioSentence} studiedKanji={EMPTY_STUDIED_KANJI} />
+                  </div>
+                  <div className="leading-relaxed text-[var(--nook-ink-muted)]">
+                    {isPt
+                      ? "Parece que vai chover, então é melhor levar um guarda-chuva."
+                      : "It looks like it’s going to rain, so you’d better take an umbrella."}
+                  </div>
                 </div>
                 <button
                   type="button"
