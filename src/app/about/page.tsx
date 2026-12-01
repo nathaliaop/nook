@@ -20,7 +20,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "vocab",
         label: "Vocabulário",
         quickEligible: true,
-        summary: "Lembre o significado e a leitura de uma palavra de memória, com frase de contexto opcional.",
+        summary: "Lembre o significado de uma palavra de memória, com frase de contexto opcional.",
       },
       {
         type: "nuance",
@@ -80,7 +80,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       type: "vocab",
       label: "Vocab",
       quickEligible: true,
-      summary: "Recall a word’s meaning and reading from memory, with an optional context sentence.",
+      summary: "Recall a word’s meaning from memory, with an optional context sentence.",
     },
     {
       type: "nuance",
