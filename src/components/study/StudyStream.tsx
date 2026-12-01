@@ -468,27 +468,25 @@ export function StudyStream() {
     setPendingUndoItemId(undoneId);
   }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
 
-  // Auto-play audio on study cards when "Can listen" is enabled, EXCEPT on the very
-  // first card shown when opening the app (autoPlayArmed turns on once you advance).
-  // - Vocab (JP & FR): plays immediately on card front (and never cuts off on Reveal)
-  // (Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard)
+  // Auto-play Vocab audio on Reveal (back of card) when "Can listen" is enabled:
+  // - Keeps the card front silent (including on initial app open) so you recall the
+  //   reading and meaning from memory first, then reinforces pronunciation on Reveal.
+  // - Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard
+  //   (gated by autoPlayArmed && canListen so Card #1 stays silent on initial open).
   useEffect(() => {
-    if (!hydrated || !canListen || !autoPlayArmed || !currentItem || dayJustCompleted) return;
-    let textToSpeak: string | null = null;
-    if (currentItem.exerciseType === "vocab") {
-      const p = currentItem.payload as VocabPayload;
-      textToSpeak = p.word;
-    }
-    if (!textToSpeak) return;
-    const spoken = textToSpeak;
+    if (!hydrated || !canListen || !revealed || !currentItem || dayJustCompleted) return;
+    if (currentItem.exerciseType !== "vocab") return;
+    const p = currentItem.payload as VocabPayload;
+    if (!p.word) return;
+    const spoken = p.word;
     const timer = window.setTimeout(() => {
       speakText(spoken, currentItem.language);
-    }, 160);
+    }, 120);
     return () => {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [autoPlayArmed, hydrated, canListen, currentItem, dayJustCompleted]);
+  }, [hydrated, canListen, revealed, currentItem, dayJustCompleted]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
