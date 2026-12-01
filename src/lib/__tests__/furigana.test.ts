@@ -57,9 +57,21 @@ describe("Adaptive furigana for unstudied Basic Kanji Book kanji", () => {
     const annotated = segments.filter((s) => s.furigana);
     expect(annotated.some((s) => s.text === "図書館" && s.furigana === "としょかん")).toBe(true);
     expect(annotated.some((s) => s.text === "試験" && s.furigana === "しけん")).toBe(true);
-    // 毎日, 英語, and 読む are all studied in BKB L1–L16 -> should NOT be annotated
+    // 毎日, 英語, and 読む are all studied in BKB L1-L16 -> should NOT be annotated
     expect(annotated.some((s) => s.text.includes("毎日"))).toBe(false);
     expect(annotated.some((s) => s.text.includes("英語"))).toBe(false);
     expect(annotated.some((s) => s.text.includes("読"))).toBe(false);
+  });
+
+  it("parses explicit inline kanji[furigana] tokens and respects studiedKanji and showAll", () => {
+    const text = "雨[あめ]の日[ひ]に伝[つた]えて店[みせ]へ行[い]きました。";
+    // 雨, 日, 店, 行 are in BKB L1-L16 while 伝 is not
+    const smart = annotateJapaneseText(text, studiedL1to16, false);
+    const smartAnnotated = smart.filter((s) => s.furigana);
+    expect(smartAnnotated).toEqual([{ text: "伝", furigana: "つた" }]);
+    expect(smart.map((s) => s.text).join("")).toBe("雨の日に伝えて店へ行きました。");
+
+    const all = annotateJapaneseText(text, studiedL1to16, true);
+    expect(all.filter((s) => s.furigana)).toHaveLength(5);
   });
 });

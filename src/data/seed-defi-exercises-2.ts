@@ -563,13 +563,13 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "Dans notre équipe, Marc adore travailler en présentiel tous les jours, alors que Sophie préfère organiser ses dossiers en télétravail.",
-          question: "How do Marc and Sophie’s work preferences compare?",
+          question: "Quelle est la différence entre Marc et Sophie ?",
           correctAnswer:
-            "Marc loves working in person every day, whereas Sophie prefers handling her files remotely",
+            "Marc aime venir au bureau, Sophie préfère travailler chez elle",
           distractors: [
-            "Both Marc and Sophie recently switched to full-time remote work",
-            "Sophie insists on coming to the office daily while Marc works from home",
-            "Neither of them is allowed to work remotely on this team",
+            "Ils travaillent tous les deux à distance depuis peu",
+            "Sophie vient au bureau tous les jours, Marc reste chez lui",
+            "Le télétravail est interdit dans toute leur équipe",
           ],
           transcript:
             "Dans notre équipe, Marc adore travailler en présentiel tous les jours, alors que Sophie préfère organiser ses dossiers en télétravail.",
@@ -580,13 +580,13 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "Je trouve que cette offre d’emploi est vraiment intéressante, mais je ne pense pas que le salaire soit à la hauteur du poste.",
-          question: "What is the speaker’s reservation about the job offer?",
+          question: "Quelle est la réserve de cette personne sur l’offre ?",
           correctAnswer:
-            "They find the role interesting, but don’t think the salary matches the position",
+            "Le poste lui plaît, mais la rémunération semble insuffisante",
           distractors: [
-            "They think the salary is generous, though the role sounds boring",
-            "They are certain the company will raise the salary next month",
-            "They already turned down the offer because of the long commute",
+            "Le salaire est élevé, mais les missions semblent ennuyeuses",
+            "Elle est certaine d’obtenir une augmentation le mois prochain",
+            "Elle a refusé le poste à cause du trajet",
           ],
           transcript:
             "Je trouve que cette offre d’emploi est vraiment intéressante, mais je ne pense pas que le salaire soit à la hauteur du poste.",
@@ -597,13 +597,13 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "Ce nouvel emploi demande des horaires un peu plus longs. En revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
-          question: "What upside does the speaker highlight about their new job?",
+          question: "Quel est le point positif de ce nouveau poste ?",
           correctAnswer:
-            "They have much more autonomy on their projects, offsetting the longer hours",
+            "Plus de liberté pour gérer ses projets",
           distractors: [
-            "They work much shorter hours even though they have less freedom",
-            "They have both shorter hours and twice as many vacation days",
-            "They have no autonomy and are thinking of quitting soon",
+            "Des journées plus courtes, mais moins libres",
+            "Moins d’heures et deux fois plus de congés",
+            "Un manque d’indépendance qui donne envie de partir",
           ],
           transcript:
             "Ce nouvel emploi demande des horaires un peu plus longs. En revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
@@ -760,12 +760,12 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "Dès que notre association aura réuni suffisamment de bénévoles, nous lancerons les cours gratuits dans le quartier.",
-          question: "When will the association launch the free classes?",
-          correctAnswer: "As soon as it has gathered enough volunteers",
+          question: "Quand l’association ouvrira-t-elle les cours gratuits ?",
+          correctAnswer: "Aussitôt qu’elle aura recruté assez de volontaires",
           distractors: [
-            "Right away, even before recruiting any volunteers",
-            "Only after the neighborhood finishes building a new school",
-            "Last month, once the volunteers finished their training",
+            "Tout de suite, sans attendre de nouveaux bénévoles",
+            "Après la construction d’une nouvelle école dans le quartier",
+            "Le mois dernier, à la fin de la formation",
           ],
           transcript:
             "Dès que notre association aura réuni suffisamment de bénévoles, nous lancerons les cours gratuits dans le quartier.",
@@ -776,12 +776,12 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "Certes, s’engager comme bénévole demande un peu de temps chaque semaine, mais cela apporte un vrai sentiment d’utilité.",
-          question: "What is the speaker’s view on volunteering?",
-          correctAnswer: "It takes some weekly time, yet brings a genuine sense of purpose",
+          question: "Que pense cette personne de l’engagement bénévole ?",
+          correctAnswer: "Cela prend du temps, mais on se sent utile",
           distractors: [
-            "It requires too much time to feel worthwhile",
-            "It takes almost no time and offers financial rewards",
-            "It is only useful for people who don’t have a full-time job",
+            "Cela demande trop d’efforts pour être vraiment satisfaisant",
+            "Cela ne prend presque aucun temps et rapporte de l’argent",
+            "C’est réservé aux personnes qui n’ont pas d’emploi",
           ],
           transcript:
             "Certes, s’engager comme bénévole demande un peu de temps chaque semaine, mais cela apporte un vrai sentiment d’utilité.",
@@ -792,12 +792,12 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         {
           audioText:
             "D’une part, cette initiative réduit le gaspillage alimentaire. D’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
-          question: "How does the speaker summarize this initiative?",
-          correctAnswer: "It cuts food waste and helps students eat well, so everyone benefits",
+          question: "Comment résume-t-on le bilan de cette initiative ?",
+          correctAnswer: "Moins de gaspillage et de meilleurs repas pour les étudiants",
           distractors: [
-            "It lowers food waste, though students still struggle to afford meals",
-            "It helps students save money, but increases food waste on campus",
-            "It only benefits local supermarkets rather than students",
+            "Moins de pertes, mais des repas trop chers pour les étudiants",
+            "Des économies pour les étudiants, mais plus de déchets",
+            "Un projet qui profite uniquement aux supermarchés locaux",
           ],
           transcript:
             "D’une part, cette initiative réduit le gaspillage alimentaire. D’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",

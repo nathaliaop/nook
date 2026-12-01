@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { RubyText } from "@/components/study/RubyText";
 import type { ReadingComprehensionQuestion } from "@/data/graded-reading-types";
-import type { UiLocale } from "@/types/nook";
+import type { Language, UiLocale } from "@/types/nook";
 
 interface ReadingComprehensionPanelProps {
   questions: ReadingComprehensionQuestion[];
+  language: Language;
+  studiedKanji: Set<string>;
+  showAllFurigana?: boolean;
   locale: UiLocale;
 }
 
@@ -13,9 +17,13 @@ const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 
 export function ReadingComprehensionPanel({
   questions,
+  language,
+  studiedKanji,
+  showAllFurigana = false,
   locale,
 }: ReadingComprehensionPanelProps) {
   const isPt = locale === "pt";
+  const isJp = language === "JP";
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
   if (questions.length === 0) return null;
@@ -70,11 +78,8 @@ export function ReadingComprehensionPanel({
             const selected = answers[qIdx];
             const isAnswered = selected !== undefined;
             const isCorrect = selected === q.correctIndex;
-            const stem = isPt && q.questionPt ? q.questionPt : q.question;
-            const options =
-              isPt && q.optionsPt && q.optionsPt.length === q.options.length
-                ? q.optionsPt
-                : q.options;
+            const stem = q.question;
+            const options = q.options;
             const explanation =
               isPt && q.explanationPt ? q.explanationPt : q.explanation;
 
@@ -83,11 +88,23 @@ export function ReadingComprehensionPanel({
                 key={qIdx}
                 className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 sm:p-4"
               >
-                <p className="text-xs font-medium leading-relaxed text-[var(--nook-ink)] sm:text-[13px]">
+                <p
+                  className={`text-xs font-medium text-[var(--nook-ink)] sm:text-[13px] ${
+                    isJp ? "leading-[2.1]" : "leading-relaxed"
+                  }`}
+                >
                   <span className="mr-1.5 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
                     {qIdx + 1}.
                   </span>
-                  {stem}
+                  {isJp ? (
+                    <RubyText
+                      text={stem}
+                      studiedKanji={studiedKanji}
+                      showAll={showAllFurigana}
+                    />
+                  ) : (
+                    stem
+                  )}
                 </p>
 
                 <div className="grid grid-cols-1 gap-1.5">
@@ -116,7 +133,9 @@ export function ReadingComprehensionPanel({
                         type="button"
                         disabled={isAnswered}
                         onClick={() => handleSelect(qIdx, optIdx)}
-                        className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs leading-relaxed transition-colors ${btnStyle}`}
+                        className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                          isJp ? "leading-[2]" : "leading-relaxed"
+                        } ${btnStyle}`}
                       >
                         <span
                           className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-semibold ${
@@ -133,7 +152,17 @@ export function ReadingComprehensionPanel({
                               ? "×"
                               : OPTION_LETTERS[optIdx] ?? optIdx + 1}
                         </span>
-                        <span className="flex-1">{opt}</span>
+                        <span className="flex-1">
+                          {isJp ? (
+                            <RubyText
+                              text={opt}
+                              studiedKanji={studiedKanji}
+                              showAll={showAllFurigana}
+                            />
+                          ) : (
+                            opt
+                          )}
+                        </span>
                       </button>
                     );
                   })}

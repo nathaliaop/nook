@@ -1144,6 +1144,9 @@ export function GradedReaderView({
           <ReadingComprehensionPanel
             key={`${reading.id}-${chapterIdx}`}
             questions={chapter.comprehension}
+            language={reading.language}
+            studiedKanji={studiedBkbKanji}
+            showAllFurigana={showAllFurigana}
             locale={locale}
           />
         )}

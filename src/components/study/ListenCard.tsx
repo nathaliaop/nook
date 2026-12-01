@@ -183,8 +183,16 @@ export function ListenCard({
 
       {/* Question cleanly above the 3 shuffled choices */}
       <div className="space-y-2.5">
-        <div className="text-xs font-medium text-[var(--nook-ink)] sm:text-sm">
-          {variant.question}
+        <div
+          className={`text-xs font-medium text-[var(--nook-ink)] sm:text-sm ${
+            language === "JP" ? "leading-[2.1]" : ""
+          }`}
+        >
+          {language === "JP" ? (
+            <RubyText text={variant.question} studiedKanji={studiedKanji} />
+          ) : (
+            variant.question
+          )}
         </div>
 
         <div className="space-y-2">
@@ -211,9 +219,15 @@ export function ListenCard({
                 type="button"
                 disabled={revealed}
                 onClick={() => handlePick(idx)}
-                className={`w-full rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors sm:text-sm ${btnStyle}`}
+                className={`w-full rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors sm:text-sm ${
+                  language === "JP" ? "leading-[2]" : ""
+                } ${btnStyle}`}
               >
-                {opt.text}
+                {language === "JP" ? (
+                  <RubyText text={opt.text} studiedKanji={studiedKanji} />
+                ) : (
+                  opt.text
+                )}
               </button>
             );
           })}

@@ -90,7 +90,8 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     }
   });
 
-  it("equips every built-in story chapter (120 chapters across 56 stories) with valid EN/PT comprehension questions", () => {
+  it("equips every built-in story chapter (120 chapters across 56 stories) with target-language comprehension questions and EN/PT explanations", () => {
+    const JP_CHAR_RE = /[\u3040-\u30ff\u4e00-\u9faf]/;
     let totalQuestions = 0;
 
     for (const item of GRADED_READINGS) {
@@ -105,17 +106,38 @@ describe("Desk Graded Reading library & Garden rewards", () => {
 
         for (const q of qs) {
           totalQuestions++;
-          expect(q.question.trim().length).toBeGreaterThan(5);
-          expect(q.questionPt?.trim().length ?? 0).toBeGreaterThan(5);
+          expect(q.question.trim().length).toBeGreaterThan(4);
           expect(q.options).toHaveLength(4);
-          expect(q.optionsPt).toHaveLength(4);
           expect(q.correctIndex).toBeGreaterThanOrEqual(0);
           expect(q.correctIndex).toBeLessThan(4);
           expect(q.explanation.trim().length).toBeGreaterThan(10);
           expect(q.explanationPt?.trim().length ?? 0).toBeGreaterThan(10);
+
           if (item.language === "JP") {
+            expect(
+              JP_CHAR_RE.test(q.question),
+              `${item.id} ch ${chIdx} JP question not in Japanese: "${q.question}"`
+            ).toBe(true);
+            const strippedQ = q.question.replace(RUBY_TOKEN_RE, "");
+            expect(
+              KANJI_RE.test(strippedQ),
+              `${item.id} ch ${chIdx} unannotated kanji in JP question: "${strippedQ}"`
+            ).toBe(false);
+            for (const opt of q.options) {
+              expect(
+                JP_CHAR_RE.test(opt),
+                `${item.id} ch ${chIdx} JP option not in Japanese: "${opt}"`
+              ).toBe(true);
+              const strippedOpt = opt.replace(RUBY_TOKEN_RE, "");
+              expect(
+                KANJI_RE.test(strippedOpt),
+                `${item.id} ch ${chIdx} unannotated kanji in JP option: "${strippedOpt}"`
+              ).toBe(false);
+            }
             expect(q.explanation, `${item.id} ch ${chIdx} ruby brackets in explanation`).not.toMatch(/\[[^\]]+\]/);
             expect(q.explanationPt ?? "", `${item.id} ch ${chIdx} ruby brackets in explanationPt`).not.toMatch(/\[[^\]]+\]/);
+          } else {
+            expect(q.question).not.toMatch(/^(Why|What|How|Where|When|Who|Which) /);
           }
         }
       }

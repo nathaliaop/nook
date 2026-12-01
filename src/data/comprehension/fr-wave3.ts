@@ -12,20 +12,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Stéphanette come up the mountain to bring the provisions herself?",
-        questionPt:
-          "Por que Stéphanette sobe a montanha pessoalmente para levar as provisões?",
+          "Pourquoi Stéphanette monte-t-elle elle-même dans la montagne pour apporter les provisions ?",
         options: [
-          "Because she wanted to take shelter from the midday thunderstorm.",
-          "Because her parents asked her to inspect the sheepfold after the rain.",
-          "Because the farmhand was ill and her aunt had lost her way.",
-          "Because the mule had wandered away from the farm toward the pastures.",
-        ],
-        optionsPt: [
-          "Porque queria se abrigar da tempestade do meio-dia.",
-          "Porque seus pais pediram que inspecionasse o curral depois da chuva.",
-          "Porque o rapaz da fazenda estava doente e sua tia havia se perdido no caminho.",
-          "Porque a mula havia escapado da fazenda em direção aos pastos.",
+          "Parce qu’elle voulait s’abriter de l’orage de midi.",
+          "Parce que ses parents lui ont demandé de vérifier la bergerie après la pluie.",
+          "Parce que l’aide de la ferme était souffrant et que sa tante s’était perdue en chemin.",
+          "Parce que la mule s’était éloignée de la ferme en direction des pâturages.",
         ],
         correctIndex: 2,
         explanation:
@@ -35,20 +27,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What does the shepherd look forward to most whenever someone arrives from the valley?",
-        questionPt:
-          "O que o pastor mais aguarda sempre que alguém sobe do vale?",
+          "Qu’est-ce que le berger attend avec le plus d’impatience chaque fois que quelqu’un arrive de la vallée ?",
         options: [
-          "Hearing news about Stéphanette’s daily life and village festivities.",
-          "Receiving fresh bread and cheese from the farm’s old aunt.",
-          "Learning whether summer storms are expected over the hills.",
-          "Finding out when he will be allowed to return to the farm.",
-        ],
-        optionsPt: [
-          "Ouvir notícias sobre o dia a dia de Stéphanette e as festas da aldeia.",
-          "Receber pão fresco e queijo trazidos pela tia idosa da fazenda.",
-          "Saber se há previsão de tempestades de verão sobre as colinas.",
-          "Descobrir quando poderá finalmente voltar para a fazenda.",
+          "Apprendre des nouvelles du quotidien de Stéphanette et des fêtes du village.",
+          "Recevoir du pain frais et du fromage apportés par la vieille tante de la ferme.",
+          "Savoir si des orages d’été sont annoncés sur les collines.",
+          "Découvrir à quel moment il pourra enfin rentrer à la ferme.",
         ],
         correctIndex: 0,
         explanation:
@@ -61,20 +45,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why is Stéphanette forced to return to the shepherd’s camp as evening falls?",
-        questionPt:
-          "Por que Stéphanette é obrigada a voltar ao acampamento do pastor ao cair da noite?",
+          "Pourquoi Stéphanette est-elle obligée de revenir au campement du berger à la tombée du soir ?",
         options: [
-          "Her mule refused to walk down the steep trail in the fading light.",
-          "A second thunderstorm caught her halfway down the mountain slope.",
-          "She realized she had left her cloak beside the shepherd’s sheepfold.",
-          "The midday storm caused the river below to overflow and block her path.",
-        ],
-        optionsPt: [
-          "Sua mula se recusou a descer a trilha íngreme com a pouca luz.",
-          "Uma segunda tempestade a surpreendeu na metade da encosta.",
-          "Ela percebeu que tinha esquecido seu casaco junto ao curral.",
-          "A tempestade do meio-dia fez o rio lá embaixo transbordar e bloquear sua passagem.",
+          "Sa mule a refusé de descendre le sentier raide dans la pénombre.",
+          "Un deuxième orage l’a surprise au milieu de la pente.",
+          "Elle s’est rendu compte qu’elle avait oublié son manteau près de la bergerie.",
+          "L’orage de midi a fait monter les eaux de la rivière en bas, rendant le passage impraticable.",
         ],
         correctIndex: 3,
         explanation:
@@ -84,20 +60,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does the shepherd react when Stéphanette worries about her parents?",
-        questionPt:
-          "Como o pastor reage quando Stéphanette fica preocupada com os pais?",
+          "Comment le berger réagit-il lorsque Stéphanette s’inquiète pour ses parents ?",
         options: [
-          "He offers to hike down to the valley alone to warn her family.",
-          "He reassures her, lights a fire to dry her shoes, and prepares warm milk and fresh cheese.",
-          "He advises her to rest right away without eating so they can leave at dawn.",
-          "He sends his dog Labri down the slope to check whether the water has dropped.",
-        ],
-        optionsPt: [
-          "Ele se oferece para descer sozinho ao vale e avisar a família dela.",
-          "Ele a tranquiliza, acende uma fogueira para secar seus sapatos e prepara leite quente com queijo fresco.",
-          "Ele a aconselha a dormir logo sem comer para partirem ao amanhecer.",
-          "Ele manda seu cão Labri descer a encosta para verificar se a água baixou.",
+          "Il propose de redescendre seul dans la vallée pour prévenir sa famille.",
+          "Il la calme, allume un feu pour sécher ses chaussures et lui sert du lait chaud avec du fromage frais.",
+          "Il lui conseille de dormir tout de suite sans manger afin de repartir à l’aube.",
+          "Il envoie son chien Labri plus bas pour vérifier si le niveau de l’eau a baissé.",
         ],
         correctIndex: 1,
         explanation:
@@ -110,20 +78,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Stéphanette leave the hut and come sit beside the shepherd by the fire?",
-        questionPt:
-          "Por que Stéphanette sai da cabana e vai se sentar ao lado do pastor junto ao fogo?",
+          "Pourquoi Stéphanette quitte-t-elle la cabane pour venir s’asseoir auprès du berger devant le feu ?",
         options: [
-          "The hut feels too cold without a wool cloak to keep her warm.",
-          "She wants to watch the sunrise over the valley before heading home.",
-          "She cannot sleep because the straw rustles and a sheep occasionally bleats.",
-          "She is frightened by a sudden wind rising across the Luberon hills.",
-        ],
-        optionsPt: [
-          "A cabana está fria demais sem um manto de lã para aquecê-la.",
-          "Ela quer ver o nascer do sol sobre o vale antes de voltar para casa.",
-          "Ela não consegue dormir porque a palha faz barulho e uma ovelha bale de vez em quando.",
-          "Ela se assusta com um vento repentino soprando pelas colinas do Luberon.",
+          "Il fait trop froid dans la cabane sans un manteau de laine pour se réchauffer.",
+          "Elle souhaite observer le lever du soleil sur la vallée avant de rentrer chez elle.",
+          "Elle n’arrive pas à trouver le sommeil à cause du bruissement de la paille et des bêlements d’un mouton.",
+          "Elle a peur d’un coup de vent soudain qui se lève sur les collines du Luberon.",
         ],
         correctIndex: 2,
         explanation:
@@ -133,20 +93,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What does the narrator’s closing image of a stray star on his shoulder reveal about his feelings?",
-        questionPt:
-          "O que a imagem final de uma estrela desgarrada em seu ombro revela sobre os sentimentos do narrador?",
+          "Que révèle l’image finale d’une étoile égarée sur son épaule sur les sentiments du narrateur ?",
         options: [
-          "He feels tender reverence, staying completely motionless until dawn so as not to wake her.",
-          "He feels uneasy about the social distance separating him from his masters’ daughter.",
-          "He worries that staying awake all night will make him neglect his flock at daybreak.",
-          "He believes the shooting star warned that their peaceful night would end badly.",
-        ],
-        optionsPt: [
-          "Ele sente terna reverência, ficando totalmente imóvel até o amanhecer para não acordá-la.",
-          "Ele sente desconforto pela distância social que o separa da filha de seus patrões.",
-          "Ele teme que passar a noite acordado o faça descuidar do rebanho ao amanhecer.",
-          "Ele acredita que a estrela cadente anunciou que aquela noite tranquila terminaria mal.",
+          "Il éprouve une tendre admiration et reste sans bouger jusqu’au matin pour ne pas interrompre son sommeil.",
+          "Il se sent mal à l’aise face à la différence sociale qui le sépare de la fille de ses maîtres.",
+          "Il craint qu’une nuit blanche ne l’empêche de bien s’occuper de son troupeau au lever du jour.",
+          "Il pense que l’étoile filante annonce une mauvaise fin à cette nuit paisible.",
         ],
         correctIndex: 0,
         explanation:
@@ -162,20 +114,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "How does the narrator’s state of mind change between May 8 and May 25?",
-        questionPt:
-          "Como o estado de espírito do narrador muda entre 8 de maio e 25 de maio?",
+          "Comment l’état d’esprit du narrateur évolue-t-il entre le 8 mai et le 25 mai ?",
         options: [
-          "He moves from countryside boredom to excitement about visiting Rouen.",
-          "He recovers from a short spring fever and regains his usual calm.",
-          "He grows irritated by the noisy boats passing along the Seine.",
-          "He shifts from sunlit serenity to sleepless terror of an unseen presence beside him.",
-        ],
-        optionsPt: [
-          "Ele passa do tédio no campo à empolgação de visitar Rouen.",
-          "Ele se recupera de uma breve febre de primavera e retoma sua calma habitual.",
-          "Ele fica irritado com os barcos barulhentos que passam pelo Sena.",
-          "Ele passa de uma serenidade ensolarada ao terror sem sono diante de uma presença invisível ao seu lado.",
+          "Il passe de l’ennui à la campagne à l’envie enthousiaste de visiter Rouen.",
+          "Il guérit d’une courte fièvre printanière et retrouve son calme habituel.",
+          "Il est de plus en plus agacé par le bruit des bateaux qui circulent sur la Seine.",
+          "Il passe d’une sérénité lumineuse à une terreur nocturne devant une présence invisible près de lui.",
         ],
         correctIndex: 3,
         explanation:
@@ -185,20 +129,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What catches the narrator’s eye on the Seine around eleven o’clock on May 8?",
-        questionPt:
-          "O que chama a atenção do narrador no Sena por volta das onze horas em 8 de maio?",
+          "Qu’est-ce qui attire le regard du narrateur sur la Seine vers onze heures, le 8 mai ?",
         options: [
-          "Two English schooners anchoring directly in front of his garden gate.",
-          "A gleaming white Brazilian three-masted ship that he waves to without knowing why.",
-          "A silent vessel drifting without a crew through the evening mist.",
-          "A passenger steamer carrying travelers away from the spires of Rouen.",
-        ],
-        optionsPt: [
-          "Duas escunas inglesas ancorando bem em frente ao portão de seu jardim.",
-          "Um reluzente navio brasileiro branco de três mastros ao qual ele acena sem saber por quê.",
-          "Uma embarcação silenciosa deslizando sem tripulação pela neblina noturna.",
-          "Um navio a vapor levando passageiros para longe dos campanários de Rouen.",
+          "Deux goélettes anglaises qui jettent l’ancre juste devant la grille de son jardin.",
+          "Un grand voilier brésilien d’un blanc éclatant qu’il salue d’un geste instinctif.",
+          "Un navire silencieux qui dérive sans équipage dans la brume du soir.",
+          "Un bateau à vapeur qui emmène des voyageurs loin des clochers de Rouen.",
         ],
         correctIndex: 1,
         explanation:
@@ -211,20 +147,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does the narrator rub black graphite on his hands before going to bed?",
-        questionPt:
-          "Por que o narrador esfrega grafite preto nas mãos antes de dormir?",
+          "Pourquoi le narrateur se noircit-il les mains avec du graphite avant de se coucher ?",
         options: [
-          "To test whether he is sleepwalking and drinking the water himself during the night.",
-          "To catch a household servant sneaking into his bedroom for food.",
-          "To leave a mark on the invisible intruder if it touches him in his sleep.",
-          "To prove to his neighbors that someone unlocked his bedroom door.",
-        ],
-        optionsPt: [
-          "Para testar se está sonâmbulo e bebendo a água sozinho durante a noite.",
-          "Para flagrar algum empregado entrando escondido no quarto em busca de comida.",
-          "Para deixar uma marca no invasor invisível caso este o toque enquanto dorme.",
-          "Para provar aos vizinhos que alguém destrancou a porta do seu quarto.",
+          "Pour vérifier s’il se lève en dormant et boit lui-même l’eau pendant la nuit.",
+          "Pour surprendre un domestique qui entrerait en cachette dans sa chambre pour prendre à manger.",
+          "Pour marquer l’intrus invisible au cas où celui-ci le toucherait pendant son sommeil.",
+          "Pour prouver à ses voisins que quelqu’un a ouvert la serrure de sa chambre.",
         ],
         correctIndex: 0,
         explanation:
@@ -234,20 +162,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What makes the following morning’s discovery so terrifying to the narrator?",
-        questionPt:
-          "O que torna a descoberta da manhã seguinte tão aterrorizante para o narrador?",
+          "Qu’est-ce qui rend la découverte du lendemain matin si effrayante pour le narrateur ?",
         options: [
-          "The bread and strawberries were eaten while the crystal carafe stayed full.",
-          "He spots black smudges on the window latch proving someone broke in.",
-          "All the water and milk vanished even though the door was locked and nothing had black smudges.",
-          "A freshly snapped rose from the garden had been placed on his nightstand.",
-        ],
-        optionsPt: [
-          "O pão e os morangos foram comidos enquanto a jarra de cristal continuava cheia.",
-          "Ele vê manchas pretas no trinco da janela provando que alguém entrou.",
-          "Toda a água e todo o leite sumiram mesmo com a porta trancada e sem nenhuma mancha preta.",
-          "Uma rosa recém-quebrada do jardim havia sido colocada na sua mesa de cabeceira.",
+          "Le pain et les fraises ont été mangés alors que la carafe en cristal est restée pleine.",
+          "Il remarque des traces noires sur le loquet de la fenêtre, preuve d’une intrusion.",
+          "L’eau et le lait ont entièrement été bus bien que la porte soit restée fermée à clé et qu’aucune trace noire n’apparaisse.",
+          "Une rose fraîchement cueillie dans le jardin a été posée sur sa table de nuit.",
         ],
         correctIndex: 2,
         explanation:
@@ -260,20 +180,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "What convinces the narrator that the invisible being arrived on the Brazilian ship in May?",
-        questionPt:
-          "O que convence o narrador de que o ser invisível chegou no navio brasileiro em maio?",
+          "Qu’est-ce qui persuade le narrateur que l’être invisible est arrivé à bord du navire brésilien en mai ?",
         options: [
-          "A sailor from the three-masted vessel sent him a warning letter.",
-          "A scientific journal reports a Brazilian epidemic involving invisible beings that drink water and milk.",
-          "He finds a Brazilian newspaper left open on his armchair with turning pages.",
-          "Neighbors in Rouen tell him they saw strange figures disembarking from ships.",
-        ],
-        optionsPt: [
-          "Um marinheiro do navio de três mastros enviou-lhe uma carta de aviso.",
-          "Uma revista científica relata uma epidemia no Brasil ligada a seres invisíveis que se alimentam de água e leite.",
-          "Ele encontra um jornal brasileiro aberto na poltrona com as páginas virando sozinhas.",
-          "Vizinhos em Rouen contam ter visto figuras estranhas desembarcando dos navios.",
+          "Un marin du trois-mâts lui a envoyé une lettre pour le mettre en garde.",
+          "Une revue scientifique évoque une épidémie au Brésil liée à des créatures invisibles buvant de l’eau et du lait.",
+          "Il trouve un journal brésilien ouvert sur son fauteuil dont les pages se tournent toutes seules.",
+          "Des voisins de Rouen lui racontent avoir vu d’étranges silhouettes descendre des bateaux.",
         ],
         correctIndex: 1,
         explanation:
@@ -283,20 +195,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What happens when the narrator spins toward the mirrored wardrobe, and what does he conclude?",
-        questionPt:
-          "O que acontece quando o narrador se vira bruscamente para o guarda-roupa com espelho e o que ele conclui?",
+          "Que se passe-t-il lorsque le narrateur se retourne brusquement vers l’armoire à glace, et quelle conclusion en tire-t-il ?",
         options: [
-          "The glass cracks in bright light, proving the being wants to destroy his house.",
-          "He sees a shadowy face behind him and resolves to sail away from France.",
-          "The room plunges into darkness, convincing him that exhaustion has ruined his sight.",
-          "His reflection vanishes behind an invisible body, convincing him humanity’s reign may be ending.",
-        ],
-        optionsPt: [
-          "O vidro racha em plena luz, provando que o ser quer destruir sua casa.",
-          "Ele vê um rosto sombrio atrás de si e decide fugir da França de navio.",
-          "O quarto mergulha na escuridão, convencendo-o de que o cansaço arruinou sua visão.",
-          "Seu reflexo some atrás de um corpo invisível, convencendo-o de que o reinado humano pode estar acabando.",
+          "La vitre se fissure en pleine lumière, ce qui prouve que l’être veut détruire sa maison.",
+          "Il aperçoit un visage sombre derrière lui et décide de quitter la France en bateau.",
+          "La pièce plonge dans le noir, ce qui le convainc que la fatigue a abîmé sa vue.",
+          "Son image disparaît derrière un corps invisible, ce qui lui fait craindre la fin prochaine du règne humain.",
         ],
         correctIndex: 3,
         explanation:
@@ -312,20 +216,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "How does Beauty’s request before her father’s trip to the city differ from her older sisters’?",
-        questionPt:
-          "Como o pedido de Bela antes da viagem do pai à cidade difere do pedido das irmãs mais velhas?",
+          "En quoi la demande de la Belle avant le départ de son père en ville est-elle différente de celle de ses sœurs aînées ?",
         options: [
-          "While her sisters ask for jewels, Beauty asks for books from the city.",
-          "While her sisters ask for money, Beauty asks him to stay in the countryside.",
-          "While her sisters ask for silk gowns, Beauty asks only for a simple rose.",
-          "While her sisters ask for ball invitations, Beauty asks for warm winter clothes.",
-        ],
-        optionsPt: [
-          "Enquanto as irmãs pedem joias, Bela pede livros da cidade.",
-          "Enquanto as irmãs pedem dinheiro, Bela pede que ele fique no campo.",
-          "Enquanto as irmãs pedem vestidos de seda, Bela pede apenas uma simples rosa.",
-          "Enquanto as irmãs pedem convites para bailes, Bela pede roupas quentes de inverno.",
+          "Alors que ses sœurs réclament des bijoux, la Belle demande des livres de la ville.",
+          "Alors que ses sœurs réclament de l’argent, la Belle lui demande de rester à la campagne.",
+          "Alors que ses sœurs souhaitent des robes de soie, la Belle ne veut qu’une modeste rose.",
+          "Alors que ses sœurs souhaitent des invitations à des bals, la Belle demande des vêtements chauds pour l’hiver.",
         ],
         correctIndex: 2,
         explanation:
@@ -335,20 +231,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Why does the Beast threaten the merchant with death the morning after sheltering him?",
-        questionPt:
-          "Por que a Fera ameaça o mercador de morte na manhã seguinte após tê-lo abrigado?",
+          "Pourquoi la Bête menace-t-elle le marchand de mort le lendemain matin après l’avoir accueilli ?",
         options: [
-          "Because the merchant plucked a rose from his garden after receiving his hospitality.",
-          "Because the merchant entered the palace without knocking during the snowstorm.",
-          "Because the merchant tried to take a horse from the palace stables at dawn.",
-          "Because the merchant refused to bring his eldest daughters to the forest.",
-        ],
-        optionsPt: [
-          "Porque o mercador colheu uma rosa de seu jardim depois de receber sua hospitalidade.",
-          "Porque o mercador entrou no palácio sem bater durante a nevasca.",
-          "Porque o mercador tentou levar um cavalo dos estábulos do palácio ao amanhecer.",
-          "Porque o mercador se recusou a trazer as filhas mais velhas para a floresta.",
+          "Parce que le marchand a cueilli une fleur dans son jardin après avoir profité de son hospitalité.",
+          "Parce que le marchand est entré dans le palais sans frapper pendant la tempête de neige.",
+          "Parce que le marchand a essayé de prendre un cheval dans les écuries du palais à l’aube.",
+          "Parce que le marchand a refusé d’amener ses filles aînées dans la forêt.",
         ],
         correctIndex: 0,
         explanation:
@@ -361,20 +249,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Beauty decide right away to go to the Beast’s palace in her father’s place?",
-        questionPt:
-          "Por que Bela decide imediatamente ir ao palácio da Fera no lugar do pai?",
+          "Pourquoi la Belle décide-t-elle aussitôt de se rendre au palais de la Bête à la place de son père ?",
         options: [
-          "She hopes to recover her father’s lost fortune inside the enchanted palace.",
-          "Her older sisters pressure her into leaving so they can keep the country house.",
-          "She is eager to explore the large library and harpsichord her father described.",
-          "She feels responsible because of her rose and wants to save her father’s life.",
-        ],
-        optionsPt: [
-          "Ela espera recuperar a fortuna perdida do pai dentro do palácio encantado.",
-          "Suas irmãs mais velhas a pressionam a partir para ficarem com a casa no campo.",
-          "Ela está ansiosa para conhecer a grande biblioteca e o cravo descritos pelo pai.",
-          "Ela se sente responsável por causa da sua rosa e quer salvar a vida do pai.",
+          "Elle espère retrouver la fortune perdue de son père dans ce palais enchanté.",
+          "Ses sœurs aînées la poussent à partir afin de garder la maison de campagne.",
+          "Elle a très envie de découvrir la grande bibliothèque et le clavecin décrits par son père.",
+          "Elle se sent responsable à cause de la rose et souhaite épargner la vie de son père.",
         ],
         correctIndex: 3,
         explanation:
@@ -384,20 +264,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How do Beauty’s feelings toward the Beast change during their nightly dinners?",
-        questionPt:
-          "Como os sentimentos de Bela em relação à Fera mudam durante os jantares noturnos?",
+          "Comment les sentiments de la Belle envers la Bête évoluent-ils au fil de leurs dîners du soir ?",
         options: [
-          "She stays terrified of him and speaks only to ask when she may go home.",
-          "Her initial fear turns into warmth and sincere friendship as she sees his kindness and politeness.",
-          "She accepts his marriage proposal right away after admiring her new chambers.",
-          "She grows tired of his silence and asks to eat alone in her library.",
-        ],
-        optionsPt: [
-          "Ela continua aterrorizada e fala apenas para perguntar quando poderá voltar para casa.",
-          "Seu medo inicial dá lugar a afeto e amizade sincera ao perceber a bondade e a cortesia dele.",
-          "Ela aceita o pedido de casamento logo depois de admirar seus novos aposentos.",
-          "Ela se cansa do silêncio dele e pede para jantar sozinha em sua biblioteca.",
+          "Elle reste terrifiée par lui et ne lui parle que pour savoir quand elle pourra rentrer.",
+          "Sa peur du début laisse place à une véritable affection lorsqu’elle découvre sa douceur et sa courtoisie.",
+          "Elle accepte immédiatement sa demande en mariage après avoir admiré ses nouveaux appartements.",
+          "Elle se lasse de son silence et demande à prendre ses repas seule dans sa bibliothèque.",
         ],
         correctIndex: 1,
         explanation:
@@ -410,20 +282,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Beauty stay away from the palace past the week she promised?",
-        questionPt:
-          "Por que Bela fica longe do palácio além da semana que havia prometido?",
+          "Pourquoi la Belle reste-t-elle loin du palais plus longtemps que la semaine promise ?",
         options: [
-          "Her father’s illness worsens and requires her care for ten days.",
-          "She misplaces her magic ring and cannot return until she finds it.",
-          "Her jealous sisters pretend to cry in order to keep her a few days longer.",
-          "She forgets the Beast’s warning once she enjoys life back in the country.",
-        ],
-        optionsPt: [
-          "A doença do pai piora e exige seus cuidados por dez dias inteiros.",
-          "Ela perde o anel mágico e não consegue retornar até encontrá-lo.",
-          "Suas irmãs invejosas fingem chorar para retê-la por mais alguns dias.",
-          "Ela esquece o aviso da Fera assim que volta a aproveitar a vida no campo.",
+          "L’état de santé de son père s’aggrave et exige sa présence pendant dix jours.",
+          "Elle perd son anneau magique et ne peut pas revenir avant de le retrouver.",
+          "Ses sœurs jalouses jouent la comédie en pleurant pour la garder quelques jours supplémentaires.",
+          "Elle oublie l’avertissement de la Bête en retrouvant les plaisirs de la vie à la campagne.",
         ],
         correctIndex: 2,
         explanation:
@@ -433,20 +297,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "According to the prince at the end, what finally broke the wicked fairy’s spell?",
-        questionPt:
-          "Segundo o príncipe no final, o que finalmente quebrou o feitiço da fada má?",
+          "Selon le prince à la fin du récit, qu’est-ce qui a finalement brisé le sort de la méchante fée ?",
         options: [
-          "Beauty choosing goodness of heart over beauty of face.",
-          "The magic ring transporting Beauty back to the garden before dawn.",
-          "The merchant recovering his health as soon as he saw Beauty again.",
-          "Beauty promising the Beast her sincere friendship during their dinners.",
-        ],
-        optionsPt: [
-          "O fato de Bela escolher a bondade do coração em vez da beleza do rosto.",
-          "O anel mágico transportar Bela de volta ao jardim antes do amanhecer.",
-          "O mercador recuperar a saúde assim que reencontrou Bela.",
-          "O fato de Bela prometer amizade sincera à Fera durante os jantares.",
+          "Le fait que la Belle privilégie la générosité intérieure plutôt que l’apparence physique.",
+          "Le fait que l’anneau magique ramène la Belle dans le jardin avant l’aube.",
+          "Le fait que le marchand retrouve la santé dès qu’il a revu la Belle.",
+          "Le fait que la Belle promette une amitié sincère à la Bête pendant leurs dîners.",
         ],
         correctIndex: 0,
         explanation:
@@ -462,20 +318,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why had Phileas Fogg just dismissed his previous manservant on October 2?",
-        questionPt:
-          "Por que Phileas Fogg havia acabado de dispensar seu criado anterior em 2 de outubro?",
+          "Pourquoi Phileas Fogg venait-il de renvoyer son ancien domestique le 2 octobre ?",
         options: [
-          "The servant arrived four minutes late for the morning tea service.",
-          "The servant brought him shaving water at eighty-four degrees instead of eighty-six.",
-          "The servant forgot to hang the daily timetable inside the wardrobe.",
-          "The servant refused to travel with him to the Reform Club.",
-        ],
-        optionsPt: [
-          "O criado chegou quatro minutos atrasado para o serviço de chá matinal.",
-          "O criado lhe trouxe água de barbear a oitenta e quatro graus em vez de oitenta e seis.",
-          "O criado esqueceu de pendurar o horário diário dentro do guarda-roupa.",
-          "O criado se recusou a acompanhá-lo até o Reform-Club.",
+          "Le domestique était arrivé avec quatre minutes de retard pour le thé du matin.",
+          "Le domestique lui avait servi de l’eau pour se raser à 84 degrés au lieu de 86.",
+          "Le domestique avait oublié d’afficher l’emploi du temps quotidien dans la garde-robe.",
+          "Le domestique avait refusé de l’accompagner jusqu’au Reform-Club.",
         ],
         correctIndex: 1,
         explanation:
@@ -485,20 +333,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Why does Passepartout sigh with relief after reading the schedule in the wardrobe?",
-        questionPt:
-          "Por que Passepartout dá um suspiro de alívio depois de ler o horário no guarda-roupa?",
+          "Pourquoi Passepartout pousse-t-il un soupir de soulagement après avoir lu l’emploi du temps dans l’armoire ?",
         options: [
-          "He realizes he will have every afternoon free while Fogg is out.",
-          "He sees the job is much looser than his past work as a Paris firefighter.",
-          "He notices Fogg only requires service until eight twenty-three each evening.",
-          "Longing for a quiet life, he assumes such a clockwork master never travels.",
-        ],
-        optionsPt: [
-          "Ele percebe que terá todas as tardes livres enquanto Fogg estiver fora.",
-          "Ele vê que o serviço é bem mais solto do que seu antigo trabalho de bombeiro em Paris.",
-          "Ele nota que Fogg só exige serviços até as oito e vinte e três da noite.",
-          "Desejando uma vida tranquila, ele conclui que um patrão tão metódico jamais viaja.",
+          "Il comprend qu’il aura tous ses après-midi libres pendant les sorties de Fogg.",
+          "Il trouve ce poste beaucoup moins strict que son ancien métier de pompier à Paris.",
+          "Il remarque que Fogg n’a besoin de ses services que jusqu’à 20 h 23 chaque soir.",
+          "Aspirant à une existence paisible, il se dit qu’un maître aussi réglé ne voyage certainement pas.",
         ],
         correctIndex: 3,
         explanation:
@@ -511,20 +351,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Andrew Stuart doubt that a journey around the world in eighty days is truly possible?",
-        questionPt:
-          "Por que Andrew Stuart duvida que uma volta ao mundo em oitenta dias seja realmente possível?",
+          "Pourquoi Andrew Stuart doute-t-il qu’un tour du monde en quatre-vingts jours soit réellement réalisable ?",
         options: [
-          "He argues that theory ignores bad weather, headwinds, shipwrecks, and delayed trains.",
-          "He claims the newspaper timetable left out several steamship routes.",
-          "He thinks no traveler can carry enough banknotes for such a long journey.",
-          "He doubts Fogg could leave London in time to catch the evening train to Dover.",
-        ],
-        optionsPt: [
-          "Ele argumenta que a teoria ignora o mau tempo, ventos contrários, naufrágios e atrasos de trem.",
-          "Ele afirma que a tabela do jornal omitiu várias rotas de navios a vapor.",
-          "Ele acha que nenhum viajante consegue levar dinheiro suficiente para uma viagem tão longa.",
-          "Ele duvida que Fogg consiga sair de Londres a tempo de pegar o trem noturno para Dover.",
+          "Il estime que les calculs théoriques ne tiennent pas compte des intempéries, des naufrages ni des retards de train.",
+          "Il affirme que le tableau du journal oublie plusieurs liaisons maritimes en paquebot.",
+          "Il juge qu’aucun voyageur ne peut emporter assez de billets pour un trajet aussi long.",
+          "Il doute que Fogg puisse quitter Londres à temps pour attraper le train du soir vers Douvres.",
         ],
         correctIndex: 0,
         explanation:
@@ -534,20 +366,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How much does Phileas Fogg stake on the wager, and when does he vow to return?",
-        questionPt:
-          "Quanto Phileas Fogg aposta e quando ele promete estar de volta?",
+          "Quelle somme Phileas Fogg met-il en jeu dans son pari, et quand promet-il de revenir ?",
         options: [
-          "Four thousand pounds, vowing to return eighty days from the next morning.",
-          "Fifty-five thousand pounds, matching the sum stolen from the Bank of England.",
-          "Twenty thousand pounds, vowing to return on Saturday, December 21 at eight forty-five.",
-          "Twenty thousand pounds, vowing to return to the club on New Year’s Eve.",
-        ],
-        optionsPt: [
-          "Quatro mil libras, prometendo voltar oitenta dias a partir da manhã seguinte.",
-          "Cinquenta e cinco mil libras, igualando o valor roubado do Banco da Inglaterra.",
-          "Vinte mil libras, prometendo voltar no sábado, 21 de dezembro, às oito e quarenta e cinco.",
-          "Vinte mil libras, prometendo retornar ao clube na véspera de Ano-Novo.",
+          "Quatre mille livres, en jurant de rentrer quatre-vingts jours après le lendemain matin.",
+          "Cinquante-cinq mille livres, soit le montant dérobé à la Banque d’Angleterre.",
+          "Vingt mille livres, en assurant qu’il sera rentré le samedi 21 décembre à huit heures quarante-cinq.",
+          "Vingt mille livres, en promettant de revenir au club le soir du réveillon du Nouvel An.",
         ],
         correctIndex: 2,
         explanation:
@@ -560,20 +384,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "How does Phileas Fogg react when Passepartout realizes he left the gas lamp burning in his room?",
-        questionPt:
-          "Como Phileas Fogg reage quando Passepartout percebe que esqueceu o bico de gás aceso no quarto?",
+          "Comment Phileas Fogg réagit-il quand Passepartout s’aperçoit qu’il a laissé le bec de gaz allumé dans sa chambre ?",
         options: [
-          "He asks one of the Reform Club members to go back to Savile Row with the key.",
-          "He delays boarding so Passepartout can run home and turn it off.",
-          "He scolds Passepartout angrily and threatens to dismiss him in Calais.",
-          "He stays completely calm and says the gas will simply burn at Passepartout’s expense.",
-        ],
-        optionsPt: [
-          "Ele pede a um dos membros do Reform-Club que volte a Savile-Row com a chave.",
-          "Ele atrasa o embarque para que Passepartout corra até em casa para apagá-lo.",
-          "Ele repreende Passepartout com raiva e ameaça demiti-lo em Calais.",
-          "Ele mantém total calma e responde que o gás queimará por conta de Passepartout.",
+          "Il demande à un membre du Reform-Club de retourner à Savile Row avec la clé.",
+          "Il retarde le départ pour permettre à Passepartout de courir l’éteindre chez eux.",
+          "Il gronde Passepartout avec colère et menace de le renvoyer dès leur arrivée à Calais.",
+          "Il garde tout son sang-froid et lui répond simplement que le gaz restera à ses frais.",
         ],
         correctIndex: 3,
         explanation:
@@ -583,20 +399,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What unexpected threat is already looming as the train pulls out of Charing Cross?",
-        questionPt:
-          "Que complicação inesperada já está em andamento quando o trem parte de Charing-Cross?",
+          "Quelle menace inattendue plane déjà sur Phileas Fogg lorsque le train quitte Charing Cross ?",
         options: [
-          "Heavy fog over the Channel threatens to cancel the crossing to Calais.",
-          "Scotland Yard already suspects Fogg of being the Bank of England thief.",
-          "Fogg realizes he packed an outdated railway timetable for Europe.",
-          "The Reform Club members question the bet because Fogg brought no trunks.",
-        ],
-        optionsPt: [
-          "O nevoeiro denso sobre o Canal ameaça cancelar a travessia para Calais.",
-          "A polícia da Scotland Yard já suspeita que Fogg seja o ladrão do Banco da Inglaterra.",
-          "Fogg percebe que levou um guia ferroviário desatualizado para a Europa.",
-          "Os membros do Reform-Club questionam a aposta porque Fogg não levou malas grandes.",
+          "Un épais brouillard sur la Manche risque d’annuler la traversée vers Calais.",
+          "La police de Scotland Yard le soupçonne déjà d’être l’auteur du vol à la Banque d’Angleterre.",
+          "Fogg constate qu’il a emporté un indicateur ferroviaire périmé pour l’Europe.",
+          "Les membres du Reform-Club contestent le pari parce que Fogg part sans malles.",
         ],
         correctIndex: 1,
         explanation:
@@ -615,20 +423,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why is Camille opening the top-floor studio at 14 Rue Norvins after nearly forty years?",
-        questionPt:
-          "Por que Camille abre o ateliê do último andar na rua Norvins, 14, depois de quase quarenta anos?",
+          "Pourquoi Camille ouvre-t-elle l’atelier du dernier étage au 14, rue Norvins après près de quarante ans ?",
         options: [
-          "She was hired to take inventory of the studio before renovations begin.",
-          "She inherited the space from a painter who lived near Place du Tertre.",
-          "She is hunting for a specific charcoal drawing requested by a museum.",
-          "She plans to rent the sunlit room as her own restoration workshop.",
-        ],
-        optionsPt: [
-          "Ela foi encarregada de fazer o inventário do ateliê antes de uma reforma.",
-          "Ela herdou o espaço de um pintor que morava perto da Place du Tertre.",
-          "Ela procura um desenho a carvão específico pedido por um museu.",
-          "Ela planeja alugar a sala iluminada como sua própria oficina de restauro.",
+          "Elle a été missionnée pour recenser le contenu de l’atelier avant le début d’un chantier.",
+          "Elle a hérité de ce lieu d’un peintre qui habitait près de la place du Tertre.",
+          "Elle recherche un fusain précis réclamé par un musée.",
+          "Elle envisage de louer cette pièce lumineuse pour y installer son propre atelier de restauration.",
         ],
         correctIndex: 0,
         explanation:
@@ -638,20 +438,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Where does Camille find the 1924 charcoal drawing and the small brass tag?",
-        questionPt:
-          "Onde Camille encontra o desenho a carvão de 1924 e a pequena etiqueta de latão?",
+          "Où Camille découvre-t-elle le dessin au fusain de 1924 et la petite plaque en laiton ?",
         options: [
-          "Inside a dusty gilded frame stacked beneath the north skylight.",
-          "Tucked into a wooden box beside the dried oil paint tubes.",
-          "Slipped between the back of a large unframed rooftop canvas and its wooden frame.",
-          "Pinned to the front of a painting showing the Sacré-Cœur in winter.",
-        ],
-        optionsPt: [
-          "Dentro de uma moldura dourada empoeirada sob a claraboia voltada para o norte.",
-          "Guardados em uma caixa de madeira ao lado dos tubos secos de tinta a óleo.",
-          "Escondidos entre o verso de uma grande tela sem moldura e seu chassi de madeira.",
-          "Presos na frente de uma pintura mostrando o Sacré-Cœur no inverno.",
+          "À l’intérieur d’un cadre doré poussiéreux rangé sous la verrière nord.",
+          "Dans une boîte en bois posée à côté des tubes de peinture à l’huile séchés.",
+          "Glissés au dos d’une grande toile de toits sans cadre, entre la toile et le châssis en bois.",
+          "Épinglés sur le devant d’un tableau représentant le Sacré-Cœur en hiver.",
         ],
         correctIndex: 2,
         explanation:
@@ -664,20 +456,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why did Lucie Valmont have to give up her Montmartre studio in 1926?",
-        questionPt:
-          "Por que Lucie Valmont teve de abrir mão de seu ateliê em Montmartre em 1926?",
+          "Pourquoi Lucie Valmont a-t-elle dû abandonner son atelier de Montmartre en 1926 ?",
         options: [
-          "She could no longer pay to rent a wooden locker in Passage des Abbesses.",
-          "She quarreled with an art dealer who wanted to sign her paintings under a man’s name.",
-          "Dampness on Rue Norvins ruined most of her portrait canvases.",
-          "A major museum in Lyon invited her to move there and paint portraits.",
-        ],
-        optionsPt: [
-          "Ela não podia mais pagar o aluguel de um armário de madeira na Passage des Abbesses.",
-          "Ela brigou com um negociante de arte que queria assinar suas telas com nome de homem.",
-          "A umidade na rua Norvins estragou a maioria de suas telas de retratos.",
-          "Um grande museu de Lyon a convidou para se mudar e pintar retratos lá.",
+          "Elle ne pouvait plus payer la location d’un casier en bois dans le passage des Abbesses.",
+          "Elle s’est brouillée avec un marchand d’art qui exigeait de faire signer ses œuvres par un homme.",
+          "L’humidité de la rue Norvins a abîmé la plupart de ses portraits.",
+          "Un grand musée lyonnais l’a invitée à s’installer à Lyon pour y peindre des portraits.",
         ],
         correctIndex: 1,
         explanation:
@@ -687,20 +471,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How is Monsieur Delacroix able to identify who rented Locker 17?",
-        questionPt:
-          "Como Monsieur Delacroix consegue identificar quem alugava o armário 17?",
+          "Comment monsieur Delacroix parvient-il à retrouver le nom de la personne qui louait le casier 17 ?",
         options: [
-          "He recognizes Lucie Valmont’s signature from a frame hanging in his shop.",
-          "He finds the original locker key labeled with her name behind the counter.",
-          "He telephones the curator of the vineyard museum to verify the address.",
-          "He looks up page 42 in his grandfather’s thick green-bound ledger from the 1920s.",
-        ],
-        optionsPt: [
-          "Ele reconhece a assinatura de Lucie Valmont em uma moldura pendurada na loja.",
-          "Ele encontra a chave original do armário com o nome dela atrás do balcão.",
-          "Ele telefona ao curador do museu da vinha para conferir o endereço.",
-          "Ele consulta a página 42 do grosso livro de registros verde dos anos 1920 de seu avô.",
+          "Il reconnaît la signature de Lucie Valmont sur un cadre accroché dans sa boutique.",
+          "Il retrouve derrière le comptoir la clé d’origine portant son nom.",
+          "Il téléphone à la conservatrice du musée des vignes pour vérifier l’adresse.",
+          "Il consulte la page 42 du grand cahier vert des années 1920 tenu par son grand-père.",
         ],
         correctIndex: 3,
         explanation:
@@ -713,20 +489,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "According to Lucie Valmont’s notebook, why did she hide her charcoal self-portrait behind the rain painting?",
-        questionPt:
-          "Segundo o caderno de Lucie Valmont, por que ela escondeu seu autorretrato a carvão atrás da tela de chuva?",
+          "D’après le carnet de Lucie Valmont, pourquoi a-t-elle dissimulé son autoportrait au fusain derrière le tableau sous la pluie ?",
         options: [
-          "To protect the fragile charcoal drawing from dampness during her move to Lyon.",
-          "To stop museum staff from separating the sketch from her twelve gouaches.",
-          "So that anyone who later found her blue rooftops would know they were painted by a free woman.",
-          "Because the art dealer forbade her from displaying portraits in her studio.",
-        ],
-        optionsPt: [
-          "Para proteger o frágil desenho a carvão da umidade durante sua mudança para Lyon.",
-          "Para impedir que o museu separasse o esboço de seus doze guaches.",
-          "Para que quem reencontrasse seus telhados azuis soubesse que foram pintados por uma mulher livre.",
-          "Porque o negociante de arte a proibiu de expor retratos em seu ateliê.",
+          "Pour préserver ce dessin fragile de l’humidité lors de son déménagement à Lyon.",
+          "Pour empêcher le musée de séparer l’esquisse de ses douze gouaches.",
+          "Pour que celui ou celle qui retrouverait ses toits bleus sache qu’ils sont l’œuvre d’une femme indépendante.",
+          "Parce que le marchand d’art lui interdisait d’exposer des portraits dans son atelier.",
         ],
         correctIndex: 2,
         explanation:
@@ -736,20 +504,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does Hélène verify that the unsigned canvas from Rue Norvins truly belongs to Lucie Valmont?",
-        questionPt:
-          "Como Hélène confirma que a tela anônima da rua Norvins pertence realmente a Lucie Valmont?",
+          "Comment Hélène confirme-t-elle que la toile non signée de la rue Norvins appartient bien à Lucie Valmont ?",
         options: [
-          "She compares the brushstrokes in the twelve gouaches with Camille’s phone photo and sees they are identical.",
-          "She finds a matching brass locker tag tied to the folder’s black ribbon.",
-          "She discovers a framing receipt from Monsieur Delacroix’s grandfather in the notebook.",
-          "She notices that one gouache is a miniature copy of the Sacré-Cœur charcoal drawing.",
-        ],
-        optionsPt: [
-          "Ela compara as pinceladas dos doze guaches com a foto no celular de Camille e vê que são idênticas.",
-          "Ela encontra uma etiqueta de latão igual amarrada na fita preta da pasta.",
-          "Ela descobre um recibo de moldura do avô de Monsieur Delacroix dentro do caderno.",
-          "Ela nota que um dos guaches é uma cópia menor do desenho a carvão do Sacré-Cœur.",
+          "Elle compare la touche des douze gouaches avec la photo prise par Camille et constate qu’elle est exactement la même.",
+          "Elle découvre une plaque de casier identique attachée au ruban noir du carton.",
+          "Elle trouve dans le carnet un reçu d’encadrement établi par le grand-père de monsieur Delacroix.",
+          "Elle remarque qu’une des gouaches reproduit en miniature le fusain du Sacré-Cœur.",
         ],
         correctIndex: 0,
         explanation:
@@ -762,20 +522,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why did Lucie Valmont’s great-grandniece travel all the way from Lyon for the exhibition opening?",
-        questionPt:
-          "Por que a sobrinha-bisneta de Lucie Valmont veio de Lyon para a abertura da exposição?",
+          "Pourquoi l’arrière-petite-nièce de Lucie Valmont a-t-elle fait le voyage depuis Lyon pour le vernissage ?",
         options: [
-          "She brought more of Lucie’s notebooks from Lyon to donate to the museum.",
-          "Monsieur Delacroix located her through an old address written in his ledger.",
-          "Camille invited her to watch the final removal of the yellowed varnish.",
-          "She read a press article about the discovery and wanted to see the work of an ancestor she barely knew.",
-        ],
-        optionsPt: [
-          "Ela trouxe outros cadernos de Lucie de Lyon para doar ao museu.",
-          "Monsieur Delacroix a localizou por um endereço antigo anotado no registro.",
-          "Camille a convidou para acompanhar a última etapa da retirada do verniz amarelado.",
-          "Ela leu um artigo na imprensa sobre a descoberta e quis ver a obra de uma antepassada que quase não conhecia.",
+          "Elle a apporté d’autres carnets de Lucie depuis Lyon pour en faire don au musée.",
+          "Monsieur Delacroix l’a retrouvée grâce à une ancienne adresse inscrite dans son registre.",
+          "Camille l’a invitée à assister au dernier nettoyage du vernis jauni.",
+          "Elle a découvert l’histoire dans un journal et a voulu admirer les œuvres de cette aïeule dont elle ignorait presque tout.",
         ],
         correctIndex: 3,
         explanation:
@@ -785,20 +537,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What reflection stays with Camille as she leaves the museum under a fine rain?",
-        questionPt:
-          "Que reflexão acompanha Camille ao deixar o museu sob uma chuva fina?",
+          "Quelle pensée accompagne Camille lorsqu’elle quitte le musée sous une pluie fine ?",
         options: [
-          "Modern Montmartre no longer matches the colors Lucie painted a century ago.",
-          "Some hidden secrets simply wait for an attentive hand to bring them back into the light.",
-          "The studio on Rue Norvins probably still hides other unsigned canvases.",
-          "Laboratory restoration is far more meaningful than archival research.",
-        ],
-        optionsPt: [
-          "A Montmartre moderna já não lembra as cores que Lucie pintou há um século.",
-          "Alguns segredos escondidos apenas esperam uma mão atenta que os traga de volta à luz.",
-          "O ateliê da rua Norvins provavelmente ainda esconde outras telas anônimas.",
-          "O trabalho de restauro no laboratório vale muito mais do que a pesquisa em arquivos.",
+          "Le Montmartre d’aujourd’hui ne ressemble plus aux couleurs peintes par Lucie un siècle plus tôt.",
+          "Certains secrets enfouis attendent seulement qu’une personne attentive les fasse réapparaître au grand jour.",
+          "L’atelier de la rue Norvins cache sans doute encore d’autres toiles sans signature.",
+          "Le travail de restauration en laboratoire a bien plus de valeur que les recherches en archives.",
         ],
         correctIndex: 1,
         explanation:
@@ -814,20 +558,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "What unusual signs mark the arrival of the November fog around the lighthouse?",
-        questionPt:
-          "Que sinais incomuns anunciam a chegada do nevoeiro de novembro em volta do farol?",
+          "Quels phénomènes inhabituels accompagnent l’arrivée du brouillard de novembre autour du phare ?",
         options: [
-          "Huge Atlantic waves crash against the granite tower and shake the stairs.",
-          "The oil lamps flicker out while thick dark clouds hide the moon.",
-          "The silvery fog glows faintly, smells of salt and damp wood, and makes the compass spin nonstop.",
-          "Flocks of seabirds gather outside the glass panes crying over the moorland.",
-        ],
-        optionsPt: [
-          "Ondas enormes do Atlântico batem na torre de granito e sacodem a escada.",
-          "As lâmpadas a óleo falham enquanto nuvens espessas escondem a lua.",
-          "O nevoeiro prateado brilha suavemente, cheira a sal e madeira molhada e faz a bússola girar sem parar.",
-          "Bandos de aves marinhas se juntam perto das vidraças gritando sobre a charneca.",
+          "D’immenses vagues de l’Atlantique frappent la tour en granit et font trembler l’escalier.",
+          "Les lampes à huile s’éteignent tandis que de gros nuages sombres cachent la lune.",
+          "Une brume argentée luit doucement, sent le sel et le bois humide, et fait tourner l’aiguille de la boussole sans relâche.",
+          "Des nuées d’oiseaux marins se rassemblent devant les vitres en criant au-dessus de la lande.",
         ],
         correctIndex: 2,
         explanation:
@@ -837,20 +573,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Why does Yannick ask Erwan to come up to the lantern room with him that night?",
-        questionPt:
-          "Por que Yannick pede a Erwan que suba com ele à sala da lanterna naquela noite?",
+          "Pourquoi Yannick propose-t-il à Erwan de monter avec lui dans la salle de la lanterne cette nuit-là ?",
         options: [
-          "He decides it is time for Erwan to see what the lighthouse truly protects.",
-          "He needs Erwan to wipe fresh salt spray off the glass panes and polish the brass.",
-          "He wants Erwan to measure the remaining oil reserves before winter storms begin.",
-          "He wants to check whether the spinning compass behaves normally at the top of the tower.",
-        ],
-        optionsPt: [
-          "Ele decide que chegou a hora de Erwan ver o que o farol realmente protege.",
-          "Ele precisa que Erwan limpe a maresia dos vidros e dê brilho ao cobre.",
-          "Ele quer que Erwan verifique as reservas de óleo antes das tempestades de inverno.",
-          "Ele quer conferir se a bússola maluca volta ao normal no alto da torre.",
+          "Il estime que le moment est venu de lui révéler la véritable mission du phare.",
+          "Il a besoin d’aide pour nettoyer les vitres couvertes d’embruns et faire briller le cuivre.",
+          "Il souhaite qu’Erwan vérifie les réserves d’huile avant les tempêtes d’hiver.",
+          "Il veut voir si la boussole affolée fonctionne de nouveau normalement au sommet de la tour.",
         ],
         correctIndex: 0,
         explanation:
@@ -863,20 +591,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "According to Yannick, what are the silent sailboats gliding through the silver mist?",
-        questionPt:
-          "Segundo Yannick, o que são os veleiros silenciosos que deslizam pela bruma prateada?",
+          "Selon Yannick, que représentent les voiliers silencieux qui glissent dans la brume argentée ?",
         options: [
-          "Restless ghosts hoping to draw fishing vessels toward the dark cliffs.",
-          "Optical reflections created when moonlight strikes the amber prism.",
-          "Local Breton fishermen returning quietly to harbor with engines turned off.",
-          "Ships lost long ago in storms and the thoughts sailors wished to send home.",
-        ],
-        optionsPt: [
-          "Fantasmas inquietos tentando atrair barcos de pesca para os penhascos escuros.",
-          "Reflexos ópticos criados quando a luz da lua atinge o prisma de âmbar.",
-          "Pescadores bretões voltando em silêncio ao porto com os motores desligados.",
-          "Navios perdidos antigamente em tempestades e os pensamentos que os marinheiros quiseram mandar para casa.",
+          "Des esprits inquiets cherchant à attirer les bateaux de pêche vers les falaises sombres.",
+          "Des illusions d’optique produites lorsque la lune éclaire le prisme d’ambre.",
+          "Des pêcheurs bretons qui rentrent discrètement au port moteurs coupés.",
+          "Des bateaux disparus jadis en mer et les pensées que leurs équipages ont voulu adresser aux leurs.",
         ],
         correctIndex: 3,
         explanation:
@@ -886,20 +606,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What happens when one of the little sailboats nears the cliff in the golden beam?",
-        questionPt:
-          "O que acontece quando um dos pequenos veleiros se aproxima do penhasco sob o feixe dourado?",
+          "Que se passe-t-il lorsqu’un des petits voiliers approche de la falaise dans le rayon doré ?",
         options: [
-          "Its crew shouts a greeting across the swells before turning back out to sea.",
-          "Its lantern blinks twice like a silent thank-you before it dissolves into golden droplets.",
-          "It drops anchor near the granite rocks and remains visible until dawn.",
-          "The amber prism halts briefly and the silver mist closes over the boat.",
-        ],
-        optionsPt: [
-          "Sua tripulação grita uma saudação sobre as ondas antes de voltar ao mar alto.",
-          "Sua lanterna pisca duas vezes como um agradecimento silencioso antes de se dissolver em gotículas douradas.",
-          "Ele lança âncora perto das rochas de granito e fica visível até o amanhecer.",
-          "O prisma de âmbar para por um instante e a bruma prateada encobre o barco.",
+          "Son équipage lance un salut par-dessus les vagues avant de repartir au large.",
+          "Son fanal clignote deux fois en signe de gratitude, puis le bateau s’efface en gouttelettes dorées.",
+          "Il jette l’ancre près des rochers de granit et reste visible jusqu’au lever du jour.",
+          "Le prisme d’ambre s’arrête un court instant et la brume argentée recouvre le voilier.",
         ],
         correctIndex: 1,
         explanation:
@@ -912,20 +624,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why does Erwan have to climb up to fix the lantern alone during the January gale?",
-        questionPt:
-          "Por que Erwan precisa subir sozinho para consertar a lanterna durante a tempestade de janeiro?",
+          "Pourquoi Erwan doit-il monter seul réparer la lanterne pendant la tempête de janvier ?",
         options: [
-          "Yannick slipped on a damp step while fetching fuel and severely sprained his ankle.",
-          "Yannick went outside onto the headland to signal ships away from the reefs.",
-          "Yannick wanted to test whether Erwan could handle an emergency without help.",
-          "A fallen pane of glass trapped Yannick inside the third-floor storeroom.",
-        ],
-        optionsPt: [
-          "Yannick escorregou em um degrau molhado ao buscar combustível e torceu gravemente o tornozelo.",
-          "Yannick saiu até o promontório para sinalizar aos navios que evitassem os recifes.",
-          "Yannick quis testar se Erwan conseguia lidar com uma emergência sem ajuda.",
-          "Uma vidraça quebrada prendeu Yannick dentro do depósito do terceiro andar.",
+          "Yannick a glissé dans l’escalier humide en allant chercher du carburant et s’est fait une grosse entorse à la cheville.",
+          "Yannick est sorti sur la pointe pour faire signe aux bateaux d’éviter les récifs.",
+          "Yannick voulait tester la capacité d’Erwan à gérer seul une situation d’urgence.",
+          "Une vitre brisée a bloqué Yannick dans la réserve du troisième étage.",
         ],
         correctIndex: 0,
         explanation:
@@ -935,20 +639,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What two obstacles confront Erwan when he reaches the lantern room?",
-        questionPt:
-          "Que dois obstáculos Erwan encontra ao chegar à sala da lanterna?",
+          "À quels deux obstacles Erwan est-il confronté en arrivant dans la salle de la lanterne ?",
         options: [
-          "The amber prism has cracked in half, and the oil reserve has run dry.",
-          "The lantern door is frozen shut, and he dropped his toolbox on the stairs.",
-          "A thick wedge of frost is jamming the brass cogwheel, and wind through a cracked pane blows out his first two matches.",
-          "Sea foam has flooded the floor, and the great glass lens has come loose.",
-        ],
-        optionsPt: [
-          "O prisma de âmbar rachou ao meio e a reserva de óleo secou completamente.",
-          "A porta da lanterna congelou trancada e ele derrubou a caixa de ferramentas na escada.",
-          "Um bloco espesso de gelo trava a engrenagem de latão e o vento por uma vidraça rachada apaga seus dois primeiros fósforos.",
-          "A espuma do mar alagou o piso e a grande lente de vidro se soltou.",
+          "Le prisme d’ambre s’est fendu en deux et la réserve d’huile est vide.",
+          "La porte de la lanterne est bloquée par le gel et il a laissé tomber sa boîte à outils dans l’escalier.",
+          "Du givre épais immobilise l’engrenage en laiton et le vent qui entre par une vitre fissurée éteint ses deux premières allumettes.",
+          "L’écume a inondé le sol et la grande lentille en verre s’est détachée.",
         ],
         correctIndex: 2,
         explanation:
@@ -961,20 +657,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "How does Erwan manage to relight the lamp with his very last match?",
-        questionPt:
-          "Como Erwan consegue reacender a lâmpada com seu último fósforo?",
+          "Comment Erwan réussit-il à rallumer la lampe avec sa toute dernière allumette ?",
         options: [
-          "He props the oak chest against the cracked pane to block the gale.",
-          "He takes off his wool jacket to shield the lamp from the draft.",
-          "He dips the match in warm oil so the flame resists the cold air.",
-          "He carries the wick down the spiral stairs to light it out of the wind.",
-        ],
-        optionsPt: [
-          "Ele encosta o baú de carvalho na vidraça rachada para conter o vendaval.",
-          "Ele tira seu casaco de lã para proteger a lâmpada da corrente de ar.",
-          "Ele molha o fósforo em óleo morno para a chama resistir ao ar frio.",
-          "Ele leva o pavio escada abaixo para acendê-lo longe do vento.",
+          "Il cale le coffre en chêne contre la vitre fissurée pour couper la rafale.",
+          "Il enlève sa veste en laine pour abriter la lampe du vent.",
+          "Il trempe l’allumette dans de l’huile tiède pour que la flamme résiste au froid.",
+          "Il descend la mèche dans l’escalier en colimaçon pour l’allumer à l’abri.",
         ],
         correctIndex: 1,
         explanation:
@@ -984,20 +672,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What does Yannick’s gesture of handing over the small brass key at dawn signify?",
-        questionPt:
-          "O que significa o gesto de Yannick ao entregar a pequena chave de latão ao amanhecer?",
+          "Que signifie le geste de Yannick lorsqu’il remet la petite clé en laiton à Erwan au petit matin ?",
         options: [
-          "He wants Erwan to lock away the amber prism until the next winter.",
-          "He is granting Erwan a break on the mainland after the exhausting storm.",
-          "He plans to close the lighthouse now that the ships have reached safety.",
-          "He recognizes that Erwan is no longer just an apprentice and is now the lighthouse’s new keeper.",
-        ],
-        optionsPt: [
-          "Ele quer que Erwan guarde o prisma de âmbar a chave até o próximo inverno.",
-          "Ele concede a Erwan uma folga no continente após a tempestade exaustiva.",
-          "Ele pretende fechar o farol agora que os navios escaparam do perigo.",
-          "Ele reconhece que Erwan não é mais apenas um aprendiz e se tornou o novo guardião do farol.",
+          "Il demande à Erwan d’enfermer le prisme d’ambre jusqu’à l’hiver suivant.",
+          "Il accorde à Erwan quelques jours de repos sur le continent après cette nuit épuisante.",
+          "Il prévoit de fermer le phare maintenant que les navires sont hors de danger.",
+          "Il reconnaît qu’Erwan a dépassé le stade d’apprenti et devient officiellement le nouveau gardien du phare.",
         ],
         correctIndex: 3,
         explanation:
@@ -1015,20 +695,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Where does Montaigne especially love to nap inside the Bordeaux bookshop?",
-        questionPt:
-          "Onde Montaigne adora tirar suas sonecas dentro da livraria de Bordeaux?",
+          "Où Montaigne aime-t-il particulièrement faire la sieste dans la librairie bordelaise ?",
         options: [
-          "On the wooden counter beside the poetry collections.",
-          "On the cobblestones just outside the wooden shutters.",
-          "On the stack of history books right next to the sunny window.",
-          "On the top shelf alongside the blue-covered travel novels.",
-        ],
-        optionsPt: [
-          "No balcão de madeira ao lado das coletâneas de poesia.",
-          "Nas pedras da rua bem do lado de fora das venezianas de madeira.",
-          "Na pilha de livros de história bem ao lado da janela ensolarada.",
-          "Na prateleira mais alta junto aos romances de viagem de capa azul.",
+          "Sur le comptoir en bois, à côté des recueils de poésie.",
+          "Sur les pavés de la rue, juste devant les volets en bois.",
+          "Sur les livres d’histoire empilés tout près de la fenêtre au soleil.",
+          "Sur l’étagère du haut, à côté des romans de voyage à couverture bleue.",
         ],
         correctIndex: 2,
         explanation:
@@ -1038,20 +710,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does Montaigne help the shy student looking for a gift on Tuesday afternoon?",
-        questionPt:
-          "Como Montaigne ajuda o estudante tímido que procura um presente na terça-feira à tarde?",
+          "Comment Montaigne aide-t-il l’étudiant timide qui cherche un cadeau le mardi après-midi ?",
         options: [
-          "He sits before a small blue-covered travel novel and rests his paw on it while purring.",
-          "He follows the student outside until the young man decides to come back.",
-          "He knocks a poetry collection off the wooden shelf to catch the student’s eye.",
-          "He leads the shop owner over to suggest a history book for the student’s grandmother.",
-        ],
-        optionsPt: [
-          "Ele se senta diante de um pequeno romance de viagem de capa azul e coloca a pata em cima ronronando.",
-          "Ele segue o estudante até a rua até o rapaz decidir voltar.",
-          "Ele derruba uma coletânea de poesia da prateleira para chamar a atenção do estudante.",
-          "Ele leva a dona da livraria até lá para sugerir um livro de história para a avó do rapaz.",
+          "Il s’installe face à un petit roman de voyage bleu et pose la patte dessus en ronronnant.",
+          "Il suit l’étudiant jusque dans la rue jusqu’à ce que le jeune homme décide de revenir.",
+          "Il fait tomber un recueil de poésie de l’étagère pour attirer son attention.",
+          "Il conduit la libraire auprès de lui pour qu’elle conseille un livre d’histoire.",
         ],
         correctIndex: 0,
         explanation:
@@ -1061,20 +725,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "According to the final paragraph, what unexpected effect does Montaigne have on visitors?",
-        questionPt:
-          "Segundo o último parágrafo, que efeito inesperado Montaigne provoca nos visitantes?",
+          "D’après le dernier paragraphe, quel effet inattendu Montaigne a-t-il sur les visiteurs ?",
         options: [
-          "Regulars stay after closing time just to offer him treats.",
-          "Hesitant readers avoid the history stack so they will not wake him.",
-          "Customers mostly ask for travel novels after hearing the student’s story.",
-          "Many people walk in just to greet the cat and end up leaving with a good book.",
-        ],
-        optionsPt: [
-          "Os clientes habituais ficam depois do fechamento só para lhe dar petiscos.",
-          "Leitores indecisos evitam a pilha de história para não acordá-lo.",
-          "Os clientes quase sempre pedem romances de viagem depois da história do estudante.",
-          "Muitas pessoas entram apenas para cumprimentar o gato e acabam saindo com um bom livro.",
+          "Les habitués restent après la fermeture uniquement pour lui donner des friandises.",
+          "Les lecteurs hésitants évitent le rayon histoire pour ne pas le déranger.",
+          "Les clients réclament surtout des récits de voyage depuis l’anecdote de l’étudiant.",
+          "De nombreux passants entrent d’abord pour saluer le chat et finissent par acheter un livre.",
         ],
         correctIndex: 3,
         explanation:
@@ -1089,20 +745,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Who shares the compartment with the narrator, and how do they strike up a conversation?",
-        questionPt:
-          "Quem divide a cabine com o narrador e como os dois começam a conversar?",
+          "Qui partage le compartiment avec le narrateur, et comment engagent-ils la conversation ?",
         options: [
-          "A train conductor who chats with the narrator before Paris-Austerlitz.",
-          "A retired music teacher who kindly offers the narrator a warm cup of herbal tea.",
-          "A young traveler heading to Nice who lends the narrator a novel.",
-          "A music student visiting her mother who shares snacks before bedtime.",
-        ],
-        optionsPt: [
-          "Um fiscal de trem que conversa com o narrador antes da saída de Paris-Austerlitz.",
-          "Uma professora de música aposentada que oferece gentilmente um copo quente de chá de ervas.",
-          "Uma jovem viajante indo para Nice que empresta um romance ao narrador.",
-          "Uma estudante de música visitando a mãe que divide lanches antes de dormir.",
+          "Un contrôleur qui discute avec le narrateur avant le départ de Paris-Austerlitz.",
+          "Une professeure de musique retraitée qui lui offre gentiment une tasse de tisane chaude.",
+          "Une jeune voyageuse en route pour Nice qui lui prête un roman.",
+          "Une étudiante en musique rendant visite à sa mère qui partage ses biscuits avant de dormir.",
         ],
         correctIndex: 1,
         explanation:
@@ -1112,20 +760,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What helps the narrator sleep deeply on the upper bunk after eleven o’clock?",
-        questionPt:
-          "O que ajuda o narrador a dormir profundamente na beliche de cima depois das onze horas?",
+          "Qu’est-ce qui aide le narrateur à s’endormir profondément sur la couchette du haut après vingt-trois heures ?",
         options: [
-          "The steady patter of light rain continuing against the train window.",
-          "A quiet melody hummed by the retired music teacher before turning in.",
-          "Fatigue from walking through Paris-Austerlitz with heavy suitcases.",
-          "The regular rhythm of the rails, which sounds soothingly like a lullaby.",
-        ],
-        optionsPt: [
-          "O barulho constante da chuva fina batendo na janela do trem.",
-          "Uma melodia suave cantarolada pela professora aposentada antes de se deitar.",
-          "O cansaço de caminhar por Paris-Austerlitz carregando malas pesadas.",
-          "O ritmo regular dos trilhos, que soa de forma embaladora como uma canção de ninar.",
+          "Le bruit continu de la pluie fine contre la vitre du train.",
+          "Un air doux fredonné par la professeure retraitée avant d’éteindre la lumière.",
+          "La fatigue d’avoir traversé la gare de Paris-Austerlitz avec des valises lourdes.",
+          "Le balancement régulier du train sur les rails, qui le berce comme une chanson douce.",
         ],
         correctIndex: 3,
         explanation:
@@ -1135,20 +775,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Why does the narrator say overnight train travel feels like “waking up in another world”?",
-        questionPt:
-          "Por que o narrador diz que viajar de trem noturno parece “acordar em outro mundo”?",
+          "Pourquoi le narrateur compare-t-il le voyage en train de nuit au fait de « se réveiller dans un autre monde » ?",
         options: [
-          "After departing rainy Paris at night, they lift the blind at seven to see the sunlit Mediterranean, red rocks, and palm trees.",
-          "Sleeping in a four-berth compartment makes it hard to tell how many hours have passed.",
-          "The retired teacher’s summer memories make the narrator feel transported to the past.",
-          "The distant sleeping villages seen through the curtain look untouched by modern life.",
-        ],
-        optionsPt: [
-          "Depois de deixar Paris chuvosa à noite, ele levanta a persiana às sete e vê o Mediterrâneo ensolarado, rochas vermelhas e palmeiras.",
-          "Dormir em uma cabine de quatro beliches faz perder a noção de quantas horas se passaram.",
-          "As lembranças de verão da professora aposentada transportam o narrador para o passado.",
-          "As aldeias adormecidas vistas pela fresta da cortina parecem intocadas pela vida moderna.",
+          "Parti de Paris sous la pluie le soir, il ouvre le store à sept heures devant la Méditerranée ensoleillée, les rochers rouges et les palmiers.",
+          "Dormir dans un compartiment à quatre couchettes fait perdre la notion du temps.",
+          "Les souvenirs d’été de la professeure retraitée lui donnent l’impression de voyager dans le passé.",
+          "Les villages endormis aperçus au loin derrière le rideau semblent hors du temps.",
         ],
         correctIndex: 0,
         explanation:
@@ -1163,20 +795,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "According to Madame Bernard, why do the wheels of Comté rest on raw spruce planks in the cellar?",
-        questionPt:
-          "Segundo Madame Bernard, por que as rodas de queijo comté descansam sobre tábuas de abeto cru na adega?",
+          "Selon madame Bernard, pourquoi les meules de comté reposent-elles sur des planches d’épicéa brut dans la cave ?",
         options: [
-          "Because spruce absorbs all humidity and keeps the cellar floor dry.",
-          "Because raw wood speeds up aging so the cheese is ready in a few months.",
-          "Because the wood breathes with the cheese and gives it its gentle, nutty character.",
-          "Because the planks give winter cheese the same golden hue as summer cheese.",
-        ],
-        optionsPt: [
-          "Porque o abeto absorve toda a umidade e mantém o chão da adega seco.",
-          "Porque a madeira crua acelera a maturação para o queijo ficar pronto em poucos meses.",
-          "Porque a madeira respira junto com o queijo e lhe dá seu caráter suave e amendoado.",
-          "Porque as tábuas dão ao queijo de inverno o mesmo tom dourado do queijo de verão.",
+          "Parce que l’épicéa absorbe toute l’humidité et garde le sol de la cave sec.",
+          "Parce que le bois brut accélère l’affinage afin que le fromage soit prêt en quelques mois.",
+          "Parce que ce bois échange avec le fromage et développe ses saveurs douces aux notes de noisette.",
+          "Parce que ces planches donnent au fromage d’hiver la même teinte dorée qu’à celui d’été.",
         ],
         correctIndex: 2,
         explanation:
@@ -1186,20 +810,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does a cheese made with summer milk differ from one made in winter?",
-        questionPt:
-          "Como um queijo feito com leite de verão difere de um queijo feito no inverno?",
+          "Quelle est la différence entre un fromage fabriqué avec du lait d’été et un fromage d’hiver ?",
         options: [
-          "Summer cheese is paler and silkier, whereas winter cheese is golden with crunchy crystals.",
-          "Summer cheese is golden-yellow with fruity aromas from wildflowers, whereas winter cheese is paler and silkier from dry hay.",
-          "Summer cheese is kept behind the marble counter, whereas winter cheese ages underground.",
-          "Summer cheese is eaten fresh at eight in the morning, whereas winter cheese ages twenty-four months.",
-        ],
-        optionsPt: [
-          "O queijo de verão é mais pálido e cremoso, enquanto o de inverno é dourado com cristais crocantes.",
-          "O queijo de verão é amarelo-dourado com aromas frutados das flores silvestres, enquanto o de inverno é mais pálido e macio por causa do feno seco.",
-          "O queijo de verão fica atrás do balcão de mármore, enquanto o de inverno matura no subsolo.",
-          "O queijo de verão é consumido fresco às oito da manhã, enquanto o de inverno matura vinte e quatro meses.",
+          "Celui d’été est plus pâle et plus crémeux, tandis que celui d’hiver est doré avec des cristaux croquants.",
+          "Celui d’été est jaune doré et fruité grâce aux fleurs des prés, alors que celui d’hiver est plus clair et plus fondant grâce au foin sec.",
+          "Celui d’été reste derrière le comptoir en marbre, tandis que celui d’hiver mûrit sous terre.",
+          "Celui d’été se déguste frais dès huit heures du matin, alors que celui d’hiver s’affine vingt-quatre mois.",
         ],
         correctIndex: 1,
         explanation:
@@ -1209,20 +825,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What does the narrator mean in the last sentence by “reading an entire region’s landscape in a single bite”?",
-        questionPt:
-          "O que o narrador quer dizer na última frase com “ler a paisagem de uma região inteira em uma única mordida”?",
+          "Que veut dire le narrateur dans la dernière phrase lorsqu’il parle de « lire le paysage d’une région entière dans une seule bouchée » ?",
         options: [
-          "That Jura cheese wrappers usually display drawings of nearby mountain villages.",
-          "That visitors can learn the village’s entire history simply by visiting at eight o’clock.",
-          "That tasting aged Comté inspires the narrator to hike across the alpine pastures.",
-          "That one taste of the cheese reflects the region’s pastures, seasons, wood, and patient craftsmanship.",
-        ],
-        optionsPt: [
-          "Que as embalagens de queijo do Jura costumam trazer desenhos das aldeias vizinhas.",
-          "Que os visitantes podem aprender toda a história do vilarejo apenas passando lá às oito horas.",
-          "Que provar comté maturado dá ao narrador vontade de caminhar pelas pastagens alpinas.",
-          "Que uma única mordida do queijo reflete as pastagens, as estações, a madeira e o saber-fazer paciente da região.",
+          "Que les emballages des fromages du Jura représentent souvent les villages de montagne voisins.",
+          "Que les visiteurs peuvent découvrir toute l’histoire du village en passant simplement à huit heures.",
+          "Que goûter du comté affiné donne au narrateur l’envie de partir randonner dans les alpages.",
+          "Qu’une bouchée de ce fromage résume à elle seule les prairies, les saisons, le bois et le travail patient des artisans locaux.",
         ],
         correctIndex: 3,
         explanation:
@@ -1237,20 +845,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why did Marcel never send the letter he wrote to Claire Aubert in July 1968?",
-        questionPt:
-          "Por que Marcel nunca enviou a carta que escreveu para Claire Aubert em julho de 1968?",
+          "Pourquoi Marcel n’a-t-il jamais envoyé la lettre écrite à Claire Aubert en juillet 1968 ?",
         options: [
-          "He was too afraid of being turned down after inviting her to perform together in Paris.",
-          "He misplaced the envelope among old newspapers before finding her Lyon address.",
-          "He had already given away his accordion and left the seaside summer band.",
-          "He believed Claire had moved abroad to start her own music school.",
-        ],
-        optionsPt: [
-          "Ele teve medo demais de levar uma recusa ao convidá-la para tocar juntos em Paris.",
-          "Ele perdeu o envelope entre jornais antigos antes de descobrir o endereço dela em Lyon.",
-          "Ele já havia dado seu acordeão e saído da pequena orquestra de verão à beira-mar.",
-          "Ele achou que Claire havia se mudado para o exterior para abrir sua própria escola de música.",
+          "Il craignait trop qu’elle refuse sa proposition de jouer ensemble à Paris.",
+          "Il avait égaré l’enveloppe parmi de vieux journaux avant de retrouver son adresse à Lyon.",
+          "Il avait déjà donné son accordéon et quitté le petit orchestre d’été en bord de mer.",
+          "Il pensait que Claire était partie à l’étranger pour fonder sa propre école de musique.",
         ],
         correctIndex: 0,
         explanation:
@@ -1260,20 +860,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does Léa manage to reconnect her grandfather with Claire?",
-        questionPt:
-          "Como Léa consegue reconectar o avô a Claire?",
+          "Comment Léa parvient-elle à remettre son grand-père en contact avec Claire ?",
         options: [
-          "She buys a stamp and mails the 1968 letter to the old address in Lyon.",
-          "She contacts former members of the Normandy seaside band to ask for news.",
-          "She searches online that evening and tracks down a music school in Lyon founded by Claire Aubert.",
-          "She travels to Lyon the next weekend to deliver the sheet music in person.",
-        ],
-        optionsPt: [
-          "Ela compra um selo e envia a carta de 1968 para o endereço antigo em Lyon.",
-          "Ela procura antigos colegas da orquestra de verão na Normandia em busca de notícias.",
-          "Ela faz pesquisas na internet naquela mesma noite e encontra uma escola de música em Lyon fundada por Claire Aubert.",
-          "Ela viaja para Lyon no fim de semana seguinte para entregar as partituras pessoalmente.",
+          "Elle achète un timbre et poste la lettre de 1968 à l’ancienne adresse lyonnaise.",
+          "Elle contacte d’anciens musiciens de l’orchestre normand pour obtenir des nouvelles.",
+          "Elle effectue des recherches sur Internet le soir même et repère une école de musique créée à Lyon par Claire Aubert.",
+          "Elle se rend à Lyon le week-end suivant pour remettre les partitions en main propre.",
         ],
         correctIndex: 2,
         explanation:
@@ -1283,20 +875,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What happens when Claire calls back three days later?",
-        questionPt:
-          "O que acontece quando Claire retorna a ligação três dias depois?",
+          "Que se passe-t-il lorsque Claire rappelle trois jours plus tard ?",
         options: [
-          "She asks Marcel to mail her the 1968 envelope for her school’s archive.",
-          "She remembers the Normandy accordionist clearly and invites Marcel and Léa to come play a duet next month.",
-          "She explains that she stopped playing the piano and can only meet them for tea.",
-          "She offers to visit Normandy so she can hear Marcel’s old accordion in the attic.",
-        ],
-        optionsPt: [
-          "Ela pede que Marcel envie o envelope de 1968 para o arquivo da escola.",
-          "Ela se lembra perfeitamente do acordeonista normando e convida Marcel e Léa para tocar um dueto no mês seguinte.",
-          "Ela explica que parou de tocar piano e só pode recebê-los para um chá.",
-          "Ela se oferece para ir à Normandia ouvir o velho acordeão de Marcel no sótão.",
+          "Elle demande à Marcel de lui envoyer l’enveloppe de 1968 pour les archives de son école.",
+          "Elle n’a rien oublié de l’accordéoniste normand et propose à Marcel et Léa de venir jouer en duo le mois prochain.",
+          "Elle explique qu’elle ne joue plus du piano et qu’elle peut seulement les recevoir pour le thé.",
+          "Elle propose de venir en Normandie écouter le vieil accordéon de Marcel dans le grenier.",
         ],
         correctIndex: 1,
         explanation:
@@ -1311,20 +895,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Contrary to initial fears, what have many local shops observed in car-free historic centers?",
-        questionPt:
-          "Ao contrário dos temores iniciais, o que muitos comércios locais constataram nos centros históricos sem carros?",
+          "Contrairement aux inquiétudes de départ, que constatent de nombreux commerçants dans les centres historiques piétonnisés ?",
         options: [
-          "That mostly tourists visit once avenues are closed to traffic.",
-          "That delivery restrictions force small shops to move to the outer suburbs.",
-          "That quieter streets make pedestrians hurry past shaded terraces.",
-          "That passersby actually stroll and linger more when they feel safe.",
-        ],
-        optionsPt: [
-          "Que quase apenas turistas passam a frequentar o local quando as avenidas fecham.",
-          "Que as restrições de entrega forçam pequenas lojas a se mudar para os subúrbios.",
-          "Que ruas mais silenciosas fazem os pedestres passarem apressados pelos terraços.",
-          "Que os transeuntes realmente passeiam e param mais quando se sentem seguros.",
+          "Que seuls les touristes fréquentent encore ces quartiers une fois les avenues fermées.",
+          "Que les contraintes de livraison obligent les petites boutiques à s’installer en périphérie.",
+          "Que le calme des rues pousse les piétons à passer plus vite devant les terrasses ombragées.",
+          "Que les promeneurs prennent davantage le temps de se balader et de s’arrêter lorsqu’ils se sentent en sécurité.",
         ],
         correctIndex: 3,
         explanation:
@@ -1334,20 +910,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "Why does reducing car space continue to spark lively debate?",
-        questionPt:
-          "Por que reduzir o espaço dos carros continua gerando debates acalorados?",
+          "Pourquoi la réduction de la place accordée à la voiture suscite-t-elle encore de vifs débats ?",
         options: [
-          "Outer-suburb commuters, tradespeople, delivery drivers, and people with reduced mobility worry about losing essential access.",
-          "Cyclists complain that new bike lanes along the Seine are poorly shaded.",
-          "City-center residents miss the lively buzz of traffic in Strasbourg and Nantes.",
-          "Public transit drivers warn that tram and metro lines cannot handle more passengers.",
-        ],
-        optionsPt: [
-          "Moradores de áreas periurbanas, artesãos, entregadores e pessoas com mobilidade reduzida temem perder acessos essenciais.",
-          "Ciclistas reclamam que as novas ciclovias às margens do Sena têm pouca sombra.",
-          "Moradores do centro sentem falta do movimento animado do trânsito em Estrasburgo e Nantes.",
-          "Motoristas de transporte público alertam que bondes e metrôs não suportam mais passageiros.",
+          "Les habitants des zones périurbaines, les artisans, les livreurs et les personnes à mobilité réduite craignent de ne plus pouvoir circuler facilement.",
+          "Les cyclistes se plaignent que les nouvelles pistes le long de la Seine manquent d’ombre.",
+          "Les riverains du centre regrettent l’animation du trafic automobile à Strasbourg et à Nantes.",
+          "Les conducteurs de transports en commun alertent sur la saturation des lignes de tramway et de métro.",
         ],
         correctIndex: 0,
         explanation:
@@ -1357,20 +925,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What is the author’s main conclusion about how cities should transition away from cars?",
-        questionPt:
-          "Qual é a principal conclusão do autor sobre como as cidades devem conduzir a transição para menos carros?",
+          "Quelle est la principale conclusion de l’auteur sur la manière dont les villes doivent réussir cette transition ?",
         options: [
-          "Cities should ban private vehicles immediately to address the climate crisis.",
-          "Cities should wait until outer-suburb residents voluntarily switch to bicycles.",
-          "Cities should build reliable, fair alternatives like transit and park-and-ride hubs before closing streets.",
-          "Cities should pedestrianize riverbanks only while keeping historic shopping streets open to cars.",
-        ],
-        optionsPt: [
-          "As cidades devem proibir veículos particulares imediatamente para enfrentar a crise climática.",
-          "As cidades devem esperar até que moradores dos subúrbios passem voluntariamente a usar bicicletas.",
-          "As cidades devem criar alternativas confiáveis e justas, como transporte coletivo e estacionamentos integrados, antes de fechar as ruas.",
-          "As cidades devem liberar apenas as margens dos rios para pedestres, mantendo carros nas ruas comerciais.",
+          "Les municipalités doivent interdire immédiatement les voitures individuelles face à l’urgence climatique.",
+          "Les municipalités doivent attendre que les habitants de périphérie choisissent d’eux-mêmes le vélo.",
+          "Les villes doivent d’abord proposer des solutions fiables et justes, comme les transports collectifs et les parkings relais, avant de fermer des axes.",
+          "Les villes devraient piétonniser uniquement les quais tout en laissant les rues commerçantes ouvertes aux voitures.",
         ],
         correctIndex: 2,
         explanation:
@@ -1385,20 +945,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
     [
       {
         question:
-          "Why do the narrator and their friends feel disappointed around eight o’clock in Lyon?",
-        questionPt:
-          "Por que o narrador e seus amigos ficam decepcionados por volta das oito horas em Lyon?",
+          "Pourquoi le narrateur et ses amis sont-ils déçus vers vingt heures à Lyon ?",
         options: [
-          "The concert inside the opera house is already full when they arrive.",
-          "A summer downpour forces outdoor musicians to pack up, making them think the evening is over.",
-          "The amateur choir they wanted to hear cancels its performance by the Rhône.",
-          "The covered arcade near the opera is too crowded to shelter everyone.",
-        ],
-        optionsPt: [
-          "O concerto dentro da ópera já está lotado quando eles chegam.",
-          "Uma chuva forte de verão obriga os músicos na rua a guardar tudo, fazendo-os achar que a noite acabou.",
-          "O coral amador que eles queriam ouvir cancela a apresentação junto ao Ródano.",
-          "A galeria coberta perto da ópera está lotada demais para abrigar todo mundo.",
+          "Le concert à l’intérieur de l’opéra affiche déjà complet à leur arrivée.",
+          "Une forte pluie d’été contraint les musiciens de rue à tout ranger, et ils croient la soirée gâchée.",
+          "La chorale amateur qu’ils voulaient écouter annule sa prestation près du Rhône.",
+          "Le passage couvert près de l’opéra est trop bondé pour abriter tout le monde.",
         ],
         correctIndex: 1,
         explanation:
@@ -1408,20 +960,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "What makes the jazz trio’s music sound so warm and alive even without amplifiers or a stage?",
-        questionPt:
-          "O que faz a música do trio de jazz soar tão calorosa e viva mesmo sem amplificadores nem palco?",
+          "Qu’est-ce qui rend la musique du trio de jazz si chaleureuse et vivante malgré l’absence de scène et d’amplificateurs ?",
         options: [
-          "Microphones lent to them by the outdoor bands from the nearby square.",
-          "A small wooden platform already built inside the covered passage.",
-          "A group of choir singers joining in alongside the saxophone and accordion.",
-          "The natural acoustics of the stone-walled covered arcade.",
-        ],
-        optionsPt: [
-          "Microfones emprestados pelas bandas ao ar livre da praça vizinha.",
-          "Um pequeno tablado de madeira já montado dentro da passagem coberta.",
-          "Um grupo de cantores de coral acompanhando o saxofone e o acordeão.",
-          "A acústica natural da galeria de pedra.",
+          "Les micros prêtés par les groupes installés sur la place voisine.",
+          "Une petite estrade en bois déjà montée dans le passage couvert.",
+          "Un groupe de choristes qui chante avec le saxophone et l’accordéon.",
+          "La résonance naturelle des murs de pierre de la galerie couverte.",
         ],
         correctIndex: 3,
         explanation:
@@ -1431,20 +975,12 @@ export const FR_WAVE3_COMPREHENSION: Record<
       },
       {
         question:
-          "How does the crowd react to the impromptu jazz performance under the arcade?",
-        questionPt:
-          "Como o público reage à apresentação improvisada de jazz sob a galeria?",
+          "Comment le public réagit-il au concert de jazz improvisé sous la galerie ?",
         options: [
-          "About fifty people gather to clap along, an older couple starts dancing, and no one wants to leave.",
-          "Passersby applaud briefly before hurrying home while the rain is still light.",
-          "Nearby shopkeepers ask the trio to stop playing because the walkway is blocked.",
-          "Listeners convince the trio to move back onto the square as soon as the clouds thin.",
-        ],
-        optionsPt: [
-          "Cerca de cinquenta pessoas se reúnem marcando o ritmo, um casal idoso começa a dançar e ninguém quer ir embora.",
-          "Os transeuntes aplaudem brevemente antes de correr para casa enquanto a chuva ainda está fraca.",
-          "Lojistas vizinhos pedem que o trio pare de tocar porque a passagem ficou bloqueada.",
-          "Os ouvintes convencem o trio a voltar para a praça assim que as nuvens diminuem.",
+          "Environ cinquante personnes se rassemblent en tapant dans leurs mains, un couple âgé se met à danser et personne ne veut partir.",
+          "Les passants applaudissent brièvement avant de rentrer vite chez eux tant que la pluie reste légère.",
+          "Les commerçants voisins demandent au trio d’arrêter de jouer car le passage est bloqué.",
+          "Les spectateurs persuadent le trio de retourner sur la place dès que les nuages s’écartent.",
         ],
         correctIndex: 0,
         explanation:

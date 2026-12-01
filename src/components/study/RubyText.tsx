@@ -8,6 +8,8 @@ interface RubyTextProps {
   /** Optional explicit kana reading for single vocab words (aligned per kanji run) */
   reading?: string;
   studiedKanji: Set<string>;
+  /** Show furigana on all kanji (including studied kanji) when true */
+  showAll?: boolean;
   /** Visual scale of furigana text relative to base text */
   scale?: "display" | "body";
   className?: string;
@@ -17,12 +19,13 @@ export function RubyText({
   text,
   reading,
   studiedKanji,
+  showAll = false,
   scale = "body",
   className,
 }: RubyTextProps) {
   const segments: RubySegment[] = reading
     ? segmentWordWithReading(text, reading, studiedKanji)
-    : annotateJapaneseText(text, studiedKanji);
+    : annotateJapaneseText(text, studiedKanji, showAll);
 
   const rtClass =
     scale === "display"

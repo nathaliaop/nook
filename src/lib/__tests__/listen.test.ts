@@ -85,4 +85,38 @@ describe("Audio-first Listening exercises", () => {
   it("awards 5 Garden effort points for Listen cards (matching Vocab, Nuance, and Reading)", () => {
     expect(getExerciseEffortPoints("listen")).toBe(5);
   });
+
+  it("writes all Study Listening stems and answer choices in the target language with full JP furigana", async () => {
+    const { SEED_STUDY_ITEMS } = await import("@/data/curriculum-seed");
+    const JP_CHAR_RE = /[\u3040-\u30ff\u4e00-\u9faf]/;
+    const RUBY_TOKEN_RE = /[\u4e00-\u9faf\u3005]+\[[^\]]+\]/g;
+    const KANJI_RE = /[\u4e00-\u9faf]/;
+
+    const allListen = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "listen");
+    expect(allListen.length).toBeGreaterThanOrEqual(90);
+
+    for (const item of allListen) {
+      const payload = item.payload as ListenPayload;
+      for (const v of payload.variants) {
+        if (item.language === "JP") {
+          for (const field of [v.question, v.correctAnswer, ...v.distractors]) {
+            expect(
+              JP_CHAR_RE.test(field),
+              `${item.id} JP listen field not in Japanese: "${field}"`
+            ).toBe(true);
+            const stripped = field.replace(RUBY_TOKEN_RE, "");
+            expect(
+              KANJI_RE.test(stripped),
+              `${item.id} unannotated kanji in JP listen field: "${stripped}"`
+            ).toBe(false);
+          }
+        } else {
+          expect(
+            v.question,
+            `${item.id} FR listen question still in English: "${v.question}"`
+          ).not.toMatch(/^(Why|What|How|Where|When|Who|Which) /);
+        }
+      }
+    }
+  });
 });

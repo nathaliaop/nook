@@ -322,12 +322,6 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
           if (!ov) return v;
           return {
             ...v,
-            question: ov.question || v.question,
-            correctAnswer: ov.correctAnswer || v.correctAnswer,
-            distractors:
-              ov.distractors && ov.distractors.length === v.distractors.length
-                ? ov.distractors
-                : v.distractors,
             english: ov.translation || v.english,
             note: ov.note ?? v.note,
           };

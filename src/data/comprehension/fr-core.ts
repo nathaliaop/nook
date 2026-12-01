@@ -8,19 +8,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : Le visiteur du crépuscule
     [
       {
-        question: "What does the ginger cat do during his daily visits at dusk?",
-        questionPt: "O que o gato ruivo faz durante suas visitas diárias ao entardecer?",
+        question: "Que fait le chat roux lors de ses visites quotidiennes à la tombée du soir ?",
         options: [
-          "He slips into the kitchen looking for warm milk and scraps.",
-          "He curls up beside her mint teacup and sleeps until midnight.",
-          "He enjoys the evening warmth on the sill for fifteen minutes without asking inside.",
-          "He scratches at the windowpane until Camille lets him into the hallway.",
-        ],
-        optionsPt: [
-          "Ele entra sorrateiramente na cozinha procurando leite morno e restos.",
-          "Ele se enrosca ao lado da xícara de chá de hortelã e dorme até meia-noite.",
-          "Ele aproveita o calor da tarde no parapeito por quinze minutos sem pedir para entrar.",
-          "Ele arranha o vidro da janela até Camille deixá-lo entrar no corredor.",
+          "Il se faufile dans la cuisine pour chercher du lait tiède et des restes.",
+          "Il s’installe près de sa tasse de thé à la menthe et dort jusqu’à minuit.",
+          "Il reste sur le rebord pendant quinze minutes pour profiter de la douceur du soir, sans vouloir entrer.",
+          "Il gratte à la vitre jusqu’à ce que Camille lui ouvre le couloir.",
         ],
         correctIndex: 2,
         explanation:
@@ -29,19 +22,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto diz « Il ne demande jamais à entrer. Il profite simplement de la chaleur du soir pendant un quart d’heure ».",
       },
       {
-        question: "Why does Camille stay completely still when the cat first appears?",
-        questionPt: "Por que Camille fica completamente imóvel quando o gato aparece pela primeira vez?",
+        question: "Pourquoi Camille ne bouge-t-elle pas du tout quand le chat apparaît pour la première fois ?",
         options: [
-          "She wants to avoid startling him so he will stay on the windowsill.",
-          "She is trying to read a faded name written on his blue ribbon.",
-          "She is worried he might knock over her teacup near the open window.",
-          "She is unsure whether he belongs to a neighbor on the floor below.",
-        ],
-        optionsPt: [
-          "Ela quer evitar assustá-lo para que ele permaneça no parapeito.",
-          "Ela está tentando ler um nome desbotado escrito na fita azul dele.",
-          "Ela teme que ele derrube sua xícara de chá perto da janela aberta.",
-          "Ela não tem certeza se ele pertence a um vizinho do andar de baixo.",
+          "Elle ne veut pas lui faire peur afin qu’il reste sur le rebord de la fenêtre.",
+          "Elle essaie de lire un nom effacé sur son ruban bleu.",
+          "Elle a peur qu’il renverse sa tasse de thé près de la fenêtre ouverte.",
+          "Elle ne sait pas s’il appartient à un voisin de l’étage inférieur.",
         ],
         correctIndex: 0,
         explanation:
@@ -53,19 +39,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : Le petit mot plié
     [
       {
-        question: "What makes Camille anxious throughout Saturday before the cat returns?",
-        questionPt: "O que deixa Camille apreensiva durante todo o sábado antes de o gato voltar?",
+        question: "Qu’est-ce qui inquiète Camille tout au long du samedi avant le retour du chat ?",
         options: [
-          "She regrets telling a stranger which floor of the building she lives on.",
-          "She fears the cat might get caught in a storm near the outdoor market.",
-          "She thinks the owner might keep the cat indoors after seeing her note.",
-          "She worries she seemed nosy or that her folded paper fell into a gutter.",
-        ],
-        optionsPt: [
-          "Ela se arrepende de ter contado a um desconhecido em qual andar mora.",
-          "Ela teme que o gato seja pego por uma tempestade perto do mercado.",
-          "Ela acha que o dono pode prender o gato dentro de casa após ver o bilhete.",
-          "Ela teme ter parecido indiscreta ou que o papel dobrado tenha caído na calha.",
+          "Elle regrette d’avoir indiqué à un inconnu l’étage où elle habite.",
+          "Elle craint que le chat soit surpris par un orage près du marché.",
+          "Elle pense que le propriétaire va garder le chat à l’intérieur après avoir lu son mot.",
+          "Elle a peur d’avoir semblé trop curieuse ou que son billet plié soit tombé dans une gouttière.",
         ],
         correctIndex: 3,
         explanation:
@@ -74,19 +53,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto relata « Elle craint un peu d’avoir paru indiscrète, ou que le papier soit tombé dans une gouttière en chemin ».",
       },
       {
-        question: "What playful warning does “J.” include in the green-ink reply?",
-        questionPt: "Qual aviso bem-humorado “J.” inclui na resposta escrita em tinta verde?",
+        question: "Quel avertissement amusant « J. » ajoute-t-il dans sa réponse à l’encre verte ?",
         options: [
-          "Not to untie Safran’s blue ribbon because it is the only collar he wears.",
-          "Not to give Safran any cheese because he lies about being on a diet.",
-          "Not to leave the shutters open because he likes sneaking into kitchens.",
-          "Not to call him by name until he finishes his evening rooftop stroll.",
-        ],
-        optionsPt: [
-          "Não desamarrar a fita azul de Safran, pois é a única coleira que ele aceita.",
-          "Não dar queijo a Safran, porque ele mente sobre estar de dieta.",
-          "Não deixar as venezianas abertas, porque ele gosta de invadir cozinhas.",
-          "Não chamá-lo pelo nome antes de ele terminar o passeio pelos telhados.",
+          "De ne pas détacher le ruban bleu de Safran, car c’est le seul collier qu’il accepte.",
+          "De ne pas donner de fromage à Safran, car il ne dit pas la vérité sur son régime.",
+          "De ne pas laisser les volets ouverts, car il adore entrer dans les cuisines.",
+          "De ne pas l’appeler par son nom avant la fin de sa promenade du soir sur les toits.",
         ],
         correctIndex: 1,
         explanation:
@@ -98,19 +70,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Correspondance sur les tuiles
     [
       {
-        question: "What does Camille confide to “J.” about her recent move to Lyon?",
-        questionPt: "O que Camille confidencia a “J.” sobre sua mudança recente para Lyon?",
+        question: "Que confie Camille à « J. » au sujet de son récent déménagement à Lyon ?",
         options: [
-          "She moved for a new illustrator job and had been feeling a little lonely.",
-          "She came to study architecture and sketch the Fourvière basilica.",
-          "She plans to move back home once her temporary contract ends in winter.",
-          "She opened a small studio after leaving a tearoom job in another city.",
-        ],
-        optionsPt: [
-          "Ela se mudou para um novo cargo de ilustradora e vinha se sentindo um pouco sozinha.",
-          "Ela veio estudar arquitetura e desenhar a basílica de Fourvière.",
-          "Ela planeja voltar para casa assim que o contrato temporário terminar no inverno.",
-          "Ela abriu um pequeno ateliê depois de deixar um emprego em uma casa de chá.",
+          "Elle s’y est installée pour un travail d’illustratrice et éprouvait un peu de solitude.",
+          "Elle est venue étudier l’architecture et dessiner la basilique de Fourvière.",
+          "Elle compte rentrer chez elle dès la fin de son contrat temporaire en hiver.",
+          "Elle a ouvert un petit atelier après avoir quitté un emploi dans un salon de thé d’une autre ville.",
         ],
         correctIndex: 0,
         explanation:
@@ -119,19 +84,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ela admite que chegou « pour un nouveau poste d’illustratrice et qu’elle se sentait un peu seule dans cette grande ville ».",
       },
       {
-        question: "How does “J.” invite Camille to meet in person?",
-        questionPt: "Como “J.” convida Camille para se encontrarem pessoalmente?",
+        question: "Comment « J. » propose-t-il à Camille de se rencontrer en personne ?",
         options: [
-          "By sending a neat map showing the stairwell to the opposite balcony.",
-          "By tucking cinnamon tea leaves alongside the handwritten pear cake recipe.",
-          "By writing a formal invitation signed with a full name and door number.",
-          "By drawing a steaming teapot with two cups and suggesting real tea on Sunday.",
-        ],
-        optionsPt: [
-          "Enviando um mapa caprichado mostrando a escada até a sacada em frente.",
-          "Colocando folhas de chá com canela junto à receita manuscrita do bolo de peras.",
-          "Escrevendo um convite formal assinado com nome completo e número do apartamento.",
-          "Desenhando um bule fumegante com duas xícaras e propondo um chá de verdade no domingo.",
+          "En lui envoyant un plan précis de l’escalier qui mène au balcon d’en face.",
+          "En glissant des feuilles de thé à la cannelle avec la recette manuscrite du gâteau aux poires.",
+          "En rédigeant une invitation officielle signée de son nom complet et de son numéro d’appartement.",
+          "En dessinant une théière bien chaude avec deux tasses et en lui proposant de prendre le thé dimanche.",
         ],
         correctIndex: 3,
         explanation:
@@ -143,19 +101,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 4 : Un thé au-dessus de la ville
     [
       {
-        question: "What familiar item does Camille spot already displayed in Jeanne’s apartment?",
-        questionPt: "Qual objeto familiar Camille percebe que já está exposto no apartamento de Jeanne?",
+        question: "Quel objet familier Camille remarque-t-elle déjà exposé chez Jeanne ?",
         options: [
-          "Her folded notes pinned neatly beside a watercolor map of the Rhône.",
-          "Her blue-pencil sketch of Safran propped against a ceramic teapot.",
-          "A framed photo of Safran sitting beside the dried lavender wreath.",
-          "A stack of illustrated books Camille had worked on before arriving in Lyon.",
-        ],
-        optionsPt: [
-          "Seus bilhetes dobrados presos ao lado de um mapa em aquarela do Ródano.",
-          "Seu esboço de Safran a lápis azul apoiado contra um bule de cerâmica.",
-          "Uma foto emoldurada de Safran ao lado da guirlanda de lavanda seca.",
-          "Uma pilha de livros ilustrados nos quais Camille trabalhou antes de ir a Lyon.",
+          "Ses petits mots pliés, accrochés avec soin près d’une carte du Rhône à l’aquarelle.",
+          "Son dessin de Safran au crayon bleu, appuyé contre une théière en céramique.",
+          "Une photo encadrée de Safran posée près de la couronne de lavande séchée.",
+          "Une pile de livres illustrés auxquels Camille avait participé avant son arrivée à Lyon.",
         ],
         correctIndex: 1,
         explanation:
@@ -164,19 +115,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Junto às aquarelas de Jeanne está « le croquis au crayon bleu de Camille, déjà posé contre une théière en céramique ».",
       },
       {
-        question: "What does the closing scene convey about Camille’s new life in Lyon?",
-        questionPt: "O que a cena final transmite sobre a nova vida de Camille em Lyon?",
+        question: "Que montre la scène finale à propos de la nouvelle vie de Camille à Lyon ?",
         options: [
-          "She decides to adopt a rooftop cat of her own to keep her company.",
-          "She hopes Jeanne will teach her how to paint flowers in watercolor.",
-          "She finally feels genuinely at home in the city for the first time.",
-          "She feels relieved that Safran will no longer have to carry mail across roofs.",
-        ],
-        optionsPt: [
-          "Ela decide adotar um gato próprio para lhe fazer companhia no apartamento.",
-          "Ela espera que Jeanne lhe ensine a pintar flores em aquarela.",
-          "Ela finalmente se sente de fato em casa na cidade pela primeira vez.",
-          "Ela fica aliviada por Safran não precisar mais carregar recados pelos telhados.",
+          "Elle décide d’adopter elle aussi un chat des toits pour lui tenir compagnie.",
+          "Elle espère que Jeanne lui apprendra à peindre des fleurs à l’aquarelle.",
+          "Elle a enfin le sentiment d’être véritablement chez elle dans cette ville.",
+          "Elle est soulagée que Safran n’ait plus à transporter de courrier sur les toits.",
         ],
         correctIndex: 2,
         explanation:
@@ -194,19 +138,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : L’averse d’octobre
     [
       {
-        question: "Why does Léo step into the covered passage he had never noticed before?",
-        questionPt: "Por que Léo entra na galeria coberta que ele nunca havia notado antes?",
+        question: "Pourquoi Léo entre-t-il dans ce passage couvert qu’il n’avait jamais remarqué auparavant ?",
         options: [
-          "A coworker recommended a secondhand bookshop hidden beside a tearoom.",
-          "He is caught in a sudden downpour without an umbrella and ducks in for shelter.",
-          "He wants to take a quieter shortcut home away from the Grands Boulevards.",
-          "He is drawn inside by the chime of a brass bell near a bookbinder’s window.",
-        ],
-        optionsPt: [
-          "Um colega recomendou um sebo escondido ao lado de uma casa de chá.",
-          "Ele é pego por um temporal repentino sem guarda-chuva e entra para se abrigar.",
-          "Ele quer pegar um atalho mais calmo para casa longe dos Grands Boulevards.",
-          "Ele é atraído para dentro pelo tilintar de um sino de latão perto de um encadernador.",
+          "Un collègue lui a conseillé une librairie d’occasion cachée près d’un salon de thé.",
+          "Il est surpris par une forte averse sans parapluie et cherche à s’abriter.",
+          "Il souhaite prendre un raccourci plus calme loin des Grands Boulevards pour rentrer chez lui.",
+          "Il est attiré par le son d’une clochette en laiton près de la vitrine d’un relieur.",
         ],
         correctIndex: 1,
         explanation:
@@ -215,19 +152,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao sair do trabalho « Privé de parapluie et déjà trempé jusqu’aux épaules », Léo corre para debaixo do arco da galeria.",
       },
       {
-        question: "What captures Léo’s attention so deeply that he forgets the storm outside?",
-        questionPt: "O que prende tanto a atenção de Léo que ele esquece a tempestade lá fora?",
+        question: "Qu’est-ce qui captive tellement Léo qu’il en oublie l’orage dehors ?",
         options: [
-          "A long chat with the round-glasses bookseller about vintage travelogues.",
-          "A rare poetry collection perched near the top of the ceiling-high shelves.",
-          "The warm sound of rain tapping softly against the gallery’s tall glass roof.",
-          "The cream paper slips sticking out of nearly every book with blue-ink notes.",
-        ],
-        optionsPt: [
-          "Uma longa conversa com o livreiro de óculos redondos sobre relatos de viagem.",
-          "Uma coletânea rara de poesia no alto das estantes que vão até o teto.",
-          "O som suave da chuva batendo na alta cobertura de vidro da galeria.",
-          "As fichas de papel creme saindo de quase todos os livros com frases em tinta azul.",
+          "Une longue discussion avec le libraire aux lunettes rondes sur d’anciens récits de voyage.",
+          "Un recueil de poésie rare rangé tout en haut des étagères montant jusqu’au plafond.",
+          "Le bruit doux de la pluie qui frappe la grande verrière du passage.",
+          "Les petits cartons couleur crème dépassant de presque chaque livre et portant une phrase à l’encre bleue.",
         ],
         correctIndex: 3,
         explanation:
@@ -239,19 +169,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : La phrase glissée entre deux pages
     [
       {
-        question: "Why does the card tucked into the worn French paperback leave Léo frozen?",
-        questionPt: "Por que a ficha colocada no romance de bolso gasto deixa Léo paralisado?",
+        question: "Pourquoi la fiche glissée dans le roman de poche usé laisse-t-elle Léo immobile ?",
         options: [
-          "It mentions an old watchmaker along the Loire whom his family used to know.",
-          "The slanted blue handwriting reminds him of a colleague from his office.",
-          "Its words mirror his months-long hesitation about leaving his accounting job.",
-          "It warns readers not to expect a famous masterpiece from the worn volume.",
-        ],
-        optionsPt: [
-          "Ela menciona um velho relojoeiro do Loire que sua família costumava conhecer.",
-          "A letra azul inclinada lembra a de um colega de seu escritório.",
-          "Suas palavras refletem sua hesitação de meses em deixar o emprego de contador.",
-          "Ela alerta os leitores para não esperarem uma obra-prima famosa do livro gasto.",
+          "Elle évoque un vieil horloger des bords de Loire que sa famille connaissait autrefois.",
+          "L’écriture bleue penchée lui rappelle celle d’un collègue de son bureau.",
+          "Son message fait écho à son hésitation, depuis des mois, à abandonner son métier de comptable.",
+          "Elle prévient les lecteurs qu’il ne faut pas attendre un chef-d’œuvre célèbre de ce livre abîmé.",
         ],
         correctIndex: 2,
         explanation:
@@ -260,19 +183,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A ficha fala a quem « hésite encore à changer de vie », e « depuis des mois, il songe à quitter son poste de comptable ».",
       },
       {
-        question: "What does Monsieur Vasseur reveal when Léo asks who writes the notes?",
-        questionPt: "O que o senhor Vasseur revela quando Léo pergunta quem escreve os recados?",
+        question: "Que révèle monsieur Vasseur lorsque Léo lui demande qui rédige ces mots ?",
         options: [
-          "He says he no longer has the patience and hints at a devoted accomplice.",
-          "He admits he writes a sentence for each book while sorting evening deliveries.",
-          "He explains that regulars are invited to leave bookmarks inside used novels.",
-          "He says the previous shop owner left the slips inside the stock years ago.",
-        ],
-        optionsPt: [
-          "Ele diz que não tem mais paciência para isso e sugere uma cúmplice fiel.",
-          "Ele admite que escreve uma frase para cada livro enquanto organiza as entregas.",
-          "Ele explica que clientes assíduos são convidados a deixar recados nos romances.",
-          "Ele diz que o antigo dono do sebo deixou as fichas no estoque anos atrás.",
+          "Il explique qu’il n’a plus la patience de le faire et laisse entendre qu’une complice fidèle s’en charge.",
+          "Il avoue écrire une phrase pour chaque ouvrage en triant les livraisons du soir.",
+          "Il précise que les clients habitués sont invités à glisser des marque-pages dans les romans d’occasion.",
+          "Il affirme que l’ancien propriétaire de la boutique a laissé ces fiches dans le stock il y a longtemps.",
         ],
         correctIndex: 0,
         explanation:
@@ -284,19 +200,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Une réponse sur papier crème
     [
       {
-        question: "Why does Léo bring his cherished collection of stories about mountain craftspeople to the shop?",
-        questionPt: "Por que Léo leva ao sebo sua querida coletânea de contos sobre artesãos da montanha?",
+        question: "Pourquoi Léo apporte-t-il à la librairie son recueil de nouvelles préféré sur les artisans de montagne ?",
         options: [
-          "He wants to clear room on his bookshelf before changing careers.",
-          "Monsieur Vasseur asked for secondhand books about traditional handcrafts.",
-          "He hopes to exchange it for another novel written by the same author.",
-          "He wants to return the favor by leaving a recommendation and thank-you note.",
-        ],
-        optionsPt: [
-          "Ele quer liberar espaço na estante antes de mudar de carreira.",
-          "O senhor Vasseur pediu livros usados sobre ofícios artesanais tradicionais.",
-          "Ele espera trocá-lo por outro romance escrito pelo mesmo autor.",
-          "Ele quer retribuir o gesto deixando uma recomendação própria e um agradecimento.",
+          "Il veut faire de la place dans sa bibliothèque avant de changer de métier.",
+          "Monsieur Vasseur lui a demandé des livres d’occasion sur les savoir-faire traditionnels.",
+          "Il espère l’échanger contre un autre roman du même auteur.",
+          "Il souhaite rendre ce geste à son tour en y laissant une recommandation et un mot de remerciement.",
         ],
         correctIndex: 3,
         explanation:
@@ -305,19 +214,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Depois de terminar o romance, « Léo éprouve le besoin de rendre la pareille » com sua própria ficha e um P.S. de agradecimento.",
       },
       {
-        question: "What does Léo see when he glances back through the shop’s misted window?",
-        questionPt: "O que Léo vê ao olhar para trás pela vitrine embaçada da livraria?",
+        question: "Que voit Léo lorsqu’il jette un dernier regard à travers la vitrine embuée de la boutique ?",
         options: [
-          "Monsieur Vasseur moving his donated collection into the front display.",
-          "A young woman in a pine-green coat reading his slip and breaking into a smile.",
-          "A hurried commuter buying the short-story book without noticing the card.",
-          "A customer returning the watchmaker novel with a new note tucked inside.",
-        ],
-        optionsPt: [
-          "O senhor Vasseur colocando o livro doado na vitrine principal.",
-          "Uma jovem de casaco verde-pinheiro lendo sua ficha e abrindo um sorriso silencioso.",
-          "Um passante apressado comprando o livro de contos sem notar o cartão.",
-          "Um cliente devolvendo o romance do relojoeiro com um novo recado dentro.",
+          "Monsieur Vasseur qui place son recueil donné en évidence dans la vitrine.",
+          "Une jeune femme en manteau vert sapin qui parcourt sa fiche et se met à sourire.",
+          "Un passant pressé qui achète le livre de nouvelles sans remarquer la carte.",
+          "Un client qui rapporte le roman sur l’horloger avec un nouveau billet à l’intérieur.",
         ],
         correctIndex: 1,
         explanation:
@@ -329,19 +231,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 4 : L’écriture à l’encre bleue
     [
       {
-        question: "Who is Clara, and why does she leave handwritten notes in the shop’s books?",
-        questionPt: "Quem é Clara e por que ela deixa recados manuscritos nos livros da loja?",
+        question: "Qui est Clara et pourquoi glisse-t-elle des messages manuscrits dans les livres de la boutique ?",
         options: [
-          "She is Monsieur Vasseur’s niece who reads new arrivals to guide wandering readers.",
-          "She is a bookbinder next door who catalogs rare editions on Saturday mornings.",
-          "She is a regular tearoom patron who trades book blurbs for secondhand novels.",
-          "She is an editor collecting reader reactions for an independent Paris press.",
-        ],
-        optionsPt: [
-          "Ela é sobrinha do senhor Vasseur e lê os novos livros para guiar leitores perdidos.",
-          "Ela é encadernadora da loja vizinha e cataloga edições raras aos sábados.",
-          "Ela é cliente da casa de chá que troca sinopses escritas por romances usados.",
-          "Ela é editora e reúne reações de leitores para uma editora independente de Paris.",
+          "C’est la nièce de monsieur Vasseur, et elle lit les nouveautés pour orienter les lecteurs indécis.",
+          "C’est une relieuse de la boutique voisine qui classe les éditions rares le samedi matin.",
+          "C’est une habituée du salon de thé qui échange des résumés contre des romans d’occasion.",
+          "C’est une éditrice qui recueille les avis des lecteurs pour une maison parisienne indépendante.",
         ],
         correctIndex: 0,
         explanation:
@@ -350,19 +245,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Clara explica ser « la nièce de Monsieur Vasseur » e ler as novidades « pour laisser une petite boussole aux lecteurs égarés ».",
       },
       {
-        question: "What concrete action shows Léo has begun acting on his wish to change direction?",
-        questionPt: "Que atitude concreta mostra que Léo começou a agir sobre seu desejo de mudar de rumo?",
+        question: "Quel geste concret prouve que Léo a commencé à concrétiser son envie de changer de voie ?",
         options: [
-          "He resigned from accounting and offered to manage L’Encre Grise on Saturdays.",
-          "He booked a weekend train along the Loire to visit old watchmakers’ workshops.",
-          "He enrolled the evening before in a fine woodworking evening class.",
-          "He started drafting short stories about Paris’s covered passages in blue ink.",
-        ],
-        optionsPt: [
-          "Ele pediu demissão da contabilidade e se ofereceu para gerir a L’Encre Grise aos sábados.",
-          "Ele comprou uma passagem de trem pelo Loire para visitar oficinas de relojoeiros.",
-          "Ele se inscreveu na véspera em um curso noturno de marcenaria fina.",
-          "Ele começou a escrever contos sobre as galerias cobertas de Paris em tinta azul.",
+          "Il a quitté la comptabilité et proposé de tenir L’Encre Grise le samedi.",
+          "Il a réservé un billet de train pour le week-end afin de visiter d’anciens ateliers d’horlogerie sur la Loire.",
+          "Il s’est inscrit la veille à des cours du soir d’ébénisterie.",
+          "Il a commencé à écrire à l’encre bleue des nouvelles sur les passages couverts parisiens.",
         ],
         correctIndex: 2,
         explanation:
@@ -380,19 +268,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : La boîte du grenier
     [
       {
-        question: "What detail shows that the three July 1978 postcards were never mailed?",
-        questionPt: "Qual detalhe mostra que os três cartões-postais de julho de 1978 nunca foram enviados?",
+        question: "Quel détail prouve que les trois cartes postales de juillet 1978 n’ont jamais été postées ?",
         options: [
-          "They are still sealed inside an unaddressed envelope tied with twine.",
-          "Their backs contain charcoal sketches instead of a mailing address.",
-          "The name of the lighthouse on Pointe du Grouin was left blank.",
-          "None of the three cards has a postage stamp on it.",
-        ],
-        optionsPt: [
-          "Eles ainda estão lacrados dentro de um envelope sem endereço preso com barbante.",
-          "O verso deles traz desenhos a carvão em vez de um endereço postal.",
-          "O nome do farol na Pointe du Grouin ficou em branco.",
-          "Nenhum dos três cartões tem selo postal.",
+          "Elles sont encore enfermées dans une enveloppe sans adresse attachée par une ficelle.",
+          "Leur verso comporte des croquis au fusain à la place d’une adresse postale.",
+          "Le nom du phare de la pointe du Grouin n’y a pas été inscrit.",
+          "Il n’y a de timbre sur aucune des trois cartes.",
         ],
         correctIndex: 3,
         explanation:
@@ -401,19 +282,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto observa explicitamente: « Aucune ne porte de timbre : elles n’ont jamais été envoyées ».",
       },
       {
-        question: "According to Inès’s mother, why might Odette never have sent the postcards?",
-        questionPt: "Segundo a mãe de Inès, por que Odette talvez nunca tenha enviado os cartões-postais?",
+        question: "Selon la mère d’Inès, pourquoi Odette n’a-t-elle peut-être jamais envoyé ces cartes postales ?",
         options: [
-          "Solène moved away from the lighthouse cottage before summer ended.",
-          "Odette had to leave early for a job in Rennes and may not have dared mail them later.",
-          "The two friends lost touch after a fierce storm shut down the ferry.",
-          "Odette forgot where she had hidden the tin biscuit box in the attic.",
-        ],
-        optionsPt: [
-          "Solène se mudou da casa do farol antes de o verão terminar.",
-          "Odette teve de partir cedo para trabalhar em Rennes e talvez não tenha ousado enviá-los depois.",
-          "As duas amigas perderam contato depois que uma tempestade fechou a balsa.",
-          "Odette esqueceu onde havia guardado a lata de biscoitos no sótão.",
+          "Solène a quitté la maison du phare avant la fin de l’été.",
+          "Odette a dû partir travailler à Rennes plus tôt que prévu et n’a sans doute plus osé les poster ensuite.",
+          "Les deux amies ont perdu contact après qu’une violente tempête a interrompu le ferry.",
+          "Odette a oublié l’endroit où elle avait caché la boîte à biscuits en fer dans le grenier.",
         ],
         correctIndex: 1,
         explanation:
@@ -425,19 +299,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : Le sentier des douaniers
     [
       {
-        question: "Which two landmarks from Odette’s first two postcards does Inès find along the trail?",
-        questionPt: "Quais dois lugares dos dois primeiros cartões de Odette Inès encontra ao longo da trilha?",
+        question: "Quels deux lieux évoqués sur les deux premières cartes d’Odette Inès retrouve-t-elle sur le sentier ?",
         options: [
-          "A narrow pebble cove with a cliff shelter and a stone bench atop a headland.",
-          "A wooden ferry dock at low tide and an old granite customs house.",
-          "A sandy bay dotted with white boats and a ruined stone tower above the gulls.",
-          "A sheltered harbor wall and a grassy hillside beside a village chapel.",
-        ],
-        optionsPt: [
-          "Uma enseada estreita de seixos com abrigo no rochedo e um banco de pedra no alto de um promontório.",
-          "Um píer de madeira na maré baixa e uma antiga casa de alfândega em granito.",
-          "Uma baía arenosa cheia de barcos brancos e uma torre de pedra em ruínas acima das gaivotas.",
-          "Um cais abrigado e uma encosta gramada ao lado de uma capela do vilarejo.",
+          "Une petite crique de galets avec un abri dans la roche et un banc de pierre au sommet d’une pointe.",
+          "Un embarcadère en bois à marée basse et une ancienne maison des douanes en granit.",
+          "Une baie de sable parsemée de bateaux blancs et une tour en ruine au-dessus des mouettes.",
+          "Une digue de port abritée et une colline herbeuse près d’une chapelle de village.",
         ],
         correctIndex: 0,
         explanation:
@@ -446,19 +313,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Inès chega a « une anse étroite, bordée de galets lisses » com « l’abri naturel creusé dans la falaise », e depois ao « banc de pierre » no alto do promontório.",
       },
       {
-        question: "What solemn promise did Odette add on the second postcard?",
-        questionPt: "Que promessa solene Odette acrescentou no segundo cartão-postal?",
+        question: "Quelle promesse solennelle Odette a-t-elle ajoutée sur la deuxième carte postale ?",
         options: [
-          "To mail her charcoal drawings of the bay as soon as she settled in Rennes.",
-          "To return every July so they could watch the coastal storms from the cliff.",
-          "That if she left without saying goodbye, she would come back on a windy day.",
-          "That Solène should keep the tin box and ferry ticket until they met again.",
-        ],
-        optionsPt: [
-          "Enviar seus desenhos a carvão da baía assim que se instalasse em Rennes.",
-          "Voltar todo mês de julho para observarem as tempestades costeiras do penhasco.",
-          "Que, se partisse sem se despedir, voltaria para encontrá-la em um dia de vento forte.",
-          "Que Solène guardasse a caixa de lata e o bilhete da balsa até se reencontrarem.",
+          "D’envoyer ses dessins au fusain de la baie dès son installation à Rennes.",
+          "De revenir chaque mois de juillet pour observer les tempêtes depuis la falaise.",
+          "De revenir la retrouver un jour de vent fort si elle partait sans lui dire au revoir.",
+          "Que Solène conserve la boîte en fer et le billet de ferry jusqu’à leurs retrouvailles.",
         ],
         correctIndex: 2,
         explanation:
@@ -470,19 +330,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : La maison au bout de la pointe
     [
       {
-        question: "How does Solène react upon recognizing Odette’s handwriting on the postcards?",
-        questionPt: "Como Solène reage ao reconhecer a caligrafia de Odette nos cartões-postais?",
+        question: "Comment Solène réagit-elle en reconnaissant l’écriture d’Odette sur les cartes postales ?",
         options: [
-          "She laughs gently and says she had already heard news of Odette from Rennes.",
-          "She hesitates at the gate, unsure whether Inès is really Odette’s granddaughter.",
-          "She falls speechless with emotion, admitting she long feared Odette had forgotten her.",
-          "She apologizes for having painted over the old wooden slipway near the cove.",
-        ],
-        optionsPt: [
-          "Ela ri suavemente e diz que já tinha recebido notícias de Odette vindas de Rennes.",
-          "Ela hesita no portão, sem ter certeza se Inès é mesmo neta de Odette.",
-          "Ela fica muda de emoção, admitindo ter temido por anos que Odette a houvesse esquecido.",
-          "Ela pede desculpas por ter reformado a antiga rampa branca perto da enseada.",
+          "Elle rit doucement et explique qu’elle avait déjà eu des nouvelles d’Odette depuis Rennes.",
+          "Elle hésite devant le portail, ne sachant pas si Inès est vraiment la petite-fille d’Odette.",
+          "Elle reste sans voix sous le coup de l’émotion et avoue avoir longtemps cru qu’Odette l’avait oubliée.",
+          "Elle s’excuse d’avoir repeint l’ancienne cale en bois près de la crique.",
         ],
         correctIndex: 2,
         explanation:
@@ -491,19 +344,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Solène « reste muette un long moment » e sussurra « J’ai cru pendant des années qu’elle m’avait oubliée en partant à la ville ».",
       },
       {
-        question: "What quiet conclusion does Inès draw as she walks back at dusk?",
-        questionPt: "Qual conclusão serena Inès tira ao pegar o caminho de volta ao entardecer?",
+        question: "Quelle conclusion paisible Inès tire-t-elle sur le chemin du retour au crépuscule ?",
         options: [
-          "Even forty years later, promises made on a windy day still reach their destination.",
-          "She should search her grandmother’s attic again for Solène’s missing replies.",
-          "Breton customs like warm cider and prune cake have stayed unchanged since 1978.",
-          "She will invite Solène to Saint-Malo so her mother can hear stories of the lighthouse.",
-        ],
-        optionsPt: [
-          "Mesmo quarenta anos depois, promessas feitas em um dia de vento forte chegam a bom porto.",
-          "Ela deve procurar de novo no sótão da avó pelas respostas perdidas de Solène.",
-          "Costumes bretões como cidra morna e far breton permanecem iguais desde 1978.",
-          "Ela vai convidar Solène a Saint-Malo para que sua mãe ouça histórias do farol.",
+          "Même après quarante ans, les promesses faites par grand vent finissent toujours par atteindre leur but.",
+          "Elle devrait fouiller à nouveau le grenier de sa grand-mère pour retrouver les réponses de Solène.",
+          "Les traditions bretonnes comme le cidre tiède et le far aux pruneaux n’ont pas changé depuis 1978.",
+          "Elle invitera Solène à Saint-Malo afin que sa mère entende les souvenirs du phare.",
         ],
         correctIndex: 0,
         explanation:
@@ -520,19 +366,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-boulangerie": [
     [
       {
-        question: "What visual sign hints that the first batch of bread has just come out of the oven?",
-        questionPt: "Qual sinal visual indica que a primeira fornada de pão acabou de sair do forno?",
+        question: "Quel indice visuel laisse deviner que la première fournée de pain vient de sortir du four ?",
         options: [
-          "A chalkboard on the sidewalk announcing hot croissants and brioche.",
-          "A light veil of steam clouding the bakery windows.",
-          "A long line of regulars waiting outside before seven-fifteen.",
-          "The baker lifting wooden shutters to let the scent reach the square.",
-        ],
-        optionsPt: [
-          "Uma lousa na calçada anunciando croissants e brioches quentes.",
-          "Uma leve camada de vapor embaçando as vitrines da padaria.",
-          "Uma longa fila de clientes esperando do lado de fora antes das sete e quinze.",
-          "A padeira abrindo as venezianas para o aroma chegar à praça.",
+          "Une ardoise sur le trottoir qui annonce des croissants et de la brioche chauds.",
+          "Une fine couche de buée qui recouvre les vitres de la boulangerie.",
+          "Une longue file d’habitués qui attendent dehors avant sept heures et quart.",
+          "La boulangère qui ouvre les volets en bois pour laisser l’odeur gagner la place.",
         ],
         correctIndex: 1,
         explanation:
@@ -541,19 +380,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O narrador nota que « Les vitres de la boulangerie sont couvertes d’un peu de buée, comme un signe discret que la première fournée vient tout juste de sortir du four ».",
       },
       {
-        question: "What detail best illustrates the friendly, neighborhood feel inside the bakery?",
-        questionPt: "Qual detalhe melhor ilustra o clima acolhedor e de vizinhança dentro da padaria?",
+        question: "Quel détail montre le mieux l’ambiance chaleureuse de quartier dans la boulangerie ?",
         options: [
-          "Neighbors linger over morning coffee at small tables near the window.",
-          "Everyone in line debates local news before stepping up to the register.",
-          "The baker sets aside extra pastries for regulars who oversleep.",
-          "The baker already knows almost everyone’s preferred morning order.",
-        ],
-        optionsPt: [
-          "Os vizinhos demoram tomando café da manhã em mesinhas perto da vitrine.",
-          "Todos na fila comentam notícias do bairro antes de chegar ao caixa.",
-          "A padeira separa doces extras para os clientes que perdem a hora.",
-          "A padeira já conhece o pedido preferido de quase todo mundo.",
+          "Les voisins prennent leur temps autour d’un café près de la vitrine.",
+          "Les clients dans la file discutent des nouvelles du quartier avant de payer.",
+          "La boulangère met des viennoiseries de côté pour les habitués qui se réveillent tard.",
+          "La boulangère connaît déjà par cœur ce que préfèrent presque tous ses clients.",
         ],
         correctIndex: 3,
         explanation:
@@ -562,19 +394,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto destaca que « la boulangère connaît les préférences de presque tout le monde », como os croissants do vizinho do terceiro andar e o brioche fatiado da senhora Leroy.",
       },
       {
-        question: "What happens to the crispy end piece of the baguette (le quignon) on the walk home?",
-        questionPt: "O que acontece com a pontinha crocante da baguete (le quignon) no caminho de volta?",
+        question: "Qu’arrive-t-il au quignon croustillant de la baguette sur le chemin du retour ?",
         options: [
-          "The narrator snaps it off and eats it before even reaching the front door.",
-          "The narrator saves it carefully to dip in coffee once back inside.",
-          "The narrator shares it with a neighbor met at the corner of the street.",
-          "The narrator leaves it wrapped tightly so the crust stays hazelnut-brown.",
-        ],
-        optionsPt: [
-          "O narrador quebra e come a pontinha antes mesmo de chegar à porta de casa.",
-          "O narrador guarda o pedaço com cuidado para molhar no café ao entrar.",
-          "O narrador divide a ponta com um vizinho encontrado na esquina.",
-          "O narrador mantém o pão bem embrulhado para preservar a casca dourada.",
+          "Le narrateur le casse et le mange avant même d’arriver devant chez lui.",
+          "Le narrateur le garde précieusement pour le tremper dans son café à la maison.",
+          "Le narrateur le partage avec un voisin croisé au coin de la rue.",
+          "Le narrateur le laisse bien emballé pour que la croûte reste dorée.",
         ],
         correctIndex: 0,
         explanation:
@@ -591,19 +416,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-marche": [
     [
       {
-        question: "What amused observation does the narrator make about shopping at the Saturday market?",
-        questionPt: "Que observação bem-humorada o narrador faz sobre fazer compras na feira de sábado?",
+        question: "Quelle remarque amusée le narrateur fait-il à propos des courses au marché du samedi ?",
         options: [
-          "Vendors write prices in chalk even though regulars rarely read the slates.",
-          "Most people arrive at eight o’clock only to wait until eleven to buy cheese.",
-          "Shoppers arrive with a very short list yet are nearly certain to buy twice as much.",
-          "Everyone carries a wicker basket even though vendors wrap everything in paper.",
-        ],
-        optionsPt: [
-          "Os feirantes escrevem os preços a giz, embora os clientes raramente leiam as lousas.",
-          "A maioria chega às oito horas só para esperar até as onze para comprar queijo.",
-          "As pessoas chegam com uma lista bem curta, mas quase certas de comprar o dobro do previsto.",
-          "Todos levam cesta de vime, embora os vendedores embrulhem tudo em papel.",
+          "Les commerçants écrivent les prix à la craie alors que les habitués lisent rarement les ardoises.",
+          "La plupart des gens arrivent à huit heures mais attendent onze heures pour acheter du fromage.",
+          "On arrive avec une toute petite liste, tout en sachant presque à coup sûr qu’on achètera deux fois plus.",
+          "Tout le monde vient avec un panier en osier même si les vendeurs emballent tout dans du papier.",
         ],
         correctIndex: 2,
         explanation:
@@ -612,19 +430,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A abertura comenta que se vai com « une liste très courte, et la certitude presque absolue d’acheter deux fois plus que prévu ».",
       },
       {
-        question: "What happens every time the narrator visits the cheesemonger’s van?",
-        questionPt: "O que acontece sempre que o narrador para na van do queijeiro?",
+        question: "Que se passe-t-il chaque fois que le narrateur s’arrête devant le camion du fromager ?",
         options: [
-          "He immediately offers a thin sliver of eighteen-month aged comté on his knife tip.",
-          "He recommends pairing honey-sweet peaches with fresh goat cheese in waxed paper.",
-          "He wraps up the narrator’s regular wedge before asking which cheese is wanted.",
-          "He invites passersby to guess the age of the comté before tasting its hazelnut flavor.",
-        ],
-        optionsPt: [
-          "Ele oferece logo uma fatia fina de comté maturado por dezoito meses na ponta da faca.",
-          "Ele recomenda combinar pêssegos doces como mel com queijo de cabra fresco.",
-          "Ele já embrulha o pedaço de sempre antes de perguntar qual queijo o cliente quer.",
-          "Ele desafia os clientes a adivinharem o tempo de cura do comté antes de prová-lo.",
+          "Le fromager lui tend tout de suite une fine tranche de comté affiné dix-huit mois au bout de son couteau.",
+          "Il lui conseille d’associer des pêches très sucrées avec du fromage de chèvre frais dans du papier ciré.",
+          "Il emballe déjà son morceau habituel avant même de lui demander quel fromage il souhaite.",
+          "Il propose aux passants de deviner l’âge du comté avant d’en goûter le parfum de noisette.",
         ],
         correctIndex: 0,
         explanation:
@@ -633,19 +444,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Antes mesmo de o narrador escolher, « il coupe une fine lamelle de comté affiné et me la tend au bout de son couteau ».",
       },
       {
-        question: "How does the narrator close out the market morning around eleven o’clock?",
-        questionPt: "Como o narrador encerra a manhã de feira por volta das onze horas?",
+        question: "Comment le narrateur termine-t-il sa matinée au marché vers onze heures ?",
         options: [
-          "By stopping back at the produce stall for fresh basil and strawberries.",
-          "By hurrying straight home to put the heavy wicker basket in the kitchen.",
-          "By inviting passing neighbors over for an early weekend lunch.",
-          "By enjoying an espresso for fifteen minutes on the terrace of the café across the square.",
-        ],
-        optionsPt: [
-          "Voltando à barraca de verduras para buscar manjericão fresco e morangos.",
-          "Correndo direto para casa para guardar a cesta de vime pesada na cozinha.",
-          "Convidando os vizinhos que passam para um almoço cedo de fim de semana.",
-          "Tomando um expresso por quinze minutos na calçada do café em frente à praça.",
+          "En repassant au stand de légumes pour prendre du basilic frais et des fraises.",
+          "En rentrant vite chez lui pour déposer son lourd panier en osier dans la cuisine.",
+          "En invitant des voisins de passage à déjeuner tôt le week-end.",
+          "En savourant un expresso pendant un quart d’heure à la terrasse du café en face de la place.",
         ],
         correctIndex: 3,
         explanation:
@@ -662,19 +466,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-bouquiniste": [
     [
       {
-        question: "According to the passage, what is the best mindset for browsing the Seine bookstalls?",
-        questionPt: "Segundo o texto, qual é a melhor postura para explorar as bancas de livros do Sena?",
+        question: "Selon le texte, quel est le meilleur état d’esprit pour parcourir les boîtes des bouquinistes ?",
         options: [
-          "Browsing at random without a rigid goal so chance discoveries can happen.",
-          "Bringing a list of specific rare editions to compare prices along the quay.",
-          "Arriving right as the padlocks open to find vintage movie posters first.",
-          "Focusing only on bound nineteenth-century books rather than paperbacks.",
-        ],
-        optionsPt: [
-          "Garimpar ao acaso sem uma ideia rígida para aproveitar descobertas inesperadas.",
-          "Levar uma lista de edições raras específicas para comparar preços ao longo do cais.",
-          "Chegar assim que os cadeados abrem para achar pôsteres antigos de cinema primeiro.",
-          "Focar apenas em edições encadernadas antigas em vez de livros de bolso.",
+          "Se promener sans but précis afin de laisser place aux belles trouvailles imprévues.",
+          "Apporter une liste d’éditions rares précises pour comparer les prix le long du quai.",
+          "Arriver dès l’ouverture des cadenas pour dénicher en premier d’anciennes affiches de cinéma.",
+          "Ne s’intéresser qu’aux livres reliés du XIXe siècle plutôt qu’aux éditions de poche.",
         ],
         correctIndex: 0,
         explanation:
@@ -683,19 +480,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O autor explica: « On ne vient pas ici avec une idée trop précise. Tout le plaisir consiste justement à chiner au hasard ».",
       },
       {
-        question: "How can the bouquinistes help if you are searching for an out-of-print book?",
-        questionPt: "Como os livreiros do cais podem ajudar se você procura um livro fora de catálogo?",
+        question: "Comment les bouquinistes peuvent-ils aider si l’on cherche un ouvrage épuisé ?",
         options: [
-          "They can order a reprinted copy from an independent publisher within a week.",
-          "They check a shared inventory notebook kept along the stone parapet.",
-          "They often know which colleague a couple of bridges away has it in a specific box.",
-          "They trade titles with passing river barges that collect books across Paris.",
-        ],
-        optionsPt: [
-          "Eles podem encomendar uma reimpressão em uma editora independente em uma semana.",
-          "Eles consultam um caderno de estoque compartilhado ao longo do parapeito de pedra.",
-          "Eles costumam saber qual colega, duas pontes adiante, guarda o livro em certa caixa.",
-          "Eles trocam títulos com barcos do rio que recolhem livros usados por Paris.",
+          "Ils peuvent commander une réédition chez un éditeur indépendant sous une semaine.",
+          "Ils consultent un carnet d’inventaire commun conservé le long du parapet en pierre.",
+          "Ils savent souvent quel confrère, quelques ponts plus loin, le conserve dans une boîte précise.",
+          "Ils échangent des titres avec les péniches qui récupèrent des livres dans tout Paris.",
         ],
         correctIndex: 2,
         explanation:
@@ -704,19 +494,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto destaca que « ils savent souvent quel collègue, deux ponts plus loin, le garde au fond de sa troisième boîte ».",
       },
       {
-        question: "What does the writer describe as the “quiet magic” of the embankments?",
-        questionPt: "O que o autor descreve como a “magia discreta” dos cais do Sena?",
+        question: "Qu’est-ce que l’auteur appelle la « magie discrète » des quais de la Seine ?",
         options: [
-          "The distinctive dark-green paint nicknamed “railcar green” on every box.",
-          "Giving forgotten stories a second life by placing them in a new reader’s hands.",
-          "Watching the slanting afternoon light gild Notre-Dame while barges drift past.",
-          "Finding expensive collector’s engravings hidden behind modest paperbacks.",
-        ],
-        optionsPt: [
-          "A pintura verde-escura característica apelidada de “verde-vagão” em cada caixa.",
-          "Dar uma segunda vida a histórias esquecidas ao colocá-las nas mãos de um novo leitor.",
-          "Observar a luz dourada do fim de tarde em Notre-Dame enquanto as barcaças passam.",
-          "Encontrar gravuras caras de colecionador escondidas atrás de livros simples.",
+          "La peinture vert foncé si particulière, appelée « vert wagon », qui recouvre chaque boîte.",
+          "Permettre à des récits oubliés de revivre entre les mains d’un nouveau lecteur.",
+          "Admirer la lumière dorée de fin d’après-midi sur Notre-Dame pendant que passent les péniches.",
+          "Découvrir des gravures de collection très chères cachées derrière de simples livres de poche.",
         ],
         correctIndex: 1,
         explanation:
@@ -733,19 +516,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-dimanche": [
     [
       {
-        question: "Why does the narrator decide to turn off the phone and hide it in a kitchen drawer?",
-        questionPt: "Por que o narrador decide desligar o telefone e guardá-lo em uma gaveta da cozinha?",
+        question: "Pourquoi le narrateur choisit-il d’éteindre son téléphone et de le ranger dans un tiroir de la cuisine ?",
         options: [
-          "Friends had been sending urgent work messages all weekend long.",
-          "The narrator wanted to finish a thick novel before Monday morning.",
-          "The phone’s battery was draining too fast from watching videos.",
-          "Weekends felt chopped up by alerts, and the narrator wanted one uninterrupted day.",
-        ],
-        optionsPt: [
-          "Os amigos vinham mandando mensagens urgentes de trabalho no fim de semana.",
-          "O narrador queria terminar um romance longo antes da manhã de segunda-feira.",
-          "A bateria do celular estava acabando rápido demais por causa dos vídeos.",
-          "Os fins de semana pareciam picotados por alertas e ele queria um dia inteiro sem interrupção.",
+          "Ses amis lui envoyaient sans arrêt des messages professionnels urgents tout le week-end.",
+          "Il voulait absolument terminer un gros roman avant lundi matin.",
+          "La batterie de son téléphone se vidait trop vite à force de regarder des vidéos.",
+          "Ses week-ends étaient sans cesse coupés par des notifications et il voulait vivre une journée entière au calme.",
         ],
         correctIndex: 3,
         explanation:
@@ -754,19 +530,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Após semanas de fins de semana « découpés en dizaines de messages, d’alertes », o narrador queria « retrouver le goût d’une journée entière, sans interruption ».",
       },
       {
-        question: "What comical habit catches the narrator off guard during the first hour?",
-        questionPt: "Qual hábito cômico pega o narrador de surpresa durante a primeira hora?",
+        question: "Quel réflexe amusant surprend le narrateur au cours de la première heure ?",
         options: [
-          "Turning on the radio three times hoping to hear the afternoon weather report.",
-          "Reaching across the table three times in a row for a screen that was not there.",
-          "Opening the kitchen drawer twice to check if any notifications were waiting.",
-          "Checking the wall clock every few minutes while waiting for the coffee to brew.",
-        ],
-        optionsPt: [
-          "Ligar o rádio três vezes esperando ouvir a previsão do tempo para a tarde.",
-          "Levar a mão à mesa três vezes seguidas procurando uma tela que não estava lá.",
-          "Abrir a gaveta da cozinha duas vezes para ver se havia alguma notificação.",
-          "Olhar o relógio de parede a cada poucos minutos enquanto o café ficava pronto.",
+          "Allumer la radio trois fois dans l’espoir d’entendre la météo de l’après-midi.",
+          "Tendre la main sur la table trois fois de suite pour attraper un écran qui n’y est pas.",
+          "Ouvrir deux fois le tiroir de la cuisine pour vérifier s’il avait reçu des messages.",
+          "Regarder l’horloge murale toutes les quelques minutes en attendant que le café passe.",
         ],
         correctIndex: 1,
         explanation:
@@ -775,19 +544,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Como o narrador recorda, « Trois fois de suite, ma main droite s’est posée sur la table à la recherche d’un écran absent ».",
       },
       {
-        question: "What insight does the narrator gain by the time evening arrives?",
-        questionPt: "Que percepção o narrador tem quando a noite chega?",
+        question: "De quoi le narrateur prend-il conscience quand le soir arrive ?",
         options: [
-          "Listening to the radio and cooking soup are the best ways to pass a slow Sunday.",
-          "Friends quickly understand when replies are delayed until Monday morning.",
-          "Mild boredom is actually a precious quiet space where our thoughts can breathe.",
-          "Looking out the window is more enjoyable than checking any weather forecast.",
-        ],
-        optionsPt: [
-          "Ouvir rádio e fazer sopa são as melhores formas de passar um domingo calmo.",
-          "Os amigos logo entendem quando as respostas ficam para a manhã de segunda-feira.",
-          "O tédio leve é, na verdade, um luxo precioso onde nossas ideias finalmente respiram.",
-          "Olhar pela janela é mais agradável do que consultar qualquer previsão do tempo.",
+          "Écouter la radio et préparer une soupe sont les meilleures façons d’occuper un dimanche tranquille.",
+          "Les amis comprennent très bien qu’on ne leur réponde que le lundi matin.",
+          "Ce petit ennui est en fait un moment de silence précieux qui permet à nos pensées de respirer.",
+          "Regarder par la fenêtre est plus agréable que de consulter n’importe quel bulletin météo.",
         ],
         correctIndex: 2,
         explanation:
@@ -804,19 +566,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-cinema": [
     [
       {
-        question: "How does this neighborhood art-house cinema contrast with big commercial theaters?",
-        questionPt: "Como esse pequeno cinema de bairro contrasta com grandes redes comerciais?",
+        question: "En quoi ce petit cinéma de quartier se distingue-t-il des grands complexes commerciaux ?",
         options: [
-          "It changes its film schedule daily and welcomes only solo moviegoers.",
-          "It projects silent films accompanied by live music on rainy Tuesday nights.",
-          "It avoids noisy popcorn tubs and twenty minutes of deafening commercials.",
-          "It replaces paper tickets with monthly passes sold at the nearby florist.",
-        ],
-        optionsPt: [
-          "Ele muda a programação todos os dias e recebe apenas espectadores sozinhos.",
-          "Ele exibe filmes mudos com música ao vivo nas noites chuvosas de terça-feira.",
-          "Ele dispensa baldes barulhentos de pipoca e vinte minutos de anúncios ensurdecedores.",
-          "Ele substitui ingressos de papel por passes mensais vendidos na floricultura vizinha.",
+          "Il change sa programmation chaque jour et n’accueille que des spectateurs venus seuls.",
+          "Il projette des films muets accompagnés de musique en direct les mardis soirs de pluie.",
+          "On n’y trouve ni gros seaux de pop-corn bruyants ni vingt minutes de publicités trop fortes.",
+          "Il remplace les billets en papier par des abonnements mensuels vendus chez le fleuriste voisin.",
         ],
         correctIndex: 2,
         explanation:
@@ -825,19 +580,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O narrador valoriza o fato de que « Ici, pas de grands seaux de pop-corn bruyants ni vingt minutes de publicités assourdissantes ».",
       },
       {
-        question: "What creates the “strange, gentle camaraderie” the narrator describes inside the auditorium?",
-        questionPt: "O que cria a “camaradagem estranha e muito doce” descrita pelo narrador na sala?",
+        question: "Qu’est-ce qui fait naître cette « camaraderie étrange et très douce » décrite par le narrateur dans la salle ?",
         options: [
-          "Sharing the darkness with thirty strangers who laugh and hold their breath together.",
-          "Chatting with the retired couple in the third row before the lights go down.",
-          "Flipping through the monthly program alongside students in the lobby.",
-          "Listening to the ticket seller discuss the film’s score before the screening starts.",
-        ],
-        optionsPt: [
-          "Compartilhar a escuridão com trinta desconhecidos que riem e prendem a respiração juntos.",
-          "Conversar com o casal de aposentados da terceira fileira antes de as luzes se apagarem.",
-          "Folhear a programação do mês junto com os estudantes no saguão.",
-          "Ouvir a atendente da bilheteria comentar a trilha sonora antes de a sessão começar.",
+          "Le fait d’être plongé dans le noir avec une trentaine d’inconnus qui rient et s’émeuvent au même moment.",
+          "La conversation avec le couple de retraités du troisième rang avant que la salle ne s’éteigne.",
+          "Le plaisir de feuilleter le programme du mois à côté des étudiants dans le hall.",
+          "Les commentaires de la caissière sur la musique du film avant le début de la séance.",
         ],
         correctIndex: 0,
         explanation:
@@ -846,19 +594,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto observa: « Partager l’obscurité avec trente inconnus crée une camaraderie étrange et très douce : on rit au même instant, on retient son souffle ensemble ».",
       },
       {
-        question: "How does the audience behave as the movie comes to an end?",
-        questionPt: "Como a plateia se comporta quando o filme chega ao fim?",
+        question: "Comment le public réagit-il lorsque le film se termine ?",
         options: [
-          "Most viewers hurry up the five steps to catch the metro before it pours.",
-          "Spectators applaud loudly and remain seated to debate the ending together.",
-          "People leave quietly as soon as the final scene fades and the sconces brighten.",
-          "Almost nobody rushes for the exit before the final note of the closing credits.",
-        ],
-        optionsPt: [
-          "A maioria sobe depressa os cinco degraus para pegar o metrô antes da chuva apertar.",
-          "Os espectadores aplaudem alto e ficam sentados debatendo o final juntos.",
-          "As pessoas saem em silêncio assim que a última cena acaba e as luzes acendem.",
-          "Quase ninguém corre para a saída antes da última nota dos créditos finais.",
+          "La plupart des spectateurs montent vite les cinq marches pour attraper le métro avant l’averse.",
+          "Les spectateurs applaudissent fort et restent assis pour débattre de la fin.",
+          "Les gens quittent la salle en silence dès que la dernière scène s’efface et que les appliques se rallument.",
+          "Presque personne ne se presse de sortir avant la toute dernière note du générique de fin.",
         ],
         correctIndex: 3,
         explanation:
@@ -875,19 +616,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-savoie": [
     [
       {
-        question: "How can the narrator tell it snowed overnight even before opening the shutters?",
-        questionPt: "Como o narrador percebe que nevou durante a noite antes mesmo de abrir as venezianas?",
+        question: "Comment le narrateur devine-t-il qu’il a neigé pendant la nuit avant même d’ouvrir les volets ?",
         options: [
-          "Snow-heavy spruce branches tap softly against the chalet’s wooden roof.",
-          "A muffled silence fills the valley and unusual white light filters through the wood.",
-          "The beech logs in the stove burn out faster because of the freezing draft.",
-          "Footsteps crunching along the path to the village fountain echo indoors.",
-        ],
-        optionsPt: [
-          "Galhos de abetos carregados de neve batem de leve no telhado de madeira do chalé.",
-          "Um silêncio abafado toma conta do vale e uma claridade branca incomum atravessa a madeira.",
-          "As toras de faia no fogão se consomem mais rápido por causa da corrente de ar gelado.",
-          "Passos rangendo no caminho até a fonte do vilarejo ecoam dentro do quarto.",
+          "Les branches d’épicéas chargées de neige frappent doucement le toit en bois du chalet.",
+          "Un silence étouffé règne dans la vallée et une lumière blanche inhabituelle passe à travers le bois.",
+          "Les bûches de hêtre brûlent plus vite dans le poêle à cause du courant d’air glacé.",
+          "Les pas qui crissent sur le sentier menant à la fontaine du village résonnent jusqu’à l’intérieur.",
         ],
         correctIndex: 1,
         explanation:
@@ -896,19 +630,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O narrador percebe « un calme feutré, profond » e « une clarté blanche et inhabituelle » filtrando pelas frestas da madeira.",
       },
       {
-        question: "What delicate winter detail does the narrator spot at the village washhouse (le lavoir)?",
-        questionPt: "Qual detalhe delicado de inverno o narrador observa no lavadouro do vilarejo (le lavoir)?",
+        question: "Quel détail hivernal délicat le narrateur remarque-t-il au lavoir du village ?",
         options: [
-          "The stone basin has frozen solid beneath a deep layer of powdery snow.",
-          "Ribbons of chimney smoke drifting down across the frozen fountain rim.",
-          "Spruce needles trapped in clear ice along the edge of the village fountain.",
-          "Crystal frost patterns framing a thin trickle of water that still refuses to freeze.",
-        ],
-        optionsPt: [
-          "O tanque de pedra congelou completamente sob uma camada grossa de neve fofa.",
-          "Fios de fumaça das chaminés descendo sobre a borda congelada da fonte.",
-          "Agulhas de pinheiro presas no gelo transparente à beira da fonte do vilarejo.",
-          "Desenhos de geada em cristal em torno de um fio d’água que ainda se recusa a congelar.",
+          "Le bassin de pierre a complètement gelé sous une épaisse couche de neige poudreuse.",
+          "Des volutes de fumée de cheminée qui retombent sur le bord gelé de la fontaine.",
+          "Des aiguilles d’épicéa figées dans la glace transparente au bord de la fontaine.",
+          "Des motifs de givre en cristal qui entourent un mince filet d’eau résistant encore au gel.",
         ],
         correctIndex: 3,
         explanation:
@@ -917,19 +644,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Na borda, « le givre dessine des fougères de cristal autour d’un mince filet d’eau qui refuse encore de geler ».",
       },
       {
-        question: "What is the narrator’s attitude toward winter’s arrival at the end of the text?",
-        questionPt: "Qual é a atitude do narrador diante da chegada do inverno no final do texto?",
+        question: "Quelle attitude le narrateur adopte-t-il face à l’arrivée de l’hiver à la fin du texte ?",
         options: [
-          "Warmly welcoming, embracing the cozy season wholeheartedly despite the cold.",
-          "Uneasy and reluctant, worrying that snow will cut off the hamlet from the valley.",
-          "Wistful for autumn, regretting how quickly yesterday’s landscape disappeared.",
-          "Restless indoors, hoping the fresh snowflakes stop falling before afternoon.",
-        ],
-        optionsPt: [
-          "Calorosamente receptiva, acolhendo de bom grado a estação aconchegante apesar do frio.",
-          "Inquieta e relutante, temendo que a neve isole o vilarejo do restante do vale.",
-          "Nostálgica pelo outono, lamentando a rapidez com que a paisagem da véspera sumiu.",
-          "Impaciente dentro de casa, esperando que os novos flocos parem de cair antes da tarde.",
+          "Un accueil chaleureux, prêt à apprécier pleinement cette saison réconfortante malgré le froid.",
+          "Une certaine inquiétude, craignant que la neige n’isole le hameau du reste de la vallée.",
+          "La nostalgie de l’automne, regrettant que le paysage de la veille ait si vite disparu.",
+          "De l’impatience à l’intérieur, espérant que les nouveaux flocons cesseront de tomber avant l’après-midi.",
         ],
         correctIndex: 0,
         explanation:
@@ -947,19 +667,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : L’oubli de la librairie
     [
       {
-        question: "Why can Clara not immediately contact the owner of the cobalt-blue notebook?",
-        questionPt: "Por que Clara não consegue contatar imediatamente o dono do caderno azul-cobalto?",
+        question: "Pourquoi Clara ne peut-elle pas contacter tout de suite le propriétaire du carnet bleu cobalt ?",
         options: [
-          "The first page bears no name, only a date and a puzzling sentence.",
-          "Rainwater smudged the customer’s address written inside the cloth cover.",
-          "The opening pages with the owner’s contact information were torn out.",
-          "The sepia handwriting is too faded to read any street names in Bordeaux.",
-        ],
-        optionsPt: [
-          "A primeira página não traz nenhum nome, apenas uma data e uma frase enigmática.",
-          "A água da chuva borrou o endereço do cliente escrito na capa de tecido.",
-          "As páginas iniciais com os dados de contato do dono foram arrancadas.",
-          "A tinta sépia está apagada demais para ler qualquer nome de rua em Bordeaux.",
+          "La première page ne mentionne aucun nom, seulement une date et une phrase mystérieuse.",
+          "La pluie a effacé l’adresse du client écrite à l’intérieur de la couverture en tissu.",
+          "Les premières pages contenant les coordonnées du propriétaire ont été arrachées.",
+          "L’écriture sépia est trop effacée pour qu’on puisse lire les noms de rues de Bordeaux.",
         ],
         correctIndex: 0,
         explanation:
@@ -968,19 +681,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao abri-lo, « la première page ne porte aucun nom », mostrando apenas « 14 octobre » e uma frase misteriosa.",
       },
       {
-        question: "What convinces Clara to spend her free afternoon looking for the notebook’s owner?",
-        questionPt: "O que convence Clara a usar sua tarde livre para procurar o dono do caderno?",
+        question: "Qu’est-ce qui décide Clara à consacrer son après-midi libre à la recherche du propriétaire du carnet ?",
         options: [
-          "Her colleague warns her that the lost-and-found box is emptied every week.",
-          "She recognizes the lily balcony as the courtyard where she buys her coffee.",
-          "She cannot bear leaving such a delicate watercolor treasure in lost and found.",
-          "She hopes to ask the artist to display the Bordeaux sketches in the bookshop.",
-        ],
-        optionsPt: [
-          "Um colega a avisa de que a caixa de achados e perdidos é esvaziada toda semana.",
-          "Ela reconhece a sacada de lírios como o pátio onde costuma comprar café.",
-          "Ela não suporta a ideia de deixar esse tesouro de aquarelas nos achados e perdidos.",
-          "Ela espera convidar o artista a expor os esboços de Bordeaux na livraria.",
+          "Son collègue la prévient que la boîte des objets trouvés est vidée chaque semaine.",
+          "Elle reconnaît le balcon aux lys comme la cour où elle achète son café.",
+          "Elle ne se résout pas à abandonner un tel trésor d’aquarelles parmi les objets trouvés.",
+          "Elle espère proposer à l’artiste d’exposer ses croquis de Bordeaux à la librairie.",
         ],
         correctIndex: 2,
         explanation:
@@ -992,19 +698,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : Les croquis de pierre blonde
     [
       {
-        question: "What clue guides Clara through the olive-green gate on Rue Notre-Dame?",
-        questionPt: "Qual pista leva Clara a atravessar o portão verde-oliva na rua Notre-Dame?",
+        question: "Quel indice conduit Clara à franchir le portail vert olive de la rue Notre-Dame ?",
         options: [
-          "A wine merchant along Quai des Chartrons recognizes the sepia sketches.",
-          "A tiny note beneath the balcony drawing mentions leaving a case at M. Henri’s workshop.",
-          "The faint sound of violin music drifting out from behind the potted ferns.",
-          "A brass sign hanging beneath the wrought-iron lilies advertising an art studio.",
-        ],
-        optionsPt: [
-          "Um comerciante de vinhos do cais des Chartrons reconhece os desenhos em sépia.",
-          "Uma nota minúscula sob o desenho da sacada cita um estojo deixado na oficina de M. Henri.",
-          "O som suave de um violino vindo de trás das samambaias em vasos de barro.",
-          "Uma placa de latão sob os lírios de ferro forjado anunciando um ateliê de arte.",
+          "Un négociant en vin du quai des Chartrons reconnaît les dessins à l’encre sépia.",
+          "Une petite note sous le dessin du balcon évoque un étui déposé à l’atelier de M. Henri.",
+          "Le son léger d’un violon qui s’échappe derrière les fougères en pot.",
+          "Une plaque en laiton accrochée sous les lys en fer forgé qui annonce un atelier d’art.",
         ],
         correctIndex: 1,
         explanation:
@@ -1013,19 +712,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ela descobre uma linha sob o esboço: « Étui laissé chez M. Henri, atelier au fond de la cour ».",
       },
       {
-        question: "What details through the glass doorway show what kind of craftsman M. Henri is?",
-        questionPt: "Quais detalhes pela porta envidraçada revelam que tipo de artesão é M. Henri?",
+        question: "Quels détails aperçus par la porte vitrée révèlent le métier de M. Henri ?",
         options: [
-          "Iron grilles, charcoal sketches, and stacks of pale limestone tiles.",
-          "Antique atlases, leather bindings, and pots of sepia calligraphy ink.",
-          "Copper stills, wine bottles, and oak barrels lining a merchant’s cellar.",
-          "Miniature planes, amber vials, hanging violins, and the scent of maple and resin.",
-        ],
-        optionsPt: [
-          "Grades de ferro, esboços a carvão e pilhas de placas de calcário claro.",
-          "Atlas antigos, encadernações em couro e frascos de tinta sépia de caligrafia.",
-          "Alambiques de cobre, garrafas de vinho e barris de carvalho em uma adega.",
-          "Plainas minúsculas, frascos âmbar, violinos pendurados e cheiro de bordo e resina.",
+          "Des grilles en fer, des croquis au fusain et des piles de dalles de pierre claire.",
+          "Des atlas anciens, des reliures en cuir et des flacons d’encre sépia de calligraphie.",
+          "Des alambics en cuivre, des bouteilles de vin et des tonneaux en chêne alignés dans une cave.",
+          "De minuscules rabots, des flacons ambrés, des violons suspendus et une odeur d’érable et de résine.",
         ],
         correctIndex: 3,
         explanation:
@@ -1037,19 +729,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Le luthier de la rue Notre-Dame
     [
       {
-        question: "When did Éléonore usually paint the watercolor sketches of Bordeaux streets?",
-        questionPt: "Quando Éléonore costumava pintar as aquarelas das ruas de Bordeaux?",
+        question: "À quel moment Éléonore peignait-elle habituellement ses aquarelles des rues de Bordeaux ?",
         options: [
-          "During her summer vacations after moving permanently to Arcachon.",
-          "On weekend walks with her grandfather along the Garonne riverfront.",
-          "While waiting at the luthier’s shop for her cello to be adjusted.",
-          "Between orchestra rehearsals held in the Chartrons bookshop courtyard.",
-        ],
-        optionsPt: [
-          "Durante as férias de verão depois de se mudar definitivamente para Arcachon.",
-          "Em caminhadas de fim de semana com o avô às margens do rio Garonne.",
-          "Enquanto esperava na oficina do luthier que seu violoncelo fosse regulado.",
-          "Entre os ensaios da orquestra realizados no pátio da livraria de Chartrons.",
+          "Pendant ses vacances d’été après son déménagement définitif à Arcachon.",
+          "Lors de promenades le week-end avec son grand-père le long de la Garonne.",
+          "En attendant à l’atelier du luthier que son violoncelle soit réglé.",
+          "Entre les répétitions de l’orchestre organisées dans la cour de la librairie des Chartrons.",
         ],
         correctIndex: 2,
         explanation:
@@ -1058,19 +743,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Henri explica que Éléonore « avait l’habitude de peindre les rues de Bordeaux en attendant que son instrument soit réglé ».",
       },
       {
-        question: "What precious item does Monsieur Henri discover tucked in the notebook’s back pocket?",
-        questionPt: "Qual item precioso o senhor Henri descobre guardado no bolso traseiro do caderno?",
+        question: "Quel objet précieux monsieur Henri découvre-t-il glissé dans la pochette à l’arrière du carnet ?",
         options: [
-          "A handwritten 1952 waltz composed by Éléonore’s grandfather that she thought lost.",
-          "The original receipt and broken clasp for her antique sheet-music case.",
-          "A concert program from her final performance with the Bordeaux orchestra.",
-          "An unsigned letter explaining what sleeps behind the wrought-iron lily balcony.",
-        ],
-        optionsPt: [
-          "Uma valsa manuscrita de 1952 composta pelo avô de Éléonore que ela julgava perdida.",
-          "O recibo original e o fecho quebrado de seu antigo estojo de partituras.",
-          "Um programa de concerto de sua última apresentação com a orquestra de Bordeaux.",
-          "Uma carta sem assinatura explicando o que dorme atrás da sacada de lírios.",
+          "Une valse écrite à la main en 1952 par le grand-père d’Éléonore, qu’elle pensait perdue.",
+          "Le reçu d’origine et le fermoir cassé de son ancien étui à partitions.",
+          "Le programme de son dernier concert avec l’orchestre de Bordeaux.",
+          "Une lettre non signée expliquant ce qui repose derrière le balcon aux lys en fer forgé.",
         ],
         correctIndex: 0,
         explanation:
@@ -1082,19 +760,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 4 : La partition retrouvée
     [
       {
-        question: "Where had Éléonore looked in vain for her notebook before Clara found it?",
-        questionPt: "Onde Éléonore havia procurado em vão pelo caderno antes de Clara encontrá-lo?",
+        question: "Où Éléonore avait-elle cherché son carnet en vain avant que Clara ne le retrouve ?",
         options: [
-          "At the Arcachon train station’s lost-and-found office.",
-          "Along the benches facing the Miroir d’Eau where she often sketched.",
-          "On the high shelves of Monsieur Henri’s courtyard workshop.",
-          "Through three moving boxes, never guessing she had set it between two atlases.",
-        ],
-        optionsPt: [
-          "No setor de achados e perdidos da estação de trem de Arcachon.",
-          "Nos bancos em frente ao Miroir d’Eau onde ela costumava desenhar.",
-          "Nas prateleiras altas da oficina no pátio do senhor Henri.",
-          "Em três caixas de mudança, sem imaginar tê-lo deixado entre dois atlas.",
+          "Au bureau des objets trouvés de la gare d’Arcachon.",
+          "Sur les bancs face au Miroir d’Eau où elle dessinait souvent.",
+          "Sur les étagères hautes de l’atelier de monsieur Henri au fond de la cour.",
+          "Dans trois cartons de déménagement, sans jamais imaginer l’avoir oublié entre deux atlas.",
         ],
         correctIndex: 3,
         explanation:
@@ -1103,19 +774,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Éléonore confidencia: « J’ai fouillé trois cartons de déménagement sans rien trouver... Je n’aurais jamais pensé l’avoir posé entre deux atlas ! »",
       },
       {
-        question: "What reflection stays with Clara as she walks back to the bookshop with her gifted watercolor?",
-        questionPt: "Que reflexão acompanha Clara ao voltar à livraria com a aquarela que ganhou de presente?",
+        question: "Quelle pensée accompagne Clara lorsqu’elle retourne à la librairie avec l’aquarelle offerte ?",
         options: [
-          "That bookshops should inspect old atlases more often for lost keepsakes.",
-          "That a little curiosity is sometimes enough to awaken a city’s sleeping music.",
-          "That she ought to take cello lessons from Éléonore during autumn weekends.",
-          "That Bordeaux’s quiet courtyards hide far more craftsmen than locals realize.",
-        ],
-        optionsPt: [
-          "Que as livrarias deveriam checar atlas antigos com mais frequência em busca de lembranças.",
-          "Que às vezes basta um pouco de curiosidade para despertar a música adormecida de uma cidade.",
-          "Que ela deveria fazer aulas de violoncelo com Éléonore nos fins de semana de outono.",
-          "Que os pátios silenciosos de Bordeaux escondem muito mais artesãos do que se imagina.",
+          "Que les librairies devraient vérifier plus souvent les vieux atlas pour y trouver des souvenirs oubliés.",
+          "Qu’un peu de curiosité suffit parfois à ranimer la musique silencieuse d’une ville.",
+          "Qu’elle devrait prendre des cours de violoncelle avec Éléonore pendant les week-ends d’automne.",
+          "Que les cours calmes de Bordeaux abritent bien plus d’artisans que les habitants ne le pensent.",
         ],
         correctIndex: 1,
         explanation:
@@ -1133,19 +797,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : L’archipel de verre
     [
       {
-        question: "What is the mission of the floating Conservatory of Mistral?",
-        questionPt: "Qual é a missão do Conservatório flutuante do Mistral?",
+        question: "Quelle est la mission du Conservatoire flottant du Mistral ?",
         options: [
-          "To measure storm humidity across coastal valleys using solar gliders.",
-          "To harvest fresh water from cumulus clouds for drought-hit towns.",
-          "To transport rare soil samples between alpine botanical gardens.",
-          "To shelter the planet’s most fragile plants high above a sea of clouds.",
-        ],
-        optionsPt: [
-          "Medir a umidade das tempestades nos vales costeiros usando planadores solares.",
-          "Colher água doce das nuvens cúmulos para vilarejos atingidos pela seca.",
-          "Transportar amostras raras de solo entre jardins botânicos de altitude.",
-          "Abrigar as plantas mais frágeis do planeta acima de um mar de nuvens.",
+          "Mesurer l’humidité des orages dans les vallées côtières à l’aide de planeurs solaires.",
+          "Recueillir de l’eau douce dans les nuages pour les villages touchés par la sécheresse.",
+          "Transporter des échantillons de terre rares entre différents jardins botaniques alpins.",
+          "Protéger les espèces végétales les plus délicates de la planète au-dessus d’une mer de nuages.",
         ],
         correctIndex: 3,
         explanation:
@@ -1154,19 +811,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A estufa de vidro curvo e latão « abrite les plantes les plus fragiles de la planète, préservées au-dessus d’une mer de nuages blancs ».",
       },
       {
-        question: "What arrives on the outer landing deck via the pale blue postal glider?",
-        questionPt: "O que chega ao convés externo por meio do planador postal azul-claro?",
+        question: "Qu’est-ce que le planeur postal bleu pâle dépose sur le pont extérieur ?",
         options: [
-          "A new supply of translucent ferns collected from a stormy mountain ridge.",
-          "A sealed capsule from a coastal village struck by drought for three summers.",
-          "A copper mister and ledger sent up from the valley botanical institute.",
-          "A shipment of helium balloons needed to keep the conservatory aloft.",
-        ],
-        optionsPt: [
-          "Um novo lote de samambaias translúcidas colhidas em uma crista montanhosa.",
-          "Uma cápsula lacrada de um vilarejo costeiro atingido pela seca há três verões.",
-          "Um borrifador de cobre e um livro de registros vindos do instituto do vale.",
-          "Um carregamento de balões de hélio necessários para manter o conservatório no ar.",
+          "Un nouveau lot de fougères translucides cueillies sur une crête montagneuse orageuse.",
+          "Une capsule scellée envoyée par un village côtier qui souffre de la sécheresse depuis trois étés.",
+          "Un vaporisateur en cuivre et un registre venus de l’institut botanique de la vallée.",
+          "Une livraison de ballons d’hélium indispensables pour maintenir la serre dans les airs.",
         ],
         correctIndex: 1,
         explanation:
@@ -1178,19 +828,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : La graine silencieuse
     [
       {
-        question: "Why would reviving the moon-mist orchid (la brume-lune) mean so much to a dry coast?",
-        questionPt: "Por que reviver a bruma-lua (la brume-lune) teria tanto valor para um litoral seco?",
+        question: "Pourquoi faire revivre la brume-lune serait-il si précieux pour une côte desséchée ?",
         options: [
-          "Its petals used to capture night dew and cool entire parched hillsides.",
-          "Its deep roots filtered salt water into drinkable springs near lighthouses.",
-          "Its seeds could germinate in scorching heat without a drop of mist.",
-          "Its scent drew autumn rainstorms directly over arid valley farms.",
-        ],
-        optionsPt: [
-          "Suas pétalas costumavam captar o orvalho noturno e refrescar encostas áridas inteiras.",
-          "Suas raízes profundas filtravam água salgada em fontes potáveis perto de faróis.",
-          "Suas sementes podiam germinar no calor intenso sem uma gota de névoa.",
-          "Seu perfume atraía chuvas de outono diretamente para as lavouras secas do vale.",
+          "Autrefois, ses pétales retenaient la rosée de la nuit et apportaient de la fraîcheur à toute une colline sèche.",
+          "Ses racines profondes filtraient l’eau salée pour créer des sources potables près des phares.",
+          "Ses graines pouvaient germer sous une chaleur brûlante sans la moindre goutte de brume.",
+          "Son parfum attirait directement les pluies d’automne au-dessus des fermes arides de la vallée.",
         ],
         correctIndex: 0,
         explanation:
@@ -1199,19 +842,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Outrora, « ses pétales captaient la rosée nocturne et rafraîchissaient tout un coteau aride ».",
       },
       {
-        question: "According to the 1918 logbook entry Marin finds, why did his warm misting fail for two weeks?",
-        questionPt: "Segundo o registro de 1918 encontrado por Marin, por que sua névoa morna falhou por duas semanas?",
+        question: "Selon la note de 1918 que Marin découvre dans le carnet, pourquoi sa brume tiède a-t-elle échoué pendant deux semaines ?",
         options: [
-          "The sea minerals in his compost were too rich for a dormant century-old seed.",
-          "The seed needed full direct sunlight rather than a glass-walled laboratory.",
-          "The plant never blooms in warmth and waits instead for the barometer to drop.",
-          "The lighthouse attic had damaged the opalescent shell beyond repair.",
-        ],
-        optionsPt: [
-          "Os minerais marinhos do substrato eram fortes demais para uma semente centenária.",
-          "A semente precisava de sol pleno direto em vez de um laboratório envidraçado.",
-          "A planta nunca floresce no calor e espera que o barômetro desça.",
-          "O sótão do farol havia danificado a casca opalescente de modo irreversível.",
+          "Les minéraux marins de son terreau étaient trop riches pour une graine endormie depuis un siècle.",
+          "La graine avait besoin d’un soleil direct plutôt que d’un laboratoire vitré.",
+          "Cette plante ne s’ouvre jamais dans la chaleur et attend au contraire une baisse de pression atmosphérique.",
+          "Le grenier du phare avait définitivement abîmé son enveloppe nacrée.",
         ],
         correctIndex: 2,
         explanation:
@@ -1223,19 +859,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Le chant du baromètre
     [
       {
-        question: "What daring step do Madame Solange and Marin take after reading the archives?",
-        questionPt: "Que medida ousada a senhora Solange e Marin tomam depois de ler os arquivos?",
+        question: "Quelle décision audacieuse madame Solange et Marin prennent-ils après avoir consulté les archives ?",
         options: [
-          "They land the floating greenhouse beside the drought-stricken village lighthouse.",
-          "They steer the conservatory straight into an approaching silver-gray cloud bank.",
-          "They seal the north alcove completely to lower air pressure artificially.",
-          "They cool the terracotta pot with ice gathered from the outer catwalks.",
-        ],
-        optionsPt: [
-          "Eles pousam a estufa flutuante ao lado do farol do vilarejo atingido pela seca.",
-          "Eles conduzem o conservatório direto para um vasto banco de nuvens cinza-prateadas.",
-          "Eles vedam totalmente a alcova norte para reduzir a pressão de forma artificial.",
-          "Eles resfriam o vaso de barro com gelo recolhido nas passarelas externas.",
+          "Ils posent la serre flottante juste à côté du phare du village touché par la sécheresse.",
+          "Ils dirigent le conservatoire droit vers un grand banc de nuages gris argenté qui approche.",
+          "Ils ferment hermétiquement l’alcôve nord afin de faire baisser la pression artificiellement.",
+          "Ils refroidissent le pot en terre cuite avec de la glace ramassée sur les passerelles extérieures.",
         ],
         correctIndex: 1,
         explanation:
@@ -1244,19 +873,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A senhora Solange diz « cessons de la protéger du mauvais temps... Allons plutôt à sa rencontre », rumando para as nuvens.",
       },
       {
-        question: "Why does Marin hang three slender glass wind chimes above the seed?",
-        questionPt: "Por que Marin pendura três finos sinos de vento de vidro acima da semente?",
+        question: "Pourquoi Marin suspend-il trois fins carillons en verre au-dessus de la graine ?",
         options: [
-          "To wake himself up if he falls asleep during his overnight vigil.",
-          "To check how fast the salty breeze is flowing through the north louvers.",
-          "To deflect heavy mist droplets away from the fragile terracotta pot.",
-          "To recreate the subtle sea-wind vibration described in the archives.",
-        ],
-        optionsPt: [
-          "Para acordar caso adormeça durante sua vigília ao longo da noite.",
-          "Para medir a velocidade da brisa salgada entrando pelas venezianas do norte.",
-          "Para desviar gotas pesadas de névoa para longe do frágil vaso de barro.",
-          "Para recriar a vibração sutil trazida pelo vento marinho descrita nos arquivos.",
+          "Pour se réveiller s’il venait à s’endormir pendant sa veille nocturne.",
+          "Pour mesurer la vitesse de la brise salée qui traverse les volets du nord.",
+          "Pour détourner les grosses gouttes de brume du fragile pot en terre cuite.",
+          "Pour reproduire la légère vibration portée par le vent marin mentionnée dans les archives.",
         ],
         correctIndex: 3,
         explanation:
@@ -1268,19 +890,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 4 : Pluie de pollen
     [
       {
-        question: "What does Marin send back to the coastal village along with the twenty new seeds?",
-        questionPt: "O que Marin envia de volta ao vilarejo costeiro junto com as vinte novas sementes?",
+        question: "Qu’envoie Marin au village côtier en plus des vingt nouvelles graines ?",
         options: [
-          "A brass barometer and one of the glass wind chimes from the north alcove.",
-          "A sealed vial of pure mist water collected from the orchid’s glowing petals.",
-          "His botanical sketches and a neatly copied version of the 1918 note.",
-          "A blueprint showing how to build a small brass greenhouse beside the lighthouse.",
-        ],
-        optionsPt: [
-          "Um barômetro de latão e um dos sinos de vento de vidro da alcova norte.",
-          "Um frasco lacrado de água pura condensada das pétalas luminosas da orquídea.",
-          "Seus esboços botânicos e uma cópia caprichada da recomendação de 1918.",
-          "Um projeto mostrando como construir uma pequena estufa ao lado do farol.",
+          "Un baromètre en laiton et l’un des carillons en verre de l’alcôve nord.",
+          "Une fiole scellée d’eau de brume pure recueillie sur les pétales lumineux de la fleur.",
+          "Ses dessins botaniques ainsi qu’une copie soignée de la recommandation de 1918.",
+          "Un plan détaillant comment construire une petite serre en laiton près du phare.",
         ],
         correctIndex: 2,
         explanation:
@@ -1289,19 +904,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Marin embala as sementes « accompagnés de ses croquis et de la vieille recommandation de 1918 recopiée d’une écriture soignée ».",
       },
       {
-        question: "What broader lesson does Marin take away as the postal glider dives toward the coast?",
-        questionPt: "Qual lição mais ampla Marin leva consigo enquanto o planador mergulha rumo à costa?",
+        question: "Quelle leçon plus générale Marin retient-il tandis que le planeur postal plonge vers la côte ?",
         options: [
-          "Some wonders need neither haste nor perfection, only patience to heed their right season.",
-          "Ancient logbooks are always more trustworthy than modern botanical laboratories.",
-          "Floating conservatories can survive droughts only by staying inside storm fronts.",
-          "Rare orchids bloom best when tended by a single keeper working overnight.",
-        ],
-        optionsPt: [
-          "Certas maravilhas não exigem pressa nem perfeição, apenas paciência para ouvir sua estação.",
-          "Cadernos antigos são sempre mais confiáveis do que laboratórios botânicos modernos.",
-          "Conservatórios flutuantes só vencem secas quando permanecem dentro de frentes frias.",
-          "Orquídeas raras florescem melhor quando cuidadas por um único guardião durante a noite.",
+          "Certaines merveilles n’exigent ni précipitation ni perfection, mais simplement la patience d’écouter leur moment venu.",
+          "Les anciens carnets de bord sont toujours plus fiables que les laboratoires botaniques modernes.",
+          "Les conservatoires flottants ne surmontent les sécheresses qu’en restant au cœur des orages.",
+          "Les orchidées rares fleurissent mieux lorsqu’un seul gardien s’en occupe la nuit.",
         ],
         correctIndex: 0,
         explanation:
@@ -1318,19 +926,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-chat-boulangerie": [
     [
       {
-        question: "Why does Brioche always stay on the stone step outside Madame Lemoine’s bakery?",
-        questionPt: "Por que Brioche permanece sempre no degrau de pedra do lado de fora da padaria da senhora Lemoine?",
+        question: "Pourquoi Brioche reste-t-il toujours sur la marche en pierre devant la boulangerie de madame Lemoine ?",
         options: [
-          "He is startled by the morning crowd and prefers quiet corners.",
-          "Madame Lemoine only opens the side door for him after noon.",
-          "He knows the rules very well and never steps inside the shop.",
-          "He waits exclusively to walk part of the way with schoolchildren.",
-        ],
-        optionsPt: [
-          "Ele se assusta com a movimentação da manhã e prefere cantos sossegados.",
-          "A senhora Lemoine só abre a porta lateral para ele depois do meio-dia.",
-          "Ele conhece muito bem as regras e nunca entra na loja.",
-          "Ele espera exclusivamente para acompanhar as crianças até a escola.",
+          "La foule du matin lui fait peur et il préfère les coins tranquilles.",
+          "Madame Lemoine ne lui ouvre la porte de côté qu’après midi.",
+          "Il connaît parfaitement les règles et n’entre jamais dans la boutique.",
+          "Il attend uniquement de faire un bout de chemin avec les écoliers.",
         ],
         correctIndex: 2,
         explanation:
@@ -1339,19 +940,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto explica: « Brioche n’entre jamais dans la boutique, parce qu’il connaît très bien les règles ».",
       },
       {
-        question: "What happened to the narrator at the bakery on a very cold Saturday?",
-        questionPt: "O que aconteceu com o narrador na padaria em um sábado muito frio?",
+        question: "Qu’est-il arrivé au narrateur à la boulangerie lors d’un samedi très froid ?",
         options: [
-          "The narrator arrived after the noon rush and found no baguettes left.",
-          "The narrator borrowed coins from a neighbor standing behind in line.",
-          "The narrator tripped on the stone step and dropped a warm baguette.",
-          "The narrator forgot a wallet at home, and Brioche purred against the narrator’s shoes as if comforting them.",
-        ],
-        optionsPt: [
-          "O narrador chegou depois do meio-dia e não encontrou mais baguetes.",
-          "O narrador pediu moedas emprestadas a uma vizinha que estava atrás na fila.",
-          "O narrador tropeçou no degrau de pedra e derrubou uma baguete quente.",
-          "O narrador esqueceu a carteira em casa, e Brioche ronronou em seus sapatos como se o consolasse.",
+          "Il est arrivé après midi et il ne restait plus de baguettes.",
+          "Il a emprunté quelques pièces à une voisine placée derrière lui dans la file.",
+          "Il a trébuché sur la marche en pierre et fait tomber une baguette chaude.",
+          "Il avait oublié son porte-monnaie chez lui, et Brioche s’est mis à ronronner contre ses chaussures comme pour le consoler.",
         ],
         correctIndex: 3,
         explanation:
@@ -1360,19 +954,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Tendo « oublié mon porte-monnaie à la maison », o narrador lembra que Brioche se esfregou em seus sapatos « en ronronnant très fort, comme pour me consoler ».",
       },
       {
-        question: "How does Madame Lemoine look after Brioche once the morning rush fades at noon?",
-        questionPt: "Como a senhora Lemoine cuida de Brioche quando a movimentação da manhã passa ao meio-dia?",
+        question: "Comment madame Lemoine s’occupe-t-elle de Brioche une fois le calme revenu à midi ?",
         options: [
-          "She invites him inside to nap beside the warm bakery ovens.",
-          "She brings him a small bowl of fresh water and a green cushion by the door.",
-          "She feeds him pieces of fresh brioche from behind the counter.",
-          "She carries him upstairs to rest until the evening bread is baked.",
-        ],
-        optionsPt: [
-          "Ela o convida para tirar uma soneca lá dentro, perto dos fornos quentes.",
-          "Ela traz uma tigelinha de água fresca e uma almofada verde perto da porta.",
-          "Ela dá pedaços de brioche fresco para ele por trás do balcão.",
-          "Ela o leva para o andar de cima para descansar até a fornada da noite.",
+          "Elle l’invite à entrer faire la sieste près des fours bien chauds.",
+          "Elle lui apporte une petite gamelle d’eau fraîche et un coussin vert près de la porte.",
+          "Elle lui donne des morceaux de brioche fraîche derrière le comptoir.",
+          "Elle le monte à l’étage pour qu’il se repose jusqu’à la fournée du soir.",
         ],
         correctIndex: 1,
         explanation:
@@ -1389,19 +976,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-ia-creativite": [
     [
       {
-        question: "Why does the author compare extracting facts from a book to squeezing an orange?",
-        questionPt: "Por que o autor compara extrair fatos de um livro a espremer uma laranja?",
+        question: "Pourquoi l’auteur compare-t-il le fait d’extraire des informations d’un livre à l’action de presser une orange ?",
         options: [
-          "To show that reading isn’t just about extracting facts. Its detours and pauses shape our thinking.",
-          "To suggest that AI summaries keep the most nourishing essence of a four-hundred-page novel.",
-          "To argue that long descriptions slow readers down without adding real meaning.",
-          "To explain that taking short breaks helps readers absorb twice as much information.",
-        ],
-        optionsPt: [
-          "Para mostrar que ler não é só extrair fatos. Seus desvios e pausas moldam nosso pensamento.",
-          "Para sugerir que resumos de IA mantêm a essência mais nutritiva de um romance longo.",
-          "Para argumentar que descrições longas atrasam a leitura sem acrescentar sentido real.",
-          "Para explicar que fazer pequenas pausas ajuda o leitor a absorver o dobro de informações.",
+          "Pour montrer que lire ne se résume pas à récolter des faits. Ce sont aussi les détours et les pauses qui forment notre pensée.",
+          "Pour suggérer que les résumés d’IA conservent l’essentiel d’un roman de quatre cents pages.",
+          "Pour affirmer que les longues descriptions ralentissent la lecture sans apporter de vrai sens.",
+          "Pour expliquer que de courtes pauses permettent d’assimiler deux fois plus d’informations.",
         ],
         correctIndex: 0,
         explanation:
@@ -1410,19 +990,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O ensaio defende que não lemos apenas « pour en extraire des faits utiles », pois « La lecture lente façonne notre manière de penser par ses détours mêmes ».",
       },
       {
-        question: "What balanced view of AI tools does the author present in the third paragraph?",
-        questionPt: "Que visão equilibrada sobre ferramentas de IA o autor apresenta no terceiro parágrafo?",
+        question: "Quel point de vue nuancé l’auteur présente-t-il sur les outils d’IA dans le troisième paragraphe ?",
         options: [
-          "AI should be kept out of reading entirely because it weakens human imagination.",
-          "AI has a valid place for clarifying tough passages or rare idioms, unless speed becomes our sole guide.",
-          "AI works well for translating idioms but cannot help readers explore unfamiliar topics.",
-          "AI helps repair fragmented attention spans by removing confusing sentences from books.",
-        ],
-        optionsPt: [
-          "A IA deve ficar totalmente fora da leitura porque enfraquece a imaginação humana.",
-          "A IA tem lugar legítimo para esclarecer trechos difíceis ou expressões raras, desde que a velocidade não seja nossa única bússola.",
-          "A IA funciona bem para traduzir expressões, mas não ajuda a explorar assuntos novos.",
-          "A IA ajuda a recuperar a atenção fragmentada eliminando frases confusas dos livros.",
+          "Il faudrait totalement écarter l’IA de la lecture, car elle affaiblit l’imagination humaine.",
+          "L’IA est utile pour éclaircir un passage complexe ou une expression rare, tant que la rapidité ne devient pas notre seul critère.",
+          "L’IA traduit bien les expressions imagées, mais ne peut pas aider à découvrir des sujets inconnus.",
+          "L’IA aide à réparer notre attention fragmentée en supprimant les phrases confuses des livres.",
         ],
         correctIndex: 1,
         explanation:
@@ -1431,19 +1004,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "As ferramentas de IA « ont toute leur place » em trechos difíceis ou expressões raras. « Le piège commence seulement quand la vitesse devient notre unique boussole ».",
       },
       {
-        question: "What does the closing metaphor about the “shortest route” and the “landscape” imply?",
-        questionPt: "O que a metáfora final sobre o “caminho mais curto” e a “paisagem” sugere?",
+        question: "Que suggère la métaphore finale sur le « chemin le plus court » et le « paysage » ?",
         options: [
-          "Paper books feel slower only until readers learn how to summarize chapters themselves.",
-          "Walking outside without screens is the best way to understand a difficult novel.",
-          "Instant answers have made slow reading an outdated habit reserved for rare moments.",
-          "AI can point out the quickest path, but only moving slowly lets us truly experience the journey.",
-        ],
-        optionsPt: [
-          "Livros de papel parecem mais lentos só até o leitor aprender a resumir capítulos sozinho.",
-          "Caminhar ao ar livre sem telas é a melhor maneira de compreender um romance difícil.",
-          "Respostas instantâneas tornaram a leitura lenta um hábito ultrapassado para momentos raros.",
-          "A IA pode indicar o atalho mais rápido, mas só avançando devagar descobrimos de fato a paisagem.",
+          "Les livres papier ne paraissent lents que tant qu’on ne sait pas résumer les chapitres soi-même.",
+          "Marcher dehors sans écran est la meilleure façon de comprendre un roman difficile.",
+          "Les réponses instantanées ont fait de la lecture lente une habitude dépassée, réservée à de rares moments.",
+          "L’IA peut indiquer le trajet le plus rapide, mais il faut avancer lentement pour vraiment profiter du voyage.",
         ],
         correctIndex: 3,
         explanation:
@@ -1460,19 +1026,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "fr-short-cinema-quartier": [
     [
       {
-        question: "What cultural model allows small French cinemas to take programming risks?",
-        questionPt: "Qual modelo cultural permite que pequenos cinemas franceses assumam riscos na programação?",
+        question: "Quel modèle culturel permet aux petits cinémas français d’oser une programmation originale ?",
         options: [
-          "Local towns cover their operating costs in return for free rural screenings.",
-          "Streaming platforms contribute a share of subscriptions to independent theaters.",
-          "Visiting film directors waive ticket fees whenever they host question-and-answer sessions.",
-          "The “art et essai” label and a support system funded by every movie ticket sold nationwide.",
-        ],
-        optionsPt: [
-          "As prefeituras cobrem os custos operacionais em troca de sessões gratuitas no interior.",
-          "As plataformas de streaming repassam parte das assinaturas aos cinemas independentes.",
-          "Os diretores convidados abrem mão da bilheteria quando participam de debates após o filme.",
-          "O selo “art et essai” e um sistema de apoio financiado por cada ingresso vendido no país.",
+          "Les mairies financent leurs frais en échange de séances gratuites dans les campagnes.",
+          "Les plateformes de streaming reversent une part des abonnements aux salles indépendantes.",
+          "Les réalisateurs invités renoncent aux recettes lorsqu’ils animent des débats après le film.",
+          "Le label « art et essai » et un mécanisme de soutien financé par chaque place vendue dans le pays.",
         ],
         correctIndex: 3,
         explanation:
@@ -1481,19 +1040,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "As pequenas salas arriscam « Grâce au label « art et essai » et à un système de soutien financé par chaque billet vendu dans le pays ».",
       },
       {
-        question: "Why does a hand-curated cinema schedule appeal to viewers compared with streaming catalogs?",
-        questionPt: "Por que uma programação escolhida à mão atrai o público em comparação com catálogos de streaming?",
+        question: "Pourquoi une programmation choisie avec soin séduit-elle le public face aux catalogues de streaming ?",
         options: [
-          "Online platforms seldom offer subtitled foreign films or documentaries.",
-          "Neighborhood theaters guarantee lower ticket prices than monthly subscriptions.",
-          "Unlike an endless, tiring online catalog, a curated lineup reassures and sparks curiosity.",
-          "Audiences get to vote each week on which restored classics will be screened.",
-        ],
-        optionsPt: [
-          "As plataformas on-line raramente oferecem filmes estrangeiros legendados ou documentários.",
-          "Os cinemas de bairro garantem ingressos mais baratos do que assinaturas mensais.",
-          "Ao contrário do catálogo on-line infinito e cansativo, a curadoria tranquiliza e desperta curiosidade.",
-          "O público pode votar toda semana em quais clássicos restaurados serão exibidos.",
+          "Les plateformes en ligne proposent rarement des films étrangers sous-titrés ou des documentaires.",
+          "Les salles de quartier garantissent toujours des billets moins chers que les abonnements mensuels.",
+          "À la différence d’un catalogue en ligne interminable et lassant, une sélection humaine met en confiance et stimule la curiosité.",
+          "Les spectateurs votent chaque semaine pour choisir les classiques restaurés qui seront projetés.",
         ],
         correctIndex: 2,
         explanation:
@@ -1502,19 +1054,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto contrapõe diretamente: « Contrairement au choix infini et parfois fatigant d’un catalogue en ligne, une programmation choisie à la main rassure et éveille la curiosité ».",
       },
       {
-        question: "What increasingly rare pleasure does the author emphasize in the final paragraph?",
-        questionPt: "Qual prazer cada vez mais raro o autor destaca no parágrafo final?",
+        question: "Quel plaisir devenu rare l’auteur met-il en avant dans le dernier paragraphe ?",
         options: [
-          "Sharing collective emotion in the dark away from phones, proving culture is about connection.",
-          "Hearing live musicians accompany restored silent films in small rural towns.",
-          "Discovering foreign directors long before recommendation algorithms notice them.",
-          "Escaping crowded city evenings for a quiet sofa-like viewing experience.",
-        ],
-        optionsPt: [
-          "Viver uma emoção coletiva no escuro, longe do celular, lembrando que cultura é encontro.",
-          "Ouvir músicos ao vivo acompanhando filmes mudos restaurados em pequenas cidades.",
-          "Descobrir diretores estrangeiros muito antes de os algoritmos de recomendação notá-los.",
-          "Fugir das noites agitadas da cidade para uma sessão silenciosa parecida com a de casa.",
+          "Ressentir une émotion partagée dans le noir loin de son téléphone, ce qui rappelle que la culture crée du lien.",
+          "Entendre des musiciens accompagner en direct des films muets restaurés dans les petites villes.",
+          "Découvrir des cinéastes étrangers bien avant que les algorithmes de recommandation ne les repèrent.",
+          "Fuir les soirées animées en ville pour retrouver un confort aussi calme que sur son canapé.",
         ],
         correctIndex: 0,
         explanation:
@@ -1532,19 +1077,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : L’enclos de monsieur Seguin
     [
       {
-        question: "Why did Monsieur Seguin carefully choose a very young goat when buying Blanquette?",
-        questionPt: "Por que o senhor Seguin teve o cuidado de escolher uma cabra bem jovem ao comprar Blanquette?",
+        question: "Pourquoi monsieur Seguin a-t-il pris soin d’acheter Blanquette toute jeune ?",
         options: [
-          "Younger goats needed less grass and stayed calmer near hawthorn hedges.",
-          "He hoped starting young would help her grow used to staying at his home.",
-          "He believed a young goat would be too timid to climb up toward the mountain.",
-          "His six older goats had broken their stakes simply because they were too strong.",
-        ],
-        optionsPt: [
-          "Cabras mais jovens precisavam de menos pasto e ficavam mais calmas perto das cercas.",
-          "Ele esperava que, por ser novinha, ela se acostumasse melhor a ficar em sua casa.",
-          "Ele acreditava que uma cabra jovem seria tímida demais para subir a montanha.",
-          "Suas seis cabras mais velhas haviam quebrado a estaca apenas por terem força demais.",
+          "Les chèvres très jeunes avaient besoin de moins d’herbe et restaient plus calmes près des haies.",
+          "Il espérait qu’en arrivant jeune, elle prendrait mieux l’habitude de vivre chez lui.",
+          "Il pensait qu’une jeune chèvre serait trop craintive pour grimper vers la montagne.",
+          "Ses six chèvres précédentes avaient arraché leur pieu uniquement parce qu’elles étaient trop fortes.",
         ],
         correctIndex: 1,
         explanation:
@@ -1553,19 +1091,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Depois de perder seis cabras, « il eut soin de la prendre toute jeune, pour qu’elle s’habituât mieux à demeurer chez lui ».",
       },
       {
-        question: "What warning does Monsieur Seguin give Blanquette when she begs to go to the mountain?",
-        questionPt: "Qual advertência o senhor Seguin faz a Blanquette quando ela pede para ir à montanha?",
+        question: "Quel avertissement monsieur Seguin adresse-t-il à Blanquette lorsqu’elle le supplie de partir à la montagne ?",
         options: [
-          "He warns that the mountain grass is bitter and will make her lose her milk.",
-          "He says none of his previous goats even survived the climb up the rocky slopes.",
-          "He tells her about old Renaude, who fought the wolf all night yet was eaten at dawn.",
-          "He reminds her that the mountain streams are too swift for a small white goat.",
-        ],
-        optionsPt: [
-          "Ele avisa que a grama da montanha é amarga e fará seu leite secar.",
-          "Ele diz que nenhuma de suas cabras anteriores sequer sobreviveu à subida rochosa.",
-          "Ele cita a velha Renaude, que lutou contra o lobo a noite inteira e foi devorada ao amanhecer.",
-          "Ele lembra que as torrentes da montanha são fortes demais para uma cabrinha branca.",
+          "Il la prévient que l’herbe de la montagne est amère et lui fera perdre son lait.",
+          "Il affirme qu’aucune de ses anciennes chèvres n’a même réussi à gravir les pentes rocheuses.",
+          "Il lui rappelle le sort de la vieille Renaude, qui s’est défendue toute la nuit contre le loup avant d’être dévorée au matin.",
+          "Il lui rappelle que les torrents de la montagne sont trop violents pour une petite chèvre blanche.",
         ],
         correctIndex: 2,
         explanation:
@@ -1577,19 +1108,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : La liberté sur la montagne
     [
       {
-        question: "How does Blanquette escape after Monsieur Seguin locks her inside the dark barn?",
-        questionPt: "Como Blanquette consegue fugir depois que o senhor Seguin a tranca no estábulo escuro?",
+        question: "Comment Blanquette parvient-elle à s’enfuir après que monsieur Seguin l’a enfermée dans l’étable sombre ?",
         options: [
-          "She chews through her rope and pushes the door before he locks it twice.",
-          "She jumps over the hawthorn enclosure while he goes to fetch fresh hay.",
-          "She waits until nightfall when wild chamois unlatch the barn from outside.",
-          "She slips through a small back window he forgot as soon as his back is turned.",
-        ],
-        optionsPt: [
-          "Ela rói a corda e empurra a porta antes que ele passe duas voltas na chave.",
-          "Ela salta a cerca de espinheiros enquanto ele vai buscar feno fresco.",
-          "Ela espera anoitecer para que as camurças abram o estábulo pelo lado de fora.",
-          "Ela passa pela janelinha dos fundos que ele esqueceu assim que vira as costas.",
+          "Elle ronge sa corde et pousse la porte avant qu’il ne la ferme à double tour.",
+          "Elle saute par-dessus la haie d’aubépines pendant qu’il va chercher du foin frais.",
+          "Elle attend la nuit pour que des chamois ouvrent la porte de l’étable depuis l’extérieur.",
+          "Elle passe par une petite fenêtre à l’arrière qu’il a oubliée dès qu’il a le dos tourné.",
         ],
         correctIndex: 3,
         explanation:
@@ -1598,19 +1122,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O senhor Seguin « avait oublié la petite fenêtre du fond, et à peine eut-il le dos tourné que la petite Blanquette s’y glissa ».",
       },
       {
-        question: "How is Blanquette’s daytime experience on the mountain portrayed?",
-        questionPt: "Como é retratada a experiência de Blanquette na montanha durante o dia?",
+        question: "Comment la journée de Blanquette sur la montagne est-elle décrite ?",
         options: [
-          "As a joyous celebration where trees, fragrant herbs, and chamois welcome her like a queen.",
-          "As a tense climb in which she stays hidden among the fir trees watching for wolves.",
-          "As a lonely adventure that makes her miss the tender grass of Monsieur Seguin’s meadow.",
-          "As an exhausting scramble that leaves her too tired to enjoy the mountain springs.",
-        ],
-        optionsPt: [
-          "Como uma festa encantadora em que árvores, ervas perfumadas e camurças a recebem como rainha.",
-          "Como uma subida tensa na qual ela fica escondida entre os pinheiros vigiando o lobo.",
-          "Como uma aventura solitária que a faz sentir falta da grama macia do cercado.",
-          "Como uma escalada exaustiva que a deixa cansada demais para aproveitar as fontes.",
+          "Comme une fête merveilleuse où les arbres, les plantes parfumées et les chamois l’accueillent comme une reine.",
+          "Comme une ascension tendue durant laquelle elle se cache dans les sapins pour guetter le loup.",
+          "Comme une escapade solitaire qui lui fait regretter l’herbe tendre du pré de monsieur Seguin.",
+          "Comme une escalade épuisante qui la laisse trop fatiguée pour profiter des sources.",
         ],
         correctIndex: 0,
         explanation:
@@ -1622,19 +1139,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Le combat jusqu’à l’aube
     [
       {
-        question: "Why does Blanquette decide not to return when she hears Monsieur Seguin’s horn?",
-        questionPt: "Por que Blanquette decide não voltar quando ouve a trompa do senhor Seguin?",
+        question: "Pourquoi Blanquette choisit-elle de ne pas redescendre lorsqu’elle entend la trompe de monsieur Seguin ?",
         options: [
-          "The valley mist has already erased the trail leading down to the village.",
-          "Remembering the stake, rope, and enclosure, she knows she could never bear that life again.",
-          "The wolf is already blocking the rocky path between her and the pasture.",
-          "She mistakes the distant horn for hunters passing through the forest below.",
-        ],
-        optionsPt: [
-          "A névoa do vale já apagou a trilha que desce de volta para o vilarejo.",
-          "Ao lembrar da estaca, da corda e da cerca, ela sabe que não suportaria mais aquela vida.",
-          "O lobo já está bloqueando o caminho rochoso entre ela e o pasto.",
-          "Ela confunde a trompa distante com caçadores passando pela floresta lá embaixo.",
+          "Le brouillard de la vallée a déjà effacé le chemin qui descend vers le village.",
+          "En repensant au pieu, à la corde et à l’enclos, elle comprend qu’elle ne pourrait plus accepter cette captivité.",
+          "Le loup barre déjà le sentier pierreux entre elle et la prairie.",
+          "Elle confond la trompe lointaine avec des chasseurs qui traversent la forêt plus bas.",
         ],
         correctIndex: 1,
         explanation:
@@ -1643,19 +1153,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Apesar da tentação, « en se rappelant le pieu, la corde, la haie du clos, elle pensa qu’elle ne pourrait plus supporter cette vie-là ».",
       },
       {
-        question: "What makes Blanquette’s final confrontation with the wolf so memorable?",
-        questionPt: "O que torna o confronto final de Blanquette com o lobo tão marcante?",
+        question: "Qu’est-ce qui rend l’affrontement final entre Blanquette et le loup si marquant ?",
         options: [
-          "She manages to wound the wolf and drive him back into the forest at midnight.",
-          "She escapes through the dry leaves until the farmhouse rooster scares the wolf off.",
-          "Though knowing she is doomed, she fights valiantly all night and holds out until daybreak.",
-          "The herd of chamois returns at dusk to help her defend her favorite patch of grass.",
-        ],
-        optionsPt: [
-          "Ela consegue ferir o lobo e fazê-lo recuar para a floresta à meia-noite.",
-          "Ela foge entre as folhas secas até o canto do galo espantar o lobo.",
-          "Mesmo sabendo-se perdida, ela luta com bravura a noite inteira e resiste até o amanhecer.",
-          "O bando de camurças volta ao anoitecer para ajudá-la a defender seu pasto favorito.",
+          "Elle réussit à blesser le loup et à le repousser dans la forêt à minuit.",
+          "Elle s’enfuit dans les feuilles sèches jusqu’à ce que le coq de la ferme fasse fuir le loup.",
+          "Bien qu’elle se sache perdue, elle se bat avec courage toute la nuit et résiste jusqu’au lever du jour.",
+          "Le troupeau de chamois revient au crépuscule pour l’aider à défendre son coin d’herbe préféré.",
         ],
         correctIndex: 2,
         explanation:
@@ -1673,19 +1176,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 1 : L’invitation au ministère
     [
       {
-        question: "How does Mathilde react when her husband proudly presents the Ministry ball invitation?",
-        questionPt: "Como Mathilde reage quando o marido apresenta orgulhosamente o convite para o baile do ministério?",
+        question: "Comment Mathilde réagit-elle lorsque son mari lui tend fièrement l’invitation au bal du ministère ?",
         options: [
-          "She thanks him warmly and immediately starts altering an old silk dress.",
-          "She refuses because she dislikes socializing with minor government clerks.",
-          "She tosses it onto the table with resentment, saying she has no gown to wear.",
-          "She asks him to decline unless they can afford both a dress and real diamonds.",
-        ],
-        optionsPt: [
-          "Ela agradece com entusiasmo e começa logo a ajustar um vestido antigo de seda.",
-          "Ela recusa porque não gosta de conviver com pequenos funcionários do governo.",
-          "Ela joga o convite na mesa com despeito, dizendo que não tem vestido para usar.",
-          "Ela pede que ele recuse, a menos que possam pagar tanto um vestido quanto diamantes.",
+          "Elle le remercie chaleureusement et commence aussitôt à retoucher une ancienne robe en soie.",
+          "Elle refuse parce qu’elle n’aime pas fréquenter de petits employés du ministère.",
+          "Elle la jette sur la table avec agacement en affirmant qu’elle n’a aucune tenue à porter.",
+          "Elle lui demande de décliner l’invitation s’ils ne peuvent pas acheter à la fois une robe et de vrais diamants.",
         ],
         correctIndex: 2,
         explanation:
@@ -1694,19 +1190,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Em vez de ficar encantada, « elle jeta l’invitation sur la table avec dépit » e reclamou « Je n’ai pas de toilette ».",
       },
       {
-        question: "What personal sacrifice does Monsieur Loisel make to buy Mathilde a suitable dress?",
-        questionPt: "Que sacrifício pessoal o senhor Loisel faz para comprar um vestido adequado para Mathilde?",
+        question: "Quel sacrifice personnel monsieur Loisel consent-il pour offrir une belle robe à Mathilde ?",
         options: [
-          "He borrows four hundred francs from Madame Forestier before the reception.",
-          "He gives her the four hundred francs he had been saving for a hunting rifle.",
-          "He sells a gold heirloom watch that his father had left to him.",
-          "He takes on extra evening manuscript copying before January eighteenth.",
-        ],
-        optionsPt: [
-          "Ele pega quatrocentos francos emprestados com a senhora Forestier antes da festa.",
-          "Ele entrega os quatrocentos francos que vinha guardando para comprar uma espingarda de caça.",
-          "Ele vende um relógio de ouro herdado do pai.",
-          "Ele assume cópias extras de manuscritos à noite antes de dezoito de janeiro.",
+          "Il emprunte quatre cents francs à madame Forestier avant la soirée.",
+          "Il lui donne les quatre cents francs qu’il économisait pour s’acheter un fusil de chasse.",
+          "Il vend une montre en or héritée de son père.",
+          "Il accepte des copies de manuscrits supplémentaires le soir avant le dix-huit janvier.",
         ],
         correctIndex: 1,
         explanation:
@@ -1718,19 +1207,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 2 : Une nuit de triomphe et de panique
     [
       {
-        question: "Why does Mathilde rush away from the reception at four in the morning?",
-        questionPt: "Por que Mathilde sai às pressas da recepção às quatro da manhã?",
+        question: "Pourquoi Mathilde quitte-t-elle la réception précipitamment à quatre heures du matin ?",
         options: [
-          "Her husband wakes up shivering after sleeping in a cold parlor since midnight.",
-          "She notices on the steps that the clasp of the diamond necklace feels loose.",
-          "She is worried no horse-drawn night cabs will be waiting along the Seine.",
-          "She feels embarrassed by her modest wraps beside the other women’s rich furs.",
-        ],
-        optionsPt: [
-          "O marido acorda tremendo de frio após dormir em um salão vazio desde a meia-noite.",
-          "Ela percebe na escadaria que o fecho do colar de diamantes parece frouxo.",
-          "Ela teme que não haja mais carruagens noturnas esperando ao longo do Sena.",
-          "Ela sente vergonha de seus agasalhos modestos diante das peles ricas das outras mulheres.",
+          "Son mari se réveille en grelottant après avoir dormi dans un salon froid depuis minuit.",
+          "Elle remarque sur les marches que le fermoir du collier de diamants semble desserré.",
+          "Elle craint qu’il n’y ait plus de fiacres de nuit disponibles le long de la Seine.",
+          "Elle a honte de ses vêtements simples face aux luxueuses fourrures des autres invitées.",
         ],
         correctIndex: 3,
         explanation:
@@ -1739,19 +1221,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Como os agasalhos simples destoavam do vestido, ela quis sair depressa « pour ne pas être remarquée des autres femmes qui s’enveloppaient de riches fourrures ».",
       },
       {
-        question: "At what exact moment does Mathilde realize the diamond necklace is missing?",
-        questionPt: "Em que momento exato Mathilde percebe que o colar de diamantes desapareceu?",
+        question: "À quel moment précis Mathilde s’aperçoit-elle que le collier de diamants a disparu ?",
         options: [
-          "When stepping out of the night cab in front of their door on Rue des Martyrs.",
-          "In front of the mirror at home, taking off her shawl for one last look at herself.",
-          "While her husband shakes out the folds of her dress and cloak on the stairs.",
-          "At seven in the morning when preparing to return the black satin jewel case.",
-        ],
-        optionsPt: [
-          "Ao descer da carruagem noturna em frente à porta deles na rua des Martyrs.",
-          "Diante do espelho em casa, ao tirar o xale para se admirar uma última vez.",
-          "Enquanto o marido sacode as dobras do vestido e do casaco na escada.",
-          "Às sete da manhã, ao se preparar para devolver o estojo de cetim preto.",
+          "En descendant du fiacre devant leur porte, rue des Martyrs.",
+          "Chez elle devant son miroir, en retirant son châle pour s’admirer une dernière fois.",
+          "Pendant que son mari secoue les plis de sa robe et de son manteau dans l’escalier.",
+          "À sept heures du matin, au moment de préparer l’écrin de satin noir pour le rendre.",
         ],
         correctIndex: 1,
         explanation:
@@ -1763,19 +1238,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapitre 3 : Dix années de dettes
     [
       {
-        question: "How do the Loisels manage to pay thirty-six thousand francs for the replacement necklace?",
-        questionPt: "Como os Loisel conseguem pagar trinta e seis mil francos pelo colar substituto?",
+        question: "Comment les Loisel parviennent-ils à réunir trente-six mille francs pour remplacer le collier ?",
         options: [
-          "Loisel uses his 18,000-franc inheritance, borrows the rest at ruinous rates, and they toil for ten years.",
-          "They sell their apartment on Rue des Martyrs and repay the jeweler in five years.",
-          "Loisel wins a promotion at the Ministry while Mathilde opens a small laundry shop.",
-          "Madame Forestier lends them half the sum without realizing her jewel was replaced.",
-        ],
-        optionsPt: [
-          "Loisel usa os 18 mil francos de herança do pai, toma o resto a juros ruinosos e eles trabalham por dez anos.",
-          "Eles vendem o apartamento na rua des Martyrs e quitam a dívida com o joalheiro em cinco anos.",
-          "Loisel consegue uma promoção no ministério enquanto Mathilde abre uma pequena lavanderia.",
-          "A senhora Forestier empresta metade do valor sem saber que a joia havia sido trocada.",
+          "Loisel utilise son héritage de dix-huit mille francs, emprunte le reste à des taux écrasants et le couple travaille dur pendant dix ans.",
+          "Ils vendent leur appartement de la rue des Martyrs et remboursent le joaillier en cinq ans.",
+          "Loisel obtient une promotion au ministère tandis que Mathilde ouvre une petite blanchisserie.",
+          "Madame Forestier leur prête la moitié de la somme sans se douter que son bijou a été remplacé.",
         ],
         correctIndex: 0,
         explanation:
@@ -1784,19 +1252,12 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Loisel tinha « dix-huit mille francs que lui avait laissés son père. Il emprunta le reste à des taux ruineux », resultando em dez anos de miséria.",
       },
       {
-        question: "What devastating irony does Madame Forestier reveal after Mathilde finally confesses?",
-        questionPt: "Que ironia devastadora a senhora Forestier revela quando Mathilde finalmente confessa tudo?",
+        question: "Quelle ironie bouleversante madame Forestier révèle-t-elle lorsque Mathilde lui avoue enfin la vérité ?",
         options: [
-          "She had noticed the swap immediately when Mathilde returned the jewel case.",
-          "A night cab driver had turned the lost necklace in to police headquarters weeks later.",
-          "She had already given the replacement necklace away without knowing its true price.",
-          "The original necklace was fake and worth at most five hundred francs.",
-        ],
-        optionsPt: [
-          "Ela havia notado a troca imediatamente quando Mathilde devolveu o estojo.",
-          "Um cocheiro noturno havia entregue o colar perdido à delegacia semanas depois.",
-          "Ela já havia dado o colar substituto de presente sem saber seu verdadeiro valor.",
-          "O colar original era falso e valia, no máximo, quinhentos francos.",
+          "Elle s’était immédiatement rendu compte de l’échange quand Mathilde avait rapporté l’écrin.",
+          "Un cocher de nuit avait rapporté le collier perdu à la préfecture de police quelques semaines plus tard.",
+          "Elle avait déjà offert le collier de remplacement sans en connaître la véritable valeur.",
+          "Le collier d’origine était faux et ne valait pas plus de cinq cents francs.",
         ],
         correctIndex: 3,
         explanation:

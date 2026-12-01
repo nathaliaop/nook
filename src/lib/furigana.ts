@@ -629,15 +629,59 @@ function getSentenceDict(): DictEntry[] {
   return cachedDict;
 }
 
+const INLINE_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
+
 /**
- * Annotate a Japanese sentence with furigana ONLY on kanji compounds/words
- * containing at least one kanji not yet studied in Basic Kanji Book.
+ * Annotate a Japanese sentence with furigana on kanji compounds/words
+ * containing at least one kanji not yet studied in Basic Kanji Book
+ * (or on all kanji when `showAll` is true). Supports both explicit inline
+ * `漢字[かんじ]` ruby tokens and automatic dictionary lookup on plain text.
  */
 export function annotateJapaneseText(
   text: string,
-  studiedKanji: Set<string>
+  studiedKanji: Set<string>,
+  showAll = false
 ): RubySegment[] {
-  if (!text || !KANJI_CHAR_RE.test(text) || !hasUnstudiedKanji(text, studiedKanji)) {
+  if (!text) {
+    return [{ text }];
+  }
+
+  // If explicit inline kanji[furigana] tokens are present, parse them directly
+  // and run dictionary fallback on any plain gaps in between.
+  if (text.includes("[") && INLINE_RUBY_TOKEN_RE.test(text)) {
+    INLINE_RUBY_TOKEN_RE.lastIndex = 0;
+    const segments: RubySegment[] = [];
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = INLINE_RUBY_TOKEN_RE.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        const gap = text.slice(lastIndex, match.index);
+        segments.push(...annotatePlainJapaneseText(gap, studiedKanji, showAll));
+      }
+      const kanji = match[1];
+      const furigana = match[2];
+      if (showAll || hasUnstudiedKanji(kanji, studiedKanji)) {
+        segments.push({ text: kanji, furigana });
+      } else {
+        segments.push({ text: kanji });
+      }
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < text.length) {
+      segments.push(...annotatePlainJapaneseText(text.slice(lastIndex), studiedKanji, showAll));
+    }
+    return segments;
+  }
+
+  return annotatePlainJapaneseText(text, studiedKanji, showAll);
+}
+
+function annotatePlainJapaneseText(
+  text: string,
+  studiedKanji: Set<string>,
+  showAll: boolean
+): RubySegment[] {
+  if (!text || !KANJI_CHAR_RE.test(text) || (!showAll && !hasUnstudiedKanji(text, studiedKanji))) {
     return [{ text }];
   }
 
@@ -675,13 +719,13 @@ export function annotateJapaneseText(
       const prefix = kIdx > 0 ? matched.match.slice(0, kIdx) : "";
       const suffix = matched.match.slice(kIdx + matched.kanjiPart.length);
 
-      if (hasUnstudiedKanji(matched.kanjiPart, studiedKanji)) {
+      if (showAll || hasUnstudiedKanji(matched.kanjiPart, studiedKanji)) {
         if (prefix) plainBuf += prefix;
         flushPlain();
         segments.push({ text: matched.kanjiPart, furigana: matched.furigana });
         if (suffix) plainBuf += suffix;
       } else {
-        // Every kanji in this word is already studied — render plain without furigana!
+        // Every kanji in this word is already studied, render plain without furigana
         plainBuf += matched.match;
       }
       i += matched.match.length;

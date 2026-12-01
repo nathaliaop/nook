@@ -38,12 +38,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "はじめまして。わたしはマイク・ミラーです。IMCの社員です。どうぞよろしく。",
-          question: "Who is the speaker?",
-          correctAnswer: "Mike Miller, an employee at IMC",
+          question: "話[はな]している人[ひと]はだれですか。",
+          correctAnswer: "IMCの会社員[かいしゃいん]のマイク・ミラーさん",
           distractors: [
-            "Mike Miller, a student at IMC University",
-            "An IMC manager introducing Mike Miller",
-            "A former IMC employee who works at a bank",
+            "IMC大学[だいがく]の学生[がくせい]のマイク・ミラーさん",
+            "ミラーさんを紹介[しょうかい]しているIMCの人[ひと]",
+            "今[いま]は銀行[ぎんこう]で働[はたら]いている元[もと]IMCの人[ひと]",
           ],
           transcript:
             "はじめまして。わたしはマイク・ミラーです。IMCの社員です。どうぞよろしく。",
@@ -54,12 +54,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "山田さんは銀行員ですか。いいえ、銀行員じゃありません。さくら大学の教師です。",
-          question: "What is Yamada’s occupation?",
-          correctAnswer: "A teacher at Sakura University",
+          question: "山田[やまだ]さんの仕事[しごと]は何[なん]ですか。",
+          correctAnswer: "さくら大学[だいがく]の先生[せんせい]",
           distractors: [
-            "A bank employee at Sakura Bank",
-            "A student at Sakura University",
-            "Both a bank employee and a university teacher",
+            "さくら銀行[ぎんこう]の銀行員[ぎんこういん]",
+            "さくら大学[だいがく]の学生[がくせい]",
+            "銀行員[ぎんこういん]と大学[だいがく]の先生[せんせい]の両方[りょうほう]",
           ],
           transcript:
             "山田さんは銀行員ですか。いいえ、銀行員じゃありません。さくら大学の教師です。",
@@ -196,12 +196,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "すみません、それは何ですか。これは日本語の辞書です。ミラーさんのです。",
-          question: "What is the object, and whose is it?",
-          correctAnswer: "A Japanese dictionary belonging to Mr. Miller",
+          question: "それは何[なん]ですか。だれのですか。",
+          correctAnswer: "ミラーさんの日本語[にほんご]の辞書[じしょ]",
           distractors: [
-            "An English magazine belonging to Mr. Miller",
-            "A Japanese dictionary belonging to the speaker",
-            "A Japanese textbook belonging to the listener",
+            "ミラーさんの英語[えいご]の雑誌[ざっし]",
+            "話[はな]している人[ひと]の日本語[にほんご]の辞書[じしょ]",
+            "聞[き]いた人[ひと]の日本語[にほんご]の教科書[きょうかしょ]",
           ],
           transcript: "すみません、それは何ですか。これは日本語の辞書です。ミラーさんのです。",
           english:
@@ -211,12 +211,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "その傘はあなたのですか。いいえ、ちがいます。わたしの傘じゃありません。山田さんのです。",
-          question: "Whose umbrella is it?",
-          correctAnswer: "Yamada’s umbrella",
+          question: "傘[かさ]はだれのですか。",
+          correctAnswer: "山田[やまだ]さんの傘[かさ]",
           distractors: [
-            "The first speaker’s umbrella",
-            "The second speaker’s umbrella",
-            "Neither Yamada’s nor the speaker’s umbrella",
+            "最初[さいしょ]に聞[き]いた人[ひと]の傘[かさ]",
+            "答[こた]えた人[ひと]の傘[かさ]",
+            "山田[やまだ]さんのでも、答[こた]えた人[ひと]のでもない",
           ],
           transcript:
             "その傘はあなたのですか。いいえ、ちがいます。わたしの傘じゃありません。山田さんのです。",
@@ -353,12 +353,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "すみません、お手洗いはどこですか。お手洗いはあちらです。三階です。",
-          question: "Where is the restroom?",
-          correctAnswer: "Over there, on the third floor",
+          question: "お手洗[てあら]いはどこにありますか。",
+          correctAnswer: "あちらの3階[がい]",
           distractors: [
-            "Right here on the first floor",
-            "Over there, on the second floor",
-            "In the basement next to the elevator",
+            "こちらの1階[かい]",
+            "あちらの2階[かい]",
+            "エレベーターの横[よこ]の地下[ちか]",
           ],
           transcript: "すみません、お手洗いはどこですか。お手洗いはあちらです。三階です。",
           english:
@@ -368,12 +368,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "このワインはどこのワインですか。フランスのワインです。三千八百円です。",
-          question: "Where is the wine from, and how much does it cost?",
-          correctAnswer: "France / 3,800 yen",
+          question: "このワインはどこのですか。いくらですか。",
+          correctAnswer: "フランス・3,800円[えん]",
           distractors: [
-            "Italy / 3,800 yen",
-            "France / 3,080 yen",
-            "France / 8,300 yen",
+            "イタリア・3,800円[えん]",
+            "フランス・3,080円[えん]",
+            "フランス・8,300円[えん]",
           ],
           transcript:
             "このワインはどこのワインですか。フランスのワインです。三千八百円です。",
@@ -511,12 +511,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "この銀行は午前九時から午後三時までです。土曜日と日曜日は休みです。",
-          question: "When is the bank open?",
-          correctAnswer: "Monday through Friday, from 9:00 AM to 3:00 PM",
+          question: "この銀行[ぎんこう]はいつ開[あ]いていますか。",
+          correctAnswer: "月曜[げつよう]から金曜[きんよう]、午前[ごぜん]9時[じ]から午後[ごご]3時[じ]",
           distractors: [
-            "Every day from 9:00 AM to 5:00 PM",
-            "Saturday and Sunday from 9:00 AM to 3:00 PM",
-            "Weekdays from 3:00 PM to 9:00 PM",
+            "毎日[まいにち]、午前[ごぜん]9時[じ]から午後[ごご]5時[じ]",
+            "土曜[どよう]と日曜[にちよう]、午前[ごぜん]9時[じ]から午後[ごご]3時[じ]",
+            "平日[へいじつ]、午後[ごご]3時[じ]から夜[よる]9時[じ]",
           ],
           transcript:
             "この銀行は午前九時から午後三時までです。土曜日と日曜日は休みです。",
@@ -527,12 +527,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "毎晩十時から十一時まで勉強します。きのうの晩は勉強しませんでした。",
-          question: "What happened last night?",
-          correctAnswer: "The speaker did not study last night",
+          question: "きのうの夜[よる]、この人[ひと]はどうでしたか。",
+          correctAnswer: "きのうの夜[よる]は勉強[べんきょう]しませんでした",
           distractors: [
-            "The speaker studied from 10:00 to 11:00 last night",
-            "The speaker studied until midnight last night",
-            "The speaker never studies in the evening",
+            "きのうの夜[よる]も10時[じ]から11時[じ]まで勉強[べんきょう]しました",
+            "きのうの夜[よる]は12時[じ]まで勉強[べんきょう]しました",
+            "夜[よる]はいつも勉強[べんきょう]しません",
           ],
           transcript:
             "毎晩十時から十一時まで勉強します。きのうの晩は勉強しませんでした。",
@@ -669,12 +669,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "先週の日曜日、友達と新幹線で京都へ行きました。",
-          question: "How and with whom did the speaker go to Kyoto?",
-          correctAnswer: "By Shinkansen with a friend, last Sunday",
+          question: "この人[ひと]はどうやって京都[きょうと]へ行[い]きましたか。",
+          correctAnswer: "先週[せんしゅう]の日曜[にちよう]、友達[ともだち]と新幹線[しんかんせん]で行[い]った",
           distractors: [
-            "Alone by local train last Sunday",
-            "By Shinkansen with family next Sunday",
-            "By bus with a friend yesterday",
+            "先週[せんしゅう]の日曜[にちよう]、一人[ひとり]で普通[ふつう]電車[でんしゃ]で行[い]った",
+            "来週[らいしゅう]の日曜[にちよう]、家族[かぞく]と新幹線[しんかんせん]で行[い]く",
+            "きのう、友達[ともだち]とバスで行[い]った",
           ],
           transcript: "先週の日曜日、友達と新幹線で京都へ行きました。",
           english: "Last Sunday, I went to Kyoto by Shinkansen with a friend.",
@@ -683,12 +683,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "山田さんはいつ国へ帰りますか。来月の五日に飛行機で帰ります。",
-          question: "When and how is Yamada returning to his home country?",
-          correctAnswer: "On the 5th of next month, by airplane",
+          question: "山田[やまだ]さんはいつ、何[なに]で国[くに]へ帰[かえ]りますか。",
+          correctAnswer: "来月[らいげつ]の五日[いつか]に、飛行機[ひこうき]で",
           distractors: [
-            "On the 5th of this month, by ship",
-            "On the 15th of next month, by airplane",
-            "Next week on Friday, by Shinkansen",
+            "今月[こんげつ]の五日[いつか]に、船[ふね]で",
+            "来月[らいげつ]の15日[にち]に、飛行機[ひこうき]で",
+            "来週[らいしゅう]の金曜[きんよう]に、新幹線[しんかんせん]で",
           ],
           transcript:
             "山田さんはいつ国へ帰りますか。来月の五日に飛行機で帰ります。",
@@ -826,12 +826,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "いっしょに昼ごはんを食べませんか。ええ、いいですね。駅のレストランで食べましょう。",
-          question: "What do the speakers decide to do?",
-          correctAnswer: "Eat lunch together at the restaurant at the station",
+          question: "二人[ふたり]は何[なに]をしますか。",
+          correctAnswer: "駅[えき]のレストランでいっしょに昼[ひる]ごはんを食[た]べる",
           distractors: [
-            "Skip lunch and meet at the station later",
-            "Eat dinner together at a café near home",
-            "Buy lunch boxes at the station and eat at the office",
+            "昼[ひる]ごはんを食[た]べないで、あとで駅[えき]で会[あ]う",
+            "家[いえ]の近[ちか]くのカフェで晩[ばん]ごはんを食[た]べる",
+            "駅[えき]でお弁当[べんとう]を買[か]って会社[かいしゃ]で食[た]べる",
           ],
           transcript:
             "いっしょに昼ごはんを食べませんか。ええ、いいですね。駅のレストランで食べましょう。",
@@ -842,12 +842,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "きのう、デパートで靴を買いました。それから、喫茶店でコーヒーを飲みました。",
-          question: "What did the speaker do yesterday?",
-          correctAnswer: "Bought shoes at a department store, then drank coffee at a café",
+          question: "この人[ひと]はきのう何[なに]をしましたか。",
+          correctAnswer: "デパートで靴[くつ]を買[か]って、喫茶店[きっさてん]でコーヒーを飲[の]んだ",
           distractors: [
-            "Bought coffee at a department store, then went to a shoe shop",
-            "Drank coffee at home, then worked at a department store",
-            "Looked for shoes at a department store but didn’t buy anything",
+            "デパートでコーヒーを買[か]って、靴屋[くつや]へ行[い]った",
+            "家[いえ]でコーヒーを飲[の]んで、デパートで働[はたら]いた",
+            "デパートで靴[くつ]を見[み]たが、何[なに]も買[か]わなかった",
           ],
           transcript:
             "きのう、デパートで靴を買いました。それから、喫茶店でコーヒーを飲みました。",
@@ -954,12 +954,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "きれいな花ですね。ええ、誕生日に友達にもらいました。",
-          question: "How did the speaker get the flowers?",
-          correctAnswer: "Received them from a friend for their birthday",
+          question: "この花[はな]はどうしましたか。",
+          correctAnswer: "誕生日[たんじょうび]に友達[ともだち]からもらった",
           distractors: [
-            "Gave them to a friend for their birthday",
-            "Bought them at a flower shop this morning",
-            "Received them from their mother last week",
+            "誕生日[たんじょうび]に友達[ともだち]にあげた",
+            "今朝[けさ]、花屋[はなや]で買[か]った",
+            "先週[せんしゅう]、母[はは]からもらった",
           ],
           transcript: "きれいな花ですね。ええ、誕生日に友達にもらいました。",
           english:
@@ -969,12 +969,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "もうレポートを書きましたか。いいえ、まだです。これからパソコンで書きます。",
-          question: "Has the speaker finished the report?",
-          correctAnswer: "Not yet, they are about to write it on a computer",
+          question: "レポートはもう終[お]わりましたか。",
+          correctAnswer: "まだで、これからパソコンで書[か]く",
           distractors: [
-            "Yes, they already wrote it by hand",
-            "Not yet, they already sent it by email",
-            "Yes, they wrote it on a computer yesterday",
+            "もう手書[てが]きで書[か]いた",
+            "まだだが、もうメールで送[おく]った",
+            "きのう、パソコンで書[か]き終[お]わった",
           ],
           transcript:
             "もうレポートを書きましたか。いいえ、まだです。これからパソコンで書きます。",
@@ -1112,12 +1112,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "日本の生活はどうですか。毎日忙しいですが、とても楽しいです。",
-          question: "How does the speaker feel about life in Japan?",
-          correctAnswer: "It is busy every day, but very enjoyable",
+          question: "この人[ひと]は日本[にほん]の生活[せいかつ]をどう思[おも]っていますか。",
+          correctAnswer: "毎日[まいにち]忙[いそが]しいが、とても楽[たの]しい",
           distractors: [
-            "It is quiet and not busy at all",
-            "It is busy and not very enjoyable",
-            "It is boring, though the work is easy",
+            "静[しず]かで、全然[ぜんぜん]忙[いそが]しくない",
+            "忙[いそが]しくて、あまり楽[たの]しくない",
+            "仕事[しごと]は簡単[かんたん]だが、つまらない",
           ],
           transcript:
             "日本の生活はどうですか。毎日忙しいですが、とても楽しいです。",
@@ -1128,12 +1128,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "奈良はどんな町ですか。古い町です。とても静かですが、あまりにぎやかじゃありません。",
-          question: "How is Nara described?",
-          correctAnswer: "Old and very quiet, not very lively",
+          question: "奈良[なら]はどんな町[まち]だと話[はな]していますか。",
+          correctAnswer: "古[ふる]くて静[しず]かだが、あまりにぎやかではない",
           distractors: [
-            "Modern, lively, and very noisy",
-            "Old and very lively every evening",
-            "Small, new, and not very quiet",
+            "新[あたら]しくてにぎやかで、とてもうるさい",
+            "古[ふる]いが、毎晩[まいばん]とてもにぎやか",
+            "小[ちい]さくて新[あたら]しく、あまり静[しず]かではない",
           ],
           transcript:
             "奈良はどんな町ですか。古い町です。とても静かですが、あまりにぎやかじゃありません。",
@@ -1270,12 +1270,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "きょうは用事がありますから、いっしょに行きません。すみません。",
-          question: "Why isn’t the speaker going together today?",
-          correctAnswer: "Because they have errands/things to do today",
+          question: "どうして今日[きょう]はいっしょに行[い]きませんか。",
+          correctAnswer: "今日[きょう]は用事[ようじ]があるから",
           distractors: [
-            "Because they don’t have enough money today",
-            "Because they dislike going out with coworkers",
-            "Because they already went earlier this morning",
+            "今日[きょう]はお金[かね]が足[た]りないから",
+            "会社[かいしゃ]の人[ひと]と出[で]かけるのが嫌[きら]いだから",
+            "今朝[けさ]、もう行[い]ったから",
           ],
           transcript: "きょうは用事がありますから、いっしょに行きません。すみません。",
           english:
@@ -1285,12 +1285,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "カリナさんは漢字がわかりますか。ひらがなとカタカナはよくわかりますが、漢字はあまりわかりません。",
-          question: "How well can Karina read Japanese scripts?",
-          correctAnswer: "She understands hiragana and katakana well, but not much kanji",
+          question: "カリナさんは日本語[にほんご]の文字[もじ]がどのくらいわかりますか。",
+          correctAnswer: "ひらがなとカタカナはよくわかるが、漢字[かんじ]はあまりわからない",
           distractors: [
-            "She understands kanji well, but cannot read katakana",
-            "She doesn’t understand hiragana, katakana, or kanji at all",
-            "She understands all three scripts completely",
+            "漢字[かんじ]はよくわかるが、カタカナが読[よ]めない",
+            "ひらがなもカタカナも漢字[かんじ]も全然[ぜんぜん]わからない",
+            "三[みっ]つとも全部[ぜんぶ]よくわかる",
           ],
           transcript:
             "カリナさんは漢字がわかりますか。ひらがなとカタカナはよくわかりますが、漢字はあまりわかりません。",
@@ -1428,12 +1428,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "すみません、ミラーさんはどこにいますか。ミラーさんは会議室にいますよ。山田さんもいます。",
-          question: "Who is in the conference room?",
-          correctAnswer: "Both Mr. Miller and Mr. Yamada",
+          question: "会議室[かいぎしつ]にだれがいますか。",
+          correctAnswer: "ミラーさんと山田[やまだ]さんの二人[ふたり]",
           distractors: [
-            "Only Mr. Miller is in the conference room",
-            "Mr. Yamada is there, but Mr. Miller already left",
-            "Neither of them is in the conference room",
+            "ミラーさんだけ",
+            "山田[やまだ]さんだけで、ミラーさんはもう出[で]た",
+            "二人[ふたり]とも会議室[かいぎしつ]にいない",
           ],
           transcript:
             "すみません、ミラーさんはどこにいますか。ミラーさんは会議室にいますよ。山田さんもいます。",
@@ -1444,12 +1444,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "箱の中に古い写真や手紙などがあります。でも、お金はありません。",
-          question: "What is inside the box?",
-          correctAnswer: "Things like old photos and letters, but no money",
+          question: "箱[はこ]の中[なか]に何[なに]がありますか。",
+          correctAnswer: "古[ふる]い写真[しゃしん]や手紙[てがみ]など（お金[かね]はない）",
           distractors: [
-            "Old photos, letters, and some money",
-            "Only one old letter and nothing else",
-            "Nothing at all: the box is completely empty",
+            "古[ふる]い写真[しゃしん]と手紙[てがみ]と、お金[かね]",
+            "古[ふる]い手紙[てがみ]が1枚[まい]だけ",
+            "何[なに]も入[はい]っていない",
           ],
           transcript:
             "箱の中に古い写真や手紙などがあります。でも、お金はありません。",
@@ -1557,12 +1557,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "りんごを四つとみかんを二つください。はい、全部で六百円です。",
-          question: "What did the customer order, and what is the total?",
-          correctAnswer: "Four apples and two tangerines, totaling 600 yen",
+          question: "お客[きゃく]さんは何[なに]を買[か]いましたか。いくらですか。",
+          correctAnswer: "りんご4個[こ]とみかん2個[こ]、全部[ぜんぶ]で600円[えん]",
           distractors: [
-            "Two apples and four tangerines, totaling 600 yen",
-            "Four apples and two tangerines, totaling 800 yen",
-            "Six apples in total, costing 400 yen",
+            "りんご2個[こ]とみかん4個[こ]、全部[ぜんぶ]で600円[えん]",
+            "りんご4個[こ]とみかん2個[こ]、全部[ぜんぶ]で800円[えん]",
+            "りんご6個[こ]で、全部[ぜんぶ]で400円[えん]",
           ],
           transcript:
             "りんごを四つとみかんを二つください。はい、全部で六百円です。",
@@ -1573,12 +1573,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "家から会社まで電車でどのくらいかかりますか。四十分ぐらいかかります。",
-          question: "How long is the commute to work?",
-          correctAnswer: "About 40 minutes by train",
+          question: "家[いえ]から会社[かいしゃ]までどのくらいかかりますか。",
+          correctAnswer: "電車[でんしゃ]で40分[ぷん]ぐらい",
           distractors: [
-            "About 14 minutes by train",
-            "About 40 minutes on foot",
-            "About 4 hours by Shinkansen",
+            "電車[でんしゃ]で14分[ふん]ぐらい",
+            "歩[ある]いて40分[ぷん]ぐらい",
+            "新幹線[しんかんせん]で4時間[じかん]ぐらい",
           ],
           transcript:
             "家から会社まで電車でどのくらいかかりますか。四十分ぐらいかかります。",
@@ -1716,12 +1716,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "きのうのパーティーはどうでしたか。とてもにぎやかでした。料理もおいしかったですよ。",
-          question: "How was yesterday’s party?",
-          correctAnswer: "Very lively, and the food was delicious too",
+          question: "きのうのパーティーはどうでしたか。",
+          correctAnswer: "とてもにぎやかで、料理[りょうり]もおいしかった",
           distractors: [
-            "Quiet and small, though the food was delicious",
-            "Very lively, but the food was not very good",
-            "Canceled because of the weather",
+            "静[しず]かで小[ちい]さかったが、料理[りょうり]はおいしかった",
+            "とてもにぎやかだったが、料理[りょうり]はあまりおいしくなかった",
+            "天気[てんき]が悪[わる]くて中止[ちゅうし]になった",
           ],
           transcript:
             "きのうのパーティーはどうでしたか。とてもにぎやかでした。料理もおいしかったですよ。",
@@ -1732,12 +1732,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "テニスとサッカーとどちらがおもしろいですか。どちらも好きですが、サッカーのほうがおもしろいです。",
-          question: "Which sport does the speaker find more interesting?",
-          correctAnswer: "Soccer, although they like both",
+          question: "この人[ひと]はどちらがおもしろいと言[い]っていますか。",
+          correctAnswer: "両方[りょうほう]好[す]きだが、サッカーのほう",
           distractors: [
-            "Tennis, because they dislike soccer",
-            "Both equally: they cannot choose one",
-            "Neither tennis nor soccer",
+            "サッカーが嫌[きら]いなので、テニスのほう",
+            "同[おな]じぐらいで、選[えら]べない",
+            "どちらも好[す]きではない",
           ],
           transcript:
             "テニスとサッカーとどちらがおもしろいですか。どちらも好きですが、サッカーのほうがおもしろいです。",
@@ -1874,12 +1874,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "週末、どこへ行きますか。神戸へインド料理を食べに行きます。",
-          question: "Why is the speaker going to Kobe this weekend?",
-          correctAnswer: "To eat Indian food",
+          question: "週末[しゅうまつ]、どうして神戸[こうべ]へ行[い]きますか。",
+          correctAnswer: "インド料理[りょうり]を食[た]べるから",
           distractors: [
-            "To buy Indian spices at a market",
-            "To visit a friend who lives in India",
-            "To take a cooking class in Kobe",
+            "市場[いちば]でインドのスパイスを買[か]うから",
+            "インドに住[す]む友達[ともだち]に会[あ]うから",
+            "神戸[こうべ]の料理[りょうり]教室[きょうしつ]に行[い]くから",
           ],
           transcript: "週末、どこへ行きますか。神戸へインド料理を食べに行きます。",
           english:
@@ -1889,12 +1889,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "今、何がいちばんほしいですか。新しいカメラがほしいです。そして、京都で写真をたくさん撮りたいです。",
-          question: "What does the speaker want right now?",
-          correctAnswer: "A new camera so they can take lots of photos in Kyoto",
+          question: "この人[ひと]は今[いま]、何[なに]がほしいですか。",
+          correctAnswer: "新[あたら]しいカメラ（京都[きょうと]で写真[しゃしん]を撮[と]りたい）",
           distractors: [
-            "A trip to Kyoto to buy an old camera",
-            "Photo albums of Kyoto from a friend",
-            "A new phone to send photos to friends in Kyoto",
+            "古[ふる]いカメラを買[か]う京都[きょうと]旅行[りょこう]",
+            "友達[ともだち]の京都[きょうと]の写真[しゃしん]アルバム",
+            "写真[しゃしん]を送[おく]る新[あたら]しいスマホ",
           ],
           transcript:
             "今、何がいちばんほしいですか。新しいカメラがほしいです。そして、京都で写真をたくさん撮りたいです。",
@@ -2031,12 +2031,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       variants: [
         {
           audioText: "大きい荷物ですね。持ちましょうか。すみません、お願いします。",
-          question: "What does the first speaker offer to do?",
-          correctAnswer: "Carry the listener’s large bag",
+          question: "最初[さいしょ]に話[はな]した人[ひと]は何[なに]をすると言[い]いましたか。",
+          correctAnswer: "相手[あいて]の大[おお]きい荷物[にもつ]を持[も]つこと",
           distractors: [
-            "Ask the listener to carry a large bag",
-            "Buy a bigger suitcase together",
-            "Check whether the bag is heavy",
+            "相手[あいて]に大[おお]きい荷物[にもつ]を持[も]ってもらうこと",
+            "いっしょに大[おお]きいスーツケースを買[か]うこと",
+            "荷物[にもつ]が重[おも]いかどうか確[たし]かめること",
           ],
           transcript: "大きい荷物ですね。持ちましょうか。すみません、お願いします。",
           english:
@@ -2046,12 +2046,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "ミラーさんは今何をしていますか。会議室で電話をかけています。",
-          question: "What is Mr. Miller doing right now?",
-          correctAnswer: "Making a phone call in the conference room",
+          question: "ミラーさんは今[いま]何[なに]をしていますか。",
+          correctAnswer: "会議室[かいぎしつ]で電話[でんわ]をかけている",
           distractors: [
-            "Waiting for a call at his desk",
-            "Finished a meeting in the conference room",
-            "Writing a report in the conference room",
+            "机[つくえ]の前[まえ]で電話[でんわ]を待[ま]っている",
+            "会議室[かいぎしつ]で会議[かいぎ]を終[お]えたところ",
+            "会議室[かいぎしつ]でレポートを書[か]いている",
           ],
           transcript:
             "ミラーさんは今何をしていますか。会議室で電話をかけています。",
@@ -2189,12 +2189,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "すみません、このカタログをもらってもいいですか。ええ、いいですよ。どうぞ。",
-          question: "What does the first speaker ask, and what is the reply?",
-          correctAnswer: "Asks if they may take the catalog, the clerk says yes",
+          question: "最初[さいしょ]の人[ひと]は何[なに]を聞[き]きましたか。相手[あいて]はどう答[こた]えましたか。",
+          correctAnswer: "カタログをもらっていいか聞[き]き、いいと答[こた]えた",
           distractors: [
-            "Asks to borrow the catalog, the clerk says it is not allowed",
-            "Asks the price of the catalog, the clerk gives a discount",
-            "Offers to give a catalog to the clerk, the clerk declines",
+            "カタログを借[か]りていいか聞[き]き、だめだと答[こた]えた",
+            "カタログの値段[ねだん]を聞[き]き、安[やす]くすると答[こた]えた",
+            "カタログをあげると言[い]い、断[ことわ]られた",
           ],
           transcript:
             "すみません、このカタログをもらってもいいですか。ええ、いいですよ。どうぞ。",
@@ -2205,12 +2205,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "山田さんの住所を知っていますか。いいえ、知りません。でも、大阪に住んでいますよ。",
-          question: "What does the speaker know about Yamada?",
-          correctAnswer: "They don’t know the exact address, only that Yamada lives in Osaka",
+          question: "この人[ひと]は山田[やまだ]さんについて何[なに]を知[し]っていますか。",
+          correctAnswer: "住所[じゅうしょ]は知[し]らないが、大阪[おおさか]に住[す]んでいることは知[し]っている",
           distractors: [
-            "They know Yamada’s full address in Tokyo",
-            "They know Yamada used to live in Osaka but moved away",
-            "They don’t know Yamada at all",
+            "東京[とうきょう]のくわしい住所[じゅうしょ]を知[し]っている",
+            "前[まえ]は大阪[おおさか]に住[す]んでいたが、引[ひ]っ越[こ]したことを知[し]っている",
+            "山田[やまだ]さんのことを全然[ぜんぜん]知[し]らない",
           ],
           transcript:
             "山田さんの住所を知っていますか。いいえ、知りません。でも、大阪に住んでいますよ。",
@@ -2318,12 +2318,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "毎晩、うちへ帰ってから、何をしますか。シャワーを浴びて、晩ごはんを食べて、少しテレビを見ます。",
-          question: "In what order does the speaker do their evening routine?",
-          correctAnswer: "Gets home, takes a shower, eats dinner, then watches a little TV",
+          question: "家[いえ]に帰[かえ]ってから、どの順番[じゅんばん]でしますか。",
+          correctAnswer: "シャワー → 晩[ばん]ごはん → テレビ",
           distractors: [
-            "Eats dinner first, watches TV, then takes a shower",
-            "Watches TV at work, goes home, then skips dinner",
-            "Takes a shower in the morning before eating breakfast",
+            "晩[ばん]ごはん → テレビ → シャワー",
+            "会社[かいしゃ]でテレビ → 帰宅[きたく] → 晩[ばん]ごはんは食[た]べない",
+            "朝[あさ]ごはんの前[まえ]にシャワーを浴[あ]びる",
           ],
           transcript:
             "毎晩、うちへ帰ってから、何をしますか。シャワーを浴びて、晩ごはんを食べて、少しテレビを見ます。",
@@ -2334,12 +2334,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "奈良はどんな町ですか。静かできれいな町です。お寺が多くて、とてもいいですよ。",
-          question: "How is Nara described?",
-          correctAnswer: "Quiet and pretty, with many temples",
+          question: "奈良[なら]はどんな町[まち]だと話[はな]していますか。",
+          correctAnswer: "静[しず]かできれいで、お寺[てら]が多[おお]い町[まち]",
           distractors: [
-            "Lively and modern, with very few temples",
-            "Quiet and pretty, but too far to visit",
-            "Big and noisy, with many department stores",
+            "にぎやかで新[あたら]しく、お寺[てら]が少[すく]ない町[まち]",
+            "静[しず]かできれいだが、遠[とお]すぎる町[まち]",
+            "大[おお]きくてうるさく、デパートが多[おお]い町[まち]",
           ],
           transcript:
             "奈良はどんな町ですか。静かできれいな町です。お寺が多くて、とてもいいですよ。",
@@ -2477,12 +2477,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "熱がありますから、きょうはお風呂に入らないでください。そして、この薬を飲まなければなりません。",
-          question: "What does the doctor tell the patient?",
-          correctAnswer: "Don’t take a bath today, and you must take this medicine",
+          question: "医者[いしゃ]は何[なに]と言[い]っていますか。",
+          correctAnswer: "今日[きょう]はお風呂[ふろ]に入[はい]らないで、この薬[くすり]を飲[の]むこと",
           distractors: [
-            "Take a hot bath today, and you don’t need to take medicine",
-            "Don’t take this medicine today because you have a fever",
-            "You must take a bath before taking the medicine",
+            "今日[きょう]は温[あたた]かいお風呂[ふろ]に入[はい]り、薬[くすり]は飲[の]まなくていいこと",
+            "熱[ねつ]があるので、今日[きょう]は薬[くすり]を飲[の]まないこと",
+            "薬[くすり]を飲[の]む前[まえ]に、お風呂[ふろ]に入[はい]ること",
           ],
           transcript:
             "熱がありますから、きょうはお風呂に入らないでください。そして、この薬を飲まなければなりません。",
@@ -2493,12 +2493,12 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           audioText:
             "レポートはあしたまでに出さなければなりませんか。いいえ、あした出さなくてもいいです。金曜日までに出してください。",
-          question: "When is the report due?",
-          correctAnswer: "By Friday: it doesn’t have to be submitted tomorrow",
+          question: "レポートはいつまでに出[だ]しますか。",
+          correctAnswer: "金曜日[きんようび]まで（あしたでなくてもよい）",
           distractors: [
-            "It must be submitted by tomorrow morning",
-            "It does not need to be submitted at all",
-            "It must be submitted every day until Friday",
+            "あしたの朝[あさ]までに出[だ]さなければならない",
+            "ぜんぜん出[だ]さなくてもいい",
+            "金曜日[きんようび]まで毎日[まいにち]出[だ]さなければならない",
           ],
           transcript:
             "レポートはあしたまでに出さなければなりませんか。いいえ、あした出さなくてもいいです。金曜日までに出してください。",

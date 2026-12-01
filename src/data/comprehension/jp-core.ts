@@ -5,19 +5,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 雨の火曜日
     [
       {
-        question: "Why is the narrator's stationery shop especially quiet on rainy days?",
-        questionPt: "Por que a papelaria da narradora fica especialmente silenciosa nos dias de chuva?",
+        question: "雨[あめ]の日[ひ]に、わたしの文房具屋[ぶんぼうぐや]がとても静[しず]かなのはなぜですか。",
         options: [
-          "The shopping street closes earlier whenever it rains.",
-          "The narrator plays soft music inside during storms.",
-          "Fewer customers visit the shop when it rains.",
-          "Only neighborhood regulars stop by to buy postcards.",
-        ],
-        optionsPt: [
-          "A rua comercial fecha mais cedo sempre que chove.",
-          "A narradora coloca música suave durante as chuvas.",
-          "Menos clientes visitam a loja quando está chovendo.",
-          "Apenas moradores da vizinhança passam para comprar cartões-postais.",
+          "雨[あめ]が降[ふ]ると、商店街[しょうてんがい]がいつもより早[はや]く閉[し]まるからです。",
+          "雨[あめ]の日[ひ]は、店[みせ]の中[なか]で静[しず]かな音楽[おんがく]を流[なが]しているからです。",
+          "雨[あめ]の日[ひ]は、お店[みせ]に来[く]るお客[きゃく]さんが少[すく]ないからです。",
+          "近所[きんじょ]の常連[じょうれん]さんしか絵[え]はがきを買[か]いに来[こ]ないからです。",
         ],
         correctIndex: 2,
         explanation:
@@ -26,19 +19,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto afirma diretamente que, como há poucos clientes nos dias de chuva (「雨の日はお客さんが少ないので」), a loja fica muito silenciosa.",
       },
       {
-        question: "What did the narrator do right after setting down the warm milk so the calico cat would come closer?",
-        questionPt: "O que a narradora fez logo depois de colocar o leite morno para que a gata tricolor se aproximasse?",
+        question: "あたたかい牛乳[ぎゅうにゅう]を置[お]いたあと、三毛[みけ]ねこが近[ちか]づいて来[く]るように、わたしはどうしましたか。",
         options: [
-          "Stepped one pace back from the door.",
-          "Closed the glass door and watched from inside.",
-          "Gently lifted the damp cat onto the warm towel.",
-          "Called softly to the cat from under the awning.",
-        ],
-        optionsPt: [
-          "Deu um passo para trás, afastando-se da porta.",
-          "Fechou a porta de vidro e observou de dentro.",
-          "Colocou a gata molhada com cuidado sobre a toalha morna.",
-          "Chamou a gata baixinho debaixo do toldo.",
+          "ドアから一歩[いっぽ]うしろにさがりました。",
+          "ガラス戸[ど]を閉[し]めて、お店[みせ]の中[なか]から見[み]ていました。",
+          "ぬれたねこをそっと抱[だ]いて、あたたかいタオルの上[うえ]にのせました。",
+          "ひさしの下[した]から、小[ちい]さな声[こえ]でねこを呼[よ]びました。",
         ],
         correctIndex: 0,
         explanation:
@@ -50,19 +36,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 三時の約束
     [
       {
-        question: "What did the calico cat do right before stepping inside the shop on Friday?",
-        questionPt: "O que a gata tricolor fez logo antes de entrar na loja na sexta-feira?",
+        question: "金曜日[きんようび]に、三毛[みけ]ねこはお店[みせ]の中[なか]に入[はい]るすぐ前[まえ]に何[なに]をしましたか。",
         options: [
-          "Meowed loudly at the glass door until it opened.",
-          "Finished the saucer of warm milk outside first.",
-          "Looked up at the notebooks arranged on the shelf.",
-          "Wiped her front paws on the warm towel.",
-        ],
-        optionsPt: [
-          "Miou alto na porta de vidro até ela ser aberta.",
-          "Bebeu todo o pires de leite morno do lado de fora primeiro.",
-          "Ficou olhando para os cadernos arrumados na prateleira.",
-          "Limpou as patinhas da frente na toalha morna.",
+          "ガラス戸[ど]が開[あ]くまで、大[おお]きな声[こえ]で鳴[な]きました。",
+          "まず外[そと]で、お皿[さら]のあたたかい牛乳[ぎゅうにゅう]を全部[ぜんぶ]飲[の]みました。",
+          "棚[たな]に並[なら]んだノートをじっと見上[みあ]げました。",
+          "あたたかいタオルで前足[まえあし]をふきました。",
         ],
         correctIndex: 3,
         explanation:
@@ -71,19 +50,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O trecho conta que a gata limpou as patinhas da frente na toalha antes de entrar na loja (「まえあしをタオルでふいてから、ちいさな足音でお店の中に入ってきました」).",
       },
       {
-        question: "Where did the cat settle down to nap after drinking all the milk?",
-        questionPt: "Onde a gata se acomodou para cochilar depois de beber todo o leite?",
+        question: "牛乳[ぎゅうにゅう]を全部[ぜんぶ]飲[の]んだあと、ねこはどこでねむりましたか。",
         options: [
-          "On the warm towel right beside the glass door.",
-          "On top of a wooden box next to the postcard rack.",
-          "Behind the counter near the bottles of ink.",
-          "Underneath the notebook shelf by the entrance.",
-        ],
-        optionsPt: [
-          "Sobre a toalha morna bem ao lado da porta de vidro.",
-          "Em cima de uma caixa de madeira ao lado da estante de cartões-postais.",
-          "Atrás do balcão, perto dos vidros de tinta.",
-          "Debaixo da prateleira de cadernos junto à entrada.",
+          "ガラス戸[ど]のすぐ横[よこ]にある、あたたかいタオルの上[うえ]です。",
+          "絵[え]はがきの棚[たな]の横[よこ]にある、木[き]の箱[はこ]の上[うえ]です。",
+          "インクのびんが置[お]いてある、カウンターのうしろです。",
+          "入口[いりぐち]のそばの、ノートの棚[たな]の下[した]です。",
         ],
         correctIndex: 1,
         explanation:
@@ -95,19 +67,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: あめちゃんの絵はがき
     [
       {
-        question: "How did customers react whenever they saw Ame-chan in the shop on rainy days?",
-        questionPt: "Como os clientes reagiam sempre que viam Ame-chan na loja nos dias de chuva?",
+        question: "雨[あめ]の日[ひ]にお店[みせ]であめちゃんを見[み]たお客[きゃく]さんは、どうなりましたか。",
         options: [
-          "Everyone, both schoolchildren and older women, broke into smiles.",
-          "Some older customers felt startled before warming up to her.",
-          "Neighborhood children asked if they could take her home.",
-          "Customers lined up to buy postcards with her drawing.",
-        ],
-        optionsPt: [
-          "Todos, tanto crianças da escola quanto senhoras, abriam um sorriso.",
-          "Algumas clientes mais velhas se assustavam antes de se acostumar com ela.",
-          "As crianças da vizinhança perguntavam se podiam levá-la para casa.",
-          "Os clientes faziam fila para comprar cartões-postais com o desenho dela.",
+          "小学生[しょうがくせい]もおばあさんも、みんな笑顔[えがお]になりました。",
+          "お年寄[としよ]りのお客[きゃく]さんは最初[さいしょ]おどろきましたが、すぐになれました。",
+          "近所[きんじょ]の子[こ]どもたちが、家[いえ]につれて帰[かえ]ってもいいか聞[き]きました。",
+          "あめちゃんの絵[え]が描[か]かれた絵[え]はがきを買[か]うために、列[れつ]ができました。",
         ],
         correctIndex: 0,
         explanation:
@@ -116,19 +81,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Tanto as crianças da vizinhança quanto as senhoras sorriam ao ver Ame-chan (「あめちゃんを見るとみんな笑顔になりました」).",
       },
       {
-        question: "What made the narrator feel curious about Ame-chan in this chapter?",
-        questionPt: "O que despertou a curiosidade da narradora sobre Ame-chan neste capítulo?",
+        question: "この章[しょう]で、わたしがあめちゃんについて気[き]になったことは何[なん]ですか。",
         options: [
-          "Why she only visited the shop on rainy afternoons.",
-          "Why she sniffed the colored-pencil drawing so closely.",
-          "Where she went home to every evening at five o'clock.",
-          "Whether she already belonged to someone in the shopping street.",
-        ],
-        optionsPt: [
-          "Por que ela só visitava a loja em tardes chuvosas.",
-          "Por que ela cheirou tão de perto o desenho feito a lápis de cor.",
-          "Para onde ela voltava todos os dias às cinco da tarde.",
-          "Se ela já pertencia a alguém da rua comercial.",
+          "なぜ雨[あめ]の午後[ごご]だけお店[みせ]に来[く]るのかということです。",
+          "なぜ色[いろ]えんぴつの絵[え]のにおいを近[ちか]くでかいだのかということです。",
+          "毎日[まいにち]夕方[ゆうがた]五時[ごじ]に、どこへ帰[かえ]っていくのかということです。",
+          "商店街[しょうてんがい]のどこかの家[いえ]で飼[か]われているのかということです。",
         ],
         correctIndex: 2,
         explanation:
@@ -140,19 +98,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 4: 雨あがりのひみつ
     [
       {
-        question: "Why did the narrator put up a 'Be right back' sign and follow Ame-chan outside?",
-        questionPt: "Por que a narradora pendurou a placa de 'volto já' e seguiu Ame-chan lá fora?",
+        question: "わたしはなぜ「すぐ戻[もど]ります」の札[ふだ]を出[だ]して、あめちゃんのあとをついて行[い]きましたか。",
         options: [
-          "Ame-chan seemed hurt after walking through the rain.",
-          "Ame-chan kept pausing and looking back as if asking her to follow.",
-          "Ame-chan ran toward the shrine carrying one of the towels.",
-          "The narrator wanted to check if the rain had flooded the alley.",
-        ],
-        optionsPt: [
-          "Ame-chan parecia machucada depois de andar na chuva.",
-          "Ame-chan parava e olhava para trás várias vezes, como se pedisse para segui-la.",
-          "Ame-chan correu em direção ao santuário levando uma das toalhas.",
-          "A narradora queria ver se a chuva tinha alagado o beco.",
+          "雨[あめ]の中[なか]を歩[ある]いたあとで、あめちゃんがけがをしているように見[み]えたからです。",
+          "あめちゃんが何度[なんど]も立[た]ち止[ど]まって振[ふ]り向[む]き、ついて来[き]てと言[い]っているようだったからです。",
+          "あめちゃんがお店[みせ]のタオルをくわえて、神社[じんじゃ]のほうへ走[はし]って行[い]ったからです。",
+          "雨[あめ]で小道[こみち]に水[みず]がたまっていないか、見[み]に行[い]きたかったからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -161,19 +112,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ame-chan andava um pouco, parava e olhava para trás repetidamente (「少し歩いては立ち止まり、なんどもわたしをふりかえります」), como se dissesse 'venha comigo' (「ついて来て」).",
       },
       {
-        question: "What did the narrator find inside the small shed next to the old shrine?",
-        questionPt: "O que a narradora encontrou dentro do pequeno depósito ao lado do antigo santuário?",
+        question: "古[ふる]い神社[じんじゃ]の横[よこ]にある小[ちい]さな物置[ものおき]の中[なか]で、わたしは何[なに]を見[み]つけましたか。",
         options: [
-          "A cozy blanket left behind by another neighbor.",
-          "A wooden crate filled with dry towels and saucers.",
-          "Another calico cat watching over the narrow lane.",
-          "Three tiny kittens sleeping huddled in a cardboard box.",
-        ],
-        optionsPt: [
-          "Um cobertor aconchegante deixado por outro vizinho.",
-          "Um caixote de madeira cheio de toalhas secas e pires.",
-          "Outra gata tricolor vigiando a ruela estreita.",
-          "Três filhotes bem pequenos dormindo juntinhos numa caixa de papelão.",
+          "近所[きんじょ]の別[べつ]の人[ひと]が置[お]いていった、あたたかい毛布[もうふ]です。",
+          "かわいたタオルやお皿[さら]がたくさん入[はい]った木[き]の箱[はこ]です。",
+          "細[ほそ]い道[みち]を見張[みは]っている、もう一匹[いっぴき]の三毛[みけ]ねこです。",
+          "段[だん]ボール箱[ばこ]の中[なか]でくっついてねむっている、三匹[さんびき]の小[ちい]さな子[こ]ねこです。",
         ],
         correctIndex: 3,
         explanation:
@@ -188,19 +132,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 霧の朝と甘いにおい
     [
       {
-        question: "Why did the narrator decide to stroll down the narrow lane beside the forest?",
-        questionPt: "Por que a narradora decidiu caminhar pela ruela estreita ao lado da floresta?",
+        question: "わたしはなぜ、森[もり]の横[よこ]の細[ほそ]い道[みち]を散歩[さんぽ]することにしましたか。",
         options: [
-          "They overslept, missed the 6:15 bus, and had two hours until the next one.",
-          "They woke up early to photograph the white mist among the cedars.",
-          "The innkeeper recommended the hillside lane as a morning shortcut.",
-          "They heard about a hidden sunrise bakery from another traveler.",
-        ],
-        optionsPt: [
-          "Ela dormiu demais, perdeu o ônibus das 6h15 e teria de esperar duas horas pelo próximo.",
-          "Ela acordou cedo para fotografar a névoa branca entre os cedros.",
-          "O dono da pousada recomendou a ruela da colina como um atalho matinal.",
-          "Ela ouviu falar de uma padaria escondida por meio de outro viajante.",
+          "ねぼうして六時[ろくじ]十五分[じゅうごふん]のバスに乗[の]りおくれ、次[つぎ]のバスまで二時間[にじかん]あったからです。",
+          "杉[すぎ]の木[き]のあいだに出[で]る白[しろ]い霧[きり]の写真[しゃしん]を撮[と]るため、早起[はやお]きしたからです。",
+          "宿[やど]の人[ひと]から、朝[あさ]の近道[ちかみち]として丘[おか]の細道[ほそみち]をすすめられたからです。",
+          "ほかの旅行者[りょこうしゃ]から、朝[あさ]早[はや]く開[あ]く隠[かく]れたパン屋[や]さんのことを聞[き]いたからです。",
         ],
         correctIndex: 0,
         explanation:
@@ -209,19 +146,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Depois de perder o ônibus das 6h15 e ver que o próximo só passaria em duas horas (「次のバスは二時間あとです」), a narradora decidiu passear.",
       },
       {
-        question: "What did the handwritten signboard outside the wooden building say about its hours?",
-        questionPt: "O que a placa escrita à mão na entrada da construção de madeira dizia sobre o horário?",
+        question: "木[き]の建物[たてもの]の外[そと]にあった手書[てが]きの看板[かんばん]には、営業時間[えいぎょうじかん]について何[なん]と書[か]いてありましたか。",
         options: [
-          "Open from 6:15 a.m. until midday every Sunday.",
-          "Open only on misty mornings in the cedar hills.",
-          "Open from sunrise until everything is sold out.",
-          "Open from dawn until the afternoon bus arrives.",
-        ],
-        optionsPt: [
-          "Aberta das 6h15 até o meio-dia todos os domingos.",
-          "Aberta apenas nas manhãs de névoa na colina dos cedros.",
-          "Aberta do nascer do sol até acabar o estoque.",
-          "Aberta do amanhecer até a chegada do ônibus da tarde.",
+          "毎週[まいしゅう]日曜日[にちようび]の朝[あさ]六時[ろくじ]十五分[じゅうごふん]から昼[ひる]十二時[じゅうにじ]まで開[あ]いている。",
+          "杉[すぎ]の丘[おか]に霧[きり]が出[で]る朝[あさ]だけ開[あ]いている。",
+          "日[ひ]の出[で]から、パンが売[う]り切[き]れるまで開[あ]いている。",
+          "夜明[よあ]けから、午後[ごご]のバスが来[く]るまで開[あ]いている。",
         ],
         correctIndex: 2,
         explanation:
@@ -233,19 +163,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: おじいさんの小さなオーブン
     [
       {
-        question: "Why did the old baker look troubled after answering the phone?",
-        questionPt: "Por que o senhor padeiro ficou preocupado depois de atender o telefone?",
+        question: "電話[でんわ]に出[で]たあと、パン屋[や]さんのおじいさんはどうして困[こま]った顔[かお]をしましたか。",
         options: [
-          "A flour delivery was delayed by the thick morning mist.",
-          "His regular neighborhood helper caught a cold before the busy Sunday rush.",
-          "Several customers called to cancel their Sunday bread orders.",
-          "His small oven needed repairs before the next batch could bake.",
-        ],
-        optionsPt: [
-          "A entrega de farinha atrasou por causa da névoa densa da manhã.",
-          "A jovem da vizinhança que sempre o ajuda pegou um resfriado antes do movimento de domingo.",
-          "Vários clientes ligaram cancelando os pedidos de pão do domingo.",
-          "O pequeno forno precisava de conserto antes da próxima fornada.",
+          "朝[あさ]の深[ふか]い霧[きり]のせいで、小麦粉[こむぎこ]の配達[はいたつ]が遅[おく]れることになったからです。",
+          "いそがしい日曜日[にちようび]の前[まえ]に、いつも手伝[てつだ]ってくれる近所[きんじょ]の子[こ]がかぜをひいたからです。",
+          "何人[なんにん]かのお客[きゃく]さんから、日曜日[にちようび]のパンの注文[ちゅうもん]をとり消[け]す電話[でんわ]があったからです。",
+          "次[つぎ]のパンを焼[や]く前[まえ]に、小[ちい]さなオーブンを直[なお]さなければならなくなったからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -254,19 +177,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ele murmurou que a jovem vizinha que sempre o ajudava tinha pegado um resfriado (「いつも手伝ってくれる近所の子が、かぜをひいてしまったそうだ」) justo quando muitos clientes de domingo chegariam.",
       },
       {
-        question: "What made it possible for the narrator to offer to help the baker?",
-        questionPt: "O que permitiu que a narradora se oferecesse para ajudar o padeiro?",
+        question: "わたしがパン屋[や]さんのおじいさんを手伝[てつだ]うことができたのはどうしてですか。",
         options: [
-          "The narrator decided to stay an extra night in the town.",
-          "The narrator had trained as a baker in the city.",
-          "The baker offered to give the narrator a ride to the station.",
-          "There was still an hour and a half left before the next bus.",
-        ],
-        optionsPt: [
-          "A narradora decidiu ficar mais uma noite na cidade.",
-          "A narradora já tinha experiência trabalhando como padeira na cidade.",
-          "O padeiro ofereceu carona até a estação depois do expediente.",
-          "Ainda faltava uma hora e meia para o próximo ônibus.",
+          "この町[まち]にもう一泊[いっぱく]することに決[き]めたからです。",
+          "町[まち]のパン屋[や]さんで働[はたら]いた経験[けいけん]があったからです。",
+          "仕事[しごと]のあと、おじいさんが駅[えき]まで車[くるま]で送[おく]ってくれると言[い]ったからです。",
+          "次[つぎ]のバスまで、まだ一時間半[いちじかんはん]も時間[じかん]があったからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -278,19 +194,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: にぎやかな日曜日の朝
     [
       {
-        question: "What did the narrator do while helping out during the busy Sunday morning?",
-        questionPt: "O que a narradora fez para ajudar durante a movimentada manhã de domingo?",
+        question: "いそがしい日曜日[にちようび]の朝[あさ]、わたしはどんな仕事[しごと]を手伝[てつだ]いましたか。",
         options: [
-          "Shaped walnut bread dough and watched the small oven.",
-          "Poured warm milk for hikers waiting outside the door.",
-          "Packed freshly baked loaves into brown paper bags for customers.",
-          "Arranged the wooden shelves and wiped down the counter.",
-        ],
-        optionsPt: [
-          "Modelou a massa do pão de nozes e vigiou o forno pequeno.",
-          "Serviu leite morno para os caminhantes que esperavam na porta.",
-          "Colocou os pães recém-assados em sacos de papel pardo e entregou aos clientes.",
-          "Organizou as prateleiras de madeira e limpou o balcão.",
+          "くるみパンの生地[きじ]を丸[まる]めて、小[ちい]さなオーブンを見守[みまも]りました。",
+          "外[そと]で待[ま]っているハイキングのお客[きゃく]さんに、あたたかい牛乳[ぎゅうにゅう]を注[そそ]ぎました。",
+          "焼[や]きたてのパンを茶色[ちゃいろ]い紙袋[かみぶくろ]につめて、お客[きゃく]さんに渡[わた]しました。",
+          "木[き]の棚[たな]を片[かた]づけて、カウンターをきれいにふきました。",
         ],
         correctIndex: 2,
         explanation:
@@ -299,19 +208,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Enquanto o padeiro tirava os pães do forno, a narradora os colocava em sacos de papel pardo e entregava aos clientes (「わたしは茶色い紙袋につめてお客さんへ渡しました」).",
       },
       {
-        question: "How did the narrator feel while walking toward the bus stop at the end of the story?",
-        questionPt: "Como a narradora se sentiu enquanto caminhava para o ponto de ônibus no final da história?",
+        question: "最後[さいご]にバス停[てい]へ向[む]かって歩[ある]きながら、わたしはどんな気持[きも]ちになりましたか。",
         options: [
-          "Glad to have missed the earlier bus after all.",
-          "Anxious about whether the second bus would be on time.",
-          "Too tired from the morning rush to enjoy the cinnamon bread.",
-          "Sad that the morning mist had already disappeared.",
-        ],
-        optionsPt: [
-          "Feliz por ter perdido o primeiro ônibus, afinal.",
-          "Ansiosa para saber se o segundo ônibus passaria no horário.",
-          "Cansada demais da correria da manhã para aproveitar o pão de canela.",
-          "Triste porque a névoa da manhã já havia se dissipado.",
+          "やっぱり朝[あさ]のバスに乗[の]りおくれてよかったなと思[おも]いました。",
+          "次[つぎ]のバスが時間[じかん]どおりに来[く]るかどうか、心配[しんぱい]になりました。",
+          "朝[あさ]の忙[いそが]しさでつかれてしまい、シナモンパンを楽[たの]しめませんでした。",
+          "朝[あさ]の霧[きり]がもう消[き]えてしまって、少[すこ]しさみしくなりました。",
         ],
         correctIndex: 0,
         explanation:
@@ -326,19 +228,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 止まったままの針
     [
       {
-        question: "According to the grandmother, why did the red-brick clock tower stop working ten years ago?",
-        questionPt: "Segundo a avó, por que a torre do relógio de tijolos vermelhos parou de funcionar dez anos atrás?",
+        question: "祖母[そぼ]の話[はなし]によると、赤[あか]レンガの時計台[とけいだい]が十年[じゅうねん]前[まえ]に止[と]まってしまった理由[りゆう]は何[なん]ですか。",
         options: [
-          "The town replaced the bell with a modern harbor loudspeaker.",
-          "Its gears stopped turning properly after a major typhoon.",
-          "The watchmaker moved away from the seaside town.",
-          "Salt air corroded the hands on the white clock face.",
-        ],
-        optionsPt: [
-          "A cidade substituiu o sino por um alto-falante moderno no porto.",
-          "Suas engrenagens deixaram de girar direito após um grande tufão.",
-          "O relojoeiro se mudou da pequena cidade litorânea.",
-          "A maresia corroeu os ponteiros do mostrador branco.",
+          "町[まち]が鐘[かね]のかわりに、新[あたら]しい港[みなと]のスピーカーを使[つか]うことにしたからです。",
+          "大[おお]きな台風[たいふう]のあと、中[なか]の歯車[はぐるま]がうまく回[まわ]らなくなってしまったからです。",
+          "時計職人[とけいしょくにん]がこの海辺[うみべ]の町[まち]から引[ひ]っ越[こ]してしまったからです。",
+          "潮風[しおかぜ]のせいで、白[しろ]い文字盤[もじばん]の針[はり]がさびてしまったからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -347,19 +242,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A avó explicou que, depois de um grande tufão dez anos antes, as engrenagens deixaram de girar bem (「十年まえの大きな台風のあとに、歯車がうまく回らなくなってしまった」).",
       },
       {
-        question: "What quiet wish began to grow in the narrator as she looked up at the silent tower?",
-        questionPt: "Que desejo silencioso começou a surgir na narradora enquanto olhava para a torre calada?",
+        question: "音[おと]のしない時計台[とけいだい]を見上[みあ]げながら、わたしの心[こころ]の中[なか]にどんな願[ねが]いが生[う]まれましたか。",
         options: [
-          "To photograph the harbor from the top of the hill.",
-          "To learn how to make cold barley tea like her grandmother.",
-          "To spend every future summer living in the seaside town.",
-          "To hear the clock tower's bell ring one more time.",
-        ],
-        optionsPt: [
-          "Fotografar o porto do alto da colina.",
-          "Aprender a preparar chá de cevada gelado como sua avó.",
-          "Passar todos os verões futuros morando na cidade litorânea.",
-          "Ouvir o som do sino da torre do relógio mais uma vez.",
+          "丘[おか]の上[うえ]から港[みなと]の写真[しゃしん]を撮[と]ってみたい。",
+          "祖母[そぼ]のように冷[つめ]たい麦茶[むぎちゃ]をうまく作[つく]れるようになりたい。",
+          "これからの夏[なつ]は毎年[まいとし]この海辺[うみべ]の町[まち]で暮[く]らしたい。",
+          "もう一度[いちど]、あの時計台[とけいだい]の鐘[かね]の音[おと]を聞[き]いてみたい。",
         ],
         correctIndex: 3,
         explanation:
@@ -371,19 +259,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 図書館の手描きノート
     [
       {
-        question: "Beyond telling time, what vital purpose did the five o'clock bell serve according to the library notebook?",
-        questionPt: "Além de marcar as horas, qual papel fundamental o sino das cinco cumpria segundo o caderno da biblioteca?",
+        question: "図書館[としょかん]のノートによると、夕方[ゆうがた]五時[ごじ]の鐘[かね]には時刻[じこく]を知[し]らせるほかにどんな大切[たいせつ]な役割[やくわり]がありましたか。",
         options: [
-          "It guided offshore fishing boats back to harbor in thick evening mist.",
-          "It signaled the closing of the fish market along the pier.",
-          "It warned residents whenever a typhoon was heading toward the coast.",
-          "It marked the changing of the tides for coastal swimmers.",
-        ],
-        optionsPt: [
-          "Guiava os barcos de pesca de volta ao porto nos fins de tarde com névoa densa.",
-          "Sinalizava o encerramento do mercado de peixes no cais.",
-          "Alertava os moradores sempre que um tufão se aproximava da costa.",
-          "Marcava a mudança das marés para quem frequentava a praia.",
+          "霧[きり]の濃[こ]い夕方[ゆうがた]に、沖[おき]の漁船[ぎょせん]が迷[まよ]わず港[みなと]へ帰[かえ]るための道[みち]しるべになっていた。",
+          "波止場[はとば]の魚市場[うおいちば]が閉[し]まる時間[じかん]を合図[あいず]していた。",
+          "台風[たいふう]が海岸[かいがん]に近[ちか]づいたとき、町[まち]の人[ひと]に危険[きけん]を知[し]らせていた。",
+          "海[うみ]で泳[およ]ぐ人[ひと]たちに、潮[しお]の満[み]ち引[ひ]きが変[か]わる時間[じかん]を伝[つた]えていた。",
         ],
         correctIndex: 0,
         explanation:
@@ -392,19 +273,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O caderno explicava que, em tardes de névoa densa, o sino das cinco servia de guia para que os barcos voltassem sem se perder (「船が迷わず帰るための道しるべだ」).",
       },
       {
-        question: "How did the narrator learn where to find Kenichi Morita?",
-        questionPt: "Como a narradora descobriu onde encontrar Kenichi Morita?",
+        question: "わたしは森田健一[もりたけんいち]さんがどこにいるか、どうやって知[し]りましたか。",
         options: [
-          "Her grandmother recognized his name from the old harbor festival.",
-          "His home address was stamped inside the front cover of the notebook.",
-          "The librarian told her he still lived in the shopping street by the station.",
-          "A local fisherman led her straight to Morita Watch Shop.",
-        ],
-        optionsPt: [
-          "Sua avó reconheceu o nome dele dos antigos festivais do porto.",
-          "O endereço residencial dele estava carimbado na capa do caderno.",
-          "A bibliotecária informou que ele ainda morava na rua comercial perto da estação.",
-          "Um pescador local a levou diretamente à Relojoaria Morita.",
+          "昔[むかし]の港[みなと]祭[まつ]りを覚[おぼ]えていた祖母[そぼ]が、名前[なまえ]を聞[き]いて思[おも]い出[だ]した。",
+          "ノートの表紙[ひょうし]の裏[うら]に、森田[もりた]さんの住所[じゅうしょ]のハンコが押[お]してあった。",
+          "図書館[としょかん]の司書[ししょ]さんにたずねて、駅前[えきまえ]の商店街[しょうてんがい]で暮[く]らしていることを知[し]った。",
+          "地元[じもと]の漁師[りょうし]さんが森田時計店[もりたとけいてん]まで案内[あんない]してくれた。",
         ],
         correctIndex: 2,
         explanation:
@@ -416,19 +290,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: 真鍮の鍵
     [
       {
-        question: "Why had Mr. Morita not restarted the clock tower even though the broken part was already fixed?",
-        questionPt: "Por que o Sr. Morita não tinha religado a torre do relógio mesmo já tendo consertado a peça?",
+        question: "壊[こわ]れた部品[ぶひん]はもう直[なお]っていたのに、森田[もりた]さんが時計台[とけいだい]をもう一度[いちど]動[うご]かしていなかったのはなぜですか。",
         options: [
-          "He was waiting for official permission from the town hall.",
-          "He had misplaced the heavy brass key inside his shop.",
-          "He believed the fishermen no longer relied on the evening bell.",
-          "Climbing the narrow spiral staircase alone had become too difficult for him.",
-        ],
-        optionsPt: [
-          "Ele aguardava uma autorização oficial da prefeitura.",
-          "Ele tinha perdido a pesada chave de latão dentro da loja.",
-          "Ele achava que os pescadores não precisavam mais do sino da tarde.",
-          "Subir sozinho a estreita escada em espiral havia se tornado difícil demais para ele.",
+          "町役場[まちやくば]からの正式[せいしき]な許可[きょか]を待[ま]っていたからです。",
+          "重[おも]い真鍮[しんちゅう]の鍵[かぎ]を店[みせ]の中[なか]でなくしてしまったからです。",
+          "漁師[りょうし]さんたちはもう夕方[ゆうがた]の鐘[かね]を必要[ひつよう]としていないと思[おも]っていたからです。",
+          "狭[せま]いらせん階段[かいだん]をひとりきりで登[のぼ]るのが、もう難[むずか]しくなっていたからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -437,19 +304,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O Sr. Morita explicou que, embora a peça já estivesse consertada, subir sozinho a estreita escada em espiral tinha ficado difícil demais (「あの狭いらせん階段をひとりでのぼるのが、もう難しくてね」).",
       },
       {
-        question: "What offer from the narrator encouraged Mr. Morita to try restarting the tower the next day?",
-        questionPt: "Que oferta da narradora encorajou o Sr. Morita a tentar religar a torre no dia seguinte?",
+        question: "わたしのどんな言葉[ことば]がきっかけで、森田[もりた]さんは翌日[よくじつ]時計台[とけいだい]を試[ため]してみようと思[おも]いましたか。",
         options: [
-          "She offered to climb up alone while he gave instructions from below.",
-          "She offered to carry his tools and climb the tower together with him.",
-          "She promised to ask the librarian to bring extra lighting.",
-          "She volunteered to repaint the white dial after the repair.",
-        ],
-        optionsPt: [
-          "Ela se ofereceu para subir sozinha enquanto ele dava instruções lá de baixo.",
-          "Ela se ofereceu para carregar as ferramentas e subir a torre junto com ele.",
-          "Ela prometeu pedir à bibliotecária que levasse iluminação extra.",
-          "Ela se voluntariou para repintar o mostrador branco após o conserto.",
+          "下[した]から森田[もりた]さんに指示[しじ]を出[だ]してもらい、わたしがひとりで登[のぼ]ると提案[ていあん]した。",
+          "わたしが道具[どうぐ]を持[も]つので、いっしょに時計台[とけいだい]へ登[のぼ]ろうと誘[さそ]った。",
+          "図書館[としょかん]の司書[ししょ]さんに頼[たの]んで、明[あか]るいライトを用意[ようい]してもらうと約束[やくそく]した。",
+          "修理[しゅうり]のあとで、白[しろ]い文字盤[もじばん]をきれいに塗[ぬ]り直[なお]すと申[もう]し出[で]た。",
         ],
         correctIndex: 1,
         explanation:
@@ -461,19 +321,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 4: 港にひびく五時の鐘
     [
       {
-        question: "What happened right after Mr. Morita cleaned off the dust, oiled the gears, and turned the brass key?",
-        questionPt: "O que aconteceu logo depois que o Sr. Morita tirou a poeira, lubrificou as engrenagens e girou a chave de latão?",
+        question: "森田[もりた]さんがほこりをはらい、油[あぶら]をさして真鍮[しんちゅう]の鍵[かぎ]を回[まわ]した直後[ちょくご]、何[なに]が起[お]きましたか。",
         options: [
-          "The five o'clock bell immediately rang out over the square.",
-          "The clock hands spun rapidly back to the correct afternoon hour.",
-          "A resonant tick-tock echoed and the large pendulum began to swing.",
-          "The fishermen waiting below shouted up to celebrate.",
-        ],
-        optionsPt: [
-          "O sino das cinco tocou imediatamente sobre a praça.",
-          "Os ponteiros giraram depressa até acertar a hora da tarde.",
-          "Um tique-taque grave ecoou e o grande pêndulo começou a balançar.",
-          "Os pescadores que esperavam lá embaixo gritaram comemorando.",
+          "すぐに五時[ごじ]の鐘[かね]が広場[ひろば]いっぱいに鳴[な]り響[ひび]いた。",
+          "時計[とけい]の針[はり]が勢[いきお]いよく回[まわ]って、正[ただ]しい時刻[じこく]に合[あ]わさった。",
+          "深[ふか]い音[おと]が響[ひび]き、止[と]まっていた大[おお]きな振[ふ]り子[こ]が揺[ゆ]れ始[はじ]めた。",
+          "下[した]で待[ま]っていた漁師[りょうし]さんたちが、喜[よろこ]んで歓声[かんせい]を上[あ]げた。",
         ],
         correctIndex: 2,
         explanation:
@@ -482,19 +335,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Um tique-taque encorpado ressoou e o grande pêndulo parado voltou a balançar suavemente (「止まっていた大きな振り子がゆらりと揺れはじめました」).",
       },
       {
-        question: "How did the two fishing boats out at sea react when the five o'clock bell finally rang?",
-        questionPt: "Como os dois barcos de pesca em alto-mar reagiram quando o sino das cinco finalmente tocou?",
+        question: "ついに五時[ごじ]の鐘[かね]が鳴[な]ったとき、沖[おき]にいた二隻[にせき]の漁船[ぎょせん]はどのように応[こた]えましたか。",
         options: [
-          "They sounded long ship horns as if answering the bell.",
-          "They flashed their deck lanterns toward the hilltop tower.",
-          "They turned straight back to the pier to greet Mr. Morita.",
-          "They cut their engines to listen in silence across the golden water.",
-        ],
-        optionsPt: [
-          "Eles soaram longas buzinas de navio como se respondessem ao sino.",
-          "Eles piscaram as lanternas do convés na direção da torre na colina.",
-          "Eles voltaram direto para o cais para cumprimentar o Sr. Morita.",
-          "Eles desligaram os motores para ouvir em silêncio sobre o mar dourado.",
+          "鐘[かね]に返事[へんじ]をするように、長[なが]い汽笛[きてき]を鳴[な]らした。",
+          "丘[おか]の上[うえ]の時計台[とけいだい]に向[む]かって、船[ふね]のライトを点滅[てんめつ]させた。",
+          "森田[もりた]さんにあいさつするため、まっすぐ波止場[はとば]へ戻[もど]ってきた。",
+          "金色[きんいろ]の海[うみ]の上[うえ]でエンジンを止[と]め、静[しず]かに鐘[かね]の音[おと]に耳[みみ]を傾[かたむ]けた。",
         ],
         correctIndex: 0,
         explanation:
@@ -508,19 +354,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-cafe": [
     [
       {
-        question: "Which spot inside the little café is the narrator's favorite?",
-        questionPt: "Qual lugar dentro da pequena cafeteria é o favorito da narradora?",
+        question: "小[ちい]さな喫茶店[きっさてん]の中[なか]で、わたしの一番[いちばん]お気[き]に入[い]りの席[せき]はどこですか。",
         options: [
-          "A counter seat right across from the owner's kettle.",
-          "The farthest seat right beside the window.",
-          "The middle table beneath the brightest amber lamp.",
-          "The corner chair next to the old wooden door.",
-        ],
-        optionsPt: [
-          "Um banco no balcão bem em frente à chaleira do dono.",
-          "O assento mais ao fundo, bem junto à janela.",
-          "A mesa do meio, sob a luminária âmbar mais clara.",
-          "A cadeira de canto ao lado da antiga porta de madeira.",
+          "マスターのポットのすぐ向[む]かいにあるカウンター席[せき]です。",
+          "窓[まど]ぎわの一番[いちばん]奥[おく]にある席[せき]です。",
+          "いちばん明[あか]るいランプの下[した]にある真[ま]ん中[なか]のテーブルです。",
+          "古[ふる]い木[き]のドアのすぐそばにある隅[すみ]のいすです。",
         ],
         correctIndex: 1,
         explanation:
@@ -529,19 +368,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A narradora indica expressamente que seu lugar favorito é o mais ao fundo, junto à janela (「わたしのお気に入りは、窓ぎわのいちばん奥の席です」).",
       },
       {
-        question: "What alone begins to calm the narrator's hectic mood at the café?",
-        questionPt: "O que, por si só, começa a acalmar o ritmo agitado da narradora na cafeteria?",
+        question: "喫茶店[きっさてん]にいるとき、何[なに]をするだけでわたしのせわしい気持[きも]ちが落[お]ち着[つ]いていきますか。",
         options: [
-          "Listening to the distant sound of trains outside the brick walls.",
-          "Chatting with the owner about books and neighborhood news.",
-          "Biting into the golden-brown thick-cut buttered toast.",
-          "Watching the owner grind beans and slowly pour hot water.",
-        ],
-        optionsPt: [
-          "Ouvir o som distante dos trens do lado de fora das paredes de tijolo.",
-          "Conversar com o dono sobre livros e novidades do bairro.",
-          "Morder a torrada grossa com manteiga bem dourada.",
-          "Observar o dono moer os grãos e despejar a água quente devagar.",
+          "レンガの壁[かべ]の外[そと]から聞[き]こえる遠[とお]い電車[でんしゃ]の音[おと]を聞[き]くことです。",
+          "マスターと本[ほん]や町[まち]の出来事[できごと]についておしゃべりすることです。",
+          "こんがり焼[や]けた厚切[あつぎ]りのバタートーストをひと口[くち]かじることです。",
+          "マスターが豆[まめ]をひいて、ゆっくりお湯[ゆ]を注[そそ]ぐ姿[すがた]を眺[なが]めることです。",
         ],
         correctIndex: 3,
         explanation:
@@ -550,19 +382,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Apenas observar o dono moer os grãos e despejar a água quente devagar pelo bule de bico fino já acalma o seu estado agitado (「お湯をゆっくり注ぐ姿を見ているだけで、せわしい気持ちが落ち着いていきます」).",
       },
       {
-        question: "What is the narrator's main takeaway about stopping by this café on the way home?",
-        questionPt: "Qual é a principal conclusão da narradora sobre passar nessa cafeteria no caminho de casa?",
+        question: "帰[かえ]り道[みち]にこの喫茶店[きっさてん]へ立[た]ち寄[よ]ることについて、わたしはどのように感[かん]じていますか。",
         options: [
-          "Having a quiet spot to drop in for twenty minutes is a modest everyday joy.",
-          "Spending an entire evening there is the best way to finish work.",
-          "Retro cafés near train stations are better than busy coffee chains.",
-          "Thick buttered toast and jazz music make a great weekend breakfast.",
-        ],
-        optionsPt: [
-          "Ter um lugar tranquilo onde parar por vinte minutos é uma pequena felicidade diária.",
-          "Passar a noite inteira lá é a melhor forma de terminar o trabalho.",
-          "Cafeterias retrô perto de estações são melhores que grandes redes.",
-          "Torrada grossa com manteiga e jazz formam um ótimo café de fim de semana.",
+          "二十分[にじゅっぷん]ほど静[しず]かに過[す]ごせる場所[ばしょ]があるのは、毎日[まいにち]のささやかな幸[しあわ]せだと思[おも]っている。",
+          "夜[よる]ずっとここにいれば、残[のこ]った仕事[しごと]を一番[いちばん]うまく片[かた]づけられると考[かんが]えている。",
+          "駅前[えきまえ]の昔[むかし]ながらの喫茶店[きっさてん]のほうが、にぎやかなチェーン店[てん]よりずっと良[よ]いと思[おも]っている。",
+          "厚切[あつぎ]りトーストとジャズは、週末[しゅうまつ]の朝[あさ]ごはんにぴったりだと感[かん]じている。",
         ],
         correctIndex: 0,
         explanation:
@@ -576,19 +401,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-library": [
     [
       {
-        question: "Why did the narrator end up going to the neighborhood library on Saturday afternoon?",
-        questionPt: "Por que a narradora acabou indo à biblioteca do bairro na tarde de sábado?",
+        question: "土曜日[どようび]の午後[ごご]、わたしはどうして近所[きんじょ]の図書館[としょかん]へ行[い]くことにしましたか。",
         options: [
-          "The park trail was closed because of fallen branches.",
-          "She needed to return two travel books before evening.",
-          "A quiet rain began falling right after noon.",
-          "She wanted to meet a friend at the wooden desks by the window.",
-        ],
-        optionsPt: [
-          "A trilha do parque estava fechada por causa de galhos caídos.",
-          "Ela precisava devolver dois livros de viagem antes de anoitecer.",
-          "Uma chuva calma começou a cair logo depois do meio-dia.",
-          "Ela queria encontrar uma amiga nas mesas de madeira perto da janela.",
+          "枝[えだ]が落[お]ちていて、公園[こうえん]の散歩道[さんぽみち]が通[とお]れなかったからです。",
+          "夕方[ゆうがた]までにあと二冊[にさつ]、旅行[りょこう]の本[ほん]を返[かえ]さなければならなかったからです。",
+          "お昼[ひる]すぎから静[しず]かな雨[あめ]が降[ふ]り始[はじ]めたからです。",
+          "窓[まど]ぎわの木[き]の机[つくえ]で、友[とも]だちと会[あ]う約束[やくそく]をしていたからです。",
         ],
         correctIndex: 2,
         explanation:
@@ -597,19 +415,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Embora planejasse caminhar no parque, uma chuva calma começou logo após o meio-dia (「昼すぎから静かな雨がふりはじめました」), levando-a à biblioteca.",
       },
       {
-        question: "Which two books did the narrator choose from the travel shelf?",
-        questionPt: "Quais dois livros a narradora escolheu na estante de viagens?",
+        question: "わたしは旅行[りょこう]の棚[たな]から、どの二冊[にさつ]の本[ほん]を選[えら]びましたか。",
         options: [
-          "A photo book of ocean islands and a book of short essays.",
-          "A guidebook to northern towns and a volume of rain poems.",
-          "An island map atlas and a magazine about historic parks.",
-          "A travel diary and a novel set by the sea.",
-        ],
-        optionsPt: [
-          "Um livro de fotos de ilhas no mar e um livro de ensaios curtos.",
-          "Um guia de cidades do norte e um volume de poemas sobre chuva.",
-          "Um atlas de ilhas e uma revista sobre parques históricos.",
-          "Um diário de viagem e um romance ambientado à beira-mar.",
+          "海[うみ]の島[しま]の写真集[しゃしんしゅう]と、短[みじか]いエッセイの本[ほん]です。",
+          "北[きた]の町[まち]のガイドブックと、雨[あめ]の詩集[ししゅう]です。",
+          "島[しま]の地図[ちず]の本[ほん]と、古[ふる]い公園[こうえん]の雑誌[ざっし]です。",
+          "旅行[りょこう]の日記[にっき]と、海辺[うみべ]が舞台[ぶたい]の小説[しょうせつ]です。",
         ],
         correctIndex: 0,
         explanation:
@@ -618,19 +429,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Na estante de viagens, ela escolheu um livro de fotos de ilhas no mar e um livro de ensaios curtos (「海の島の写真集と、短いエッセイの本をえらびました」).",
       },
       {
-        question: "How did the narrator feel when walking home after two hours of reading?",
-        questionPt: "Como a narradora se sentiu ao voltar para casa depois de duas horas lendo?",
+        question: "二時間[にじかん]ほど本[ほん]を読[よ]んで家[いえ]へ帰[かえ]るとき、わたしはどんな気持[きも]ちでしたか。",
         options: [
-          "Disappointed that she had missed her Saturday stroll in the park.",
-          "Worried that the rain might start pouring again before she arrived.",
-          "Drowsy from sitting too long in the quiet, warm room.",
-          "Refreshed and lighter in step with her borrowed book tucked in her bag.",
-        ],
-        optionsPt: [
-          "Desapontada por ter perdido o passeio de sábado no parque.",
-          "Preocupada que a chuva pudesse recomeçar antes de chegar em casa.",
-          "Sonolenta por ficar tempo demais sentada na sala silenciosa.",
-          "Renovada e com passos mais leves, carregando o livro emprestado na bolsa.",
+          "土曜日[どようび]に公園[こうえん]を散歩[さんぽ]できなくて、がっかりしていました。",
+          "家[いえ]に着[つ]く前[まえ]にまた雨[あめ]が強[つよ]く降[ふ]らないか、心配[しんぱい]していました。",
+          "静[しず]かであたたかい部屋[へや]に長[なが]く座[すわ]っていて、ねむくなっていました。",
+          "借[か]りた本[ほん]をかばんに入[い]れ、気持[きも]ちが軽[かる]くなって足[あし]どりも軽[かる]やかでした。",
         ],
         correctIndex: 3,
         explanation:
@@ -644,19 +448,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-market": [
     [
       {
-        question: "What was sold at the stall right next to the red tomatoes and fresh spinach?",
-        questionPt: "O que era vendido na barraca bem ao lado dos tomates vermelhos e do espinafre fresco?",
+        question: "赤[あか]いトマトや新鮮[しんせん]なほうれんそうのすぐ隣[となり]の店[みせ]では、何[なに]を売[う]っていましたか。",
         options: [
-          "Sweet peaches and small local tangerines.",
-          "Homemade strawberry jam and warm round bread.",
-          "Hot roasted green tea and hand-sewn cloth bags.",
-          "Freshly baked cinnamon rolls and bottled milk.",
-        ],
-        optionsPt: [
-          "Pêssegos doces e pequenas tangerinas locais.",
-          "Geleia de morango caseira e pães redondos quentinhos.",
-          "Chá verde torrado quente e sacolas de pano costuradas à mão.",
-          "Pães de canela recém-assados e leite engarrafado.",
+          "甘[あま]い桃[もも]と、地元[じもと]の小[ちい]さなみかんです。",
+          "手作[てづく]りのいちごジャムと、あたたかい丸[まる]いパンです。",
+          "あたたかいほうじ茶[ちゃ]と、手縫[てぬ]いの布袋[ぬのぶくろ]です。",
+          "焼[や]きたてのシナモンロールと、びん入[い]りの牛乳[ぎゅうにゅう]です。",
         ],
         correctIndex: 1,
         explanation:
@@ -665,19 +462,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Na barraca ao lado vendiam geleia de morango caseira e pães redondos quentinhos (「となりでは手作りのいちごジャムと、あたたかい丸いパンを売っています」).",
       },
       {
-        question: "Why did the grandmother at the fruit stand add a small tangerine to the narrator's bag?",
-        questionPt: "Por que a senhora da barraca de frutas colocou uma pequena tangerina na sacola da narradora?",
+        question: "くだもの屋[や]さんのおばあさんは、なぜわたしの袋[ふくろ]に小[ちい]さなみかんを一[ひと]つ入[い]れてくれましたか。",
         options: [
-          "Because one of the two peaches had a slight bruise.",
-          "Because the narrator asked to try a tangerine before buying.",
-          "As a friendly bonus for visiting the market early in the morning.",
-          "Because she was closing her stall and giving away leftover fruit.",
-        ],
-        optionsPt: [
-          "Porque um dos dois pêssegos estava um pouco machucado.",
-          "Porque a narradora pediu para provar uma tangerina antes de comprar.",
-          "Como um brinde simpático por ela ter chegado cedo à feira.",
-          "Porque estava fechando a barraca e doando as frutas restantes.",
+          "買[か]った二[ふた]つの桃[もも]のうち、一[ひと]つに少[すこ]しきずがあったからです。",
+          "買[か]う前[まえ]に、わたしがみかんを味見[あじみ]してみたいと言[い]ったからです。",
+          "朝[あさ]早[はや]く朝市[あさいち]に来[き]てくれたお礼[れい]の、おまけとしてくれたからです。",
+          "店[みせ]を閉[し]める時間[じかん]になって、残[のこ]ったくだものを配[くば]っていたからです。",
         ],
         correctIndex: 2,
         explanation:
@@ -686,19 +476,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Sorrindo, a vendedora deu a tangerina de brinde por ela ter ido cedo de manhã (「朝早く来てくれたから、おまけだよ」).",
       },
       {
-        question: "How did the narrator wrap up their visit to the Sunday morning market?",
-        questionPt: "Como a narradora encerrou a visita à feira matinal de domingo?",
+        question: "日曜日[にちようび]の朝市[あさいち]の最後[さいご]に、わたしは何[なに]をしましたか。",
         options: [
-          "By drinking a hot cup of roasted green tea at the tea stall.",
-          "By sharing warm bread and jam on a bench beside the river.",
-          "By buying a second cloth bag to hold the heavy vegetables.",
-          "By chatting with the vegetable vendor until the tents closed.",
-        ],
-        optionsPt: [
-          "Bebendo uma xícara quente de chá verde torrado na barraca de chá.",
-          "Comendo pão quente com geleia em um banco à beira do rio.",
-          "Comprando uma segunda sacola de pano para carregar os legumes pesados.",
-          "Conversando com o feirante de legumes até as tendas fecharem.",
+          "お茶屋[ちゃや]さんの屋台[やたい]で、あたたかいほうじ茶[ちゃ]を一杯[いっぱい]飲[の]みました。",
+          "川[かわ]のそばのベンチで、あたたかいパンとジャムを食[た]べました。",
+          "重[おも]い野菜[やさい]を入[い]れるため、二枚目[にまいめ]の布袋[ぬのぶくろ]を買[か]いました。",
+          "テントが片[かた]づけられるまで、野菜屋[やさいや]さんとおしゃべりしました。",
         ],
         correctIndex: 0,
         explanation:
@@ -712,19 +495,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-train": [
     [
       {
-        question: "How was the narrator's Friday evening train ride different from their usual routine?",
-        questionPt: "Em que a viagem de trem da narradora na sexta-feira à tarde foi diferente da rotina habitual?",
+        question: "この金曜日[きんようび]の夕方[ゆうがた]の電車[でんしゃ]は、いつもの帰[かえ]り方[かた]とどこが違[ちが]いましたか。",
         options: [
-          "They left work much earlier to avoid rush-hour crowds.",
-          "They boarded from the opposite platform to visit a friend.",
-          "They stood by the window of a packed express train.",
-          "They chose the uncrowded local train instead of the express.",
-        ],
-        optionsPt: [
-          "Ela saiu do trabalho bem mais cedo para evitar a lotação.",
-          "Ela embarcou na plataforma oposta para visitar um amigo.",
-          "Ela viajou em pé junto à janela de um trem expresso lotado.",
-          "Ela escolheu o trem local mais vazio em vez do expresso.",
+          "通勤[つうきん]ラッシュを避[さ]けるため、いつもよりずっと早[はや]く仕事[しごと]を終[お]えました。",
+          "友[とも]だちに会[あ]うため、いつもと反対[はんたい]のホームから電車[でんしゃ]に乗[の]りました。",
+          "混[こ]み合[あ]う急行[きゅうこう]電車[でんしゃ]の窓[まど]ぎわに立[た]って帰[かえ]りました。",
+          "急行[きゅうこう]ではなく、すいている各駅停車[かくえきていしゃ]を選[えら]びました。",
         ],
         correctIndex: 3,
         explanation:
@@ -733,19 +509,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Normalmente ela volta depressa no expresso, mas naquele dia escolheu o trem parador (「その日はなんとなく各駅停車をえらびました」).",
       },
       {
-        question: "What did the narrator see while the train crossed the iron river bridge?",
-        questionPt: "O que a narradora viu enquanto o trem atravessava a ponte de ferro sobre o rio?",
+        question: "電車[でんしゃ]が川[かわ]の鉄橋[てっきょう]を渡[わた]っているとき、窓[まど]の外[そと]に何[なに]が見[み]えましたか。",
         options: [
-          "High school students jogging along the riverside trail.",
-          "Shimmering water and the long shadow of someone walking a dog.",
-          "Grocery shoppers waving from a small hilltop station.",
-          "Warm kitchen lamps reflecting across the dark river surface.",
-        ],
-        optionsPt: [
-          "Estudantes do ensino médio correndo pela trilha à beira do rio.",
-          "A água brilhando e a sombra comprida de alguém passeando com um cachorro.",
-          "Moradores com sacolas de compras acenando de uma pequena estação.",
-          "Luzes quentes de cozinha refletidas na superfície escura do rio.",
+          "川沿[かわぞ]いの道[みち]をジョギングしている高校生[こうこうせい]たちの姿[すがた]です。",
+          "まぶしく光[ひか]る水面[みなも]と、犬[いぬ]と歩[ある]く人[ひと]の長[なが]くのびた影[かげ]です。",
+          "買[か]い物袋[ものぶくろ]を持[も]って、丘[おか]の上[うえ]の小[ちい]さな駅[えき]から手[て]を振[ふ]る人[ひと]たちです。",
+          "暗[くら]い川面[かわも]に映[うつ]る、家々[いえいえ]の台所[だいどころ]のあたたかい明[あか]かりです。",
         ],
         correctIndex: 1,
         explanation:
@@ -754,19 +523,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao cruzar a ponte, ela viu a água cintilante e a sombra longa de uma pessoa passeando com um cachorro no dique (「堤防を犬と歩く人の影が長くのびているのが見えました」).",
       },
       {
-        question: "How did the narrator feel about getting home ten minutes later than usual?",
-        questionPt: "Como a narradora se sentiu por chegar em casa dez minutos mais tarde do que o habitual?",
+        question: "いつもより十分[じゅっぷん]遅[おそ]く家[いえ]に着[つ]いたことについて、筆者[ひっしゃ]はどう感[かん]じましたか。",
         options: [
-          "Annoyed that stopping at every small station slowed them down.",
-          "Relieved only because they had found an open corner seat.",
-          "Pleased, because watching the sunset eased the whole week's fatigue.",
-          "Surprised by how dark the hillside houses had already grown.",
-        ],
-        optionsPt: [
-          "Incomodada porque parar em cada pequena estação atrasou a volta.",
-          "Aliviada apenas por ter conseguido um assento livre no canto.",
-          "Satisfeita, pois ver o pôr do sol aliviou o cansaço da semana inteira.",
-          "Surpresa com o quanto as casas da colina já estavam escuras.",
+          "小[ちい]さな駅[えき]ごとに止[と]まって時間[じかん]がかかったことに、少[すこ]しいらいらした。",
+          "隅[すみ]の席[せき]に座[すわ]れたことだけがせめてもの救[すく]いだと感[かん]じた。",
+          "夕焼[ゆうや]けを眺[なが]めたおかげで一週間[いっしゅうかん]の疲[つか]れが軽[かる]くなり、よかったと思[おも]った。",
+          "丘[おか]の上[うえ]の家々[いえいえ]がもうすっかり暗[くら]くなっていることに驚[おどろ]いた。",
         ],
         correctIndex: 2,
         explanation:
@@ -780,19 +542,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-bookshop": [
     [
       {
-        question: "What kind of book did the narrator discover in the corner of the travel shelf?",
-        questionPt: "Que tipo de livro a narradora descobriu no canto da estante de viagens?",
+        question: "旅[たび]の棚[たな]の隅[すみ]で、わたしはどんな本[ほん]を見[み]つけましたか。",
         options: [
-          "A small cloth-bound book of travel essays about northern seaside towns by train.",
-          "An illustrated guide to autumn foliage near the university.",
-          "A novel about a train conductor working along the northern coast.",
-          "A vintage collection of railway timetables and coastal maps.",
-        ],
-        optionsPt: [
-          "Um pequeno livro encadernado em tecido com ensaios de viagem de trem por cidades costeiras do norte.",
-          "Um guia ilustrado sobre as folhas de outono perto da universidade.",
-          "Um romance sobre um condutor de trem que trabalhava no litoral norte.",
-          "Uma coletânea antiga de horários ferroviários e mapas costeiros.",
+          "北[きた]の海辺[うみべ]の町[まち]を列車[れっしゃ]でめぐる、布張[ぬのば]りの小[ちい]さな旅[たび]のエッセイです。",
+          "大学[だいがく]の近[ちか]くの紅葉[こうよう]を紹介[しょうかい]した、イラスト付[つ]きのガイドブックです。",
+          "北[きた]の海岸[かいがん]を走[はし]る列車[れっしゃ]の車掌[しゃしょう]を描[えが]いた小説[しょうせつ]です。",
+          "昔[むかし]の鉄道[てつどう]の時刻表[じこくひょう]と海岸[かいがん]の地図[ちず]を集[あつ]めた古[ふる]い本[ほん]です。",
         ],
         correctIndex: 0,
         explanation:
@@ -801,19 +556,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Era um pequeno livro de relatos de viagem encadernado em tecido sobre percorrer cidades litorâneas do norte de trem (「北の海辺の町を列車でめぐるエッセイです」).",
       },
       {
-        question: "What fluttered out of the book when the narrator opened it on the park bench?",
-        questionPt: "O que caiu de dentro do livro quando a narradora o abriu no banco do parque?",
+        question: "公園[こうえん]のベンチでその本[ほん]を開[ひら]いたとき、中[なか]から何[なに]が落[お]ちてきましたか。",
         options: [
-          "A handwritten postcard and a folded photo of the blue sea.",
-          "A dried flower and a receipt from the secondhand bookshop.",
-          "A pencil sketch of a train window and a dated bookmark.",
-          "A pressed maple leaf and an old train ticket with a penciled note.",
-        ],
-        optionsPt: [
-          "Um cartão-postal manuscrito e uma foto dobrada do mar azul.",
-          "Uma flor seca e um recibo antigo do sebo.",
-          "Um desenho a lápis da janela de um trem e um marcador datado.",
-          "Uma folha prensada de bordo e uma passagem de trem antiga com uma anotação a lápis.",
+          "手書[てが]きの絵[え]はがきと、折[お]りたたんである青[あお]い海[うみ]の写真[しゃしん]です。",
+          "乾[かわ]いた花[はな]と、その古本屋[ふるほんや]の古[ふる]いレシートです。",
+          "車窓[しゃそう]を描[えが]いたえんぴつ画[が]と、日付[ひづけ]の入[はい]ったしおりです。",
+          "もみじの押[お]し葉[ば]と、えんぴつのメモが書[か]かれた古[ふる]い切符[きっぷ]です。",
         ],
         correctIndex: 3,
         explanation:
@@ -822,19 +570,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Das páginas do meio caíram uma fina folha prensada de bordo e uma passagem antiga (「うすいもみじの押し葉と一枚の古い切符がひらりと落ちました」) com uma pequena anotação a lápis de quinze anos atrás.",
       },
       {
-        question: "What quiet resolution did the narrator make after returning the items to their page?",
-        questionPt: "Que decisão silenciosa a narradora tomou depois de guardar os objetos de volta na página?",
+        question: "落[お]ちたものをそっとページに戻[もど]したあと、わたしは心[こころ]の中[なか]で何[なに]を決[き]めましたか。",
         options: [
-          "To return the ticket to the bookshop in case the owner came back.",
-          "To travel one day and see that blue northern sea herself.",
-          "To look up who had ridden that train fifteen years earlier.",
-          "To write her own travel essays on the back of future tickets.",
-        ],
-        optionsPt: [
-          "Devolver a passagem ao sebo caso o antigo dono voltasse para buscá-la.",
-          "Viajar um dia para ver aquele mar azul do norte com os próprios olhos.",
-          "Procurar saber quem havia feito aquela viagem de trem quinze anos antes.",
-          "Escrever seus próprios relatos de viagem no verso de futuras passagens.",
+          "前[まえ]の持[も]ち主[ぬし]が探[さが]しに来[く]るかもしれないので、切符[きっぷ]を古本屋[ふるほんや]へ返[かえ]そうと思[おも]った。",
+          "いつか自分[じぶん]も旅[たび]をして、その北[きた]の青[あお]い海[うみ]を見[み]に行[い]こうと決[き]めた。",
+          "十五年[じゅうごねん]前[まえ]にその列車[れっしゃ]に乗[の]ったのがだれなのか、調[しら]べてみようと思[おも]った。",
+          "これから乗[の]る切符[きっぷ]の裏[うら]に、自分[じぶん]の旅[たび]の感想[かんそう]を書[か]き残[のこ]そうと決[き]めた。",
         ],
         correctIndex: 1,
         explanation:
@@ -848,19 +589,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-onsen": [
     [
       {
-        question: "Why did the narrator take a local bus up into the mountains on a late-autumn Saturday?",
-        questionPt: "Por que o narrador pegou um ônibus local subindo as montanhas em um sábado de fim de outono?",
+        question: "晩秋[ばんしゅう]の土曜日[どようび]、筆者[ひっしゃ]が路線[ろせん]バスに乗[の]って山[やま]あいの温泉宿[おんせんやど]を訪[たず]れたのはなぜですか。",
         options: [
-          "To photograph crimson maple leaves along the winding slope.",
-          "To stay at a newly opened resort with riverside baths.",
-          "Because he wanted to step away from the hustle and bustle of the city.",
-          "Because he was visiting relatives who ran a fifty-year-old inn.",
-        ],
-        optionsPt: [
-          "Para fotografar as folhas vermelhas de outono pela estrada sinuosa.",
-          "Para se hospedar em um resort recém-inaugurado com banhos à beira do rio.",
-          "Porque sentiu vontade de se afastar da agitação da cidade.",
-          "Porque ia visitar parentes donos de uma pousada de cinquenta anos.",
+          "くねくねした坂道[さかみち]に広[ひろ]がる紅葉[こうよう]を写真[しゃしん]に収[おさ]めたかったからです。",
+          "川沿[かわぞ]いに新[あたら]しくできた温泉[おんせん]リゾートに泊[と]まりたかったからです。",
+          "都会[とかい]のにぎやかさから少[すこ]し離[はな]れて過[す]ごしたくなったからです。",
+          "五十年[ごじゅうねん]続[つづ]く老舗[しにせ]の宿[やど]を営[いとな]む親戚[しんせき]を訪[たず]ねるためでした。",
         ],
         correctIndex: 2,
         explanation:
@@ -869,19 +603,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "A primeira frase explica que ele visitou a pousada termal nas montanhas por querer se afastar da agitação da cidade (「町の喧騒から離れたくなって」).",
       },
       {
-        question: "What happened to the narrator's everyday concerns while soaking in the open-air bath?",
-        questionPt: "O que aconteceu com as preocupações cotidianas do narrador enquanto relaxava no banho ao ar livre?",
+        question: "露天風呂[ろてんぶろ]にゆっくりつかるうち、筆者[ひっしゃ]の普段[ふだん]の気[き]がかりはどうなりましたか。",
         options: [
-          "The cool mountain wind made him think about heading back indoors.",
-          "The schedules and notifications that usually occupied him drifted far away.",
-          "He started organizing his plans for the upcoming workweek in peace.",
-          "The sight of fallen leaves reminded him of how quickly autumn was ending.",
-        ],
-        optionsPt: [
-          "O vento frio da montanha o fez pensar em voltar logo para dentro.",
-          "Os compromissos e notificações que costumavam preocupá-lo pareceram se afastar por completo.",
-          "Ele começou a organizar com calma a agenda da semana seguinte.",
-          "A visão das folhas caídas o lembrou de como o outono estava acabando rápido.",
+          "冷[つめ]たい山風[やまかぜ]のせいで、早[はや]く部屋[へや]へ戻[もど]ろうと考[かんが]え始[はじ]めた。",
+          "いつも頭[あたま]にある予定[よてい]や通知[つうち]のことが、すっかり遠[とお]くへ離[はな]れていくように思[おも]えた。",
+          "来週[らいしゅう]の仕事[しごと]の計画[けいかく]を、落[お]ち着[つ]いて頭[あたま]の中[なか]で整理[せいり]し始[はじ]めた。",
+          "落[お]ち葉[ば]を見[み]て、秋[あき]がもう終[お]わってしまう寂[さび]しさを強[つよ]く意識[いしき]した。",
         ],
         correctIndex: 1,
         explanation:
@@ -890,19 +617,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Enquanto o corpo se aquecia por dentro, preocupações comuns como compromissos e notificações pareceram se distanciar completamente (「普段なら気になる予定や通知のことなど、すっかり遠のいていくように思えた」).",
       },
       {
-        question: "How did the narrator spend twilight after getting out of the hot spring?",
-        questionPt: "Como o narrador passou o entardecer depois de sair das águas termais?",
+        question: "温泉[おんせん]から上[あ]がったあとの夕暮[ゆうぐ]れを、筆者[ひっしゃ]はどのように過[す]ごしましたか。",
         options: [
-          "Walked down to the bus stop to watch the first star appear.",
-          "Ate an autumn dinner indoors while listening to the river.",
-          "Drank hot green tea while gazing at the crimson maple trees.",
-          "Sat on the veranda in a yukata, slowly savoring chilled bancha tea.",
-        ],
-        optionsPt: [
-          "Caminhou até o ponto de ônibus para ver a primeira estrela surgir.",
-          "Jantou dentro da pousada enquanto ouvia o barulho do riacho.",
-          "Tomou chá verde quente admirando as árvores vermelhas de outono.",
-          "Sentou-se na varanda de yukata, saboreando devagar um chá bancha gelado.",
+          "一番星[いちばんぼし]を見[み]るために、バス停[てい]のほうまで歩[ある]いて降[お]りた。",
+          "川[かわ]の音[おと]を聞[き]きながら、部屋[へや]の中[なか]で秋[あき]の夕食[ゆうしょく]をとった。",
+          "赤[あか]く色[いろ]づいたもみじを眺[なが]めながら、熱[あつ]い緑茶[りょくちゃ]を飲[の]んだ。",
+          "浴衣[ゆかた]を着[き]て縁側[えんがわ]に座[すわ]り、冷[ひ]えた番茶[ばんちゃ]をゆっくり味[あじ]わった。",
         ],
         correctIndex: 3,
         explanation:
@@ -917,19 +637,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 止まった振り子
     [
       {
-        question: "Why did the woman bring the old wall clock into the grandfather's antique shop?",
-        questionPt: "Por que a mulher levou o antigo relógio de parede ao antiquário do avô?",
+        question: "女性[じょせい]はどうして古[ふる]い壁掛[かべか]け時計[どけい]を、祖父[そふ]の古道具屋[ふるどうぐや]へ持[も]ってきましたか。",
         options: [
-          "To sell it alongside wooden boxes from her uncle's room.",
-          "To ask whether a clock stopped for forty years could be repaired.",
-          "To find out where its brass pendulum had originally been made.",
-          "To have the grandfather open a jammed wooden panel on the back.",
-        ],
-        optionsPt: [
-          "Para vendê-lo junto com caixas de madeira do quarto do tio.",
-          "Para perguntar se um relógio parado há quarenta anos poderia ser consertado.",
-          "Para descobrir onde o pêndulo de latão havia sido fabricado.",
-          "Para pedir ao avô que abrisse a tampa traseira emperrada.",
+          "叔父[おじ]の部屋[へや]から出[で]てきた木箱[きばこ]といっしょに、店[みせ]へ売[う]るためです。",
+          "四十年[よんじゅうねん]も止[と]まったままの時計[どけい]が修理[しゅうり]できるか、相談[そうだん]するためです。",
+          "真鍮[しんちゅう]の振[ふ]り子[こ]がどこで作[つく]られたものか、調[しら]べてもらうためです。",
+          "固[かた]くなって開[あ]かない裏[うら]ぶたを、祖父[そふ]に開[あ]けてもらうためです。",
         ],
         correctIndex: 1,
         explanation:
@@ -938,19 +651,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ela contou que o encontrou arrumando o quarto do tio e perguntou se o relógio, parado há quarenta anos, tinha conserto (「四十年も止まったままなのですが、直せますか」).",
       },
       {
-        question: "What slipped out when the grandfather gently opened the clock's rear cover?",
-        questionPt: "O que escorregou para fora quando o avô abriu com cuidado a tampa traseira do relógio?",
+        question: "祖父[そふ]が時計[とけい]の裏[うら]ぶたをそっと開[あ]けたとき、中[なか]から何[なに]がすべり落[お]ちましたか。",
         options: [
-          "A tiny brass winding key wrapped in tissue paper.",
-          "A faded black-and-white photograph of her uncle.",
-          "A folded repair receipt from forty years earlier.",
-          "A slightly faded, still-sealed pale blue envelope.",
-        ],
-        optionsPt: [
-          "Uma pequena chave de corda de latão enrolada em papel de seda.",
-          "Uma fotografia antiga em preto e branco do tio dela.",
-          "Um recibo de conserto dobrado de quarenta anos antes.",
-          "Um envelope azul-claro um pouco desbotado e ainda lacrado.",
+          "薄紙[うすがみ]に包[つつ]まれた、小[ちい]さな真鍮[しんちゅう]のねじ巻[ま]き鍵[かぎ]です。",
+          "色[いろ]あせた叔父[おじ]の白黒[しろくろ]写真[しゃしん]です。",
+          "四十年[よんじゅうねん]前[まえ]の折[お]りたたまれた修理[しゅうり]の領収書[りょうしゅうしょ]です。",
+          "少[すこ]し色[いろ]あせていて、まだ封[ふう]が開[あ]いていない薄青[うすあお]い封筒[ふうとう]です。",
         ],
         correctIndex: 3,
         explanation:
@@ -962,19 +668,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 消印のない手紙
     [
       {
-        question: "What three items were discovered inside the blue envelope?",
-        questionPt: "Quais três itens foram encontrados dentro do envelope azul?",
+        question: "青[あお]い封筒[ふうとう]の中[なか]には、どの三[みっ]つが入[はい]っていましたか。",
         options: [
-          "An old picture postcard, a short note, and a dried camellia petal.",
-          "A stamped letter, a train ticket, and a fountain-pen sketch.",
-          "A café receipt, a willow leaf, and a photograph of a bridge.",
-          "A watchmaker's card, a pressed flower, and a dated envelope.",
-        ],
-        optionsPt: [
-          "Um cartão-postal ilustrado antigo, um bilhete e uma pétala seca de camélia.",
-          "Uma carta selada, uma passagem de trem e um desenho a caneta-tinteiro.",
-          "Um recibo de cafeteria, uma folha de salgueiro e a foto de uma ponte.",
-          "Um cartão de relojoeiro, uma flor prensada e um envelope datado.",
+          "古[ふる]い絵葉書[えはがき]、一枚[いちまい]のメモ、乾[かわ]いた椿[つばき]の花[はな]びらです。",
+          "切手[きって]の貼[は]られた手紙[てがみ]、列車[れっしゃ]の切符[きっぷ]、万年筆[まんねんひつ]のスケッチです。",
+          "喫茶店[きっさてん]のレシート、柳[やなぎ]の葉[は]、橋[はし]の写真[しゃしん]です。",
+          "時計職人[とけいしょくにん]の名刺[めいし]、押[お]し花[ばな]、日付[ひづけ]のある封筒[ふうとう]です。",
         ],
         correctIndex: 0,
         explanation:
@@ -983,19 +682,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Dentro havia um cartão-postal antigo, um bilhete e uma pétala seca de camélia (「古い絵葉書と一枚のメモ、それに乾いた椿の花びらが入っていました」).",
       },
       {
-        question: "What detail on the back of the postcard gave the narrator a clue about 'Tsubaki'?",
-        questionPt: "Que detalhe no verso do cartão-postal deu à narradora uma pista sobre 'Tsubaki'?",
+        question: "絵葉書[えはがき]の裏[うら]にあったどんな手掛[てが]かりから、わたしは「つばき」のヒントを得[え]ましたか。",
         options: [
-          "A neat address written along the Takase Canal.",
-          "A postmark from a post office near Willow Bridge.",
-          "The faint mark of a tiny coffee-cup stamp.",
-          "The full name of the uncle's old Kyoto workplace.",
-        ],
-        optionsPt: [
-          "Um endereço escrito com capricho ao longo do canal Takase.",
-          "Um carimbo postal de uma agência próxima à Ponte do Salgueiro.",
-          "A marca tênue de um pequeno carimbo de xícara de café.",
-          "O nome completo do antigo local de trabalho do tio em Quioto.",
+          "高瀬川[たかせがわ]沿[ぞ]いの住所[じゅうしょ]が丁寧[ていねい]に書[か]かれていたことです。",
+          "柳[やなぎ]の橋[はし]の近[ちか]くにある郵便局[ゆうびんきょく]の消印[けしいん]が押[お]されていたことです。",
+          "小[ちい]さなコーヒーカップのスタンプが薄[うす]く押[お]されていたことです。",
+          "叔父[おじ]が昔[むかし]働[はたら]いていた京都[きょうと]の店[みせ]の名前[なまえ]が書[か]かれていたことです。",
         ],
         correctIndex: 2,
         explanation:
@@ -1007,19 +699,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: 柳の橋の喫茶店
     [
       {
-        question: "How did the owner of Café Tsubaki recognize who had written the note?",
-        questionPt: "Como o dono da cafeteria Tsubaki reconheceu quem havia escrito o bilhete?",
+        question: "喫茶店[きっさてん]「つばき」の店主[てんしゅ]は、何[なに]を見[み]て手紙[てがみ]を書[か]いた人物[じんぶつ]に気[き]づきましたか。",
         options: [
-          "From the photo of the niece standing beside the clock.",
-          "From the dried camellia petal kept inside the envelope.",
-          "From the antique clock's maker's mark on the brass dial.",
-          "From the handwriting of Ken'ichi, a former watchmaker apprentice.",
-        ],
-        optionsPt: [
-          "Pela foto da sobrinha ao lado do relógio.",
-          "Pela pétala seca de camélia guardada no envelope.",
-          "Pela marca do fabricante gravada no mostrador de latão.",
-          "Pela caligrafia de Ken'ichi, um antigo aprendiz de relojoeiro.",
+          "時計[とけい]のそばに立[た]つ姪[めい]の写真[しゃしん]を見[み]たからです。",
+          "封筒[ふうとう]の中[なか]にしまわれていた乾[かわ]いた椿[つばき]の花[はな]びらを見[み]たからです。",
+          "真鍮[しんちゅう]の文字盤[もじばん]に刻[きざ]まれた時計[とけい]の印[しるし]を見[み]たからです。",
+          "昔[むかし]、時計職人[とけいしょくにん]の修業[しゅぎょう]をしていた健一[けんいち]さんの字[じ]だとわかったからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -1028,19 +713,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao ver o envelope, o dono sorriu e reconheceu a letra de Ken'ichi, que era aprendiz de relojoeiro (「修業していた時計職人の健一くんの字ですよ」).",
       },
       {
-        question: "Why had Ken'ichi never managed to give the clock to the café forty years ago?",
-        questionPt: "Por que Ken'ichi nunca conseguiu entregar o relógio à cafeteria quarenta anos atrás?",
+        question: "四十年[よんじゅうねん]前[まえ]、健一[けんいち]さんが喫茶店[きっさてん]へ時計[とけい]を贈[おく]れなかったのはなぜですか。",
         options: [
-          "A typhoon moved his train to Osaka earlier before he could deliver it.",
-          "Café Tsubaki happened to be closed on the day he moved away.",
-          "The clock stopped working on his way to Willow Bridge.",
-          "He lost the blue envelope while packing for Osaka.",
-        ],
-        optionsPt: [
-          "Um tufão antecipou o horário do trem dele para Osaka antes que pudesse entregá-lo.",
-          "A cafeteria Tsubaki estava fechada por acaso no dia em que ele se mudou.",
-          "O relógio parou de funcionar no caminho para a Ponte do Salgueiro.",
-          "Ele perdeu o envelope azul enquanto fazia as malas para Osaka.",
+          "大阪[おおさか]へ引[ひ]っ越[こ]す日[ひ]に台風[たいふう]で汽車[きしゃ]の時刻[じこく]が早[はや]まり、渡[わた]せなかったからです。",
+          "引[ひ]っ越[こ]す当日[とうじつ]、たまたま喫茶店[きっさてん]「つばき」が休[やす]みだったからです。",
+          "柳[やなぎ]の橋[はし]へ向[む]かう途中[とちゅう]で、時計[とけい]が止[と]まってしまったからです。",
+          "大阪[おおさか]へ出発[しゅっぱつ]する準備[じゅんび]をしているあいだに、青[あお]い封筒[ふうとう]をなくしたからです。",
         ],
         correctIndex: 0,
         explanation:
@@ -1052,19 +730,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 4: 五時の鐘
     [
       {
-        question: "Where did the café owner hang the repaired wall clock on Sunday evening?",
-        questionPt: "Onde o dono da cafeteria pendurou o relógio de parede consertado na tarde de domingo?",
+        question: "日曜日[にちようび]の夕方[ゆうがた]、店主[てんしゅ]は修理[しゅうり]した壁掛[かべか]け時計[どけい]をどこに掛[か]けましたか。",
         options: [
-          "Above the wooden entrance door beside the small bell.",
-          "In the center of the wall of black-and-white photographs.",
-          "On an empty nail he had left open on the wall beside the counter.",
-          "On a wooden shelf right behind the coffee grinder.",
-        ],
-        optionsPt: [
-          "Acima da porta de entrada de madeira, ao lado do sino pequeno.",
-          "No centro da parede de fotografias em preto e branco.",
-          "Em um prego vazio que ele havia deixado reservado na parede ao lado do balcão.",
-          "Em uma prateleira de madeira logo atrás do moedor de café.",
+          "小[ちい]さな鈴[すず]が付[つ]いた木[き]の入口[いりぐち]ドアの上[うえ]です。",
+          "白黒[しろくろ]写真[しゃしん]が並[なら]ぶ壁[かべ]のちょうど真[ま]ん中[なか]です。",
+          "カウンターの横[よこ]の壁[かべ]に、ずっと空[あ]けておいた釘[くぎ]です。",
+          "コーヒーミルのすぐうしろにある木[き]の棚[たな]の上[うえ]です。",
         ],
         correctIndex: 2,
         explanation:
@@ -1073,19 +744,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O dono o pendurou com carinho em um prego vazio que havia deixado livre na parede ao lado do balcão (「カウンターの横に空けておいた壁の釘に、時計を大事そうに掛けました」).",
       },
       {
-        question: "How did the owner and the twilight café respond as the letter was read and the clock struck five?",
-        questionPt: "Como o dono e o ambiente da cafeteria ao entardecer reagiram quando a carta foi lida e o relógio bateu cinco horas?",
+        question: "手紙[てがみ]が読[よ]まれ、時計[とけい]が五時[ごじ]の鐘[かね]を打[う]ったとき、店主[てんしゅ]と店内[てんない]の様子[ようす]はどうなりましたか。",
         options: [
-          "The owner served free coffee while everyone toasted Ken'ichi.",
-          "The owner quietly wiped his eyes, and gentle applause filled the café.",
-          "The niece asked to keep the envelope while the guests cheered.",
-          "Everyone grew hushed in surprise at how loud the five chimes were.",
-        ],
-        optionsPt: [
-          "O dono serviu café de graça enquanto todos brindavam a Ken'ichi.",
-          "O dono enxugou os olhos em silêncio e aplausos suaves tomaram a cafeteria.",
-          "A sobrinha pediu para guardar o envelope enquanto os clientes comemoravam.",
-          "Todos ficaram em silêncio, surpresos com o volume das cinco badaladas.",
+          "店主[てんしゅ]がみんなにコーヒーをふるまい、健一[けんいち]さんのために乾杯[かんぱい]した。",
+          "店主[てんしゅ]はそっと目元[めもと]を拭[ぬぐ]い、店内[てんない]は優[やさ]しい拍手[はくしゅ]に包[つつ]まれた。",
+          "姪[めい]が封筒[ふうとう]を返[かえ]してほしいと頼[たの]み、お客[きゃく]さんたちが歓声[かんせい]を上[あ]げた。",
+          "五回[ごかい]の鐘[かね]があまりに大[おお]きく響[ひび]き、店内[てんない]の人[ひと]はみな驚[おどろ]いて黙[だま]り込[こ]んだ。",
         ],
         correctIndex: 1,
         explanation:
@@ -1100,19 +764,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 時刻表にないホーム
     [
       {
-        question: "Why was the narrator sitting on a bench at an unmanned seaside station at 11:45 p.m.?",
-        questionPt: "Por que o narrador estava sentado no banco de uma estação deserta à beira-mar às 23h45?",
+        question: "午後[ごご]十一時[じゅういちじ]四十五分[よんじゅうごふん]、ぼくが海辺[うみべ]の無人駅[むじんえき]のベンチに座[すわ]っていたのはなぜですか。",
         options: [
-          "He had missed the last train on the seaside branch line.",
-          "He had come specifically to wait for the 11:47 midnight train.",
-          "He was sheltering from a storm while waiting for a coastal bus.",
-          "He had gotten off at the wrong station to look for Cape Hoshimi.",
-        ],
-        optionsPt: [
-          "Ele havia perdido o último trem do ramal litorâneo.",
-          "Ele tinha ido especialmente esperar pelo trem das 23h47.",
-          "Ele se abrigava de uma tempestade enquanto esperava um ônibus costeiro.",
-          "Ele desceu na estação errada procurando pelo Cabo Hoshimi.",
+          "海辺[うみべ]の支線[しせん]の終電[しゅうでん]に乗[の]り過[す]ごしてしまったからです。",
+          "十一時[じゅういちじ]四十七分[よんじゅうななふん]発[はつ]の夜間[やかん]列車[れっしゃ]をわざわざ待[ま]っていたからです。",
+          "嵐[あらし]をよけながら、海岸[かいがん]のバスが来[く]るのを待[ま]っていたからです。",
+          "星見岬[ほしみみさき]を探[さが]して、違[ちが]う駅[えき]で降[お]りてしまったからです。",
         ],
         correctIndex: 0,
         explanation:
@@ -1121,19 +778,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Por ter perdido o último trem do ramal costeiro (「海辺の支線の終電を乗り過ごした」), ele se protegia do vento no banco da estação.",
       },
       {
-        question: "What drew the narrator across the rusted footbridge toward Platform 3?",
-        questionPt: "O que atraiu o narrador através da passarela enferrujada em direção à Plataforma 3?",
+        question: "ぼくがさびた跨線橋[こせんきょう]を渡[わた]って三番[さんばん]ホームへ向[む]かったきっかけは何[なん]ですか。",
         options: [
-          "The announcement of an unscheduled train over the station speaker.",
-          "The aroma of black tea drifting across the railway tracks.",
-          "A pale amber lantern glowing on a supposedly disused platform.",
-          "The bright headlights of an indigo train pulling into the station.",
-        ],
-        optionsPt: [
-          "O anúncio de um trem extra pelo alto-falante da estação.",
-          "O aroma de chá preto atravessando os trilhos.",
-          "Uma lanterna âmbar pálida acesa em uma plataforma que não deveria estar em uso.",
-          "Os faróis fortes de um trem azul-índigo entrando na estação.",
+          "駅[えき]のスピーカーから、臨時[りんじ]列車[れっしゃ]の案内[あんない]放送[ほうそう]が流[なが]れたことです。",
+          "線路[せんろ]の向[む]こうから、温[あたた]かい紅茶[こうちゃ]の香[かお]りが漂[ただよ]ってきたことです。",
+          "使[つか]われていないはずのホームに、淡[あわ]い琥珀色[こはくいろ]のランタンがともっていたことです。",
+          "藍色[あいいろ]の列車[れっしゃ]の強[つよ]いヘッドライトが駅[えき]を照[て]らしたことです。",
         ],
         correctIndex: 2,
         explanation:
@@ -1145,19 +795,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 潮風の車掌
     [
       {
-        question: "According to the conductor, what powers this night train along the coast?",
-        questionPt: "Segundo o condutor, o que fornece energia para esse trem noturno ao longo da costa?",
+        question: "車掌[しゃしょう]の説明[せつめい]によると、この夜間[やかん]列車[れっしゃ]は何[なに]を動力[どうりょく]として走[はし]っていますか。",
         options: [
-          "Tidal currents harnessed at distant coastal harbors.",
-          "Electricity generated solely from starlight.",
-          "Batteries charged at unmanned seaside stations.",
-          "Old steam boilers hidden beneath the velvet seats.",
-        ],
-        optionsPt: [
-          "Correntes de maré captadas em portos distantes.",
-          "Eletricidade gerada apenas pela luz das estrelas.",
-          "Baterias carregadas nas estações desertas do litoral.",
-          "Antigas caldeiras a vapor escondidas sob os bancos de veludo.",
+          "遠[とお]くの港[みなと]で集[あつ]めた潮[しお]の流[なが]れの力[ちから]です。",
+          "星明[ほしあ]かりだけで生[う]み出[だ]される電力[でんりょく]です。",
+          "海辺[うみべ]の無人駅[むじんえき]で充電[じゅうでん]されたバッテリーです。",
+          "ビロードの座席[ざせき]の下[した]に隠[かく]された古[ふる]い蒸気[じょうき]ボイラーです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1166,19 +809,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O condutor explicou que o trem liga pequenas cidades costeiras funcionando apenas com a energia da luz das estrelas (「星明かりの電力だけで結んでいる」).",
       },
       {
-        question: "Who does the conductor imply is able to notice and board the night train?",
-        questionPt: "Quem o condutor sugere que consegue perceber e embarcar no trem noturno?",
+        question: "車掌[しゃしょう]の言葉[ことば]からすると、どのような人[ひと]がこの夜間[やかん]列車[れっしゃ]を見[み]つけて乗[の]ることができますか。",
         options: [
-          "Only former residents of towns whose tracks were removed.",
-          "People who know how to read constellations over the sea.",
-          "Travelers carrying special crescent-punched cardboard tickets.",
-          "People who pause for a moment rather than rushing through life.",
-        ],
-        optionsPt: [
-          "Apenas antigos moradores das cidades cujos trilhos foram retirados.",
-          "Pessoas que sabem ler as constelações sobre o mar.",
-          "Viajantes que portam bilhetes especiais de papelão furados em meia-lua.",
-          "Pessoas que param um pouco para respirar, em vez de viver com pressa.",
+          "線路[せんろ]がなくなった町[まち]にかつて住[す]んでいた人[ひと]だけです。",
+          "海[うみ]の上[うえ]の星座[せいざ]を見分[みわ]ける知識[ちしき]を持[も]つ人[ひと]です。",
+          "三日月[みかづき]の穴[あな]が開[あ]いた特別[とくべつ]な厚紙[あつがみ]の切符[きっぷ]を持[も]っている旅人[たびびと]です。",
+          "忙[いそが]しく急[いそ]ぎ続[つづ]けるのではなく、少[すこ]し立[た]ち止[ど]まる余裕[よゆう]を持[も]った人[ひと]です。",
         ],
         correctIndex: 3,
         explanation:
@@ -1190,19 +826,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: 忘れられた灯台駅
     [
       {
-        question: "What exchange took place near the pier between the baker and the townspeople of Cape Hoshimi?",
-        questionPt: "Que troca aconteceu perto do píer entre o padeiro e os moradores do Cabo Hoshimi?",
+        question: "星見岬[ほしみみさき]の桟橋[さんばし]の近[ちか]くで、パン職人[しょくにん]と町[まち]の人々[ひとびと]は何[なに]をやり取[と]りしていましたか。",
         options: [
-          "The baker traded hot ginger tea for polished pieces of sea glass.",
-          "The baker sold cinnamon bread in exchange for old harbor coins.",
-          "The baker handed over fresh biscuits and received dried seaweed, wild herbs, and letters.",
-          "The baker collected fish from the cove in return for flour and spices.",
-        ],
-        optionsPt: [
-          "O padeiro trocou chá quente de gengibre por pedacinhos polidos de vidro marinho.",
-          "O padeiro vendeu pão de canela em troca de moedas antigas do porto.",
-          "O padeiro entregou biscoitos frescos e recebeu algas secas, ervas silvestres e cartas.",
-          "O padeiro recolheu peixes da enseada em troca de farinha e especiarias.",
+          "パン職人[しょくにん]が温[あたた]かい生姜湯[しょうがゆ]を渡[わた]し、磨[みが]かれたシーグラスを受[う]け取[と]っていた。",
+          "パン職人[しょくにん]がシナモンパンを売[う]り、昔[むかし]の港[みなと]の硬貨[こうか]を受[う]け取[と]っていた。",
+          "パン職人[しょくにん]が焼[や]きたてのビスケットを渡[わた]し、干[ほ]した海藻[かいそう]や野草[やそう]、手紙[てがみ]を受[う]け取[と]っていた。",
+          "パン職人[しょくにん]が小麦粉[こむぎこ]や香辛料[こうしんりょう]と引[ひ]き換[か]えに、入[い]り江[え]の魚[さかな]を受[う]け取[と]っていた。",
         ],
         correctIndex: 2,
         explanation:
@@ -1211,19 +840,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O padeiro entregou biscoitos recém-assados e recebeu em troca algas secas, maços de ervas silvestres e cartas manuscritas (「焼きたてのビスケットを手渡し、代わりに乾燥させた海藻や野草の束、手書きの手紙を受け取っている」).",
       },
       {
-        question: "What did the elderly lighthouse keeper mean when he spoke about the town vanishing from maps?",
-        questionPt: "O que o idoso faroleiro quis dizer ao falar sobre a cidade ter desaparecido dos mapas?",
+        question: "「地図[ちず]から消[き]えた」という言葉[ことば]に続[つづ]けて、灯台守[とうだいもり]の老人[ろうじん]が伝[つた]えたかったのはどのようなことですか。",
         options: [
-          "As long as someone keeps the light alive, the place truly remains.",
-          "New railway maps will soon restore Cape Hoshimi as an official stop.",
-          "The lighthouse only stays lit until the next new moon arrives.",
-          "Visitors can still find the cove easily if they follow the sea glass.",
-        ],
-        optionsPt: [
-          "Enquanto houver alguém mantendo a luz acesa, o lugar continua existindo de verdade.",
-          "Os novos mapas ferroviários logo vão reincluir o Cabo Hoshimi como parada oficial.",
-          "O farol só permanece aceso até a chegada da próxima lua nova.",
-          "Os visitantes ainda podem achar a enseada facilmente seguindo os vidros marinhos.",
+          "灯[あか]りを守[まも]る人[ひと]がいるかぎり、その場所[ばしょ]は確[たし]かに存在[そんざい]し続[つづ]けるということ。",
+          "新[あたら]しい路線図[ろせんず]が作[つく]られれば、星見岬[ほしみみさき]も再[ふたた]び正式[せいしき]な駅[えき]になるということ。",
+          "灯台[とうだい]の明[あか]りは次[つぎ]の新月[しんげつ]が来[く]るまでしか保[たも]てないということ。",
+          "海岸[かいがん]のシーグラスをたどれば、だれでも簡単[かんたん]にこの入[い]り江[え]へ来[こ]られるということ。",
         ],
         correctIndex: 0,
         explanation:
@@ -1235,19 +857,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 4: 夜明け前の終点
     [
       {
-        question: "What thought did the astronomer share just before getting off the train?",
-        questionPt: "Que reflexão a astrônoma compartilhou pouco antes de descer do trem?",
+        question: "席[せき]を立[た]つ直前[ちょくぜん]、天文学者[てんもんがくしゃ]の女性[じょせい]はどのような考[かんが]えを語[かた]りましたか。",
         options: [
-          "Night skies over coastal towns are clearer than over the mountains.",
-          "Starlight trains travel farther than ordinary express lines.",
-          "Keeping a notebook helps travelers remember fleeting dreams.",
-          "Some distances in the world cannot be measured by efficiency or speed alone.",
-        ],
-        optionsPt: [
-          "O céu noturno das cidades costeiras é mais limpo que o das montanhas.",
-          "Trens movidos à luz das estrelas viajam mais longe que expressos comuns.",
-          "Manter um caderno ajuda viajantes a lembrar de sonhos passageiros.",
-          "Existem distâncias no mundo que não podem ser medidas apenas por eficiência ou velocidade.",
+          "海辺[うみべ]の町[まち]の夜空[よぞら]は、山[やま]の中[なか]より星[ほし]がくっきり見[み]えるということ。",
+          "星明[ほしあ]かりの列車[れっしゃ]は、普通[ふつう]の急行[きゅうこう]よりずっと遠[とお]くまで走[はし]るということ。",
+          "手帖[てちょう]に記録[きろく]をつけておけば、はかない夢[ゆめ]も忘[わす]れずにいられるということ。",
+          "世界[せかい]には、効率[こうりつ]や速度[そくど]だけでは測[はか]れない距離[きょり]があるということ。",
         ],
         correctIndex: 3,
         explanation:
@@ -1256,19 +871,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao se levantar, ela disse que há distâncias neste mundo que não se medem apenas pela eficiência ou pela velocidade (「効率や速度だけでは測れない距離があるものですよ」).",
       },
       {
-        question: "What reassured the narrator that the night journey had not merely been a dream?",
-        questionPt: "O que confirmou ao narrador que a viagem noturna não tinha sido apenas um sonho?",
+        question: "夜[よる]の旅[たび]がただの夢[ゆめ]ではなかったと、ぼくが確信[かくしん]できたのはなぜですか。",
         options: [
-          "The lantern on Platform 3 remained glowing in the morning light.",
-          "He felt the crescent-punched ticket and a pebble of sea glass in his coat pocket.",
-          "The astronomer waved to him from the far side of the dawn mist.",
-          "He still carried the warm paper cup of ginger tea in his hand.",
-        ],
-        optionsPt: [
-          "A lanterna na Plataforma 3 continuou acesa sob a luz da manhã.",
-          "Ele sentiu no bolso do casaco o bilhete com furo de meia-lua e uma pedrinha de vidro marinho.",
-          "A astrônoma acenou para ele do outro lado da névoa da manhã.",
-          "Ele ainda segurava na mão o copo de papel morno com chá de gengibre.",
+          "朝[あさ]の光[ひかり]の中[なか]でも、三番[さんばん]ホームのランタンがまだ灯[とも]っていたからです。",
+          "コートのポケットの中[なか]に、三日月[みかづき]の穴[あな]が開[あ]いた切符[きっぷ]とシーグラスが一粒[ひとつぶ]入[はい]っていたからです。",
+          "夜明[よあ]けの霧[きり]の向[む]こうから、天文学者[てんもんがくしゃ]の女性[じょせい]が手[て]を振[ふ]ってくれたからです。",
+          "温[あたた]かい生姜湯[しょうがゆ]の紙[かみ]コップを、まだ手[て]に持[も]ったままだったからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1282,19 +890,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-cat-bookstore": [
     [
       {
-        question: "Why did the narrator rush into the book café on Sunday afternoon?",
-        questionPt: "Por que a narradora entrou apressada no café-livraria na tarde de domingo?",
+        question: "日曜日[にちようび]の午後[ごご]、わたしはなぜ急[いそ]いでブックカフェに入[はい]りましたか。",
         options: [
-          "She wanted to visit Mocha and Kinako before they woke up.",
-          "She remembered a travel photo book she wanted to buy.",
-          "She was meeting a friend five minutes from the station.",
-          "Sudden rain started falling while she was walking without an umbrella.",
-        ],
-        optionsPt: [
-          "Ela queria visitar Mocha e Kinako antes que acordassem.",
-          "Ela lembrou de um livro de fotos de viagem que queria comprar.",
-          "Ela ia encontrar uma amiga a cinco minutos da estação.",
-          "Começou a chover de repente enquanto ela passeava sem guarda-chuva.",
+          "モカときなこが起[お]きる前[まえ]に会[あ]いたかったからです。",
+          "買[か]いたい旅[たび]の写真集[しゃしんしゅう]があるのを思[おも]い出[だ]したからです。",
+          "駅[えき]から五分[ごふん]のこの店[みせ]で、友[とも]だちと会[あ]う約束[やくそく]をしていたからです。",
+          "傘[かさ]を持[も]たずに散歩[さんぽ]していたら、急[きゅう]に雨[あめ]が降[ふ]ってきたからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -1303,19 +904,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Enquanto passeava sem guarda-chuva na tarde de domingo, começou a chover de repente (「傘を持たずに散歩をしていたら、急に雨が降ってきました」), fazendo-a entrar às pressas.",
       },
       {
-        question: "What did the narrator choose to drink and read at her window seat?",
-        questionPt: "O que a narradora escolheu beber e ler em seu lugar junto à janela?",
+        question: "窓[まど]ぎわの席[せき]で、わたしは何[なに]を飲[の]んで、何[なに]を読[よ]むことにしましたか。",
         options: [
-          "A hot cocoa and a book of travel photographs.",
-          "A warm café au lait and a novel about two cats.",
-          "A cup of black coffee and a local photo magazine.",
-          "A mug of tea and a guidebook to nearby towns.",
-        ],
-        optionsPt: [
-          "Um chocolate quente e um livro de fotografias de viagem.",
-          "Um café com leite morno e um romance sobre dois gatos.",
-          "Uma xícara de café preto e uma revista local de fotos.",
-          "Uma caneca de chá e um guia sobre cidades vizinhas.",
+          "熱[あつ]いココアと、旅[たび]の写真集[しゃしんしゅう]です。",
+          "あたたかいカフェオレと、二匹[にひき]の猫[ねこ]の小説[しょうせつ]です。",
+          "ブラックコーヒーと、地元[じもと]の写真[しゃしん]雑誌[ざっし]です。",
+          "あたたかい紅茶[こうちゃ]と、近[ちか]くの町[まち]のガイドブックです。",
         ],
         correctIndex: 0,
         explanation:
@@ -1324,19 +918,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O texto informa diretamente que ela escolheu um chocolate quente e um livro de fotos de viagem (「わたしは熱いココアと、旅の写真集をえらびました」).",
       },
       {
-        question: "How did the narrator feel about her Sunday by the time the blue sky returned?",
-        questionPt: "Como a narradora se sentiu em relação ao seu domingo quando o céu azul voltou?",
+        question: "青空[あおぞら]が戻[もど]ったころ、わたしはこの日曜日[にちようび]についてどう思[おも]いましたか。",
         options: [
-          "Annoyed that the sudden shower had cut her walk short.",
-          "Disappointed that the cats slept through most of her visit.",
-          "Very happy, feeling the cats and books made it a wonderful Sunday.",
-          "Worried that she had stayed at the window seat for too long.",
-        ],
-        optionsPt: [
-          "Irritada porque a chuva repentina interrompeu seu passeio.",
-          "Desapontada porque os gatos dormiram durante quase toda a visita.",
-          "Muito feliz, sentindo que os gatos e os livros tornaram o domingo maravilhoso.",
-          "Preocupada por ter ficado tempo demais no assento junto à janela.",
+          "急[きゅう]な雨[あめ]で散歩[さんぽ]が短[みじか]くなってしまい、少[すこ]し残念[ざんねん]だと思[おも]った。",
+          "猫[ねこ]たちがほとんど寝[ね]ていて、がっかりした。",
+          "猫[ねこ]と本[ほん]のおかげで、とてもしあわせな日曜日[にちようび]になったと感[かん]じた。",
+          "窓[まど]ぎわの席[せき]に長[なが]く居[い]すぎてしまったのではないかと心配[しんぱい]した。",
         ],
         correctIndex: 2,
         explanation:
@@ -1350,19 +937,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-ai-diary": [
     [
       {
-        question: "Why did the narrator originally start keeping a diary with AI six months ago?",
-        questionPt: "Por que o narrador começou originalmente a escrever um diário com IA seis meses atrás?",
+        question: "半年前[はんとしまえ]、筆者[ひっしゃ]がAIを使[つか]って日記[にっき]を付[つ]け始[はじ]めたきっかけは何[なん]ですか。",
         options: [
-          "To practice organizing work notes into smooth Japanese prose.",
-          "Because facing a blank notebook always made them give up after a few days.",
-          "Because they only had ten minutes each morning to record events.",
-          "Because a colleague suggested using AI to remember daily conversations.",
-        ],
-        optionsPt: [
-          "Para treinar a organização de anotações de trabalho em textos fluentes.",
-          "Porque encarar um caderno em branco sempre o fazia desistir após poucos dias.",
-          "Porque ele só tinha dez minutos todas as manhãs para registrar o dia.",
-          "Porque um colega sugeriu usar IA para lembrar conversas cotidianas.",
+          "仕事[しごと]のメモを自然[しぜん]な日本語[にほんご]の文章[ぶんしょう]にまとめる練習[れんしゅう]をしたかったからです。",
+          "白紙[はくし]のノートに向[む]かうと何[なに]を書[か]けばよいかわからず、いつも三日坊主[みっかぼうず]で終[お]わっていたからです。",
+          "毎朝[まいあさ]十分[じゅっぷん]しか出来事[できごと]を記録[きろく]する時間[じかん]が取[と]れなかったからです。",
+          "同僚[どうりょう]から、日々[ひび]の会話[かいわ]を覚[おぼ]えておくためにAIを使[つか]うようすすめられたからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1371,19 +951,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Diante de um caderno em branco, ele nunca sabia o que escrever e sempre desistia em três dias (「何を書けばよいかわからず、三日坊主で終わっていたからだ」).",
       },
       {
-        question: "Why did the narrator stop having the AI turn bullet points into polished sentences?",
-        questionPt: "Por que o narrador parou de pedir à IA que transformasse tópicos em frases bem-acabadas?",
+        question: "箇条書[かじょうが]きをAIにきれいな文章[ぶんしょう]へ直[なお]してもらうのを、筆者[ひっしゃ]がやめたのはなぜですか。",
         options: [
-          "The AI often left out important details from their workday.",
-          "Typing out bullet points every night felt slower than handwriting.",
-          "The finished diary entries sounded too casual to keep long-term.",
-          "Rereading them a week later felt strangely like reading someone else's log.",
-        ],
-        optionsPt: [
-          "A IA frequentemente deixava de fora detalhes importantes do trabalho.",
-          "Digitar tópicos toda noite parecia mais demorado do que escrever à mão.",
-          "Os textos prontos soavam informais demais para guardar por muito tempo.",
-          "Relê-los uma semana depois dava a estranha sensação de ler o registro de outra pessoa.",
+          "仕事[しごと]の大切[たいせつ]な出来事[できごと]が、AIの文章[ぶんしょう]から抜[ぬ]け落[お]ちることが多[おお]かったからです。",
+          "毎晩[まいばん]箇条書[かじょうが]きを入力[にゅうりょく]するほうが、手書[てが]きより時間[じかん]がかかると感[かん]じたからです。",
+          "仕上[しあ]がった日記[にっき]の表現[ひょうげん]がくだけすぎていて、後[あと]に残[のこ]しにくかったからです。",
+          "一週間後[いっしゅうかんご]に読[よ]み返[かえ]したとき、どこか他人[たにん]の記録[きろく]を読[よ]んでいるような違和感[いわかん]を覚[おぼ]えたからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -1392,19 +965,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ao reler aquelas páginas uma semana depois, ele sentiu um estranhamento, como se lesse o relato de outra pessoa (「どこか他人の記録を読んでいるような違和感を覚えた」).",
       },
       {
-        question: "What is the narrator's main conclusion about using AI alongside a personal diary?",
-        questionPt: "Qual é a principal conclusão do narrador sobre usar IA junto de um diário pessoal?",
+        question: "AIと日記[にっき]の付[つ]き合[あ]い方[かた]について、筆者[ひっしゃ]が一番[いちばん]伝[つた]えたい結論[けつろん]は何[なん]ですか。",
         options: [
-          "Hesitating and choosing your own words is what actually helps untangle the mind.",
-          "AI prompts are unnecessary once someone builds a six-month writing habit.",
-          "Handwritten diaries should avoid modern tools altogether to stay authentic.",
-          "Limiting a diary to five polished lines makes memories easier to recall.",
-        ],
-        optionsPt: [
-          "O próprio tempo gasto hesitando e escolhendo as palavras é o que organiza a mente.",
-          "Perguntas da IA se tornam desnecessárias depois de seis meses de hábito.",
-          "Diários escritos à mão devem evitar ferramentas digitais para manter a autenticidade.",
-          "Limitar o diário a cinco linhas impecáveis facilita lembrar os acontecimentos.",
+          "迷[まよ]いながら自分[じぶん]で言葉[ことば]を選[えら]ぶ時間[じかん]そのものが、心[こころ]を整理[せいり]してくれるということ。",
+          "半年[はんとし]続[つづ]けて習慣[しゅうかん]になれば、もうAIからの質問[しつもん]は必要[ひつよう]なくなるということ。",
+          "本物[ほんもの]の日記[にっき]を書[か]くためには、デジタルな道具[どうぐ]を一切[いっさい]使[つか]わないほうがよいということ。",
+          "日記[にっき]をきれいな五行[ごぎょう]にまとめることで、出来事[できごと]をあとから思[おも]い出[だ]しやすくなるということ。",
         ],
         correctIndex: 0,
         explanation:
@@ -1418,19 +984,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
   "jp-short-convenience-culture": [
     [
       {
-        question: "What announces the arrival of spring on Japanese convenience store shelves in March?",
-        questionPt: "O que anuncia a chegada da primavera nas prateleiras das lojas de conveniência japonesas em março?",
+        question: "三月[さんがつ]になると、日本[にほん]のコンビニの棚[たな]では何[なに]が春[はる]の訪[おとず]れを感[かん]じさせますか。",
         options: [
-          "Chilled somen noodles and matcha ice cream.",
-          "Steamed buns and savory oden beside the cash register.",
-          "Pale pink snack shelves with sakura mochi and strawberry sandwiches.",
-          "Limited-edition sweets made with chestnuts and pumpkin.",
-        ],
-        optionsPt: [
-          "Macarrão somen gelado e sorvete de matcha.",
-          "Pãezinhos cozidos no vapor e oden ao lado do caixa.",
-          "Prateleiras em tom rosa-claro com sakura mochi e sanduíches de morango.",
-          "Doces em edição limitada feitos com castanha e abóbora.",
+          "冷[つめ]たいそうめんと抹茶[まっちゃ]アイスクリームです。",
+          "レジの横[よこ]に並[なら]ぶ中華[ちゅうか]まんとおでんです。",
+          "桜餅[さくらもち]やいちごのサンドイッチが並[なら]ぶ、淡[あわ]いピンク色[いろ]のお菓子[かし]の棚[たな]です。",
+          "栗[くり]やかぼちゃを使[つか]った期間限定[きかんげんてい]のスイーツです。",
         ],
         correctIndex: 2,
         explanation:
@@ -1439,19 +998,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Em março, as prateleiras ficam em rosa-claro com sakura mochi e sanduíches de morango (「桜餅やいちごのサンドイッチが並び」), anunciando a chegada da primavera.",
       },
       {
-        question: "Around which month do steamed buns and simmering oden appear next to the register?",
-        questionPt: "Por volta de qual mês os pãezinhos no vapor e o oden aparecem ao lado do caixa?",
+        question: "中華[ちゅうか]まんやおでんがレジの横[よこ]に並[なら]び始[はじ]めるのは、いつごろですか。",
         options: [
-          "Around March, while the spring wind is still chilly.",
-          "Around November, when the night air begins turning cold.",
-          "Around August, right after the summer lemon drinks sell out.",
-          "Around September, alongside the first sweet-potato desserts.",
-        ],
-        optionsPt: [
-          "Por volta de março, quando o vento da primavera ainda está frio.",
-          "Por volta de novembro, quando o ar da noite começa a esfriar.",
-          "Por volta de agosto, logo após acabarem as bebidas de limão do verão.",
-          "Por volta de setembro, junto com os primeiros doces de batata-doce.",
+          "春[はる]の風[かぜ]がまだ冷[つめ]たい三月[さんがつ]ごろです。",
+          "夜[よる]の空気[くうき]が冷[ひ]え始[はじ]める十一月[じゅういちがつ]ごろです。",
+          "夏[なつ]のレモン飲料[いんりょう]が売[う]り切[き]れた直後[ちょくご]の八月[はちがつ]ごろです。",
+          "さつまいものお菓子[かし]が出[で]始[はじ]める九月[くがつ]ごろです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1460,19 +1012,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Por volta de novembro, quando o ar noturno esfria, o aroma de pãezinhos no vapor e caldo de oden sobe ao lado do caixa (「十一月ごろ、レジの横から湯気と一緒に中華まんやおでんのだしの香りが漂ってきます」).",
       },
       {
-        question: "How does picking up a seasonal item on the way home affect people during busy weeks?",
-        questionPt: "Como pegar um produto sazonal no caminho de casa afeta as pessoas em semanas corridas?",
+        question: "忙[いそが]しい週[しゅう]の帰[かえ]り道[みち]に季節[きせつ]の商品[しょうひん]を手[て]に取[と]ると、人[ひと]の心[こころ]はどうなりますか。",
         options: [
-          "It encourages them to visit parks to see the changing trees.",
-          "It replaces the need to cook traditional seasonal meals at home.",
-          "It makes them realize how late they have been working.",
-          "It reminds them of the season and lets their tension relax a little.",
-        ],
-        optionsPt: [
-          "Incentiva a visitar parques para ver a mudança das árvores.",
-          "Substitui a necessidade de preparar pratos sazonais tradicionais em casa.",
-          "Faz perceber o quanto têm trabalhado até tarde.",
-          "Lembra em que época do ano estão e ajuda a relaxar um pouco a tensão.",
+          "木々[きぎ]の変化[へんか]を見[み]に公園[こうえん]へ出[で]かけようという気持[きも]ちになる。",
+          "家[いえ]で昔[むかし]ながらの季節[きせつ]料理[りょうり]を作[つく]る必要[ひつよう]がないと感[かん]じる。",
+          "自分[じぶん]がどれだけ遅[おそ]くまで働[はたら]いていたかに気[き]づいてしまう。",
+          "季節[きせつ]を実感[じっかん]して、少[すこ]しだけ心[こころ]の緊張[きんちょう]がほぐれる。",
         ],
         correctIndex: 3,
         explanation:
@@ -1487,19 +1032,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 冷たい雪の朝
     [
       {
-        question: "Why did the little fox hurry back into the burrow crying that something had poked his eyes?",
-        questionPt: "Por que o pequeno raposo voltou correndo para a toca gritando que algo tinha espetado seus olhos?",
+        question: "子[こ]ぎつねが「目[め]に何[なに]か刺[さ]さった」と叫[さけ]んで洞穴[ほらあな]へ戻[もど]ってきたのはなぜですか。",
         options: [
-          "Seeing snow for the first time, he was startled by the dazzling sunlight reflected off it.",
-          "A sharp piece of ice fell from the burrow entrance onto his face.",
-          "Strong winter wind blew dry snow straight into his eyes.",
-          "He was frightened by bright lanterns shining from the distant town.",
-        ],
-        optionsPt: [
-          "Vendo a neve pela primeira vez na vida, ele se assustou com o brilho intenso do sol refletido nela.",
-          "Um pedaço pontiagudo de gelo caiu da entrada da toca em seu rosto.",
-          "O vento forte de inverno soprou neve seca diretamente em seus olhos.",
-          "Ele se assustou com as lanternas fortes brilhando na cidade distante.",
+          "生[う]まれてはじめて見[み]た雪[ゆき]に朝日[あさひ]が反射[はんしゃ]して、まぶしい光[ひかり]に驚[おどろ]いたからです。",
+          "洞穴[ほらあな]の入口[いりぐち]から、とがった氷[こおり]のかけらが顔[かお]の上[うえ]に落[お]ちてきたからです。",
+          "冬[ふゆ]の強[つよ]い風[かぜ]で、乾[かわ]いた雪[ゆき]がまっすぐ目[め]の中[なか]に飛[と]び込[こ]んだからです。",
+          "遠[とお]くの町[まち]から光[ひか]る明[あか]るいランタンにびっくりしたからです。",
         ],
         correctIndex: 0,
         explanation:
@@ -1508,19 +1046,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Vendo neve pela primeira vez na vida, o raposinho se assustou com a luz intensa do sol refletida na neve branca (「生まれてはじめて雪を見た子ぎつねは、その強い光に驚いてしまった」).",
       },
       {
-        question: "Why did Mother fox promise to go to town with him that night?",
-        questionPt: "Por que a mãe raposa prometeu ir à cidade com ele naquela noite?",
+        question: "母[はは]ぎつねはなぜ、その夜[よる]子[こ]ぎつねといっしょに町[まち]へ行[い]く約束[やくそく]をしましたか。",
         options: [
-          "To look for warm food before deeper snow fell.",
-          "To show him the twinkling lights and houses of the town.",
-          "To replace woolen mittens he had lost in the white meadow.",
-          "To buy woolen mittens because his paws had frozen bright red in the snow.",
-        ],
-        optionsPt: [
-          "Para procurar comida quente antes que nevasse ainda mais.",
-          "Para mostrar a ele as luzes brilhantes e as casas da cidade.",
-          "Para repor as luvas de lã que ele havia perdido no campo branco.",
-          "Para comprar luvas de lã, pois as patinhas dele ficaram vermelhas e congeladas na neve.",
+          "もっと雪[ゆき]が深[ふか]くなる前[まえ]に、あたたかい食[た]べ物[もの]を探[さが]すためです。",
+          "町[まち]のきらめく明[あか]かりや家々[いえいえ]を子[こ]ぎつねに見[み]せてあげるためです。",
+          "白[しろ]い野原[のはら]でなくした毛糸[けいと]の手袋[てぶくろ]を買[か]い直[なお]すためです。",
+          "雪[ゆき]で真[ま]っ赤[か]に凍[こご]えた子[こ]ぎつねの手[て]に、毛糸[けいと]の手袋[てぶくろ]を買[か]ってあげるためです。",
         ],
         correctIndex: 3,
         explanation:
@@ -1532,19 +1063,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 人間の手と帽子屋
     [
       {
-        question: "Why did Mother fox stop before reaching town and ask the little fox to go alone?",
-        questionPt: "Por que a mãe raposa parou antes de chegar à cidade e pediu que o raposinho fosse sozinho?",
+        question: "母[はは]ぎつねが町[まち]の手前[てまえ]で足[あし]を止[と]め、子[こ]ぎつねにひとりで行[い]くよう頼[たの]んだのはなぜですか。",
         options: [
-          "She could not keep her disguise active near bright house windows.",
-          "She wanted to see if he could find the black hat signboard himself.",
-          "She remembered a frightening time long ago when humans chased her in town.",
-          "She only had two nickel coins and feared being noticed by shopkeepers.",
-        ],
-        optionsPt: [
-          "Ela não conseguia manter o disfarce perto das janelas iluminadas.",
-          "Ela queria testar se ele conseguiria achar a placa do chapéu preto sozinho.",
-          "Ela se lembrou de uma experiência terrível do passado, quando foi perseguida por humanos na cidade.",
-          "Ela só tinha duas moedas de níquel e temia chamar a atenção dos comerciantes.",
+          "明[あか]るい家[いえ]の窓[まど]のそばでは、人間[にんげん]に化[ば]ける術[じゅつ]が解[と]けてしまうからです。",
+          "子[こ]ぎつねが黒[くろ]い帽子[ぼうし]の看板[かんばん]を自分[じぶん]で見[み]つけられるか試[ため]したかったからです。",
+          "昔[むかし]、町[まち]で人間[にんげん]に追[お]いかけられて怖[こわ]い目[め]にあったことを思[おも]い出[だ]したからです。",
+          "白銅貨[はくどうか]が二枚[にまい]しかなく、店[みせ]の人[ひと]に怪[あや]しまれるのが心配[しんぱい]だったからです。",
         ],
         correctIndex: 2,
         explanation:
@@ -1553,19 +1077,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Ela parou de repente ao se lembrar de quando sofreu nas mãos dos humanos ao ser perseguida na cidade (「人間に追いかけられてひどい目にあったことを思い出したのです」).",
       },
       {
-        question: "How did the little fox come to hold out his real fox paw at the hat shop?",
-        questionPt: "Como o raposinho acabou estendendo sua verdadeira pata de raposa na chapelaria?",
+        question: "帽子屋[ぼうしや]で、子[こ]ぎつねはどうしてきつねのままの手[て]を差[さ]し出[だ]してしまいましたか。",
         options: [
-          "The spell wore off because his paws were too cold from the snow.",
-          "The sudden bright light from the opening door flustered him into showing the wrong hand.",
-          "He chose to show his real paw so the shopkeeper would pick the right size.",
-          "He tripped in the snow and accidentally stretched out both paws.",
-        ],
-        optionsPt: [
-          "O feitiço perdeu o efeito porque suas patas estavam frias demais pela neve.",
-          "A luz forte que saiu da porta aberta o deixou nervoso e ele estendeu a mão errada por engano.",
-          "Ele preferiu mostrar a pata verdadeira para o chapeleiro escolher o tamanho certo.",
-          "Ele tropeçou na neve e acabou estendendo as duas patas sem querer.",
+          "雪[ゆき]で手[て]が冷[つめ]たくなりすぎて、母[はは]ぎつねの術[じゅつ]がとけてしまったからです。",
+          "開[あ]いた戸[と]から流[なが]れ出[だ]したまぶしい光[ひかり]にあわてて、手[て]をまちがえてしまったからです。",
+          "ちょうどいい大[おお]きさを選[えら]んでもらうため、わざときつねの手[て]を見[み]せたからです。",
+          "雪[ゆき]の上[うえ]でつまずいて、うっかり両手[りょうて]とも出[だ]してしまったからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1577,19 +1094,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: 人間はほんとうにいいもの
     [
       {
-        question: "How did the hatmaker react when he saw the fox paw offering two coins?",
-        questionPt: "Como o dono da chapelaria reagiu ao ver a pata de raposa oferecendo duas moedas?",
+        question: "お金[かね]を差[さ]し出[だ]すきつねの手[て]を見[み]た帽子屋[ぼうしや]の主人[しゅじん]は、どのように対応[たいおう]しましたか。",
         options: [
-          "Without shouting, he checked that the coins were real and handed over warm children's mittens.",
-          "He smiled and gave the little fox a pair of mittens without taking any money.",
-          "He briefly shut the door to fetch mittens while pretending not to notice the paw.",
-          "He warned the little fox to run home quickly before neighbors saw him.",
-        ],
-        optionsPt: [
-          "Sem gritar, ele conferiu se as moedas eram verdadeiras e entregou luvas infantis quentinhas.",
-          "Ele sorriu e deu um par de luvas ao raposinho sem aceitar o pagamento.",
-          "Ele fechou a porta por um instante para buscar luvas fingindo não notar a pata.",
-          "Ele avisou o raposinho para correr logo para casa antes que os vizinhos o vissem.",
+          "大声[おおごえ]も出[だ]さず、お金[かね]が本物[ほんもの]だと確[たし]かめてから、子[こ]ども用[よう]のあたたかい手袋[てぶくろ]を渡[わた]した。",
+          "にっこり笑[わら]って、お金[かね]を受[う]け取[と]らずに手袋[てぶくろ]を一組[ひとくみ]プレゼントした。",
+          "きつねの手[て]に気[き]づかないふりをして一度[いちど]戸[と]を閉[し]め、奥[おく]から手袋[てぶくろ]を取[と]ってきた。",
+          "近所[きんじょ]の人[ひと]に見[み]つかる前[まえ]に、早[はや]く森[もり]へ走[はし]って帰[かえ]るように注意[ちゅうい]した。",
         ],
         correctIndex: 0,
         explanation:
@@ -1598,19 +1108,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Embora surpreso por um instante, ele não gritou. Bateu as moedas para confirmar que eram verdadeiras e deu luvas infantis quentinhas ao raposinho (「本物だと確かめると、棚から子ども用のあたたかい手袋を取り出して」).",
       },
       {
-        question: "What does Mother fox's closing whisper reveal about her feelings?",
-        questionPt: "O que o sussurro final da mãe raposa revela sobre os sentimentos dela?",
+        question: "物語[ものがたり]の最後[さいご]にある母[はは]ぎつねのつぶやきからは、どのような気持[きも]ちが伝[つた]わりますか。",
         options: [
-          "She was upset that her son had forgotten her strict warning.",
-          "She was now completely certain that humans would never harm foxes.",
-          "Though moved by the kindness, she still felt lingering wonder and hesitation about humans.",
-          "She wished she had walked into town herself to hear the lullaby.",
-        ],
-        optionsPt: [
-          "Ela ficou chateada porque o filho esqueceu seu aviso rigoroso.",
-          "Ela passou a ter certeza absoluta de que humanos jamais fariam mal a raposas.",
-          "Embora tocada pela gentileza, ainda sentia uma mistura de admiração e dúvida sobre os humanos.",
-          "Ela desejou ter ido até a cidade para ouvir a canção de ninar também.",
+          "厳[きび]しい約束[やくそく]を忘[わす]れた子[こ]ぎつねに対[たい]して、腹[はら]を立[た]てている。",
+          "人間[にんげん]は決[けっ]してきつねを傷[きず]つけないと、完全[かんぜん]に信[しん]じきっている。",
+          "人間[にんげん]の優[やさ]しさに心[こころ]を動[うご]かされつつも、まだ不思議[ふしぎ]さや迷[まよ]いが残[のこ]っている。",
+          "自分[じぶん]も町[まち]まで歩[ある]いて行[い]き、あのやさしい子守唄[こもりうた]を聞[き]けばよかったと後悔[こうかい]している。",
         ],
         correctIndex: 2,
         explanation:
@@ -1625,19 +1128,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 1: 極楽の蓮池
     [
       {
-        question: "Why did the Buddha decide to try rescuing the robber Kandata from Hell?",
-        questionPt: "Por que Buda decidiu tentar salvar o ladrão Kandata do Inferno?",
+        question: "お釈迦様[しゃかさま]が、大泥棒[おおどろぼう]の犍陀多[かんだた]を地獄[じごく]から救[すく]おうと考[かんが]えた理由[りゆう]は何[なん]ですか。",
         options: [
-          "Because Kandata had prayed deeply from the bottom of the pond.",
-          "Because Kandata had once shown mercy by sparing a tiny spider's life.",
-          "Because Kandata had repented for his crimes just before dying.",
-          "Because the spider of Paradise asked the Buddha to help him.",
-        ],
-        optionsPt: [
-          "Porque Kandata havia rezado fervorosamente do fundo do lago.",
-          "Porque Kandata certa vez teve compaixão ao poupar a vida de uma pequena aranha.",
-          "Porque Kandata se arrependeu de seus crimes pouco antes de morrer.",
-          "Porque a aranha do Paraíso pediu a Buda que o ajudasse.",
+          "犍陀多[かんだた]が池[いけ]の底[そこ]から深[ふか]く祈[いの]りを捧[ささ]げていたからです。",
+          "犍陀多[かんだた]がかつて小[ちい]さな蜘蛛[くも]の命[いのち]を助[たす]けた、一度[いちど]の慈悲[じひ]を思[おも]い出[だ]されたからです。",
+          "犍陀多[かんだた]が死[し]ぬ直前[ちょくぜん]に、これまでの悪行[あくぎょう]を心[こころ]から反省[はんせい]していたからです。",
+          "極楽[ごくらく]に住[す]む蜘蛛[くも]が、お釈迦様[しゃかさま]に犍陀多[かんだた]を助[たす]けるよう頼[たの]んだからです。",
         ],
         correctIndex: 1,
         explanation:
@@ -1646,19 +1142,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Buda lembrou-se daquele único ato de compaixão de Kandata, ao decidir não esmagar uma pequena aranha na trilha da floresta (「その一度の慈悲を思い出され」).",
       },
       {
-        question: "How could the Buddha see the depths of Hell while standing in Paradise?",
-        questionPt: "Como Buda conseguia ver o fundo do Inferno enquanto estava no Paraíso?",
+        question: "極楽[ごくらく]に立[た]っていながら、お釈迦様[しゃかさま]はどうして地獄[じごく]の底[そこ]を見[み]ることができましたか。",
         options: [
-          "By looking down through a crystal lens resting beside the pond.",
-          "By parting the golden petals floating over the edge of the water.",
-          "By listening to echoes rising from the River of Three Crossings.",
-          "Through the crystal-clear water of the lotus pond, which lay directly above Hell.",
-        ],
-        optionsPt: [
-          "Olhando através de uma lente de cristal apoiada à beira do lago.",
-          "Afastando as pétalas douradas que flutuavam na superfície da água.",
-          "Ouvindo os ecos que subiam do Rio das Três Travessias.",
-          "Através da água cristalina do lago de lótus, que ficava bem acima do Inferno.",
+          "池[いけ]のふちに置[お]かれた水晶[すいしょう]のレンズを通[とお]して見下[みお]ろしたからです。",
+          "水面[みなも]に浮[う]かぶ金色[きんいろ]の花[はな]びらをかき分[わ]けてのぞき込[こ]んだからです。",
+          "三途[さんず]の川[かわ]から響[ひび]き上[あ]がる音[おと]に耳[みみ]を澄[す]ませていたからです。",
+          "地獄[じごく]の真上[まうえ]にある蓮池[はすいけ]の水[みず]が、水晶[すいしょう]のように透[す]き通[とお]っていたからです。",
         ],
         correctIndex: 3,
         explanation:
@@ -1670,19 +1159,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 2: 銀の糸をのぼる
     [
       {
-        question: "Why did Kandata pause midway while hauling himself up the silver thread?",
-        questionPt: "Por que Kandata parou no meio do caminho enquanto subia pelo fio prateado?",
+        question: "銀色[ぎんいろ]の糸[いと]を上[のぼ]っていた犍陀多[かんだた]が、途中[とちゅう]でひと休[やす]みしたのはなぜですか。",
         options: [
-          "Because the slender thread began swaying dangerously in the gloom.",
-          "Because he wanted to check whether the Buddha was still watching.",
-          "Because the immense distance tired even him out and he needed a rest.",
-          "Because voices from the Pool of Blood startled him from below.",
-        ],
-        optionsPt: [
-          "Porque o fio fino começou a balançar perigosamente na escuridão.",
-          "Porque ele queria verificar se Buda continuava observando lá de cima.",
-          "Porque a distância imensa cansou até mesmo ele, obrigando-o a descansar.",
-          "Porque vozes vindas do Lago de Sangue o assustaram lá de baixo.",
+          "細[ほそ]い糸[いと]が暗闇[くらやみ]の中[なか]で危[あぶ]なく揺[ゆ]れ始[はじ]めたからです。",
+          "お釈迦様[しゃかさま]がまだ上[うえ]から見守[みまも]っているか確[たし]かめたかったからです。",
+          "地獄[じごく]と極楽[ごくらく]の距離[きょり]があまりに遠[とお]く、さすがの犍陀多[かんだた]もくたびれたからです。",
+          "下[した]の血[ち]の池[いけ]から聞[き]こえる声[こえ]に驚[おどろ]いて手[て]が止[と]まったからです。",
         ],
         correctIndex: 2,
         explanation:
@@ -1691,19 +1173,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "Dezenas de milhares de léguas separam o Inferno do Paraíso, de modo que até o resistente Kandata se cansou e parou para descansar (「さすがの犍陀多もくたびれて、とうとう途中でひと休みすることにしました」).",
       },
       {
-        question: "What startling sight caught Kandata's eye just as he began to laugh triumphantly?",
-        questionPt: "Que cena surpreendente chamou a atenção de Kandata justo quando ele começou a rir triunfante?",
+        question: "思[おも]わず笑[わら]い出[だ]した犍陀多[かんだた]の目[め]に、どのような驚[おどろ]くべき光景[こうけい]が映[うつ]りましたか。",
         options: [
-          "Countless other sinners climbing up the same thread behind him like a line of ants.",
-          "The Pool of Blood rising upward through the dark mist.",
-          "The glowing silver thread starting to fray above his hands.",
-          "The needles on the Mountain of Needles flashing directly beneath him.",
-        ],
-        optionsPt: [
-          "Incontáveis outros pecadores subindo pelo mesmo fio atrás dele como uma fileira de formigas.",
-          "O Lago de Sangue subindo através da névoa escura.",
-          "O fio prateado brilhante começando a desfiar acima de suas mãos.",
-          "As agulhas da Montanha de Agulhas reluzindo bem debaixo dele.",
+          "数[かぞ]え切[き]れないほどの罪人[ざいにん]たちが、蟻[あり]の行列[ぎょうれつ]のように同[おな]じ糸[いと]を上[のぼ]ってくる姿[すがた]です。",
+          "暗[くら]い霧[きり]の中[なか]を、血[ち]の池[いけ]の水面[みなも]が上[うえ]へと迫[せま]ってくる様子[ようす]です。",
+          "光[ひか]る銀[ぎん]の糸[いと]が、自分[じぶん]の手[て]の上[うえ]から少[すこ]しずつほつれ始[はじ]めた様子[ようす]です。",
+          "すぐ真下[ました]で、針[はり]の山[やま]の針[はり]が鋭[するど]く光[ひか]っている姿[すがた]です。",
         ],
         correctIndex: 0,
         explanation:
@@ -1715,19 +1190,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
     // Chapter 3: 切れた糸と静かな午後
     [
       {
-        question: "At what exact moment did the spider's thread snap above Kandata?",
-        questionPt: "Em que momento exato o fio de aranha se rompeu acima de Kandata?",
+        question: "蜘蛛[くも]の糸[いと]が犍陀多[かんだた]のすぐ上[うえ]からぷつりと切[き]れたのは、まさにどの瞬間[しゅんかん]でしたか。",
         options: [
-          "The instant the crowd of sinners began climbing from the Pool of Blood.",
-          "Right as Kandata shouted that the thread was his alone and ordered the others down.",
-          "The moment Kandata tried to climb faster to outrun the other sinners.",
-          "Right as the weight of the thousandth sinner pulled on the bottom.",
-        ],
-        optionsPt: [
-          "No instante em que a multidão de pecadores começou a subir do Lago de Sangue.",
-          "Bem no momento em que Kandata gritou que o fio era só dele e mandou os outros descerem.",
-          "No instante em que Kandata tentou subir mais depressa para escapar dos outros.",
-          "Assim que o peso do milésimo pecador puxou a ponta inferior.",
+          "大勢[おおぜい]の罪人[ざいにん]たちが血[ち]の池[いけ]から上[のぼ]り始[はじ]めた瞬間[しゅんかん]です。",
+          "糸[いと]は自分[じぶん]だけのものだと叫[さけ]び、ほかの罪人[ざいにん]に下[お]りろと怒鳴[どな]った瞬間[しゅんかん]です。",
+          "ほかの罪人[ざいにん]を引[ひ]き離[はな]そうと、犍陀多[かんだた]がさらに速[はや]く上[のぼ]り始[はじ]めた瞬間[しゅんかん]です。",
+          "千人目[せんにんめ]の罪人[ざいにん]の重[おも]みが糸[いと]の下[した]にかかった瞬間[しゅんかん]です。",
         ],
         correctIndex: 1,
         explanation:
@@ -1736,19 +1204,12 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
           "O fio se manteve firme até o exato instante (「その途端でございます」) em que Kandata gritou que era só dele e mandou os outros descerem (「この蜘蛛の糸はおれのものだぞ」).",
       },
       {
-        question: "Why did the Buddha look sorrowful as he resumed his stroll beside the lotus pond?",
-        questionPt: "Por que Buda demonstrou tristeza ao retomar seu passeio à beira do lago de lótus?",
+        question: "お釈迦様[しゃかさま]が悲[かな]しそうなお顔[かお]で蓮池[はすいけ]のふちを再[ふたた]び歩[ある]き始[はじ]めたのはなぜですか。",
         options: [
-          "Because the silver thread had proven too thin to carry the sinners.",
-          "Because the other sinners had refused to wait their turn.",
-          "Because morning in Paradise had already passed into noon.",
-          "Because Kandata's selfish, merciless desire to save only himself appeared pitiful.",
-        ],
-        optionsPt: [
-          "Porque o fio prateado se mostrou fino demais para sustentar os pecadores.",
-          "Porque os outros pecadores haviam se recusado a esperar a vez.",
-          "Porque a manhã no Paraíso já estava passando para o meio-dia.",
-          "Porque o coração egoísta e impiedoso de Kandata, querendo salvar apenas a si mesmo, pareceu lamentável.",
+          "銀[ぎん]の糸[いと]が細[ほそ]すぎて、罪人[ざいにん]たちを支[ささ]えられなかったからです。",
+          "ほかの罪人[ざいにん]たちが順番[じゅんばん]を待[ま]たずに上[のぼ]ってきてしまったからです。",
+          "極楽[ごくらく]の朝[あさ]が終[お]わり、もうお昼[ひる]近[ちか]くになっていたからです。",
+          "自分[じぶん]ばかり地獄[じごく]から抜[ぬ]け出[だ]そうとする犍陀多[かんだた]の無慈悲[むじひ]な心[こころ]が浅[あさ]ましく映[うつ]ったからです。",
         ],
         correctIndex: 3,
         explanation:
