@@ -44,12 +44,12 @@ interface PtBotanicalSpecies {
 
 export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies> = {
   camellia: {
-    singleName: "Camélia japonesa (椿)",
+    singleName: "Camélia japonesa",
     tierNames: [
-      "Camélia japonesa (椿)",
-      "Buquê de camélias (花束)",
+      "Camélia japonesa",
+      "Buquê de camélias",
       "Canteiro de camélias",
-      "Jardim de camélias (椿園)",
+      "Jardim de camélias",
     ],
     unitNoun: ["flor", "flores"],
     facts: [
@@ -64,12 +64,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   bamboo: {
-    singleName: "Bambu (竹)",
+    singleName: "Bambu",
     tierNames: [
-      "Bambu (竹)",
+      "Bambu",
       "Touceira de bambu",
-      "Bambuzal (竹林)",
-      "Grande bambuzal (大竹林)",
+      "Bambuzal",
+      "Grande bambuzal",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -84,12 +84,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   moss: {
-    singleName: "Vaso de musgo (苔)",
+    singleName: "Vaso de musgo",
     tierNames: [
-      "Vaso de musgo (苔)",
+      "Vaso de musgo",
       "Trio de musgo",
       "Pátio de musgo",
-      "Jardim zen de musgo (苔庭)",
+      "Jardim zen de musgo",
     ],
     unitNoun: ["vaso", "vasos"],
     facts: [
@@ -104,12 +104,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   sakura: {
-    singleName: "Cerejeira (桜)",
+    singleName: "Cerejeira",
     tierNames: [
-      "Cerejeira (桜)",
-      "Ramo de sakura",
-      "Alameda de cerejeiras (桜並木)",
-      "Bosque de hanami (花見林)",
+      "Cerejeira",
+      "Ramo de cerejeira",
+      "Alameda de cerejeiras",
+      "Bosque de cerejeiras",
     ],
     unitNoun: ["ramo", "ramos"],
     facts: [
@@ -124,12 +124,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   maple: {
-    singleName: "Bordo japonês (紅葉)",
+    singleName: "Bordo japonês",
     tierNames: [
-      "Bordo japonês (紅葉)",
+      "Bordo japonês",
       "Trio de outono",
       "Encosta de bordos",
-      "Jardim de outono (紅葉園)",
+      "Jardim de outono",
     ],
     unitNoun: ["muda", "mudas"],
     facts: [
@@ -144,12 +144,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   wisteria: {
-    singleName: "Glicínia (藤)",
+    singleName: "Glicínia",
     tierNames: [
-      "Glicínia (藤)",
+      "Glicínia",
       "Cacho de glicínia",
-      "Pérgola de glicínias (藤棚)",
-      "Túnel de glicínias (藤のトンネル)",
+      "Pérgola de glicínias",
+      "Túnel de glicínias",
     ],
     unitNoun: ["trepadeira", "trepadeiras"],
     facts: [
@@ -164,12 +164,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   hydrangea: {
-    singleName: "Hortênsia (紫陽花)",
+    singleName: "Hortênsia",
     tierNames: [
-      "Hortênsia (紫陽花)",
+      "Hortênsia",
       "Buquê de hortênsias",
       "Cerca de chuva",
-      "Caminho das hortênsias (紫陽花の小径)",
+      "Caminho das hortênsias",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -184,12 +184,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   bonsai: {
-    singleName: "Bonsai de pinheiro (松)",
+    singleName: "Bonsai de pinheiro",
     tierNames: [
-      "Bonsai de pinheiro (松)",
+      "Bonsai de pinheiro",
       "Trio de pinheiros",
       "Pátio de pinheiros",
-      "Bosque sagrado de pinheiros (松林)",
+      "Bosque sagrado de pinheiros",
     ],
     unitNoun: ["pinheiro", "pinheiros"],
     facts: [
@@ -204,12 +204,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   lavender: {
-    singleName: "Lavanda (Lavande)",
+    singleName: "Lavanda",
     tierNames: [
-      "Lavanda (Lavande)",
+      "Lavanda",
       "Buquê de lavanda",
       "Fileira de lavanda",
-      "Campo da Provença (Champ de Lavande)",
+      "Campo da Provença",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -224,12 +224,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   olive: {
-    singleName: "Oliveira (Olivier)",
+    singleName: "Oliveira",
     tierNames: [
-      "Oliveira (Olivier)",
+      "Oliveira",
       "Trio de oliveiras",
       "Olival",
-      "Pomar de oliveiras (Oliveraie)",
+      "Pomar de oliveiras",
     ],
     unitNoun: ["árvore", "árvores"],
     facts: [
@@ -244,12 +244,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   fig: {
-    singleName: "Figueira (Figuier)",
+    singleName: "Figueira",
     tierNames: [
-      "Figueira (Figuier)",
+      "Figueira",
       "Trio de figueiras",
       "Bosque de figueiras",
-      "Pomar de figueiras (Verger de Figuiers)",
+      "Pomar de figueiras",
     ],
     unitNoun: ["árvore", "árvores"],
     facts: [
@@ -264,12 +264,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   poppy: {
-    singleName: "Papoula (Coquelicot)",
+    singleName: "Papoula",
     tierNames: [
-      "Papoula (Coquelicot)",
+      "Papoula",
       "Ramalhete de papoulas",
       "Canteiro de papoulas",
-      "Prado da Normandia (Pré de Coquelicots)",
+      "Prado da Normandia",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -284,12 +284,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   grapevine: {
-    singleName: "Videira (Vigne)",
+    singleName: "Videira",
     tierNames: [
-      "Videira (Vigne)",
+      "Videira",
       "Parreira",
       "Fileira de vinhedo",
-      "Vinhedo de encosta (Vignoble)",
+      "Vinhedo de encosta",
     ],
     unitNoun: ["videira", "videiras"],
     facts: [
@@ -304,12 +304,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   sunflower: {
-    singleName: "Girassol (Tournesol)",
+    singleName: "Girassol",
     tierNames: [
-      "Girassol (Tournesol)",
+      "Girassol",
       "Trio de girassóis",
       "Bordadura de girassóis",
-      "Campo ensolarado (Champ de Tournesols)",
+      "Campo ensolarado",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -324,12 +324,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   rose: {
-    singleName: "Rosa (Rose de Grasse)",
+    singleName: "Rosa",
     tierNames: [
-      "Rosa (Rose de Grasse)",
+      "Rosa",
       "Buquê de rosas",
       "Canteiro de rosas",
-      "Roseral (Roseraie)",
+      "Roseral",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
@@ -344,12 +344,12 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   mimosa: {
-    singleName: "Mimosa (Mimosa)",
+    singleName: "Mimosa",
     tierNames: [
-      "Mimosa (Mimosa)",
+      "Mimosa",
       "Ramos de mimosa",
       "Bosque dourado de mimosa",
-      "Colina de mimosas (Colline de Mimosas)",
+      "Colina de mimosas",
     ],
     unitNoun: ["ramo", "ramos"],
     facts: [

@@ -39,17 +39,17 @@ export interface BotanicalSpeciesMeta {
 }
 
 export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta> = {
-  // ==================== Japanese Flora (JP — 8 species) ====================
+  // ==================== Japanese Flora (JP: 8 species) ====================
   camellia: {
     id: "camellia",
     language: "JP",
-    singleName: "Japanese Camellia (椿)",
-    condensedName: "Camellia Bouquet (花束)",
+    singleName: "Japanese Camellia",
+    condensedName: "Camellia Bouquet",
     tierNames: [
-      "Japanese Camellia (椿)",
-      "Camellia Bouquet (花束)",
+      "Japanese Camellia",
+      "Camellia Bouquet",
       "Camellia Bed",
-      "Camellia Garden (椿園)",
+      "Camellia Garden",
     ],
     unitNoun: "bloom",
     facts: [
@@ -66,13 +66,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   bamboo: {
     id: "bamboo",
     language: "JP",
-    singleName: "Bamboo (竹)",
+    singleName: "Bamboo",
     condensedName: "Bamboo Cluster",
     tierNames: [
-      "Bamboo (竹)",
+      "Bamboo",
       "Bamboo Cluster",
-      "Bamboo Grove (竹林)",
-      "Bamboo Forest (大竹林)",
+      "Bamboo Grove",
+      "Bamboo Forest",
     ],
     unitNoun: "stalk",
     facts: [
@@ -89,13 +89,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   moss: {
     id: "moss",
     language: "JP",
-    singleName: "Moss Bowl (苔)",
+    singleName: "Moss Bowl",
     condensedName: "Moss Trio",
     tierNames: [
-      "Moss Bowl (苔)",
+      "Moss Bowl",
       "Moss Trio",
       "Moss Courtyard",
-      "Zen Moss Garden (苔庭)",
+      "Zen Moss Garden",
     ],
     unitNoun: "bowl",
     facts: [
@@ -112,13 +112,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   sakura: {
     id: "sakura",
     language: "JP",
-    singleName: "Cherry Blossom (桜)",
+    singleName: "Cherry Blossom",
     condensedName: "Blossom Spray",
     tierNames: [
-      "Cherry Blossom (桜)",
+      "Cherry Blossom",
       "Blossom Spray",
-      "Sakura Row (桜並木)",
-      "Hanami Grove (花見林)",
+      "Cherry Blossom Row",
+      "Cherry Blossom Grove",
     ],
     unitNoun: "branch",
     facts: [
@@ -135,13 +135,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   maple: {
     id: "maple",
     language: "JP",
-    singleName: "Japanese Maple (紅葉)",
+    singleName: "Japanese Maple",
     condensedName: "Autumn Trio",
     tierNames: [
-      "Japanese Maple (紅葉)",
+      "Japanese Maple",
       "Autumn Trio",
       "Maple Slope",
-      "Temple Maple Garden (紅葉園)",
+      "Temple Maple Garden",
     ],
     unitNoun: "sapling",
     facts: [
@@ -158,13 +158,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   wisteria: {
     id: "wisteria",
     language: "JP",
-    singleName: "Wisteria (藤)",
+    singleName: "Wisteria",
     condensedName: "Hanging Spray",
     tierNames: [
-      "Wisteria (藤)",
+      "Wisteria",
       "Hanging Spray",
-      "Wisteria Trellis (藤棚)",
-      "Wisteria Tunnel (藤のトンネル)",
+      "Wisteria Trellis",
+      "Wisteria Tunnel",
     ],
     unitNoun: "vine",
     facts: [
@@ -181,13 +181,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   hydrangea: {
     id: "hydrangea",
     language: "JP",
-    singleName: "Hydrangea (紫陽花)",
+    singleName: "Hydrangea",
     condensedName: "Hydrangea Bouquet",
     tierNames: [
-      "Hydrangea (紫陽花)",
+      "Hydrangea",
       "Hydrangea Bouquet",
       "Rainy Hedge",
-      "Temple Hydrangea Path (紫陽花の小径)",
+      "Temple Hydrangea Path",
     ],
     unitNoun: "stem",
     facts: [
@@ -204,13 +204,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   bonsai: {
     id: "bonsai",
     language: "JP",
-    singleName: "Pine Bonsai (松)",
+    singleName: "Pine Bonsai",
     condensedName: "Pine Trio",
     tierNames: [
-      "Pine Bonsai (松)",
+      "Pine Bonsai",
       "Pine Trio",
       "Courtyard Pines",
-      "Sanctuary Pine Grove (松林)",
+      "Sanctuary Pine Grove",
     ],
     unitNoun: "pine",
     facts: [
@@ -225,17 +225,17 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
     ],
   },
 
-  // ==================== French Flora (FR — 8 species) ====================
+  // ==================== French Flora (FR: 8 species) ====================
   lavender: {
     id: "lavender",
     language: "FR",
-    singleName: "Lavender (Lavande)",
+    singleName: "Lavender",
     condensedName: "Lavender Bouquet",
     tierNames: [
-      "Lavender (Lavande)",
+      "Lavender",
       "Lavender Bouquet",
       "Lavender Row",
-      "Provence Field (Champ de Lavande)",
+      "Provence Field",
     ],
     unitNoun: "stem",
     facts: [
@@ -252,13 +252,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   olive: {
     id: "olive",
     language: "FR",
-    singleName: "Olive Tree (Olivier)",
+    singleName: "Olive Tree",
     condensedName: "Olive Trio",
     tierNames: [
-      "Olive Tree (Olivier)",
+      "Olive Tree",
       "Olive Trio",
       "Olive Grove",
-      "Olive Orchard (Oliveraie)",
+      "Olive Orchard",
     ],
     unitNoun: "tree",
     facts: [
@@ -275,13 +275,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   fig: {
     id: "fig",
     language: "FR",
-    singleName: "Fig Tree (Figuier)",
+    singleName: "Fig Tree",
     condensedName: "Fig Trio",
     tierNames: [
-      "Fig Tree (Figuier)",
+      "Fig Tree",
       "Fig Trio",
       "Fig Grove",
-      "Fig Orchard (Verger de Figuiers)",
+      "Fig Orchard",
     ],
     unitNoun: "tree",
     facts: [
@@ -298,13 +298,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   poppy: {
     id: "poppy",
     language: "FR",
-    singleName: "Poppy (Coquelicot)",
+    singleName: "Poppy",
     condensedName: "Wild Poppy Bunch",
     tierNames: [
-      "Poppy (Coquelicot)",
+      "Poppy",
       "Wild Poppy Bunch",
       "Poppy Bed",
-      "Normandy Meadow (Pré de Coquelicots)",
+      "Normandy Meadow",
     ],
     unitNoun: "stem",
     facts: [
@@ -321,13 +321,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   grapevine: {
     id: "grapevine",
     language: "FR",
-    singleName: "Grapevine (Vigne)",
+    singleName: "Grapevine",
     condensedName: "Vine Trellis",
     tierNames: [
-      "Grapevine (Vigne)",
+      "Grapevine",
       "Vine Trellis",
       "Vineyard Row",
-      "Hillside Vineyard (Vignoble)",
+      "Hillside Vineyard",
     ],
     unitNoun: "vine",
     facts: [
@@ -344,13 +344,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   sunflower: {
     id: "sunflower",
     language: "FR",
-    singleName: "Sunflower (Tournesol)",
+    singleName: "Sunflower",
     condensedName: "Sunflower Trio",
     tierNames: [
-      "Sunflower (Tournesol)",
+      "Sunflower",
       "Sunflower Trio",
       "Sunflower Border",
-      "Sunlit Field (Champ de Tournesols)",
+      "Sunlit Field",
     ],
     unitNoun: "stalk",
     facts: [
@@ -367,13 +367,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   rose: {
     id: "rose",
     language: "FR",
-    singleName: "Rose (Rose de Grasse)",
+    singleName: "Rose",
     condensedName: "Rose Bouquet",
     tierNames: [
-      "Rose (Rose de Grasse)",
+      "Rose",
       "Rose Bouquet",
       "Rose Bed",
-      "Roseraie",
+      "Rose Garden",
     ],
     unitNoun: "stem",
     facts: [
@@ -390,13 +390,13 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   mimosa: {
     id: "mimosa",
     language: "FR",
-    singleName: "Mimosa (Mimosa)",
+    singleName: "Mimosa",
     condensedName: "Mimosa Sprays",
     tierNames: [
-      "Mimosa (Mimosa)",
+      "Mimosa",
       "Mimosa Sprays",
       "Golden Mimosa Grove",
-      "Riviera Mimosa Slope (Colline de Mimosas)",
+      "Riviera Mimosa Slope",
     ],
     unitNoun: "spray",
     facts: [

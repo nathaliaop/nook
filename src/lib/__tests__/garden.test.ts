@@ -152,7 +152,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     const lavender = all.find((s) => s.speciesId === "lavender")!;
     expect(lavender.tier).toBe(1);
     expect(lavender.isCondensed).toBe(false);
-    expect(lavender.displayName).toBe("Lavender (Lavande)");
+    expect(lavender.displayName).toBe("Lavender");
     expect(lavender.count).toBe(1);
     expect(lavender.subtitle).toContain("1 stem");
     expect(lavender.subtitle).toContain("2 more → Lavender Bouquet");
@@ -166,20 +166,20 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(bamboo.subtitle).toContain("4 stalks");
     expect(bamboo.subtitle).toContain("2 more → Bamboo Grove");
 
-    // Tier 3 (8x) — checks pluralization of "branch" -> "branches"
+    // Tier 3 (8x) checks pluralization of "branch" -> "branches"
     const sakura = all.find((s) => s.speciesId === "sakura")!;
     expect(sakura.tier).toBe(3);
     expect(sakura.isCondensed).toBe(true);
-    expect(sakura.displayName).toBe("Sakura Row (桜並木)");
+    expect(sakura.displayName).toBe("Cherry Blossom Row");
     expect(sakura.count).toBe(8);
     expect(sakura.subtitle).toContain("8 branches");
-    expect(sakura.subtitle).toContain("4 more → Hanami Grove");
+    expect(sakura.subtitle).toContain("4 more → Cherry Blossom Grove");
 
-    // Tier 4 (52x) — MUST display exact count "52 blooms", NEVER "12+"
+    // Tier 4 (52x) MUST display exact count "52 blooms", NEVER "12+"
     const camellia = all.find((s) => s.speciesId === "camellia")!;
     expect(camellia.tier).toBe(4);
     expect(camellia.isCondensed).toBe(true);
-    expect(camellia.displayName).toBe("Camellia Garden (椿園)");
+    expect(camellia.displayName).toBe("Camellia Garden");
     expect(camellia.count).toBe(52);
     expect(camellia.subtitle).toContain("52 blooms");
     expect(camellia.subtitle).not.toContain("12+");
