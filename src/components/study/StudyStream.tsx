@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { getStudyThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
@@ -97,7 +98,7 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
 
 export function StudyStream() {
   const { t, locale } = useMessages();
-  const { askOpen, setPageContext } = useAsk();
+  const { askOpen, setPageContext, clearThread } = useAsk();
   const {
     state,
     hydrated,
@@ -130,7 +131,6 @@ export function StudyStream() {
     aiAllowed,
   } = useNook();
 
-  const sessionMountId = useId();
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
   const audioAutoPlayActive = canListen && Boolean(state.settings.autoPlayAudio);
   const [cardStep, setCardStep] = useState(0);
@@ -301,7 +301,7 @@ export function StudyStream() {
     const isPt = locale === "pt";
     setPageContext({
       label: `${t.nav.study} · ${unitCode} · ${shortHead}`,
-      threadKey: `study:${sessionMountId}:${currentItem.id}:${cardStep}`,
+      threadKey: getStudyThreadKey(currentItem.id),
       contextText: JSON.stringify({
         unit: unit ? `${unit.code}: ${unit.title}` : currentItem.unitId,
         exerciseType: currentItem.exerciseType,
@@ -322,7 +322,7 @@ export function StudyStream() {
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
-  }, [cardStep, currentItem, dayJustCompleted, locale, revealed, sessionMountId, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+  }, [currentItem, dayJustCompleted, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
 
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
@@ -363,6 +363,7 @@ export function StudyStream() {
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
       if (!currentItem) return;
+      clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       const { unitGraduated } = recordRep(currentItem, isRight);
 
@@ -398,6 +399,7 @@ export function StudyStream() {
     },
     [
       advance,
+      clearThread,
       currentItem,
       effectiveSavedMode,
       focusUnitId,
@@ -411,10 +413,11 @@ export function StudyStream() {
   const handleSaveCurrentForLater = useCallback(() => {
     if (!currentItem) return;
     stopAllAudio();
+    clearThread(getStudyThreadKey(currentItem.id));
     setCardMenuOpen(false);
     saveForLater(currentItem.id);
     advance(false);
-  }, [advance, currentItem, saveForLater]);
+  }, [advance, clearThread, currentItem, saveForLater]);
 
   const handleUnsaveCurrent = useCallback(() => {
     if (!currentItem) return;
@@ -434,10 +437,12 @@ export function StudyStream() {
       setPinnedItemId(unsavedId);
       setPendingUndoItemId(unsavedId);
     } else {
+      clearThread(getStudyThreadKey(unsavedId));
       advance(false);
     }
   }, [
     advance,
+    clearThread,
     currentItem,
     removeFromSavedForLater,
     resetLocalCard,

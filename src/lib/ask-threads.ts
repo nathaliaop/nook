@@ -1,0 +1,49 @@
+export interface AskMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+}
+
+export type AskThreadStore = Record<string, AskMessage[]>;
+
+export function getStudyThreadKey(itemId: string): string {
+  return `study:${itemId}`;
+}
+
+export function getLessonRecapThreadKey(unitId: string): string {
+  return `lesson:${unitId}`;
+}
+
+export function getLessonPracticeThreadKey(unitId: string, itemId: string): string {
+  return `practice:${unitId}:${itemId}`;
+}
+
+export function getDeskTabThreadKey(tab: "read" | "essays" | "chat"): string {
+  return tab === "read" ? "desk:read:shelf" : `desk:${tab}`;
+}
+
+export function getDeskStoryThreadKey(storyId: string): string {
+  return `desk:read:story:${storyId}`;
+}
+
+export function appendMessageToThread(
+  store: AskThreadStore,
+  key: string,
+  message: AskMessage
+): AskThreadStore {
+  const existing = store[key] ?? [];
+  return {
+    ...store,
+    [key]: [...existing, message],
+  };
+}
+
+export function clearThreadFromStore(
+  store: AskThreadStore,
+  key: string
+): AskThreadStore {
+  if (!(key in store)) return store;
+  const next = { ...store };
+  delete next[key];
+  return next;
+}

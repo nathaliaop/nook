@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
+import { getLessonPracticeThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { speakText } from "@/lib/audio/tts";
@@ -140,8 +141,7 @@ export function LessonPracticeDeck({
   const [evalError, setEvalError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
-  const { setPageContext } = useAsk();
-  const sessionMountId = useId();
+  const { setPageContext, clearThread } = useAsk();
 
   const resetCardUi = () => {
     setRevealed(false);
@@ -153,7 +153,12 @@ export function LessonPracticeDeck({
     setShownFurigana({});
   };
 
+  const currentItem = deck[index] ?? null;
+
   const applyFilter = (nextFilter: PracticeFilter, doShuffle = false) => {
+    if (currentItem) {
+      clearThread(getLessonPracticeThreadKey(unit.id, currentItem.id));
+    }
     const filtered =
       nextFilter === "all"
         ? [...items]
@@ -164,8 +169,6 @@ export function LessonPracticeDeck({
     setCompleted(false);
     resetCardUi();
   };
-
-  const currentItem = deck[index] ?? null;
 
   useEffect(() => {
     if (!currentItem || completed) {
@@ -180,9 +183,10 @@ export function LessonPracticeDeck({
         : "targetKanji" in payload
           ? payload.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
+    const practiceThreadKey = getLessonPracticeThreadKey(unit.id, currentItem.id);
     setPageContext({
       label: `${unit.code} · ${shortHead}`,
-      threadKey: `practice:${sessionMountId}:${unit.id}:${currentItem.id}:${index}`,
+      threadKey: practiceThreadKey,
       contextText: JSON.stringify({
         unit: `${unit.code}: ${unit.title}`,
         mode: "Lesson practice deck",
@@ -197,9 +201,12 @@ export function LessonPracticeDeck({
         : ["Explain this card", "Give another natural example", "Common mistake to avoid?"],
     });
     return () => setPageContext(null);
-  }, [completed, currentItem, index, isPt, revealed, sessionMountId, setPageContext, t.exerciseTypes, unit.code, unit.id, unit.title]);
+  }, [completed, currentItem, isPt, revealed, setPageContext, t.exerciseTypes, unit.code, unit.id, unit.title]);
 
   const handleAdvance = (requeueAgain: boolean) => {
+    if (currentItem) {
+      clearThread(getLessonPracticeThreadKey(unit.id, currentItem.id));
+    }
     resetCardUi();
     if (requeueAgain && currentItem) {
       setDeck((prev) => {

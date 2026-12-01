@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
+import { getLessonRecapThreadKey } from "@/lib/ask-threads";
 import {
   getLessonRecap,
   type FormationDrillItem,
@@ -669,6 +670,7 @@ function LessonRecapContent() {
     const grammarList = (recap?.grammarPoints ?? []).map((g) => g.pattern);
     setPageContext({
       label: `${t.nav.lessons} · ${unit.code}`,
+      threadKey: getLessonRecapThreadKey(unit.id),
       contextText: JSON.stringify({
         unit: `${unit.code}: ${unit.title}`,
         mode: "Lesson recap",

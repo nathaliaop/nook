@@ -119,8 +119,8 @@ export function AskDrawer() {
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando. O histórico fica salvo neste cartão e recomeça automaticamente quando você avançar."
-                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re studying. Follow-ups stay on this card and start fresh automatically when you move on."}
+                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando. O histórico fica com este item até você avançar ou recarregar a página."
+                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re working on. Follow-ups stay with this item until you move on or reload."}
               </p>
 
               <div className="flex flex-wrap gap-1.5">

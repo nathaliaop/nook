@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
+import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { parseRubySegments, stripInlineRuby } from "@/data/seed-helpers";
@@ -12,6 +13,7 @@ import {
 } from "@/i18n/localize";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
+import { getDeskStoryThreadKey } from "@/lib/ask-threads";
 import {
   estimateParagraphIndexForProgress,
   formatAudioTime,
@@ -245,6 +247,48 @@ export function GradedReaderView({
   const chapter = reading.chapters[chapterIdx] ?? reading.chapters[0];
   const ptChapter = ptOverlay?.chapters[chapterIdx];
   const isLastChapter = chapterIdx >= totalChapters - 1;
+  const { setPageContext } = useAsk();
+
+  useEffect(() => {
+    const isPt = locale === "pt";
+    const plainExcerpt = chapter.paragraphs
+      .map((p) => (reading.language === "JP" ? stripInlineRuby(p.text) : p.text))
+      .join("\n")
+      .slice(0, 1800);
+    setPageContext({
+      label: `${t.desk.read} · ${reading.title}`,
+      threadKey: getDeskStoryThreadKey(reading.id),
+      contextText: JSON.stringify({
+        mode: "Desk graded reading story",
+        title: reading.title,
+        englishTitle: reading.englishTitle,
+        level: reading.levelBadge,
+        chapter:
+          totalChapters > 1
+            ? `${chapterIdx + 1}/${totalChapters}: ${chapter.title}`
+            : chapter.title,
+        excerpt: plainExcerpt,
+      }),
+      language: reading.language,
+      quickPrompts: isPt
+        ? ["Explique uma expressão do texto", "Qual a diferença entre essas duas palavras?", "Dê um exemplo parecido"]
+        : ["Explain a phrase from this story", "Compare two expressions", "Give a similar example"],
+    });
+    return () => setPageContext(null);
+  }, [
+    chapter.paragraphs,
+    chapter.title,
+    chapterIdx,
+    locale,
+    reading.englishTitle,
+    reading.id,
+    reading.language,
+    reading.levelBadge,
+    reading.title,
+    setPageContext,
+    t.desk.read,
+    totalChapters,
+  ]);
 
   const completedChapterSet = useMemo(
     () => new Set(readingProgress.completedChapters[reading.id] ?? []),

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
+import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import {
   getCachedGradedReadings,
@@ -14,6 +15,7 @@ import {
   loadGradedReadingPtOverlays,
 } from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
+import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import type { Language } from "@/types/nook";
@@ -40,6 +42,7 @@ export function ReadShelfPanel() {
     aiStatusLoaded,
     cloudUser,
   } = useNook();
+  const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -156,6 +159,24 @@ export function ReadShelfPanel() {
         : null,
     [allReadings, openReadingId]
   );
+
+  // When browsing the Read shelf (no open story yet), register the Read shelf Ask context.
+  // Once a story opens, GradedReaderView owns the story-scoped Ask context instead.
+  useEffect(() => {
+    if (openReading) return;
+    setPageContext({
+      label: `${t.nav.desk} · ${t.desk.read}`,
+      threadKey: openReadingId
+        ? getDeskStoryThreadKey(openReadingId)
+        : getDeskTabThreadKey("read"),
+      contextText: `Desk -> Graded Reading (${langFilter}). Learner is browsing graded stories or chapters.`,
+      language: langFilter,
+      quickPrompts: isPt
+        ? ["Explique uma expressão do texto", "Qual a diferença entre essas duas palavras?", "Dê um exemplo parecido"]
+        : ["Explain a phrase from this story", "Compare two expressions", "Give a similar example"],
+    });
+    return () => setPageContext(null);
+  }, [isPt, langFilter, openReading, openReadingId, setPageContext, t.desk.read, t.nav.desk]);
 
   const archivedCount = useMemo(
     () =>
@@ -318,6 +339,7 @@ export function ReadShelfPanel() {
   };
 
   const handleDeleteCustom = (id: string) => {
+    clearThread(getDeskStoryThreadKey(id));
     deleteCustomReading(id);
     closeStory();
   };

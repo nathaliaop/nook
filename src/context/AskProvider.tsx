@@ -1,28 +1,39 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  appendMessageToThread,
+  clearThreadFromStore,
+  type AskMessage,
+  type AskThreadStore,
+} from "@/lib/ask-threads";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import type { Language } from "@/types/nook";
+
+export type { AskMessage };
+
+const EMPTY_MESSAGES: AskMessage[] = [];
 
 export interface AskPageContext {
   /** Short badge shown in the drawer header, e.g. "Study · 伝える (MNN L33)" */
   label: string;
   /** Rich context passed to /api/ai/ask */
   contextText: string;
-  /** Optional scope key (e.g. current card instance) — changing it starts a fresh conversation */
+  /** Scope key for the item being worked on (card, story, Desk tab, lesson recap) */
   threadKey?: string;
   language?: Language | "ALL";
   defaultHint?: string;
   quickPrompts?: string[];
-}
-
-export interface AskMessage {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
 }
 
 interface AskContextValue {
@@ -32,6 +43,7 @@ interface AskContextValue {
   toggleAsk: () => void;
   pageContext: AskPageContext;
   setPageContext: (ctx: AskPageContext | null) => void;
+  clearThread: (threadKey: string) => void;
   messages: AskMessage[];
   loading: boolean;
   error: string | null;
@@ -102,10 +114,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const { locale } = useMessages();
   const isPt = locale === "pt";
 
-  // Keying open state by pathname closes the drawer on navigation, while keying
-  // the conversation thread by activeThreadKey (card-scoped on Study/Practice,
-  // tab-scoped on Desk, path-scoped elsewhere) keeps follow-ups on the current
-  // card and automatically forgets the chat when moving on.
+  // Keying open state by pathname closes the drawer on navigation, while storing
+  // conversation threads in memory by activeThreadKey (card-scoped on Study until
+  // graded/saved, per-tab and per-story on Desk, per-lesson on Recaps) lets you
+  // bounce between tabs without losing your explanation and resets automatically
+  // on page reload.
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const [customContext, setCustomContext] = useState<{
     path: string;
@@ -124,33 +137,54 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       ? customContext.ctx.threadKey
       : pathname;
 
-  const [thread, setThread] = useState<{ key: string; messages: AskMessage[] }>({
-    key: activeThreadKey,
-    messages: [],
-  });
-  const [loadingKey, setLoadingKey] = useState<string | null>(null);
-  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const [threadsByKey, setThreadsByKey] = useState<AskThreadStore>({});
+  const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
+  const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
+  const threadGenRef = useRef<Record<string, number>>({});
 
   const askOpen = aiAllowed && openForPath === pathname;
-  const messages = useMemo(
-    () => (thread.key === activeThreadKey ? thread.messages : []),
-    [thread, activeThreadKey]
-  );
-  const loading = loadingKey === activeThreadKey;
-  const error = errorState?.key === activeThreadKey ? errorState.message : null;
+  const messages = threadsByKey[activeThreadKey] ?? EMPTY_MESSAGES;
+  const loading = Boolean(loadingByKey[activeThreadKey]);
+  const error = errorByKey[activeThreadKey] ?? null;
 
   const setPageContext = useCallback(
     (ctx: AskPageContext | null) => {
-      setCustomContext({ path: pathname, ctx });
+      setCustomContext((prev) => {
+        // Ignore stale unmount cleanups from a previous route once a newer route has registered context
+        if (ctx === null && prev.path !== pathname) {
+          return prev;
+        }
+        return { path: pathname, ctx };
+      });
     },
     [pathname]
   );
 
+  const clearThread = useCallback((threadKey: string) => {
+    threadGenRef.current[threadKey] = (threadGenRef.current[threadKey] ?? 0) + 1;
+    setThreadsByKey((prev) => clearThreadFromStore(prev, threadKey));
+    setLoadingByKey((prev) => {
+      if (!prev[threadKey]) return prev;
+      const next = { ...prev };
+      delete next[threadKey];
+      return next;
+    });
+    setErrorByKey((prev) => {
+      if (!(threadKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[threadKey];
+      return next;
+    });
+  }, []);
+
   const openAsk = useCallback(() => {
     if (!aiAllowed) return;
-    setErrorState(null);
+    setErrorByKey((prev) => {
+      if (!prev[activeThreadKey]) return prev;
+      return { ...prev, [activeThreadKey]: null };
+    });
     setOpenForPath(pathname);
-  }, [aiAllowed, pathname]);
+  }, [activeThreadKey, aiAllowed, pathname]);
 
   const closeAsk = useCallback(() => {
     setOpenForPath(null);
@@ -158,9 +192,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const toggleAsk = useCallback(() => {
     if (!aiAllowed) return;
-    setErrorState(null);
+    setErrorByKey((prev) => {
+      if (!prev[activeThreadKey]) return prev;
+      return { ...prev, [activeThreadKey]: null };
+    });
     setOpenForPath((prev) => (prev === pathname ? null : pathname));
-  }, [aiAllowed, pathname]);
+  }, [activeThreadKey, aiAllowed, pathname]);
 
   const sendQuestion = useCallback(
     async (rawQuestion: string) => {
@@ -168,7 +205,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (!trimmed || loading || !aiAllowed) return;
 
       const requestKey = activeThreadKey;
-      const currentMessages = thread.key === requestKey ? thread.messages : [];
+      const requestGen = threadGenRef.current[requestKey] ?? 0;
+      const currentMessages = threadsByKey[requestKey] ?? EMPTY_MESSAGES;
       const historyPayload = currentMessages.slice(-14).map((m) => ({
         role: m.role,
         text: m.text,
@@ -179,9 +217,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         text: trimmed,
       };
 
-      setErrorState(null);
-      setThread({ key: requestKey, messages: [...currentMessages, userMsg] });
-      setLoadingKey(requestKey);
+      setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+      setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, userMsg));
+      setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
       try {
         const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
@@ -209,6 +247,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         const data = (await res.json()) as { answer?: string; error?: string };
+        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
         if (!res.ok) {
           throw new Error(
             data.error ??
@@ -226,22 +265,30 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               ? "Não consegui formular uma resposta agora — tente perguntar de outro jeito."
               : "I couldn’t put together a reply just now — try asking another way."),
         };
-        setThread((prev) => {
-          if (prev.key !== requestKey) return prev;
-          return { key: requestKey, messages: [...prev.messages, assistantMsg] };
+        setThreadsByKey((prev) => {
+          if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
+          return appendMessageToThread(prev, requestKey, assistantMsg);
         });
       } catch (err) {
-        setErrorState({
-          key: requestKey,
-          message:
+        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        setErrorByKey((prev) => ({
+          ...prev,
+          [requestKey]:
             err instanceof Error
               ? err.message
               : isPt
                 ? "O tutor IA está temporariamente indisponível."
                 : "AI tutor is temporarily unavailable.",
-        });
+        }));
       } finally {
-        setLoadingKey((cur) => (cur === requestKey ? null : cur));
+        if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+          setLoadingByKey((prev) => {
+            if (!prev[requestKey]) return prev;
+            const next = { ...prev };
+            delete next[requestKey];
+            return next;
+          });
+        }
       }
     },
     [
@@ -253,7 +300,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       locale,
       pageContext,
       state.unitStates,
-      thread,
+      threadsByKey,
       units,
       weakSpots,
     ]
@@ -267,6 +314,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       toggleAsk,
       pageContext,
       setPageContext,
+      clearThread,
       messages,
       loading,
       error,
@@ -279,6 +327,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       toggleAsk,
       pageContext,
       setPageContext,
+      clearThread,
       messages,
       loading,
       error,
