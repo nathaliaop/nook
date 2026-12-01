@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import {
-  getLocalizedDailyPhrase,
   getLocalizedPlantFact,
   getLocalizedSpeciesCountLabel,
   getLocalizedSpeciesName,
@@ -17,11 +16,10 @@ import {
   MAX_PLANT_STAGE,
   type CondensedSpecimen,
 } from "@/lib/garden";
-import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 
 export default function GardenPage() {
-  const { state, nowMs, langFilter, studiedLanguages } = useNook();
+  const { state, langFilter, studiedLanguages } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
   const pushedSpecimenRef = useRef(false);
@@ -31,10 +29,6 @@ export default function GardenPage() {
     langFilter === "ALL"
       ? activePlants
       : activePlants.filter((p) => p.language === langFilter);
-  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
-  const todayEffortPts =
-    state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
-  const dailyPhrase = getLocalizedDailyPhrase(todayEffortPts, locale);
   const stageLabels = getLocalizedStageLabels(locale);
   const specimens = condenseGardenBlooms(state.gardenBlooms, langFilter);
 
@@ -87,163 +81,108 @@ export default function GardenPage() {
 
   return (
     <div className="space-y-6">
-      {/* Active Tending Plant(s) (gentle effort phrase only, 7-stage Seed -> Full Bloom) */}
-      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6">
-        {visibleActivePlants.length === 1 ? (
-          (() => {
-            const plant = visibleActivePlants[0];
-            const activeName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
-            const priorCount = state.gardenBlooms.filter((b) => b.speciesId === plant.speciesId).length;
-            const activeFact = getLocalizedPlantFact(plant.speciesId, priorCount, locale);
-            return (
-              <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                    {plant.stage === MAX_PLANT_STAGE ? (
-                      <SpecimenSvg
-                        speciesId={plant.speciesId}
-                        tier={1}
-                        className="h-16 w-16"
-                      />
-                    ) : (
-                      <StageBotanicalSvg stage={plant.stage} className="h-16 w-16" />
-                    )}
-                  </div>
+      {/* Active Tending Plant(s): Card Footnote layout */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+          {t.garden.tendingNow}
+        </h2>
 
-                  <div className="space-y-2">
-                    <div className="text-xs font-medium text-[var(--nook-accent)]">
-                      {t.garden.tendingNow} · {dailyPhrase}
-                    </div>
-                    <div className="space-y-1">
-                      <h2 className="text-base font-semibold text-[var(--nook-ink)]">
-                        {activeName}
-                      </h2>
-                      <p className="max-w-md text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                        <span className="font-medium text-[var(--nook-ink-subtle)]">
-                          {t.garden.didYouKnow}
-                        </span>{" "}
-                        {activeFact}
-                      </p>
-                    </div>
+        {visibleActivePlants.length > 0 ? (
+          <div
+            className={
+              visibleActivePlants.length === 2
+                ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                : "grid grid-cols-1 gap-3"
+            }
+          >
+            {visibleActivePlants.map((plant) => {
+              const name = getLocalizedSpeciesName(plant.speciesId, locale, 1);
+              const priorCount = state.gardenBlooms.filter(
+                (b) => b.speciesId === plant.speciesId
+              ).length;
+              const fact = getLocalizedPlantFact(plant.speciesId, priorCount, locale);
+              const wateringNext =
+                (plant.effortInStage ?? 0) > 0 && plant.stage < MAX_PLANT_STAGE;
+              const stageName = getLocalizedStageLabel(plant.stage, locale);
 
-                    {/* 7-stage Seed -> Full Bloom pips */}
-                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-0.5 text-xs sm:justify-start">
-                      {stageLabels.map((label, idx) => {
-                        const reached = idx <= plant.stage;
-                        const growingNext =
-                          idx === plant.stage + 1 && (plant.effortInStage ?? 0) > 0;
-                        return (
-                          <div key={label} className="flex items-center gap-1.5">
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full ${
-                                reached
-                                  ? "bg-[var(--nook-accent)]"
-                                  : growingNext
-                                    ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
-                                    : "border border-[var(--nook-border-strong)] bg-transparent"
-                              }`}
-                            />
-                            <span
-                              className={
-                                reached
-                                  ? "font-medium text-[var(--nook-ink)]"
-                                  : "text-[var(--nook-ink-subtle)]"
-                              }
-                            >
-                              {label}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()
-        ) : visibleActivePlants.length === 2 ? (
-          <div className="space-y-4">
-            <div className="text-xs font-medium text-[var(--nook-accent)]">
-              {t.garden.tendingNow} · {dailyPhrase}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {visibleActivePlants.map((plant) => {
-                const name = getLocalizedSpeciesName(plant.speciesId, locale, 1);
-                const priorCount = state.gardenBlooms.filter((b) => b.speciesId === plant.speciesId).length;
-                const fact = getLocalizedPlantFact(plant.speciesId, priorCount, locale);
-                const wateringNext = (plant.effortInStage ?? 0) > 0 && plant.stage < MAX_PLANT_STAGE;
-                return (
-                  <div
-                    key={plant.language}
-                    className="flex flex-col justify-between gap-3.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+              return (
+                <div
+                  key={plant.language}
+                  className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center">
                         {plant.stage === MAX_PLANT_STAGE ? (
                           <SpecimenSvg
                             speciesId={plant.speciesId}
                             tier={1}
-                            className="h-14 w-14"
+                            className="h-12 w-12"
                           />
                         ) : (
-                          <StageBotanicalSvg stage={plant.stage} className="h-14 w-14" />
+                          <StageBotanicalSvg stage={plant.stage} className="h-12 w-12" />
                         )}
                       </div>
-                      <div className="min-w-0 flex-1 space-y-1">
+
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
-                          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                          <h3 className="truncate text-sm font-semibold text-[var(--nook-ink)]">
                             {name}
-                          </h2>
-                          <span className="shrink-0 rounded-md border border-[var(--nook-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
-                            {plant.language}
-                          </span>
+                          </h3>
+                          {visibleActivePlants.length > 1 && (
+                            <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-subtle)]">
+                              {plant.language}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                          <span className="font-medium text-[var(--nook-ink-subtle)]">
-                            {t.garden.didYouKnow}
-                          </span>{" "}
-                          {fact}
-                        </p>
+                        <div className="text-xs text-[var(--nook-ink-muted)]">
+                          {stageName}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Independent per-plant stage pips */}
-                    <div className="flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5 text-xs">
-                      <span className="font-medium text-[var(--nook-ink)]">
-                        {getLocalizedStageLabel(plant.stage, locale)}
-                      </span>
-                      <div className="flex items-center gap-1.5" aria-label={`${plant.language} stage ${plant.stage} of ${MAX_PLANT_STAGE}`}>
-                        {stageLabels.map((label, idx) => {
-                          const reached = idx <= plant.stage;
-                          const growingNext = idx === plant.stage + 1 && wateringNext;
-                          return (
-                            <span
-                              key={label}
-                              title={label}
-                              className={`h-2 w-2 rounded-full ${
-                                reached
-                                  ? "bg-[var(--nook-accent)]"
-                                  : growingNext
-                                    ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
-                                    : "border border-[var(--nook-border-strong)] bg-transparent"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
+                    {/* Calm 7-segment growth bar */}
+                    <div
+                      className="flex items-center gap-1.5"
+                      role="img"
+                      aria-label={`${name}: ${stageName}`}
+                    >
+                      {stageLabels.map((label, idx) => {
+                        const reached = idx <= plant.stage;
+                        const growingNext = idx === plant.stage + 1 && wateringNext;
+                        return (
+                          <span
+                            key={label}
+                            title={label}
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${
+                              reached
+                                ? "bg-[var(--nook-accent)]"
+                                : growingNext
+                                  ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
+                                  : "border border-[var(--nook-border-strong)] bg-transparent"
+                            }`}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Card Footnote with bold Did you know? */}
+                  <p className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    <span className="font-semibold text-[var(--nook-ink)]">
+                      {t.garden.didYouKnow}
+                    </span>{" "}
+                    {fact}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         ) : (
-          <div className="py-2 text-center text-xs text-[var(--nook-ink-muted)]">
+          <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-6 text-center text-xs text-[var(--nook-ink-muted)]">
             {activePlants
               .map((p) => `${getLocalizedSpeciesName(p.speciesId, locale, 1)} (${p.language})`)
-              .join(locale === "pt" ? " e " : " and ")}{" "}
-            · <span className="text-[var(--nook-ink)]">{dailyPhrase}</span>.
+              .join(locale === "pt" ? " e " : " and ")}
           </div>
         )}
       </section>
