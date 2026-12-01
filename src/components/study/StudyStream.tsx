@@ -907,7 +907,13 @@ export function StudyStream() {
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
             {focusUnit.code} · {locale === "pt" ? "Áudio Kaiwa" : "Kaiwa audio"}
           </span>
-          <audio controls preload="none" src={kaiwaAudio.url} className="h-8 max-w-full" />
+          <audio
+            controls
+            preload="none"
+            src={kaiwaAudio.url}
+            onError={() => setKaiwaAudio(null)}
+            className="h-8 max-w-full"
+          />
         </div>
       )}
 

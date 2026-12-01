@@ -857,7 +857,13 @@ function LessonRecapContent() {
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
             {unit.code} · {isPt ? "Áudio do diálogo Kaiwa" : "Kaiwa dialogue audio"}
           </span>
-          <audio controls preload="none" src={kaiwaAudioUrl} className="h-8 max-w-full" />
+          <audio
+            controls
+            preload="none"
+            src={kaiwaAudioUrl}
+            onError={() => setKaiwaAudio(null)}
+            className="h-8 max-w-full"
+          />
         </div>
       )}
 
