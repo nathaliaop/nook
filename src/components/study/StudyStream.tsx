@@ -7,6 +7,7 @@ import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/roma
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import { useNook } from "@/context/NookProvider";
+import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { getLocalizedDailyPhrase } from "@/i18n/pt-garden";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
@@ -14,7 +15,6 @@ import { speakText } from "@/lib/audio/tts";
 import {
   getStudiedBkbKanjiSet,
   hasUnstudiedKanji,
-  summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
@@ -89,6 +89,7 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
 
 export function StudyStream() {
   const { t, locale } = useMessages();
+  const { askOpen, setPageContext } = useAsk();
   const {
     state,
     hydrated,
@@ -99,7 +100,6 @@ export function StudyStream() {
     studiedLanguages,
     studyQueue,
     nextDueDate,
-    weakSpots,
     quickOnly,
     setQuickOnly,
     canSpeak,
@@ -143,10 +143,6 @@ export function StudyStream() {
   const [evalError, setEvalError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
-  const [askOpen, setAskOpen] = useState(false);
-  const [askAnswer, setAskAnswer] = useState("");
-  const [askQuestion, setAskQuestion] = useState("");
-  const [askLoading, setAskLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingAdvance, setPendingAdvance] = useState<{ incrementCursor: boolean } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
@@ -274,6 +270,47 @@ export function StudyStream() {
     };
   }, [focusUnitId, getLessonKaiwaAudioUrl]);
 
+  // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
+  useEffect(() => {
+    if (!currentItem || dayJustCompleted) {
+      setPageContext(null);
+      return;
+    }
+    const unit = unitMap.get(currentItem.unitId);
+    const unitCode = unit?.code ?? currentItem.unitId;
+    const payload = currentItem.payload;
+    const defaultHint = "askHint" in payload ? payload.askHint : undefined;
+    const shortHead =
+      "word" in payload
+        ? payload.word
+        : "targetKanji" in payload
+          ? payload.targetKanji
+          : t.exerciseTypes[currentItem.exerciseType];
+    const isPt = locale === "pt";
+    setPageContext({
+      label: `${t.nav.study} · ${unitCode} · ${shortHead}`,
+      contextText: JSON.stringify({
+        unit: unit ? `${unit.code}: ${unit.title}` : currentItem.unitId,
+        exerciseType: currentItem.exerciseType,
+        revealed,
+        instructionNote: revealed
+          ? "Card is already revealed; explain freely."
+          : "Card is NOT revealed yet; give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.",
+        card: payload,
+      }),
+      language: currentItem.language,
+      defaultHint,
+      quickPrompts: isPt
+        ? revealed
+          ? ["Explique este cartão", "Dê outro exemplo natural", "Qual erro comum evitar?"]
+          : ["Me dê uma dica sem revelar a resposta", "Explique o padrão gramatical", "Como usar em outra frase?"]
+        : revealed
+          ? ["Explain this card", "Give another natural example", "What mistake should I watch out for?"]
+          : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
+    });
+    return () => setPageContext(null);
+  }, [currentItem, dayJustCompleted, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
     setContextPeeked(false);
@@ -282,9 +319,6 @@ export function StudyStream() {
     setEvalResult(null);
     setEvalError(null);
     setShownFurigana({});
-    setAskOpen(false);
-    setAskAnswer("");
-    setAskQuestion("");
     setCardMenuOpen(false);
   }, []);
 
@@ -623,69 +657,6 @@ export function StudyStream() {
       } finally {
         setEvaluating(false);
       }
-    }
-  };
-
-  const openAskTutor = async (customQuestion?: string) => {
-    if (!currentItem) return;
-    setAskOpen(true);
-    const trimmed = (customQuestion ?? "").trim();
-    if (!trimmed) return;
-
-    setAskLoading(true);
-    const p = currentItem.payload;
-    const defaultHint = "askHint" in p ? p.askHint : undefined;
-    const weakLabels = weakSpots
-      .filter((w) => w.item.language === currentItem.language)
-      .slice(0, 3)
-      .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
-    const unlockedBoundary = summarizeUnlockedCurriculum(
-      units,
-      state.unitStates,
-      currentItem.language
-    );
-
-    try {
-      const res = await fetch("/api/ai/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          language: currentItem.language,
-          cardContext: JSON.stringify(p),
-          question: trimmed,
-          weakSpots: weakLabels,
-          defaultHint,
-          unlockedBoundary,
-          uiLocale: locale,
-        }),
-      });
-      const data = (await res.json()) as { answer?: string; error?: string };
-      if (!res.ok) {
-        setAskAnswer(
-          data.error ??
-            defaultHint ??
-            (locale === "pt"
-              ? "Entre com uma conta aprovada para usar o tutor de IA."
-              : "Sign in with an approved account to use AI tutor.")
-        );
-      } else {
-        setAskAnswer(
-          data.answer ??
-            defaultHint ??
-            (locale === "pt"
-              ? "Observe a estrutura-alvo mostrada neste cartão."
-              : "Focus on the target structure shown on this card.")
-        );
-      }
-    } catch {
-      setAskAnswer(
-        defaultHint ??
-          (locale === "pt"
-            ? "Observe a estrutura-alvo mostrada neste cartão."
-            : "Focus on the target structure shown on this card.")
-      );
-    } finally {
-      setAskLoading(false);
     }
   };
 
@@ -1137,8 +1108,6 @@ export function StudyStream() {
               payload={currentItem.payload as KanjiPayload}
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
-              askOpen={askOpen}
-              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -1149,8 +1118,6 @@ export function StudyStream() {
               aiAllowed={aiAllowed}
               autoPlay={canListen}
               onGrade={handleGrade}
-              askOpen={askOpen}
-              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : (
             <>
@@ -1539,53 +1506,30 @@ export function StudyStream() {
 
               {/* Footer Actions (non-Kanji, non-Speak) */}
               {(revealed ||
-                aiAllowed ||
                 (currentItem.exerciseType !== "nuance" &&
                   currentItem.exerciseType !== "listen")) && (
-                <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-                  {aiAllowed ? (
+                <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
+                  {!revealed ? (
                     <button
                       type="button"
-                      onClick={() => setAskOpen((o) => !o)}
-                      aria-expanded={askOpen}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        askOpen
-                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                          : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                      }`}
+                      disabled={evaluating}
+                      onClick={() =>
+                        currentItem.exerciseType === "vocab" ||
+                        currentItem.exerciseType === "reading"
+                          ? setRevealed(true)
+                          : checkClozeOrProduction()
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
                     >
-                      {askOpen ? t.common.close : t.common.ask}
+                      <span>
+                        {evaluating
+                          ? t.common.checking
+                          : currentItem.exerciseType === "vocab" ||
+                              currentItem.exerciseType === "reading"
+                            ? t.common.reveal
+                            : t.common.check}
+                      </span>
                     </button>
-                  ) : (
-                    <span />
-                  )}
-
-                  {!revealed ? (
-                    currentItem.exerciseType === "nuance" ||
-                    currentItem.exerciseType === "listen" ? (
-                      <span />
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={evaluating}
-                        onClick={() =>
-                          currentItem.exerciseType === "vocab" ||
-                          currentItem.exerciseType === "reading"
-                            ? setRevealed(true)
-                            : checkClozeOrProduction()
-                        }
-                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
-                      >
-                        <span>
-                          {evaluating
-                            ? t.common.checking
-                            : currentItem.exerciseType === "vocab" ||
-                                currentItem.exerciseType === "reading"
-                              ? t.common.reveal
-                              : t.common.check}
-                        </span>
-                      </button>
-                    )
                   ) : currentItem.exerciseType === "vocab" ||
                     currentItem.exerciseType === "reading" ? (
                     <div className="flex items-center gap-2">
@@ -1631,49 +1575,6 @@ export function StudyStream() {
           {toastMsg && (
             <div className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-2 text-xs text-[var(--nook-accent)]">
               {toastMsg}
-            </div>
-          )}
-
-          {/* Post-Reveal Ask Tutor */}
-          {aiAllowed && askOpen && (
-            <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] p-4 text-sm">
-              <div className="text-xs font-medium text-[var(--nook-accent)]">{t.study.askNookTitle}</div>
-              {(askLoading || askAnswer) && (
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
-                  {askLoading ? t.study.thinking : askAnswer}
-                </p>
-              )}
-              <div className="space-y-2">
-                <textarea
-                  rows={2}
-                  value={askQuestion}
-                  onChange={(e) => setAskQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                    if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
-                      e.preventDefault();
-                      void openAskTutor(askQuestion);
-                      setAskQuestion("");
-                    }
-                  }}
-                  placeholder={t.study.askPlaceholder}
-                  className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                />
-                <div className="flex items-center justify-end">
-                  <button
-                    type="button"
-                    disabled={askLoading || !askQuestion.trim()}
-                    onClick={() => {
-                      if (!askQuestion.trim()) return;
-                      void openAskTutor(askQuestion);
-                      setAskQuestion("");
-                    }}
-                    className="rounded-lg bg-[var(--nook-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-                  >
-                    {askLoading ? t.common.asking : t.common.send}
-                  </button>
-                </div>
-              </div>
             </div>
           )}
         </div>

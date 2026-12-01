@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { useAsk } from "@/context/AskProvider";
 import {
   getLessonRecap,
   type FormationDrillItem,
@@ -659,6 +660,27 @@ function LessonRecapContent() {
       cancelled = true;
     };
   }, [unit, getLessonKaiwaAudioUrl]);
+
+  const { setPageContext } = useAsk();
+
+  // Keep global Ask drawer aware of the current Lesson Recap when not inside the practice deck
+  useEffect(() => {
+    if (!unit || practicing) return;
+    const grammarList = (recap?.grammarPoints ?? []).map((g) => g.pattern);
+    setPageContext({
+      label: `${t.nav.lessons} · ${unit.code}`,
+      contextText: JSON.stringify({
+        unit: `${unit.code}: ${unit.title}`,
+        mode: "Lesson recap",
+        grammarPoints: grammarList,
+      }),
+      language: unit.language,
+      quickPrompts: isPt
+        ? ["Resuma a gramática desta lição", "Dê mais exemplos de uso", "Quais erros comuns evitar aqui?"]
+        : ["Summarize this lesson’s grammar", "Give more usage examples", "What common mistakes should I avoid here?"],
+    });
+    return () => setPageContext(null);
+  }, [isPt, practicing, recap, setPageContext, t.nav.lessons, unit]);
 
   const kaiwaAudioUrl =
     unit?.track === "mnn" && kaiwaAudio?.unitId === unit.id ? kaiwaAudio.url : null;

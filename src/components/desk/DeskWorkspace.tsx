@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
+import { useAsk } from "@/context/AskProvider";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -22,8 +23,10 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 }
 
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
-  const { state, nowMs } = useNook();
-  const { t } = useMessages();
+  const { state, nowMs, langFilter } = useNook();
+  const { setPageContext } = useAsk();
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
 
@@ -39,6 +42,38 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    const tabLabel =
+      activeTab === "read"
+        ? t.desk.read
+        : activeTab === "essays"
+          ? t.desk.essays
+          : t.desk.chat;
+    setPageContext({
+      label: `${t.nav.desk} · ${tabLabel}`,
+      contextText:
+        activeTab === "read"
+          ? `Desk -> Graded Reading (${langFilter}). Learner is reading short graded stories or chapters.`
+          : activeTab === "essays"
+            ? `Desk -> Weekly Essays (${langFilter}). Learner is drafting or reviewing a Japanese/French composition.`
+            : `Desk -> Voice & Text Chat (${langFilter}). Learner is practicing live conversation or reviewing chat feedback.`,
+      language: langFilter,
+      quickPrompts:
+        activeTab === "read"
+          ? isPt
+            ? ["Explique uma expressão do texto", "Qual a diferença entre essas duas palavras?", "Dê um exemplo parecido"]
+            : ["Explain a phrase from this story", "Compare two expressions", "Give a similar example"]
+          : activeTab === "essays"
+            ? isPt
+              ? ["Como digo isso de forma natural?", "Qual conector fica melhor aqui?", "Essa frase está gramaticalmente correta?"]
+              : ["How do I phrase this naturally?", "Which connector fits best here?", "Is this sentence natural?"]
+            : isPt
+              ? ["Como responder de forma natural?", "Qual expressão casual usar aqui?", "Explique o feedback do chat"]
+              : ["How can I reply naturally?", "What’s a more casual way to say this?", "Explain a point from my chat"],
+    });
+    return () => setPageContext(null);
+  }, [activeTab, isPt, langFilter, setPageContext, t.desk.chat, t.desk.essays, t.desk.read, t.nav.desk]);
 
   const handleSelectTab = (nextTab: DeskTab) => {
     if (nextTab === activeTab) return;

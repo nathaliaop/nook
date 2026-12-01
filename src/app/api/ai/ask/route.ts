@@ -4,12 +4,21 @@ import { askNookTutor } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
-  language: z.enum(["JP", "FR"]),
-  cardContext: z.string().min(1).max(2000),
-  question: z.string().max(1000).default(""),
+  language: z.enum(["JP", "FR", "ALL"]).default("ALL"),
+  cardContext: z.string().min(1).max(2500),
+  question: z.string().max(1200).default(""),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().min(1).max(2000),
+      })
+    )
+    .max(16)
+    .default([]),
   weakSpots: z.array(z.string().max(120)).max(15).default([]),
   defaultHint: z.string().max(1000).optional(),
-  unlockedBoundary: z.string().max(300).optional(),
+  unlockedBoundary: z.string().max(400).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 

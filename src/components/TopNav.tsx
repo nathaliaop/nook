@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type { LanguageFilter } from "@/types/nook";
 
@@ -45,11 +46,13 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, setTripMode } = useNook();
+  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed } = useNook();
+  const { askOpen, toggleAsk, messages } = useAsk();
   const { t } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
+  const hasAskThread = messages.length > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -166,7 +169,7 @@ export function TopNav() {
             })}
           </nav>
 
-          {/* Right: Uniform-weight SVG Info (About) + Moon/Sun + Gear (Settings) */}
+          {/* Right: Global Ask button + SVG Info (About) + Moon/Sun + Gear (Settings) */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {tripActive && (
               <Link
@@ -175,6 +178,41 @@ export function TopNav() {
               >
                 {t.nav.paused}
               </Link>
+            )}
+
+            {aiAllowed && (
+              <button
+                type="button"
+                onClick={toggleAsk}
+                aria-expanded={askOpen}
+                aria-label={t.study.askNookTitle}
+                title={t.study.askNookTitle}
+                className={`relative mr-0.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors sm:px-2.5 ${
+                  askOpen
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-accent-border)]/70 bg-[var(--nook-surface)] text-[var(--nook-accent)] hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]"
+                }`}
+              >
+                <svg
+                  className="h-[15px] w-[15px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span className="hidden sm:inline">{t.common.ask}</span>
+                {hasAskThread && !askOpen && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
+                  />
+                )}
+              </button>
             )}
 
             <Link

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { NookProvider } from "@/context/NookProvider";
+import { AskProvider } from "@/context/AskProvider";
 import { TopNav } from "@/components/TopNav";
+import { AskDrawer } from "@/components/AskDrawer";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 
 export const metadata: Metadata = {
@@ -34,11 +36,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR">
       <body className="min-h-screen bg-[var(--nook-bg)] text-[var(--nook-ink)]">
         <NookProvider>
-          <PwaRegistrar />
           <Suspense fallback={null}>
-            <TopNav />
+            <AskProvider>
+              <PwaRegistrar />
+              <TopNav />
+              <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">
+                {children}
+              </main>
+              <AskDrawer />
+            </AskProvider>
           </Suspense>
-          <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">{children}</main>
         </NookProvider>
       </body>
     </html>

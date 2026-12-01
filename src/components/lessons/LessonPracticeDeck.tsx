@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAsk } from "@/context/AskProvider";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { speakText } from "@/lib/audio/tts";
@@ -89,8 +90,6 @@ export function LessonPracticeDeck({
   studiedKanji,
   autoGuidedKanji,
   aiAllowed = true,
-  weakSpotLabels = [],
-  unlockedBoundary,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const { t, locale } = useMessages();
@@ -141,10 +140,7 @@ export function LessonPracticeDeck({
   const [evalError, setEvalError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
-  const [askOpen, setAskOpen] = useState(false);
-  const [askAnswer, setAskAnswer] = useState("");
-  const [askQuestion, setAskQuestion] = useState("");
-  const [askLoading, setAskLoading] = useState(false);
+  const { setPageContext } = useAsk();
 
   const resetCardUi = () => {
     setRevealed(false);
@@ -154,9 +150,6 @@ export function LessonPracticeDeck({
     setEvalResult(null);
     setEvalError(null);
     setShownFurigana({});
-    setAskOpen(false);
-    setAskAnswer("");
-    setAskQuestion("");
   };
 
   const applyFilter = (nextFilter: PracticeFilter, doShuffle = false) => {
@@ -172,6 +165,37 @@ export function LessonPracticeDeck({
   };
 
   const currentItem = deck[index] ?? null;
+
+  useEffect(() => {
+    if (!currentItem || completed) {
+      setPageContext(null);
+      return;
+    }
+    const payload = currentItem.payload;
+    const defaultHint = "askHint" in payload ? payload.askHint : undefined;
+    const shortHead =
+      "word" in payload
+        ? payload.word
+        : "targetKanji" in payload
+          ? payload.targetKanji
+          : t.exerciseTypes[currentItem.exerciseType];
+    setPageContext({
+      label: `${unit.code} · ${shortHead}`,
+      contextText: JSON.stringify({
+        unit: `${unit.code}: ${unit.title}`,
+        mode: "Lesson practice deck",
+        exerciseType: currentItem.exerciseType,
+        revealed,
+        card: payload,
+      }),
+      language: currentItem.language,
+      defaultHint,
+      quickPrompts: isPt
+        ? ["Explique este cartão", "Dê outro exemplo natural", "Qual erro comum evitar?"]
+        : ["Explain this card", "Give another natural example", "Common mistake to avoid?"],
+    });
+    return () => setPageContext(null);
+  }, [completed, currentItem, isPt, revealed, setPageContext, t.exerciseTypes, unit.code, unit.title]);
 
   const handleAdvance = (requeueAgain: boolean) => {
     resetCardUi();
@@ -292,59 +316,6 @@ export function LessonPracticeDeck({
     }
   };
 
-  const openAskHint = async (customQuestion?: string) => {
-    if (!currentItem) return;
-    setAskOpen(true);
-    const trimmed = (customQuestion ?? "").trim();
-    if (!trimmed) return;
-
-    setAskLoading(true);
-    const p = currentItem.payload;
-    const defaultHint = "askHint" in p ? p.askHint : undefined;
-    try {
-      const res = await fetch("/api/ai/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          language: currentItem.language,
-          cardContext: JSON.stringify(p),
-          question: trimmed,
-          weakSpots: weakSpotLabels,
-          defaultHint,
-          unlockedBoundary,
-          uiLocale: locale,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-      if (!res.ok) {
-        setAskAnswer(
-          data.error ??
-            defaultHint ??
-            (isPt
-              ? "Entre com uma conta aprovada para usar o tutor de IA."
-              : "Sign in with an approved account to use AI tutor.")
-        );
-      } else {
-        setAskAnswer(
-          data.answer ??
-            defaultHint ??
-            (isPt
-              ? "Foque na estrutura-alvo mostrada neste cartão."
-              : "Focus on the target structure shown on this card.")
-        );
-      }
-    } catch {
-      setAskAnswer(
-        defaultHint ??
-          (isPt
-            ? "Foque na estrutura-alvo mostrada neste cartão."
-            : "Focus on the target structure shown on this card.")
-      );
-    } finally {
-      setAskLoading(false);
-    }
-  };
-
   const isAutoGraded =
     currentItem?.exerciseType === "nuance" ||
     currentItem?.exerciseType === "listen" ||
@@ -462,8 +433,6 @@ export function LessonPracticeDeck({
               payload={currentItem.payload as KanjiPayload}
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
-              askOpen={askOpen}
-              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
@@ -473,8 +442,6 @@ export function LessonPracticeDeck({
               studiedKanji={studiedKanji}
               aiAllowed={aiAllowed}
               onGrade={(isRight) => handleAdvance(!isRight)}
-              askOpen={askOpen}
-              onOpenAsk={aiAllowed ? () => setAskOpen((o) => !o) : undefined}
             />
           ) : (
             <>
@@ -825,24 +792,7 @@ export function LessonPracticeDeck({
               })()}
 
               {/* Action Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
-                {aiAllowed ? (
-                  <button
-                    type="button"
-                    onClick={() => setAskOpen((o) => !o)}
-                    aria-expanded={askOpen}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      askOpen
-                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                        : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {askOpen ? t.common.close : t.common.ask}
-                  </button>
-                ) : (
-                  <span />
-                )}
-
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-4">
                 <div className="flex items-center gap-2.5">
                   {!revealed ? (
                     currentItem.exerciseType === "cloze" ||
@@ -906,50 +856,6 @@ export function LessonPracticeDeck({
                 </div>
               </div>
             </>
-          )}
-
-          {aiAllowed && askOpen && (
-            <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm">
-              <div className="text-xs font-medium text-[var(--nook-accent)]">
-                {t.study.askNookTitle}
-              </div>
-              {(askLoading || askAnswer) && (
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--nook-ink)]">
-                  {askLoading ? t.study.thinking : askAnswer}
-                </p>
-              )}
-              <div className="space-y-2">
-                <textarea
-                  rows={2}
-                  value={askQuestion}
-                  onChange={(e) => setAskQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                    if (e.key === "Enter" && !e.shiftKey && askQuestion.trim()) {
-                      e.preventDefault();
-                      void openAskHint(askQuestion);
-                      setAskQuestion("");
-                    }
-                  }}
-                  placeholder={t.study.askPlaceholder}
-                  className="min-h-[68px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                />
-                <div className="flex items-center justify-end">
-                  <button
-                    type="button"
-                    disabled={askLoading || !askQuestion.trim()}
-                    onClick={() => {
-                      if (!askQuestion.trim()) return;
-                      void openAskHint(askQuestion);
-                      setAskQuestion("");
-                    }}
-                    className="rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-                  >
-                    {askLoading ? t.common.asking : t.common.send}
-                  </button>
-                </div>
-              </div>
-            </div>
           )}
         </div>
       )}

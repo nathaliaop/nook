@@ -73,11 +73,16 @@ async function requestOpenRouterCompletion(params: {
   model: string;
   system: string;
   user: string;
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
   jsonMode?: boolean;
   timeoutMs?: number;
 }): Promise<Response> {
   // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
   const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
+  const priorMessages = (params.history ?? []).map((m) => ({
+    role: m.role,
+    content: m.text,
+  }));
   return fetch(OPENROUTER_URL, {
     method: "POST",
     headers: {
@@ -90,6 +95,7 @@ async function requestOpenRouterCompletion(params: {
       model: params.model,
       messages: [
         { role: "system", content: params.system },
+        ...priorMessages,
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
@@ -103,6 +109,7 @@ async function callOpenRouter(params: {
   model: string;
   system: string;
   user: string;
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
   jsonMode?: boolean;
   timeoutMs?: number;
 }): Promise<string> {
@@ -234,9 +241,10 @@ export async function evaluateProductionAnswer(params: {
 }
 
 export async function askNookTutor(params: {
-  language: Language;
+  language: Language | "ALL";
   cardContext: string;
   question: string;
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
   weakSpots: string[];
   defaultHint?: string;
   unlockedBoundary?: string;
@@ -247,14 +255,32 @@ export async function askNookTutor(params: {
     params.unlockedBoundary?.trim() ||
     (params.language === "JP"
       ? "the learner's unlocked Minna no Nihongo & Basic Kanji Book lessons"
-      : "the learner's unlocked Défi lessons");
+      : params.language === "FR"
+        ? "the learner's unlocked Défi lessons"
+        : "the learner's unlocked Minna no Nihongo, Basic Kanji Book & Défi lessons");
+
+  const langRule =
+    params.language === "ALL"
+      ? isPt
+        ? "Write your explanations in natural Brazilian Portuguese (PT-BR), keeping Japanese/French examples in the target language."
+        : "Write your explanations in clear, concise English, keeping Japanese/French examples in the target language."
+      : feedbackLanguageRule(params.uiLocale, params.language);
+
+  const history = (params.history ?? []).slice(-16);
 
   if (isOpenRouterConfigured()) {
     try {
+      const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
+      const userPrompt =
+        history.length > 0
+          ? params.question.trim() || (isPt ? "Pode continuar explicando?" : "Could you elaborate?")
+          : `${contextHeader}\nQuestion: ${params.question.trim() || (isPt ? "Explique este ponto brevemente." : "Explain this briefly.")}`;
+
       return await callOpenRouter({
         model: getFastModel(),
-        system: `You are nook, a calm, concise language tutor. ${feedbackLanguageRule(params.uiLocale, params.language)} Keep your answer to 2-4 crisp sentences. Respect the learner's actual unlocked curriculum (${boundary}) — avoid relying on grammar or kanji far beyond what they have unlocked unless explaining the card itself. Reference their Weak Spots only when directly relevant.`,
-        user: `Language: ${params.language}\nUnlocked curriculum: ${boundary}\nCard: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}\nQuestion: ${params.question}`,
+        system: `You are nook, a calm, concise Japanese & French study tutor inside a side-panel chat. ${langRule} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
+        history,
+        user: userPrompt,
       });
     } catch {
       // Fallback below
