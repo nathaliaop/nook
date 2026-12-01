@@ -1,687 +1,726 @@
 import type { LessonRecapPtOverlay } from "../types";
 
 export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
-  // ==================== Défi 1 (A1) ====================
-  "defi-1-1": {
-    overview:
-      "Primeiros passos para se apresentar em francês: identidade, idade e posses com être e avoir, além dos artigos definidos e indefinidos.",
-    grammarPoints: [
-      {
-        summary:
-          "Verbos-base essenciais para identidade, nacionalidade e profissão (être) e para idade ou posse (avoir).",
-        formation:
-          "Tanto être quanto avoir são irregulares no presente e devem ser memorizados diretamente (je suis / j’ai, tu es / tu as, il·elle est / a, nous sommes / avons, vous êtes / avez, ils·elles sont / ont).",
-        exampleTranslations: [
-          "Eu sou estudante e tenho vinte e cinco anos.",
-          "Eles são franceses e têm um gato.",
-        ],
-        tip: "Em francês, être cobre tanto ser quanto estar, enquanto avoir equivale a ter — inclusive para dizer a idade (j’ai vingt-cinq ans = tenho vinte e cinco anos).",
-      },
-      {
-        summary:
-          "Assim como em português, todo substantivo francês tem gênero (masculino ou feminino): use un/une/des para apresentar algo novo e le/la/l’/les para algo específico ou categorias gerais.",
-        exampleTranslations: [
-          "É um livro interessante. Eu gosto de cinema.",
-        ],
-        tip: "O gênero nem sempre coincide com o português (la mer = o mar; le nez = o nariz), e verbos de gosto como aimer exigem o artigo definido (j’aime le cinéma).",
-      },
-    ],
-  },
-
-  "defi-1-2": {
-    overview:
-      "Falar de gostos, hobbies e rotina simples com os verbos regulares em -er e a estrutura da negação ne ... pas.",
-    grammarPoints: [
-      {
-        summary:
-          "Abrange a grande maioria dos verbos franceses (parler, aimer, habiter, regarder, écouter), de forma semelhante aos verbos em -ar do português.",
-        formation:
-          "Retire o -er do infinitivo para obter o radical e adicione as terminações do presente: -e, -es, -e, -ons, -ez, -ent.",
-        exampleTranslations: [
-          "Eu escuto música e nós assistimos a um filme.",
-        ],
-        tip: "Na pronúncia, -e, -es, -e e -ent são completamente mudos. Note também que regarder é transitivo direto (regarder un film, sem preposição, diferente de assistir a).",
-      },
-      {
-        summary:
-          "Envolva o verbo conjugado com ne (ou n’ antes de vogal/h mudo) e pas. Após verbo negativo, os artigos indefinidos e partitivos (un/une/des, du/de la) viram de/d’ — exceto com être.",
-        exampleTranslations: [
-          "Eu não gosto de café, não bebo chá.",
-        ],
-        tip: "Diferente do português, que usa apenas não antes do verbo, a negação padrão em francês tem duas partes: ne antes do verbo e pas logo depois.",
-      },
-    ],
-  },
-
-  "defi-1-3": {
-    overview:
-      "Descrever bairros e lugares da cidade com il y a e preposições de lugar, além de pedir e dar direções no imperativo.",
-    grammarPoints: [
-      {
-        summary:
-          "Descreva o que existe em um bairro (il y a / il n’y a pas de) e localize lugares com preposições como à côté de (ao lado de), en face de (em frente a), près de (perto de), entre, devant (na frente de) e derrière (atrás de).",
-        exampleTranslations: [
-          "Há uma padaria em frente à estação.",
-        ],
-        tip: "Il y a equivale a há / tem (no sentido de existir) e é sempre invariável, tanto no singular quanto no plural.",
-      },
-      {
-        summary:
-          "Dê orientações, conselhos ou ordens suaves sem usar pronome sujeito.",
-        formation:
-          "Use as formas de tu, nous e vous do presente sem o pronome sujeito; nos verbos em -er (e em aller), corte o -s final na forma de tu (tu tournes → Tourne !). Irregulares principais: être (sois/soyons/soyez), avoir (aie/ayons/ayez) e savoir (sache/sachons/sachez).",
-        exampleTranslations: [
-          "Vire à esquerda e depois siga em frente!",
-        ],
-        tip: "Cuidado com o falso amigo de direção: tout droit significa reto / em frente, e não à direita (que é à droite).",
-      },
-    ],
-  },
-
-  "defi-1-4": {
-    overview:
-      "Contar o ritmo do dia a dia usando verbos pronominais, horas e os períodos da jornada.",
-    grammarPoints: [
-      {
-        summary:
-          "Usados para a rotina diária quando a ação recai sobre o próprio sujeito, em paralelo direto aos verbos reflexivos do português (levantar-se, deitar-se, preparar-se).",
-        formation:
-          "Coloque o pronome reflexivo correspondente (me, te, se, nous, vous, se) imediatamente antes do verbo conjugado; na negativa, ne vem antes do pronome (Je ne me lève pas tôt).",
-        exampleTranslations: [
-          "Eu me levanto às sete horas e passeio à noite.",
-        ],
-        tip: "Na forma de nous e vous, o pronome se repete (nous nous levons, vous vous levez) — não estranhe a duplicação!",
-      },
-      {
-        summary:
-          "Diga as horas com il est + heure (et quart, et demie, moins le quart) e use le matin / l’après-midi / le soir para indicar hábitos.",
-        exampleTranslations: [
-          "São oito e meia. De manhã, eu leio durante vinte minutos.",
-        ],
-        tip: "Em francês a hora fica sempre no singular impessoal (Il est huit heures), ao contrário do português (São oito horas). O artigo definido em le matin / le soir indica rotina habitual.",
-      },
-    ],
-  },
-
-  "defi-1-5": {
-    overview:
-      "Combinar saídas e planos imediatos com o futur proche e expressar possibilidades, desejos e obrigações com verbos modais.",
-    grammarPoints: [
-      {
-        summary:
-          "Expressa planos próximos ou algo que está prestes a acontecer.",
-        formation:
-          "Conjugue aller no presente + verbo principal no infinitivo. Na negativa, ne ... pas envolve apenas aller (Je ne vais pas sortir ce soir).",
-        exampleTranslations: [
-          "Neste fim de semana, nós vamos visitar um museu.",
-        ],
-        tip: "Espelho exato do futuro com ir + infinitivo no português brasileiro (nous allons visiter = nós vamos visitar).",
-      },
-      {
-        summary:
-          "Verbos modais seguidos de infinitivo para capacidade ou permissão (pouvoir), desejo (vouloir) e obrigação ou necessidade (devoir).",
-        formation:
-          "Memorize os radicais no singular (-x/-x/-t em pouvoir e vouloir; -s/-s/-t em devoir) e os radicais do plural (pouv-, voul-, dev-).",
-        exampleTranslations: [
-          "Você pode vir amanhã? Eu preciso terminar um projeto.",
-        ],
-        tip: "Devoir cobre tanto dever quanto precisar / ter que; diferente de avoir besoin de, ele vai seguido diretamente de infinitivo sem preposição.",
-      },
-    ],
-  },
-
-  "defi-1-6": {
-    overview:
-      "Introdução ao passé composé para narrar acontecimentos concluídos, memórias e fatos biográficos no passado.",
-    grammarPoints: [
-      {
-        summary:
-          "Relata ações concluídas no passado, correspondendo ao pretérito perfeito simples do português (comi, voltei). A maioria dos verbos usa avoir; verbos de deslocamento/mudança de estado e todos os pronominais usam être.",
-        formation:
-          "Auxiliar avoir ou être no presente + particípio passado (regulares: -er → -é, -ir → -i, -re → -u). Memorize irregulares frequentes como fait, été, eu, pris, vu, lu e venu.",
-        exampleTranslations: [
-          "Ontem eu comi no restaurante e voltei tarde para casa.",
-        ],
-        tip: "Não se deixe enganar pela forma composta: j’ai mangé equivale a eu comi (pretérito perfeito simples), e não a tenho comido.",
-      },
-    ],
-  },
-
-  "defi-1-7": {
-    overview:
-      "Fazer compras e escolher roupas apontando peças com demonstrativos e formulando perguntas práticas.",
-    grammarPoints: [
-      {
-        summary:
-          "Apontam objetos e pessoas específicos (este / esse / aquele, esta / essa / aquela, estes / esses / aqueles).",
-        formation:
-          "Concorde em gênero e número e use cet antes de substantivo masculino singular iniciado por vogal ou h mudo (ce manteau, cet article, cet homme, cette robe, ces chaussures).",
-        exampleTranslations: [
-          "Eu gosto bastante desta jaqueta e desta capa de chuva.",
-        ],
-        tip: "Ao contrário do português, o francês não distingue proximidade nos demonstrativos básicos. Atenção ao falso amigo: une veste é uma jaqueta ou paletó, não um vestido (une robe).",
-      },
-      {
-        summary:
-          "Pergunte preços, tamanhos e opções com quel(le)(s) + substantivo, combien coûte... e est-ce que.",
-        exampleTranslations: [
-          "Qual tamanho você veste? Quanto custa este suéter?",
-        ],
-        tip: "Quel concorda em gênero e número com o substantivo (quelle taille, quels pulls), e est-ce que não se traduz literalmente — apenas marca uma pergunta direta.",
-      },
-    ],
-  },
-
-  "defi-1-8": {
-    overview:
-      "Falar de comida, compras de mercado e receitas usando artigos partitivos, expressões de quantidade e o pronome en.",
-    grammarPoints: [
-      {
-        summary:
-          "Expressam quantidades indeterminadas de alimentos ou substâncias (du, de la, de l’, des). Após uma expressão de quantidade (beaucoup, un peu, un kilo) ou na negativa, o artigo cai para apenas de / d’.",
-        exampleTranslations: [
-          "Vou querer pão, geleia e um pouco de manteiga.",
-        ],
-        tip: "Onde o português omite o artigo (como pão, tomo café), o francês exige o partitivo (je mange du pain, je bois du café).",
-      },
-      {
-        summary:
-          "Substitui um substantivo introduzido por partitivo (du/de la/des), por um número ou pela preposição de, evitando repetições.",
-        exampleTranslations: [
-          "Maçãs? Sim, eu compro sempre. Quero três.",
-        ],
-        tip: "O português simplesmente omite o objeto (Quero três), mas em francês o pronome en antes do verbo é obrigatório (J’en veux trois) sempre que há quantidade ou de.",
-      },
-    ],
-  },
-
-  // ==================== Défi 2 (A2) ====================
+  // ==================== Défi 2 (A2) — 8 Units × 4 Lessons ====================
   "defi-2-1": {
     overview:
-      "Descrever hábitos de consumo e compras on-line combinando frequência, quantidades precisas e verbos de alternância no presente.",
+      "Falar de consumo responsável, e-commerce e objetos do cotidiano com pronomes relativos (qui, que, où), comparativo, pronomes demonstrativos e revisão do passé composé.",
     grammarPoints: [
       {
         summary:
-          "Estruture hábitos e padrões de consumo com souvent (frequentemente), parfois (às vezes), rarement (raramente), ne...jamais (nunca), trop de (demais) e assez de (suficiente).",
+          "Conecte duas frases sem repetir o substantivo: qui = sujeito (seguido de verbo), que = objeto direto (seguido de sujeito + verbo), où = lugar ou momento no tempo.",
         exampleTranslations: [
-          "Eu raramente compro on-line; prefiro ver os produtos.",
+          "É um aplicativo que ajuda a doar objetos.",
+          "O objeto que comprei vem da feira onde vou aos domingos.",
         ],
-        tip: "Advérbios de frequência costumam vir logo após o verbo conjugado, e expressões como trop de / assez de usam sempre de invariável (nunca du nem des).",
+        tip: "Em português usamos “que” para quase tudo; em francês, observe o que vem logo depois: verbo → qui; sujeito + verbo → que.",
       },
       {
         summary:
-          "Verbos em -er com mudança de radical recebem acento grave (è) quando a terminação é muda (je, tu, il/elle, ils/elles), preservando o e/é normal em nous e vous.",
+          "Compare qualidades (plus/moins/aussi + adj.), quantidades (plus de / moins de / autant de + substantivo) ou ações, e atenção ao duplo t de jeter (je jette / nous jetons).",
         formation:
-          "Padrão em “bota”: je, tu, il/elle e ils/elles mudam o radical (achète, achètes, achète, achètent); nous e vous mantêm o radical do infinitivo (achetons, achetez).",
+          "Memorize os dois comparativos irregulares essenciais: bon → meilleur(e)(s) (nunca plus bon) e bien → mieux (nunca plus bien).",
         exampleTranslations: [
-          "Eu compro localmente, mas nós também compramos na feira.",
+          "Consertar custa menos caro do que comprar novo; não jogo mais fora meus aparelhos antigos.",
         ],
-        tip: "A troca gráfica acompanha a pronúncia: o acento grave abre a vogal (è) justamente nas pessoas em que a última sílaba não é pronunciada.",
+        tip: "Igual ao português (melhor / mieux), nunca diga plus bon nem plus bien.",
+      },
+      {
+        summary:
+          "Retome um substantivo já mencionado sem repeti-lo usando celui, celle, ceux, celles seguidos de -ci / -là, de + substantivo ou de um pronome relativo (celui qui / celle que).",
+        exampleTranslations: [
+          "Você prefere este caderno ou aquele que é apagável?",
+          "Essas invenções são úteis, sobretudo as do cotidiano.",
+        ],
+        tip: "Equivale a “o que / a que / os de / aquele que” em português — nunca aparecem sozinhos sem complemento.",
+      },
+      {
+        summary:
+          "Retome o passé composé para narrar ações concluídas e invenções. Com être, o particípio concorda com o sujeito; com avoir, concorda apenas com um COD que venha antes do verbo.",
+        formation:
+          "Verifique primeiro o auxiliar (être ou avoir) e acrescente -e (fem.) e/ou -s (pl.) quando houver concordância obrigatória.",
+        exampleTranslations: [
+          "Jean-Louis Orengo criou um talher três-em-um que rapidamente se tornou famoso.",
+          "Os objetos que ela reciclou foram expostos no salão.",
+        ],
+        tip: "Com verbos pronominais, não há concordância se houver um objeto direto logo depois (Elle s’est lavé les mains).",
       },
     ],
   },
 
   "defi-2-2": {
     overview:
-      "Evitar repetições ao falar de relações e do cotidiano escolhendo corretamente entre pronomes de objeto direto (COD) e indireto (COI).",
+      "Discutir saúde, mitos médicos e terapias alternativas usando o superlativo, vocabulário de sintomas, interrogação total/parcial e pronomes COI.",
     grammarPoints: [
       {
         summary:
-          "Substituem um objeto direto (sem preposição após o verbo: voir quelqu’un, lire un livre) e vão imediatamente antes do verbo conjugado (ou do infinitivo).",
+          "Expresse o grau máximo ou mínimo dentro de um grupo ao comparar hábitos de saúde, remédios ou ideias do dia a dia.",
         exampleTranslations: [
-          "Este romance? Eu o leio toda noite antes de dormir.",
+          "O sono é o melhor remédio contra o cansaço.",
+          "É a doença mais frequente no inverno.",
         ],
-        tip: "Equivalem a me, te, o, a, nos, vos, os, as — mas no francês falado são indispensáveis, ao contrário do português brasileiro informal (onde costumamos omitir ou usar ele/ela).",
+        tip: "Depois do superlativo, usa-se sempre de (e nunca dans): le meilleur remède de la liste.",
       },
       {
         summary:
-          "Substituem uma pessoa introduzida pela preposição à (parler à, téléphoner à, écrire à, offrir à). O pronome lui serve tanto para ele quanto para ela.",
+          "Explique sintomas em uma consulta médica usando avoir mal au / à la / à l’ / aux + parte do corpo, avoir de la fièvre e être enrhumé(e).",
         exampleTranslations: [
-          "Eu ligo para a minha irmã → Eu telefono para ela hoje à noite.",
-          "Eu falo com os meus amigos → Eu escrevo para eles com frequência.",
+          "Estou com dor de garganta e febre desde ontem à noite.",
         ],
-        tip: "Lui e leur correspondem a lhe / lhes (a ele, a ela, a eles, a elas). Atenção à regência: appeler quelqu’un é direto (je l’appelle), enquanto téléphoner à quelqu’un é indireto (je lui téléphone).",
+        tip: "Em francês usa-se avoir mal à + parte do corpo (literalmente “ter dor na garganta”), sempre com o artigo contraído (au dos, à la tête, aux yeux).",
+      },
+      {
+        summary:
+          "Faça perguntas de sim/não (entonação, est-ce que ou inversão sujeito-verbo) e perguntas abertas com où, quand, comment, pourquoi, combien e quel(le).",
+        exampleTranslations: [
+          "Você já experimentou musicoterapia? Desde quando está com dor nas costas?",
+        ],
+        tip: "Na inversão com il/elle/on quando o verbo termina em vogal, insira -t- por eufonia (Parle-t-il ?).",
+      },
+      {
+        summary:
+          "Substitua uma pessoa introduzida por à (parler à, conseiller à, téléphoner à, prescrire à). O pronome lui serve tanto para ele quanto para ela!",
+        exampleTranslations: [
+          "O médico lhe receita um comprimido de manhã, ao meio-dia e à noite.",
+          "Meus amigos andam muito estressados: eu lhes recomendo meditação.",
+        ],
+        tip: "Atenção: lui = a ele OU a ela; leur (sem -s!) = a eles OU a elas.",
       },
     ],
   },
 
   "defi-2-3": {
     overview:
-      "Comparar apartamentos, bairros e estilos de vida usando estruturas comparativas e superlativas.",
+      "Explorar gastronomia local e culinária francesa usando o pronome en, expressões de progressão, pronomes interrogativos (lequel), imperativo com pronomes e opiniões sobre sabores.",
     grammarPoints: [
       {
         summary:
-          "Compare qualidades (plus / moins / aussi + adjetivo ou advérbio + que), quantidades (plus de / moins de / autant de + substantivo) ou ações (verbo + plus / moins / autant).",
-        formation:
-          "Fique atento aos dois comparativos irregulares essenciais: bon → meilleur(e)(s) (nunca plus bon) e bien → mieux (nunca plus bien).",
+          "Use en para substituir de + substantivo ou quantidades, e de plus en plus / de moins en moins para descrever tendências culinárias em evolução.",
         exampleTranslations: [
-          "Este apartamento é mais iluminado, mas menor do que o antigo.",
+          "Pratos caseiros? Eu os preparo cada vez mais frequentemente.",
         ],
-        tip: "O paralelo com o português ajuda muito: bon → meilleur equivale a bom → melhor, e bien → mieux a bem → melhor (advérbio). Para igualdade, use aussi com adjetivo/advérbio e autant (de) com verbo ou substantivo.",
+        tip: "Mesmo quando o português omite o pronome (“eu preparo mais”), o francês exige en antes do verbo (j’en prépare).",
       },
       {
         summary:
-          "Expressa o grau máximo ou mínimo de uma qualidade dentro de um grupo (le / la / les plus ... de).",
+          "Pergunte “qual / quais?” concordando em gênero e número com o prato, ingrediente ou receita já citado.",
         exampleTranslations: [
-          "É o bairro mais tranquilo da cidade.",
+          "Entre essas duas receitas camaronesas, qual você prefere?",
         ],
-        tip: "Quando o adjetivo vem depois do substantivo, o francês repete o artigo definido (le quartier le plus calme), diferentemente do português (o bairro mais tranquilo).",
+        tip: "Combine com o gênero do substantivo retomado: un plat → lequel; une recette → laquelle; des épices (f.p.) → lesquelles.",
+      },
+      {
+        summary:
+          "No imperativo afirmativo, os pronomes vão DEPOIS do verbo com hífen (me → moi, te → toi; mangez-en !). No imperativo negativo, ficam ANTES do verbo.",
+        formation:
+          "Use tu, nous e vous do presente sem pronome sujeito; em verbos -er (e aller), retire o -s de tu — mas mantenha o -s antes de en e y (Manges-en !).",
+        exampleTranslations: [
+          "Prove este prato e acrescente um pouco de sal! Não o cozinhe demais.",
+        ],
+        tip: "Pequeno detalhe clássico: Mange ! (sem -s), mas Manges-en ! (com -s para fazer ligação sonora).",
+      },
+      {
+        summary:
+          "Avalie sabores, texturas e hábitos à mesa usando je trouve que / je pense que + indicativo e advérbios de intensidade (un peu, assez, très, vraiment, trop).",
+        exampleTranslations: [
+          "Acho este molho bem apimentado, mas realmente delicioso.",
+        ],
+        tip: "Trouver que funciona exatamente como “achar que” no português brasileiro.",
       },
     ],
   },
 
   "defi-2-4": {
     overview:
-      "Consolidar relatos no passado dominando a escolha entre être e avoir e as regras de concordância do particípio passado.",
+      "Falar de esportes, saúde e valores esportivos com o futur simple, conselhos e negação (ne...plus/jamais), conditionnel présent e conectores de causa, consequência e finalidade.",
     grammarPoints: [
       {
         summary:
-          "Com o auxiliar être (verbos de deslocamento/mudança de estado e todos os pronominais), o particípio concorda com o sujeito. Com avoir, só concorda quando o objeto direto (COD) aparece antes do verbo.",
+          "Fale de metas esportivas, eventos futuros e previsões usando o futur simple.",
         formation:
-          "Verifique primeiro o auxiliar e depois acrescente -e (feminino) e/ou -s (plural) quando houver concordância: être concorda com o sujeito (elle est allée); avoir só concorda com COD anteposto (les photos que j’ai prises). Nos pronominais, não há concordância se houver objeto direto depois do verbo (Elle s’est lavé les mains).",
+          "Use o infinitivo inteiro como radical (tirando o -e final nos verbos em -re) + terminações -ai, -as, -a, -ons, -ez, -ont. Principais radicais irregulares: ser-, aur-, ir-, fer-, pourr-, voudr-, viendr-, verr-.",
         exampleTranslations: [
-          "Elas saíram cedo e se encontraram no parque.",
-          "A carta que eu escrevi está sobre a mesa.",
+          "No ano que vem, eu correrei uma meia-maratona e nós iremos ao estádio.",
         ],
-        tip: "Em português o particípio com ter nunca varia (a carta que eu escrevi); em francês, sempre que o COD vem antes (que, le/la/les), o particípio com avoir concorda com ele (écrite, prises).",
+        tip: "As terminações do futur simple são idênticas ao presente de avoir (ai, as, a, ons, ez, ont).",
+      },
+      {
+        summary:
+          "Recomende atividades (je te conseille de, je te suggère de) e contraste hábitos com ne... plus (não mais) e ne... jamais (nunca).",
+        exampleTranslations: [
+          "Não pego mais o elevador; eu te aconselho a caminhar vinte minutos por dia.",
+        ],
+        tip: "Nunca acumule pas com plus ou jamais: diga je ne prends plus (nunca je ne prends pas plus).",
+      },
+      {
+        summary:
+          "Dê conselhos gentis (tu devrais, il faudrait), faça sugestões educadas (on pourrait) ou imagine ideais no esporte.",
+        formation:
+          "Use exatamente o mesmo radical do futur simple + as terminações do imparfait (-ais, -ais, -ait, -ions, -iez, -aient).",
+        exampleTranslations: [
+          "Você deveria se aquecer antes de correr; poderíamos nos inscrever juntos.",
+        ],
+        tip: "Equivale diretamente ao futuro do pretérito em português (deveria = devrais; poderíamos = pourrions).",
+      },
+      {
+        summary:
+          "Conecte argumentos com naturalidade: parce que + oração / grâce à + causa positiva, donc / c’est pour ça que / alors (consequência) e pour / afin de + infinitivo (finalidade).",
+        exampleTranslations: [
+          "Graças ao esporte por prescrição médica, ele dorme melhor, então treina para manter a forma.",
+        ],
+        tip: "Use grâce à apenas para causas positivas (“graças a”); para causas negativas, usa-se à cause de.",
       },
     ],
   },
 
   "defi-2-5": {
     overview:
-      "Falar de carreira, estudos e planos de longo prazo ligando frases com qui, que e où e conjugando o futur simple.",
+      "Conversar sobre estudos, formação online e projetos de carreira com desejos, quand + futuro, condição com si, momentos de uma ação e expressões de duração.",
     grammarPoints: [
       {
         summary:
-          "Conectam duas orações sem repetir o substantivo: qui retoma o sujeito (seguido de verbo), que retoma o objeto direto (seguido de sujeito + verbo) e où indica lugar ou tempo.",
+          "Expresse objetivos acadêmicos com j’aimerais / je voudrais / j’espère + infinitivo e use futur simple após quand (diferente do português “quando eu terminar”).",
         exampleTranslations: [
-          "É uma profissão que exige paciência.",
-          "O projeto que estamos preparando começa no dia em que você chega.",
+          "Espero concluir meu mestrado; quando eu terminar meus estudos, trabalharei no exterior.",
         ],
-        tip: "Onde o português usa que para tudo, o francês obriga a separar qui (sujeito) de que (objeto direto). E où funciona tanto para lugar (onde) quanto para tempo (le jour où = o dia em que).",
+        tip: "Cuidado com a interferência do português: depois de quand no futuro, o francês usa futur simple (quand je finirai), e não subjuntivo.",
       },
       {
         summary:
-          "Expressa projetos futuros, previsões e planos mais distantes ou formais, equivalente direto ao futuro do presente em português (falarei, irei).",
-        formation:
-          "Mantenha o infinitivo inteiro (retirando o -e final dos verbos em -re) como radical e acrescente as terminações -ai, -as, -a, -ons, -ez, -ont. Irregulares-chave: être → ser-, avoir → aur-, aller → ir-, faire → fer-, pouvoir → pourr-, vouloir → voudr-, venir → viendr-, voir → verr-.",
+          "Expresse condições realistas sobre estudos ou carreira: use o presente logo após si (nunca futur simple após si!), combinado com futuro, presente ou imperativo.",
         exampleTranslations: [
-          "No ano que vem, eu falarei melhor francês e irei a Lyon.",
+          "Se você fizer um MOOC neste verão, vai melhorar rapidamente seu currículo.",
         ],
-        tip: "A lógica é a mesma da origem do futuro em português: infinitivo + terminações ligadas a avoir/haver (parlerai = falarei).",
+        tip: "Regra de ouro: jamais use futur simple nem conditionnel logo depois de si.",
+      },
+      {
+        summary:
+          "Situe o estágio exato de uma ação: venir de + inf. (acabar de), être en train de + inf. (estar fazendo agora), aller + inf. (estar prestes a fazer).",
+        exampleTranslations: [
+          "Acabei de terminar o módulo 2 e estou revisando para a prova.",
+        ],
+        tip: "Être en train de é a forma idiomática francesa para o nosso gerúndio contínuo (“estou revisando”).",
+      },
+      {
+        summary:
+          "Diferencie duração contínua até hoje (depuis), duração delimitada (pendant) e tempo decorrido no passado (il y a + duração).",
+        exampleTranslations: [
+          "Estudo online há dois anos; obtive meu diploma há seis meses.",
+        ],
+        tip: "Em português “há” serve para ambos os casos; em francês, se a ação ainda continua hoje, use sempre depuis + presente!",
       },
     ],
   },
 
   "defi-2-6": {
     overview:
-      "Dar conselhos de saúde e bem-estar com delicadeza no conditionnel présent e combinar o imperativo com pronomes.",
+      "Tratar de bem-estar no trabalho, novas formas de emprego e entrevistas usando expressões de emoção, obrigação/permissão e discurso indireto no presente.",
     grammarPoints: [
       {
         summary:
-          "Serve para dar conselhos suaves (tu devrais, il faudrait), fazer pedidos educados (je voudrais, pourriez-vous) ou expressar desejos, correspondendo diretamente ao futuro do pretérito em português.",
-        formation:
-          "Pegue exatamente o mesmo radical do futur simple (incluindo todos os irregulares: ser-, aur-, ir-, fer-, pourr-, voudr-) e adicione as terminações do imparfait (-ais, -ais, -ait, -ions, -iez, -aient).",
+          "Compartilhe sentimentos no trabalho usando être ravi(e)/stressé(e)/inquiet(ète) de, se sentir épanoui(e) e avoir envie/peur de.",
         exampleTranslations: [
-          "Você deveria dormir um pouco mais esta semana.",
+          "Sinto-me muito mais tranquila desde que trabalho remotamente.",
         ],
-        tip: "Futuro do pretérito em português = conditionnel présent em francês (devrais = deveria, voudrais = gostaria, pourriez = poderia).",
+        tip: "Com o mesmo sujeito, use sempre de + infinitivo (Je suis contente de travailler ici).",
       },
       {
         summary:
-          "No imperativo afirmativo, os pronomes vão depois do verbo ligados por hífen (e me/te viram moi/toi); no imperativo negativo, permanecem antes do verbo.",
+          "Explique regras profissionais com precisão: il faut / devoir / être obligé de (obrigação), il est interdit de / ne pas devoir (proibição), pouvoir / avoir le droit de (permissão).",
         exampleTranslations: [
-          "Descanse bem! Não vá dormir tarde demais.",
+          "Aqui temos o direito de escolher nossos horários, mas é proibido enviar e-mails no domingo.",
         ],
-        tip: "Segue a mesma lógica da colocação pronominal padrão do português: afirmativa pede ênclise (Repose-toi !), negativa puxa o pronome para antes do verbo (Ne te couche pas).",
+        tip: "Atenção à negação: ne pas devoir significa “não dever / ser proibido”, enquanto ne pas être obligé de significa “não ser obrigatório”.",
+      },
+      {
+        summary:
+          "Relate falas de colegas ou recrutadores usando um verbo introdutor + que (ou de + infinitivo para conselhos/ordens), ajustando os pronomes.",
+        exampleTranslations: [
+          "A recrutadora explica que a vaga começa em setembro e me aconselha a enviar meu portfólio.",
+        ],
+        tip: "Quando o verbo introdutor está no presente (elle explique que), os tempos verbais da frase original não mudam.",
+      },
+      {
+        summary:
+          "Transforme perguntas diretas em indiretas: perguntas de sim/não usam si, « qu’est-ce que » vira ce que e « qu’est-ce qui » vira ce qui.",
+        exampleTranslations: [
+          "Ela me perguntou se eu gostava de trabalhar em equipe e o que eu procurava em uma start-up.",
+        ],
+        tip: "Nunca mantenha est-ce que nem a inversão no discurso indireto (diga elle demande où tu habites).",
       },
     ],
   },
 
   "defi-2-7": {
     overview:
-      "Descrever lembranças culturais, cenários e hábitos antigos com o imparfait e refinar frases negativas com restrições.",
+      "Descrever patrimônio, lugares culturais e literatura usando o imparfait, localização espacial, expressões de duração (dès, en, jusqu’à), negação complexa e restrição (ne...que).",
     grammarPoints: [
       {
         summary:
-          "Constrói cenários de fundo, sentimentos, clima e hábitos repetidos no passado, correspondendo perfeitamente ao pretérito imperfeito do português (era, corríamos, fazia).",
+          "Pinte cenários, prédios antigos, sensações e hábitos repetidos no passado (“costumava fazer / fazia”).",
         formation:
-          "Pegue a forma de nous no presente, retire -ons para obter o radical e adicione -ais, -ais, -ait, -ions, -iez, -aient. Único radical irregular em toda a língua: être → ét- (j’étais, nous étions...).",
+          "Pegue a forma de nous no presente, retire -ons para achar o radical e adicione -ais, -ais, -ait, -ions, -iez, -aient. Único radical irregular em todo o francês: être → ét-.",
         exampleTranslations: [
-          "Quando eu era pequena, nós corríamos no jardim todo verão.",
+          "Antigamente, este bairro era industrial; os moradores iam pouco ao museu.",
         ],
-        tip: "A correspondência entre imparfait e pretérito imperfeito é quase exata, e a formação é uma das mais regulares de todo o francês.",
+        tip: "Corresponde diretamente ao pretérito imperfeito do português (era, fazíamos, iam).",
       },
       {
         summary:
-          "Substitua pas por marcadores mais precisos: ne...plus (não...mais), ne...jamais (nunca), ne...rien (nada), ne...personne (ninguém) e a restrição ne...que (só / apenas).",
+          "Descreva arquitetura, museus e livros situando elementos com clareza (au centre, au premier plan, au fond, à gauche de, en face de).",
         exampleTranslations: [
-          "Eu não assisto mais à TV, só escuto podcasts.",
+          "No centro da praça encontra-se uma midiateca luminosa de vidro e madeira.",
         ],
-        tip: "Nunca acumule pas com plus, jamais, rien ou personne: diga je ne regarde plus (e nunca je ne regarde pas plus). Ne...que funciona como seulement (só).",
+        tip: "Use se trouver / se situer para variar além de il y a ao descrever monumentos.",
+      },
+      {
+        summary:
+          "Dê precisão temporal com dès (a partir de já), en (tempo total gasto para concluir algo) e jusqu’à (até um limite).",
+        exampleTranslations: [
+          "Li este romance em três dias; a livraria fica aberta das nove às vinte horas.",
+        ],
+        tip: "En mede o tempo necessário para completar uma tarefa (j’ai lu ce livre en trois jours), diferente de dans (daqui a).",
+      },
+      {
+        summary:
+          "Expresse ausência total com ne... rien (nada), ne... personne (ninguém) e ne... aucun(e) + substantivo singular, e restrinja a um único elemento com ne... que (“apenas / só”).",
+        exampleTranslations: [
+          "Não conheço ninguém aqui que não goste de nenhum romance; eu só leio livros de bolso.",
+        ],
+        tip: "Ne... que funciona exatamente como seulement (“só / apenas”), sem ideia de negação.",
       },
     ],
   },
 
   "defi-2-8": {
     overview:
-      "Contar viagens e paisagens com fluidez usando os pronomes y e en e qualificando ações com advérbios em -ment.",
+      "Contar viagens e descrever paisagens com advérbios em -ment, alternância passé composé / imparfait, pronomes y/en + posição do adjetivo e o gérondif.",
     grammarPoints: [
       {
         summary:
-          "Y substitui um lugar (à/en/dans/chez...) ou à + coisa (penser à → j’y pense); en substitui de + substantivo ou quantidade (parler de → j’en parle).",
+          "Descreva o modo como você viaja ou aproveita um lugar (tranquillement, facilement, vraiment, prudemment).",
+        formation:
+          "Adjetivo no feminino singular + -ment (ou masculino + -ment se já terminar em vogal). Adjetivos em -ant/-ent viram -amment/-emment.",
         exampleTranslations: [
-          "Quioto? Eu fui lá no outono passado e guardo uma bela lembrança de lá.",
+          "Caminhamos tranquilamente ao longo da costa.",
         ],
-        tip: "Como o português não possui pronomes equivalentes a y e en, vale sempre perguntar qual preposição o verbo pede: se usa à ou indica lugar, use y; se usa de ou quantidade, use en.",
+        tip: "Paralelo direto aos advérbios em -mente do português (lentement = lentamente; facilement = facilmente).",
       },
       {
         summary:
-          "Descrevem o modo como uma ação acontece (lentement, doucement, facilement, vraiment), em paralelo direto aos advérbios em -mente do português.",
-        formation:
-          "Use o adjetivo no feminino singular + -ment (lent → lente → lentement); se o masculino já terminar em vogal, basta somar -ment (vrai → vraiment, facile → facilement); adjetivos em -ant/-ent viram -amment/-emment (couramment, prudemment).",
+          "Combine imparfait (paisagem, clima, clima emocional) com passé composé (acontecimentos pontuais que fizeram a viagem avançar).",
         exampleTranslations: [
-          "Nós caminhamos tranquilamente ao longo do rio.",
+          "Fazia um sol magnífico quando descobrimos este pequeno vilarejo.",
         ],
-        tip: "A regra é irmã da do português (tranquila → tranquilamente / tranquille → tranquillement). Lembre que -amment e -emment têm a mesma pronúncia: /-amã/.",
+        tip: "Pense em imparfait como o cenário de fundo e passé composé como a foto de um momento exato.",
+      },
+      {
+        summary:
+          "Use y para lugares / à + coisa, en para de + substantivo/quantidades, e lembre que adjetivos curtos comuns (beau, petit, grand, vieux, nouveau) vêm antes do substantivo.",
+        exampleTranslations: [
+          "Quioto? Eu fui lá no outono passado e guardo uma lembrança maravilhosa de lá.",
+        ],
+        tip: "Y substitui “lá / nisso”; en substitui “disso / de lá”.",
+      },
+      {
+        summary:
+          "Mostre duas ações simultâneas do mesmo sujeito (“enquanto faz”) ou o meio (“fazendo”).",
+        formation:
+          "Pegue a forma de nous no presente, retire -ons, adicione -ant e coloque en na frente. Apenas 3 irregulares: en étant, en ayant, en sachant.",
+        exampleTranslations: [
+          "Descobrimos de verdade um país conversando com seus moradores.",
+        ],
+        tip: "Só use gérondif quando os dois verbos tiverem exatamente o mesmo sujeito.",
       },
     ],
   },
 
-  // ==================== Défi 3 (B1) ====================
+  // ==================== Défi 3 (B1) — 9 Units × 4 Lessons ====================
   "defi-3-1": {
     overview:
-      "Narrar mudanças de vida articulando o contraste entre imparfait e passé composé e expressando sentimentos com infinitivo ou subjuntivo.",
+      "Evocar lembranças, origens familiares e projetos futuros com a alternância imparfait/passé composé, concordância com avoir, projetos, pronomes possessivos e oposição.",
     grammarPoints: [
       {
         summary:
-          "Use o imparfait para o cenário em curso, o clima ou o estado de fundo, e o passé composé para a ação pontual concluída que faz a narrativa avançar.",
+          "Construa narrativas de memória e origem contrastando cenário e hábitos contínuos (imparfait) com marcos concluídos no passado (passé composé).",
         exampleTranslations: [
-          "Chovia suavemente quando o trem entrou na estação.",
+          "Chovia suavemente quando meus avós deixaram seu vilarejo.",
         ],
-        tip: "Ponte direta com o português: imparfait = pretérito imperfeito (chovia) e passé composé = pretérito perfeito (entrou).",
+        tip: "Funciona exatamente como a dupla pretérito imperfeito + pretérito perfeito no português.",
       },
       {
         summary:
-          "Para expressar sentimentos (être ravi, être heureux, avoir peur), o mesmo sujeito pede de + infinitivo, enquanto dois sujeitos diferentes exigem que + subjonctif.",
+          "Com avoir, o particípio passado concorda em gênero e número APENAS quando o objeto direto (COD) aparece ANTES do verbo (via que, la/les ou combien de).",
         exampleTranslations: [
-          "Estou feliz por te rever e encantada que você esteja aqui.",
+          "As cartas que minha avó guardou contam sua trajetória.",
         ],
-        tip: "A regra espelha o português: sujeito único usa infinitivo (feliz por te rever); sujeitos distintos pedem que + subjuntivo (encantada que você esteja aqui).",
+        tip: "Pergunte “guardou o quê?” antes do verbo: se a resposta já apareceu (les lettres que...), o particípio concorda (gardées).",
+      },
+      {
+        summary:
+          "Expresse sonhos de mudança e projetos futuros usando avoir l’intention de, envisager de, compter + infinitivo ao lado do futur simple.",
+        exampleTranslations: [
+          "Estou pensando em passar um ano no Québec e contarei minhas lembranças em fotos.",
+        ],
+        tip: "Compter + infinitivo significa “pretender / planejar fazer algo”, sem a preposição de!",
+      },
+      {
+        summary:
+          "Evite repetir substantivos possuídos com le mien / la mienne / les leurs e contraste duas realidades com alors que ou tandis que.",
+        exampleTranslations: [
+          "A trajetória dele é muito diferente da minha: ele mora na cidade enquanto eu prefiro o campo.",
+        ],
+        tip: "Os pronomes possessivos sempre levam artigo definido (le mien = o meu; du mien = do meu).",
       },
     ],
   },
 
   "defi-3-2": {
     overview:
-      "Explorar tradições e contos dominando o subjonctif présent e destacando ideias centrais com estruturas de ênfase (mise en relief).",
+      "Debater tradições culturais e narrar contos com il faut que + subjonctif présent, mise en relief com c’est...qui/que, revisão de pronomes complementos e pronomes tônicos.",
     grammarPoints: [
       {
         summary:
-          "Exigido após que em expressões de necessidade (il faut que), vontade (je veux que), sentimento (je suis content que), dúvida (je doute que) ou concessão (bien que).",
+          "Obrigatório após que ao expressar necessidade (il faut que), conselho, desejo ou sentimento sobre tradições e códigos culturais.",
         formation:
-          "Pegue a forma de ils/elles no presente e retire -ent para obter o radical de je/tu/il·elle/ils·elles (terminações -e, -es, -e, -ent); em nous/vous, use o radical do imparfait com -ions/-iez. Irregulares essenciais: être (sois/soyons), avoir (aie/ayons), aller (aille/allions), faire (fasse), pouvoir (puisse), savoir (sache) e vouloir (veuille/voulions).",
+          "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il·elle/ils·elles; use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
         exampleTranslations: [
-          "É preciso que tiremos um tempo para escutar os mais velhos.",
+          "É preciso que tiremos tempo para ouvir os mais velhos.",
         ],
-        tip: "Mapeia quase diretamente para o presente do subjuntivo em português (il faut que je parte → é preciso que eu parta). Atenção: em francês, verbos de opinião na afirmativa (je pense que) usam indicativo, indo ao subjuntivo na negativa/interrogativa.",
+        tip: "Muito próximo do presente do subjuntivo em português — mas lembre-se de que après il faut que o subjuntivo é sempre obrigatório.",
       },
       {
         summary:
-          "Coloca em foco exatamente o elemento que você quer destacar em uma história ou opinião usando c’est ... qui / que e ce qui / ce que ... c’est.",
+          "Destaque uma pessoa, tradição ou detalhe específico da frase usando c’est / ce sont + elemento + qui (sujeito) ou que (objeto).",
         exampleTranslations: [
-          "O que me toca neste conto é a sua simplicidade.",
+          "É esta festa de família que reúne toda a vila a cada inverno.",
         ],
-        tip: "Funciona como as construções enfáticas O que ... é em português, mas em francês o retomador c’est (ou ce sont) antes do elemento destacado é obrigatório.",
+        tip: "Usa-se qui quando o elemento destacado é o sujeito do verbo seguinte, e que quando é o objeto.",
+      },
+      {
+        summary:
+          "Mantenha a narrativa fluida sem repetir personagens ou lugares: COD (le/la/les), COI (lui/leur), y (lugares/à) e en (de/quantidades).",
+        exampleTranslations: [
+          "O griô conhece esses contos de cor: ele os conta às crianças e lhes explica o sentido deles.",
+        ],
+        tip: "Na ordem dupla de pronomes: me/te/nous/vous → le/la/les → lui/leur → y → en.",
+      },
+      {
+        summary:
+          "Use os pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições (avec eux, chez moi, sans elle), para ênfase ou depois de c’est.",
+        exampleTranslations: [
+          "Ele adora lendas antigas; sem elas, esqueceríamos nossa história.",
+        ],
+        tip: "Nunca diga *avec il* ou *pour ils*: depois de preposição, use sempre lui (masc. sing.) e eux (masc. pl.).",
       },
     ],
   },
 
   "defi-3-3": {
     overview:
-      "Falar de línguas e intercâmbios culturais conectando ideias com pronomes relativos compostos e formulando hipóteses no presente.",
+      "Explorar a riqueza das línguas com pronomes relativos compostos (lequel/duquel/auquel), verbos de opinião (indicativo vs subjuntivo), indefinidos e hipóteses com si + imparfait.",
     grammarPoints: [
       {
         summary:
-          "Usados após preposições (avec, pour, dans, à, de) para retomar coisas ou ideias (para pessoas, em geral prefere-se qui), equivalentes a o qual / a qual / ao qual / do qual em português.",
+          "Usados após preposições (avec, pour, dans, à, de) para retomar coisas ou ideias (para pessoas, qui costuma ser preferido).",
         formation:
-          "Concorde em gênero e número (lequel, laquelle, lesquels, lesquelles) e faça a contração obrigatória com à (auquel, à laquelle, auxquels, auxquelles) e com de (duquel, de laquelle, desquels, desquelles).",
+          "Concorde em gênero e número; contraia à + lequel → auquel/auxquels/auxquelles e de + lequel → duquel/desquels/desquelles.",
         exampleTranslations: [
           "Eis a língua pela qual me interesso há três anos.",
         ],
-        tip: "Verifique sempre a regência do verbo em francês: s’intéresser pede à (à laquelle), mesmo quando em português dizemos interessar-se por (pela qual).",
+        tip: "Espelho de “o qual / à qual / dos quais” em português.",
       },
       {
         summary:
-          "Imagina uma situação hipotética no presente ou no futuro (Se eu tivesse..., eu viajaria...). Nunca use o conditionnel imediatamente depois de si.",
+          "Opinião afirmativa pede indicativo (je pense que c’est utile); opinião negativa ou interrogativa com inversão expressa dúvida e aciona o subjonctif (je ne pense pas que ce soit vrai).",
         exampleTranslations: [
-          "Se eu falasse quatro línguas, leria os romances na versão original.",
+          "Acredito que o latim ajuda a entender o francês, mas não acho que seja obrigatório.",
         ],
-        tip: "Diferença importante em relação ao português: onde dizemos Se eu falasse (imperfeito do subjuntivo), o francês usa o imparfait do indicativo (Si je parlais) combinado com o conditionnel présent (je lirais).",
+        tip: "Exatamente como em português: “acho que é” (indicativo) vs. “não acho que seja” (subjuntivo)!",
+      },
+      {
+        summary:
+          "Quantifique línguas, falantes ou empréstimos linguísticos de forma imprecisa com certain(e)s, plusieurs, quelques e chacun(e).",
+        exampleTranslations: [
+          "Várias línguas regionais ainda sobrevivem, e certas palavras vêm diretamente do árabe.",
+        ],
+        tip: "Plusieurs é sempre invariável (sem feminino) e seguido de plural.",
+      },
+      {
+        summary:
+          "Imagine uma hipótese presente ou futura (“Se todos falássemos a mesma língua, perderíamos diversidade”). Nunca use conditionnel logo após si!",
+        exampleTranslations: [
+          "Se todos falássemos a mesma língua, perderíamos uma grande riqueza cultural.",
+        ],
+        tip: "Em português usamos imperfeito do subjuntivo (“se falássemos”); em francês usa-se sempre o imparfait do indicativo (si nous parlions).",
       },
     ],
   },
 
   "defi-3-4": {
     overview:
-      "Falar de artes cênicas e trajetórias usando o relativo dont, situando ações anteriores no passado com o plus-que-parfait e expressando simultaneidade com o gérondif.",
+      "Falar de teatro, circo, ópera e cinema com o pronome dont, participe présent, plus-que-parfait e expressões de anterioridade, posterioridade e simultaneidade.",
     grammarPoints: [
       {
         summary:
-          "Substitui qualquer complemento introduzido por de (parler de, avoir besoin de, être fier de) ou expressa posse, correspondendo a de que / do qual / cujo(a) em português.",
+          "Substitui qualquer complemento introduzido por de (parler de, avoir besoin de, être fier de ou posse “cujo/cuja”).",
         exampleTranslations: [
-          "É o filme de que eu te falei ontem à noite.",
+          "É a peça de teatro de que todo mundo está falando nesta temporada.",
         ],
-        tip: "Não repita de nem use pronome possessivo após dont: diga le livre dont j’ai besoin (o livro de que preciso) e l’auteur dont le roman est célèbre (o autor cujo romance é famoso).",
+        tip: "Um único pronome (dont) cobre “de que”, “do qual” e “cujo/a” — nunca repita de depois dele.",
       },
       {
         summary:
-          "Indica uma ação passada anterior a outro acontecimento também no passado, espelho direto do pretérito mais-que-perfeito composto em português (tinha começado, havia partido).",
-        formation:
-          "Auxiliar avoir ou être no imparfait (j’avais... / j’étais...) + particípio passado, mantendo exatamente as mesmas regras de concordância do passé composé.",
+          "Forma invariável em -ant (sem en) usada em críticas e programas culturais para substituir qui + verbo (“um festival que reúne...”).",
         exampleTranslations: [
-          "Quando nós chegamos, o espetáculo já tinha começado.",
+          "É um circo que mistura acrobacias, música ao vivo e teatro.",
         ],
-        tip: "Se você já domina o imparfait e o passé composé, o plus-que-parfait sai naturalmente: basta colocar o auxiliar no imparfait.",
+        tip: "Ao contrário do adjetivo verbal, o participe présent com complemento verbal nunca varia em gênero ou número.",
       },
       {
         summary:
-          "Mostra duas ações simultâneas praticadas pelo mesmo sujeito ou o meio/modo pelo qual algo é feito, em paralelo ao gerúndio do português.",
+          "Expresse uma ação passada que ocorreu ainda antes de outro fato no passado (“tinha feito”) ao resumir enredos ou carreiras.",
         formation:
-          "Pegue a forma de nous no presente, retire -ons, acrescente -ant e coloque en na frente (nous lisons → en lisant). Apenas três irregulares: en étant (être), en ayant (avoir) e en sachant (savoir).",
+          "Auxiliar (avoir ou être no imparfait) + participe passé (com concordância quando o auxiliar for être ou houver COD anterior).",
         exampleTranslations: [
-          "Eu aprendo muito lendo um pouco toda manhã.",
+          "Quando chegamos, o espetáculo já tinha começado.",
         ],
-        tip: "Atenção à grande diferença com o português: o francês nunca usa gérondif para ação em andamento (estou lendo ≠ je suis en lisant; use je suis en train de lire ou apenas je lis).",
+        tip: "Equivale exatamente ao pretérito mais-que-perfeito composto do português (tinha começado = avait commencé).",
+      },
+      {
+        summary:
+          "Organize cenas no tempo: avant de + infinitivo (antes de), après + infinitivo passado (depois de ter feito), pendant que / alors que / au moment où (ao mesmo tempo).",
+        exampleTranslations: [
+          "Depois de cumprimentar o público, os atores deixaram o palco enquanto a plateia aplaudia.",
+        ],
+        tip: "Atenção ao clássico do francês: après exige infinitivo passado (après avoir salué), nunca infinitivo simples.",
       },
     ],
   },
 
   "defi-3-5": {
     overview:
-      "Debater hiperconexão e hábitos digitais articulando concessão, finalidade e ações anteriores no subjuntivo com o subjonctif passé.",
+      "Analisar aplicativos, redes sociais e engajamento digital usando concessão, pronomes indefinidos, finalidade com pour que e o subjonctif passé.",
     grammarPoints: [
       {
         summary:
-          "Reconhece um contraste ou obstáculo: bien que e quoique (embora / ainda que) pedem oração no subjonctif, enquanto malgré (apesar de) vai seguido diretamente de substantivo.",
+          "Reconheça um contraste (“embora / apesar de”). Bien que pede oração com subjonctif; malgré pede diretamente um substantivo (nunca *malgré que*).",
         exampleTranslations: [
-          "Embora chova, nós saímos para caminhar sem celular.",
-          "Apesar do cansaço, ela terminou o seu artigo.",
+          "Embora os aplicativos sejam práticos, prefiro ler no papel.",
+          "Apesar do analfabetismo digital, muitas oficinas ajudam iniciantes.",
         ],
-        tip: "O espelho com o português é ótimo (embora + subjuntivo; apesar de + substantivo). Evite a armadilha de traduzir apesar de que como malgré que — na norma padrão, use bien que.",
+        tip: "Même si pede indicativo (“mesmo que” no sentido real), enquanto bien que exige subjonctif.",
       },
       {
         summary:
-          "Expressa finalidade com pour / afin de + infinitivo quando o sujeito é o mesmo nas duas partes, e com pour que / afin que + subjonctif quando os sujeitos são diferentes.",
+          "Refira-se a usuários ou comportamentos digitais de forma geral respeitando a concordância verbal (chacun / personne → singular; tous → plural).",
         exampleTranslations: [
-          "Eu desativo as notificações para continuar concentrada.",
-          "Ele fala devagar para que todo mundo entenda.",
+          "Todo mundo usa smartphone, mas cada um tem sua própria forma de ficar conectado.",
         ],
-        tip: "Funciona exatamente como em português: mesmo sujeito → para + infinitivo; sujeitos diferentes → para que + subjuntivo.",
+        tip: "Tout le monde leva sempre o verbo no singular (tout le monde utilise), igual a “todo mundo usa”.",
       },
       {
         summary:
-          "Usado após um gatilho de subjuntivo quando a ação subordinada aconteceu antes do verbo principal, equivalente ao pretérito perfeito composto do subjuntivo (que você tenha conseguido).",
+          "Use pour / afin de + infinitivo quando os sujeitos são iguais, e pour que / afin que + subjonctif quando os sujeitos são diferentes.",
+        exampleTranslations: [
+          "Este professor publica vídeos curtos para que seus alunos entendam melhor a lição.",
+        ],
+        tip: "Mesma regra do português: “para entender” (mesmo sujeito) vs. “para que entendam” (sujeitos diferentes).",
+      },
+      {
+        summary:
+          "Use o subjonctif passé após gatilhos de emoção, surpresa ou opinião (ça m’étonne que, je suis contente que) quando a ação ocorreu ANTES do verbo principal.",
         formation:
-          "Auxiliar avoir ou être no subjonctif présent (que j’aie, que tu aies... / que je sois, que tu sois...) + particípio passado.",
+          "Auxiliar (avoir ou être no subjonctif présent: aie/sois...) + participe passé.",
         exampleTranslations: [
-          "Estou feliz que você tenha conseguido se desconectar neste fim de semana.",
+          "Me surpreende que essa campanha nas redes tenha tido tanto impacto.",
         ],
-        tip: "Mesma correspondência exata com o português: je suis contente que tu aies pu = estou feliz que você tenha conseguido.",
+        tip: "Espelho direto do pretérito perfeito composto do subjuntivo em português (“tenha tido” = ait eu).",
       },
     ],
   },
 
   "defi-3-6": {
     overview:
-      "Analisar consumo responsável e mídia alternando a ênfase na voz passiva e relatando falas no passado com o discurso indireto.",
+      "Analisar mídia, checagem de fatos e publicidade com a voz passiva, certeza vs. dúvida, verbos introdutores e discurso indireto no passado.",
     grammarPoints: [
       {
         summary:
-          "Coloca o foco sobre quem ou o que recebe a ação, conjugando être no tempo desejado e sempre concordando o particípio passado com o sujeito.",
+          "Destaque quem sofre a ação em notícias e manchetes. Conjugue être no tempo desejado e concorde sempre o particípio passado com o sujeito.",
         formation:
-          "Être (no tempo verbal necessário: est vendu, a été votée, sera réparé) + particípio passado (em concordância com o sujeito) + par (agente da ação) ou de (sentimento/estado).",
+          "être (no tempo alvo) + participe passé (concorda com o sujeito) + par (ação) ou de (estado/sentimento).",
         exampleTranslations: [
-          "Estes produtos são fabricados por artesãos locais.",
-          "Esta marca é apreciada por todos.",
+          "Essa notícia falsa foi compartilhada por milhares de internautas.",
+          "Este programa é apreciado por todos.",
         ],
-        tip: "Igual à voz passiva analítica do português (ser + particípio), mas atenção à preposição do agente: par para ações concretas e de para sentimentos ou estados (appréciée de tous).",
+        tip: "Use de em vez de par com verbos de estado ou sentimento (apprécié de, aimé de, entouré de).",
       },
       {
         summary:
-          "Quando o verbo introdutor está no passado (elle a dit que...), o tempo verbal da fala original recua um passo na concordância temporal.",
-        formation:
-          "Após verbo declarativo no passado (a dit, a expliqué, a affirmé): présent → imparfait (viens → venait), passé composé → plus-que-parfait (ai fini → avait fini) e futur simple → conditionnel présent (viendrai → viendrait).",
+          "Avalie informações na mídia: certeza (je suis sûr que, il est évident que) pede indicativo; dúvida (je doute que, il est peu probable que) exige subjonctif.",
         exampleTranslations: [
-          "Ela explicou que comprava menos on-line.",
-          "Ele prometeu que consertaria o seu celular.",
+          "Tenho certeza de que esta fonte é confiável, mas duvido que este anúncio diga toda a verdade.",
         ],
-        tip: "A transposição dos tempos é idêntica à do português (venho → vinha; terminei → tinha terminado; virei → viria).",
+        tip: "Cuidado com il est probable que (indicativo) vs. il est peu probable que (subjonctif).",
+      },
+      {
+        summary:
+          "Substitua o genérico dire por verbos introdutores precisos (affirmer, préciser, déclarer, reprocher, promettre) que transmitem tom e intenção.",
+        exampleTranslations: [
+          "A associação critica as marcas por mirarem nas crianças e afirma que uma lei é necessária.",
+        ],
+        tip: "Reprocher segue a estrutura reprocher à quelqu’un de + infinitivo.",
+      },
+      {
+        summary:
+          "Quando o verbo introdutor está no passado (elle a dit que...), recue um degrau o tempo verbal da fala original.",
+        formation:
+          "Présent → imparfait · Passé composé → plus-que-parfait · Futur simple → conditionnel présent.",
+        exampleTranslations: [
+          "Ela explicou que sempre verificava suas fontes antes de compartilhar um artigo.",
+          "Ele prometeu que reduziria o número de anúncios.",
+        ],
+        tip: "A concordância temporal é quase idêntica à do português (“vou reduzir” → “prometeu que reduziria”).",
       },
     ],
   },
 
   "defi-3-7": {
     overview:
-      "Argumentar sobre ecologia e meio ambiente distinguindo nuances de causa e consequência e precisando condições além do si.",
+      "Debater reciclagem, ecocidadania e mudanças climáticas com condição (à condition que, au cas où), exclusão/inclusão, causa/consequência e expressão do medo.",
     grammarPoints: [
       {
         summary:
-          "Diferencie a origem e o resultado dos fatos: grâce à (causa positiva + substantivo), à cause de (causa negativa + substantivo), puisque (motivo já conhecido = já que) e si bien que (consequência natural = de modo que).",
+          "Vá além do si simples para indicar condições rigorosas ou precauções: à condition que / à moins que + subjonctif; au cas où + conditionnel.",
         exampleTranslations: [
-          "Graças às ciclovias, muitos moradores andam de bicicleta.",
+          "Reduziremos nosso lixo contanto que cada um mude seus hábitos.",
+          "Leve uma garrafa para o caso de fazer calor.",
         ],
-        tip: "Grâce à (graças a) e à cause de (por causa de) mantêm o mesmo valor positivo/negativo do português. Como em português, comme (como) com valor de causa vem sempre no início da frase.",
+        tip: "Com o mesmo sujeito, prefira à condition de + infinitivo.",
       },
       {
         summary:
-          "Vá além do si básico para impor condições estritas (à condition que + subjonctif) ou prevenir imprevistos (au cas où + conditionnel).",
+          "Expresse regras de reciclagem e exceções com precisão: sauf / excepté / à l’exception de (exclusão) vs. y compris / inclus (inclusão).",
         exampleTranslations: [
-          "Nós teremos sucesso contanto que cada um mude seus hábitos.",
-          "Leve uma garrafinha caso faça calor.",
+          "Todas as embalagens vão na lixeira amarela, incluindo caixas de papelão, exceto vidro.",
         ],
-        tip: "À condition que segue o português (contanto que + subjuntivo), mas atenção a au cas où: enquanto em português usamos subjuntivo (caso faça calor), o francês exige conditionnel (au cas où il ferait chaud).",
+        tip: "Y compris é invariável antes do substantivo (y compris les boîtes).",
+      },
+      {
+        summary:
+          "Explique fenômenos climáticos com clareza: grâce à (causa positiva), à cause de / faute de (causa negativa/falta), si bien que / par conséquent (consequência).",
+        exampleTranslations: [
+          "A temperatura sobe rapidamente, de modo que certas espécies migram para o norte.",
+        ],
+        tip: "Faute de significa “por falta de” e vem seguido diretamente de substantivo sem artigo (faute de temps).",
+      },
+      {
+        summary:
+          "Expresse preocupação ambiental usando avoir peur de / craindre de + infinitivo (mesmo sujeito) ou avoir peur que / craindre que + subjonctif (sujeitos diferentes).",
+        exampleTranslations: [
+          "Os moradores temem que a elevação do nível do mar ameace o litoral.",
+        ],
+        tip: "Na escrita cuidada, o ne expletivo aparece após craindre que (sem valor negativo): craindre que la mer ne menace.",
       },
     ],
   },
 
   "defi-3-8": {
     overview:
-      "Debater engajamento cívico e reivindicações sociais com estruturas de destaque, verbos de vontade, particípio composto e condicional jornalístico.",
+      "Debater desigualdades, movimentos sociais e incivilidades com realce (ce qui/ce que/ce dont), expressão da vontade, participe présent composé e conditionnel de informação incerta.",
     grammarPoints: [
       {
         summary:
-          "Destaque o que provoca indignação, esperança ou debate em questões sociais, escolhendo ce qui, ce que ou ce dont conforme a regência do verbo e fechando com c’est / ce sont.",
+          "Destaque o que provoca indignação, esperança ou debate escolhendo ce qui / ce que / ce dont conforme a função gramatical, fechando com c’est / ce sont.",
         formation:
-          "Combine o pronome com a função sintática antes de c’est / ce sont: ce qui + verbo (sujeito), ce que + sujeito + verbo (objeto direto) e ce dont + verbo regido por de.",
+          "ce qui (+ verbo) para sujeito · ce que (+ sujeito + verbo) para objeto direto · ce dont (+ verbo com de).",
         exampleTranslations: [
           "O que é novo é a variedade das reivindicações.",
-          "Aquilo de que me orgulho é ter compreendido as ideias principais.",
+          "Do que me orgulho é de ter entendido as ideias principais.",
         ],
-        tip: "Não esqueça ce dont sempre que o verbo pedir de (être fier de, avoir besoin de): equivale a aquilo de que em português.",
+        tip: "Verifique sempre a regência do verbo: avoir besoin de / être fier de exigem ce dont.",
       },
       {
         summary:
-          "Gradue exigências do tom polido (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne), usando infinitivo com sujeito único e que + subjonctif com sujeitos distintos.",
+          "Gradue pedidos do educado (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne). Mesmo sujeito → infinitivo; sujeitos diferentes → que + subjonctif.",
         formation:
-          "Mesmo sujeito → infinitivo (Je souhaite participer; J’exige d’être écoutée); sujeitos diferentes → vouloir / souhaiter / réclamer / exiger / ordonner + que + subjonctif.",
+          "Mesmo sujeito → infinitivo (Je souhaite participer) · Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
         exampleTranslations: [
-          "Nós exigimos que as empresas alcancem a paridade.",
-          "Os moradores reivindicam que a prefeitura aja contra o barulho.",
+          "Exigimos que as empresas alcancem a paridade.",
+          "Os moradores exigem que a prefeitura aja contra o barulho.",
         ],
-        tip: "Falso amigo importante: réclamer significa reivindicar / exigir (não apenas reclamar no sentido de se queixar, que é se plaindre ou râler). Vocabulário-chave da unidade: une revendication, le mécontentement, la grogne, le ras-le-bol, ne rien lâcher.",
+        tip: "Lembre o vocabulário-chave da unidade: une revendication, la grogne, le ras-le-bol, ne rien lâcher.",
       },
       {
         summary:
-          "Forma escrita e formal para expressar uma causa anterior (tendo constatado..., tendo brigado...) quando as duas orações compartilham exatamente o mesmo sujeito.",
+          "Forma escrita elegante para indicar uma causa anterior (“tendo constatado...”, “tendo discutido...”) quando ambas as orações têm o mesmo sujeito.",
         formation:
-          "Construa com ayant ou étant (com concordância!) + particípio passado; na negativa, ne ... pas envolve ayant/étant (n’ayant pas reçu, s’étant disputée).",
+          "ayant + particípio passado (com avoir) ou étant + particípio passado concordado (com être / pronominais). A negação envolve ayant/étant.",
         exampleTranslations: [
-          "Não tendo constatado nenhuma diminuição dos incômodos, renovo o meu pedido.",
-          "Tendo brigado com todos os seus vizinhos, ela decidiu se mudar.",
+          "Não tendo constatado nenhuma diminuição dos ruídos, renovo meu pedido.",
+          "Tendo discutido com todos os vizinhos, ela decidiu se mudar.",
         ],
-        tip: "Equivale diretamente ao gerúndio composto formal do português (tendo constatado, tendo brigado), muito comum em cartas oficiais e petições.",
+        tip: "Muito usado em cartas formais de reclamação e redações DELF B1.",
       },
       {
         summary:
-          "A imprensa e os debates usam o conditionnel présent para relatar dados ou estudos ainda não confirmados, frequentemente junto de expressões idiomáticas de indignação como broyer du noir, avoir le sang chaud e être la partie émergée de l’iceberg.",
+          "A imprensa usa o conditionnel présent para relatar fatos ainda não confirmados (“7,7 milhões de pessoas estariam em situação precária”).",
         exampleTranslations: [
-          "Segundo este relatório, 7,7 milhões de pessoas estariam em situação de emprego precário.",
-          "Resmungar deixaria a pessoa mais lúcida, mas é preciso evitar o pessimismo.",
+          "Segundo este relatório, 7,7 milhões de pessoas estariam em situação de subemprego.",
+          "Reclamar tornaria a pessoa mais lúcida, mas é preciso evitar ficar remoendo tristeza.",
         ],
-        tip: "O jornalismo brasileiro usa o mesmo recurso com o futuro do pretérito (estariam, deixaria). Nas expressões: broyer du noir = ficar remoendo tristeza/pessimismo; avoir le sang chaud = ter sangue quente; la partie émergée de l’iceberg = a ponta do iceberg.",
+        tip: "Igual ao jornalismo em português (“segundo o relatório, estariam...”).",
       },
     ],
   },
 
   "defi-3-9": {
     overview:
-      "Refletir sobre diversidade, escolhas e direitos humanos usando o conditionnel passé, hipóteses irreais no passado, estruturas de necessidade e conectores temporais.",
+      "Refletir sobre paridade, estereótipos e direitos humanos com conditionnel passé, hipótese no passado, expressão da necessidade, avant que/après que e n’importe qui/quoi.",
     grammarPoints: [
       {
         summary:
-          "Expressa arrependimentos no passado (j’aurais adoré), reprovações (tu aurais dû) ou informações passadas ainda não confirmadas no jornalismo (le patron l’aurait embauchée).",
+          "Expresse arrependimentos (j’aurais adoré), críticas/reproches (tu aurais dû) ou fatos passados não confirmados no jornalismo.",
         formation:
-          "Auxiliar avoir ou être no conditionnel présent (j’aurais... / je serais...) + particípio passado (com concordância quando o auxiliar é être). Pares mais frequentes: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu.",
+          "Auxiliar (avoir ou être no conditionnel présent: j’aurais / je serais) + participe passé.",
         exampleTranslations: [
-          "Eu teria adorado tanto produzir essa reportagem!",
-          "Você deveria ter soado o alarme mais cedo.",
+          "Eu teria adorado demais fazer essa reportagem!",
+          "Você deveria ter dado o alarme mais cedo.",
         ],
-        tip: "Espelho direto do futuro do pretérito composto em português (teria adorado, deveria ter soado, teria contratado).",
+        tip: "Tu aurais dû equivale exatamente a “você deveria ter...”.",
       },
       {
         summary:
-          "Reimagina um desfecho passado que não aconteceu (Se eu tivesse..., teria...). Nunca coloque o conditionnel logo após si.",
+          "Reimagine um desfecho passado que não aconteceu (“Se ela tivesse obtido..., a empresa a teria contratado”). Nunca coloque conditionnel logo após si.",
         formation:
-          "Par fixo para hipóteses irreais no passado: Si + plus-que-parfait (avais / étais + PP) → conditionnel passé (aurais / serais + PP). Compare com a hipótese no presente: Si + imparfait → conditionnel présent.",
+          "Si + plus-que-parfait (avais / étais + PP) → conditionnel passé (aurais / serais + PP).",
         exampleTranslations: [
-          "Se ela tivesse obtido o mestrado, a empresa a teria contratado.",
-          "Se eu tivesse feito teatro no ensino médio, eu talvez teria entrado no conservatório.",
+          "Se ela tivesse obtido seu mestrado, a empresa a teria contratado.",
+          "Se eu tivesse feito teatro no ensino médio, talvez tivesse entrado no conservatório.",
         ],
-        tip: "Atenção ao modo após si: em português usamos mais-que-perfeito do subjuntivo (Se ela tivesse obtido), mas em francês usa-se o plus-que-parfait do indicativo (Si elle avait obtenu).",
+        tip: "Contraste com a hipótese no presente (Défi 3 U3): si + imparfait → conditionnel présent.",
       },
       {
         summary:
-          "Defenda direitos, paridade e solidariedade combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable, impératif, primordial) com de + infinitivo (regra geral) ou que + subjonctif (sujeito específico).",
+          "Defenda causas e direitos combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable) com de + infinitivo (geral) ou que + subjonctif (sujeito específico).",
         formation:
-          "Use il est + adjetivo + de + infinitivo para uma verdade geral, e il est + adjetivo + que + subjonctif quando especificar quem deve agir.",
+          "Verdade geral → il est essentiel de + infinitivo · Sujeito nomeado → il est primordial que + subjonctif.",
         exampleTranslations: [
           "É indispensável ser autônomo e solidário.",
           "É primordial que os deputados cumpram suas promessas sobre a paridade.",
         ],
-        tip: "Mesma divisão do português entre infinitivo e subjuntivo, mas lembre-se da preposição obrigatória de antes do infinitivo em francês (Il est indispensable d’être ≠ É indispensável ser). Note também tenir ses promesses = cumprir suas promessas.",
+        tip: "Sempre que você nomear quem deve agir (que les députés...), acione o subjonctif.",
       },
       {
         summary:
-          "Observe a divisão de modo nos conectores temporais: avant que exige subjonctif, enquanto après que e une fois que pedem indicatif. Use n’importe qui / quoi / où / quand / comment para qualquer pessoa, coisa, lugar, hora ou jeito.",
+          "Atenção à troca de modo: avant que exige subjonctif, enquanto après que e une fois que pedem indicativo! Use n’importe qui / quoi / où / quand / comment para “qualquer pessoa / coisa / lugar...”.",
         formation:
-          "avant que + subjonctif (avant qu’il parte); après que / une fois que + indicatif (après qu’il est arrivé, une fois que tu auras fini); n’importe + pronome interrogativo (qui, quoi, où, quand, comment).",
+          "avant que + subjonctif · après que / une fois que + indicatif · n’importe + pronome interrogativo.",
         exampleTranslations: [
-          "Antes que a assembleia votasse essa lei, o debate durou meses.",
-          "Depois que a guerra eclodiu, voluntários o acolheram; qualquer pessoa pode ajudar.",
+          "Antes que a assembleia votasse esta lei, o debate durou meses.",
+          "Depois que a guerra estourou, voluntários o acolheram; qualquer pessoa pode ajudar.",
         ],
-        tip: "O contraste de modo combina com o português (antes que + subjuntivo; depois que + indicativo). Na fala coloquial, « Tu dis n’importe quoi ! » significa « Você está falando besteira / nada a ver! ».",
+        tip: "Expressão informal muito comum: « Tu dis n’importe quoi ! » = “Você está falando besteira / qualquer coisa!”.",
       },
     ],
   },

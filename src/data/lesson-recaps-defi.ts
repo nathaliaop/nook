@@ -1,321 +1,46 @@
 import type { LessonRecap } from "./lesson-recaps";
 
 export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
-  // ==================== Défi 1 (A1) ====================
-  "defi-1-1": {
-    unitId: "defi-1-1",
-    grammarPoints: [
-      {
-        pattern: "Être & Avoir au présent",
-        summary: "Core foundation verbs for identity, nationality, profession (être) and age or possession (avoir).",
-        examples: [
-          { text: "Je suis étudiante et j’ai vingt-cinq ans.", translation: "I am a student and I am 25 years old." },
-          { text: "Ils sont français et ils ont un chat.", translation: "They are French and they have a cat." },
-        ],
-        formation: {
-          rule: "Both être and avoir are irregular and memorized directly:",
-          rows: [
-            { label: "être", value: "je suis · tu es · il/elle est · nous sommes · vous êtes · ils/elles sont" },
-            { label: "avoir", value: "j’ai · tu as · il/elle a · nous avons · vous avez · ils/elles ont" },
-          ],
-        },
-      },
-      {
-        pattern: "Les articles définis & indéfinis (le/la/les · un/une/des)",
-        summary: "Every French noun carries masculine or feminine gender; use un/une/des for introducing something new and le/la/l’/les for specific or general categories.",
-        examples: [
-          { text: "C’est un livre intéressant. J’aime le cinéma.", translation: "It's an interesting book. I like cinema." },
-        ],
-      },
-    ],
-  },
-
-  "defi-1-2": {
-    unitId: "defi-1-2",
-    grammarPoints: [
-      {
-        pattern: "Les verbes réguliers en -er au présent",
-        summary: "Covers the vast majority of French verbs (parler, aimer, habiter, regarder, écouter).",
-        examples: [
-          { text: "J’écoute de la musique et nous regardons un film.", translation: "I listen to music and we watch a movie." },
-        ],
-        formation: {
-          rule: "Drop -er from the infinitive to get the stem, then add the present endings:",
-          exampleVerb: "parler → stem: parl-",
-          rows: [
-            { label: "je / tu / il·elle", value: "parle (-e) · parles (-es) · parle (-e)" },
-            { label: "nous / vous / ils·elles", value: "parlons (-ons) · parlez (-ez) · parlent (-ent)" },
-          ],
-          irregulars: "Note: -e, -es, -e, and -ent are all silent!",
-        },
-      },
-      {
-        pattern: "La négation simple (ne ... pas)",
-        summary: "Wrap ne (or n’ before a vowel/h) and pas directly around the conjugated verb. Indefinite/partitive articles un/une/des become de/d’ after a negative verb (except with être).",
-        examples: [
-          { text: "Je n’aime pas le café, je ne bois pas de thé.", translation: "I don't like coffee; I don't drink tea." },
-        ],
-      },
-    ],
-  },
-
-  "defi-1-3": {
-    unitId: "defi-1-3",
-    grammarPoints: [
-      {
-        pattern: "Il y a & les prépositions de lieu",
-        summary: "Describe what exists in a neighborhood (il y a / il n’y a pas de) and where things sit (à côté de, en face de, près de, entre, devant, derrière).",
-        examples: [
-          { text: "Il y a une boulangerie en face de la gare.", translation: "There is a bakery across from the station." },
-        ],
-      },
-      {
-        pattern: "L’impératif présent (directions & conseils)",
-        summary: "Give directions or gentle commands without stating a subject pronoun.",
-        examples: [
-          { text: "Tournez à gauche, puis continuez tout droit !", translation: "Turn left, then keep going straight!" },
-        ],
-        formation: {
-          rule: "Take the present tense tu, nous, and vous forms and drop the subject pronoun. For -er verbs (and aller), drop the final -s on the tu form:",
-          exampleVerb: "tourner → tourne / tournons / tournez",
-          rows: [
-            { label: "tu (-er verbs)", value: "tu tournes → Tourne ! (drop -s)" },
-            { label: "nous / vous", value: "Tournons ! / Tournez !" },
-          ],
-          irregulars: "être (sois, soyons, soyez) · avoir (aie, ayons, ayez) · savoir (sache, sachons, sachez).",
-        },
-        relatedLessons: [{ label: "Verbes en -er", unitId: "defi-1-2", unitCode: "Défi 1 U2" }],
-      },
-    ],
-  },
-
-  "defi-1-4": {
-    unitId: "defi-1-4",
-    grammarPoints: [
-      {
-        pattern: "Les verbes pronominaux (se lever, se coucher, se préparer)",
-        summary: "Used for daily routines where the action reflects back on the subject.",
-        examples: [
-          { text: "Je me lève à sept heures et je me promène le soir.", translation: "I get up at seven and take a walk in the evening." },
-        ],
-        formation: {
-          rule: "Add the matching reflexive pronoun directly before the conjugated verb:",
-          exampleVerb: "se lever → stem: lèv-/lev-",
-          rows: [
-            { label: "je / tu / il·elle", value: "je me lève · tu te lèves · il/elle se lève" },
-            { label: "nous / vous / ils·elles", value: "nous nous levons · vous vous levez · ils/elles se lèvent" },
-          ],
-          irregulars: "In the negative, ne goes before the reflexive pronoun: Je ne me lève pas tôt.",
-        },
-      },
-      {
-        pattern: "Dire l’heure & les moments de la journée",
-        summary: "Use il est + heure (et quart, et demie, moins le quart) and le matin / l’après-midi / le soir for habits.",
-        examples: [
-          { text: "Il est huit heures et demie. Le matin, je lis vingt minutes.", translation: "It's 8:30. In the morning, I read for twenty minutes." },
-        ],
-      },
-    ],
-  },
-
-  "defi-1-5": {
-    unitId: "defi-1-5",
-    grammarPoints: [
-      {
-        pattern: "Le futur proche (aller au présent + infinitif)",
-        summary: "Express upcoming plans or something about to happen soon.",
-        examples: [
-          { text: "Ce week-end, nous allons visiter un musée.", translation: "This weekend, we're going to visit a museum." },
-        ],
-        formation: {
-          rule: "Conjugate aller in the present tense + infinitive verb:",
-          exampleVerb: "aller + partir",
-          rows: [
-            { label: "je / tu / il·elle", value: "je vais partir · tu vas partir · il/elle va partir" },
-            { label: "nous / vous / ils·elles", value: "nous allons partir · vous allez partir · ils/elles vont partir" },
-          ],
-          irregulars: "Negation wraps around aller: Je ne vais pas sortir ce soir.",
-        },
-      },
-      {
-        pattern: "Pouvoir, vouloir, devoir + infinitif",
-        summary: "Modal verbs for ability/permission (pouvoir), desire (vouloir), and obligation (devoir).",
-        examples: [
-          { text: "Tu peux venir demain ? Je dois finir un projet.", translation: "Can you come tomorrow? I have to finish a project." },
-        ],
-        formation: {
-          rule: "Memorize the singular stems (x/x/t or s/s/t) and plural stems:",
-          rows: [
-            { label: "pouvoir", value: "peux · peux · peut · pouvons · pouvez · peuvent" },
-            { label: "vouloir", value: "veux · veux · veut · voulons · voulez · veulent" },
-            { label: "devoir", value: "dois · dois · doit · devons · devez · doivent" },
-          ],
-        },
-      },
-    ],
-  },
-
-  "defi-1-6": {
-    unitId: "defi-1-6",
-    grammarPoints: [
-      {
-        pattern: "Initiation au passé composé (avoir / être + participe passé)",
-        summary: "Talk about completed events in the past. Most verbs use avoir; movement/change-of-state verbs and all pronominal verbs use être.",
-        examples: [
-          { text: "Hier, j’ai mangé au restaurant et je suis rentrée tard.", translation: "Yesterday, I ate at a restaurant and came home late." },
-        ],
-        formation: {
-          rule: "Auxiliary (avoir or être in the present) + participe passé:",
-          rows: [
-            { label: "-er verbs → -é", value: "parler → parlé · manger → mangé" },
-            { label: "-ir verbs → -i", value: "finir → fini · choisir → choisi" },
-            { label: "-re verbs → -u", value: "vendre → vendu · attendre → attendu" },
-          ],
-          irregulars: "Key irregular participles: faire → fait · être → été · avoir → eu · prendre → pris · voir → vu · lire → lu · venir → venu.",
-        },
-        relatedLessons: [
-          { label: "Être & Avoir", unitId: "defi-1-1", unitCode: "Défi 1 U1" },
-          { label: "Accords du passé composé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
-        ],
-      },
-    ],
-  },
-
-  "defi-1-7": {
-    unitId: "defi-1-7",
-    grammarPoints: [
-      {
-        pattern: "Les adjectifs démonstratifs (ce, cet, cette, ces)",
-        summary: "Point to specific objects (“this / that / these / those”).",
-        examples: [
-          { text: "J’aime bien cette veste et cet imperméable.", translation: "I really like this jacket and this raincoat." },
-        ],
-        formation: {
-          rule: "Match gender, number, and whether a masculine singular noun starts with a vowel/silent h:",
-          rows: [
-            { label: "Masc. sing. (consonant)", value: "ce manteau" },
-            { label: "Masc. sing. (vowel / h)", value: "cet article · cet homme" },
-            { label: "Fem. sing. / Plural", value: "cette robe · ces chaussures" },
-          ],
-        },
-      },
-      {
-        pattern: "Poser des questions (quel, combien, est-ce que)",
-        summary: "Ask about prices, choices, and details using quel(le)(s) + noun, combien coûte..., and est-ce que.",
-        examples: [
-          { text: "Quelle taille faites-vous ? Combien coûte ce pull ?", translation: "What size do you wear? How much is this sweater?" },
-        ],
-      },
-    ],
-  },
-
-  "defi-1-8": {
-    unitId: "defi-1-8",
-    grammarPoints: [
-      {
-        pattern: "Les articles partitifs (du, de la, de l’, des) & quantités",
-        summary: "Express unspecified quantities (“some”). After a quantity word (beaucoup, un peu, un kilo) or negation, drop the article to plain de / d’.",
-        examples: [
-          { text: "Je prends du pain, de la confiture et un peu de beurre.", translation: "I'm having some bread, jam, and a little butter." },
-        ],
-      },
-      {
-        pattern: "Le pronom EN (quantité / de + nom)",
-        summary: "Replaces a noun introduced by du / de la / des, a number, or de, so you don't repeat the food or item.",
-        examples: [
-          { text: "Des pommes ? Oui, j’en achète souvent. J’en veux trois.", translation: "Apples? Yes, I buy them often. I want three of them." },
-        ],
-        relatedLessons: [{ label: "Pronoms Y et EN", unitId: "defi-2-8", unitCode: "Défi 2 U8" }],
-      },
-    ],
-  },
-
-  // ==================== Défi 2 (A2) ====================
+  // ==================== Défi 2 (A2) — 8 Units × 4 Construire Lessons ====================
   "defi-2-1": {
     unitId: "defi-2-1",
     grammarPoints: [
       {
-        pattern: "Les indicateurs de fréquence & la quantité précise",
-        summary: "Structure habits and shopping patterns using souvent, parfois, rarement, ne...jamais, trop de, assez de.",
+        pattern: "Les pronoms relatifs simples (qui, que, où)",
+        summary: "Connect two clauses cleanly without repeating the noun: qui = subject (followed by a verb), que = direct object (followed by subject + verb), où = place or time.",
         examples: [
-          { text: "J’achète rarement en ligne, je préfère voir les produits.", translation: "I rarely buy online; I prefer seeing the products." },
+          { text: "C’est une application qui aide à donner des objets.", translation: "It's an app that helps give items away." },
+          { text: "L’objet que j’ai acheté vient du marché où je vais le dimanche.", translation: "The item I bought comes from the market where I go on Sundays." },
         ],
       },
       {
-        pattern: "Les verbes irréguliers du quotidien (acheter, préférer, payer)",
-        summary: "Stem-changing -er verbs take a grave accent (è) when the ending is silent (je, tu, il/elle, ils/elles), keeping normal e/é for nous/vous.",
+        pattern: "Le comparatif (plus / moins / aussi ... que) & le verbe jeter",
+        summary: "Compare qualities (plus/moins/aussi + adj.), quantities (plus de / moins de / autant de + noun), or actions, and watch the doubled-t stem of jeter (je jette / nous jetons).",
         examples: [
-          { text: "J’achète local, mais nous achetons aussi au marché.", translation: "I buy locally, and we also buy at the market." },
-        ],
-        formation: {
-          rule: "Boot-shaped stem change (je, tu, il/elle, ils/elles change; nous & vous keep the infinitive stem):",
-          exampleVerb: "acheter → achèt- / achet-",
-          rows: [
-            { label: "je / tu / il·elle / ils·elles", value: "achète · achètes · achète · achètent" },
-            { label: "nous / vous", value: "achetons · achetez" },
-          ],
-        },
-      },
-    ],
-  },
-
-  "defi-2-2": {
-    unitId: "defi-2-2",
-    grammarPoints: [
-      {
-        pattern: "Les pronoms COD (me, te, le, la, l’, nous, vous, les)",
-        summary: "Replace a direct object (no preposition after the verb: voir quelqu’un, lire un livre). Placed directly before the verb (or before the infinitive).",
-        examples: [
-          { text: "Ce roman ? Je le lis chaque soir avant de dormir.", translation: "This novel? I read it every evening before sleeping." },
-        ],
-      },
-      {
-        pattern: "Les pronoms COI (me, te, lui, nous, vous, leur)",
-        summary: "Replace an indirect person introduced by à (parler à, téléphoner à, écrire à, offrir à). lui works for both him and her!",
-        examples: [
-          { text: "J’appelle ma sœur → Je lui téléphone ce soir.", translation: "I'm calling my sister → I'll phone her tonight." },
-          { text: "Je parle à mes amis → Je leur écris souvent.", translation: "I talk to my friends → I write to them often." },
-        ],
-      },
-    ],
-  },
-
-  "defi-2-3": {
-    unitId: "defi-2-3",
-    grammarPoints: [
-      {
-        pattern: "Le comparatif (plus / moins / aussi ... que)",
-        summary: "Compare qualities (adjectives/adverbs), quantities (plus de / moins de / autant de + noun), or actions (verb + plus / moins / autant).",
-        examples: [
-          { text: "Cet appartement est plus lumineux mais moins grand que l’ancien.", translation: "This apartment is brighter but smaller than the old one." },
+          { text: "Réparer coûte moins cher que d’acheter neuf ; je ne jette plus mes vieux appareils.", translation: "Repairing costs less than buying new; I no longer throw away my old devices." },
         ],
         formation: {
           rule: "Watch the two key irregular comparatives:",
           rows: [
-            { label: "bon → meilleur(e)(s)", value: "Ce café est meilleur que l’autre. (never plus bon)" },
-            { label: "bien → mieux", value: "On dort mieux au calme. (never plus bien)" },
+            { label: "bon → meilleur(e)(s)", value: "Ce produit durable est meilleur que l’autre. (never plus bon)" },
+            { label: "bien → mieux", value: "On consomme mieux en achetant local. (never plus bien)" },
           ],
         },
       },
       {
-        pattern: "Le superlatif (le / la / les plus ... de)",
-        summary: "Express the top or bottom extreme within a group.",
+        pattern: "Les pronoms démonstratifs (celui, celle, ceux, celles)",
+        summary: "Point back to a previously named noun without repeating it, paired with -ci / -là, de + noun, or a relative pronoun (celui qui / celle que).",
         examples: [
-          { text: "C’est le quartier le plus calme de la ville.", translation: "It's the quietest neighborhood in the city." },
+          { text: "Tu préfères ce bloc-notes ou celui qui est effaçable ?", translation: "Do you prefer this notebook or the erasable one?" },
+          { text: "Ces inventions sont utiles, surtout celles du quotidien.", translation: "These inventions are useful, especially the everyday ones." },
         ],
       },
-    ],
-  },
-
-  "defi-2-4": {
-    unitId: "defi-2-4",
-    grammarPoints: [
       {
-        pattern: "Le passé composé : être vs avoir & les accords",
-        summary: "With être (DR & MRS VANDERTRAMP + all pronominal verbs), the past participle agrees with the subject. With avoir, it agrees only with a preceding COD!",
+        pattern: "Le passé composé (rappel : être vs avoir & accords)",
+        summary: "Recount completed past actions and inventions. With être (movement + pronominal verbs), the past participle agrees with the subject; with avoir, it agrees only with a preceding COD.",
         examples: [
-          { text: "Elles sont parties tôt et elles se sont retrouvées au parc.", translation: "They left early and met up at the park." },
-          { text: "La lettre que j’ai écrite est sur la table.", translation: "The letter that I wrote is on the table." },
+          { text: "Jean-Louis Orengo a créé un couvert trois-en-un qui est vite devenu célèbre.", translation: "Jean-Louis Orengo created a 3-in-1 utensil that quickly became famous." },
+          { text: "Les objets qu’elle a recyclés ont été exposés au salon.", translation: "The objects she recycled were exhibited at the fair." },
         ],
         formation: {
           rule: "Check auxiliary first, then add -e (fem.) and/or -s (pl.) when agreement applies:",
@@ -325,30 +50,98 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           ],
           irregulars: "Pronominal verbs don't agree if followed by a direct object: Elle s’est lavé les mains.",
         },
-        relatedLessons: [
-          { label: "Initiation passé composé", unitId: "defi-1-6", unitCode: "Défi 1 U6" },
-          { label: "Pronoms COD", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
+      },
+    ],
+  },
+
+  "defi-2-2": {
+    unitId: "defi-2-2",
+    grammarPoints: [
+      {
+        pattern: "Le superlatif (le / la / les plus ... de)",
+        summary: "Express the top or bottom extreme within a group when comparing health habits, remedies, or everyday ideas.",
+        examples: [
+          { text: "Le sommeil est le meilleur remède contre la fatigue.", translation: "Sleep is the best remedy for fatigue." },
+          { text: "C’est la maladie la plus fréquente en hiver.", translation: "It's the most common illness in winter." },
+        ],
+        relatedLessons: [{ label: "Comparatif", unitId: "defi-2-1", unitCode: "Défi 2 U1" }],
+      },
+      {
+        pattern: "Expliquer une maladie & des symptômes (avoir mal à, se sentir)",
+        summary: "Describe symptoms at the doctor using avoir mal au / à la / à l’ / aux + body part, avoir de la fièvre, and être enrhumé(e).",
+        examples: [
+          { text: "J’ai mal à la gorge et j’ai de la fièvre depuis hier soir.", translation: "I have a sore throat and a fever since last night." },
+        ],
+      },
+      {
+        pattern: "L’interrogation totale et partielle (est-ce que, inversion, mots interrogatifs)",
+        summary: "Ask yes/no questions (rising intonation, est-ce que, or subject-verb inversion) and open questions with où, quand, comment, pourquoi, combien, quel(le).",
+        examples: [
+          { text: "Avez-vous essayé la musicothérapie ? Depuis quand avez-vous mal au dos ?", translation: "Have you tried music therapy? Since when have you had back pain?" },
+        ],
+      },
+      {
+        pattern: "Les pronoms COI (me, te, lui, nous, vous, leur)",
+        summary: "Replace an indirect person introduced by à (parler à, conseiller à, téléphoner à, prescrire à). lui works for both him and her!",
+        examples: [
+          { text: "Le médecin lui prescrit un comprimé matin, midi et soir.", translation: "The doctor prescribes them a tablet morning, noon, and night." },
+          { text: "Mes amis stressent beaucoup : je leur conseille la méditation.", translation: "My friends are very stressed: I recommend meditation to them." },
         ],
       },
     ],
   },
 
-  "defi-2-5": {
-    unitId: "defi-2-5",
+  "defi-2-3": {
+    unitId: "defi-2-3",
     grammarPoints: [
       {
-        pattern: "Les pronoms relatifs simples (qui, que, où)",
-        summary: "Connect two clauses cleanly without repeating the noun: qui = subject (followed by verb), que = direct object (followed by subject + verb), où = place or time.",
+        pattern: "Le pronom EN & exprimer la progression (de plus en plus / de moins en moins)",
+        summary: "Use en to replace de + noun or quantities (tu manges des épices ? oui, j’en mets un peu), and de plus en plus / de moins en moins to describe evolving food trends.",
         examples: [
-          { text: "C’est un métier qui demande de la patience.", translation: "It's a job that requires patience." },
-          { text: "Le projet que nous préparons commence le jour où tu arrives.", translation: "The project that we're preparing starts the day you arrive." },
+          { text: "Des plats faits maison ? J’en prépare de plus en plus souvent.", translation: "Homemade dishes? I prepare them more and more often." },
         ],
       },
       {
-        pattern: "Le futur simple",
-        summary: "Talk about future projects, predictions, and formal plans.",
+        pattern: "Les pronoms interrogatifs (lequel, laquelle, lesquels, lesquelles)",
+        summary: "Ask “which one(s)?” matching the gender and number of the dish, ingredient, or recipe already mentioned.",
         examples: [
-          { text: "L’année prochaine, je parlerai mieux français et j’irai à Lyon.", translation: "Next year, I'll speak French better and I'll go to Lyon." },
+          { text: "Parmi ces deux recettes camerounaises, laquelle préfères-tu ?", translation: "Between these two Cameroonian recipes, which one do you prefer?" },
+        ],
+      },
+      {
+        pattern: "L’impératif (rappel) et la place des pronoms",
+        summary: "In affirmative commands, pronouns go AFTER the verb with a hyphen (me → moi, te → toi; mangez-en !). In negative commands, they stay BEFORE the verb.",
+        examples: [
+          { text: "Goûtez ce plat et ajoutez-y un peu de sel ! Ne le faites pas trop cuire.", translation: "Taste this dish and add a little salt to it! Don't overcook it." },
+        ],
+        formation: {
+          rule: "Take the present tense tu, nous, and vous forms and drop the subject pronoun. For -er verbs (and aller), drop the final -s on the tu form (except before en/y):",
+          exampleVerb: "tourner → tourne / tournons / tournez",
+          rows: [
+            { label: "tu (-er verbs)", value: "tu tournes → Tourne ! (keep -s before en/y: Manges-en !)" },
+            { label: "nous / vous", value: "Tournons ! / Tournez !" },
+          ],
+          irregulars: "être (sois, soyons, soyez) · avoir (aie, ayons, ayez) · savoir (sache, sachons, sachez).",
+        },
+      },
+      {
+        pattern: "Donner un avis (trouver que, penser que) & adverbes d’intensité",
+        summary: "Qualify flavors, textures, and dining habits using je trouve que / je pense que + indicatif and intensity adverbs (un peu, assez, très, vraiment, trop).",
+        examples: [
+          { text: "Je trouve que cette sauce est assez épicée mais vraiment délicieuse.", translation: "I find this sauce quite spicy yet truly delicious." },
+        ],
+      },
+    ],
+  },
+
+  "defi-2-4": {
+    unitId: "defi-2-4",
+    grammarPoints: [
+      {
+        pattern: "Le futur simple",
+        summary: "Talk about future sports events, training plans, and predictions.",
+        examples: [
+          { text: "L’année prochaine, je courrai un semi-marathon et nous irons au stade.", translation: "Next year, I'll run a half-marathon and we'll go to the stadium." },
         ],
         formation: {
           rule: "Keep the full infinitive (drop final -e for -re verbs) as the stem, then add the avoir-like endings:",
@@ -360,17 +153,18 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           irregulars: "être → ser- · avoir → aur- · aller → ir- · faire → fer- · pouvoir → pourr- · vouloir → voudr- · venir → viendr- · voir → verr-.",
         },
       },
-    ],
-  },
-
-  "defi-2-6": {
-    unitId: "defi-2-6",
-    grammarPoints: [
       {
-        pattern: "Le conditionnel présent (conseil & politesse)",
-        summary: "Give soft advice (tu devrais, il faudrait), make polite requests (je voudrais, pourriez-vous), or express wishes.",
+        pattern: "Conseiller, suggérer & la négation complexe (1) (ne... plus / ne... jamais)",
+        summary: "Recommend activities (je te conseille de, je te suggère de) and contrast ongoing habits with ne... plus (no longer) and ne... jamais (never).",
         examples: [
-          { text: "Tu devrais dormir un peu plus cette semaine.", translation: "You should sleep a bit more this week." },
+          { text: "Je ne prends plus l’ascenseur ; je te conseille de marcher vingt minutes par jour.", translation: "I no longer take the elevator; I advise you to walk twenty minutes a day." },
+        ],
+      },
+      {
+        pattern: "Le conditionnel présent (devoir & autres verbes)",
+        summary: "Give soft advice (tu devrais, il faudrait), make polite suggestions (on pourrait), or imagine ideals in sports.",
+        examples: [
+          { text: "Tu devrais t’échauffer avant de courir ; on pourrait s’inscrire ensemble.", translation: "You should warm up before running; we could sign up together." },
         ],
         formation: {
           rule: "Take the exact same stem as the futur simple, and add the imparfait endings (-ais, -ais, -ait, -ions, -iez, -aient):",
@@ -381,18 +175,86 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           ],
           irregulars: "Uses the exact same irregular stems as futur simple (ser-, aur-, ir-, fer-, pourr-, voudr-).",
         },
-        relatedLessons: [
-          { label: "Futur simple (stems)", unitId: "defi-2-5", unitCode: "Défi 2 U5" },
-          { label: "Imparfait (endings)", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
+        relatedLessons: [{ label: "Imparfait (endings)", unitId: "defi-2-7", unitCode: "Défi 2 U7" }],
+      },
+      {
+        pattern: "La cause (parce que, grâce à), la conséquence (donc, alors) et le but (pour, afin de)",
+        summary: "Connect ideas smoothly: parce que + clause / grâce à + positive noun (cause), donc / c’est pour ça que / alors (consequence), and pour / afin de + infinitive (purpose).",
+        examples: [
+          { text: "Grâce au sport sur ordonnance, il dort mieux, alors il s’entraîne pour garder la forme.", translation: "Thanks to prescribed exercise, he sleeps better, so he trains to stay in shape." },
+        ],
+      },
+    ],
+  },
+
+  "defi-2-5": {
+    unitId: "defi-2-5",
+    grammarPoints: [
+      {
+        pattern: "Exprimer un souhait & situer dans le futur (quand + futur)",
+        summary: "State study goals with j’aimerais / je voudrais / j’espère + infinitif, and use futur simple after quand (never present, unlike English “when I graduate”).",
+        examples: [
+          { text: "J’espère réussir mon master ; quand je finirai mes études, je travaillerai à l’étranger.", translation: "I hope to pass my master's; when I finish my studies, I'll work abroad." },
+        ],
+        relatedLessons: [{ label: "Futur simple", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
+      },
+      {
+        pattern: "Exprimer une condition avec si (si + présent → futur / impératif)",
+        summary: "Express realistic conditions about school or career: use the present tense right after si (never futur simple after si!), paired with futur simple, présent, or impératif.",
+        examples: [
+          { text: "Si tu suis un MOOC cet été, tu amélioreras vite ton CV.", translation: "If you take a MOOC this summer, you'll quickly improve your résumé." },
+        ],
+        relatedLessons: [{ label: "Hypothèse imaginaire (si + imparfait)", unitId: "defi-3-3", unitCode: "Défi 3 U3" }],
+      },
+      {
+        pattern: "Les moments d’une action (venir de, être en train de, aller + infinitif)",
+        summary: "Pinpoint where an action stands in time: venir de + inf. (just did), être en train de + inf. (in the middle of doing), aller + inf. (about to do).",
+        examples: [
+          { text: "Je viens de terminer le module 2 et je suis en train de réviser pour l’examen.", translation: "I just finished module 2 and I'm currently reviewing for the exam." },
         ],
       },
       {
-        pattern: "L’impératif avec pronoms",
-        summary: "In affirmative commands, pronouns go AFTER the verb with a hyphen (me → moi, te → toi). In negative commands, they stay BEFORE the verb.",
+        pattern: "Exprimer la durée (1) (depuis, pendant, il y a)",
+        summary: "Distinguish ongoing duration (depuis + starting point/duration), bounded duration (pendant), and elapsed time ago (il y a + duration).",
         examples: [
-          { text: "Repose-toi bien ! Ne te couche pas trop tard.", translation: "Rest well! Don't go to bed too late." },
+          { text: "J’apprends en ligne depuis deux ans ; j’ai obtenu mon diplôme il y a six mois.", translation: "I've been learning online for two years; I got my degree six months ago." },
         ],
-        relatedLessons: [{ label: "Impératif présent", unitId: "defi-1-3", unitCode: "Défi 1 U3" }],
+        relatedLessons: [{ label: "Durée (2) : dès, en, jusqu’à", unitId: "defi-2-7", unitCode: "Défi 2 U7" }],
+      },
+    ],
+  },
+
+  "defi-2-6": {
+    unitId: "defi-2-6",
+    grammarPoints: [
+      {
+        pattern: "Exprimer ses émotions (être + adjectif, se sentir, avoir peur de)",
+        summary: "Share workplace feelings and well-being using être ravi(e)/stressé(e)/inquiet(ète) de, se sentir épanoui(e), and avoir envie/peur de.",
+        examples: [
+          { text: "Je me sens beaucoup plus sereine depuis que je fais du télétravail.", translation: "I feel much calmer since I started working remotely." },
+        ],
+      },
+      {
+        pattern: "L’obligation, l’interdiction et la permission (devoir, pouvoir, être obligé de, il faut)",
+        summary: "Explain workplace rules clearly: il faut / devoir / être obligé de (obligation), il est interdit de / ne pas devoir (prohibition), pouvoir / avoir le droit de (permission).",
+        examples: [
+          { text: "Ici, on a le droit de choisir ses horaires, mais il est interdit d’envoyer des mails le dimanche.", translation: "Here, you're allowed to choose your hours, but it's forbidden to send emails on Sunday." },
+        ],
+      },
+      {
+        pattern: "Le discours rapporté au présent (dire que, expliquer que, répondre que)",
+        summary: "Report someone else’s statements in an interview or meeting using a reporting verb + que (or de + infinitif for orders/advice), adjusting pronouns as needed.",
+        examples: [
+          { text: "La recruteuse explique que le poste commence en septembre et me conseille d’envoyer mon portfolio.", translation: "The recruiter explains that the job starts in September and advises me to send my portfolio." },
+        ],
+        relatedLessons: [{ label: "Discours rapporté au passé", unitId: "defi-3-6", unitCode: "Défi 3 U6" }],
+      },
+      {
+        pattern: "Le discours rapporté interrogatif (demander si / ce que / où / quand)",
+        summary: "Turn direct questions into indirect ones: yes/no questions use si, « qu’est-ce que » becomes ce que, and « qu’est-ce qui » becomes ce qui.",
+        examples: [
+          { text: "Elle m’a demandé si j’aimais travailler en équipe et ce que je recherchais dans une start-up.", translation: "She asked me if I liked working in a team and what I was looking for in a start-up." },
+        ],
       },
     ],
   },
@@ -402,9 +264,9 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "L’imparfait (descriptions & habitudes au passé)",
-        summary: "Paint background scenery, feelings, weather, and repeated past habits (“used to / was doing”).",
+        summary: "Paint background scenery, buildings before renovation, feelings, and repeated past habits (“used to / was doing”).",
         examples: [
-          { text: "Quand j’étais petite, nous courions dans le jardin chaque été.", translation: "When I was little, we used to run in the garden every summer." },
+          { text: "Autrefois, ce quartier était industriel ; les habitants venaient peu au musée.", translation: "In the past, this neighborhood was industrial; residents rarely came to the museum." },
         ],
         formation: {
           rule: "Take the nous form in the present tense, drop -ons to get the stem, and add the imparfait endings:",
@@ -417,12 +279,27 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         },
       },
       {
-        pattern: "La négation complexe & la restriction (ne ... que)",
-        summary: "Refine negation with ne...plus (no longer), ne...jamais (never), ne...rien (nothing), ne...personne (nobody), and ne...que (only).",
+        pattern: "Décrire un lieu culturel & situer dans l’espace",
+        summary: "Describe architecture, museums, and books while placing elements accurately (au centre, au premier plan, au fond, à gauche de, en face de).",
         examples: [
-          { text: "Je ne regarde plus la télé, je n’écoute que des podcasts.", translation: "I no longer watch TV; I only listen to podcasts." },
+          { text: "Au centre de la place se trouve une médiathèque lumineuse en verre et en bois.", translation: "In the center of the square stands a bright glass-and-wood media library." },
         ],
-        relatedLessons: [{ label: "Négation simple", unitId: "defi-1-2", unitCode: "Défi 1 U2" }],
+      },
+      {
+        pattern: "Exprimer la durée (2) (dès, en, jusqu’à)",
+        summary: "Add precision to time spans: dès (starting right from), en (total time needed to complete something), jusqu’à (up until a deadline).",
+        examples: [
+          { text: "J’ai lu ce roman en trois jours ; la librairie est ouverte dès neuf heures jusqu’à vingt heures.", translation: "I read this novel in three days; the bookstore is open from 9 a.m. until 8 p.m." },
+        ],
+        relatedLessons: [{ label: "Durée (1) : depuis, pendant, il y a", unitId: "defi-2-5", unitCode: "Défi 2 U5" }],
+      },
+      {
+        pattern: "La négation complexe (2) (ne... rien / personne / aucun) & la restriction (ne... que)",
+        summary: "Express total absence (rien = nothing, personne = nobody, aucun(e) + singular noun = not a single) and focus on a single item with ne... que (“only”).",
+        examples: [
+          { text: "Je ne connais personne ici qui n’aime aucun roman ; moi, je ne lis que des livres de poche.", translation: "I know nobody here who likes no novels at all; personally, I only read paperbacks." },
+        ],
+        relatedLessons: [{ label: "Négation complexe (1)", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
       },
     ],
   },
@@ -431,18 +308,10 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-2-8",
     grammarPoints: [
       {
-        pattern: "Les pronoms Y et EN",
-        summary: "Y replaces a place (à/en/dans/chez...) or à + thing (penser à → j’y pense). EN replaces de + noun or quantity (parler de → j’en parle).",
-        examples: [
-          { text: "Kyoto ? J’y suis allée l’automne dernier et j’en garde un beau souvenir.", translation: "Kyoto? I went there last autumn and keep a fond memory of it." },
-        ],
-        relatedLessons: [{ label: "Pronom EN (quantité)", unitId: "defi-1-8", unitCode: "Défi 1 U8" }],
-      },
-      {
         pattern: "Les adverbes en -ment",
-        summary: "Describe how an action happens (lentement, doucement, facilement, vraiment).",
+        summary: "Describe how you travel or experience a landscape (tranquillement, facilement, vraiment, prudemment).",
         examples: [
-          { text: "Nous avons marché tranquillement le long de la rivière.", translation: "We walked peacefully along the river." },
+          { text: "Nous avons marché tranquillement le long de la côte.", translation: "We walked peacefully along the coast." },
         ],
         formation: {
           rule: "Take the feminine singular adjective + -ment (or masculine + -ment if it already ends in a vowel):",
@@ -453,31 +322,77 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           ],
         },
       },
+      {
+        pattern: "L’alternance passé composé / imparfait (récit de voyage)",
+        summary: "Combine imparfait (scenery, weather, ongoing mood) with passé composé (specific events that moved the trip forward).",
+        examples: [
+          { text: "Il faisait un soleil magnifique quand nous avons découvert ce petit village.", translation: "The sun was shining brightly when we discovered this little village." },
+        ],
+        relatedLessons: [
+          { label: "Imparfait", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
+          { label: "Passé composé", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
+        ],
+      },
+      {
+        pattern: "Les pronoms Y et EN & la place de l’adjectif",
+        summary: "Use y for places/à + thing, en for de + noun/quantities, and remember that short common adjectives (beau, petit, grand, vieux, nouveau) precede the noun while descriptive ones follow it.",
+        examples: [
+          { text: "Kyoto ? J’y suis allée l’automne dernier et j’en garde un magnifique souvenir.", translation: "Kyoto? I went there last autumn and keep a wonderful memory of it." },
+        ],
+        relatedLessons: [{ label: "Pronom EN", unitId: "defi-2-3", unitCode: "Défi 2 U3" }],
+      },
+      {
+        pattern: "Le gérondif (en + participe présent)",
+        summary: "Show two simultaneous actions by the same subject (“while doing”) or the method (“by doing”).",
+        examples: [
+          { text: "On découvre vraiment un pays en parlant avec ses habitants.", translation: "You truly discover a country by talking with its locals." },
+        ],
+        formation: {
+          rule: "Take the nous present form, drop -ons, add -ant, and place en in front:",
+          exampleVerb: "lire → nous lisons → en lisant | courir → nous courons → en courant",
+          rows: [
+            { label: "Formula", value: "en + stem (nous présent minus -ons) + -ant" },
+          ],
+          irregulars: "Only 3 irregulars: être → en étant · avoir → en ayant · savoir → en sachant.",
+        },
+      },
     ],
   },
 
-  // ==================== Défi 3 (B1) ====================
+  // ==================== Défi 3 (B1) — 9 Units × 4 Construire Lessons ====================
   "defi-3-1": {
     unitId: "defi-3-1",
     grammarPoints: [
       {
-        pattern: "Imparfait vs Passé composé (récit au passé)",
-        summary: "Use imparfait for the ongoing scene, mood, or habit, and passé composé for the sudden completed action that moves the story forward.",
+        pattern: "L’alternance imparfait et passé composé",
+        summary: "Weave childhood memories and family origins by contrasting ongoing atmosphere/habits (imparfait) with decisive past turning points (passé composé).",
         examples: [
-          { text: "Il pleuvait doucement quand le train est entré en gare.", translation: "It was raining softly when the train pulled into the station." },
+          { text: "Il pleuvait doucement quand mes grands-parents ont quitté leur village.", translation: "It was raining softly when my grandparents left their village." },
         ],
-        relatedLessons: [
-          { label: "Imparfait", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
-          { label: "Passé composé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
-        ],
+        relatedLessons: [{ label: "Alternance PC / imparfait", unitId: "defi-2-8", unitCode: "Défi 2 U8" }],
       },
       {
-        pattern: "Exprimer ses sentiments (être ravi de / avoir peur que)",
-        summary: "Same subject uses de + infinitif; two different subjects trigger que + subjonctif!",
+        pattern: "L’accord du participe passé avec avoir",
+        summary: "With avoir, the past participle agrees in gender and number ONLY when the direct object (COD) appears BEFORE the verb (e.g. via que, la/les, or combien de).",
         examples: [
-          { text: "Je suis heureuse de te revoir, et je suis ravie que tu sois là.", translation: "I'm happy to see you again, and delighted that you're here." },
+          { text: "Les lettres que ma grand-mère a gardées racontent son parcours.", translation: "The letters that my grandmother kept tell her story." },
         ],
-        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
+        relatedLessons: [{ label: "Passé composé (rappel)", unitId: "defi-2-1", unitCode: "Défi 2 U1" }],
+      },
+      {
+        pattern: "Parler de ses projets (avoir l’intention de, envisager de) & le futur simple",
+        summary: "Express future dreams and relocation plans using avoir l’intention de, envisager de, compter + infinitif alongside the futur simple.",
+        examples: [
+          { text: "J’envisage de partir un an au Québec et je compterai mes souvenirs en photos.", translation: "I'm considering leaving for Quebec for a year and will count my memories in photos." },
+        ],
+        relatedLessons: [{ label: "Futur simple", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
+      },
+      {
+        pattern: "Les pronoms possessifs (le mien, la tienne) & l’opposition (alors que, tandis que)",
+        summary: "Avoid repeating possessed nouns with le mien / la mienne / les leurs, and contrast two realities using alors que or tandis que.",
+        examples: [
+          { text: "Son parcours est très différent du mien : il vit en ville alors que je préfère la campagne.", translation: "His path is very different from mine: he lives in the city whereas I prefer the countryside." },
+        ],
       },
     ],
   },
@@ -486,8 +401,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-2",
     grammarPoints: [
       {
-        pattern: "Le subjonctif présent",
-        summary: "Required after que when expressing necessity (il faut que), desire (je veux que), emotion (je suis content que), doubt (je doute que), or concession (bien que).",
+        pattern: "Il faut que / il ne faut pas que & le subjonctif présent",
+        summary: "Required after que when expressing necessity (il faut que), advice, desire, or emotion about traditions and social codes.",
         examples: [
           { text: "Il faut que nous prenions le temps d’écouter les anciens.", translation: "We need to take the time to listen to the elders." },
         ],
@@ -502,12 +417,30 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         },
       },
       {
-        pattern: "La mise en relief (c’est ... qui / c’est ... que · ce qui / ce que ... c’est)",
-        summary: "Spotlight the exact element you want to emphasize in a story or opinion.",
+        pattern: "La mise en relief avec c’est / ce sont ... qui / que (1)",
+        summary: "Spotlight a specific person, tradition, or detail in a sentence using c’est / ce sont + element + qui (subject) or que (object).",
         examples: [
-          { text: "Ce qui me touche dans ce conte, c’est sa simplicité.", translation: "What moves me in this tale is its simplicity." },
+          { text: "C’est cette fête de famille qui rassemble tout le village chaque hiver.", translation: "It is this family celebration that brings the whole village together every winter." },
         ],
-        relatedLessons: [{ label: "Qui / que / où", unitId: "defi-2-5", unitCode: "Défi 2 U5" }],
+        relatedLessons: [{ label: "Mise en relief (2) : ce qui / ce que", unitId: "defi-3-8", unitCode: "Défi 3 U8" }],
+      },
+      {
+        pattern: "Les pronoms COD, COI, EN et Y (rappel & ordre)",
+        summary: "Keep stories fluid without repeating characters or places: COD (le/la/les), COI (lui/leur), y (places/à), and en (de/quantities).",
+        examples: [
+          { text: "Le griot connaît ces contes par cœur : il les raconte aux enfants et leur en explique le sens.", translation: "The griot knows these tales by heart: he tells them to the children and explains their meaning to them." },
+        ],
+        relatedLessons: [
+          { label: "Pronoms COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
+          { label: "Pronoms Y et EN", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
+        ],
+      },
+      {
+        pattern: "Les pronoms toniques (moi, toi, lui, elle, nous, vous, eux, elles)",
+        summary: "Use stressed pronouns after prepositions (avec eux, chez moi, sans elle), for emphasis (moi, j’adore les contes), or after c’est.",
+        examples: [
+          { text: "Lui, il aime les légendes anciennes ; sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends; without them, we would forget our history." },
+        ],
       },
     ],
   },
@@ -516,7 +449,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-3",
     grammarPoints: [
       {
-        pattern: "Les pronoms relatifs composés (lequel, auquel, duquel)",
+        pattern: "Les pronoms relatifs composés (lequel, duquel, auquel)",
         summary: "Used after prepositions (avec, pour, dans, à, de) when referring to things (for people, qui is usually preferred).",
         examples: [
           { text: "Voici la langue à laquelle je m’intéresse depuis trois ans.", translation: "Here is the language I've been interested in for three years." },
@@ -531,14 +464,29 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         },
       },
       {
-        pattern: "L’hypothèse sur le présent / futur (si + imparfait → conditionnel présent)",
-        summary: "Imagine a hypothetical situation right now (“If I had more time, I would travel”). Never put conditionnel right after si!",
+        pattern: "Les verbes d’opinion (penser, croire, trouver) : indicatif vs subjonctif",
+        summary: "Affirmative opinion takes the indicatif (je pense que c’est utile); negative or inverted-question opinion expresses doubt and triggers the subjonctif (je ne pense pas que ce soit vrai).",
         examples: [
-          { text: "Si je parlais quatre langues, je lirais les romans en version originale.", translation: "If I spoke four languages, I'd read novels in the original." },
+          { text: "Je crois que le latin aide à comprendre le français, mais je ne pense pas qu’il soit obligatoire.", translation: "I believe Latin helps understand French, though I don't think it's mandatory." },
+        ],
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
+      },
+      {
+        pattern: "Les indéfinis (certain(e)s, plusieurs, quelques, chacun)",
+        summary: "Quantify languages, speakers, or borrowed words accurately without giving an exact number.",
+        examples: [
+          { text: "Plusieurs langues régionales survivent encore, et certains mots viennent directement de l’arabe.", translation: "Several regional languages still survive, and certain words come directly from Arabic." },
+        ],
+      },
+      {
+        pattern: "L’hypothèse imaginaire (si + imparfait → conditionnel présent)",
+        summary: "Imagine a hypothetical situation right now (“If everyone spoke the same language, we would lose diversity”). Never put conditionnel right after si!",
+        examples: [
+          { text: "Si nous parlions tous la même langue, nous perdrions une grande richesse culturelle.", translation: "If we all spoke the same language, we would lose tremendous cultural richness." },
         ],
         relatedLessons: [
           { label: "Imparfait", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
-          { label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
+          { label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
         ],
       },
     ],
@@ -551,12 +499,23 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "Le pronom relatif DONT",
         summary: "Replaces anything introduced by de (parler de, avoir besoin de, être fier de, or possession “whose”).",
         examples: [
-          { text: "C’est le film dont je t’ai parlé hier soir.", translation: "That's the movie I told you about last night." },
+          { text: "C’est la pièce de théâtre dont tout le monde parle cette saison.", translation: "That's the play everyone is talking about this season." },
+        ],
+      },
+      {
+        pattern: "Le participe présent (1) (caractériser une personne ou une action)",
+        summary: "Invariable -ant form (without en) used in formal reviews and programs to replace qui + verb (“a festival bringing together...”).",
+        examples: [
+          { text: "C’est un cirque mêlant acrobaties, musique vivante et théâtre.", translation: "It's a circus blending acrobatics, live music, and theater." },
+        ],
+        relatedLessons: [
+          { label: "Gérondif (en + -ant)", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
+          { label: "Participe présent composé", unitId: "defi-3-8", unitCode: "Défi 3 U8" },
         ],
       },
       {
         pattern: "Le plus-que-parfait (antériorité dans le passé)",
-        summary: "Express a past action that happened even earlier than another past event (“had done”).",
+        summary: "Express a past action that happened even earlier than another past event (“had done”) when summarizing a plot or career.",
         examples: [
           { text: "Quand nous sommes arrivés, le spectacle avait déjà commencé.", translation: "When we arrived, the show had already started." },
         ],
@@ -570,23 +529,15 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         },
         relatedLessons: [
           { label: "Imparfait", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
-          { label: "Participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+          { label: "Passé composé", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
         ],
       },
       {
-        pattern: "Le gérondif (en + participe présent)",
-        summary: "Shows two simultaneous actions by the same subject (“while doing”) or the method (“by doing”).",
+        pattern: "Postériorité, antériorité (après, avant de) & simultanéité (pendant que, au moment où)",
+        summary: "Sequence scenes cleanly: avant de + infinitif (before), après + infinitif passé (after having done), pendant que / alors que / au moment où (at the same time).",
         examples: [
-          { text: "J’apprends beaucoup en lisant un peu chaque matin.", translation: "I learn a lot by reading a little every morning." },
+          { text: "Après avoir salué le public, les comédiens ont quitté la scène pendant que la salle applaudissait.", translation: "After bowing to the audience, the actors left the stage while the hall applauded." },
         ],
-        formation: {
-          rule: "Take the nous present form, drop -ons, add -ant, and place en in front:",
-          exampleVerb: "lire → nous lisons → en lisant | courir → nous courons → en courant",
-          rows: [
-            { label: "Formula", value: "en + stem (nous présent minus -ons) + -ant" },
-          ],
-          irregulars: "Only 3 irregulars: être → en étant · avoir → en ayant · savoir → en sachant.",
-        },
       },
     ],
   },
@@ -595,27 +546,33 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-5",
     grammarPoints: [
       {
-        pattern: "La concession (bien que / quoique + subjonctif · malgré + nom)",
+        pattern: "Exprimer la concession (bien que / quoique + subjonctif · malgré + nom)",
         summary: "Acknowledge a contrast (“although / despite”). Bien que takes a clause with subjonctif; malgré takes a noun directly (never malgré que).",
         examples: [
-          { text: "Bien qu’il pleuve, nous sortons marcher sans téléphone.", translation: "Although it's raining, we're going out for a walk without our phones." },
-          { text: "Malgré la fatigue, elle a terminé son article.", translation: "Despite the fatigue, she finished her article." },
+          { text: "Bien que les applis soient pratiques, je préfère lire sur papier.", translation: "Although apps are handy, I prefer reading on paper." },
+          { text: "Malgré l’illectronisme, de nombreux ateliers aident les débutants.", translation: "Despite digital illiteracy, many workshops help beginners." },
         ],
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
       {
-        pattern: "Le but (pour que / afin que + subjonctif · pour / afin de + infinitif)",
-        summary: "Use pour / afin de + infinitif when both clauses share the same subject, and pour que / afin que + subjonctif when the subjects differ.",
+        pattern: "Les pronoms indéfinis (quelqu’un, personne, aucun, tous, chacun)",
+        summary: "Refer to unspecified users or online behaviors cleanly while matching verb agreement (chacun / personne → singular; tous → plural).",
         examples: [
-          { text: "Je coupe les notifications pour rester concentrée.", translation: "I turn off notifications in order to stay focused." },
-          { text: "Il parle lentement pour que tout le monde comprenne.", translation: "He speaks slowly so that everyone understands." },
+          { text: "Tout le monde utilise un smartphone, mais chacun a sa propre façon de rester connecté.", translation: "Everyone uses a smartphone, yet each person has their own way of staying connected." },
         ],
       },
       {
-        pattern: "Le subjonctif passé",
-        summary: "Used after a subjonctif trigger when the action happened BEFORE the main verb.",
+        pattern: "Exprimer le but (pour que / afin que + subjonctif · pour / afin de + infinitif)",
+        summary: "Use pour / afin de + infinitif when both clauses share the same subject, and pour que / afin que + subjonctif when the subjects differ.",
         examples: [
-          { text: "Je suis contente que tu aies pu déconnecter ce week-end.", translation: "I'm glad you were able to unplug this weekend." },
+          { text: "Ce prof publie des vidéos courtes pour que ses élèves comprennent mieux la leçon.", translation: "This teacher posts short videos so that his students understand the lesson better." },
+        ],
+      },
+      {
+        pattern: "Exprimer une opinion (2) & le subjonctif passé",
+        summary: "Use subjonctif passé after an emotion, surprise, or opinion trigger (ça m’étonne que, je suis contente que) when the action happened BEFORE the main verb.",
+        examples: [
+          { text: "Ça m’étonne que cette campagne sur les réseaux ait eu autant d’impact.", translation: "It surprises me that this social media campaign had so much impact." },
         ],
         formation: {
           rule: "Auxiliary (avoir or être in the subjonctif présent) + participe passé:",
@@ -624,10 +581,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "With être", value: "que je sois · que tu sois · qu’elle soit · que nous soyons · que vous soyez · qu’ils soient + PP" },
           ],
         },
-        relatedLessons: [
-          { label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
-          { label: "Participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
-        ],
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
     ],
   },
@@ -636,11 +590,11 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-6",
     grammarPoints: [
       {
-        pattern: "La voix passive (être + participe passé + par / de)",
-        summary: "Place the focus on what receives the action. Conjugate être in whatever tense you need, and always match the past participle to the subject.",
+        pattern: "La forme passive (être + participe passé + par / de)",
+        summary: "Place the focus on what receives the action in news articles and headlines. Conjugate être in whatever tense you need, and always match the past participle to the subject.",
         examples: [
-          { text: "Ces produits sont fabriqués par des artisans locaux.", translation: "These products are made by local artisans." },
-          { text: "Cette marque est appréciée de tous.", translation: "This brand is appreciated by everyone." },
+          { text: "Cette fausse nouvelle a été partagée par des milliers d’internautes.", translation: "This fake news story was shared by thousands of internet users." },
+          { text: "Cette émission est appréciée de tous.", translation: "This show is appreciated by everyone." },
         ],
         formation: {
           rule: "être (in the target tense) + participe passé (agrees with subject) + par (action) or de (state/feeling):",
@@ -650,14 +604,29 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "Futur simple", value: "L’objet sera réparé" },
           ],
         },
-        relatedLessons: [{ label: "Participe passé & accords", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
+        relatedLessons: [{ label: "Passé composé & accords", unitId: "defi-2-1", unitCode: "Défi 2 U1" }],
       },
       {
-        pattern: "Le discours rapporté au passé",
+        pattern: "Exprimer la certitude et le doute (être sûr que + indicatif · douter que + subjonctif)",
+        summary: "Evaluate media claims accurately: certainty (je suis sûr que, il est évident que) takes indicatif; doubt (je doute que, il est peu probable que) triggers subjonctif.",
+        examples: [
+          { text: "Je suis certaine que cette source est fiable, mais je doute que cette pub dise toute la vérité.", translation: "I'm certain this source is reliable, yet I doubt this ad tells the whole truth." },
+        ],
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
+      },
+      {
+        pattern: "Les verbes introducteurs (affirmer, préciser, déclarer, reprocher, promettre)",
+        summary: "Replace generic dire with nuanced reporting verbs that signal tone or intent in journalism and presentations.",
+        examples: [
+          { text: "L’association reproche aux marques de cibler les enfants et affirme qu’une loi est nécessaire.", translation: "The association blames brands for targeting children and states that a law is necessary." },
+        ],
+      },
+      {
+        pattern: "Le discours rapporté au passé (concordance des temps)",
         summary: "When the reporting verb is in the past (elle a dit que...), shift the original tense one step backward.",
         examples: [
-          { text: "Elle a expliqué qu’elle achetait moins en ligne.", translation: "She explained that she was buying less online." },
-          { text: "Il a promis qu’il réparerait son téléphone.", translation: "He promised he would repair his phone." },
+          { text: "Elle a expliqué qu’elle vérifiait toujours ses sources avant de partager un article.", translation: "She explained that she always verified her sources before sharing an article." },
+          { text: "Il a promis qu’il réduirait le nombre de publicités.", translation: "He promised he would reduce the number of ads." },
         ],
         formation: {
           rule: "Tense backshift table after a past reporting verb (a dit / expliquait / a affirmé):",
@@ -668,9 +637,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           ],
         },
         relatedLessons: [
-          { label: "Imparfait", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
+          { label: "Discours rapporté au présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
           { label: "Plus-que-parfait", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
-          { label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
         ],
       },
     ],
@@ -680,23 +648,39 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-7",
     grammarPoints: [
       {
-        pattern: "La cause & la conséquence (comme, puisque, grâce à, à cause de, donc, si bien que)",
-        summary: "Nuance why something happened: grâce à (positive cause + noun), à cause de (negative cause + noun), puisque (known reason), si bien que (natural result).",
+        pattern: "Exprimer la condition (à condition de / que, en cas de, à moins que, au cas où)",
+        summary: "Go beyond plain si to specify strict environmental conditions or precautions (à condition que / à moins que + subjonctif; au cas où + conditionnel).",
         examples: [
-          { text: "Grâce aux pistes cyclables, beaucoup d’habitants prennent le vélo.", translation: "Thanks to bike lanes, many residents take the bicycle." },
-        ],
-      },
-      {
-        pattern: "La condition (à condition que + subjonctif · au cas où + conditionnel)",
-        summary: "Go beyond plain si to specify strict conditions or precautions.",
-        examples: [
-          { text: "Nous réussirons à condition que chacun change ses habitudes.", translation: "We'll succeed provided everyone changes their habits." },
+          { text: "Nous réduirons nos déchets à condition que chacun change ses habitudes.", translation: "We'll reduce our waste provided everyone changes their habits." },
           { text: "Prends une gourde au cas où il ferait chaud.", translation: "Bring a water bottle in case it gets hot." },
         ],
         relatedLessons: [
           { label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
-          { label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
+          { label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
         ],
+      },
+      {
+        pattern: "Exprimer l’exclusion (sauf, excepté) et l’inclusion (y compris, inclus)",
+        summary: "Give precise recycling rules or exceptions: sauf / excepté / à l’exception de (excluding) vs y compris / inclus (including).",
+        examples: [
+          { text: "Tous les emballages vont dans le bac jaune, y compris les boîtes en carton, sauf le verre.", translation: "All packaging goes in the yellow bin, including cardboard boxes, except glass." },
+        ],
+      },
+      {
+        pattern: "Exprimer la cause et la conséquence (grâce à, à cause de, faute de, si bien que)",
+        summary: "Explain climate phenomena clearly: grâce à (positive cause), à cause de / faute de (negative/missing cause), si bien que / par conséquent (result).",
+        examples: [
+          { text: "La température monte rapidement, si bien que certaines espèces migrent vers le nord.", translation: "Temperatures are rising rapidly, so much so that some species are migrating north." },
+        ],
+        relatedLessons: [{ label: "Cause, conséquence et but", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
+      },
+      {
+        pattern: "Exprimer l’inquiétude, l’angoisse et la peur (craindre que, avoir peur que)",
+        summary: "Express ecological worry using avoir peur de / craindre de + infinitif (same subject) or avoir peur que / craindre que + subjonctif (different subjects).",
+        examples: [
+          { text: "Les habitants craignent que la montée des eaux ne menace le littoral.", translation: "Residents fear that rising sea levels will threaten the coastline." },
+        ],
+        relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
     ],
   },
@@ -742,7 +726,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
       {
-        pattern: "Le participe présent composé (ayant + PP / étant + PP)",
+        pattern: "Le participe présent à la forme composée (ayant + PP / étant + PP)",
         summary: "Formal/written way to state a prior cause (“having noticed...”, “having argued...”) when both clauses share the exact same subject.",
         examples: [
           { text: "N’ayant constaté aucune diminution des nuisances, je renouvelle ma demande.", translation: "Having observed no decrease in the noise disturbances, I renew my request." },
@@ -756,18 +740,18 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           ],
         },
         relatedLessons: [
-          { label: "Gérondif & participe présent", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
-          { label: "Accords du participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+          { label: "Participe présent (1)", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+          { label: "Accords du participe passé", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
         ],
       },
       {
-        pattern: "Le conditionnel d’information incertaine & expressions de colère",
-        summary: "Press & debate use the conditionnel présent to report unverified facts or studies (“7.7 million people are reportedly in precarious work”). Pair with U8 idioms: broyer du noir, avoir le sang chaud, être la partie émergée de l’iceberg.",
+        pattern: "Le conditionnel présent (rappel : information incertaine & expressions de colère)",
+        summary: "Press & debate use the conditionnel présent to report unverified facts or studies (“7.7 million people are reportedly in precarious work”). Pair with U8 idioms: broyer du noir, avoir le sang chaud, râler.",
         examples: [
           { text: "Selon ce rapport, 7,7 millions de personnes seraient en situation de mal-emploi.", translation: "According to this report, 7.7 million people are reportedly in precarious employment." },
           { text: "Râler rendrait plus lucide, mais il faut éviter de broyer du noir.", translation: "Grumbling reportedly makes one more clear-headed, yet one should avoid feeling gloomy." },
         ],
-        relatedLessons: [{ label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" }],
+        relatedLessons: [{ label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
       },
     ],
   },
@@ -791,8 +775,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           irregulars: "Most frequent regret/reproach pairs: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu.",
         },
         relatedLessons: [
-          { label: "Conditionnel présent", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
-          { label: "Accords du participe passé", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+          { label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+          { label: "Accords du participe passé", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
         ],
       },
       {
@@ -832,7 +816,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
       {
-        pattern: "Antériorité & postériorité (avant que / après que / une fois que) & n’importe qui/quoi",
+        pattern: "Antériorité & postériorité (2) (avant que / après que) & n’importe qui/quoi",
         summary: "Watch the mood split: avant que takes the subjonctif, whereas après que and une fois que take the indicatif! Use n’importe qui / quoi / où / quand / comment for “anyone / anything / anywhere...”.",
         examples: [
           { text: "Avant que l’assemblée vote cette loi, le débat a duré des mois.", translation: "Before the assembly voted on this law, the debate lasted months." },

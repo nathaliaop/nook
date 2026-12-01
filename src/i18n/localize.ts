@@ -64,7 +64,6 @@ export function loadStudyItemPtOverlays(): Promise<void> {
       import("./overlays/pt-vocab-mnn-4.json"),
       import("./overlays/pt-vocab-bkb-1.json"),
       import("./overlays/pt-vocab-bkb-2.json"),
-      import("./overlays/pt-vocab-defi-1.json"),
       import("./overlays/pt-vocab-defi-2.json"),
       import("./overlays/pt-vocab-defi-3.json"),
     ])
@@ -80,7 +79,6 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           vocabMnn4,
           vocabBkb1,
           vocabBkb2,
-          vocabDefi1,
           vocabDefi2,
           vocabDefi3,
         ]) => {
@@ -97,7 +95,6 @@ export function loadStudyItemPtOverlays(): Promise<void> {
             ...(vocabMnn4.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabBkb1.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabBkb2.default as unknown as Record<string, VocabPtTuple>),
-            ...(vocabDefi1.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabDefi2.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabDefi3.default as unknown as Record<string, VocabPtTuple>),
           };

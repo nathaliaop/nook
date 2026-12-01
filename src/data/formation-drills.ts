@@ -2,120 +2,12 @@ import type { FormationDrillItem } from "./lesson-recaps";
 
 /**
  * Rapid-fire conjugation & formation drill pools keyed by `${unitId}:${pointIndex}`
- * (matching every GrammarPoint that has a `formation` guide across Défi 1–3 & MNN L1–L50).
+ * (matching every GrammarPoint that has a `formation` guide across Défi 2–3 & MNN L1–L50).
  * Each pool holds 10–12 curated items so rounds of 5 shuffle cleanly without repeating.
  */
 export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
-  // ==================== Défi 1–3 (FR) ====================
-  "defi-1-1:0": [
-    { prompt: "être (nous)", accepted: ["sommes", "nous sommes"], displayAnswer: "nous sommes" },
-    { prompt: "avoir (ils)", accepted: ["ont", "ils ont"], displayAnswer: "ils ont" },
-    { prompt: "être (vous)", accepted: ["êtes", "vous êtes"], displayAnswer: "vous êtes" },
-    { prompt: "avoir (tu)", accepted: ["as", "tu as"], displayAnswer: "tu as" },
-    { prompt: "être (je)", accepted: ["suis", "je suis"], displayAnswer: "je suis" },
-    { prompt: "être (tu)", accepted: ["es", "tu es"], displayAnswer: "tu es" },
-    { prompt: "être (ils)", accepted: ["sont", "ils sont"], displayAnswer: "ils sont" },
-    { prompt: "avoir (je)", accepted: ["ai", "j'ai"], displayAnswer: "j’ai" },
-    { prompt: "avoir (nous)", accepted: ["avons", "nous avons"], displayAnswer: "nous avons" },
-    { prompt: "avoir (vous)", accepted: ["avez", "vous avez"], displayAnswer: "vous avez" },
-  ],
-  "defi-1-2:0": [
-    { prompt: "parler (nous)", hint: "stem: parl-", accepted: ["parlons", "nous parlons"], displayAnswer: "nous parlons" },
-    { prompt: "écouter (ils)", hint: "stem: écout-", accepted: ["écoutent", "ils écoutent"], displayAnswer: "ils écoutent" },
-    { prompt: "habiter (tu)", hint: "stem: habit-", accepted: ["habites", "tu habites"], displayAnswer: "tu habites" },
-    { prompt: "regarder (vous)", hint: "stem: regard-", accepted: ["regardez", "vous regardez"], displayAnswer: "vous regardez" },
-    { prompt: "travailler (je)", hint: "stem: travaill-", accepted: ["travaille", "je travaille"], displayAnswer: "je travaille" },
-    { prompt: "aimer (elle)", hint: "stem: aim-", accepted: ["aime", "elle aime"], displayAnswer: "elle aime" },
-    { prompt: "chercher (nous)", hint: "stem: cherch-", accepted: ["cherchons", "nous cherchons"], displayAnswer: "nous cherchons" },
-    { prompt: "étudier (vous)", hint: "stem: étudi-", accepted: ["étudiez", "vous étudiez"], displayAnswer: "vous étudiez" },
-    { prompt: "manger (nous)", hint: "Keep the e before -ons!", accepted: ["mangeons", "nous mangeons"], displayAnswer: "nous mangeons" },
-    { prompt: "commencer (nous)", hint: "Add cedilla ç before -ons!", accepted: ["commençons", "nous commençons"], displayAnswer: "nous commençons" },
-  ],
-  "defi-1-3:1": [
-    { prompt: "tourner (impératif, tu)", hint: "Drop the -s on -er verbs", accepted: ["tourne"], displayAnswer: "Tourne !" },
-    { prompt: "continuer (impératif, vous)", accepted: ["continuez"], displayAnswer: "Continuez !" },
-    { prompt: "prendre (impératif, nous)", accepted: ["prenons"], displayAnswer: "Prenons !" },
-    { prompt: "être (impératif, tu — irregular)", accepted: ["sois"], displayAnswer: "Sois !" },
-    { prompt: "aller (impératif, tu)", hint: "Drop the -s on va", accepted: ["va"], displayAnswer: "Va !" },
-    { prompt: "écouter (impératif, tu)", hint: "Drop the -s on -er verbs", accepted: ["écoute"], displayAnswer: "Écoute !" },
-    { prompt: "finir (impératif, vous)", accepted: ["finissez"], displayAnswer: "Finissez !" },
-    { prompt: "avoir (impératif, vous — irregular)", accepted: ["ayez"], displayAnswer: "Ayez !" },
-    { prompt: "faire (impératif, nous)", accepted: ["faisons"], displayAnswer: "Faisons !" },
-    { prompt: "savoir (impératif, vous — irregular)", accepted: ["sachez"], displayAnswer: "Sachez !" },
-  ],
-  "defi-1-4:0": [
-    { prompt: "se lever (je)", accepted: ["je me lève", "me lève"], displayAnswer: "je me lève" },
-    { prompt: "se promener (nous)", accepted: ["nous nous promenons", "nous promenons"], displayAnswer: "nous nous promenons" },
-    { prompt: "se coucher (tu)", accepted: ["tu te couches", "te couches"], displayAnswer: "tu te couches" },
-    { prompt: "se préparer (ils)", accepted: ["ils se préparent", "se préparent"], displayAnswer: "ils se préparent" },
-    { prompt: "se réveiller (elle)", accepted: ["elle se réveille", "se réveille"], displayAnswer: "elle se réveille" },
-    { prompt: "s'habiller (vous)", accepted: ["vous vous habillez", "vous habillez"], displayAnswer: "vous vous habillez" },
-    { prompt: "se laver (je)", accepted: ["je me lave", "me lave"], displayAnswer: "je me lave" },
-    { prompt: "se reposer (nous)", accepted: ["nous nous reposons", "nous reposons"], displayAnswer: "nous nous reposons" },
-    { prompt: "s'appeler (tu)", hint: "Double l before silent -es", accepted: ["tu t'appelles", "t'appelles"], displayAnswer: "tu t’appelles" },
-    { prompt: "se dépêcher (ils)", accepted: ["ils se dépêchent", "se dépêchent"], displayAnswer: "ils se dépêchent" },
-  ],
-  "defi-1-5:0": [
-    { prompt: "partir (futur proche, je)", hint: "aller + infinitif", accepted: ["je vais partir", "vais partir"], displayAnswer: "je vais partir" },
-    { prompt: "visiter (futur proche, nous)", accepted: ["nous allons visiter", "allons visiter"], displayAnswer: "nous allons visiter" },
-    { prompt: "sortir (futur proche, elles)", accepted: ["elles vont sortir", "vont sortir"], displayAnswer: "elles vont sortir" },
-    { prompt: "venir (futur proche, tu)", accepted: ["tu vas venir", "vas venir"], displayAnswer: "tu vas venir" },
-    { prompt: "manger (futur proche, il)", accepted: ["il va manger", "va manger"], displayAnswer: "il va manger" },
-    { prompt: "prendre (futur proche, vous)", accepted: ["vous allez prendre", "allez prendre"], displayAnswer: "vous allez prendre" },
-    { prompt: "dormir (futur proche, je)", accepted: ["je vais dormir", "vais dormir"], displayAnswer: "je vais dormir" },
-    { prompt: "lire (futur proche, nous)", accepted: ["nous allons lire", "allons lire"], displayAnswer: "nous allons lire" },
-    { prompt: "faire (futur proche, ils)", accepted: ["ils vont faire", "vont faire"], displayAnswer: "ils vont faire" },
-    { prompt: "écrire (futur proche, tu)", accepted: ["tu vas écrire", "vas écrire"], displayAnswer: "tu vas écrire" },
-  ],
-  "defi-1-5:1": [
-    { prompt: "pouvoir (tu)", accepted: ["peux", "tu peux"], displayAnswer: "tu peux" },
-    { prompt: "devoir (ils)", accepted: ["doivent", "ils doivent"], displayAnswer: "ils doivent" },
-    { prompt: "vouloir (nous)", accepted: ["voulons", "nous voulons"], displayAnswer: "nous voulons" },
-    { prompt: "pouvoir (il)", accepted: ["peut", "il peut"], displayAnswer: "il peut" },
-    { prompt: "vouloir (je)", accepted: ["veux", "je veux"], displayAnswer: "je veux" },
-    { prompt: "devoir (vous)", accepted: ["devez", "vous devez"], displayAnswer: "vous devez" },
-    { prompt: "pouvoir (nous)", accepted: ["pouvons", "nous pouvons"], displayAnswer: "nous pouvons" },
-    { prompt: "vouloir (ils)", accepted: ["veulent", "ils veulent"], displayAnswer: "ils veulent" },
-    { prompt: "devoir (je)", accepted: ["dois", "je dois"], displayAnswer: "je dois" },
-    { prompt: "pouvoir (ils)", accepted: ["peuvent", "ils peuvent"], displayAnswer: "ils peuvent" },
-  ],
-  "defi-1-6:0": [
-    { prompt: "parler (passé composé, je)", hint: "-er → -é", accepted: ["j'ai parlé", "ai parlé"], displayAnswer: "j’ai parlé" },
-    { prompt: "finir (passé composé, nous)", hint: "-ir → -i", accepted: ["nous avons fini", "avons fini"], displayAnswer: "nous avons fini" },
-    { prompt: "prendre (passé composé, elle)", hint: "irregular PP", accepted: ["elle a pris", "a pris"], displayAnswer: "elle a pris" },
-    { prompt: "faire (passé composé, il)", hint: "irregular PP", accepted: ["il a fait", "a fait"], displayAnswer: "il a fait" },
-    { prompt: "voir (passé composé, tu)", hint: "irregular PP", accepted: ["tu as vu", "as vu"], displayAnswer: "tu as vu" },
-    { prompt: "boire (passé composé, ils)", hint: "irregular PP", accepted: ["ils ont bu", "ont bu"], displayAnswer: "ils ont bu" },
-    { prompt: "lire (passé composé, vous)", hint: "irregular PP", accepted: ["vous avez lu", "avez lu"], displayAnswer: "vous avez lu" },
-    { prompt: "écrire (passé composé, je)", hint: "irregular PP", accepted: ["j'ai écrit", "ai écrit"], displayAnswer: "j’ai écrit" },
-    { prompt: "comprendre (passé composé, nous)", hint: "like prendre", accepted: ["nous avons compris", "avons compris"], displayAnswer: "nous avons compris" },
-    { prompt: "mettre (passé composé, elle)", hint: "irregular PP", accepted: ["elle a mis", "a mis"], displayAnswer: "elle a mis" },
-  ],
-  "defi-1-7:0": [
-    { prompt: "___ imperméable (masc. sing.)", hint: "starts with vowel", accepted: ["cet", "cet imperméable"], displayAnswer: "cet imperméable" },
-    { prompt: "___ veste (fem. sing.)", accepted: ["cette", "cette veste"], displayAnswer: "cette veste" },
-    { prompt: "___ pull (masc. sing.)", accepted: ["ce", "ce pull"], displayAnswer: "ce pull" },
-    { prompt: "___ chaussures (plural)", accepted: ["ces", "ces chaussures"], displayAnswer: "ces chaussures" },
-    { prompt: "___ hôtel (masc. sing.)", hint: "mute h", accepted: ["cet", "cet hôtel"], displayAnswer: "cet hôtel" },
-    { prompt: "___ manteau (masc. sing.)", accepted: ["ce", "ce manteau"], displayAnswer: "ce manteau" },
-    { prompt: "___ robe (fem. sing.)", accepted: ["cette", "cette robe"], displayAnswer: "cette robe" },
-    { prompt: "___ arbre (masc. sing.)", hint: "starts with vowel", accepted: ["cet", "cet arbre"], displayAnswer: "cet arbre" },
-    { prompt: "___ livres (plural)", accepted: ["ces", "ces livres"], displayAnswer: "ces livres" },
-    { prompt: "___ école (fem. sing.)", hint: "feminine always takes cette", accepted: ["cette", "cette école"], displayAnswer: "cette école" },
-  ],
+  // ==================== Défi 2–3 (FR) ====================
   "defi-2-1:1": [
-    { prompt: "acheter (je)", hint: "boot stem change → è", accepted: ["j'achète", "achète"], displayAnswer: "j’achète" },
-    { prompt: "acheter (nous)", hint: "outside the boot!", accepted: ["nous achetons", "achetons"], displayAnswer: "nous achetons" },
-    { prompt: "préférer (ils)", accepted: ["ils préfèrent", "préfèrent"], displayAnswer: "ils préfèrent" },
-    { prompt: "préférer (vous)", accepted: ["vous préférez", "préférez"], displayAnswer: "vous préférez" },
-    { prompt: "appeler (je)", hint: "double l inside the boot", accepted: ["j'appelle", "appelle"], displayAnswer: "j’appelle" },
-    { prompt: "appeler (nous)", hint: "outside the boot!", accepted: ["nous appelons", "appelons"], displayAnswer: "nous appelons" },
-    { prompt: "espérer (tu)", hint: "é → è inside the boot", accepted: ["tu espères", "espères"], displayAnswer: "tu espères" },
-    { prompt: "jeter (elle)", hint: "double t inside the boot", accepted: ["elle jette", "jette"], displayAnswer: "elle jette" },
-    { prompt: "répéter (je)", hint: "é → è inside the boot", accepted: ["je répète", "répète"], displayAnswer: "je répète" },
-    { prompt: "envoyer (ils)", hint: "y → i inside the boot", accepted: ["ils envoient", "envoient"], displayAnswer: "ils envoient" },
-  ],
-  "defi-2-3:0": [
     { prompt: "plus + bon (masc. sing.)", accepted: ["meilleur"], displayAnswer: "meilleur" },
     { prompt: "plus + bonne (fem. sing.)", accepted: ["meilleure"], displayAnswer: "meilleure" },
     { prompt: "plus + bien (adverb)", accepted: ["mieux"], displayAnswer: "mieux" },
@@ -127,7 +19,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "plus + mauvais (irregular comparative)", accepted: ["pire"], displayAnswer: "pire" },
     { prompt: "les + plus + bonnes (fem. pl. superlative)", accepted: ["les meilleures"], displayAnswer: "les meilleures" },
   ],
-  "defi-2-4:0": [
+  "defi-2-1:3": [
     { prompt: "partir (passé composé, elle)", hint: "être → agrees with elle", accepted: ["elle est partie", "est partie"], displayAnswer: "elle est partie" },
     { prompt: "venir (passé composé, ils)", accepted: ["ils sont venus", "sont venus"], displayAnswer: "ils sont venus" },
     { prompt: "se lever (passé composé, elle)", accepted: ["elle s'est levée", "s'est levée"], displayAnswer: "elle s’est levée" },
@@ -139,7 +31,19 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "la chanson que tu as ___ (choisir)", hint: "fem. sing. COD before avoir", accepted: ["choisie"], displayAnswer: "choisie" },
     { prompt: "arriver (passé composé, elles)", accepted: ["elles sont arrivées", "sont arrivées"], displayAnswer: "elles sont arrivées" },
   ],
-  "defi-2-5:1": [
+  "defi-2-3:2": [
+    { prompt: "tourner (impératif, tu)", hint: "Drop the -s on -er verbs", accepted: ["tourne"], displayAnswer: "Tourne !" },
+    { prompt: "continuer (impératif, vous)", accepted: ["continuez"], displayAnswer: "Continuez !" },
+    { prompt: "prendre (impératif, nous)", accepted: ["prenons"], displayAnswer: "Prenons !" },
+    { prompt: "être (impératif, tu — irregular)", accepted: ["sois"], displayAnswer: "Sois !" },
+    { prompt: "aller (impératif, tu)", hint: "Drop the -s on va", accepted: ["va"], displayAnswer: "Va !" },
+    { prompt: "écouter (impératif, tu)", hint: "Drop the -s on -er verbs", accepted: ["écoute"], displayAnswer: "Écoute !" },
+    { prompt: "finir (impératif, vous)", accepted: ["finissez"], displayAnswer: "Finissez !" },
+    { prompt: "avoir (impératif, vous — irregular)", accepted: ["ayez"], displayAnswer: "Ayez !" },
+    { prompt: "faire (impératif, nous)", accepted: ["faisons"], displayAnswer: "Faisons !" },
+    { prompt: "savoir (impératif, vous — irregular)", accepted: ["sachez"], displayAnswer: "Sachez !" },
+  ],
+  "defi-2-4:0": [
     { prompt: "parler (futur simple, je)", hint: "infinitive + -ai", accepted: ["parlerai", "je parlerai"], displayAnswer: "je parlerai" },
     { prompt: "aller (futur simple, nous)", hint: "irregular stem ir-", accepted: ["irons", "nous irons"], displayAnswer: "nous irons" },
     { prompt: "faire (futur simple, tu)", hint: "irregular stem fer-", accepted: ["feras", "tu feras"], displayAnswer: "tu feras" },
@@ -151,7 +55,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "savoir (futur simple, tu)", hint: "irregular stem saur-", accepted: ["sauras", "tu sauras"], displayAnswer: "tu sauras" },
     { prompt: "devoir (futur simple, il)", hint: "irregular stem devr-", accepted: ["devra", "il devra"], displayAnswer: "il devra" },
   ],
-  "defi-2-6:0": [
+  "defi-2-4:2": [
     { prompt: "devoir (conditionnel, tu)", hint: "devr- + -ais", accepted: ["devrais", "tu devrais"], displayAnswer: "tu devrais" },
     { prompt: "vouloir (conditionnel, nous)", hint: "voudr- + -ions", accepted: ["voudrions", "nous voudrions"], displayAnswer: "nous voudrions" },
     { prompt: "pouvoir (conditionnel, vous)", hint: "pourr- + -iez", accepted: ["pourriez", "vous pourriez"], displayAnswer: "vous pourriez" },
@@ -175,7 +79,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "manger (imparfait, il)", hint: "keep the e before -ait", accepted: ["mangeait", "il mangeait"], displayAnswer: "il mangeait" },
     { prompt: "venir (imparfait, ils)", hint: "nous venons → ven-", accepted: ["venaient", "ils venaient"], displayAnswer: "ils venaient" },
   ],
-  "defi-2-8:1": [
+  "defi-2-8:0": [
     { prompt: "lent → adverb", hint: "fem. lente + -ment", accepted: ["lentement"], displayAnswer: "lentement" },
     { prompt: "doux → adverb", hint: "fem. douce + -ment", accepted: ["doucement"], displayAnswer: "doucement" },
     { prompt: "vrai → adverb", hint: "ends in vowel + -ment", accepted: ["vraiment"], displayAnswer: "vraiment" },
@@ -186,6 +90,18 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "évident → adverb", hint: "-ent → -emment", accepted: ["évidemment"], displayAnswer: "évidemment" },
     { prompt: "courant → adverb", hint: "-ant → -amment", accepted: ["couramment"], displayAnswer: "couramment" },
     { prompt: "gentil → adverb", hint: "irregular", accepted: ["gentiment"], displayAnswer: "gentiment" },
+  ],
+  "defi-2-8:3": [
+    { prompt: "lire (gérondif)", hint: "nous lisons → en + lis- + -ant", accepted: ["en lisant"], displayAnswer: "en lisant" },
+    { prompt: "courir (gérondif)", hint: "nous courons → cour-", accepted: ["en courant"], displayAnswer: "en courant" },
+    { prompt: "prendre (gérondif)", hint: "nous prenons → pren-", accepted: ["en prenant"], displayAnswer: "en prenant" },
+    { prompt: "savoir (gérondif — irregular)", accepted: ["en sachant"], displayAnswer: "en sachant" },
+    { prompt: "être (gérondif — irregular)", accepted: ["en étant"], displayAnswer: "en étant" },
+    { prompt: "avoir (gérondif — irregular)", accepted: ["en ayant"], displayAnswer: "en ayant" },
+    { prompt: "faire (gérondif)", hint: "nous faisons → fais-", accepted: ["en faisant"], displayAnswer: "en faisant" },
+    { prompt: "écrire (gérondif)", hint: "nous écrivons → écriv-", accepted: ["en écrivant"], displayAnswer: "en écrivant" },
+    { prompt: "finir (gérondif)", hint: "nous finissons → finiss-", accepted: ["en finissant"], displayAnswer: "en finissant" },
+    { prompt: "marcher (gérondif)", hint: "nous marchons → march-", accepted: ["en marchant"], displayAnswer: "en marchant" },
   ],
   "defi-3-2:0": [
     { prompt: "courir (subjonctif, je)", hint: "ils courent → cour- + -e", accepted: ["coure", "que je coure", "je coure"], displayAnswer: "que je coure" },
@@ -211,7 +127,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "le sujet sur ___ elle travaille", hint: "masc. sing.", accepted: ["lequel", "sur lequel"], displayAnswer: "sur lequel" },
     { prompt: "la personne grâce à ___ j'ai réussi", hint: "fem. sing.", accepted: ["laquelle", "à laquelle"], displayAnswer: "à laquelle" },
   ],
-  "defi-3-4:1": [
+  "defi-3-4:2": [
     { prompt: "commencer (plus-que-parfait, il)", hint: "imparfait avoir + PP", accepted: ["avait commencé", "il avait commencé"], displayAnswer: "il avait commencé" },
     { prompt: "partir (plus-que-parfait, elle)", hint: "imparfait être + PP", accepted: ["était partie", "elle était partie"], displayAnswer: "elle était partie" },
     { prompt: "finir (plus-que-parfait, nous)", accepted: ["avions fini", "nous avions fini"], displayAnswer: "nous avions fini" },
@@ -223,19 +139,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "se lever (plus-que-parfait, elle)", accepted: ["s'était levée", "elle s'était levée"], displayAnswer: "elle s’était levée" },
     { prompt: "lire (plus-que-parfait, ils)", accepted: ["avaient lu", "ils avaient lu"], displayAnswer: "ils avaient lu" },
   ],
-  "defi-3-4:2": [
-    { prompt: "lire (gérondif)", hint: "nous lisons → en + lis- + -ant", accepted: ["en lisant"], displayAnswer: "en lisant" },
-    { prompt: "courir (gérondif)", hint: "nous courons → cour-", accepted: ["en courant"], displayAnswer: "en courant" },
-    { prompt: "prendre (gérondif)", hint: "nous prenons → pren-", accepted: ["en prenant"], displayAnswer: "en prenant" },
-    { prompt: "savoir (gérondif — irregular)", accepted: ["en sachant"], displayAnswer: "en sachant" },
-    { prompt: "être (gérondif — irregular)", accepted: ["en étant"], displayAnswer: "en étant" },
-    { prompt: "avoir (gérondif — irregular)", accepted: ["en ayant"], displayAnswer: "en ayant" },
-    { prompt: "faire (gérondif)", hint: "nous faisons → fais-", accepted: ["en faisant"], displayAnswer: "en faisant" },
-    { prompt: "écrire (gérondif)", hint: "nous écrivons → écriv-", accepted: ["en écrivant"], displayAnswer: "en écrivant" },
-    { prompt: "finir (gérondif)", hint: "nous finissons → finiss-", accepted: ["en finissant"], displayAnswer: "en finissant" },
-    { prompt: "marcher (gérondif)", hint: "nous marchons → march-", accepted: ["en marchant"], displayAnswer: "en marchant" },
-  ],
-  "defi-3-5:2": [
+  "defi-3-5:3": [
     { prompt: "finir (subjonctif passé, tu)", hint: "aies + PP", accepted: ["aies fini", "que tu aies fini", "tu aies fini"], displayAnswer: "que tu aies fini" },
     { prompt: "partir (subjonctif passé, elle)", hint: "soit + PP (agrees)", accepted: ["soit partie", "qu'elle soit partie", "elle soit partie"], displayAnswer: "qu’elle soit partie" },
     { prompt: "pouvoir (subjonctif passé, nous)", hint: "ayons + pu", accepted: ["ayons pu", "que nous ayons pu", "nous ayons pu"], displayAnswer: "que nous ayons pu" },
@@ -259,7 +163,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "Ces films ___ en France (réaliser, passif présent)", accepted: ["sont réalisés"], displayAnswer: "sont réalisés" },
     { prompt: "L'exposition ___ par le musée (organiser, passif passé composé)", accepted: ["a été organisée"], displayAnswer: "a été organisée" },
   ],
-  "defi-3-6:1": [
+  "defi-3-6:3": [
     { prompt: "« Je viens » → Il a dit qu'il ___", hint: "présent → imparfait", accepted: ["venait"], displayAnswer: "venait" },
     { prompt: "« J'ai fini » → Elle a dit qu'elle ___", hint: "passé composé → plus-que-parfait", accepted: ["avait fini"], displayAnswer: "avait fini" },
     { prompt: "« Je viendrai » → Il a dit qu'il ___", hint: "futur → conditionnel présent", accepted: ["viendrait"], displayAnswer: "viendrait" },

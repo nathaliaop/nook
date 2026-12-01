@@ -75,7 +75,7 @@ export function getActiveUnitIdForLanguage(
     return primaryUnits[0].id;
   }
 
-  return language === "JP" ? "mnn-1" : "defi-1-1";
+  return language === "JP" ? "mnn-1" : "defi-2-1";
 }
 
 /**

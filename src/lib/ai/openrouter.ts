@@ -375,7 +375,7 @@ export async function gradeWeeklyComposition(params: {
             params.unlockedBoundary ||
             (params.language === "JP"
               ? "Minna no Nihongo, Basic Kanji Book"
-              : "Défi 1–3"),
+              : "Défi 2–3"),
           ...(params.language === "JP"
             ? { studiedBkbKanji: Array.from(studiedKanjiSet).join("") }
             : {}),

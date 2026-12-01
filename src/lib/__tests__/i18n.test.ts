@@ -42,11 +42,11 @@ describe("Direct JP->PT & FR->PT i18n localization", () => {
     }
   });
 
-  it("localizes all 97 curriculum units, all 32 built-in graded readings, and garden flora", () => {
+  it("localizes all 89 curriculum units, all 32 built-in graded readings, and garden flora", () => {
     const stats = getLocalizationStats();
     expect(stats.unitTitleCount).toBe(CURRICULUM_UNITS.length);
     expect(stats.gradedReadingOverlayCount).toBe(GRADED_READINGS.length);
-    expect(stats.recapOverlayCount).toBeGreaterThanOrEqual(70);
+    expect(stats.recapOverlayCount).toBeGreaterThanOrEqual(67);
     expect(stats.itemOverlayCount).toBeGreaterThanOrEqual(SEED_STUDY_ITEMS.length);
 
     for (const unit of CURRICULUM_UNITS) {
@@ -105,10 +105,13 @@ describe("Direct JP->PT & FR->PT i18n localization", () => {
     expect(ptMnn!.grammarPoints[0].pattern).toBe(mnnRecap!.grammarPoints[0].pattern);
     expect(ptMnn!.grammarPoints[0].summary).not.toBe(mnnRecap!.grammarPoints[0].summary);
 
-    const defiRecap = getLessonRecap("defi-1-1");
+    const defiRecap = getLessonRecap("defi-2-1");
     expect(defiRecap).not.toBeNull();
-    const ptDefi = localizeLessonRecap("defi-1-1", defiRecap, "pt");
-    expect(ptDefi!.grammarPoints[0].pattern).toBe(defiRecap!.grammarPoints[0].pattern);
-    expect(ptDefi!.grammarPoints[0].summary).not.toBe(defiRecap!.grammarPoints[0].summary);
+    const ptDefi = localizeLessonRecap("defi-2-1", defiRecap, "pt");
+    expect(ptDefi!.grammarPoints).toHaveLength(4);
+    for (let i = 0; i < 4; i++) {
+      expect(ptDefi!.grammarPoints[i].pattern).toBe(defiRecap!.grammarPoints[i].pattern);
+      expect(ptDefi!.grammarPoints[i].summary).not.toBe(defiRecap!.grammarPoints[i].summary);
+    }
   });
 });

@@ -1,21 +1,19 @@
 import type { StudyItem } from "@/types/nook";
-import { DEFI_1_VOCAB_ITEMS } from "./seed-defi-vocab-1";
 import { DEFI_2_VOCAB_ITEMS } from "./seed-defi-vocab-2";
 import { DEFI_3_VOCAB_ITEMS } from "./seed-defi-vocab-3";
 
 /**
- * Curated French vocabulary across all 25 Défi 1–3 units (16 cards/unit = 400 cards),
+ * Curated French vocabulary across all 17 Défi 2–3 units (16 cards/unit = 272 cards),
  * paired with direct FR -> PT-BR overlays in src/i18n/overlays/pt-vocab-defi-*.json.
  */
 export const DEFI_FULL_VOCAB_ITEMS: StudyItem[] = [
-  ...DEFI_1_VOCAB_ITEMS,
   ...DEFI_2_VOCAB_ITEMS,
   ...DEFI_3_VOCAB_ITEMS,
 ];
 
 /**
  * Grammar, nuance, transform, produce, and speaking exercises covering every
- * Défi 1 (U1–U8), Défi 2 (U1–U8), and Défi 3 (U1–U9) unit.
+ * Défi 2 (U1–U8) and Défi 3 (U1–U9) unit.
  */
 export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
   // ==================== Défi 3 U9 (Êtres différents) ====================
@@ -469,167 +467,6 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
       answerDisplay: "ferons",
       explanation: "faire has the irregular future stem fer- → je ferai, nous ferons.",
       askHint: "Watch irregular future stems: être (ser-), avoir (aur-), aller (ir-), faire (fer-).",
-    },
-  },
-
-  // ==================== Défi 1 U1–U7 (Grammar for every unit) ====================
-  {
-    id: "defi17-cloze-cod",
-    unitId: "defi-1-7",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 1 U7 Grammaire",
-    payload: {
-      cue: "Replace “cette veste” with the direct-object pronoun (le / la / les)",
-      before: "— Tu achètes cette veste ? — Oui, je",
-      baseVerb: "cette veste",
-      after: "prends.",
-      acceptedAnswers: ["la"],
-      answerDisplay: "la",
-      explanation: "cette veste is feminine singular direct object → replaced by ‘la’ placed directly before the verb.",
-      askHint: "COD pronouns (le, la, l’, les) sit right before the conjugated verb (or infinitive).",
-    },
-  },
-  {
-    id: "defi16-cloze-pc-etre",
-    unitId: "defi-1-6",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 1 U6 Grammaire",
-    payload: {
-      cue: "Conjugate aller in the passé composé (elle)",
-      before: "Hier, elle",
-      baseVerb: "aller",
-      after: "au musée avec sa sœur.",
-      acceptedAnswers: ["est allée"],
-      answerDisplay: "est allée",
-      explanation: "aller takes auxiliary être in passé composé, and the past participle agrees with elle → est allée.",
-      askHint: "DR MRS VANDERTRAMP verbs + all reflexive verbs take être.",
-    },
-  },
-  {
-    id: "defi15-nuance-futur-proche",
-    unitId: "defi-1-5",
-    language: "FR",
-    exerciseType: "nuance",
-    isQuickEligible: true,
-    sourceRef: "Défi 1 U5 Grammaire",
-    payload: {
-      prompt: "Choose the correct negative futur proche (“I’m not going to go out tonight”):",
-      options: [
-        {
-          text: "Je ne vais pas sortir ce soir.",
-          correct: true,
-          explanation: "Correct! In futur proche, ne ... pas wraps around the conjugated verb aller (‘ne vais pas’), before the infinitive.",
-        },
-        {
-          text: "Je vais ne pas sortir ce soir.",
-          correct: false,
-          explanation: "Standard negation wraps around aller: ‘je ne vais pas sortir’.",
-        },
-        {
-          text: "Je ne vais sortir pas ce soir.",
-          correct: false,
-          explanation: "‘pas’ comes directly after the conjugated verb ‘vais’, not after the infinitive.",
-        },
-      ],
-      askHint: "Negation in French wraps around the conjugated verb: ne + [verb] + pas + [infinitive].",
-    },
-  },
-  {
-    id: "defi14-cloze-pronominal",
-    unitId: "defi-1-4",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 1 U4 Grammaire",
-    payload: {
-      cue: "Conjugate se lever in the présent (nous)",
-      before: "Le week-end, nous",
-      baseVerb: "se lever",
-      after: "vers neuf heures.",
-      acceptedAnswers: ["nous levons"],
-      answerDisplay: "nous levons",
-      explanation: "Reflexive verb with nous repeats the pronoun: nous nous levons.",
-      askHint: "Reflexive pronouns: je me, tu te, il/elle se, nous nous, vous vous, ils/elles se.",
-    },
-  },
-  {
-    id: "defi13-nuance-prepositions",
-    unitId: "defi-1-3",
-    language: "FR",
-    exerciseType: "nuance",
-    isQuickEligible: true,
-    sourceRef: "Défi 1 U3 Grammaire",
-    payload: {
-      prompt: "Pick the right preposition for countries & cities (“She lives in France, in Lyon”):",
-      options: [
-        {
-          text: "Elle habite en France, à Lyon.",
-          correct: true,
-          explanation: "Correct! Feminine countries take ‘en’ (en France), cities always take ‘à’ (à Lyon).",
-        },
-        {
-          text: "Elle habite au France, en Lyon.",
-          correct: false,
-          explanation: "France is feminine (‘en France’) and cities take ‘à’ (‘à Lyon’).",
-        },
-        {
-          text: "Elle habite dans France, à Lyon.",
-          correct: false,
-          explanation: "Country names without adjectives use en/au/aux, not ‘dans’.",
-        },
-      ],
-      askHint: "Cities → à; feminine/vowel countries → en (en France, en Espagne); masculine consonant countries → au (au Brésil, au Japon).",
-    },
-  },
-  {
-    id: "defi12-cloze-article-contracte",
-    unitId: "defi-1-2",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 1 U2 Grammaire",
-    payload: {
-      cue: "Use the contracted article (à + le = au, à + les = aux) for “to the cinema”",
-      before: "Le vendredi soir, j’aime aller",
-      baseVerb: "à + le cinéma",
-      after: "avec des amis.",
-      acceptedAnswers: ["au cinéma", "au"],
-      answerDisplay: "au cinéma",
-      explanation: "à + le ALWAYS contracts to ‘au’ (never ‘à le’).",
-      askHint: "à + le → au, à + les → aux, de + le → du, de + les → des.",
-    },
-  },
-  {
-    id: "defi11-nuance-tu-vous",
-    unitId: "defi-1-1",
-    language: "FR",
-    exerciseType: "nuance",
-    isQuickEligible: true,
-    sourceRef: "Défi 1 U1 Grammaire",
-    payload: {
-      prompt: "Choose the correct polite introduction with être / s’appeler (“What is your name?” formal):",
-      options: [
-        {
-          text: "Comment vous appelez-vous ?",
-          correct: true,
-          explanation: "Correct! Formal inversion with vous + reflexive verb s’appeler.",
-        },
-        {
-          text: "Comment vous appelez ?",
-          correct: false,
-          explanation: "s’appeler is reflexive — it requires both subject and reflexive pronoun (‘vous vous appelez’ or ‘vous appelez-vous’).",
-        },
-        {
-          text: "Quel est tu nom ?",
-          correct: false,
-          explanation: "Use ‘Quel est votre nom ?’ (formal) or ‘Quel est ton nom ?’ (informal).",
-        },
-      ],
-      askHint: "Informal: Comment tu t’appelles ? · Formal: Comment vous appelez-vous ?",
     },
   },
 ];

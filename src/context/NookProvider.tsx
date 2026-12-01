@@ -137,7 +137,7 @@ function applyWeeklyCreditAccrual(current: NookStoreState, nowMs: number): NookS
 
 /**
  * Clean real starting state:
- * - Preserves all checkboxed completed/active lessons (MNN L1–L33, BKB L1–L16, Défi 1–3 U6)
+ * - Preserves all checkboxed completed/active lessons (MNN L1–L33, BKB L1–L16, Défi 2–3 U6)
  * - Clean empty Garden (Stage 0 Seed, 0 demo blooms)
  * - Clean Weak Spots (0 fake seeded lapses)
  * - Clean Essays archive (0 fake demo essays, 1 fresh weekly essay credit ready)

@@ -4,7 +4,7 @@ import type { StudyItem } from "@/types/nook";
  * Curated reverse-chronological backlog trickle items covering earlier completed lessons:
  * - Minna no Nihongo I & II (L1–L31)
  * - Basic Kanji Book Vol. 1 (L1–L15)
- * - Défi 1, Défi 2 & Défi 3 U1–U3
+ * - Défi 2 & Défi 3 U1–U3
  *
  * On first-sight Right, each Maintenance trickle item jumps 30+ days out automatically.
  */
@@ -428,26 +428,6 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
         },
       ],
       askHint: "téléphoner à, parler à, écrire à, répondre à → always COI (lui / leur).",
-    },
-  },
-
-  // ==================== Défi 1 (A1) Backlog Trickle ====================
-  {
-    id: "defi18-cloze-partitif",
-    unitId: "defi-1-8",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 1 U8",
-    payload: {
-      cue: "Use the negative partitive article (“I don’t drink coffee”)",
-      before: "Le soir, je ne bois pas",
-      baseVerb: "du café → négatif",
-      after: "café.",
-      acceptedAnswers: ["de"],
-      answerDisplay: "de",
-      explanation: "After a negation (ne ... pas), du / de la / des become de (or d’ before a vowel).",
-      askHint: "Exception: with être, keep the indefinite article (Ce n’est pas un problème).",
     },
   },
 ];

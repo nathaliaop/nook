@@ -702,7 +702,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
   {
     text: "Décrivez un plat qui vous rappelle un moment heureux ou un lieu précis. Qu’est-ce qui le rend si particulier à vos yeux ?",
     nudges: [
-      { label: "partitifs et pronom en", unitId: "defi-1-8", unitCode: "Défi 1 U8" },
+      { label: "pronom en et progression", unitId: "defi-2-3", unitCode: "Défi 2 U3" },
       { label: "imparfait de description", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
     ],
   },
@@ -711,7 +711,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
     text: "Préférez-vous voyager avec un itinéraire bien préparé ou vous laisser porter par l’imprévu ? Illustrez avec un souvenir de voyage.",
     nudges: [
       { label: "pronoms y / en", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
-      { label: "passé composé et accords", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+      { label: "passé composé et accords", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
     ],
   },
   // 6. Books, cinema & art
@@ -719,7 +719,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
     text: "Parlez d’un film, d’un livre ou d’une chanson qui a marqué votre façon de voir le monde. Pourquoi le recommanderiez-vous ?",
     nudges: [
       { label: "pronom relatif dont", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
-      { label: "conditionnel de conseil", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
+      { label: "conditionnel de conseil", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
     ],
   },
   // 7. Remote work & work-life balance (DELF B1/B2)
@@ -742,16 +742,16 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
   {
     text: "Quelle saison de l’année correspond le mieux à votre tempérament ? Décrivez vos petits rituels pendant cette période.",
     nudges: [
-      { label: "comparatif et superlatif", unitId: "defi-2-3", unitCode: "Défi 2 U3" },
-      { label: "verbes pronominaux", unitId: "defi-1-4", unitCode: "Défi 1 U4" },
+      { label: "comparatif", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
+      { label: "superlatif", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
     ],
   },
   // 10. Friendship & lasting bonds
   {
     text: "Comment les amitiés évoluent-elles avec le temps et la distance ? Expliquez ce qui fait, selon vous, la solidité d’un lien.",
     nudges: [
-      { label: "pronoms COD / COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
-      { label: "pronoms relatifs qui / que / où", unitId: "defi-2-5", unitCode: "Défi 2 U5" },
+      { label: "pronoms COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
+      { label: "pronoms relatifs qui / que / où", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
     ],
   },
   // 11. Foreign languages & identity
@@ -766,7 +766,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
   {
     text: "Acheter moins mais mieux : est-ce un choix accessible à tout le monde aujourd’hui ? Partagez votre expérience et vos réflexions.",
     nudges: [
-      { label: "expression de la quantité", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
+      { label: "comparatif et consommation", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
       { label: "discours rapporté", unitId: "defi-3-6", unitCode: "Défi 3 U6" },
     ],
   },
@@ -790,7 +790,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
   {
     text: "Quels petits gestes vous aident à garder votre calme lors d’une semaine chargée ? Donnez des conseils à quelqu’un qui se sent débordé.",
     nudges: [
-      { label: "impératif + pronoms", unitId: "defi-2-6", unitCode: "Défi 2 U6" },
+      { label: "impératif + pronoms", unitId: "defi-2-3", unitCode: "Défi 2 U3" },
       { label: "adverbes en -ment", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
     ],
   },
@@ -814,23 +814,23 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
   {
     text: "À quoi ressemble votre quartier idéal ? Décrivez son atmosphère, ses commerces et ce qui y rendrait la vie quotidienne agréable.",
     nudges: [
-      { label: "prépositions de lieu et il y a", unitId: "defi-1-3", unitCode: "Défi 1 U3" },
-      { label: "comparatif et superlatif", unitId: "defi-2-3", unitCode: "Défi 2 U3" },
+      { label: "situer dans l’espace", unitId: "defi-2-7", unitCode: "Défi 2 U7" },
+      { label: "comparatif", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
     ],
   },
   // 19. Future projects & five-year dreams
   {
     text: "Imaginez votre vie dans cinq ans : quels projets aimeriez-vous avoir réalisés et quelles habitudes espérez-vous conserver ?",
     nudges: [
-      { label: "futur simple", unitId: "defi-2-5", unitCode: "Défi 2 U5" },
-      { label: "futur proche et vouloir / pouvoir", unitId: "defi-1-5", unitCode: "Défi 1 U5" },
+      { label: "futur simple", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+      { label: "souhait et quand + futur", unitId: "defi-2-5", unitCode: "Défi 2 U5" },
     ],
   },
   // 20. Mistake that turned into a good surprise
   {
     text: "Racontez une erreur ou un contretemps qui s’est finalement transformé en bonne surprise. Qu’avez-vous appris de cette situation ?",
     nudges: [
-      { label: "passé composé (être / avoir)", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
+      { label: "passé composé (être / avoir)", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
       { label: "subjonctif passé", unitId: "defi-3-5", unitCode: "Défi 3 U5" },
     ],
   },
@@ -863,23 +863,23 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
     text: "Qu’est-ce que les plus jeunes et les plus âgés peuvent s’apprendre mutuellement aujourd’hui ? Appuyez-vous sur un exemple concret.",
     nudges: [
       { label: "expression de la volonté", unitId: "defi-3-8", unitCode: "Défi 3 U8" },
-      { label: "expression des sentiments", unitId: "defi-3-1", unitCode: "Défi 3 U1" },
+      { label: "imparfait vs passé composé", unitId: "defi-3-1", unitCode: "Défi 3 U1" },
     ],
   },
   // 25. Everyday object & personal taste
   {
     text: "Choisissez un objet banal de votre quotidien dont vous auriez du mal à vous passer. Expliquez son histoire et son utilité.",
     nudges: [
-      { label: "adjectifs démonstratifs", unitId: "defi-1-7", unitCode: "Défi 1 U7" },
-      { label: "pronoms COD / COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
+      { label: "pronoms démonstratifs", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
+      { label: "pronoms COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
     ],
   },
   // 26. Portrait of someone inspiring
   {
     text: "Faites le portrait d’une personne (proche ou figure publique) dont le parcours vous inspire. Quelles qualités admirez-vous chez elle ?",
     nudges: [
-      { label: "présentations et portrait", unitId: "defi-1-1", unitCode: "Défi 1 U1" },
-      { label: "passé composé biographique", unitId: "defi-1-6", unitCode: "Défi 1 U6" },
+      { label: "passé composé et accords", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
+      { label: "imparfait vs passé composé", unitId: "defi-3-1", unitCode: "Défi 3 U1" },
     ],
   },
 ];

@@ -238,13 +238,13 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
   it("resolves 1 active plant for JP-only or FR-only learners and 2 paired plants when studying both", () => {
     const sampleUnits = [
       { id: "mnn-1", language: "JP" as const },
-      { id: "defi-1-1", language: "FR" as const },
+      { id: "defi-2-1", language: "FR" as const },
     ];
 
-    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-1-1": "locked" }, "ALL")).toEqual(["JP"]);
-    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-1-1": "sprint" }, "ALL")).toEqual(["FR"]);
-    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-1-1": "maintenance" }, "ALL")).toEqual(["JP", "FR"]);
-    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-1-1": "locked" }, "FR")).toEqual(["FR"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-2-1": "locked" }, "ALL")).toEqual(["JP"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-2-1": "sprint" }, "ALL")).toEqual(["FR"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "sprint", "defi-2-1": "maintenance" }, "ALL")).toEqual(["JP", "FR"]);
+    expect(getStudiedLanguages(sampleUnits, { "mnn-1": "locked", "defi-2-1": "locked" }, "FR")).toEqual(["FR"]);
 
     const baseActive: GardenActiveState = {
       speciesId: "sakura",

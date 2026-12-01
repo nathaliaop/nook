@@ -100,7 +100,7 @@ export function filterKanaFlagsToStudiedKanji(params: {
 
 /**
  * Summarize a learner's actually unlocked lessons for a given language
- * (e.g. "MNN L1–L33, BKB L1–L16 (Sprint: MNN L33, BKB L16)" or "Défi 1 U1–3 U6").
+ * (e.g. "MNN L1–L33, BKB L1–L16 (Sprint: MNN L33, BKB L16)" or "Défi 2 U1–3 U6").
  */
 export function summarizeUnlockedCurriculum(
   units: Array<{ id: string; track: string; language: "JP" | "FR"; code: string; sortOrder: number }>,

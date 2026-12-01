@@ -18,11 +18,11 @@ import {
 import type { ReviewState, UnitStatus } from "@/types/nook";
 
 describe("Défi grammar-point lesson structure", () => {
-  it("maps every Défi unit (1–3) cleanly onto its real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
+  it("maps every Défi unit (2–3) cleanly onto its 4 real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi").sort(
       (a, b) => a.sortOrder - b.sortOrder
     );
-    expect(defiUnits).toHaveLength(25);
+    expect(defiUnits).toHaveLength(17);
 
     const allLessonNumbers: number[] = [];
     for (const unit of defiUnits) {
@@ -30,6 +30,7 @@ describe("Défi grammar-point lesson structure", () => {
         (i) => i.unitId === unit.id && !isStudyStreamExcludedType(i.exerciseType)
       );
       const expectedCount = getDefiSubLessonCount(unit.id);
+      expect(expectedCount, `${unit.id} should have 4 real Construire lessons`).toBe(4);
       const subLessons = getDefiSubLessons(unit.id, unitItems);
       expect(subLessons).toHaveLength(expectedCount);
 
@@ -48,24 +49,23 @@ describe("Défi grammar-point lesson structure", () => {
       expect(seen.size).toBe(unitItems.length);
     }
     const total = getTotalDefiLessonCount();
-    expect(total).toBe(54);
+    expect(total).toBe(68);
     expect(allLessonNumbers).toEqual(Array.from({ length: total }, (_, i) => i + 1));
   });
 
-  it("preserves full unlock for existing studied Défi units and clamps legacy 4-slot indices cleanly", () => {
-    // defi-3-6 has 2 grammar-point lessons (La voix passive + Le discours rapporté au passé)
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1]);
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1]);
+  it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {
+    // Every Défi 2–3 unit has 4 real Construire grammar-point lessons
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2, 3]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1, 2, 3]);
     expect(getUnlockedDefiLessonIndices("defi-3-6", "locked", undefined)).toEqual([]);
-    // Legacy indices from earlier 4-slot layout clamp cleanly without losing progress
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [0, 1, 2] })).toEqual([0, 1]);
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [2] })).toEqual([1]);
-    // defi-3-8 has 4 grammar-point lessons
+    // Out-of-range indices clamp cleanly without losing progress
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [0, 1, 5] })).toEqual([0, 1, 3]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [5] })).toEqual([3]);
     expect(getUnlockedDefiLessonIndices("defi-3-8", "sprint", undefined)).toEqual([0, 1, 2, 3]);
   });
 
   it("toggles individual grammar-point lessons cleanly across locked, partial, and full states", () => {
-    // defi-3-6 has 2 lessons: [0, 1]
+    // defi-3-6 has 4 lessons: [0, 1, 2, 3]
     const s1 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 0,
@@ -76,27 +76,41 @@ describe("Défi grammar-point lesson structure", () => {
     expect(s1.nextStatus).toBe("sprint");
     expect(s1.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0]);
 
-    // Checking lesson 1 completes all 2/2 lessons -> partial entry cleared
-    const s2 = computeDefiSubLessonToggle({
+    // Checking the remaining lessons 1, 2, 3 completes all 4/4 lessons -> partial entry cleared
+    const s1b = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 1,
       checked: true,
       currentStatus: s1.nextStatus,
       currentDefiUnlockedLessons: s1.nextDefiUnlockedLessons,
     });
+    const s1c = computeDefiSubLessonToggle({
+      unitId: "defi-3-6",
+      lessonIndex: 2,
+      checked: true,
+      currentStatus: s1b.nextStatus,
+      currentDefiUnlockedLessons: s1b.nextDefiUnlockedLessons,
+    });
+    const s2 = computeDefiSubLessonToggle({
+      unitId: "defi-3-6",
+      lessonIndex: 3,
+      checked: true,
+      currentStatus: s1c.nextStatus,
+      currentDefiUnlockedLessons: s1c.nextDefiUnlockedLessons,
+    });
     expect(s2.nextStatus).toBe("sprint");
     expect(s2.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
 
-    // Unchecking lesson 1 from full -> partial [0]
+    // Unchecking lesson 3 from full -> partial [0, 1, 2]
     const s3 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
-      lessonIndex: 1,
+      lessonIndex: 3,
       checked: false,
       currentStatus: "sprint",
       currentDefiUnlockedLessons: s2.nextDefiUnlockedLessons,
     });
     expect(s3.nextStatus).toBe("sprint");
-    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0]);
+    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0, 1, 2]);
 
     // Unchecking the last remaining lesson [0] -> locked & cleared
     const s4 = computeDefiSubLessonToggle({

@@ -4,7 +4,7 @@ import type { StudyItem, UiLocale, UnitStatus } from "@/types/nook";
 
 export interface DefiSubLesson {
   index: number;
-  /** Continuous lesson number across Défi 1–3 (1..54). */
+  /** Continuous lesson number across Défi 2–3 (1..68). */
   globalLessonNumber: number;
   code: string;
   labelEn: string;

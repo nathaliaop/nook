@@ -6,16 +6,19 @@ import { checkFormationAnswer, drawDrillRound } from "@/lib/formation-drill";
 describe("Lesson recap catalog & formation quick drills", () => {
   const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
 
-  it("provides grammar recaps for every MNN (L1-L50) and Défi (1-3) unit", () => {
+  it("provides grammar recaps for every MNN (L1-L50) and Défi (2-3) unit", () => {
     const grammarUnits = CURRICULUM_UNITS.filter(
       (u) => u.track === "mnn" || u.track === "defi"
     );
-    expect(grammarUnits).toHaveLength(75);
+    expect(grammarUnits).toHaveLength(67);
 
     for (const unit of grammarUnits) {
       const recap = getLessonRecap(unit.id);
       expect(recap, `Missing recap for ${unit.id}`).not.toBeNull();
       expect(recap!.grammarPoints.length).toBeGreaterThan(0);
+      if (unit.track === "defi") {
+        expect(recap!.grammarPoints, `${unit.id} should have 4 Construire lessons`).toHaveLength(4);
+      }
       for (const pt of recap!.grammarPoints) {
         expect(pt.pattern.trim().length).toBeGreaterThan(0);
         expect(pt.summary.trim().length).toBeGreaterThan(0);
@@ -61,7 +64,7 @@ describe("Lesson recap catalog & formation quick drills", () => {
         }
       }
     }
-    expect(formationCount).toBeGreaterThanOrEqual(60);
+    expect(formationCount).toBeGreaterThanOrEqual(53);
 
     // Every MNN II lesson L35–L50 and Défi 3 U8–U9 has at least one Quick Formation Drill pool
     for (let lesson = 35; lesson <= 50; lesson++) {
