@@ -1,4 +1,5 @@
 import { DEFI_LESSON_RECAPS } from "./lesson-recaps-defi";
+import { DEFI_1_LESSON_RECAPS } from "./lesson-recaps-defi-1";
 import { MNN_LESSON_RECAPS } from "./lesson-recaps-mnn";
 import { FORMATION_DRILLS } from "./formation-drills";
 
@@ -40,6 +41,7 @@ export interface LessonRecap {
 
 export const LESSON_RECAPS: Record<string, LessonRecap> = {
   ...MNN_LESSON_RECAPS,
+  ...DEFI_1_LESSON_RECAPS,
   ...DEFI_LESSON_RECAPS,
 };
 

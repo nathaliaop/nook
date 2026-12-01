@@ -1,0 +1,642 @@
+{
+  "defi1u1-v-01": [
+    "olá, bom dia",
+    "Bom dia, senhora, eu gostaria de um café, por favor.",
+    "Essencial na França antes de fazer qualquer pergunta ou entrar em uma loja. À noite, mude para bonsoir, e com amigos use salut."
+  ],
+  "defi1u1-v-02": [
+    "muito prazer, prazer em conhecer",
+    "Eu me chamo Clara, muito prazer em conhecê-lo.",
+    "As duas formas têm a mesma pronúncia (/ɑ̃.ʃɑ̃.te/). Na escrita, acrescenta-se o -e final quando quem fala é mulher."
+  ],
+  "defi1u1-v-03": [
+    "por favor (formal ou plural)",
+    "O senhor pode repetir o seu endereço, por favor?",
+    "Literalmente 'se lhe agradar'. Com amigos, família ou crianças, use s’il te plaît (abreviado como SVP / STP em mensagens)."
+  ],
+  "defi1u1-v-04": [
+    "obrigado, obrigada",
+    "Muito obrigado pela sua ajuda, tenha um bom dia!",
+    "Respostas comuns a merci: de rien (de nada), je vous en prie (por nada, formal), avec plaisir (com prazer)."
+  ],
+  "defi1u1-v-05": [
+    "chamar-se",
+    "Olá, eu me chamo Lucas e moro em Paris.",
+    "Atenção ao -ll- duplo em je, tu, il/elle, ils/elles (je m’appelle, tu t’appelles) e apenas um -l- em nous e vous (vous vous appelez)."
+  ],
+  "defi1u1-v-06": [
+    "nome, primeiro nome",
+    "Meu primeiro nome é Camille e meu sobrenome é Moreau.",
+    "Não confunda le prénom (primeiro nome) com le nom ou le nom de famille (sobrenome) em cadastros e formulários oficiais."
+  ],
+  "defi1u1-v-07": [
+    "metrô",
+    "Em Paris, o metrô é muito prático para atravessar a cidade.",
+    "Forma curta de chemin de fer métropolitain. Expressões úteis: une station de métro, un ticket de métro, la ligne 4."
+  ],
+  "defi1u1-v-08": [
+    "distrito urbano, bairro administrativo",
+    "Paris tem vinte arrondissements organizados em espiral.",
+    "Paris, Lyon e Marselha são divididas em arrondissements. Em Paris, o CEP termina com o número do distrito (75011 = le 11e arrondissement)."
+  ],
+  "defi1u1-v-09": [
+    "monumento, ponto turístico",
+    "A Torre Eiffel é o monumento mais famoso da França.",
+    "O -t final é mudo (/mɔ.ny.mɑ̃/). Muito usado com o verbo visiter: visiter un monument historique."
+  ],
+  "defi1u1-v-10": [
+    "número (de telefone, rua, documento)",
+    "Qual é o seu número de celular?",
+    "Use numéro para identificadores e sequências (numéro de téléphone, numéro de rue). Na França, os telefones são falados de dois em dois dígitos (06 12 34 56 78)."
+  ],
+  "defi1u1-v-11": [
+    "arroba (@) em endereços de e-mail",
+    "Meu endereço de e-mail é nina ponto leroy arroba exemple ponto fr.",
+    "Símbolos essenciais de e-mail em francês: @ = arobase, . = point, - = tiret, _ = tiret bas (ou underscore)."
+  ],
+  "defi1u1-v-12": [
+    "padeiro / padeira",
+    "O padeiro prepara pão fresco desde as cinco horas da manhã.",
+    "Segue o padrão -er / -ère de profissões (boulanger / boulangère, infirmier / infirmière). Depois de être, não use artigo: il est boulanger."
+  ],
+  "defi1u1-v-13": [
+    "médico / médica",
+    "Minha irmã é médica em um hospital em Lyon.",
+    "Tradicionalmente invariável para homens e mulheres (un médecin / une médecin, enquanto docteur é usado como título: Docteur Martin). Sem artigo após être: elle est médecin."
+  ],
+  "defi1u1-v-14": [
+    "professor / professora",
+    "Nossa professora de francês vem de Toulouse.",
+    "Usado para professores do ensino fundamental II, médio e universitário. No dia a dia, costuma ser encurtado para un/une prof."
+  ],
+  "defi1u1-v-15": [
+    "garçom / garçonete",
+    "A garçonete traz o cardápio e uma jarra de água.",
+    "Segue o padrão comum -eur / -euse (serveur / serveuse, vendeur / vendeuse, chanteur / chanteuse)."
+  ],
+  "defi1u1-v-16": [
+    "estudante universitário / universitária",
+    "Sou estudante de arquitetura na universidade de Bordeaux.",
+    "Usado para o ensino superior (faculdade/universidade). Para alunos mais jovens da escola, o francês usa un/une élève ou un lycéen / une lycéenne."
+  ],
+  "defi1u2-v-01": [
+    "festa, festival, celebração",
+    "Na França, a Festa da Música acontece no dia 21 de junho.",
+    "Serve tanto para festivais e datas comemorativas (la fête nationale) quanto para festas particulares (faire la fête = festejar, une fête d’anniversaire)."
+  ],
+  "defi1u2-v-02": [
+    "desfile, cortejo",
+    "Durante o carnaval de Nice, há um grande desfile nas ruas.",
+    "Também usado para moda: un défilé de mode (desfile de moda). Verbo relacionado: défiler (desfilar)."
+  ],
+  "defi1u2-v-03": [
+    "especialidade local, prato típico",
+    "O waffle é uma especialidade muito popular na Bélgica.",
+    "Frequentemente combinado com locale ou régionale: goûter une spécialité locale (provar uma especialidade local)."
+  ],
+  "defi1u2-v-04": [
+    "França",
+    "Na França, muitas cidades organizam feiras ao ar livre.",
+    "País feminino (termina em -e), então usa en para 'na/para a' (en France) e de para 'da' (venir de France)."
+  ],
+  "defi1u2-v-05": [
+    "Bélgica",
+    "Adoro viajar para a Bélgica para visitar Bruxelas e Bruges.",
+    "País feminino: en Belgique (na/para a Bélgica), de Belgique (da Bélgica). A nacionalidade é belge (invariável no masculino e no feminino)."
+  ],
+  "defi1u2-v-06": [
+    "Marrocos",
+    "Meus amigos vão para o Marrocos em outubro para conhecer Marrakesh.",
+    "País masculino iniciado por consoante: usa au para 'no/para o' (au Maroc, au Brésil, au Canada) e du para 'do' (venir du Maroc)."
+  ],
+  "defi1u2-v-07": [
+    "Suíça",
+    "Na Suíça, falam-se francês, alemão, italiano e romanche.",
+    "País feminino: en Suisse (na/para a Suíça), de Suisse (da Suíça). A região francófona do país chama-se la Suisse romande."
+  ],
+  "defi1u2-v-08": [
+    "adorar, amar",
+    "Adoro música jazz e shows no verão.",
+    "Use adorer com artigo definido (le/la/les) para coisas ou com infinitivo para ações (j’adore voyager). É mais forte que aimer."
+  ],
+  "defi1u2-v-09": [
+    "preferir",
+    "Você prefere chá ou café de manhã?",
+    "Verbo em -er com mudança de acento: o segundo é vira è em je préfère, tu préfères, il/elle préfère, ils/elles préfèrent, mas fica é em nous préférons, vous préférez."
+  ],
+  "defi1u2-v-10": [
+    "detestar, odiar",
+    "Ele detesta o frio, então passa as férias no sul.",
+    "Assim como aimer, adorer e préférer, use détester seguido de le/la/les para desgostos gerais: je déteste la pluie."
+  ],
+  "defi1u2-v-11": [
+    "viagem",
+    "Estamos preparando uma viagem para o Quebec em julho.",
+    "Atenção ao gênero: em francês é masculino (un voyage), ao contrário de 'uma viagem' em português! Expressões úteis: faire un voyage, bon voyage !, un carnet de voyage."
+  ],
+  "defi1u2-v-12": [
+    "viajar",
+    "Costumamos viajar de trem porque é confortável.",
+    "Mantenha o -e- depois do -g- na forma nous (nous voyageons) para preservar o som suave (/ʒ/)."
+  ],
+  "defi1u2-v-13": [
+    "lembrancinha, recordação, memória",
+    "Eu sempre compro uma lembrancinha para a minha família.",
+    "Significa tanto o objeto de viagem (rapporter un souvenir) quanto uma recordação na memória (un bon souvenir de vacances)."
+  ],
+  "defi1u2-v-14": [
+    "cartão-postal",
+    "Ela envia um cartão-postal para os avós em toda viagem.",
+    "Feminino em francês (plural: des cartes postales). Verbos comuns: écrire une carte postale, envoyer une carte postale, recevoir une carte postale."
+  ],
+  "defi1u2-v-15": [
+    "praia",
+    "Em agosto, gosto de ler um romance na praia.",
+    "Use à la plage para 'na/para a praia' (aller à la plage, être à la plage). Diferente da maioria das palavras em -age, la plage é feminina."
+  ],
+  "defi1u2-v-16": [
+    "montanha, serra",
+    "No inverno, eles vão para a montanha esquiar.",
+    "O francês usa o singular para o destino: partir à la montagne (ir para as montanhas/serra), assim como aller à la mer (ir para o mar)."
+  ],
+  "defi1u3-v-01": [
+    "pais (pai e mãe)",
+    "Meus pais moram em uma casa pequena perto de Nantes.",
+    "Falso cognato clássico! Les parents significa 'os pais' (pai e mãe), e não 'parentes'. Para parentes/familiares, usa-se des proches ou des membres de la famille."
+  ],
+  "defi1u3-v-02": [
+    "padrasto ou sogro / madrasta ou sogra",
+    "Meu padrasto (ou sogro) cozinha muito bem pratos marroquinos.",
+    "O francês usa beau-/belle- tanto para a família por afinidade quanto para padrasto/madrasta: un beau-frère (cunhado), une belle-sœur (cunhada), les beaux-parents."
+  ],
+  "defi1u3-v-03": [
+    "meia-irmã / meio-irmão",
+    "Tenho um irmão e uma meia-irmã de seis anos.",
+    "Demi- antes de substantivo é invariável (não ganha -e antes de sœur) e leva hífen: une demi-sœur, deux demi-sœurs."
+  ],
+  "defi1u3-v-04": [
+    "neto / neta",
+    "O neto deles vem passar o domingo na casa deles.",
+    "Pronuncie o -s final em fils (/fis/) e deixe o -l- mudo. Plural: les petits-enfants (os netos)."
+  ],
+  "defi1u3-v-05": [
+    "o filho mais velho / a filha mais velha, primogênito(a)",
+    "Na nossa família, eu sou a mais velha de três filhos.",
+    "Também funciona como adjetivo depois do parentesco: mon frère aîné (meu irmão mais velho), ma sœur aînée (minha irmã mais velha)."
+  ],
+  "defi1u3-v-06": [
+    "o filho mais novo / a filha mais nova, caçula",
+    "Léo é o caçula, ele é cinco anos mais novo que a irmã.",
+    "O -t final é mudo em le cadet (/ka.dɛ/), mas pronunciado em la cadette (/ka.dɛt/). Oposto de l’aîné / l’aînée."
+  ],
+  "defi1u3-v-07": [
+    "família recomposta, família mosaico",
+    "Hoje, muitas crianças crescem em uma família recomposta.",
+    "Outros tipos de família do Défi 1: une famille monoparentale (família monoparental), une famille nombreuse (família numerosa)."
+  ],
+  "defi1u3-v-08": [
+    "casado / casada",
+    "Meu tio é casado com uma artista brasileira.",
+    "Use être marié(e) avec (casado/a com). Verbo relacionado: se marier (casar-se)."
+  ],
+  "defi1u3-v-09": [
+    "solteiro / solteira",
+    "Meu primo tem trinta anos e é solteiro.",
+    "Mesma grafia no masculino e no feminino (un homme célibataire, une femme célibataire). Também serve como substantivo: un/une célibataire."
+  ],
+  "defi1u3-v-10": [
+    "em um relacionamento, namorando / casado(a)",
+    "Eles estão juntos há três anos e moram juntos.",
+    "Expressão invariável usada com être (être en couple) ou vivre (vivre en couple). Muito comum em fichas de estado civil."
+  ],
+  "defi1u3-v-11": [
+    "em união civil (PACS)",
+    "Minha irmã e o companheiro dela têm união civil desde o ano passado.",
+    "Vem de le PACS (Pacte civil de solidarité), uma união estável registrada muito popular na França ao lado do casamento. Verbo: se pacser."
+  ],
+  "defi1u3-v-12": [
+    "francês / francesa",
+    "Meu pai é francês e minha mãe é italiana.",
+    "Sem letra maiúscula para adjetivos de nacionalidade ou idiomas (je suis français, je parle français), mas com maiúscula quando é substantivo para pessoas (un Français, une Française)."
+  ],
+  "defi1u3-v-13": [
+    "brasileiro / brasileira",
+    "Minha melhor amiga é brasileira, ela é de São Paulo.",
+    "Segue o padrão -ien / -ienne (brésilien / brésilienne, italien / italienne, canadien / canadienne). Repare na vogal nasal em brésilien e no -n- claro em brésilienne."
+  ],
+  "defi1u3-v-14": [
+    "marroquino / marroquina",
+    "Os vizinhos deles são marroquinos e muito simpáticos.",
+    "Segue o padrão -ain / -aine (marocain / marocaine, américain / américaine, mexicain / mexicaine)."
+  ],
+  "defi1u3-v-15": [
+    "suíço / suíça",
+    "Meu avô é suíço, ele mora perto de Genebra.",
+    "Já termina em -e, então o masculino e o feminino singular são idênticos: un ami suisse, une amie suisse (assim como belge e russe)."
+  ],
+  "defi1u3-v-16": [
+    "mas, porém",
+    "Tenho dois irmãos, mas não tenho irmã.",
+    "Conectores essenciais de nível A1 para ligar ideias: et (e), mais (mas), ou (ou, sem acento, diferente de où = onde)."
+  ],
+  "defi1u4-v-01": [
+    "apartamento",
+    "Alugamos um apartamento de três cômodos perto do parque.",
+    "No mercado imobiliário francês, les pièces conta sala e quartos (sem cozinha nem banheiro): un deux-pièces = uma sala mais um quarto."
+  ],
+  "defi1u4-v-02": [
+    "estúdio, quitinete",
+    "Quando eu era estudante, morava em um estúdio de vinte metros quadrados.",
+    "Apartamento de um único cômodo onde sala e quarto são integrados, com uma pequena área de cozinha (un coin cuisine) e banheiro."
+  ],
+  "defi1u4-v-03": [
+    "moradia compartilhada, república",
+    "Ela mora em apartamento compartilhado com outras duas estudantes para pagar menos.",
+    "Muito chamada no dia a dia de la coloc. Quem divide o apartamento é un colocataire / une colocataire (ou simplesmente un/une coloc)."
+  ],
+  "defi1u4-v-04": [
+    "subúrbio, região metropolitana",
+    "Eles moram na região metropolitana, a vinte minutos do centro de RER.",
+    "Use en banlieue (nos arredores/subúrbio) em contraste com au centre-ville ou dans le centre-ville (no centro da cidade)."
+  ],
+  "defi1u4-v-05": [
+    "aluguel",
+    "O aluguel é de oitocentos euros por mês, com condomínio incluído.",
+    "Não confunda le loyer (o valor do aluguel) com louer (o verbo 'alugar'). Charges comprises (CC) indica que as taxas do prédio já estão incluídas."
+  ],
+  "defi1u4-v-06": [
+    "andar, pavimento",
+    "Meu apartamento fica no quarto andar, logo abaixo do telhado.",
+    "Na França, o térreo é le rez-de-chaussée (0), então le premier étage já é um lance acima! Use au + ordinal: au deuxième étage."
+  ],
+  "defi1u4-v-07": [
+    "cozinha, culinária",
+    "A cozinha é integrada à sala e tem uma mesa grande.",
+    "Designa tanto o cômodo (dans la cuisine) quanto a atividade ou gastronomia (faire la cuisine = cozinhar, la cuisine française)."
+  ],
+  "defi1u4-v-08": [
+    "sala de estar",
+    "À noite, assistimos a um filme na sala.",
+    "Em anúncios de imóveis também aparece como le séjour. Repare em outros sentidos: un salon de coiffure (salão de beleza), le salon du livre (feira do livro)."
+  ],
+  "defi1u4-v-09": [
+    "banheiro",
+    "O banheiro tem chuveiro, pia e um espelho grande.",
+    "Pode ser escrito la salle de bain ou la salle de bains. Em muitos apartamentos franceses, o vaso sanitário (les toilettes) fica em um quartinho separado."
+  ],
+  "defi1u4-v-10": [
+    "escrivaninha, escritório",
+    "Meu computador está sobre a escrivaninha, perto da janela.",
+    "Serve tanto para o móvel (sur le bureau) quanto para o cômodo ou local de trabalho (aller au bureau). Outros cômodos úteis: l’entrée (hall de entrada), la chambre (quarto)."
+  ],
+  "defi1u4-v-11": [
+    "elevador",
+    "O prédio é antigo e não tem elevador.",
+    "Costuma vir com prendre (prendre l’ascenseur) ou em contraste com les escaliers (prendre les escaliers = ir de escada)."
+  ],
+  "defi1u4-v-12": [
+    "armário, guarda-roupa",
+    "Eu guardo minhas camisas e meus casacos no guarda-roupa.",
+    "Atenção ao gênero: em francês é feminino (une armoire), geralmente um guarda-roupa solto. Já um armário embutido é un placard."
+  ],
+  "defi1u4-v-13": [
+    "prateleira, estante",
+    "Há livros e plantas verdes na prateleira.",
+    "Atenção aos dois acentos: é- depois -è- (/e.ta.ʒɛʁ/). Palavra da mesma família de un étage (andar/nível)."
+  ],
+  "defi1u4-v-14": [
+    "sofá",
+    "Compramos um sofá azul muito confortável para a sala.",
+    "Um sofá-cama é un canapé-lit (ou un clic-clac na fala informal). Pronuncie bem o -é final (/ka.na.pe/)."
+  ],
+  "defi1u4-v-15": [
+    "iluminado / iluminada, claro / clara",
+    "É um apartamento silencioso e muito iluminado com varanda.",
+    "Segue o padrão -eux / -euse (lumineux / lumineuse, spacieux / spacieuse). Oposto: sombre (escuro). Muito usado junto com calme (silencioso/tranquilo) em descrições de imóveis."
+  ],
+  "defi1u4-v-16": [
+    "de madeira",
+    "A mesa da cozinha é de madeira clara.",
+    "Use en + material sem artigo: en bois (de madeira), en verre (de vidro), en métal (de metal), en plastique (de plástico). O -s final de bois é mudo (/bwa/)."
+  ],
+  "defi1u5-v-01": [
+    "acordar, despertar",
+    "Eu acordo às sete horas, mesmo sem despertador.",
+    "Verbo pronominal: je me réveille, tu te réveilles, il/elle se réveille. Repare no substantivo relacionado un réveil (despertador)."
+  ],
+  "defi1u5-v-02": [
+    "levantar-se",
+    "Na segunda-feira de manhã, eu me levanto às sete e meia.",
+    "Recebe acento grave (è) em je me lève, tu te lèves, il se lève, ils se lèvent, mas fica sem acento em nous nous levons, vous vous levez."
+  ],
+  "defi1u5-v-03": [
+    "deitar-se, ir dormir",
+    "Eu vou para a cama por volta das vinte e três horas depois de ler um pouco.",
+    "Não confunda se coucher (deitar-se para dormir) com dormir (dormir). Oposto de se lever."
+  ],
+  "defi1u5-v-04": [
+    "tomar banho (de chuveiro)",
+    "Eu tomo um banho rápido antes de preparar o café.",
+    "Também dá para usar o verbo pronominal se doucher (je me douche). Lembre a conjugação de prendre: je prends, tu prends, il prend, nous prenons, ils prennent."
+  ],
+  "defi1u5-v-05": [
+    "pegar o metrô",
+    "Para ir ao trabalho, ela pega o metrô às oito horas.",
+    "Use prendre + le/la/l’ para transportes: prendre le bus, prendre le train, prendre la voiture. Contraste com aller en métro (ir de metrô)."
+  ],
+  "defi1u5-v-06": [
+    "café da manhã",
+    "Eu tomo meu café da manhã com pão, manteiga e suco de laranja.",
+    "Combine refeições com prendre (prendre le petit déjeuner). Na fala informal, abrevia-se para le petit déj. Na Bélgica e na Suíça, costuma chamar-se le déjeuner."
+  ],
+  "defi1u5-v-07": [
+    "almoço",
+    "Na França, o almoço costuma ser entre meio-dia e duas da tarde.",
+    "Também funciona como verbo: déjeuner (almoçar), como em je déjeune à la cantine avec mes collègues."
+  ],
+  "defi1u5-v-08": [
+    "jantar",
+    "À noite, preparamos o jantar juntos por volta das vinte horas.",
+    "Também é verbo: dîner (jantar). Na Bélgica, na Suíça e no Quebec, o jantar costuma ser chamado de le souper."
+  ],
+  "defi1u5-v-09": [
+    "cedo",
+    "Amanhã preciso sair muito cedo para pegar o primeiro trem.",
+    "O -t final é mudo (/to/). Expressões úteis: tôt le matin (cedo de manhã), plus tôt (mais cedo), au plus tôt (o mais cedo possível)."
+  ],
+  "defi1u5-v-10": [
+    "tarde",
+    "Nas sextas-feiras à noite, costumo voltar tarde para casa.",
+    "Tard indica hora avançada do dia ou da noite (se coucher tard). Para estar atrasado para um compromisso, use être en retard!"
+  ],
+  "defi1u5-v-11": [
+    "durante a semana, em dias úteis",
+    "Durante a semana, eu quase nunca assisto à televisão.",
+    "Sem artigo entre en e semaine. Contraste com la semaine prochaine (semana que vem) e cette semaine (esta semana)."
+  ],
+  "defi1u5-v-12": [
+    "o fim de semana, nos fins de semana",
+    "Nos fins de semana, gosto de dormir até tarde e ver meus amigos.",
+    "Usar le antes de um dia ou de week-end indica hábito: le week-end = todo fim de semana, le dimanche = aos domingos. No Quebec, diz-se la fin de semaine."
+  ],
+  "defi1u5-v-13": [
+    "todos os dias",
+    "Eu caminho trinta minutos todos os dias para ir ao escritório.",
+    "Sempre no plural em francês (tous les jours, nunca *chaque les jours). Contraste com toute la journée (o dia inteiro)."
+  ],
+  "defi1u5-v-14": [
+    "às vezes",
+    "Às vezes, trabalho de casa às quartas-feiras.",
+    "Escala de frequência de 100% a 0%: toujours (sempre), souvent (frequentemente), parfois / quelquefois (às vezes), rarement (raramente), jamais (nunca)."
+  ],
+  "defi1u5-v-15": [
+    "feriado",
+    "1º de maio e 14 de julho são feriados na França.",
+    "Quando um jour férié cai na terça ou na quinta, os franceses costumam faire le pont (emendar o feriado)."
+  ],
+  "defi1u5-v-16": [
+    "tirar uma soneca, tirar um cochilo",
+    "No domingo depois do almoço, meu pai tira uma sonequinha.",
+    "Combine sieste com faire (nunca *prendre): faire la sieste ou faire une petite sieste."
+  ],
+  "defi1u6-v-01": [
+    "lazer, hobbies, passatempos",
+    "Quais são os seus passatempos favoritos no tempo livre?",
+    "Quase sempre usado no plural para falar de hobbies (les loisirs). Existe o singular un loisir ou un passe-temps (passatempo)."
+  ],
+  "defi1u6-v-02": [
+    "praticar esportes, fazer exercícios",
+    "Eu pratico esportes três vezes por semana para ficar em forma.",
+    "Use faire + du/de la/de l’ para esportes e atividades: faire du vélo, faire de la natation, faire de l’escalade. Na negativa, du/de la vira de: je ne fais pas de sport."
+  ],
+  "defi1u6-v-03": [
+    "jogar tênis",
+    "Todo sábado de manhã, eles jogam tênis no clube do bairro.",
+    "Use jouer + à (au/à la/aux) para jogos e esportes com bola: jouer au football, jouer aux échecs (xadrez), jouer aux cartes."
+  ],
+  "defi1u6-v-04": [
+    "tocar violão / guitarra",
+    "Meu irmão toca violão desde os doze anos de idade.",
+    "Use jouer + de (du/de la/de l’) para instrumentos musicais: jouer du piano, jouer de la guitare, jouer du violon. Contraste com jouer à para esportes!"
+  ],
+  "defi1u6-v-05": [
+    "trilha, caminhada na natureza",
+    "Na primavera, gostamos de fazer trilha nos Alpes.",
+    "Muito usado com faire: faire de la randonnée (fazer trilha) ou faire une randonnée (fazer uma trilha). Abreviado como la rando na fala informal."
+  ],
+  "defi1u6-v-06": [
+    "visitar um museu",
+    "No próximo domingo, vou visitar um museu de arte moderna.",
+    "Use visiter apenas para lugares (visiter un musée, visiter une ville). Para pessoas, o francês usa rendre visite à (rendre visite à un ami)!"
+  ],
+  "defi1u6-v-07": [
+    "rede social",
+    "Muitos jovens usam as redes sociais para manter contato.",
+    "Masculino em francês, com plural irregular: un réseau social vira des réseaux sociaux. Usa-se com sur: sur les réseaux sociaux (nas redes sociais)."
+  ],
+  "defi1u6-v-08": [
+    "compartilhar, dividir",
+    "Ela compartilha com frequência suas fotos de viagem na internet.",
+    "Serve tanto online (partager un lien, une photo) quanto no dia a dia (partager un repas, partager un appartement). Atenção ao -e- em nous partageons!"
+  ],
+  "defi1u6-v-09": [
+    "amizade",
+    "A amizade é muito importante no dia a dia dele.",
+    "Substantivo feminino mesmo terminando em -ié (une belle amitié, une amitié sincère). Da mesma família de un ami / une amie."
+  ],
+  "defi1u6-v-10": [
+    "amigo / amiga, colega",
+    "Vou sair hoje à noite com amigos do meu curso de francês.",
+    "Com un/des, significa 'amigo(s)'. Cuidado: com mon/ma (mon copain / ma copine), na maioria das vezes significa 'meu namorado / minha namorada'!"
+  ],
+  "defi1u6-v-11": [
+    "tímido / tímida",
+    "No começo ele é um pouco tímido, mas conversa bastante com os amigos.",
+    "Mesma forma no masculino e no feminino singular (un garçon timide, une fille timide). Oposto: sociable, extraverti(e)."
+  ],
+  "defi1u6-v-12": [
+    "sonhador / sonhadora",
+    "Minha irmã mais nova é muito sonhadora, ela adora inventar histórias.",
+    "Segue o padrão -eur / -euse (rêveur / rêveuse, bavard / bavarde = falante). Vem de le rêve (sonho) e rêver (sonhar)."
+  ],
+  "defi1u6-v-13": [
+    "preguiçoso / preguiçosa",
+    "Aos domingos, fico um pouco preguiçoso e fico no sofá.",
+    "O masculino paresseux termina em -x mudo, enquanto o feminino paresseuse pronuncia o /z/. Oposto: actif / active ou travailleur / travailleuse."
+  ],
+  "defi1u6-v-14": [
+    "acolhedor / acolhedora, hospitaleiro(a)",
+    "Nossos anfitriões são muito acolhedores, a gente se sente em casa.",
+    "Repare na grafia -ueill- (e não -euill-) depois do c: accueillir (acolher), l’accueil (recepção/acolhida), accueillant(e)."
+  ],
+  "defi1u6-v-15": [
+    "convidar",
+    "Convido você para jantar na minha casa sábado à noite!",
+    "Use inviter quelqu’un à + infinitivo (inviter à dîner, inviter à boire un verre). Em um café ou restaurante, je t’invite costuma significar 'é por minha conta'."
+  ],
+  "defi1u6-v-16": [
+    "estadia, temporada, viagem curta",
+    "Passamos uma estadia maravilhosa na Bretanha.",
+    "Muito usado com passer (passer un bon séjour = ter uma boa estadia) ou faire (faire un séjour linguistique = fazer um intercâmbio de idioma)."
+  ],
+  "defi1u7-v-01": [
+    "padaria",
+    "Vou à padaria comprar uma baguete e dois croissants.",
+    "Nomes de lojas em -erie são femininos e pedem à la (aller à la boulangerie, à la pâtisserie, à l’épicerie). Para falar do profissional, usa-se chez le boulanger."
+  ],
+  "defi1u7-v-02": [
+    "livraria",
+    "Há uma pequena livraria independente na esquina da minha rua.",
+    "Igual ao português: une librairie é onde se compram livros (livraria), enquanto une bibliothèque é a biblioteca onde se pegam livros emprestados."
+  ],
+  "defi1u7-v-03": [
+    "comércio local, loja de bairro",
+    "Os moradores gostam de apoiar o comércio local do bairro deles.",
+    "Refere-se às pequenas lojas do bairro (boulangerie, boucherie, fromagerie, épicerie), em contraste com grandes redes (un supermarché, un centre commercial)."
+  ],
+  "defi1u7-v-04": [
+    "bairro",
+    "É um bairro animado com muitos cafés e mesas na calçada.",
+    "Use dans le quartier (no bairro). Adjetivos úteis: un quartier calme (tranquilo), animé (movimentado), commerçant (comercial), résidentiel (residencial)."
+  ],
+  "defi1u7-v-05": [
+    "praça",
+    "A gente se encontra na praça da prefeitura ao meio-dia.",
+    "Use sur la place (na praça). Note que une place também significa assento ou ingresso (une place de cinéma), mas não 'lugar' em geral (que é un lieu ou un endroit)."
+  ],
+  "defi1u7-v-06": [
+    "em frente, reto",
+    "Continue reto até o semáforo, a estação fica bem em frente.",
+    "Sempre no masculino singular (tout droit, nunca *toute droite). Verbos comuns: aller tout droit, continuer tout droit."
+  ],
+  "defi1u7-v-07": [
+    "virar à esquerda",
+    "Depois da ponte, vire à esquerda na rua Victor Hugo.",
+    "Combine com tourner à droite (virar à direita) e prendre la première rue à gauche (pegar a primeira rua à esquerda)."
+  ],
+  "defi1u7-v-08": [
+    "bicicleta",
+    "Ela vai trabalhar de bicicleta quando o tempo está bom.",
+    "Use à vélo (ou en vélo na fala informal) e faire du vélo (andar de bicicleta). Pedala-se em une piste cyclable (ciclovia)."
+  ],
+  "defi1u7-v-09": [
+    "bonde elétrico, VLT",
+    "Em Estrasburgo, o VLT atende quase toda a cidade.",
+    "Muitas vezes encurtado para le tram no francês falado. Use en tramway (de VLT) ou prendre le tramway, e espere em un arrêt de tram."
+  ],
+  "defi1u7-v-10": [
+    "itinerário, trajeto, rota",
+    "Eu olho o trajeto no celular antes de sair.",
+    "Substantivo masculino (apesar de terminar em -e). Expressões úteis: suivre un itinéraire (seguir uma rota), indiquer un itinéraire (dar direções)."
+  ],
+  "defi1u7-v-11": [
+    "camisa (social / de botão)",
+    "Ele está usando uma camisa branca de algodão para a entrevista.",
+    "Une chemise tem botões e gola (diferente de un tee-shirt, camiseta). Uma blusa feminina social também pode ser chamada de un chemisier."
+  ],
+  "defi1u7-v-12": [
+    "vestido",
+    "Ela escolheu um vestido verde bem leve para o casamento.",
+    "Atenção ao gênero: em francês é feminino (une robe). Não confunda com robe/roupão (un peignoir). Combine com porter (vestir/usar) ou essayer (experimentar)."
+  ],
+  "defi1u7-v-13": [
+    "casaco, sobretudo",
+    "Está frio hoje, coloque o seu casaco de lã!",
+    "Plural irregular com -x: des manteaux. Peças relacionadas: une veste (jaqueta/blazer), un pull (suéter), une écharpe (cachecol)."
+  ],
+  "defi1u7-v-14": [
+    "bolsa de couro",
+    "Gosto muito dessa bolsinha de couro marrom na vitrine.",
+    "Materiais de roupas com en: en cuir (de couro), en coton (de algodão), en laine (de lã), en soie (de seda). Também: un sac à dos (mochila), un sac à main (bolsa de mão)."
+  ],
+  "defi1u7-v-15": [
+    "listrado / listrada",
+    "Ele usa um suéter azul com listras brancas, como uma camiseta marinheira.",
+    "Use à para estampas de roupas: à rayures (listrado), à pois (de bolinhas), à carreaux (xadrez), à fleurs (floral), em contraste com uni (liso)."
+  ],
+  "defi1u7-v-16": [
+    "fazer compras (de supermercado / do dia a dia)",
+    "Faço as compras na feira no sábado de manhã.",
+    "Faire les courses refere-se a comprar alimentos e itens do cotidiano. Para passear comprando roupas, o francês usa faire les magasins ou faire du shopping."
+  ],
+  "defi1u8-v-01": [
+    "lanche da tarde",
+    "Às dezesseis horas, as crianças comem pão e chocolate no lanche da tarde.",
+    "Uma tradição muito querida na França por volta das 16h. Também é verbo: goûter (provar/experimentar), como em tu veux goûter cette soupe ?"
+  ],
+  "defi1u8-v-02": [
+    "prato, prato principal",
+    "Meu prato favorito é ratatouille caseira com arroz.",
+    "No cardápio de um restaurante, a sequência é: une entrée (entrada), un plat principal (prato principal), un dessert (sobremesa). Un plat du jour é o prato do dia."
+  ],
+  "defi1u8-v-03": [
+    "receita (culinária)",
+    "Encontrei uma receita fácil de torta de maçã.",
+    "Use une recette de + prato (une recette de crêpes). Atenção: para receita médica, o francês não usa recette, e sim une ordonnance!"
+  ],
+  "defi1u8-v-04": [
+    "desperdício de alimentos",
+    "Para evitar o desperdício de alimentos, eu cozinho com as sobras.",
+    "Tema central de cidadania na unidade 8 do Défi 1. Verbo relacionado: gaspiller (desperdiçar), e expressão útil: lutter contre le gaspillage."
+  ],
+  "defi1u8-v-05": [
+    "laticínios, produtos lácteos",
+    "Os laticínios como o iogurte e o queijo são ricos em cálcio.",
+    "Vem de le lait (leite). Outros grupos alimentares: les fruits et légumes (frutas e legumes), les féculents (carboidratos/amiláceos), la viande et le poisson (carne e peixe)."
+  ],
+  "defi1u8-v-06": [
+    "legumes, verduras",
+    "Sempre compro legumes da estação na feira.",
+    "Substantivo masculino (un légume vert), mesmo terminando em -e! Abrange legumes e hortaliças em geral (cenoura, abobrinha, brócolis, espinafre)."
+  ],
+  "defi1u8-v-07": [
+    "cereais, grãos",
+    "De manhã, meu filho come cereal com leite frio.",
+    "Atenção ao gênero: em francês é feminino (des céréales complètes = cereais integrais). Abrange tanto os grãos (trigo, aveia, arroz) quanto o cereal matinal."
+  ],
+  "defi1u8-v-08": [
+    "manteiga",
+    "Para fazer crepes, precisa de farinha, ovos, leite e manteiga.",
+    "Atenção ao gênero: masculino em francês, por isso usa o partitivo du beurre. Na França, escolhe-se entre beurre doux (sem sal) e beurre demi-sel (com sal)."
+  ],
+  "defi1u8-v-09": [
+    "queijo",
+    "Na França, costuma-se comer um pedaço de queijo antes da sobremesa.",
+    "Substantivo masculino: du fromage (queijo), un plateau de fromages (tábua de queijos), un fromage de chèvre (queijo de cabra)."
+  ],
+  "defi1u8-v-10": [
+    "frango",
+    "No domingo ao meio-dia, minha avó costuma preparar frango assado.",
+    "O -t final é mudo (/pu.lɛ/). Use du poulet para quantidade indeterminada e pas de poulet na frase negativa."
+  ],
+  "defi1u8-v-11": [
+    "doce, açucarado / açucarada",
+    "Prefiro um café da manhã doce com geleia.",
+    "Vem de le sucre (açúcar). Repare na combinação culinária muito popular sucré-salé (agridoce, como pato com laranja)."
+  ],
+  "defi1u8-v-12": [
+    "salgado / salgada",
+    "Essa torta salgada de legumes está deliciosa.",
+    "Vem de le sel (sal). Serve tanto para 'salgado demais' (c’est trop salé) quanto para distinguir pratos salgados de doces (une crêpe salée versus une crêpe sucrée)."
+  ],
+  "defi1u8-v-13": [
+    "ácido / ácida, azedo / azeda",
+    "O limão é uma fruta muito ácida, mas perfeita em um molho.",
+    "Mesma forma no masculino e no feminino. Os quatro sabores básicos em francês: sucré (doce), salé (salgado), acide (ácido/azedo), amer / amère (amargo)."
+  ],
+  "defi1u8-v-14": [
+    "colher",
+    "Acrescente duas colheres de sopa de azeite de oliva na salada.",
+    "Medidas essenciais de receita: une cuillère à soupe (colher de sopa) e une cuillère à café (colher de chá/café). Também aceita a grafia une cuiller."
+  ],
+  "defi1u8-v-15": [
+    "despejar, derramar, colocar (líquido)",
+    "Despeje o leite aos poucos e misture bem a massa.",
+    "Verbos de receita importantes para usar juntos: couper (cortar), ajouter (acrescentar), verser (despejar), mélanger (misturar), cuire (cozinhar/assar)."
+  ],
+  "defi1u8-v-16": [
+    "produtor / produtora (local, rural)",
+    "Compramos nossas frutas diretamente de produtores locais.",
+    "Segue o padrão -teur / -trice (producteur / productrice, acteur / actrice, directeur / directrice). Muito usado com local / locaux."
+  ]
+}

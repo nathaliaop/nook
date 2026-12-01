@@ -4,6 +4,7 @@ import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
 import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
 import { DEFI_CONJUGATION_ITEMS } from "./seed-defi-conjugation";
+import { DEFI_1_EXERCISES } from "./seed-defi-exercises-0";
 import { DEFI_EXERCISES_1 } from "./seed-defi-exercises-1";
 import { DEFI_EXERCISES_2 } from "./seed-defi-exercises-2";
 import { DEFI_EXTRA_AND_SPEAK_ITEMS, DEFI_FULL_VOCAB_ITEMS } from "./seed-defi-full";
@@ -414,6 +415,7 @@ export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
   ...DEFI_EXTRA_LISTENING_ITEMS,
   ...DEFI_EXTRA_AND_SPEAK_ITEMS,
   ...DEFI_CONJUGATION_ITEMS,
+  ...DEFI_1_EXERCISES,
   ...DEFI_EXERCISES_1,
   ...DEFI_EXERCISES_2,
   ...CLASS_NOTES_STUDY_ITEMS,

@@ -56,6 +56,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
     studyItemPtPromise = Promise.all([
       import("./overlays/pt-items-mnn-1"),
       import("./overlays/pt-items-mnn-2"),
+      import("./overlays/pt-items-defi-1"),
       import("./overlays/pt-items-defi"),
       import("./overlays/pt-listening-defi-2"),
       import("./overlays/pt-vocab-mnn-1.json"),
@@ -64,6 +65,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
       import("./overlays/pt-vocab-mnn-4.json"),
       import("./overlays/pt-vocab-bkb-1.json"),
       import("./overlays/pt-vocab-bkb-2.json"),
+      import("./overlays/pt-vocab-defi-1.json"),
       import("./overlays/pt-vocab-defi-2.json"),
       import("./overlays/pt-vocab-defi-3.json"),
     ])
@@ -71,6 +73,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
         ([
           mnn1Items,
           mnn2Items,
+          defi1Items,
           defiItems,
           defiExtraListening,
           vocabMnn1,
@@ -79,12 +82,14 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           vocabMnn4,
           vocabBkb1,
           vocabBkb2,
+          vocabDefi1,
           vocabDefi2,
           vocabDefi3,
         ]) => {
           itemPtOverlays = {
             ...mnn1Items.PT_MNN_1_AND_KANJI_OVERLAYS,
             ...mnn2Items.PT_MNN_2_ITEM_OVERLAYS,
+            ...defi1Items.PT_DEFI_1_ITEM_OVERLAYS,
             ...defiItems.PT_DEFI_ITEM_OVERLAYS,
             ...defiExtraListening.PT_DEFI_EXTRA_LISTENING_OVERLAYS,
           };
@@ -95,6 +100,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
             ...(vocabMnn4.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabBkb1.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabBkb2.default as unknown as Record<string, VocabPtTuple>),
+            ...(vocabDefi1.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabDefi2.default as unknown as Record<string, VocabPtTuple>),
             ...(vocabDefi3.default as unknown as Record<string, VocabPtTuple>),
           };
@@ -118,10 +124,12 @@ export function loadLessonRecapPtOverlays(): Promise<void> {
     recapPtPromise = Promise.all([
       import("./overlays/pt-recaps-mnn"),
       import("./overlays/pt-recaps-defi"),
+      import("./overlays/pt-recaps-defi-1"),
     ])
-      .then(([mnnRecaps, defiRecaps]) => {
+      .then(([mnnRecaps, defiRecaps, defi1Recaps]) => {
         recapPtOverlays = {
           ...mnnRecaps.PT_MNN_RECAP_OVERLAYS,
+          ...defi1Recaps.PT_DEFI_1_RECAP_OVERLAYS,
           ...defiRecaps.PT_DEFI_RECAP_OVERLAYS,
         };
         recapPtLoaded = true;

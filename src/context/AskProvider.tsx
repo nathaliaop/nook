@@ -80,7 +80,7 @@ function getDefaultRouteContext(
   if (pathname.startsWith("/lessons")) {
     return {
       label: isPt ? "Lições" : "Lessons",
-      contextText: "Lessons and curriculum recaps (Minna no Nihongo, Basic Kanji Book, Défi 2–3).",
+      contextText: "Lessons and curriculum recaps (Minna no Nihongo, Basic Kanji Book, Défi 1–3).",
       language: langFilter,
       quickPrompts: isPt
         ? ["Resuma este ponto gramatical", "Compare com uma forma parecida", "Dê 2 frases de exemplo"]

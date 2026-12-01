@@ -30,7 +30,7 @@ describe("Curriculum context & unlocked grammar nudges", () => {
     };
     expect(getActiveUnitIdForLanguage(CURRICULUM_UNITS, bkbOnlyStates, "JP")).toBe("bkb-4");
 
-    expect(getActiveUnitIdForLanguage(CURRICULUM_UNITS, {}, "FR")).toBe("defi-2-1");
+    expect(getActiveUnitIdForLanguage(CURRICULUM_UNITS, {}, "FR")).toBe("defi-1-1");
   });
 
   it("never nudges locked future lessons and backfills from unlocked Sprint/Maintenance recaps", () => {

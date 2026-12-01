@@ -80,7 +80,7 @@ export const PT_UNIT_TITLES: Record<string, string> = {
   "bkb-2": "Pictogramas II (火・水・金・土・子・女・学・生・先・私)",
   "bkb-1": "Pictogramas I (日・月・木・山・川・田・人・口・車・門)",
 
-  // ==================== Défi 2–3 (A2 → B1) ====================
+  // ==================== Défi 1–3 (A1 → B1) ====================
   "defi-3-9": "Êtres différents (conditionnel passé, hipótese no passado, necessidade, avant que/après que, n’importe qui/quoi)",
   "defi-3-8": "On lâche rien ! (realce ce qui/ce que/ce dont, vontade, participe présent composé, condicional)",
   "defi-3-7": "Planète pas nette (condição, exclusão/inclusão, causa/consequência, inquietação/medo)",
@@ -99,4 +99,13 @@ export const PT_UNIT_TITLES: Record<string, string> = {
   "defi-2-3": "Un vrai cordon bleu (pronome en, progressão, lequel/laquelle, imperativo + pronomes, opinião)",
   "defi-2-2": "Un comprimé matin, midi et soir (superlativo, interrogação total/parcial, pronomes COI)",
   "defi-2-1": "À quoi ça sert ? (pronomes relativos qui/que/où, comparativo, pronomes demonstrativos, passé composé)",
+
+  "defi-1-8": "Une pincée de sel (artigos partitivos, quantidade, verbo manger, passé composé com avoir e être)",
+  "defi-1-7": "À deux pas d’ici (futur proche, pronome y, pronomes COD, imperativo, demonstrativos)",
+  "defi-1-6": "Échappées belles (artigos contraídos, faire e jouer, pronome on, pour e parce que, personalidade)",
+  "defi-1-5": "Métro, boulot, dodo (verbos pronominais, sortir/dormir/prendre, horas e frequência)",
+  "defi-1-4": "Entre quatre murs (il y a / il n’y a pas de, localização, cores, pouvoir, devoir, il faut)",
+  "defi-1-3": "Un air de famille (possessivos, concordância do adjetivo, c’est / il est, nacionalidades)",
+  "defi-1-2": "D’ici et d’ailleurs (interrogação, preposições de país/cidade, venir/aller, aimer, negação ne...pas)",
+  "defi-1-1": "Portrait-robot (s’appeler, pronomes sujeito, artigos definidos, être e avoir, números e profissões)",
 };

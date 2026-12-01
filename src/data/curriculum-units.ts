@@ -77,7 +77,7 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "bkb-2", track: "bkb", language: "JP", sortOrder: 2, code: "L2", title: "Pictographs II (火・水・金・土・子・女・学・生・先・私)" },
   { id: "bkb-1", track: "bkb", language: "JP", sortOrder: 1, code: "L1", title: "Pictographs I (日・月・木・山・川・田・人・口・車・門)" },
 
-  // ==================== Défi 2–3 (A2 → B1) ====================
+  // ==================== Défi 1–3 (A1 → B1) ====================
   { id: "defi-3-9", track: "defi", language: "FR", sortOrder: 39, code: "Défi 3 U9", title: "Êtres différents (conditionnel passé, hypothèse au passé, nécessité, avant que/après que, n’importe qui/quoi)" },
   { id: "defi-3-8", track: "defi", language: "FR", sortOrder: 38, code: "Défi 3 U8", title: "On lâche rien ! (mise en relief ce qui/ce que/ce dont, volonté, participe présent composé, conditionnel)" },
   { id: "defi-3-7", track: "defi", language: "FR", sortOrder: 37, code: "Défi 3 U7", title: "Planète pas nette (condition, exclusion/inclusion, cause/conséquence, inquiétude/peur)" },
@@ -96,6 +96,15 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "defi-2-3", track: "defi", language: "FR", sortOrder: 23, code: "Défi 2 U3", title: "Un vrai cordon bleu (pronom en, progression, lequel/laquelle, impératif + pronoms, avis)" },
   { id: "defi-2-2", track: "defi", language: "FR", sortOrder: 22, code: "Défi 2 U2", title: "Un comprimé matin, midi et soir (superlatif, interrogation totale/partielle, pronoms COI)" },
   { id: "defi-2-1", track: "defi", language: "FR", sortOrder: 21, code: "Défi 2 U1", title: "À quoi ça sert ? (pronoms relatifs qui/que/où, comparatif, pronoms démonstratifs, passé composé)" },
+
+  { id: "defi-1-8", track: "defi", language: "FR", sortOrder: 18, code: "Défi 1 U8", title: "Une pincée de sel (articles partitifs, quantité, verbe manger, passé composé avec avoir et être)" },
+  { id: "defi-1-7", track: "defi", language: "FR", sortOrder: 17, code: "Défi 1 U7", title: "À deux pas d’ici (futur proche, pronom y, pronoms COD, impératif, démonstratifs)" },
+  { id: "defi-1-6", track: "defi", language: "FR", sortOrder: 16, code: "Défi 1 U6", title: "Échappées belles (articles contractés, faire et jouer, pronom on, pour et parce que, caractère)" },
+  { id: "defi-1-5", track: "defi", language: "FR", sortOrder: 15, code: "Défi 1 U5", title: "Métro, boulot, dodo (verbes pronominaux, sortir/dormir/prendre, heure et fréquence)" },
+  { id: "defi-1-4", track: "defi", language: "FR", sortOrder: 14, code: "Défi 1 U4", title: "Entre quatre murs (il y a / il n’y a pas de, localisation, couleurs, pouvoir, devoir, il faut)" },
+  { id: "defi-1-3", track: "defi", language: "FR", sortOrder: 13, code: "Défi 1 U3", title: "Un air de famille (déterminants possessifs, accord de l’adjectif, c’est / il est, nationalités)" },
+  { id: "defi-1-2", track: "defi", language: "FR", sortOrder: 12, code: "Défi 1 U2", title: "D’ici et d’ailleurs (interrogation, prépositions de pays/ville, venir/aller, aimer, négation ne...pas)" },
+  { id: "defi-1-1", track: "defi", language: "FR", sortOrder: 11, code: "Défi 1 U1", title: "Portrait-robot (s’appeler, pronoms sujets, articles définis, être et avoir, nombres et métiers)" },
 ];
 
 export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = Object.fromEntries(

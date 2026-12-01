@@ -9,8 +9,8 @@ import { KANJI_GEOMETRIES } from "@/lib/kanjivg";
 import type { KanjiPayload } from "@/types/nook";
 
 describe("Curriculum seed integrity & clean starting state", () => {
-  it("contains all 89 textbook syllabus units with unique IDs", () => {
-    expect(CURRICULUM_UNITS).toHaveLength(89);
+  it("contains all 97 textbook syllabus units with unique IDs", () => {
+    expect(CURRICULUM_UNITS).toHaveLength(97);
     const ids = new Set(CURRICULUM_UNITS.map((u) => u.id));
     expect(ids.size).toBe(CURRICULUM_UNITS.length);
   });
@@ -23,10 +23,10 @@ describe("Curriculum seed integrity & clean starting state", () => {
       itemIds.add(item.id);
       expect(unitIds.has(item.unitId)).toBe(true);
     }
-    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(3250);
+    expect(SEED_STUDY_ITEMS.length).toBeGreaterThanOrEqual(3450);
   });
 
-  it("populates every syllabus unit across MNN L1–L50, BKB L1–L22, and Défi 2–3 U9", () => {
+  it("populates every syllabus unit across MNN L1–L50, BKB L1–L22, and Défi 1–3 U9", () => {
     const counts = new Map<string, number>();
     const vocabCounts = new Map<string, number>();
     const grammarCounts = new Map<string, number>();
@@ -92,7 +92,7 @@ describe("Curriculum seed integrity & clean starting state", () => {
       ).toBeGreaterThanOrEqual(5);
     }
 
-    // Every Défi unit (Défi 2 U1 – Défi 3 U9) has curated FR vocabulary (>= 16 cards/unit) and >= 2 listening cards
+    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has curated FR vocabulary (>= 16 cards/unit) and >= 2 listening cards
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
     for (const unit of defiUnits) {
       expect(
@@ -111,7 +111,7 @@ describe("Curriculum seed integrity & clean starting state", () => {
     const frVocab = SEED_STUDY_ITEMS.filter(
       (i) => i.language === "FR" && i.exerciseType === "vocab"
     );
-    expect(frVocab.length).toBeGreaterThanOrEqual(272);
+    expect(frVocab.length).toBeGreaterThanOrEqual(400);
   });
 
   it("sources kanji exclusively from Basic Kanji Book (251 kanji across L1–L22) and backs every kanji with KanjiVG geometry", () => {

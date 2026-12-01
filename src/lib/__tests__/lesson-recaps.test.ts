@@ -6,11 +6,11 @@ import { checkFormationAnswer, drawDrillRound } from "@/lib/formation-drill";
 describe("Lesson recap catalog & formation quick drills", () => {
   const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
 
-  it("provides grammar recaps for every MNN (L1-L50) and Défi (2-3) unit", () => {
+  it("provides grammar recaps for every MNN (L1-L50) and Défi (1-3) unit", () => {
     const grammarUnits = CURRICULUM_UNITS.filter(
       (u) => u.track === "mnn" || u.track === "defi"
     );
-    expect(grammarUnits).toHaveLength(67);
+    expect(grammarUnits).toHaveLength(75);
 
     for (const unit of grammarUnits) {
       const recap = getLessonRecap(unit.id);

@@ -49,7 +49,7 @@ const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
 const BOOK_NAMES: Record<string, string> = {
   mnn: "Minna no Nihongo",
   bkb: "Basic Kanji Book Vol. 1",
-  defi: "Défi 2–3",
+  defi: "Défi 1–3",
   docs: "Class Notes",
 };
 

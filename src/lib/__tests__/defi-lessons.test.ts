@@ -26,11 +26,11 @@ import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
 import type { NookStoreState, ReviewState, UnitStatus } from "@/types/nook";
 
 describe("Défi grammar-point lesson structure", () => {
-  it("maps every Défi unit (2–3) cleanly onto its 4 real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
+  it("maps every Défi unit (1–3) cleanly onto its 4 real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi").sort(
       (a, b) => a.sortOrder - b.sortOrder
     );
-    expect(defiUnits).toHaveLength(17);
+    expect(defiUnits).toHaveLength(25);
 
     const allLessonNumbers: number[] = [];
     for (const unit of defiUnits) {
@@ -57,12 +57,12 @@ describe("Défi grammar-point lesson structure", () => {
       expect(seen.size).toBe(unitItems.length);
     }
     const total = getTotalDefiLessonCount();
-    expect(total).toBe(68);
+    expect(total).toBe(100);
     expect(allLessonNumbers).toEqual(Array.from({ length: total }, (_, i) => i + 1));
   });
 
   it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {
-    // Every Défi 2–3 unit has 4 real Construire grammar-point lessons
+    // Every Défi 1–3 unit has 4 real Construire grammar-point lessons
     expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2, 3]);
     expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1, 2, 3]);
     expect(getUnlockedDefiLessonIndices("defi-3-6", "locked", undefined)).toEqual([]);
@@ -137,50 +137,50 @@ describe("Défi grammar-point lesson structure", () => {
     expect(s4.nextDefiSprintLessons["defi-3-6"]).toBeUndefined();
   });
 
-  it("supports independent Sprint and Maintenance modes per Défi sub-lesson (e.g. only L52 in Sprint inside Défi 3 U5)", () => {
-    // Start with all 4 lessons of defi-3-5 (L49..L52) in maintenance
-    const putL52InSprint = computeDefiSubLessonModeChange({
+  it("supports independent Sprint and Maintenance modes per Défi sub-lesson (e.g. only L84 in Sprint inside Défi 3 U5)", () => {
+    // Start with all 4 lessons of defi-3-5 (L81..L84) in maintenance
+    const putL84InSprint = computeDefiSubLessonModeChange({
       unitId: "defi-3-5",
-      lessonIndex: 3, // L52
+      lessonIndex: 3, // L84
       mode: "sprint",
       currentStatus: "maintenance",
       currentDefiUnlockedLessons: undefined,
       currentDefiSprintLessons: undefined,
     });
-    expect(putL52InSprint.nextStatus).toBe("sprint");
-    expect(putL52InSprint.nextDefiSprintLessons).toEqual({ "defi-3-5": [3] });
+    expect(putL84InSprint.nextStatus).toBe("sprint");
+    expect(putL84InSprint.nextDefiSprintLessons).toEqual({ "defi-3-5": [3] });
 
     // Verify each sub-lesson's individual effective status
     expect(
-      getDefiSubLessonStatus("defi-3-5", 0, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+      getDefiSubLessonStatus("defi-3-5", 0, putL84InSprint.nextStatus, undefined, putL84InSprint.nextDefiSprintLessons)
     ).toBe("maintenance");
     expect(
-      getDefiSubLessonStatus("defi-3-5", 1, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+      getDefiSubLessonStatus("defi-3-5", 1, putL84InSprint.nextStatus, undefined, putL84InSprint.nextDefiSprintLessons)
     ).toBe("maintenance");
     expect(
-      getDefiSubLessonStatus("defi-3-5", 2, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+      getDefiSubLessonStatus("defi-3-5", 2, putL84InSprint.nextStatus, undefined, putL84InSprint.nextDefiSprintLessons)
     ).toBe("maintenance");
     expect(
-      getDefiSubLessonStatus("defi-3-5", 3, putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+      getDefiSubLessonStatus("defi-3-5", 3, putL84InSprint.nextStatus, undefined, putL84InSprint.nextDefiSprintLessons)
     ).toBe("sprint");
     expect(
-      getDefiSprintLessonIndices("defi-3-5", putL52InSprint.nextStatus, undefined, putL52InSprint.nextDefiSprintLessons)
+      getDefiSprintLessonIndices("defi-3-5", putL84InSprint.nextStatus, undefined, putL84InSprint.nextDefiSprintLessons)
     ).toEqual([3]);
 
-    // Switching L52 back to maintenance graduates the unit cleanly to maintenance with no leftover override
-    const graduateL52 = computeDefiSubLessonModeChange({
+    // Switching L84 back to maintenance graduates the unit cleanly to maintenance with no leftover override
+    const graduateL84 = computeDefiSubLessonModeChange({
       unitId: "defi-3-5",
       lessonIndex: 3,
       mode: "maintenance",
-      currentStatus: putL52InSprint.nextStatus,
+      currentStatus: putL84InSprint.nextStatus,
       currentDefiUnlockedLessons: undefined,
-      currentDefiSprintLessons: putL52InSprint.nextDefiSprintLessons,
+      currentDefiSprintLessons: putL84InSprint.nextDefiSprintLessons,
     });
-    expect(graduateL52.nextStatus).toBe("maintenance");
-    expect(graduateL52.nextDefiSprintLessons["defi-3-5"]).toBeUndefined();
+    expect(graduateL84.nextStatus).toBe("maintenance");
+    expect(graduateL84.nextDefiSprintLessons["defi-3-5"]).toBeUndefined();
 
     // Checking a brand-new lesson inside a unit whose earlier lessons are in Maintenance puts ONLY the new lesson into Sprint
-    const unlockL52 = computeDefiSubLessonToggle({
+    const unlockL84 = computeDefiSubLessonToggle({
       unitId: "defi-3-5",
       lessonIndex: 3,
       checked: true,
@@ -188,9 +188,9 @@ describe("Défi grammar-point lesson structure", () => {
       currentDefiUnlockedLessons: { "defi-3-5": [0, 1, 2] },
       currentDefiSprintLessons: undefined,
     });
-    expect(unlockL52.nextStatus).toBe("sprint");
-    expect(unlockL52.nextDefiUnlockedLessons["defi-3-5"]).toBeUndefined();
-    expect(unlockL52.nextDefiSprintLessons["defi-3-5"]).toEqual([3]);
+    expect(unlockL84.nextStatus).toBe("sprint");
+    expect(unlockL84.nextDefiUnlockedLessons["defi-3-5"]).toBeUndefined();
+    expect(unlockL84.nextDefiSprintLessons["defi-3-5"]).toEqual([3]);
   });
 
   it("prioritizes only Sprint Défi sub-lessons in buildStudyQueue and tracks independent sub-lesson mastery", () => {
@@ -200,7 +200,7 @@ describe("Défi grammar-point lesson structure", () => {
       (i) => i.unitId === unitId && !isStudyStreamExcludedType(i.exerciseType)
     );
     const subLessons = getDefiSubLessons(unitId, unitItems);
-    expect(subLessons[3].code).toBe("L52");
+    expect(subLessons[3].code).toBe("L84");
 
     // Put ONLY L52 (index 3) in Sprint; L49-L51 stay in Maintenance with reviewed due dates in the future
     const unitStates: Record<string, UnitStatus> = { [unitId]: "sprint" };

@@ -45,9 +45,9 @@ describe("Full-lesson exercise coverage across all curriculum units", () => {
     expect(missing).toEqual([]);
   });
 
-  it("gives every Défi lesson (Défi 2 U1–Défi 3 U9) all 7 core exercise formats", () => {
+  it("gives every Défi lesson (Défi 1 U1–Défi 3 U9) all 7 core exercise formats", () => {
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
-    expect(defiUnits).toHaveLength(17);
+    expect(defiUnits).toHaveLength(25);
 
     const missing: string[] = [];
     for (const unit of defiUnits) {
