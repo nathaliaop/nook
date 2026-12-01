@@ -101,6 +101,9 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
   return locale === "pt" ? `em ${dayStr}` : `on ${dayStr}`;
 }
 
+// Client-only in-memory skipped card IDs: stays skipped across tab switches, resets cleanly on page reload
+let sessionSkippedIds: string[] = [];
+
 export function StudyStream() {
   const { t, locale } = useMessages();
   const { askOpen, setPageContext, clearThread } = useAsk();
@@ -144,11 +147,17 @@ export function StudyStream() {
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
-  const [skippedIds, setSkippedIds] = useState<string[]>([]);
+  const [skippedIds, setSkippedIds] = useState<string[]>(() =>
+    typeof window !== "undefined" ? sessionSkippedIds : []
+  );
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
     wasSavedMode: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    sessionSkippedIds = skippedIds;
+  }, [skippedIds]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
   const pinnedHydratedKeyRef = useRef<string | null>(null);
