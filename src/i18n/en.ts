@@ -425,7 +425,7 @@ export const EN_MESSAGES: Messages = {
     showAllLangDesc: "",
     autoGuidedKanji: "Auto-guided kanji strokes",
     autoGuidedKanjiDesc: "",
-    autoPlayAudio: "Play audio by default",
+    autoPlayAudio: "Play audio by default on card reveal",
     autoPlayAudioDesc: "",
     tripMode: "Trip mode",
     tripModeDesc: "",
