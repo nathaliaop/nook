@@ -14,6 +14,7 @@ import {
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey } from "@/lib/ask-threads";
+import { findClueMatchInParagraphs } from "@/lib/comprehension-evidence";
 import {
   estimateParagraphIndexForProgress,
   formatAudioTime,
@@ -50,6 +51,52 @@ interface ActiveWordPopover {
   left: number;
 }
 
+interface HighlightSpan {
+  start: number;
+  end: number;
+}
+
+const PHRASE_GLOW_CLASS =
+  "rounded bg-[var(--nook-accent)]/20 px-0.5 py-0.5 font-medium text-[var(--nook-ink)] ring-1 ring-[var(--nook-accent)]/40 transition-colors";
+
+function overlapsHighlight(
+  segStart: number,
+  segEnd: number,
+  range: HighlightSpan | null | undefined
+): boolean {
+  if (!range || range.start < 0 || range.end <= range.start) return false;
+  return segStart < range.end && segEnd > range.start;
+}
+
+function renderPlainWithHighlight(
+  text: string,
+  baseOffset: number,
+  range: HighlightSpan | null | undefined,
+  keyPrefix: string
+) {
+  if (!range || range.start < 0 || range.end <= range.start) {
+    return text;
+  }
+  const segEnd = baseOffset + text.length;
+  const hiStart = Math.max(baseOffset, range.start);
+  const hiEnd = Math.min(segEnd, range.end);
+  if (hiStart >= hiEnd) {
+    return text;
+  }
+  const before = text.slice(0, hiStart - baseOffset);
+  const middle = text.slice(hiStart - baseOffset, hiEnd - baseOffset);
+  const after = text.slice(hiEnd - baseOffset);
+  return (
+    <>
+      {before ? <span key={`${keyPrefix}-b`}>{before}</span> : null}
+      <mark key={`${keyPrefix}-m`} className={PHRASE_GLOW_CLASS}>
+        {middle}
+      </mark>
+      {after ? <span key={`${keyPrefix}-a`}>{after}</span> : null}
+    </>
+  );
+}
+
 function InteractiveReadingParagraph({
   text,
   language,
@@ -61,6 +108,7 @@ function InteractiveReadingParagraph({
   lookup,
   activePopoverKey,
   onSelectWord,
+  highlightRange,
 }: {
   text: string;
   language: Language;
@@ -72,6 +120,7 @@ function InteractiveReadingParagraph({
   lookup: ReadingWordLookup;
   activePopoverKey: string | null;
   onSelectWord: (key: string, entry: WordDefinitionEntry, el: HTMLElement) => void;
+  highlightRange?: HighlightSpan | null;
 }) {
   const jpSegments = useMemo(
     () => (language === "JP" ? parseRubySegments(text) : []),
@@ -84,21 +133,40 @@ function InteractiveReadingParagraph({
   );
 
   if (language === "FR") {
+    const frWithOffsets = frTokens.reduce<Array<{ tok: (typeof frTokens)[number]; start: number }>>(
+      (acc, tok) => {
+        const prev = acc[acc.length - 1];
+        const start = prev ? prev.start + prev.tok.text.length : 0;
+        acc.push({ tok, start });
+        return acc;
+      },
+      []
+    );
     return (
       <>
-        {frTokens.map((tok, i) => {
-          if (!tok.entry) return <span key={i}>{tok.text}</span>;
+        {frWithOffsets.map(({ tok, start }, i) => {
+          const end = start + tok.text.length;
+          if (!tok.entry) {
+            return (
+              <span key={i}>
+                {renderPlainWithHighlight(tok.text, start, highlightRange, `fr-${i}`)}
+              </span>
+            );
+          }
           const wordKey = `${peekedKeyPrefix}-fr-${i}`;
           const isOpen = activePopoverKey === wordKey;
+          const isGlow = overlapsHighlight(start, end, highlightRange);
           return (
             <button
               key={i}
               type="button"
               onClick={(e) => onSelectWord(wordKey, tok.entry!, e.currentTarget)}
               className={`cursor-pointer rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
-                isOpen
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
-                  : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+                isGlow
+                  ? PHRASE_GLOW_CLASS
+                  : isOpen
+                    ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
+                    : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
               }`}
             >
               {tok.text}
@@ -109,26 +177,59 @@ function InteractiveReadingParagraph({
     );
   }
 
+  const jpWithOffsets = jpSegments.reduce<
+    Array<{ seg: (typeof jpSegments)[number]; start: number; len: number }>
+  >((acc, seg) => {
+    const prev = acc[acc.length - 1];
+    const start = prev ? prev.start + prev.len : 0;
+    const len = (seg.kanji ?? seg.text ?? "").length;
+    acc.push({ seg, start, len });
+    return acc;
+  }, []);
+
   return (
     <>
-      {jpSegments.map((seg, i) => {
+      {jpWithOffsets.map(({ seg, start, len }, i) => {
         if (!seg.kanji) {
           const kanaTokens = tokenizeTextWithGlossary(seg.text ?? "", "JP", lookup);
+          const kanaWithOffsets = kanaTokens.reduce<
+            Array<{ tok: (typeof kanaTokens)[number]; tokStart: number }>
+          >((acc, tok) => {
+            const prev = acc[acc.length - 1];
+            const tokStart = prev ? prev.tokStart + prev.tok.text.length : start;
+            acc.push({ tok, tokStart });
+            return acc;
+          }, []);
           return (
             <span key={i}>
-              {kanaTokens.map((tok, kIdx) => {
-                if (!tok.entry) return <span key={kIdx}>{tok.text}</span>;
+              {kanaWithOffsets.map(({ tok, tokStart }, kIdx) => {
+                const tokEnd = tokStart + tok.text.length;
+                if (!tok.entry) {
+                  return (
+                    <span key={kIdx}>
+                      {renderPlainWithHighlight(
+                        tok.text,
+                        tokStart,
+                        highlightRange,
+                        `jpk-${i}-${kIdx}`
+                      )}
+                    </span>
+                  );
+                }
                 const wordKey = `${peekedKeyPrefix}-jpk-${i}-${kIdx}`;
                 const isOpen = activePopoverKey === wordKey;
+                const isGlow = overlapsHighlight(tokStart, tokEnd, highlightRange);
                 return (
                   <button
                     key={kIdx}
                     type="button"
                     onClick={(e) => onSelectWord(wordKey, tok.entry!, e.currentTarget)}
                     className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
-                      isOpen
-                        ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
-                        : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+                      isGlow
+                        ? PHRASE_GLOW_CLASS
+                        : isOpen
+                          ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
+                          : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
                     }`}
                   >
                     {tok.text}
@@ -146,6 +247,7 @@ function InteractiveReadingParagraph({
         const followingPlain = nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
         const defEntry = lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup);
         const isOpen = activePopoverKey === key;
+        const isGlow = overlapsHighlight(start, start + len, highlightRange);
 
         return (
           <ruby
@@ -157,11 +259,13 @@ function InteractiveReadingParagraph({
               }
             }}
             className={`furi-word ${shown ? "shown" : ""} ${
-              isOpen
-                ? "rounded bg-[var(--nook-accent-soft)]"
-                : defEntry
-                  ? "hover:bg-[var(--nook-accent-soft)]/60"
-                  : ""
+              isGlow
+                ? PHRASE_GLOW_CLASS
+                : isOpen
+                  ? "rounded bg-[var(--nook-accent-soft)]"
+                  : defEntry
+                    ? "hover:bg-[var(--nook-accent-soft)]/60"
+                    : ""
             }`}
           >
             {seg.kanji}
@@ -217,6 +321,16 @@ export function GradedReaderView({
   const [peekedWords, setPeekedWords] = useState<Record<string, boolean>>({});
   const [shownTranslations, setShownTranslations] = useState<Record<number, boolean>>({});
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [activeEvidence, setActiveEvidence] = useState<{
+    paragraphIndex: number;
+    start: number;
+    end: number;
+    questionIdx: number;
+    showReturnPill: boolean;
+    pulseId: number;
+  } | null>(null);
+  const paragraphRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const questionCardRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [completionBanner, setCompletionBanner] = useState<{
     message: string;
     bloomSpecies: BotanicalSpeciesId | null;
@@ -637,6 +751,7 @@ export function GradedReaderView({
     setShownTranslations({});
     setPeekedWords({});
     setGlossaryOpen(false);
+    setActiveEvidence(null);
     setCompletionBanner(null);
     if (isBook) {
       saveReadingChapter(reading.id, clamped);
@@ -646,12 +761,47 @@ export function GradedReaderView({
     }
   };
 
+  const handleJumpToClue = useCallback(
+    (phrase: string, questionIdx: number) => {
+      const match = findClueMatchInParagraphs(chapter.paragraphs, phrase, reading.language);
+      if (!match) return;
+      setActiveEvidence({
+        paragraphIndex: match.paragraphIndex,
+        start: match.start,
+        end: match.end,
+        questionIdx,
+        showReturnPill: true,
+        pulseId: Date.now(),
+      });
+      requestAnimationFrame(() => {
+        paragraphRefs.current[match.paragraphIndex]?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+    },
+    [chapter.paragraphs, reading.language]
+  );
+
+  const handleReturnToQuestion = useCallback(() => {
+    if (!activeEvidence) return;
+    const targetQ = activeEvidence.questionIdx;
+    setActiveEvidence((prev) => (prev ? { ...prev, showReturnPill: false } : null));
+    requestAnimationFrame(() => {
+      questionCardRefs.current[targetQ]?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [activeEvidence]);
+
   const handleFinish = () => {
     stopAudio();
     teardownMp3();
     setMp3Time(0);
     setMp3Duration(0);
     setChunkIdx(0);
+    setActiveEvidence(null);
     const res = completeGradedReading({
       id: reading.id,
       title: reading.title,
@@ -983,15 +1133,44 @@ export function GradedReaderView({
             const translationVisible = Boolean(shownTranslations[pIdx]);
             const paraTranslation = ptChapter?.paragraphTranslations[pIdx] ?? para.english;
             const isActiveAudioPara = activeAudioParagraphIdx === pIdx;
+            const isEvidencePara = activeEvidence?.paragraphIndex === pIdx;
+            const evidenceRange =
+              isEvidencePara && activeEvidence && activeEvidence.start >= 0
+                ? { start: activeEvidence.start, end: activeEvidence.end }
+                : null;
             return (
               <div
-                key={pIdx}
+                key={
+                  isEvidencePara && activeEvidence
+                    ? `${pIdx}-ev-${activeEvidence.pulseId}`
+                    : pIdx
+                }
+                ref={(el) => {
+                  paragraphRefs.current[pIdx] = el;
+                }}
                 className={`space-y-2 transition-all ${
-                  isActiveAudioPara
-                    ? "border-l-2 border-[var(--nook-accent-border)] pl-3"
-                    : ""
+                  isEvidencePara
+                    ? "nook-evidence-pulse -mx-3 rounded-xl border-l-2 border-[var(--nook-accent)] bg-[var(--nook-accent-soft)]/55 px-3 py-2.5"
+                    : isActiveAudioPara
+                      ? "border-l-2 border-[var(--nook-accent-border)] pl-3"
+                      : ""
                 }`}
               >
+                {isEvidencePara && activeEvidence?.showReturnPill && (
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={handleReturnToQuestion}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-soft)]"
+                    >
+                      <span aria-hidden="true">↓</span>
+                      <span>
+                        {locale === "pt" ? "Voltar à pergunta" : "Back to question"}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
                 <p
                   className={
                     reading.language === "JP"
@@ -1012,6 +1191,7 @@ export function GradedReaderView({
                     lookup={wordLookup}
                     activePopoverKey={activePopover?.key ?? null}
                     onSelectWord={handleSelectWord}
+                    highlightRange={evidenceRange}
                   />
                 </p>
 
@@ -1148,6 +1328,9 @@ export function GradedReaderView({
             studiedKanji={studiedBkbKanji}
             showAllFurigana={showAllFurigana}
             locale={locale}
+            onJumpToClue={handleJumpToClue}
+            onClearEvidence={() => setActiveEvidence(null)}
+            questionCardRefs={questionCardRefs}
           />
         )}
 
@@ -1190,9 +1373,10 @@ export function GradedReaderView({
             {isBook && !isCompleted && (
               <button
                 type="button"
-                onClick={() =>
-                  toggleReadingChapterCompleted(reading.id, chapterIdx, reading.language)
-                }
+                onClick={() => {
+                  setActiveEvidence(null);
+                  toggleReadingChapterCompleted(reading.id, chapterIdx, reading.language);
+                }}
                 className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                   isCurrentChapterRead
                     ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"

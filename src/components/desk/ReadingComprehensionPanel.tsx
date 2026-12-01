@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { RubyText } from "@/components/study/RubyText";
+import { splitExplanationClues } from "@/lib/comprehension-evidence";
 import type { ReadingComprehensionQuestion } from "@/data/graded-reading-types";
 import type { Language, UiLocale } from "@/types/nook";
 
@@ -11,6 +12,9 @@ interface ReadingComprehensionPanelProps {
   studiedKanji: Set<string>;
   showAllFurigana?: boolean;
   locale: UiLocale;
+  onJumpToClue?: (phrase: string, questionIdx: number) => void;
+  onClearEvidence?: () => void;
+  questionCardRefs?: React.MutableRefObject<Record<number, HTMLDivElement | null>>;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
@@ -21,6 +25,9 @@ export function ReadingComprehensionPanel({
   studiedKanji,
   showAllFurigana = false,
   locale,
+  onJumpToClue,
+  onClearEvidence,
+  questionCardRefs,
 }: ReadingComprehensionPanelProps) {
   const isPt = locale === "pt";
   const isJp = language === "JP";
@@ -42,6 +49,7 @@ export function ReadingComprehensionPanel({
 
   const handleReset = () => {
     setAnswers({});
+    onClearEvidence?.();
   };
 
   return (
@@ -82,10 +90,19 @@ export function ReadingComprehensionPanel({
             const options = q.options;
             const explanation =
               isPt && q.explanationPt ? q.explanationPt : q.explanation;
+            const explanationParts =
+              isAnswered && explanation && onJumpToClue
+                ? splitExplanationClues(explanation)
+                : null;
 
             return (
               <div
                 key={qIdx}
+                ref={(el) => {
+                  if (questionCardRefs) {
+                    questionCardRefs.current[qIdx] = el;
+                  }
+                }}
                 className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 sm:p-4"
               >
                 <p
@@ -176,7 +193,28 @@ export function ReadingComprehensionPanel({
                         : "text-[var(--nook-ink-muted)]"
                     }`}
                   >
-                    {explanation}
+                    {explanationParts && explanationParts.length > 0
+                      ? explanationParts.map((part, pIdx) =>
+                          part.type === "clue" ? (
+                            <button
+                              key={pIdx}
+                              type="button"
+                              onClick={() => onJumpToClue?.(part.phrase, qIdx)}
+                              title={
+                                isPt
+                                  ? "Destacar este trecho no texto acima"
+                                  : "Highlight this phrase in the passage above"
+                              }
+                              className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
+                            >
+                              <span aria-hidden="true">↑</span>
+                              <span>{part.display}</span>
+                            </button>
+                          ) : (
+                            <React.Fragment key={pIdx}>{part.text}</React.Fragment>
+                          )
+                        )
+                      : explanation}
                   </p>
                 )}
               </div>
