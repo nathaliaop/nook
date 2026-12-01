@@ -19,7 +19,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Olá, nosso entregador passou hoje de manhã, mas o senhor estava ausente. Sua encomenda está disponível no ponto de retirada da rua Pasteur até sexta-feira às dezenove horas.",
-        note: "vocabulário de e-commerce — livreur, colis, point relais",
+        note: "vocabulário de e-commerce: livreur, colis, point relais",
       },
       {
         question: "Como mudaram os hábitos de compra do falante no último ano?",
@@ -43,7 +43,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Atendimento ao cliente, bom dia: lamentamos o erro de tamanho no seu pedido. Você tem uma etiqueta de devolução gratuita dentro da caixa e o reembolso leva três dias.",
-        note: "e-commerce — commande, étiquette de retour, remboursement",
+        note: "e-commerce: commande, étiquette de retour, remboursement",
       },
     ],
   },
@@ -60,7 +60,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Oi, é a Sarah! Reservei o restaurante para o aniversário do Thomas e mandei o horário para ele, mas acima de tudo não conte a ele que os pais dele também vêm!",
-        note: "COI (lui = à Thomas) — envoyer à / dire à",
+        note: "COI (lui = à Thomas): envoyer à / dire à",
       },
       {
         question: "Como o falante resolveu o problema do barulho com a vizinha de cima?",
@@ -101,7 +101,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Este apartamento de um quarto dá para um pátio interno: é muito mais silencioso e iluminado que seu imóvel antigo, mesmo sendo um pouco menor.",
-        note: "comparativos — beaucoup plus ... que / un peu plus petit",
+        note: "comparativos: beaucoup plus ... que / un peu plus petit",
       },
       {
         question: "O que o falante diz sobre morar em Toulouse?",
@@ -142,7 +142,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "No domingo, saímos cedo para fazer trilha nos Alpes. A gente se perdeu um pouco perto do lago, mas no fim conseguimos descer antes da noite.",
-        note: "passé composé com être — sommes partis, s’est perdus, est redescendus",
+        note: "passé composé com être: sommes partis, s’est perdus, est redescendus",
       },
       {
         question: "O que aconteceu depois que a falante saiu correndo de casa?",
@@ -166,7 +166,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Esta livraria comemora trinta anos! Duas irmãs a fundaram em mil novecentos e noventa e cinco e, no ano passado, reformaram inteiramente a sala de leitura.",
-        note: "concordância com COD antes de avoir — l’ont fondée (la librairie)",
+        note: "concordância com COD antes de avoir: l’ont fondée (la librairie)",
       },
     ],
   },
@@ -277,7 +277,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "A peça de ontem à noite foi maravilhosa: nada era previsível, os cenários mudavam o tempo todo e ninguém deixou a sala antes dos agradecimentos finais.",
-        note: "negação como sujeito — rien ne ... / personne ne ...",
+        note: "negação como sujeito: rien ne ... / personne ne ...",
       },
       {
         question: "Que ingressos ainda estão disponíveis no cinema?",
@@ -318,7 +318,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "O trem regional com destino a Chamonix vai entrar na estação pela plataforma quatro. Embarquem com calma; os traslados para o parque nacional saem diretamente em frente à praça.",
-        note: "advérbios em -ment — calmement, directement",
+        note: "advérbios em -ment: calmement, directement",
       },
       {
         question: "Como a falante encontrou a padaria de bagels em Montreal?",
@@ -329,7 +329,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "Procurou o lugar a manhã toda, mas já estava fechado",
         ],
         translation:
-          "Saudações de Montreal! Cheguei bem e, passeando tranquilamente pelo Mile End hoje de manhã, encontrei uma padariazinha de bagels deliciosos — já comi dois!",
+          "Saudações de Montreal! Cheguei bem e, passeando tranquilamente pelo Mile End hoje de manhã, encontrei uma padariazinha de bagels deliciosos, já comi dois!",
         note: "gérondif pronominal (en me promenant) · tranquillement · en (bagels)",
       },
     ],
@@ -455,7 +455,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Atenção: a mesa-redonda da qual participam três escritores francófonos não acontecerá no anfiteatro; ela foi transferida para a sala duzentos e quatro.",
-        note: "relativo composto — à laquelle (participer À la table ronde)",
+        note: "relativo composto: à laquelle (participer À la table ronde)",
       },
     ],
   },
@@ -607,7 +607,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Essas praças asfaltadas acumulavam tanto calor em julho que a cidade decidiu plantar quatrocentas árvores ao longo das avenidas.",
-        note: "consequência — tellement de + substantivo + que",
+        note: "consequência: tellement de + substantivo + que",
       },
       {
         question: "Qual é o argumento central do apresentador sobre o plástico nos oceanos?",
@@ -619,7 +619,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "As coletas de lixo nas praias são úteis, claro. Contudo, a menos que se limitem as embalagens descartáveis na origem, o plástico continuará invadindo o oceano.",
-        note: "condição restritiva — à moins que (+ ne expletivo) + subjuntivo",
+        note: "condição restritiva: à moins que (+ ne expletivo) + subjuntivo",
       },
     ],
   },
@@ -669,7 +669,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
     variants: [
       {
         question: "O que o especialista em acessibilidade diz sobre o prédio?",
-        correctAnswer: "Se a acessibilidade tivesse sido planejada desde o início, qualquer pessoa entraria sem ajuda — e corrigir isso agora é indispensável",
+        correctAnswer: "Se a acessibilidade tivesse sido planejada desde o início, qualquer pessoa entraria sem ajuda, e corrigir isso agora é indispensável",
         distractors: [
           "O prédio já foi projetado para que qualquer pessoa entre sem assistência",
           "É impossível tornar prédios antigos acessíveis hoje em dia",

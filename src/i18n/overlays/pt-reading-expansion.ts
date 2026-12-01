@@ -35,9 +35,9 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         subtitle: "Capítulo 2 · A mão humana e a chapelaria",
         paragraphTranslations: [
           "Quando as luzes da cidade ficaram próximas, os passos da mãe raposa estacaram de repente. Ela se lembrou de uma vez, muito tempo atrás, em que fora à cidade, tinha sido perseguida pelos humanos e passara por um baita sufoco. “A mamãe está com medo e não consegue ir mais longe. Meu pequeno, vá sozinho, por favor.” Dizendo isso, a mãe raposa transformou uma das patas do filhote numa mãozinha graciosa de criança humana.",
-          "“Escute bem: a casa com uma placa de chapéu preto pendurada é a chapelaria. Bata de leve na porta — toc, toc — e, quando ela abrir só um pouquinho, estenda sem falta esta mão de gente. Nunca, de jeito nenhum, mostre a pata de raposa.” A mãe raposa colocou duas moedas de níquel na mão dele e o acompanhou com o olhar, cheia de preocupação.",
+          "“Escute bem: a casa com uma placa de chapéu preto pendurada é a chapelaria. Bata de leve na porta, toc, toc, e, quando ela abrir só um pouquinho, estenda sem falta esta mão de gente. Nunca, de jeito nenhum, mostre a pata de raposa.” A mãe raposa colocou duas moedas de níquel na mão dele e o acompanhou com o olhar, cheia de preocupação.",
           "Pisando na neve que rangia sob seus passos, a raposinha entrou sozinha na cidade. Das janelas de todas as casas escapava uma luz acolhedora, e lá de dentro vinham conversas animadas e cantorias. Por fim, ela avistou a placa com o chapéu-coco preto que procurava e parou diante da porta, com o coração disparado.",
-          "Bateu de leve — toc, toc — exatamente como a mãe ensinara, e a porta se abriu numa fresta fina enquanto uma voz perguntava lá de dentro: “Quem é?” A luz forte escorreu sobre a neve e a raposinha se atrapalhou inteira. Sem querer, enfiou pela fresta a pata que continuava sendo de raposa e disse: “Por favor, me dê luvas do tamanho certo para as minhas mãos.”",
+          "Bateu de leve, toc, toc, exatamente como a mãe ensinara, e a porta se abriu numa fresta fina enquanto uma voz perguntava lá de dentro: “Quem é?” A luz forte escorreu sobre a neve e a raposinha se atrapalhou inteira. Sem querer, enfiou pela fresta a pata que continuava sendo de raposa e disse: “Por favor, me dê luvas do tamanho certo para as minhas mãos.”",
         ],
         glossaryMeanings: [
           "passar por um sufoco; ter uma experiência terrível",
@@ -78,7 +78,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         paragraphTranslations: [
           "Aconteceu certo dia. O Buda Shakyamuni passeava sozinho, sem pressa, à beira do lago de lótus do Paraíso. As flores de lótus que desabrochavam no lago eram todas brancas como pérolas e, de seus miolos dourados, um perfume indescritivelmente doce espalhava-se sem cessar por todo o ambiente. Era justamente manhã no Paraíso.",
           "Logo o Buda parou à margem do lago e, por entre as folhas de lótus que cobriam a superfície da água, lançou por acaso um olhar para baixo. Como o fundo do lago de lótus do Paraíso fica exatamente acima das profundezas do Inferno, através da água transparente feito cristal avistavam-se com nitidez o Rio Sanzu e a Montanha de Agulhas, como se olhasse por uma luneta mágica.",
-          "Foi então que, lá no fundo do Inferno, um homem chamado Kandata, que se agitava em meio aos outros condenados, chamou-lhe a atenção. Em vida, esse Kandata fora um grande bandido que matara pessoas, incendiara casas e praticara toda sorte de maldades. Ainda assim, havia registro de uma única boa ação sua: certa vez, ao atravessar uma mata fechada, viu uma pequena aranha rastejando na beira do caminho, reconsiderou — “Não, por menor que seja, também tem vida; seria maldade esmagá-la à toa” — e poupou-a sem pisar nela.",
+          "Foi então que, lá no fundo do Inferno, um homem chamado Kandata, que se agitava em meio aos outros condenados, chamou-lhe a atenção. Em vida, esse Kandata fora um grande bandido que matara pessoas, incendiara casas e praticara toda sorte de maldades. Ainda assim, havia registro de uma única boa ação sua: certa vez, ao atravessar uma mata fechada, viu uma pequena aranha rastejando na beira do caminho, reconsiderou, “Não, por menor que seja, também tem vida; seria maldade esmagá-la à toa”, e poupou-a sem pisar nela.",
           "O Buda lembrou-se daquele único gesto de compaixão e pensou que, se fosse possível, gostaria de resgatar aquele homem do Inferno. Por sorte, ao olhar ao lado, viu sobre uma folha de lótus verde como jade uma aranha do Paraíso tecendo um belo fio prateado. O Buda tomou o fio com delicadeza entre os dedos e, por entre os lótus brancos, baixou-o em linha reta rumo ao distante fundo do Inferno.",
         ],
         glossaryMeanings: [
@@ -96,7 +96,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
           "Lá embaixo, no Lago de Sangue do fundo do Inferno, estava Kandata, afundando e voltando à tona junto com os demais condenados. Para onde quer que olhasse, tudo era breu fechado; quando algo parecia despontar vagamente na escuridão, era apenas o brilho sinistro das agulhas da Montanha de Agulhas. O silêncio ao redor lembrava o de um cemitério, quebrado somente pelos suspiros fracos dos condenados.",
           "Contudo, num dado momento, Kandata olhou sem querer para o alto e viu que, naquela escuridão quieta, descia suavemente bem sobre ele, vindo lá do céu longínquo, um único fio prateado de aranha que reluzia bem fino. Assim que o avistou, Kandata bateu palmas de alegria sem pensar duas vezes. “Se eu me agarrar a este fio e subir até o fim, com certeza vou conseguir escapar do Inferno! Com sorte, talvez dê até para entrar no Paraíso!”",
           "Com esse pensamento, Kandata segurou logo o fio de aranha com firmeza com as duas mãos e começou a se puxar para cima com todas as forças. Como sempre fora um grande ladrão, tinha bastante prática nesse tipo de façanha. Mas entre o Inferno e o Paraíso há dezenas de milhares de léguas, de modo que, por mais que se apressasse, não era fácil alcançar o topo. Depois de subir um bom pedaço, até o forte Kandata ficou exausto e resolveu parar no meio do caminho para tomar fôlego.",
-          "Pendurado no fio, olhou lá para baixo e viu que o Lago de Sangue onde estivera momentos antes já se escondia sob uma névoa escura. “Desse jeito, sair do Inferno vai ser moleza!”, começou ele a rir, triunfante — e foi nesse exato instante que reparou em algo. Mais abaixo no fio de aranha, incontáveis condenados vinham escalando atrás dele, subindo sem parar feito uma fileira de formigas.",
+          "Pendurado no fio, olhou lá para baixo e viu que o Lago de Sangue onde estivera momentos antes já se escondia sob uma névoa escura. “Desse jeito, sair do Inferno vai ser moleza!”, começou ele a rir, triunfante, e foi nesse exato instante que reparou em algo. Mais abaixo no fio de aranha, incontáveis condenados vinham escalando atrás dele, subindo sem parar feito uma fileira de formigas.",
         ],
         glossaryMeanings: [
           "escuridão total; breu",
@@ -141,7 +141,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
           "O senhor Seguin nunca tinha tido sorte com suas cabras. Perdia todas do mesmo jeito: numa bela manhã, elas arrebentavam a corda, fugiam para a montanha e, lá no alto, o lobo as devorava. Nem os carinhos do dono nem o medo do lobo conseguiam segurá-las. Eram, ao que parecia, cabras independentes, desejosas a todo custo de ar livre e liberdade.",
           "O bom senhor Seguin, que não entendia nada do temperamento de seus bichos, ficava consternado. Depois de perder seis, não desanimou e comprou uma sétima cabra; só que, dessa vez, teve o cuidado de escolhê-la bem novinha, para que se acostumasse melhor a viver com ele. Ah, como era bonita a pequena Blanquette, com seus olhos meigos, seus cascos pretos e luzidios e seus chifres listrados!",
           "O senhor Seguin tinha atrás de casa um cercado rodeado de pilriteiros. Foi ali que instalou sua nova moradora, presa a uma estaca no canto mais bonito do pasto, tomando o cuidado de deixar bastante corda. Nos primeiros dias, Blanquette pareceu encantada e pastou a relva tenra com tanto gosto que seu dono finalmente se julgou salvo. “Eis ao menos uma que não vai se entediar aqui comigo!”, dizia ele, esfregando as mãos.",
-          "Mas, certa manhã, Blanquette voltou a cabeça para a montanha azul que brilhava ao longe e soltou um longo suspiro. A partir daquele dia, o capim do cercado lhe pareceu sem graça; ela emagreceu, seu leite minguou e passava o dia inteiro puxando a corda, balindo com tristeza. “Escute, senhor Seguin”, disse-lhe enfim, “estou definhando aqui; deixe-me ir para a montanha.” O pobre homem implorou que ficasse e lhe falou do lobo — até a velha Renaude, que lutara uma noite inteira, acabara devorada de manhã.",
+          "Mas, certa manhã, Blanquette voltou a cabeça para a montanha azul que brilhava ao longe e soltou um longo suspiro. A partir daquele dia, o capim do cercado lhe pareceu sem graça; ela emagreceu, seu leite minguou e passava o dia inteiro puxando a corda, balindo com tristeza. “Escute, senhor Seguin”, disse-lhe enfim, “estou definhando aqui; deixe-me ir para a montanha.” O pobre homem implorou que ficasse e lhe falou do lobo, até a velha Renaude, que lutara uma noite inteira, acabara devorada de manhã.",
         ],
         glossaryMeanings: [
           "a todo custo; custe o que custar",
@@ -172,7 +172,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       {
         subtitle: "A luta até o amanhecer",
         paragraphTranslations: [
-          "De repente, o vento esfriou. A montanha ficou roxa: caía a tarde. “Já!”, exclamou a cabritinha, parando toda espantada. Lá embaixo, os campos mergulhavam na bruma, e o cercado do senhor Seguin desaparecia sob um véu cinzento. Ouviu os sininhos de um rebanho levado de volta à aldeia e seu coração se apertou por um segundo: um uivo rouco ecoou na floresta — “Uuu! Uuu!” — e ela pensou no lobo.",
+          "De repente, o vento esfriou. A montanha ficou roxa: caía a tarde. “Já!”, exclamou a cabritinha, parando toda espantada. Lá embaixo, os campos mergulhavam na bruma, e o cercado do senhor Seguin desaparecia sob um véu cinzento. Ouviu os sininhos de um rebanho levado de volta à aldeia e seu coração se apertou por um segundo: um uivo rouco ecoou na floresta, “Uuu! Uuu!”, e ela pensou no lobo.",
           "No mesmo instante, uma trompa soou bem longe no vale. Era o bom senhor Seguin fazendo uma última tentativa para chamá-la de volta. “Volta! Volta!”, parecia clamar a trompa. Blanquette teve enorme vontade de descer; mas, ao lembrar-se da estaca, da corda e da cerca do pasto, pensou que não suportaria mais aquela vida e que valia mais ficar. A trompa não soou mais.",
           "A cabra ouviu atrás de si um barulho de folhas secas. Virou-se e viu na sombra duas orelhas curtas, bem em pé, e dois olhos que reluziam: era o lobo. Enorme, imóvel, sentado sobre as patas traseiras, observava-a com calma passando a língua pelos beiços. Blanquette compreendeu que estava perdida; ainda assim, lembrando-se da velha Renaude, não pensou nem por um segundo em fugir. Abaixou a cabeça, apontou os chifres para a frente e preparou-se para o combate.",
           "Mais de dez vezes durante aquela longa noite, a corajosa cabritinha obrigou o lobo a recuar para tomar fôlego. Entre uma investida e outra, colhia depressa um raminho da sua erva querida e voltava à luta, ainda de boca cheia. As estrelas apagaram-se uma a uma; Blanquette redobrava a coragem quando, enfim, um clarão pálido despontou no horizonte e o canto de um galo subiu da pequena fazenda. “Enfim!”, murmurou a pobre criatura, que só esperava o dia para morrer; e estendeu-se no chão sobre sua bela pelagem branca, tendo resistido até a manhã.",
@@ -254,7 +254,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
   "jp-book-kyoto-mystery": {
     portugueseTitle: "O Relógio Antigo do Beco e o Envelope Azul",
     blurb:
-      "Em uma tranquila loja de antiguidades em Kyoto, um relógio de parede parado há quarenta anos esconde um envelope azul desbotado — e um delicado mistério do passado.",
+      "Em uma tranquila loja de antiguidades em Kyoto, um relógio de parede parado há quarenta anos esconde um envelope azul desbotado, e um delicado mistério do passado.",
     chapters: [
       {
         subtitle: "Capítulo 1 · O pêndulo parado",
@@ -278,7 +278,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         paragraphTranslations: [
           "Ligamos na mesma hora para a cliente para avisar que havia saído um envelope de dentro do relógio. Com a voz surpresa, ela respondeu: “Por favor, dê uma olhada no que tem dentro. Pode ser algo que meu tio queria entregar a alguém.”",
           "O envelope azul não tinha selo nem carimbo postal; na frente, escrito a caneta-tinteiro, havia apenas “Para Tsubaki”. Quando abri com cuidado, encontrei um cartão-postal antigo, um bilhete e uma pétala seca de camélia.",
-          "No bilhete, junto a uma data de novembro de quarenta anos atrás, restava um recado curto em letra caprichada: “Quando o relógio bater cinco horas, estarei esperando perto da ponte dos salgueiros. Muito obrigado por tudo até hoje. — H.K.”",
+          "No bilhete, junto a uma data de novembro de quarenta anos atrás, restava um recado curto em letra caprichada: “Quando o relógio bater cinco horas, estarei esperando perto da ponte dos salgueiros. Muito obrigado por tudo até hoje. H.K.”",
           "“Será que Tsubaki é o nome de uma pessoa? Ou o nome de algum estabelecimento?”, murmurei. Olhando bem o verso do cartão-postal, notei o carimbo bem fraquinho de uma pequena xícara de café.",
         ],
         glossaryMeanings: [
@@ -312,7 +312,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
           "No fim daquela semana, meu avô removeu com paciência toda a ferrugem do relógio, passou óleo nas engrenagens miúdas e enfim concluiu o conserto. Quando ele deu um leve toque no pêndulo, um tique-taque sereno começou a ecoar pela loja.",
           "No domingo no fim da tarde, a sobrinha que trouxera o relógio e eu fomos até o “Tsubaki” levando o relógio consertado e o envelope azul. O dono pendurou o relógio com todo zelo num prego vazio que havia deixado reservado na parede ao lado do balcão.",
           "“Em vida, meu tio vivia dizendo que o café de uma cafeteria de Kyoto era o mais gostoso que já tinha tomado”, sorriu ela. O dono leu em silêncio a carta do envelope azul e enxugou discretamente o canto dos olhos.",
-          "Bem naquele instante, os ponteiros do velho relógio apontaram para as cinco horas. Soaram cinco badaladas graves e calorosas — blém, blém. Diante de uma promessa que chegava atravessando quarenta anos, a cafeteria ao entardecer se encheu de aplausos suaves.",
+          "Bem naquele instante, os ponteiros do velho relógio apontaram para as cinco horas. Soaram cinco badaladas graves e calorosas, blém, blém. Diante de uma promessa que chegava atravessando quarenta anos, a cafeteria ao entardecer se encheu de aplausos suaves.",
         ],
         glossaryMeanings: [
           "ferrugem",
@@ -388,7 +388,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
           "Na viagem de volta, o vagão estava ainda mais silencioso. O calor do chá de gengibre espalhava-se até a ponta dos dedos enquanto eu encostava a testa no vidro da janela, vendo o horizonte começar a clarear de leve. No teto, os painéis de luz estelar iam recolhendo suavemente seu brilho conforme o amanhecer chegava.",
           "Ao se levantar do banco, a astrônoma me disse: “Há distâncias neste mundo que não se medem apenas por eficiência ou velocidade.” Com um sorriso, fechou o caderninho onde registrava constelações.",
           "O trem parou suavemente e, quando atravessei a porta, estava de volta à plataforma conhecida da minha cidade, pouco antes do primeiro trem da manhã. Quando olhei para trás, o vagão azul-índigo já havia se dissolvido na névoa da alvorada, e apenas a lanterna da plataforma três se apagou de repente.",
-          "Perguntando-me se tudo não passara de um sonho, enfiei a mão no bolso do casaco — e meus dedos tocaram com clareza o bilhete de papelão grosso com o furinho de lua crescente e uma única pedrinha verde-azulada de vidro do mar. Respirei fundo e segui caminhando para a luz da manhã.",
+          "Perguntando-me se tudo não passara de um sonho, enfiei a mão no bolso do casaco, e meus dedos tocaram com clareza o bilhete de papelão grosso com o furinho de lua crescente e uma única pedrinha verde-azulada de vidro do mar. Respirei fundo e segui caminhando para a luz da manhã.",
         ],
         glossaryMeanings: [
           "viagem de volta; trajeto de retorno",
@@ -433,15 +433,15 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
   "jp-short-ai-diary": {
     portugueseTitle: "Meu Diário Escrito com a IA",
     blurb:
-      "Uma crônica reflexiva sobre usar a IA como uma companhia leve para conversar à noite — mantendo as palavras imperfeitas e humanas genuinamente nossas.",
+      "Uma crônica reflexiva sobre usar a IA como uma companhia leve para conversar à noite, mantendo as palavras imperfeitas e humanas genuinamente nossas.",
     chapters: [
       {
         subtitle: "Meu Diário Escrito com a IA",
         paragraphTranslations: [
           "Há cerca de seis meses, passei a escrever meu diário conversando com uma IA por apenas dez minutos antes de dormir. O motivo foi simples: diante de um caderno em branco, eu nunca sabia o que escrever e acabava desistindo depois de três dias.",
           "No começo, eu listava em tópicos o que tinha acontecido no dia e pedia que ela transformasse tudo num texto bem arrumado. De fato, um diário gostoso de ler ficava pronto na hora. Mas, quando relia aquilo uma semana depois, sentia um estranhamento curioso, como se estivesse lendo o registro de outra pessoa.",
-          "Resolvi então mudar o jeito de usar. Em vez de mandar que escrevesse o texto no meu lugar, passei a pedir que me fizesse apenas uma pergunta, como “Teve alguma coisa hoje que ficou na sua cabeça?” E, por incrível que pareça, detalhes de que eu mesmo já estava quase esquecendo — uma frase solta de um colega, a cor do pôr do sol na volta para casa — iam voltando à memória um atrás do outro.",
-          "Por mais inteligentes que fiquem as ferramentas, acho que é justamente o tempo gasto hesitando para escolher as próprias palavras que organiza a mente. Até hoje, depois de receber uma pequena pergunta da IA, escrevo à mão no caderno ao menos as cinco linhas finais — ainda que meio desajeitadas, mas inteiramente minhas.",
+          "Resolvi então mudar o jeito de usar. Em vez de mandar que escrevesse o texto no meu lugar, passei a pedir que me fizesse apenas uma pergunta, como “Teve alguma coisa hoje que ficou na sua cabeça?” E, por incrível que pareça, detalhes de que eu mesmo já estava quase esquecendo, uma frase solta de um colega, a cor do pôr do sol na volta para casa, iam voltando à memória um atrás do outro.",
+          "Por mais inteligentes que fiquem as ferramentas, acho que é justamente o tempo gasto hesitando para escolher as próprias palavras que organiza a mente. Até hoje, depois de receber uma pequena pergunta da IA, escrevo à mão no caderno ao menos as cinco linhas finais, ainda que meio desajeitadas, mas inteiramente minhas.",
         ],
         glossaryMeanings: [
           "diálogo; conversa",
@@ -466,7 +466,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
           "Quando se caminha por qualquer cidade do Japão, basta dobrar uma esquina para dar de cara com uma loja de conveniência bem iluminada. Elas são super práticas para comprar onigiri ou bebidas a qualquer hora do dia ou da noite, mas, se a gente reparar bem nas prateleiras, consegue sentir bem de perto a passagem das quatro estações japonesas.",
           "Quando chega março, as prateleiras de doces ganham todas de uma vez um tom cor-de-rosa claro. Aparecem os sakura mochi e os sanduíches de morango, lembrando que a primavera já está logo ali mesmo quando o vento ainda sopra frio. Com o verão, entram em cena o macarrão somen gelado, o sorvete de matcha e as bebidas de limão com um toque de sal para repor os sais minerais.",
           "Quem anuncia a chegada do outono são as sobremesas sazonais de castanha, batata-doce e abóbora. E, por volta de novembro, quando o ar da noite começa a esfriar, sobe ao lado do caixa o vapor junto com o cheiro delicioso dos pãezinhos no vapor e do caldo de oden.",
-          "Na correria do dia a dia, às vezes a gente nem percebe as árvores mudando de cor. Nessas horas, dar uma passada na loja de conveniência na volta do trabalho e pegar um quitute da estação faz pensar “Olha só, já estamos nessa época” — e alivia um pouquinho a tensão do peito.",
+          "Na correria do dia a dia, às vezes a gente nem percebe as árvores mudando de cor. Nessas horas, dar uma passada na loja de conveniência na volta do trabalho e pegar um quitute da estação faz pensar “Olha só, já estamos nessa época”, e alivia um pouquinho a tensão do peito.",
         ],
         glossaryMeanings: [
           "as quatro estações",
@@ -492,7 +492,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         subtitle: "O caderno esquecido na livraria",
         paragraphTranslations: [
           "Numa manhã dourada de outubro, Clara arruma os velhos atlas da livraria onde trabalha, no bairro dos Chartrons, em Bordeaux. Entre dois volumes pesados dedicados ao rio Garonne, seus dedos encontram um objeto incomum: um pequeno caderno encadernado em tecido azul-cobalto, enfiado bem no fundo da estante.",
-          "Ela o abre com cuidado, imaginando encontrar o endereço de algum cliente distraído. Mas a primeira página não traz nenhum nome. Em vez disso, uma caligrafia fina em tinta sépia indica apenas uma data — “14 de outubro” — seguida de uma frase enigmática: “Não esquecer o que dorme atrás da sacada dos lírios.”",
+          "Ela o abre com cuidado, imaginando encontrar o endereço de algum cliente distraído. Mas a primeira página não traz nenhum nome. Em vez disso, uma caligrafia fina em tinta sépia indica apenas uma data, “14 de outubro”, seguida de uma frase enigmática: “Não esquecer o que dorme atrás da sacada dos lírios.”",
           "Folheando as páginas encorpadas, Clara descobre cerca de dez esboços em aquarela de enorme delicadeza. Reconhece neles as fachadas de pedra dourada de Bordeaux, os mastros dos barcos no rio e, acima de tudo, o pátio interno de um prédio antigo enfeitado por uma grade de ferro forjado desenhando flores-de-lis.",
           "Ao meio-dia, durante seu intervalo, Clara senta-se num banco diante do Espelho d’Água com um café e um canelé ainda morno. A ideia de deixar aquele pequeno tesouro dormindo numa caixa de achados e perdidos de repente lhe parece impensável. Ela decide dedicar sua tarde livre a encontrar o dono.",
         ],
@@ -509,7 +509,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         paragraphTranslations: [
           "Clara sobe tranquilamente o cais dos Chartrons com o caderno azul aberto na mão. Compara as cornijas esculpidas, as venezianas cinza-pérola e os pórticos arredondados com as aquarelas. Sob a luz suave do outono, a cidade inteira parece um imenso jogo de pistas silencioso.",
           "Ao dobrar na rua Notre-Dame, seu olhar estaca de repente no primeiro andar de uma antiga casa de comerciantes de vinho. Ali, bem acima de um portão verde-oliva, estende-se exatamente a sacada de flores-de-lis desenhada no caderno. Com o coração um pouco mais acelerado, ela examina a margem do esboço correspondente.",
-          "Sob o desenho, uma anotação minúscula escapara à sua primeira leitura: “Estojo deixado com o senhor Henri — ateliê no fundo do pátio.” Clara hesita dois segundos diante do portão pesado entreaberto, depois atravessa a passagem de paralelepípedos onde crescem samambaias em vasos de barro.",
+          "Sob o desenho, uma anotação minúscula escapara à sua primeira leitura: “Estojo deixado com o senhor Henri, ateliê no fundo do pátio.” Clara hesita dois segundos diante do portão pesado entreaberto, depois atravessa a passagem de paralelepípedos onde crescem samambaias em vasos de barro.",
           "No fundo do pátio, uma porta envidraçada deixa ver uma bancada coberta de plainas minúsculas, frascos âmbar e violinos pendurados pelo braço. Um cheiro acolhedor de madeira de bordo e resina paira no ar. Clara bate de leve no vidro.",
         ],
         glossaryMeanings: [

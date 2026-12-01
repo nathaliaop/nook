@@ -2,7 +2,7 @@ import type { ReadingPayload, StudyItem } from "@/types/nook";
 import { extractKanjiList, parseRubySegments } from "./seed-helpers";
 
 const READING_INSTRUCTION =
-  "Read for comprehension — tap any underlined word to peek its reading.";
+  "Read for comprehension: tap any underlined word to peek its reading.";
 
 function buildReadingPayload(
   annotated: string,
@@ -49,7 +49,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "はじめまして。わたしはマイク・ミラーです。IMCの社員です。どうぞよろしく。",
           english:
             "Nice to meet you. I am Mike Miller. I am an IMC employee. Pleased to meet you.",
-          note: "N1 の N2 — links a company or school to a person (IMCの社員)",
+          note: "N1 の N2: links a company or school to a person (IMCの社員)",
         },
         {
           audioText:
@@ -65,7 +65,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "山田さんは銀行員ですか。いいえ、銀行員じゃありません。さくら大学の教師です。",
           english:
             "Is Yamada a bank employee? No, he is not a bank employee. He is a teacher at Sakura University.",
-          note: "N じゃありません — polite negative of です",
+          note: "N じゃありません: polite negative of です",
         },
       ],
     },
@@ -126,7 +126,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           explanation: "の shows belonging, so this means 'Tanaka’s student' rather than 'Tanaka is also a student.'",
         },
       ],
-      askHint: "Topic particle は is always replaced—never joined—by も.",
+      askHint: "Topic particle は is always replaced, never joined, by も.",
     },
   },
   {
@@ -160,7 +160,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       placeholder: "Type the rewritten Japanese sentence...",
       sampleAnswer: "サントスさんは会社員ですか。",
       requiredKeywords: ["ですか"],
-      explanation: "Simply add か to the end of a です sentence—word order does not change.",
+      explanation: "Simply add か to the end of a です sentence; word order does not change.",
       askHint: "Japanese yes/no questions keep the exact same word order and add か at the end.",
     },
   },
@@ -206,7 +206,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "すみません、それは何ですか。これは日本語の辞書です。ミラーさんのです。",
           english:
             "Excuse me, what is that? This is a Japanese dictionary. It is Mr. Miller’s.",
-          note: "Person のです — omits the repeated noun ('Mr. Miller’s [one]')",
+          note: "Person のです: omits the repeated noun ('Mr. Miller’s [one]')",
         },
         {
           audioText:
@@ -222,7 +222,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "その傘はあなたのですか。いいえ、ちがいます。わたしの傘じゃありません。山田さんのです。",
           english:
             "Is that umbrella yours? No, it isn’t. It’s not my umbrella. It’s Yamada’s.",
-          note: "ちがいます — polite way to say 'No, that’s not right / it’s different'",
+          note: "ちがいます: polite way to say 'No, that’s not right / it’s different'",
         },
       ],
     },
@@ -363,7 +363,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "すみません、お手洗いはどこですか。お手洗いはあちらです。三階です。",
           english:
             "Excuse me, where is the restroom? The restroom is over that way. It’s on the third floor.",
-          note: "あちら — polite equivalent of あそこ; note 三階 is read さんがい",
+          note: "あちら: polite equivalent of あそこ; note 三階 is read さんがい",
         },
         {
           audioText:
@@ -379,7 +379,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "このワインはどこのワインですか。フランスのワインです。三千八百円です。",
           english:
             "Where is this wine from? It is French wine. It is 3,800 yen.",
-          note: "どこの N — asks the country or maker of an item",
+          note: "どこの N: asks the country or maker of an item",
         },
       ],
     },
@@ -454,7 +454,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       cue: "Ask where a product was made (“Where is this car from?”)",
       before: "これは",
       baseVerb: "where / which country’s",
-      after: "車ですか。— ドイツの車です。",
+      after: "車ですか。 ドイツの車です。",
       acceptedAnswers: ["どこの"],
       answerDisplay: "どこの",
       explanation: "どこの + Noun asks the country of origin or manufacturer of an item.",
@@ -491,7 +491,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       placeholder: "Write your own Japanese sentence...",
       sampleAnswer: "すみません、食堂はどちらですか。",
       requiredKeywords: ["どこ", "どちら", "いくら"],
-      explanation: "Use どこ/どちら for locations and いくら for prices—both take ですか at the end.",
+      explanation: "Use どこ/どちら for locations and いくら for prices; both take ですか at the end.",
       askHint: "Add すみません at the start to sound natural when addressing staff.",
     },
   },
@@ -522,7 +522,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "この銀行は午前九時から午後三時までです。土曜日と日曜日は休みです。",
           english:
             "This bank is open from 9:00 AM to 3:00 PM. It is closed on Saturdays and Sundays.",
-          note: "N1 から N2 まで — marks starting and ending times",
+          note: "N1 から N2 まで: marks starting and ending times",
         },
         {
           audioText:
@@ -538,7 +538,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "毎晩十時から十一時まで勉強します。きのうの晩は勉強しませんでした。",
           english:
             "I study every night from 10 to 11. Last night I did not study.",
-          note: "V-ませんでした — polite past negative tense",
+          note: "V-ませんでした: polite past negative tense",
         },
       ],
     },
@@ -694,7 +694,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "山田さんはいつ国へ帰りますか。来月の五日に飛行機で帰ります。",
           english:
             "When is Yamada returning to his country? He is returning by plane on the 5th of next month.",
-          note: "五日 (いつか) — calendar dates take に before a verb",
+          note: "五日 (いつか): calendar dates take に before a verb",
         },
       ],
     },
@@ -853,7 +853,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "きのう、デパートで靴を買いました。それから、喫茶店でコーヒーを飲みました。",
           english:
             "Yesterday I bought shoes at the department store. After that, I drank coffee at a café.",
-          note: "Place で Object を V — で marks where the action takes place",
+          note: "Place で Object を V: で marks where the action takes place",
         },
       ],
     },
@@ -964,7 +964,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "きれいな花ですね。ええ、誕生日に友達にもらいました。",
           english:
             "Those are lovely flowers. Yes, I received them from a friend for my birthday.",
-          note: "Person に/から もらいます — receive something from someone",
+          note: "Person に/から もらいます: receive something from someone",
         },
         {
           audioText:
@@ -980,7 +980,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "もうレポートを書きましたか。いいえ、まだです。これからパソコンで書きます。",
           english:
             "Have you written the report yet? No, not yet. I’ll write it on my computer now.",
-          note: "いいえ、まだです — 'No, not yet'; パソコンで — using a computer",
+          note: "いいえ、まだです, 'No, not yet'; パソコンで, using a computer",
         },
       ],
     },
@@ -1123,7 +1123,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "日本の生活はどうですか。毎日忙しいですが、とても楽しいです。",
           english:
             "How is life in Japan? Every day is busy, but it’s very enjoyable.",
-          note: "S1 が、S2 — connects two contrasting ideas ('…but…')",
+          note: "S1 が、S2: connects two contrasting ideas ('…but…')",
         },
         {
           audioText:
@@ -1139,7 +1139,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "奈良はどんな町ですか。古い町です。とても静かですが、あまりにぎやかじゃありません。",
           english:
             "What kind of town is Nara? It’s an old town. It’s very quiet, and not very lively.",
-          note: "どんな N — 'what kind of N?'; あまり + negative — 'not very'",
+          note: "どんな N, 'what kind of N?'; あまり + negative, 'not very'",
         },
       ],
     },
@@ -1280,7 +1280,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "きょうは用事がありますから、いっしょに行きません。すみません。",
           english:
             "Because I have errands today, I won’t go together. Sorry.",
-          note: "Reason から、Result — states a clear reason ('because')",
+          note: "Reason から、Result: states a clear reason ('because')",
         },
         {
           audioText:
@@ -1296,7 +1296,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "カリナさんは漢字がわかりますか。ひらがなとカタカナはよくわかりますが、漢字はあまりわかりません。",
           english:
             "Do you understand kanji, Karina? I understand hiragana and katakana well, but I don’t understand kanji very well.",
-          note: "N が わかります — understanding takes が, not を",
+          note: "N が わかります: understanding takes が, not を",
         },
       ],
     },
@@ -1439,7 +1439,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "すみません、ミラーさんはどこにいますか。ミラーさんは会議室にいますよ。山田さんもいます。",
           english:
             "Excuse me, where is Mr. Miller? Mr. Miller is in the conference room. Mr. Yamada is there too.",
-          note: "Person は Place に います — states where a known person is",
+          note: "Person は Place に います: states where a known person is",
         },
         {
           audioText:
@@ -1449,13 +1449,13 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           distractors: [
             "Old photos, letters, and some money",
             "Only one old letter and nothing else",
-            "Nothing at all — the box is completely empty",
+            "Nothing at all: the box is completely empty",
           ],
           transcript:
             "箱の中に古い写真や手紙などがあります。でも、お金はありません。",
           english:
             "Inside the box there are things like old photos and letters. However, there is no money.",
-          note: "N1 や N2 など — lists representative examples ('things like A and B')",
+          note: "N1 や N2 など: lists representative examples ('things like A and B')",
         },
       ],
     },
@@ -1568,7 +1568,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "りんごを四つとみかんを二つください。はい、全部で六百円です。",
           english:
             "Four apples and two tangerines, please. Here you go, 600 yen in total.",
-          note: "四つ (よっつ) / 二つ (ふたつ) — counters follow the object + を directly",
+          note: "四つ (よっつ) / 二つ (ふたつ): counters follow the object + を directly",
         },
         {
           audioText:
@@ -1584,7 +1584,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "家から会社まで電車でどのくらいかかりますか。四十分ぐらいかかります。",
           english:
             "How long does it take from home to the office by train? It takes about 40 minutes.",
-          note: "どのくらいかかりますか — asks duration or cost ('how long / how much does it take?')",
+          note: "どのくらいかかりますか: asks duration or cost ('how long / how much does it take?')",
         },
       ],
     },
@@ -1642,7 +1642,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
         {
           text: "りんごを三枚買いました。",
           correct: false,
-          explanation: "枚 (まい) counts flat, thin objects like paper or shirts—not round fruit.",
+          explanation: "枚 (まい) counts flat, thin objects like paper or shirts, not round fruit.",
         },
       ],
       askHint: "Default order: [Object] を [Counter] [Verb].",
@@ -1736,14 +1736,14 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           correctAnswer: "Soccer, although they like both",
           distractors: [
             "Tennis, because they dislike soccer",
-            "Both equally — they cannot choose one",
+            "Both equally: they cannot choose one",
             "Neither tennis nor soccer",
           ],
           transcript:
             "テニスとサッカーとどちらがおもしろいですか。どちらも好きですが、サッカーのほうがおもしろいです。",
           english:
             "Between tennis and soccer, which is more interesting? I like both, but soccer is more interesting.",
-          note: "A と B と どちらが〜 / B のほうが〜 — comparing two choices",
+          note: "A と B と どちらが〜 / B のほうが〜: comparing two choices",
         },
       ],
     },
@@ -1884,7 +1884,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "週末、どこへ行きますか。神戸へインド料理を食べに行きます。",
           english:
             "Where are you going this weekend? I’m going to Kobe to eat Indian food.",
-          note: "Place へ V-ます stem に 行きます — states the purpose of going",
+          note: "Place へ V-ます stem に 行きます: states the purpose of going",
         },
         {
           audioText:
@@ -2041,7 +2041,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           transcript: "大きい荷物ですね。持ちましょうか。すみません、お願いします。",
           english:
             "That’s a big bag. Shall I carry it for you? Thank you, yes please.",
-          note: "V-ましょうか — politely offers to do something for the listener",
+          note: "V-ましょうか: politely offers to do something for the listener",
         },
         {
           audioText:
@@ -2057,7 +2057,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "ミラーさんは今何をしていますか。会議室で電話をかけています。",
           english:
             "What is Mr. Miller doing right now? He is making a phone call in the conference room.",
-          note: "V-ています — describes an action currently in progress",
+          note: "V-ています: describes an action currently in progress",
         },
       ],
     },
@@ -2200,7 +2200,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "すみません、このカタログをもらってもいいですか。ええ、いいですよ。どうぞ。",
           english:
             "Excuse me, may I have this catalog? Yes, sure. Go right ahead.",
-          note: "V-てもいいですか — politely asking permission ('May I…?')",
+          note: "V-てもいいですか: politely asking permission ('May I…?')",
         },
         {
           audioText:
@@ -2259,7 +2259,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     sourceRef: "MNN I L15 · Cloze",
     payload: {
       cue: "Give the natural negative reply to 知っていますか (“No, I don’t know”)",
-      before: "田中さんの電話番号を知っていますか。— いいえ、",
+      before: "田中さんの電話番号を知っていますか。 いいえ、",
       baseVerb: "知ります (negative)",
       after: "。",
       acceptedAnswers: ["知りません", "しりません"],
@@ -2329,7 +2329,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "毎晩、うちへ帰ってから、何をしますか。シャワーを浴びて、晩ごはんを食べて、少しテレビを見ます。",
           english:
             "What do you do every night after getting home? I take a shower, eat dinner, and watch a little TV.",
-          note: "V1-てから、V2 — 'after doing V1'; V-て、V-て — lists actions in time order",
+          note: "V1-てから、V2, 'after doing V1'; V-て、V-て, lists actions in time order",
         },
         {
           audioText:
@@ -2371,7 +2371,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L16 · Speaking",
     payload: {
-      cue: "Say aloud: Chain your morning routine — wake up, drink coffee, and go to work.",
+      cue: "Say aloud: Chain your morning routine; wake up, drink coffee, and go to work.",
       targetText: "朝起きて、コーヒーを飲んで、会社へ行きます",
       readingHint: "あさ おきて、こーひーを のんで、かいしゃへ いきます",
       englishGloss: "I wake up in the morning, drink coffee, and go to the office.",
@@ -2458,7 +2458,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
       sampleAnswer: "昼ごはんを食べてから、図書館で勉強します。",
       requiredKeywords: ["て、", "で、", "てから", "でから", "くて"],
       explanation: "Use て-form to sequence actions in order and くて/で to connect compatible descriptions.",
-      askHint: "Avoid chaining opposite-tone adjectives with くて/で — use が ('but') for contrast.",
+      askHint: "Avoid chaining opposite-tone adjectives with くて/で; use が ('but') for contrast.",
     },
   },
 
@@ -2494,7 +2494,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
           audioText:
             "レポートはあしたまでに出さなければなりませんか。いいえ、あした出さなくてもいいです。金曜日までに出してください。",
           question: "When is the report due?",
-          correctAnswer: "By Friday — it doesn’t have to be submitted tomorrow",
+          correctAnswer: "By Friday: it doesn’t have to be submitted tomorrow",
           distractors: [
             "It must be submitted by tomorrow morning",
             "It does not need to be submitted at all",
@@ -2504,7 +2504,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
             "レポートはあしたまでに出さなければなりませんか。いいえ、あした出さなくてもいいです。金曜日までに出してください。",
           english:
             "Do I have to submit the report by tomorrow? No, you don’t have to submit it tomorrow. Please submit it by Friday.",
-          note: "Time までに — deadline ('by'); V-なくてもいいです — 'don’t have to'",
+          note: "Time までに, deadline ('by'); V-なくてもいいです, 'don’t have to'",
         },
       ],
     },

@@ -10,7 +10,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Declara identidade, profissão ou nacionalidade (“N1 é N2”). Para negar, use じゃありません (ou ではありません, mais formal); para transformar em pergunta de sim/não, basta acrescentar か no final.",
         exampleTranslations: [
           "Eu sou estudante. Não sou funcionário de empresa.",
-          "O Sr. Santos é brasileiro? — Sim, é.",
+          "O Sr. Santos é brasileiro? / Sim, é.",
         ],
       },
       {
@@ -32,14 +32,14 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Indica objetos pela distância: こ (perto de quem fala), そ (perto de quem ouve) e あ (longe de ambos). これ・それ・あれ funcionam sozinhos; この・その・あの vêm sempre ligados a um substantivo.",
         exampleTranslations: [
           "Isto é um dicionário. Este livro é meu.",
-          "O que é isso? — Isto é uma caneta esferográfica.",
+          "O que é isso? / Isto é uma caneta esferográfica.",
         ],
       },
       {
         summary:
           "Apresenta duas alternativas sem esperar はい ou いいえ na resposta. Use の para indicar posse (わたしの傘, meu guarda-chuva) ou o assunto de algo (日本語の本, livro de japonês).",
         exampleTranslations: [
-          "Isto é um “1” ou um “7”? — É um “7”.",
+          "Isto é um “1” ou um “7”? / É um “7”.",
           "Isso é uma revista sobre câmeras.",
         ],
       },
@@ -54,7 +54,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Indica lugares conforme a proximidade. こちら・そちら・あちら são as formas polidas para se referir a locais, direções, empresas ou países.",
         exampleTranslations: [
           "O banheiro fica logo ali. O elevador é por aqui.",
-          "De que país você é? — Da França.",
+          "De que país você é? / Da França.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Use V-ませんか para fazer um convite delicado e V-ましょう para aceitar ou sugerir fazer algo juntos.",
         exampleTranslations: [
-          "Vamos almoçar juntos? — Claro, vamos sim!",
+          "Vamos almoçar juntos? / Claro, vamos sim!",
         ],
       },
     ],
@@ -147,7 +147,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Pessoa に marca quem recebe (com あげます) ou de quem você recebeu (com もらいます; から também funciona, sobretudo para instituições). もう + passado pergunta “já…?” (resposta negativa: まだです).",
         exampleTranslations: [
           "Dei flores para a minha mãe. Ganhei um livro de um amigo.",
-          "Você já almoçou? — Não, ainda não.",
+          "Você já almoçou? / Não, ainda não.",
         ],
       },
     ],
@@ -169,8 +169,8 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Use どうですか para pedir uma impressão geral (“como é…?”) e どんな + substantivo para perguntar que tipo de coisa ou lugar algo é.",
         exampleTranslations: [
-          "Como é a vida no Japão? — É muito gostosa.",
-          "Que tipo de cidade é Nara? — É uma cidade antiga e tranquila.",
+          "Como é a vida no Japão? / É muito gostosa.",
+          "Que tipo de cidade é Nara? / É uma cidade antiga e tranquila.",
         ],
       },
     ],
@@ -302,7 +302,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Serve para se oferecer para fazer algo pelo interlocutor (“Quer que eu…?”).",
         exampleTranslations: [
-          "Posso carregar a sua bagagem? — Desculpa o incômodo, muito obrigado!",
+          "Posso carregar a sua bagagem? / Desculpa o incômodo, muito obrigado!",
         ],
       },
     ],
@@ -315,12 +315,12 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Serve para pedir ou conceder permissão (“posso…?”) e enunciar regras ou proibições (“não pode / é proibido…”).",
         exampleTranslations: [
-          "Posso tirar fotos aqui? — Desculpe, não é permitido.",
+          "Posso tirar fotos aqui? / Desculpe, não é permitido.",
         ],
       },
       {
         summary:
-          "Descreve estados contínuos, profissões ou situações atuais: 結婚しています (é casado), 住んでいます (mora), 知っています (sabe — atenção: o negativo é 知りません, nunca 知っていません!).",
+          "Descreve estados contínuos, profissões ou situações atuais: 結婚しています (é casado), 住んでいます (mora), 知っています (sabe; atenção: o negativo é 知りません, nunca 知っていません!).",
         exampleTranslations: [
           "Moro em Osaka. Você sabe o número de telefone do Tanaka?",
         ],
@@ -390,7 +390,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Antes de まえに, o verbo fica sempre na forma de dicionário — mesmo quando a frase inteira está no passado!",
+          "Antes de まえに, o verbo fica sempre na forma de dicionário, mesmo quando a frase inteira está no passado!",
         exampleTranslations: [
           "Antes de dormir, li um livro. Vim para o Japão há três anos.",
         ],
@@ -405,7 +405,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Relata experiências já vividas (〜たことがあります) e cita ações representativas entre outras (“faço coisas como A e B”).",
         formation:
-          "A forma た segue exatamente as mesmas regras da forma て — basta trocar て → た e で → だ: 書いて → 書いた · 食べて → 食べた · 行って → 行った | 飲んで → 飲んだ · 急いで → 急いだ.",
+          "A forma た segue exatamente as mesmas regras da forma て; basta trocar て → た e で → だ: 書いて → 書いた · 食べて → 食べた · 行って → 行った | 飲んで → 飲んだ · 急いで → 急いだ.",
         exampleTranslations: [
           "Já subi o Monte Fuji.",
           "Aos domingos costumo fazer coisas como ler e caminhar.",
@@ -432,15 +432,15 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Equivalência polido → forma simples (普通形): Verbos (ます → 辞書形 · ません → ない · ました → た · ませんでした → なかった) | い-adj (basta retirar です: 高い · 高くない · 高かった · 高くなかった) | な-adj / N (です → だ · じゃありません → じゃない · でした → だった · じゃありませんでした → じゃなかった).",
         exampleTranslations: [
-          "Vai para Tóquio amanhã? — Aham, vou sim.",
+          "Vai para Tóquio amanhã? / Aham, vou sim.",
         ],
       },
       {
         summary:
           "Na fala casual, omite-se か usando apenas entonação ascendente na pergunta, retira-se だ de substantivos e な-adj em perguntas, e omitem-se partículas óbvias como を, は e へ.",
         exampleTranslations: [
-          "Quer tomar um café? — Quero sim, obrigado.",
-          "Está livre agora? — Não, estou um pouco ocupado.",
+          "Quer tomar um café? / Quero sim, obrigado.",
+          "Está livre agora? / Não, estou um pouco ocupado.",
         ],
       },
     ],
@@ -524,7 +524,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Um amigo fez a gentileza de me levar até a estação.",
           "Pedi para o professor corrigir a minha redação.",
         ],
-        tip: "Nunca use V-てあげます diretamente com superiores — prefira oferecer ajuda com V-ましょうか!",
+        tip: "Nunca use V-てあげます diretamente com superiores; prefira oferecer ajuda com V-ましょうか!",
       },
       {
         summary:
@@ -563,7 +563,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Acrescenta contexto, pede explicação de forma natural (“o que houve?”) ou justifica algo com suavidade. Substantivos e な-adj recebem な antes de んです.",
         exampleTranslations: [
-          "O que houve? — É que estou com um pouco de dor de cabeça.",
+          "O que houve? / É que estou com um pouco de dor de cabeça.",
         ],
       },
       {
@@ -708,7 +708,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Ordens diretas — encontradas principalmente em placas de trânsito, torcidas esportivas, emergências ou falas citadas.",
+          "Ordens diretas; encontradas principalmente em placas de trânsito, torcidas esportivas, emergências ou falas citadas.",
         formation:
           "Construção da forma imperativa (命令形): Grupo 1 (som -u → som -e: 急ぐ → 急げ · 行く → 行け · 飲む → 飲め · 待つ → 待て) | Grupo 2 (る → ろ: 食べる → 食べろ · 止める → 止めろ · 見る → 見ろ) | Grupo 3 (来る → 来い [こい] · する → しろ).",
         exampleTranslations: [
@@ -720,7 +720,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Proibições diretas (“Não faça X!”), formadas de modo uniforme com V-辞書形 + な em todos os grupos verbais.",
         formation:
-          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな · 触るな · 行くな) | Grupo 2 (V-辞書形 + な: 止めるな · 食べるな · 開けるな) | Grupo 3 (するな · 来るな [くるな — nunca こな]).",
+          "Construção da forma proibitiva (禁止形): Grupo 1 (V-辞書形 + な: 入るな · 触るな · 行くな) | Grupo 2 (V-辞書形 + な: 止めるな · 食べるな · 開けるな) | Grupo 3 (するな · 来るな [くるな; nunca こな]).",
         exampleTranslations: [
           "Não estacione o carro aqui.",
           "É perigoso, não encoste!",
@@ -862,7 +862,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Levei um susto ao ouvir a notícia. Um prédio desabou por causa do terremoto.",
           "Como está chovendo, vou voltar de táxi.",
         ],
-        tip: "Nunca coloque ordens, pedidos ou intenção pessoal depois da causa na forma て — nesses casos, use ので ou から!",
+        tip: "Nunca coloque ordens, pedidos ou intenção pessoal depois da causa na forma て; nesses casos, use ので ou から!",
       },
       {
         summary:
@@ -951,7 +951,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Expressa algo que parece prestes a acontecer (雨が降りそう) ou uma qualidade percebida pela aparência (おいしそう). Fique atento às exceções: いい → よさそう e ない → なさそう.",
         formation:
-          "Acopla そうです ao radical — nunca à forma de dicionário (isso é boato/ouvir dizer da Lição 47!): Verbos (radical de V-ます + そうです: 降りそうです · 落ちそうです) | い-adj (tira い + そうです: おいしそうです · いい → よさそうです · ない → なさそうです) | な-adj (radical + そうです: 丈夫そうです · 幸せそうです).",
+          "Acopla そうです ao radical, nunca à forma de dicionário (isso é boato/ouvir dizer da Lição 47!): Verbos (radical de V-ます + そうです: 降りそうです · 落ちそうです) | い-adj (tira い + そうです: おいしそうです · いい → よさそうです · ない → なさそうです) | な-adj (radical + そうです: 丈夫そうです · 幸せそうです).",
         exampleTranslations: [
           "Parece que vai chover a qualquer momento. Este bolo parece delicioso, né?",
           "Esta bolsa parece bem resistente.",
@@ -1003,7 +1003,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Caso vá se atrasar para a reunião, avise sem falta, por favor.",
           "Mesmo tendo treinado com todo esforço, acabei perdendo o jogo.",
         ],
-        tip: "Nunca coloque ordens, pedidos ou intenção depois de 〜のに — para isso, use 〜ても!",
+        tip: "Nunca coloque ordens, pedidos ou intenção depois de 〜のに; para isso, use 〜ても!",
       },
     ],
   },
@@ -1083,7 +1083,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "O professor já voltou para casa. O que o senhor gostaria de beber?",
           "O presidente está na sala de reuniões.",
         ],
-        tip: "Nunca use お〜になります com radicais de uma única mora (見る, いる, 寝る) nem com verbos de する — use os verbos especiais ou ご〜になります!",
+        tip: "Nunca use お〜になります com radicais de uma única mora (見る, いる, 寝る) nem com verbos de する; use os verbos especiais ou ご〜になります!",
       },
     ],
   },
@@ -1100,7 +1100,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Eu o acompanharei. Entrarei em contato novamente amanhã.",
           "Li atentamente os documentos que o senhor me enviou ontem.",
         ],
-        tip: "Nunca use 謙譲語 para ações da outra pessoa — a linguagem humilde serve exclusivamente para você ou para o seu grupo!",
+        tip: "Nunca use 謙譲語 para ações da outra pessoa; a linguagem humilde serve exclusivamente para você ou para o seu grupo!",
       },
     ],
   },

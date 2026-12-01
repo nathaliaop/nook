@@ -658,8 +658,8 @@ export function StudyStream() {
           setEvalError(
             data.error ??
               (locale === "pt"
-                ? "A verificação por IA não conseguiu responder agora — toque em Tentar novamente."
-                : "AI check couldn’t reach the server right now — tap Retry.")
+                ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
+                : "AI check couldn’t reach the server right now. Tap Retry.")
           );
           return;
         }
@@ -672,8 +672,8 @@ export function StudyStream() {
       } catch {
         setEvalError(
           locale === "pt"
-            ? "Erro de rede ao verificar sua resposta — toque em Tentar novamente."
-            : "Network error while checking your answer — tap Retry."
+            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
+            : "Network error while checking your answer. Tap Retry."
         );
       } finally {
         setEvaluating(false);
@@ -957,8 +957,8 @@ export function StudyStream() {
                   {cloudUser
                     ? t.study.welcomeBody
                     : locale === "pt"
-                      ? "Marque em Lições o que você já estudou para começar — ou entre para sincronizar seu progresso."
-                      : "Check off the lessons you’ve already studied in Lessons to begin — or sign in to sync your existing progress."}
+                      ? "Marque em Lições o que você já estudou para começar, ou entre para sincronizar seu progresso."
+                      : "Check off the lessons you’ve already studied in Lessons to begin, or sign in to sync your existing progress."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -1444,7 +1444,7 @@ export function StudyStream() {
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `${t.study.correct} — ${t.study.watchAccent}: ${evalResult.accentHint}`
+                              ? `${t.study.correct} · ${t.study.watchAccent}: ${evalResult.accentHint}`
                               : locale === "pt"
                                 ? "Correto!"
                                 : "Exact match"

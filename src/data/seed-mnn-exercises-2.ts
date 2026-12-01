@@ -7,7 +7,7 @@ function makeReading(
   askHint: string
 ): ReadingPayload {
   return {
-    instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+    instruction: "Read for comprehension: tap any underlined word to peek its reading.",
     segments: parseRubySegments(annotated),
     translation,
     unlockedKanji: extractKanjiList(annotated),
@@ -43,7 +43,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "ミラーさんはピアノを弾くことができますが、歌はあまり上手じゃありません。",
           english: "Mr. Miller can play the piano, but he isn’t very good at singing.",
-          note: "V-辞書形 + ことができます — ability (“can do”)",
+          note: "V-辞書形 + ことができます: ability (“can do”)",
         },
         {
           audioText: "寝るまえに、いつも三十分ぐらい日記を書いています。",
@@ -56,7 +56,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "寝るまえに、いつも三十分ぐらい日記を書いています。",
           english: "Before going to sleep, I always write in my diary for about 30 minutes.",
-          note: "V-辞書形 + まえに — before doing V",
+          note: "V-辞書形 + まえに: before doing V",
         },
       ],
     },
@@ -103,7 +103,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "日本へ行ったまえに、漢字を勉強しました。",
           correct: false,
-          explanation: "Never use the た-form before まえに — past tense goes only on the final verb.",
+          explanation: "Never use the た-form before まえに: past tense goes only on the final verb.",
         },
         {
           text: "日本へ行くまえに、漢字を勉強しました。",
@@ -190,11 +190,11 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           distractors: [
             "Climbing Mt. Fuji twice, but never visiting a hot spring",
             "Both visiting an onsen and climbing Mt. Fuji last winter",
-            "Neither — they plan to try both on their first trip to Japan",
+            "Neither: they plan to try both on their first trip to Japan",
           ],
           transcript: "日本の温泉に入ったことがありますが、富士山にはまだ登ったことがありません。",
           english: "I have been in a Japanese hot spring, but I haven’t climbed Mt. Fuji yet.",
-          note: "V-たことがあります / ありません — life experience",
+          note: "V-たことがあります / ありません: life experience",
         },
         {
           audioText: "休みの日は部屋の掃除をしたり、友達と映画を見たりします。",
@@ -207,7 +207,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "休みの日は部屋の掃除をしたり、友達と映画を見たりします。",
           english: "On my days off, I do things like clean my room and watch movies with friends.",
-          note: "V1-たり、V2-たりします — listing representative actions",
+          note: "V1-たり、V2-たりします: listing representative actions",
         },
       ],
     },
@@ -317,7 +317,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       askHint: "Listen closely to plain-form (普通形) casual questions and answers between close friends.",
       variants: [
         {
-          audioText: "ねえ、あした京都へ行く？ — うん、行くよ。でも、夕方には帰る。",
+          audioText: "ねえ、あした京都へ行く？ うん、行くよ。でも、夕方には帰る。",
           question: "What are the second speaker’s plans for tomorrow?",
           correctAnswer: "They are going to Kyoto, but coming back by evening",
           distractors: [
@@ -325,12 +325,12 @@ export const MNN_EXERCISES_2: StudyItem[] = [
             "They decided not to go to Kyoto because they are busy",
             "They are leaving for Kyoto in the evening instead of morning",
           ],
-          transcript: "ねえ、あした京都へ行く？ — うん、行くよ。でも、夕方には帰る。",
-          english: "Hey, are you going to Kyoto tomorrow? — Yeah, I am. I’ll be back by evening, though.",
+          transcript: "ねえ、あした京都へ行く？ うん、行くよ。でも、夕方には帰る。",
+          english: "Hey, are you going to Kyoto tomorrow? Yeah, I am. I’ll be back by evening, though.",
           note: "Casual plain form: 行きます → 行く, はい → うん",
         },
         {
-          audioText: "きのうのパーティー、どうだった？ — とても楽しかったよ。料理もおいしかった。",
+          audioText: "きのうのパーティー、どうだった？ とても楽しかったよ。料理もおいしかった。",
           question: "How did the second speaker feel about yesterday’s party?",
           correctAnswer: "It was very fun and the food was delicious too",
           distractors: [
@@ -338,8 +338,8 @@ export const MNN_EXERCISES_2: StudyItem[] = [
             "They couldn’t attend because they had to work late",
             "The food wasn’t very good, even though the guests were nice",
           ],
-          transcript: "きのうのパーティー、どうだった？ — とても楽しかったよ。料理もおいしかった。",
-          english: "How was yesterday’s party? — It was really fun. The food was delicious too.",
+          transcript: "きのうのパーティー、どうだった？ とても楽しかったよ。料理もおいしかった。",
+          english: "How was yesterday’s party? It was really fun. The food was delicious too.",
           note: "Plain past: でした → だった; い-adj drops です (楽しかった)",
         },
       ],
@@ -452,7 +452,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "きのう家で映画を見たよ。",
       requiredKeywords: ["きのう", "昨日", "た", "だ"],
       explanation: "Plain past uses the た-form (見た, 行った, 飲んだ) or 〜なかった for past negative.",
-      askHint: "Keep it completely in plain form — avoid です or ます.",
+      askHint: "Keep it completely in plain form: avoid です or ます.",
     },
   },
 
@@ -499,7 +499,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "あの駅は便利だでしょう？",
           correct: false,
-          explanation: "Never keep だ before でしょう — unlike と思います, でしょう attaches directly to the stem.",
+          explanation: "Never keep だ before でしょう: unlike と思います, でしょう attaches directly to the stem.",
         },
         {
           text: "あの駅は便利でしょう？",
@@ -590,7 +590,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "これは母が作ったケーキです。とてもおいしいですから、どうぞ食べてください。",
           english: "This is a cake my mother made. It’s very delicious, so please have some.",
-          note: "母が作った + ケーキ — plain clause modifying a noun (subject uses が)",
+          note: "母が作った + ケーキ: plain clause modifying a noun (subject uses が)",
         },
         {
           audioText: "あそこで眼鏡をかけている人は、英語の先生のミラーさんです。",
@@ -603,7 +603,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "あそこで眼鏡をかけている人は、英語の先生のミラーさんです。",
           english: "The person wearing glasses over there is Mr. Miller, the English teacher.",
-          note: "眼鏡をかけている + 人 — ongoing state modifying a noun",
+          note: "眼鏡をかけている + 人: ongoing state modifying a noun",
         },
       ],
     },
@@ -650,7 +650,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "これは母は作ったケーキです。",
           correct: false,
-          explanation: "は cannot mark the subject inside a modifying clause — replace は with が.",
+          explanation: "は cannot mark the subject inside a modifying clause; replace は with が.",
         },
         {
           text: "これは母が作りましたケーキです。",
@@ -724,7 +724,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "この道をまっすぐ行って、二つ目の角を右へ曲がると、左に郵便局があります。",
           english: "If you go straight down this road and turn right at the second corner, there is a post office on the left.",
-          note: "V-辞書形 + と — standard pattern for giving directions",
+          note: "V-辞書形 + と: standard pattern for giving directions",
         },
         {
           audioText: "日本へ来たとき、空港で大学の友達に会いました。",
@@ -737,7 +737,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "日本へ来たとき、空港で大学の友達に会いました。",
           english: "When I came to Japan, I met a university friend at the airport.",
-          note: "来たとき (past) — after arriving in Japan",
+          note: "来たとき (past): after arriving in Japan",
         },
       ],
     },
@@ -763,7 +763,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L23 · Speaking",
     payload: {
-      cue: "Say aloud: Give directions — if you turn right at that corner, there is a bank.",
+      cue: "Say aloud: Give directions; if you turn right at that corner, there is a bank.",
       targetText: "あの角を右へ曲がると銀行があります",
       readingHint: "あの かどを みぎへ まがると ぎんこうが あります",
       englishGloss: "If you turn right at that corner, there is a bank.",
@@ -846,7 +846,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "きのう雨がひどかったので、山田さんが車で駅まで送ってくれました。",
           english: "Because the rain was heavy yesterday, Yamada kindly drove me to the station.",
-          note: "山田さんが〜てくれました — gratitude when someone acts for you",
+          note: "山田さんが〜てくれました: gratitude when someone acts for you",
         },
         {
           audioText: "先月引っ越しをしたとき、大学の友達に荷物を運んでもらいました。",
@@ -859,7 +859,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "先月引っ越しをしたとき、大学の友達に荷物を運んでもらいました。",
           english: "When I moved last month, I had my university friends carry my things for me.",
-          note: "Person に V-てもらいました — receiving a favor (speaker as subject)",
+          note: "Person に V-てもらいました: receiving a favor (speaker as subject)",
         },
       ],
     },
@@ -1117,7 +1117,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
           ],
           transcript: "天気がいい日には、この部屋の窓から富士山が見えますよ。",
           english: "On days with good weather, you can see Mt. Fuji from the window of this room.",
-          note: "N が 見えます — naturally comes into view (unlike 見られます)",
+          note: "N が 見えます: naturally comes into view (unlike 見られます)",
         },
         {
           audioText: "財布に五百円しかありませんから、タクシーに乗れません。",
@@ -1265,7 +1265,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "カフェでアルバイトをしながら、大学で勉強しています。",
           correct: true,
-          explanation: "In V1-ながら V2, V2 is always the main focus — here, studying at university.",
+          explanation: "In V1-ながら V2, V2 is always the main focus; here, studying at university.",
         },
         {
           text: "カフェでアルバイトをしてながら、大学で勉強しています。",
@@ -1492,7 +1492,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "会議は三時に終わるつもりです。",
           correct: false,
-          explanation: "つもりです expresses a person’s own firm intention — an inanimate event like a meeting cannot have a つもり.",
+          explanation: "つもりです expresses a person’s own firm intention; an inanimate event like a meeting cannot have a つもり.",
         },
         {
           text: "会議は三時に終わろうと思っています。",
@@ -1656,7 +1656,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
         {
           text: "傘を持たないあとで出かけました。",
           correct: false,
-          explanation: "あとで only follows V-た or N の — never V-ない.",
+          explanation: "あとで only follows V-た or N の, never V-ない.",
         },
         {
           text: "傘を持たないで出かけました。",

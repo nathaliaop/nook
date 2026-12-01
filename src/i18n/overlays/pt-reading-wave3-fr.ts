@@ -76,10 +76,10 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "O três-mastros brasileiro",
         paragraphTranslations: [
-          "8 de maio. — Que dia admirável! Passei a manhã inteira estendido na relva, diante de minha casa, sob o enorme plátano que a cobre e a abriga por completo. Amo esta terra onde tenho minhas raízes, junto ao grande Sena que corre ao longo do meu jardim em direção a Rouen, a velha cidade dos campanários góticos.",
+          "8 de maio. Que dia admirável! Passei a manhã inteira estendido na relva, diante de minha casa, sob o enorme plátano que a cobre e a abriga por completo. Amo esta terra onde tenho minhas raízes, junto ao grande Sena que corre ao longo do meu jardim em direção a Rouen, a velha cidade dos campanários góticos.",
           "Por volta das onze horas, um longo comboio de embarcações passou diante do meu portão. Depois de duas escunas inglesas, eis que deslizou um soberbo navio brasileiro de três mastros, todo branco, admiravelmente limpo e reluzente. Acenei para ele sem saber bem por quê, tamanha foi a satisfação que me deu vê-lo. O ar parecia leve, e toda a vida parecia clara e segura.",
-          "12 de maio. — Estou com um pouco de febre há alguns dias; sinto-me indisposto, ou melhor, sinto-me triste. De onde vêm essas influências misteriosas que transformam em desânimo a nossa felicidade e a nossa confiança em aflição? Dir-se-ia que o ar, o ar invisível, está repleto de potências incognoscíveis cuja vizinhança obscura somos obrigados a sofrer.",
-          "25 de maio. — Não durmo mais. Assim que o crepúsculo desce sobre o rio, uma angústia inexplicável me aperta a garganta, como se um perigo desconhecido me espreitasse no silêncio do meu quarto. Levanto-me, abro a janela, perscruto os canteiros escuros do jardim: nada se move e, contudo, tenho a certeza atroz de que alguém está parado bem perto de mim.",
+          "12 de maio. Estou com um pouco de febre há alguns dias; sinto-me indisposto, ou melhor, sinto-me triste. De onde vêm essas influências misteriosas que transformam em desânimo a nossa felicidade e a nossa confiança em aflição? Dir-se-ia que o ar, o ar invisível, está repleto de potências incognoscíveis cuja vizinhança obscura somos obrigados a sofrer.",
+          "25 de maio. Não durmo mais. Assim que o crepúsculo desce sobre o rio, uma angústia inexplicável me aperta a garganta, como se um perigo desconhecido me espreitasse no silêncio do meu quarto. Levanto-me, abro a janela, perscruto os canteiros escuros do jardim: nada se move e, contudo, tenho a certeza atroz de que alguém está parado bem perto de mim.",
         ],
         glossaryMeanings: [
           "um plátano (árvore de grande porte)",
@@ -93,10 +93,10 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "A jarra de água",
         paragraphTranslations: [
-          "4 de julho. — O pesadelo que me assombra tomou contornos mais nítidos esta noite. Antes de me deitar, eu havia enchido de água fresca minha jarra de cristal e a deixara sobre o criado-mudo. Pois bem, por volta das três da manhã, despertado por uma sede ardente, acendi uma vela: a jarra estava completamente vazia, sem que uma única gota tivesse escorrido sobre a toalha.",
+          "4 de julho. O pesadelo que me assombra tomou contornos mais nítidos esta noite. Antes de me deitar, eu havia enchido de água fresca minha jarra de cristal e a deixara sobre o criado-mudo. Pois bem, por volta das três da manhã, despertado por uma sede ardente, acendi uma vela: a jarra estava completamente vazia, sem que uma única gota tivesse escorrido sobre a toalha.",
           "Terei me tornado sonâmbulo? Para tirar a dúvida de vez, na noite seguinte dispus água, leite, pão e morangos sobre a mesa, tranquei a porta à chave e esfreguei as mãos com grafite preto a fim de deixar alguma marca caso tocasse em qualquer coisa durante o sono.",
-          "Pela manhã, meu coração parou de bater. O pão e os morangos estavam intactos, os lençóis não tinham nenhuma mancha preta, mas toda a água e todo o leite haviam desaparecido! Alguém bebera dentro do meu quarto fechado, sem abrir porta nem janela — e esse alguém não era eu.",
-          "14 de agosto. — Estou perdido! Alguém possui a minha alma e a governa. Ontem à noite, no jardim, eu vi — sim, vi com meus próprios olhos — o caule de uma rosa envergar-se bruscamente, partir-se como sob dedos invisíveis e, em seguida, a flor erguer-se sozinha no vazio antes de sumir. Fugi para dentro de casa, gelado de pavor.",
+          "Pela manhã, meu coração parou de bater. O pão e os morangos estavam intactos, os lençóis não tinham nenhuma mancha preta, mas toda a água e todo o leite haviam desaparecido! Alguém bebera dentro do meu quarto fechado, sem abrir porta nem janela, e esse alguém não era eu.",
+          "14 de agosto., Estou perdido! Alguém possui a minha alma e a governa. Ontem à noite, no jardim, eu vi, sim, vi com meus próprios olhos, o caule de uma rosa envergar-se bruscamente, partir-se como sob dedos invisíveis e, em seguida, a flor erguer-se sozinha no vazio antes de sumir. Fugi para dentro de casa, gelado de pavor.",
         ],
         glossaryMeanings: [
           "assombrar; perseguir obsessivamente",
@@ -110,8 +110,8 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Diante do espelho vazio",
         paragraphTranslations: [
-          "17 de agosto. — Uma revista científica me caiu sob os olhos hoje. Relata-se nela que uma estranha epidemia de loucura acaba de atingir uma província do Brasil: moradores abandonam suas casas, convencidos de estarem sendo perseguidos por seres invisíveis que se alimentam de água e leite. De repente, revi o grande três-mastros branco que subia o Sena em maio! Ele estava a bordo. Viu-me e desembarcou em minha casa.",
-          "19 de agosto. — Ele tem um nome, um nome que ouvi ecoar dentro da minha cabeça como um grito: o Horla! Sei agora que ele está aqui, sentado na minha poltrona, lendo por cima do meu ombro. Esta noite, as páginas do meu livro aberto sobre a mesa viraram-se sozinhas, uma por uma, embora não passasse nenhum sopro de vento no cômodo.",
+          "17 de agosto. Uma revista científica me caiu sob os olhos hoje. Relata-se nela que uma estranha epidemia de loucura acaba de atingir uma província do Brasil: moradores abandonam suas casas, convencidos de estarem sendo perseguidos por seres invisíveis que se alimentam de água e leite. De repente, revi o grande três-mastros branco que subia o Sena em maio! Ele estava a bordo. Viu-me e desembarcou em minha casa.",
+          "19 de agosto. Ele tem um nome, um nome que ouvi ecoar dentro da minha cabeça como um grito: o Horla! Sei agora que ele está aqui, sentado na minha poltrona, lendo por cima do meu ombro. Esta noite, as páginas do meu livro aberto sobre a mesa viraram-se sozinhas, uma por uma, embora não passasse nenhum sopro de vento no cômodo.",
           "Para surpreendê-lo, fingi escrever e depois me virei de súbito em direção ao grande guarda-roupa espelhado. Havia claridade como em pleno dia e, no entanto, não me vi no espelho! O vidro estava vazio, límpido, cheio de luz, como se um corpo ao mesmo tempo opaco e transparente tivesse se interposto entre o meu reflexo e eu.",
           "Pouco a pouco, minha imagem reapareceu numa espécie de névoa, como através de água turva: ele acabara de se afastar. Compreendi então que o reinado do homem talvez esteja chegando ao fim, que um ser novo, mais forte e inapreensível, chegou à terra. Como fugir de um inimigo que não se pode segurar nem ver? O Horla permanece, silencioso, na sombra da minha morada.",
         ],
@@ -187,7 +187,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
   },
 
   "fr-classic-tour-du-monde": {
-    portugueseTitle: "A Volta ao Mundo em 80 Dias — A Aposta",
+    portugueseTitle: "A Volta ao Mundo em 80 Dias, A Aposta",
     blurb:
       "Do clássico de aventura de Jules Verne (1872): a rotina cronometrada de Phileas Fogg, uma aposta audaciosa de vinte mil libras e uma partida fulminante de Londres.",
     chapters: [
@@ -259,7 +259,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
           "Havia quase quarenta anos ninguém abria o ateliê empoleirado no último andar do número 14 da rue Norvins, a dois passos da place du Tertre. Encarregada de fazer o inventário antes de uma reforma, Camille, jovem restauradora de quadros, gira a pesada chave de ferro na fechadura, que range longamente.",
           "Uma luz leitosa desce na mesma hora pela grande claraboia voltada para o norte. Por toda parte se empilham cavaletes de carvalho, tubos de tinta a óleo ressecados e pilhas de molduras douradas cobertas por uma fina poeira cinza. O cheiro antigo de terebintina e madeira seca ainda paira no ar parado.",
           "No fundo do cômodo, uma grande tela sem moldura retrata os telhados de Montmartre sob uma chuva de outono, pintados em tons de azul-ardósia e ocre quente. Ao erguê-la com cuidado para verificar o estado do chassi, Camille nota que o papel colado no verso está se soltando num canto.",
-          "Entre a tela e a madeira, alguém enfiou uma folha dobrada em quatro. Camille a desdobra com cautela: é um desenho a carvão mostrando uma jovem diante do Sacré-Cœur, acompanhado por uma assinatura fina — “L. V., outubro de 1924” — e uma pequena etiqueta de latão gravada com “Armário 17, Passage des Abbesses”.",
+          "Entre a tela e a madeira, alguém enfiou uma folha dobrada em quatro. Camille a desdobra com cautela: é um desenho a carvão mostrando uma jovem diante do Sacré-Cœur, acompanhado por uma assinatura fina, “L. V., outubro de 1924”, e uma pequena etiqueta de latão gravada com “Armário 17, Passage des Abbesses”.",
         ],
         glossaryMeanings: [
           "uma claraboia; teto envidraçado",
@@ -498,7 +498,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
   "fr-short-villes-sans-voitures": {
     portugueseTitle: "Imaginar Nossas Cidades Sem Carros",
     blurb:
-      "À medida que mais cidades francesas transformam seus centros históricos em áreas de pedestres, o que muda quando as ruas pertencem a caminhantes, ciclistas e árvores — e que desafios permanecem?",
+      "À medida que mais cidades francesas transformam seus centros históricos em áreas de pedestres, o que muda quando as ruas pertencem a caminhantes, ciclistas e árvores, e que desafios permanecem?",
     chapters: [
       {
         subtitle: "Imaginar Nossas Cidades Sem Carros",

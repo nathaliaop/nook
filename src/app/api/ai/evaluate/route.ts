@@ -30,7 +30,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "AI grading is temporarily unavailable — please tap Retry.",
+            : "AI grading is temporarily unavailable. Please tap Retry.",
       },
       { status: 503 }
     );

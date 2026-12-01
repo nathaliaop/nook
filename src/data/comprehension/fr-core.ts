@@ -578,9 +578,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 0,
         explanation:
-          "The narrator admits: « Avant même d’arriver devant ma porte, je casse doucement le quignon — ce petit bout croustillant qui ne survit jamais au trajet ».",
+          "The narrator admits: « Avant même d’arriver devant ma porte, je casse doucement le quignon, ce petit bout croustillant qui ne survit jamais au trajet ».",
         explanationPt:
-          "O narrador confessa: « Avant même d’arriver devant ma porte, je casse doucement le quignon — ce petit bout croustillant qui ne survit jamais au trajet ».",
+          "O narrador confessa: « Avant même d’arriver devant ma porte, je casse doucement le quignon, ce petit bout croustillant qui ne survit jamais au trajet ».",
       },
     ],
   ],
@@ -607,9 +607,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 2,
         explanation:
-          "The opening notes you come with « une liste très courte — et la certitude presque absolue d’acheter deux fois plus que prévu ».",
+          "The opening notes you come with « une liste très courte, et la certitude presque absolue d’acheter deux fois plus que prévu ».",
         explanationPt:
-          "A abertura comenta que se vai com « une liste très courte — et la certitude presque absolue d’acheter deux fois plus que prévu ».",
+          "A abertura comenta que se vai com « une liste très courte, et la certitude presque absolue d’acheter deux fois plus que prévu ».",
       },
       {
         question: "What happens every time the narrator visits the cheesemonger’s van?",
@@ -1008,9 +1008,9 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 1,
         explanation:
-          "She spots a missed line under the sketch: « Étui laissé chez M. Henri — atelier au fond de la cour ».",
+          "She spots a missed line under the sketch: « Étui laissé chez M. Henri, atelier au fond de la cour ».",
         explanationPt:
-          "Ela descobre uma linha sob o esboço: « Étui laissé chez M. Henri — atelier au fond de la cour ».",
+          "Ela descobre uma linha sob o esboço: « Étui laissé chez M. Henri, atelier au fond de la cour ».",
       },
       {
         question: "What details through the glass doorway show what kind of craftsman M. Henri is?",
@@ -1392,13 +1392,13 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         question: "Why does the author compare extracting facts from a book to squeezing an orange?",
         questionPt: "Por que o autor compara extrair fatos de um livro a espremer uma laranja?",
         options: [
-          "To show that reading isn’t just about extracting facts—its detours and pauses shape our thinking.",
+          "To show that reading isn’t just about extracting facts; its detours and pauses shape our thinking.",
           "To suggest that AI summaries keep the most nourishing essence of a four-hundred-page novel.",
           "To argue that long descriptions slow readers down without adding real meaning.",
           "To explain that taking short breaks helps readers absorb twice as much information.",
         ],
         optionsPt: [
-          "Para mostrar que ler não é só extrair fatos — seus desvios e pausas moldam nosso pensamento.",
+          "Para mostrar que ler não é só extrair fatos; seus desvios e pausas moldam nosso pensamento.",
           "Para sugerir que resumos de IA mantêm a essência mais nutritiva de um romance longo.",
           "Para argumentar que descrições longas atrasam a leitura sem acrescentar sentido real.",
           "Para explicar que fazer pequenas pausas ajuda o leitor a absorver o dobro de informações.",
@@ -1465,7 +1465,7 @@ export const FR_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         options: [
           "Local towns cover their operating costs in return for free rural screenings.",
           "Streaming platforms contribute a share of subscriptions to independent theaters.",
-          "Visiting film directors waive ticket fees whenever they host Q&A sessions.",
+          "Visiting film directors waive ticket fees whenever they host question-and-answer sessions.",
           "The “art et essai” label and a support system funded by every movie ticket sold nationwide.",
         ],
         optionsPt: [

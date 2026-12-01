@@ -109,7 +109,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
           explanation: "〜と cannot be followed by commands, requests, or personal volition.",
         },
       ],
-      askHint: "Never put 〜ください / 〜ましょう / 〜たい right after conditional と — use たら instead.",
+      askHint: "Never put 〜ください / 〜ましょう / 〜たい right after conditional と; use たら instead.",
     },
   },
   {
@@ -253,7 +253,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "MNN I L6 & L10",
+    sourceRef: "MNN I L6 and L10",
     payload: {
       prompt: "“I study Japanese at the library.” Which location particle marks an active action?",
       options: [
@@ -345,7 +345,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
         {
           text: "J’ai lu tranquillement quand le téléphone sonnait.",
           correct: false,
-          explanation: "Here the tenses are inverted — the background action needs the imparfait.",
+          explanation: "Here the tenses are inverted: the background action needs the imparfait.",
         },
       ],
       askHint: "Défi 3 U1 core skill: imparfait = décor/habitude; passé composé = événement ponctuel.",
@@ -362,7 +362,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     sourceRef: "Défi 2 U8",
     payload: {
       cue: "Replace “de la piscine” with the right pronoun (y / en)",
-      before: "— Tu viens de la piscine ? — Oui, j’",
+      before: ", Tu viens de la piscine ?, Oui, j’",
       baseVerb: "venir de",
       after: "viens tout juste.",
       acceptedAnswers: ["en"],
@@ -385,7 +385,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "Je ne lis que deux chapitres avant de dormir.",
       requiredKeywords: ["ne lis que", "n’ai lu que"],
       explanation: "Place ne before the verb and que directly before the restricted element.",
-      askHint: "ne ... que is a restriction (“only”), not a negation — it sounds more natural than seulement.",
+      askHint: "ne ... que is a restriction (“only”), not a negation; it sounds more natural than seulement.",
     },
   },
   {

@@ -38,7 +38,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "kanji",
         label: "Kanji",
         quickEligible: true,
-        summary: "Desenhe um kanji de memória com verificação automática da ordem dos traços — ou use o modo Guiado para cobrir os traços numerados.",
+        summary: "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
       },
       {
         type: "speak",
@@ -98,7 +98,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       type: "kanji",
       label: "Kanji",
       quickEligible: true,
-      summary: "Draw a kanji from memory with automatic stroke-order checks — or switch to Guided mode to trace numbered paths.",
+      summary: "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
     },
     {
       type: "speak",

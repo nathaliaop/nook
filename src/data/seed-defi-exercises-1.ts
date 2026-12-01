@@ -698,7 +698,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Repose-toi bien ce soir, et n’inquiète-toi pas pour demain !",
           correct: false,
-          explanation: "In a negative command, never put -toi after the verb — return to standard pre-verb order: ne t’inquiète pas.",
+          explanation: "In a negative command, never put -toi after the verb; return to standard pre-verb order: ne t’inquiète pas.",
         },
       ],
       askHint: "Affirmative imperative: Verb + -moi/-toi/-le/-la! · Negative imperative: Ne + me/te/le/la + Verb + pas!",
@@ -827,7 +827,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
         {
           text: "Dans cette galerie calme, je n’ai pas vu personne et je ne veux plus partir.",
           correct: false,
-          explanation: "Never combine ‘pas’ with ‘personne’ — personne completely replaces pas.",
+          explanation: "Never combine ‘pas’ with ‘personne’: personne completely replaces pas.",
         },
         {
           text: "Dans cette galerie calme, je n’ai vu personne et je ne veux pas plus partir.",

@@ -602,7 +602,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Attention au verbe « prétendre » : c’est un faux ami classique qui signifie affirmer, et non pas faire semblant.",
       exampleSentence: "Si je n’avais pas connu ce faux ami, j’aurais confondu le verbe « attendre » avec « assister ».",
       exampleEnglish: "If I hadn’t known that false friend, I would have mixed up the verb “attendre” (to wait) with “assister” (to attend).",
-      askHint: "Literally “a false friend” — words that look identical across two languages but have different meanings.",
+      askHint: "Literally “a false friend”, words that look identical across two languages but have different meanings.",
     },
   },
   {

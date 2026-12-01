@@ -25,7 +25,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "むかし、中山[なかやま]というところの、小[ちい]さなお城[しろ]のそばのしげみに、ごんというひとりぼっちの小[こ]ぎつねが住[す]んでいました。ごんは夜[よる]も昼[ひる]もあたりの村[むら]へ出[で]てきて、畑[はたけ]のいもを掘[ほ]り返[かえ]したり、干[ほ]してある唐辛子[とうがらし]をむしり取[と]ったりと、いたずらばかりしていました。",
             english:
-              "Long ago, in the thickets beside a small castle at Nakayama, lived a lonely little fox named Gon. Day and night, Gon wandered into the nearby village and did nothing but play pranks—digging up potatoes from the fields and plucking strings of drying red peppers.",
+              "Long ago, in the thickets beside a small castle at Nakayama, lived a lonely little fox named Gon. Day and night, Gon wandered into the nearby village and did nothing but play pranks, digging up potatoes from the fields and plucking strings of drying red peppers.",
           },
           {
             text: "ある秋[あき]の日[ひ]、二[に]、三日[さんにち]続[つづ]いた雨[あめ]がやっとあがりました。ごんはほっとして穴[あな]からはい出[だ]し、澄[す]んだ空[そら]の下[した]を小川[おがわ]の堤[つつみ]まで歩[ある]いていきました。すると、水[みず]のにごった川[かわ]の中[なか]で、村[むら]の若者[わかもの]の兵十[ひょうじゅう]が、はりきり網[あみ]を揺[ゆ]すっているのが見[み]えました。",
@@ -65,7 +65,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "夕方[ゆうがた]、ごんが井戸端[いどばた]のかげで耳[みみ]を澄[す]ましていると、赤[あか]い顔[かお]をした兵十[ひょうじゅう]がぽつりとつぶやきました。「おっかあは死[し]ぬ前[まえ]に、うなぎが食[た]べたいと言[い]っていたのになあ」。その言葉[ことば]を聞[き]いた瞬間[しゅんかん]、ごんの胸[むね]はぎゅっと痛[いた]みました。",
             english:
-              "At dusk, as Gon listened quietly from behind the well, Hyoju—his face red from grief—murmured softly, “Before she passed away, Mother said she wanted to eat eel.” The moment Gon heard those words, a sharp ache pierced his chest.",
+              "At dusk, as Gon listened quietly from behind the well, Hyoju, his face red from grief, murmured softly, “Before she passed away, Mother said she wanted to eat eel.” The moment Gon heard those words, a sharp ache pierced his chest.",
           },
           {
             text: "「ああ、あのうなぎは病気[びょうき]のお母[かあ]さんのためだったんだ。なんという悪[わる]いことをしたんだろう」。深[ふか]く後悔[こうかい]したごんは、せめてものつぐないに、いわし屋[や]の籠[かご]からいわしを五[ご]、六匹[ろっぴき]つかんで兵十[ひょうじゅう]の家[いえ]へ投[な]げ込[こ]みました。けれど翌日[よくじつ]、兵十[ひょうじゅう]が盗[ぬす]んだと疑[うたが]われて殴[なぐ]られたのを知[し]り、ごんはますます申[もう]し訳[わけ]なくなりました。",
@@ -100,7 +100,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "「そうか、おれは毎日[まいにち]神様[かみさま]にお礼[れい]を言[い]おう」。その会話[かいわ]を陰[かげ]で聞[き]いたごんは、「ちぇっ、つまらないな。おれが一生懸命[いっしょうけんめい]運[はこ]んでいるのに、神様[かみさま]が褒[ほ]められるなんて」と少[すこ]しさびしい気持[きも]ちになりました。それでも翌[あくる]日[ひ]も、ごんはまた新[あたら]しい栗[くり]を抱[かか]えて兵十[ひょうじゅう]の家[いえ]へ向[む]かいました。",
             english:
-              "“I see—then I’ll thank God every day,” Hyoju said. Overhearing them from the shadows, Gon felt a quiet pang of loneliness. “Hmph, how unfair—I’m the one working so hard to carry them, yet God gets all the thanks.” Even so, the very next day, Gon gathered fresh chestnuts in his arms and headed to Hyoju’s house once more.",
+              "“I see, then I’ll thank God every day,” Hyoju said. Overhearing them from the shadows, Gon felt a quiet pang of loneliness. “Hmph, how unfair, I’m the one working so hard to carry them, yet God gets all the thanks.” Even so, the very next day, Gon gathered fresh chestnuts in his arms and headed to Hyoju’s house once more.",
           },
           {
             text: "兵十[ひょうじゅう]が物置[ものおき]で縄[なわ]をなっていたとき、土間[どま]の中[なか]へすっと入[はい]り込[こ]むきつねの影[かげ]が見[み]えました。「またあのいたずらぎつねめが来[き]やがった！」と思[おも]った兵十[ひょうじゅう]は、納屋[なや]から火縄銃[ひなわじゅう]を取[と]り出[だ]し、土間[どま]を出[で]ようとしたごんに向[む]かって引[ひ]き金[がね]を引[ひ]いてしまったのです。",
@@ -146,7 +146,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "二人[ふたり]の若[わか]い紳士[しんし]が、イギリス風[ふう]の立派[りっぱ]な猟服[りょうふく]を着[き]て、ぴかぴかの鉄砲[てっぽう]を担[かつ]ぎ、白熊[しろくま]のような犬[いぬ]を二匹[にひき]連[つ]れて、深[ふか]い山奥[やまおく]へ狩[か]りにやって来[き]ました。「ぜんたい、ここらの山[やま]はけしからんね。鳥[とり]も獣[けもの]も一匹[いっぴき]もいやしない」と二人[ふたり]は不満[ふまん]そうに笑[わら]っていました。",
             english:
-              "Two young gentlemen, dressed in smart British-style hunting clothes, shouldering gleaming rifles and leading two dogs as big as polar bears, came deep into the mountains to hunt. “Really, these mountains are outrageous—not a single bird or beast in sight!” they laughed with irritation.",
+              "Two young gentlemen, dressed in smart British-style hunting clothes, shouldering gleaming rifles and leading two dogs as big as polar bears, came deep into the mountains to hunt. “Really, these mountains are outrageous, not a single bird or beast in sight!” they laughed with irritation.",
           },
           {
             text: "ところが、案内[あんない]の猟師[りょうし]とはぐれて道[みち]に迷[まよ]ったうえ、二匹[にひき]の犬[いぬ]まで急[きゅう]に目[め]を回[まわ]して倒[たお]れてしまいました。風[かぜ]がどうと吹[ふ]き、草[くさ]がざわざわ鳴[な]り、木[き]の葉[は]がカサカサと揺[ゆ]れます。すっかりおなかがすいて寒[さむ]くなった二人[ふたり]は、帰[かえ]ろうとしても道[みち]がわかりません。",
@@ -186,7 +186,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "ところが、次[つぎ]の扉[とびら]からは奇妙[きみょう]な頼[たの]み事[ごと]が次々[つぎつぎ]と現[あらわ]れます。髪[かみ]をとかして靴[くつ]の泥[どろ]を落[お]とし、鉄砲[てっぽう]と弾丸[たま]を置[お]き、帽子[ぼうし]も外套[がいとう]も靴[くつ]も脱[ぬ]ぎ、さらには眼鏡[めがね]や財布[さいふ]まで金属類[きんぞくるい]をすべて棚[たな]に置[お]けというのです。",
             english:
-              "From the next door onward, however, peculiar requests appeared one after another. They were told to comb their hair and brush mud from their boots, leave their guns and bullets behind, take off their hats, coats, and shoes, and even place all metal items—glasses and wallets—onto a shelf.",
+              "From the next door onward, however, peculiar requests appeared one after another. They were told to comb their hair and brush mud from their boots, leave their guns and bullets behind, take off their hats, coats, and shoes, and even place all metal items, glasses and wallets, onto a shelf.",
           },
           {
             text: "次[つぎ]の部屋[へや]では、壺[つぼ]のクリームを顔[かお]や手足[てあし]にたっぷり塗[ぬ]り、その次[つぎ]では瓶[びん]の香水[こうすい]を頭[あたま]からふりかけるよう指示[しじ]されました。ところが香水[こうすい]はひどく酢[す]のにおいがします。二人[ふたり]は「ちょっとおかしいな」と首[くび]をかしげました。",
@@ -196,7 +196,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "そして最後[さいご]の扉[とびら]の前[まえ]に、大[おお]きな塩[しお]の壺[つぼ]と注意書[ちゅういが]きがありました。『これで注文[ちゅうもん]はおしまいです。壺[つぼ]の塩[しお]をからだじゅうによくもみ込[こ]んでください』。その瞬間[しゅんかん]、二人[ふたり]の顔[かお]から血[ち]の気[き]が引[ひ]きました。「おい、注文[ちゅうもん]が多[おお]いっていうのは、客[きゃく]に注文[ちゅうもん]をつけるってことじゃないか！　僕[ぼく]たちが料理[りょうり]されて食[た]べられるんだ！」",
             english:
-              "Before the final door stood a large jar of salt and one last sign: “This is our final order. Please rub the salt from this jar thoroughly all over your bodies.” Instantly, all color drained from their faces. “Wait—‘many orders’ means the restaurant gives orders to us! We’re the ones being seasoned to be eaten!”",
+              "Before the final door stood a large jar of salt and one last sign: “This is our final order. Please rub the salt from this jar thoroughly all over your bodies.” Instantly, all color drained from their faces. “Wait, ‘many orders’ means the restaurant gives orders to us! We’re the ones being seasoned to be eaten!”",
           },
         ],
         glossary: [
@@ -231,7 +231,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "気[き]がつくと、二人[ふたり]は冷[つめ]たい草[くさ]むらの中[なか]に震[ふる]えて立[た]っていました。外套[がいとう]も靴[くつ]も鉄砲[てっぽう]も、そばの枝[えだ]や根元[ねもと]に散[ち]らばっています。やがて駆[か]けつけた猟師[りょうし]に団子[だんご]をもらってやっと東京[とうきょう]へ帰[かえ]りましたが、紙屑[かみくず]のようになった二人[ふたり]の顔[かお]だけは、熱[あつ]いお湯[ゆ]に入[はい]っても二度[にど]と元[もと]には戻[もど]りませんでした。",
             english:
-              "When they came to their senses, they were standing shivering in the cold mountain grass, with their coats, boots, and rifles scattered on nearby branches and roots. Soon their guide found them and shared rice dumplings so they could return to Tokyo—yet even after soaking in hot baths, their crumpled paper-like faces never quite returned to normal.",
+              "When they came to their senses, they were standing shivering in the cold mountain grass, with their coats, boots, and rifles scattered on nearby branches and roots. Soon their guide found them and shared rice dumplings so they could return to Tokyo, yet even after soaking in hot baths, their crumpled paper-like faces never quite returned to normal.",
           },
         ],
         glossary: [
@@ -257,7 +257,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     englishTitle: "Toshishun",
     levelBadge: "Stretch · N3",
     blurb:
-      "Akutagawa Ryūnosuke’s philosophical 1920 fable of a disillusioned youth in Tang-dynasty Luoyang who seeks immortality—only to discover the worth of a human heart.",
+      "Akutagawa Ryūnosuke’s philosophical 1920 fable of a disillusioned youth in Tang-dynasty Luoyang who seeks immortality, only to discover the worth of a human heart.",
     chapters: [
       {
         title: "第一章・洛陽の夕暮れと鉄冠子",
@@ -317,7 +317,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "あまりの強情[ごうじょう]さに困[こま]り果[は]てた閻魔大王[えんまだいおう]は、ふと冷[つめ]たい笑[え]みを浮[う]かべました。「ならば、お前[まえ]の父親[ちちおや]と母親[ははおや]をここへ連[つ]れてまいれ」。その命令[めいれい]を聞[き]いた瞬間[しゅんかん]、それまで鉄[てつ]のようだった杜子春[とししゅん]の心[こころ]が、はじめて激[はげ]しく揺[ゆ]らいだのです。",
             english:
-              "Baffled by such stubborn endurance, King Enma suddenly let a cold smile cross his face. “Very well—bring his father and mother before him.” The instant Toshishun heard that command, his heart, until now as unyielding as iron, trembled violently for the very first time.",
+              "Baffled by such stubborn endurance, King Enma suddenly let a cold smile cross his face. “Very well, bring his father and mother before him.” The instant Toshishun heard that command, his heart, until now as unyielding as iron, trembled violently for the very first time.",
           },
         ],
         glossary: [
@@ -337,7 +337,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "鬼[おに]たちが引[ひ]き出[だ]してきたのは、骨[ほね]と皮[かわ]ばかりに痩[や]せ細[ほそ]った二頭[にとう]の馬[うま]でした。けれどその哀[あわ]れな顔[かお]には、まぎれもなく亡[な]くなった両親[りょうしん]の面影[おもかげ]が残[のこ]っていたのです。鬼[おに]たちは鉄[てつ]の鞭[むち]を振[ふ]り上[あ]げ、容赦[ようしゃ]なく二頭[にとう]の馬[うま]を打[う]ち据[す]えました。",
             english:
-              "What the demons dragged out were two emaciated horses reduced to skin and bone—yet their pitiful faces unmistakably bore the likeness of his deceased parents. Raising iron whips, the demons lashed the two creatures without mercy.",
+              "What the demons dragged out were two emaciated horses reduced to skin and bone, yet their pitiful faces unmistakably bore the likeness of his deceased parents. Raising iron whips, the demons lashed the two creatures without mercy.",
           },
           {
             text: "杜子春[とししゅん]は目[め]を固[かた]く閉[と]じて耐[た]えようとしました。すると、血[ち]にまみれて倒[たお]れた母親[ははおや]の馬[うま]が、弱々[よわよわ]しい声[こえ]で語[かた]りかけてきたのです。「心配[しんぱい]おしでないよ。あたしたちはどうなっても構[かま]わないから、お前[まえ]が幸[しあわ]せになれるのなら、そのまま黙[だま]っておいで」。",
@@ -352,7 +352,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "かたわらに立[た]つ鉄冠子[てっかんし]は微笑[ほほえ]みながら、「もしお前[まえ]が最後[さいご]まで黙[だま]っていたら、わしはお前[まえ]の命[いのち]を断[た]つつもりだったよ。仙人[せんにん]にはなれなかったな」と言[い]いました。杜子春[とししゅん]は澄[す]んだ顔[かお]で答[こた]えました。「はい。でも私[わたし]はもう仙人[せんにん]にならなくても構[かま]いません。何[なに]になろうと、これから人間[にんげん]らしく正直[しょうじき]に暮[く]らしていくつもりです」。老人[ろうじん]は嬉[うれ]しそうにうなずき、泰山[たいざん]のふもとにある一軒[いっけん]の家[いえ]と桃[もも]の畑[はたけ]を彼[かれ]に贈[おく]ったのでした。",
             english:
-              "Standing beside him, Tekkanshi smiled softly. “Had you stayed silent to the very end, I would have taken your life on the spot. So you could not become an immortal after all.” Toshishun answered with a serene face, “No—yet I no longer mind. Whatever becomes of me, from now on I intend to live honestly, like a true human being.” Nodding with quiet joy, the old sage gifted him a modest house and a peach orchard at the foot of Mount Tai.",
+              "Standing beside him, Tekkanshi smiled softly. “Had you stayed silent to the very end, I would have taken your life on the spot. So you could not become an immortal after all.” Toshishun answered with a serene face, “No, yet I no longer mind. Whatever becomes of me, from now on I intend to live honestly, like a true human being.” Nodding with quiet joy, the old sage gifted him a modest house and a peach orchard at the foot of Mount Tai.",
           },
         ],
         glossary: [
@@ -433,7 +433,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "けれど娘[むすめ]は、夜[よる]遅[おそ]くまで筆[ふで]を動[うご]かしながら、ときおり遠[とお]い波[なみ]の音[おと]に耳[みみ]を傾[かたむ]けてはため息[いき]をついていました。そんなある日[ひ]、南[みなみ]の国[くに]からやって来[き]た香具師[やし]という男[おとこ]が店[みせ]を訪[たず]ね、「ここに人魚[にんぎょ]がいると噂[うわさ]で聞[き]いた。大金[たいきん]を出[だ]すから私[わたし]に売[う]ってくれ」と持[も]ちかけたのです。",
             english:
-              "Yet as the girl worked her brush late into the night, she would sometimes pause to listen to the distant roar of the waves and sigh softly. Then one day, a traveling showman from the southern lands visited the shop and proposed, “I’ve heard rumors you keep a mermaid here. Name your price—I will pay a fortune to buy her.”",
+              "Yet as the girl worked her brush late into the night, she would sometimes pause to listen to the distant roar of the waves and sigh softly. Then one day, a traveling showman from the southern lands visited the shop and proposed, “I’ve heard rumors you keep a mermaid here. Name your price, I will pay a fortune to buy her.”",
           },
           {
             text: "はじめは「とんでもない」と断[ことわ]ったおじいさんとおばあさんでしたが、男[おとこ]が積[つ]み上[あ]げた黄金[おうごん]の輝[かがや]きを見[み]ているうちに、だんだん欲[よく]に目[め]がくらんでしまいました。そしてついに、「あの子[こ]はもともと人間[にんげん]ではないのだから」と自分[じぶん]に言[い]い訳[わけ]をして、娘[むすめ]を売[う]る約束[やくそく]をしてしまったのです。",
@@ -458,7 +458,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "自分[じぶん]が遠[とお]い南[みなみ]へ売[う]られると知[し]った人魚[にんぎょ]の娘[むすめ]は、「どうぞここへ置[お]いてください。もっと一生懸命[いっしょうけんめい]絵[え]を描[か]きますから」と涙[なみだ]を流[なが]して頼[たの]みました。しかし夫婦[ふうふ]の心[こころ]はもう動[うご]きませんでした。出発[しゅっぱつ]の前夜[ぜんや]、娘[むすめ]は泣[な]きながら二[に]、三本[さんぼん]の蝋燭[ろうそく]を、絵[え]も描[か]かず上[うえ]から下[した]まで真[ま]っ赤[か]に塗[ぬ]りつぶして残[のこ]しました。",
             english:
-              "When the mermaid girl learned she was to be sold off to the distant south, she wept and pleaded, “Please let me stay here—I will paint even harder for you!” Yet the couple’s hearts were hardened. On her final night, weeping silently, she painted two or three candles solid red from top to bottom without any pictures and left them behind.",
+              "When the mermaid girl learned she was to be sold off to the distant south, she wept and pleaded, “Please let me stay here, I will paint even harder for you!” Yet the couple’s hearts were hardened. On her final night, weeping silently, she painted two or three candles solid red from top to bottom without any pictures and left them behind.",
           },
           {
             text: "翌[あくる]日[ひ]、娘[むすめ]は鉄[てつ]の檻[おり]に入[い]れられ、香具師[やし]の船[ふね]に乗[の]せられて沖[おき]へと連[つ]れ去[さ]られました。その夕方[ゆうがた]、髪[かみ]の濡[ぬ]れた見知[みし]らぬ女[おんな]の人[ひと]が蝋燭屋[ろうそくや]を訪[たず]ね、残[のこ]されていた真[ま]っ赤[か]な蝋燭[ろうそく]を一本[いっぽん]買[か]って、静[しず]かに神社[じんじゃ]の石段[いしだん]を上[のぼ]っていきました。",
@@ -872,7 +872,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "部屋[へや]でページをめくっていると、八十四[はちじゅうよん]ページの間[あいだ]から、一枚[いちまい]の乾[かわ]いたもみじの葉[は]と、折[お]りたたまれた便箋[びんせん]がすべり落[お]ちました。三十年[さんじゅうねん]前[まえ]の日付[ひづけ]があり、万年筆[まんねんひつ]の青[あお]い字[じ]でこう書[か]かれています。『借[か]りた本[ほん]、とても面白[おもしろ]かったよ。卒業[そつぎょう]しても、いつか鴨川[かもがわ]のデルタでまた語[かた]ろう。健太[けんた]より』。",
             english:
-              "As I turned the pages in my room, a pressed maple leaf and a folded sheet of stationery slipped out from page eighty-four. Dated thirty years earlier, it bore neat blue fountain-pen handwriting: “The book you lent me was wonderful. Even after graduation, let’s talk again someday at the Kamo River delta. — Kenta.”",
+              "As I turned the pages in my room, a pressed maple leaf and a folded sheet of stationery slipped out from page eighty-four. Dated thirty years earlier, it bore neat blue fountain-pen handwriting: “The book you lent me was wonderful. Even after graduation, let’s talk again someday at the Kamo River delta. Kenta.”",
           },
           {
             text: "本[ほん]の裏表紙[うらびょうし]をよく見[み]ると、薄[うす]い鉛筆[えんぴつ]で『S.M.』というイニシャルが記[しる]されていました。翌週[よくしゅう]、気[き]になった私[わたし]はその古本屋[ふるほんや]を再訪[さいほう]し、白髪[しらが]の優[やさ]しそうな店主[てんしゅ]にそっと手紙[てがみ]を見[み]せてみました。",
@@ -882,7 +882,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "店主[てんしゅ]は手紙[てがみ]を読[よ]んだ瞬間[しゅんかん]、驚[おどろ]いたように眼鏡[めがね]を外[はず]し、静[しず]かに笑[わら]いました。「これは学生時代[がくせいじだい]の親友[しんゆう]に貸[か]した私[わたし]の本[ほん]ですよ。彼[かれ]は急[きゅう]に転勤[てんきん]して連絡[れんらく]が途切[とぎ]れたけれど、巡[めぐ]り巡[めぐ]って私[わたし]の店[みせ]へ戻[もど]ってきたんだなあ」。窓[まど]の外[そと]では、ちょうど秋風[あきかぜ]がもみじの葉[は]を運[はこ]んでいました。",
             english:
-              "The moment the shopkeeper read the note, he took off his glasses in astonishment and let out a quiet laugh. “This is my own book—I lent it to my closest college friend. He was transferred suddenly and we lost touch, yet somehow it traveled full circle right back to my shop.” Outside the window, the autumn breeze carried another maple leaf past the glass.",
+              "The moment the shopkeeper read the note, he took off his glasses in astonishment and let out a quiet laugh. “This is my own book, I lent it to my closest college friend. He was transferred suddenly and we lost touch, yet somehow it traveled full circle right back to my shop.” Outside the window, the autumn breeze carried another maple leaf past the glass.",
           },
         ],
         glossary: [
@@ -933,7 +933,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "最後[さいご]に、昔[むかし]ながらの石臼[いしうす]でゆっくりと挽[ひ]き上[あ]げると、ようやくきめ細[こま]かい抹茶[まっちゃ]が完成[かんせい]します。一時間[いちじかん]に挽[ひ]けるのはわずか数十[すうじゅう]グラムほどだそうです。茶碗[ちゃわん]から立[た]ちのぼる爽[さわ]やかな香[かお]りの奥[おく]には、朝霧[あさぎり]と職人[しょくにん]の手間[てま]ひまが静[しず]かに息[いき]づいています。",
             english:
-              "Finally, the leaves are slowly ground in traditional stone mills into silky-fine matcha—a single mill produces only a few dozen grams per hour. Inside the fresh aroma rising from a single tea bowl quietly live the morning mist and the patient craft of human hands.",
+              "Finally, the leaves are slowly ground in traditional stone mills into silky-fine matcha, a single mill produces only a few dozen grams per hour. Inside the fresh aroma rising from a single tea bowl quietly live the morning mist and the patient craft of human hands.",
           },
         ],
         glossary: [
@@ -1024,7 +1024,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "お湯[ゆ]の温度[おんど]、蒸[む]らしの秒数[びょうすう]、そして細[ほそ]く円[えん]を描[えが]く注[そそ]ぎ方[かた]まで、熟練[じゅくれん]バリスタのデータをもとに正確[せいかく]に再現[さいげん]されているという。出来上[できあ]がった一杯[いっぱい]を口[くち]に含[ふく]むと、雑味[ざつみ]のない澄[す]んだ香[かお]りが広[ひろ]がり、正直[しょうじき]なところ想像以上[そうぞういじょう]の美味[おい]しさに驚[おどろ]かされた。",
             english:
-              "Water temperature, blooming time down to the second, and even the spiral pouring motion are faithfully reproduced from the data of master baristas. Taking a sip of the finished cup, I was greeted by a clean, unclouded aroma—and to be honest, I was genuinely surprised by how delicious it was.",
+              "Water temperature, blooming time down to the second, and even the spiral pouring motion are faithfully reproduced from the data of master baristas. Taking a sip of the finished cup, I was greeted by a clean, unclouded aroma, and to be honest, I was genuinely surprised by how delicious it was.",
           },
           {
             text: "しかし面白[おもしろ]いことに、店内[てんない]には人間[にんげん]のスタッフも二人[ふたり]いて、常連客[じょうれんきゃく]と天気[てんき]の話[はなし]をしたり、雨[あめ]の午後[ごご]に合[あ]わせて音楽[おんがく]を選[えら]んだりしていた。ロボットが正確[せいかく]な抽出[ちゅうしゅつ]を担[にな]うことで、かえって人[ひと]が接客[せっきゃく]に余裕[よゆう]を持[も]てるようになったのだと店員[てんいん]は笑[わら]う。",
@@ -1034,7 +1034,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "技術[ぎじゅつ]が進歩[しんぽ]するにつれ、「人[ひと]の仕事[しごと]が奪[うば]われるのではないか」と不安[ふあん]になることも少[すく]なくない。けれど、精密[せいみつ]な一杯[いっぱい]を味[あじ]わいながら店員[てんいん]と交[か]わした何気[なにげ]ない会話[かいわ]を通[とお]じて、機械[きかい]の正確[せいかく]さと人間[にんげん]の温[あたた]かさは、対立[たいりつ]するのではなく補[おぎな]い合[あ]えるものなのかもしれないと感[かん]じた。",
             english:
-              "As technology advances, it is easy to worry that machines will simply take away human work. Yet savoring a precision-brewed cup while sharing casual conversation with the barista, I began to feel that mechanical accuracy and human warmth need not compete—perhaps they can quietly complement each other.",
+              "As technology advances, it is easy to worry that machines will simply take away human work. Yet savoring a precision-brewed cup while sharing casual conversation with the barista, I began to feel that mechanical accuracy and human warmth need not compete, perhaps they can quietly complement each other.",
           },
         ],
         glossary: [

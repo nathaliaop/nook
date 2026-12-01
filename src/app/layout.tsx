@@ -8,7 +8,7 @@ import { AskDrawer } from "@/components/AskDrawer";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 
 export const metadata: Metadata = {
-  title: "nook — Language Study Hub",
+  title: "nook · Language Study Hub",
   description: "Personalized, anti-burnout Japanese and French study hub",
   manifest: "/manifest.json",
   icons: {

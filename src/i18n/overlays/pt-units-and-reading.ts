@@ -18,7 +18,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "Capítulo 1 · Uma terça-feira chuvosa",
         paragraphTranslations: [
           "Na ponta de uma antiga rua comercial fica a minha pequena papelaria. Vendo cadernos, lápis e cartões-postais bonitos. Em dias de chuva aparecem poucos clientes, então a loja fica bem silenciosa.",
-          "Foi numa terça-feira chuvosa, por volta das três da tarde. Do lado de fora da porta de vidro, ouvi uma vozinha baixa — um “miau” bem fininho. Quando espiei lá fora sem fazer barulho, havia uma gata tricolor sentada sob o toldo da loja.",
+          "Foi numa terça-feira chuvosa, por volta das três da tarde. Do lado de fora da porta de vidro, ouvi uma vozinha baixa, um “miau” bem fininho. Quando espiei lá fora sem fazer barulho, havia uma gata tricolor sentada sob o toldo da loja.",
           "Ela estava com o pelo um pouco molhado, toda encolhidinha. Fui até os fundos da loja buscar uma toalha quentinha e um pires pequeno. Coloquei um pouco de leite morno no pires e deixei com cuidado perto da porta.",
           "Quando dei um passo para trás, a gata tricolor foi se aproximando devagar. Bebeu só um pouquinho de leite e se ajeitou direitinho em cima da toalha. Ouvindo o barulho da chuva, passamos um bom tempo ali em silêncio.",
         ],
@@ -51,7 +51,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         paragraphTranslations: [
           "A partir daí, toda vez que chovia, a gata tricolor passou a aparecer na loja para fazer visita. No meu íntimo, decidi chamá-la de “Ame-chan”.",
           "Quando chegavam clientes em dias de chuva, a Ame-chan os cumprimentava quietinha lá de cima da caixa de madeira. Tanto as crianças da escola quanto as senhoras da vizinhança abriam um sorriso assim que a viam.",
-          "Numa tarde chuvosa, fiz um desenho da Ame-chan com lápis de cor — ela toda enroladinha em cima da toalha. Quando deixei o cartão-postal exposto perto da janela, a Ame-chan aproximou o focinho, toda curiosa.",
+          "Numa tarde chuvosa, fiz um desenho da Ame-chan com lápis de cor, ela toda enroladinha em cima da toalha. Quando deixei o cartão-postal exposto perto da janela, a Ame-chan aproximou o focinho, toda curiosa.",
           "Mas, sempre que davam cinco da tarde, a Ame-chan saía sem falta para a rua. “Para onde será que ela volta?”, eu começava a me perguntar, com uma pontinha de curiosidade.",
         ],
         glossaryMeanings: [
@@ -92,7 +92,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Fui passar uma única noite de viagem numa cidadezinha tranquila nas colinas, cheia de cedros. No domingo de manhã, acabei dormindo demais um pouquinho e perdi o ônibus das seis e quinze.",
           "O próximo ônibus só passaria dali a duas horas. O ar da manhã estava fresquinho e uma névoa branca cobria a estrada. Sem ter muito o que fazer, peguei minha mochila e resolvi caminhar por uma ruazinha estreita perto da floresta.",
           "Depois de andar um pouco, um cheiro muito doce e quentinho veio trazido pelo vento: era cheiro de pão de canela recém-saído do forno. Meu estômago roncou baixinho e fui subindo a ladeira seguindo aquele aroma.",
-          "Entre os cedros, avistei uma casinha de madeira. Na entrada havia uma placa pintada à mão onde estava escrito: “Padaria da Floresta — Do nascer do sol até acabar”. Uma luz alaranjada e acolhedora escapava pelas janelas.",
+          "Entre os cedros, avistei uma casinha de madeira. Na entrada havia uma placa pintada à mão onde estava escrito: “Padaria da Floresta, Do nascer do sol até acabar”. Uma luz alaranjada e acolhedora escapava pelas janelas.",
         ],
         glossaryMeanings: [
           "cedro (árvore)",
@@ -106,7 +106,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "Capítulo 2 · O pequeno forno do padeiro",
         paragraphTranslations: [
           "Quando abri a porta, um sininho tocou bem suave. Por dentro, a padaria estava tomada pelo calor dos pães. Um senhor simpático, com o avental branco salpicado de farinha de trigo, me recebeu sorrindo: “Seja bem-vindo! Acordou cedo, hein?”",
-          "Contei a ele que tinha perdido o ônibus. O senhor concordou com a cabeça e serviu no balcão um pão de canela quentinho e um copo de leite morno. Na primeira mordida — crocante por fora e bem fofinho por dentro — não resisti e soltei um “Que delícia!”",
+          "Contei a ele que tinha perdido o ônibus. O senhor concordou com a cabeça e serviu no balcão um pão de canela quentinho e um copo de leite morno. Na primeira mordida, crocante por fora e bem fofinho por dentro, não resisti e soltei um “Que delícia!”",
           "Bem nessa hora, o telefone da padaria tocou. O senhor colocou o fone no gancho com o rosto meio preocupado. “A moça aqui da vizinhança que sempre me ajuda pegou um resfriado”, murmurou. “Logo hoje que é domingo, daqui a pouco vai encher de clientes.”",
           "Olhei no relógio. Ainda faltava uma hora e meia para o próximo ônibus. “Se o senhor quiser, posso ajudar?”, perguntei, e na mesma hora os olhos dele se iluminaram.",
         ],
@@ -162,9 +162,9 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "Capítulo 2 · O caderno desenhado à mão",
         paragraphTranslations: [
           "Na tarde seguinte, como o sol estava forte demais, fui à biblioteca da cidade para me refrescar um pouco. Era um prédio acolhedor cujo assoalho de madeira rangia devagar. Enquanto procurava algo na estante de acervo histórico local lá nos fundos, um caderno desbotado chamou minha atenção.",
-          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar · Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo — tudo feito à mão.",
+          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar · Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo, tudo feito à mão.",
           "No meio do caderno, havia também este trecho: “Nas tardes de neblina densa, os barcos pesqueiros em alto-mar têm dificuldade para enxergar as luzes do porto. O sino das cinco horas é o guia para que voltem sem se perder.” A torre não servia apenas para marcar as horas.",
-          "Na última página, ao lado de um pequeno carimbo, estava anotado o nome: “Relojoaria Morita — Kenichi Morita”. Perguntei à bibliotecária, e ela me contou que o senhor Morita ainda morava na rua comercial em frente à estação.",
+          "Na última página, ao lado de um pequeno carimbo, estava anotado o nome: “Relojoaria Morita, Kenichi Morita”. Perguntei à bibliotecária, e ela me contou que o senhor Morita ainda morava na rua comercial em frente à estação.",
         ],
         glossaryMeanings: [
           "acervo histórico local",
@@ -319,7 +319,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Numa ruela estreita perto da universidade existe um sebo onde as estantes vão até o teto. Ao abrir a porta, sente-se aquele cheiro levemente adocicado e nostálgico de papel antigo. Gosto de caminhar sem pressa pelos corredores tão estreitos que duas pessoas mal conseguem passar ao mesmo tempo.",
           "Num dia de outono, no cantinho da prateleira de viagens, encontrei um pequeno livro de relatos com capa de tecido. Eram crônicas sobre percorrer de trem cidadezinhas litorâneas do norte. As bordas das páginas estavam um pouco amareladas, mas dava para perceber que tinha sido lido com muito carinho.",
           "Saí da loja, sentei-me num banco de um parque ali perto e abri o livro; bem do meio das páginas, caiu flutuando uma folha seca e delicada de bordo junto com uma passagem de trem antiga. No verso do bilhete, escrito bem miúdo a lápis ao lado de uma data de quinze anos atrás, lia-se: “Lá fora, pela janela, o mar estava tão azul.”",
-          "Quase pude enxergar diante dos olhos a pessoa que foi dona daquele livro — de quem nunca saberei o nome nem o rosto — segurando aquele volume no trem. Guardei a folha e o bilhete de volta na mesma página e decidi que, um dia, eu também iria ver aquele mar.",
+          "Quase pude enxergar diante dos olhos a pessoa que foi dona daquele livro, de quem nunca saberei o nome nem o rosto, segurando aquele volume no trem. Guardei a folha e o bilhete de volta na mesma página e decidi que, um dia, eu também iria ver aquele mar.",
         ],
         glossaryMeanings: [
           "ruela; viela estreita",
@@ -363,7 +363,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
   "fr-book-chat-toits": {
     portugueseTitle: "O Gato dos Telhados de Lyon",
     blurb:
-      "Um gato ruivo com uma fita azul desbotada visita o parapeito da janela de Camille na Croix-Rousse todo entardecer — e carrega bilhetes secretos pelos telhados.",
+      "Um gato ruivo com uma fita azul desbotada visita o parapeito da janela de Camille na Croix-Rousse todo entardecer, e carrega bilhetes secretos pelos telhados.",
     chapters: [
       {
         subtitle: "O visitante do crepúsculo",
@@ -371,7 +371,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Faz três semanas que Camille mora no quinto andar de um prédio antigo na Croix-Rousse, em Lyon. Seu apartamento é minúsculo, mas tem uma janela grande aberta para um mar de telhados de telha vermelha. À noite, quando termina o trabalho, ela prepara uma xícara de chá de hortelã e fica observando o céu passar do rosa ao alaranjado.",
           "Numa terça-feira, ao cair da tarde, uma silhueta silenciosa surge no parapeito da janela. É um gato ruivo de olhos verdes, um tanto rechonchudo, que caminha com a segurança de um velho contramestre. No pescoço, leva uma fita azul desbotada, amarrada com capricho, mas um pouco desfiada pelo vento.",
           "Camille fica imóvel para não assustá-lo. O gato observa o cômodo, fareja o aroma do chá quente e se senta tranquilamente de frente para ela. Quando ela estende a mão devagar, ele inclina a cabeça sob seus dedos e começa a ronronar na mesma hora, como se os dois já se conhecessem desde sempre.",
-          "No dia seguinte, ele volta exatamente no mesmo horário, e dois dias depois também. Nunca pede para entrar; apenas aproveita o calorzinho da noite por uns quinze minutos antes de desaparecer atrás de uma chaminé. Camille fica se perguntando de quem é aquele viajante discreto — e de onde veio aquela fita azul tão charmosa.",
+          "No dia seguinte, ele volta exatamente no mesmo horário, e dois dias depois também. Nunca pede para entrar; apenas aproveita o calorzinho da noite por uns quinze minutos antes de desaparecer atrás de uma chaminé. Camille fica se perguntando de quem é aquele viajante discreto, e de onde veio aquela fita azul tão charmosa.",
         ],
         glossaryMeanings: [
           "crepúsculo; entardecer",
@@ -384,10 +384,10 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       {
         subtitle: "O bilhetinho dobrado",
         paragraphTranslations: [
-          "Na sexta-feira à noite, a curiosidade de Camille vence a timidez. Ela recorta uma tira fina de papel de um caderno, escolhe sua melhor caneta e pensa por alguns segundos. Com uma letra pequena e redondinha, escreve: “Olá! Seu gato vem tomar chá aqui em casa toda noite. Como ele se chama? — Camille, 5º andar.”",
+          "Na sexta-feira à noite, a curiosidade de Camille vence a timidez. Ela recorta uma tira fina de papel de um caderno, escolhe sua melhor caneta e pensa por alguns segundos. Com uma letra pequena e redondinha, escreve: “Olá! Seu gato vem tomar chá aqui em casa toda noite. Como ele se chama? Camille, 5º andar.”",
           "Quando o gato ruivo chega sobre a calha de zinco ainda morna, ela primeiro faz carinho no queixo dele para deixá-lo à vontade. Em seguida, dobra o bilhete em quatro e o encaixa com delicadeza sob o nó da fita azul. O gato pisca devagar, sacode uma orelha e sai trotando pela cumeeira do telhado.",
           "Durante todo o sábado, Camille vigia o horizonte entre uma saída e outra na feira. Tem um pouco de receio de ter parecido indiscreta, ou de o papel ter caído numa calha pelo caminho. Passadas as sete da noite, o céu fica violeta e o parapeito continua vazio. Ela suspira e se prepara para fechar as venezianas.",
-          "De repente, um ruído leve ressoa sobre as telhas. O gato está ali, com ar todo orgulhoso, e um papel novo desponta de sua coleira. Camille o desdobra emocionada. Em tinta verde, numa caligrafia elegante e inclinada, alguém respondeu: “O nome dele é Safran. Obrigado por cuidar dos passeios dele! Não lhe dê queijo, ele mente sobre a dieta. — J.”",
+          "De repente, um ruído leve ressoa sobre as telhas. O gato está ali, com ar todo orgulhoso, e um papel novo desponta de sua coleira. Camille o desdobra emocionada. Em tinta verde, numa caligrafia elegante e inclinada, alguém respondeu: “O nome dele é Safran. Obrigado por cuidar dos passeios dele! Não lhe dê queijo, ele mente sobre a dieta. J.”",
         ],
         glossaryMeanings: [
           "um bilhetinho; um recado curto",
@@ -403,7 +403,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "A partir daquela noite, Safran vira o carteiro mais pontual da Croix-Rousse. Duas ou três vezes por semana, um recado dobrado atravessa a rua preso à sua fita azul. Camille e “J.” trocam pequenas coisas simples do cotidiano: um livro que os fez rir, a chuva tamborilando nas águas-furtadas ou o canto de um melro bem cedinho.",
           "Aos poucos, Camille vai descobrindo detalhes sobre seu correspondente misterioso. “J.” mora no prédio em frente, cultiva alecrim e gerânios numa sacada minúscula e conhece todas as histórias antigas do bairro. Numa noite de neblina, o bilhete traz até a receita manuscrita de um bolo de peras com cheirinho de canela.",
           "De sua parte, Camille confessa que acabou de se mudar para Lyon por causa de um novo trabalho como ilustradora e que vinha se sentindo um pouco sozinha na cidade grande. Ela coloca junto ao bilhete um pequeno esboço a lápis azul de Safran sentado diante da basílica de Fourvière.",
-          "No dia seguinte, Safran não volta de patas abanando — ou quase isso. Sob a fita, um papel um pouco mais grosso traz um desenho desajeitado, mas cheio de ternura: um bule fumegante cercado por duas xícaras. Logo abaixo, a tinta verde propõe: “No domingo o sol volta. E se deixássemos os telhados para tomar um chá de verdade?”",
+          "No dia seguinte, Safran não volta de patas abanando, ou quase isso. Sob a fita, um papel um pouco mais grosso traz um desenho desajeitado, mas cheio de ternura: um bule fumegante cercado por duas xícaras. Logo abaixo, a tinta verde propõe: “No domingo o sol volta. E se deixássemos os telhados para tomar um chá de verdade?”",
         ],
         glossaryMeanings: [
           "o carteiro",
@@ -441,7 +441,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "A chuva forte de outubro",
         paragraphTranslations: [
           "Naquela quinta-feira de outubro, o céu de Paris desaba sem avisar bem quando Léo sai do escritório perto dos Grands Boulevards. Sem guarda-chuva e já encharcado até os ombros, ele aperta o passo e se enfia sob o arco discreto de uma galeria coberta que nunca havia notado antes. Lá no alto, a chuva crepita contra o teto de vidro, transformando o barulho da rua num murmúrio relaxante.",
-          "No meio da galeria, entre um encadernador e uma pequena casa de chá, uma vitrine iluminada por uma luz âmbar chama sua atenção. A placa pintada à mão anuncia apenas: “L’Encre Grise — Livros usados”. Léo empurra a porta, fazendo soar uma sineta de latão, e logo se deixa envolver pelo cheiro reconfortante de papel antigo e madeira encerada.",
+          "No meio da galeria, entre um encadernador e uma pequena casa de chá, uma vitrine iluminada por uma luz âmbar chama sua atenção. A placa pintada à mão anuncia apenas: “L’Encre Grise, Livros usados”. Léo empurra a porta, fazendo soar uma sineta de latão, e logo se deixa envolver pelo cheiro reconfortante de papel antigo e madeira encerada.",
           "A loja é tão estreita que dois visitantes precisariam se espremer para passar um pelo outro. Mesmo assim, as estantes sobem até o teto, abarrotadas de romances, relatos de viagem e livros de poesia. Atrás de um balcão tomado por pilhas instáveis, um livreiro de óculos redondos levanta os olhos por um instante e lhe faz um aceno acolhedor antes de voltar à sua organização.",
           "Ao se aproximar das prateleiras, Léo repara num detalhe curioso: de quase todos os volumes desponta uma tira fina de papel creme, como um marcador esquecido. Ele puxa uma com cuidado e descobre uma única frase manuscrita em tinta azul: “Para quem ama trens noturnos e partidas sem mala.” Intrigado, confere uma segunda, depois uma terceira, esquecendo por completo a tempestade que ruge lá fora.",
         ],
@@ -457,7 +457,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "A frase escondida entre duas páginas",
         paragraphTranslations: [
           "Bem ao fundo da seção dedicada à literatura francesa, um livro de bolso de capa gasta prende a atenção de Léo. Em sua ficha creme, a mesma letra viva e levemente inclinada afirma: “Para ler numa noite de chuva, quando ainda se hesita em mudar de vida.” Léo fica parado por alguns instantes, tocado pela precisão daquelas palavras: há meses pensa em deixar seu cargo de contador sem nunca ter coragem de dar o primeiro passo.",
-          "No balcão, o livreiro — Monsieur Vasseur, segundo o cartão pousado junto ao caixa — coloca o livro e a ficha num saco de papel kraft. “É o senhor quem escreve todos esses bilhetinhos?”, pergunta Léo, curioso. Monsieur Vasseur sorri sob a barba grisalha: “Ah, não, já não tenho paciência para tanto! Digamos que a livraria tem uma cúmplice muito fiel.”",
+          "No balcão, o livreiro, Monsieur Vasseur, segundo o cartão pousado junto ao caixa, coloca o livro e a ficha num saco de papel kraft. “É o senhor quem escreve todos esses bilhetinhos?”, pergunta Léo, curioso. Monsieur Vasseur sorri sob a barba grisalha: “Ah, não, já não tenho paciência para tanto! Digamos que a livraria tem uma cúmplice muito fiel.”",
           "Como a chuva enfraqueceu, Léo se senta no café da esquina da galeria e pede um expresso longo. Logo nas primeiras páginas, a história de um relojoeiro que decide viajar ao longo do Loire consertando relógios antigos o absorve por inteiro. Não é uma obra-prima famosa, mas um relato sensível e lúcido que parece conversar diretamente com o seu cansaço dos últimos meses.",
           "Perto da metade do romance, Léo encontra um trecho sublinhado com um traço de lápis quase apagado: “A gente sempre acha que está esperando o momento certo, quando na verdade só está esperando ter coragem.” Léo fecha o livro por um segundo e sorri. Alguém, naquela cidade imensa, havia lido aquelas mesmas linhas antes dele e achado que mereciam chegar às mãos de um desconhecido.",
         ],
@@ -489,7 +489,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "A caligrafia em tinta azul",
         paragraphTranslations: [
           "No sábado de manhã, Léo retorna à galeria coberta sem nem precisar da desculpa da chuva. O sol de outono atravessa o teto de vidro e projeta grandes quadrados dourados no piso antigo de pedra. Quando ele abre a porta da L’Encre Grise, a sineta tilinta e seu olhar corre direto para a mesa de novidades.",
-          "Sua coletânea de contos ainda está lá, bem em destaque. Mas a ficha que ele deixou dentro agora traz uma segunda linha, escrita logo abaixo da sua com aquela inconfundível letra inclinada em tinta azul: “Então não espere o inverno para começar. E, se passar no sábado de manhã, o chá da galeria é excelente. — Clara.”",
+          "Sua coletânea de contos ainda está lá, bem em destaque. Mas a ficha que ele deixou dentro agora traz uma segunda linha, escrita logo abaixo da sua com aquela inconfundível letra inclinada em tinta azul: “Então não espere o inverno para começar. E, se passar no sábado de manhã, o chá da galeria é excelente. Clara.”",
           "Uma voz clara surge então de trás da estante de romances estrangeiros: “Eu bem esperava que você viesse conferir se o seu livro tinha encontrado dono.” A jovem do casaco verde-pinheiro aparece, ainda com uma caneta-tinteiro entre os dedos. Ela explica rindo que é sobrinha de Monsieur Vasseur e passa os sábados lendo os livros recém-chegados para deixar uma pequena bússola aos leitores perdidos.",
           "Dez minutos depois, sentados na pequena casa de chá ao lado, Léo e Clara conversam sobre livros queridos, profissões sonhadas e passagens secretas de Paris. Léo conta a ela que na véspera se inscreveu num curso noturno de marcenaria fina. Lá fora, os transeuntes apressados cruzam a galeria, enquanto, entre duas xícaras fumegantes, uma história totalmente nova acaba de começar.",
         ],
@@ -574,7 +574,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Às sete e quinze, a rua ainda está silenciosa e o ar friozinho arde de leve nas bochechas. Mesmo assim, já na esquina da praça, um aroma quente de manteiga e pão dourado paira pela calçada. As vidraças da padaria estão cobertas por uma leve camada de vapor, sinal discreto de que a primeira fornada acabou de sair do forno.",
           "Lá dentro, três ou quatro fregueses habituais já fazem fila num clima suave de começo de dia. Ouve-se o farfalhar do papel branco, o barulho rápido do caixa e os “Bom dia, dormiu bem?” trocados com um sorriso. Atrás do balcão, a padeira sabe de cor a preferência de quase todo mundo: dois croissants para o vizinho do terceiro andar, um brioche fatiado para Madame Leroy.",
           "Quando chega a minha vez, repito a pequena frase de ritual: “Uma baguete tradition bem assada, por favor, e um pain au chocolat.” A baguete que ela me entrega ainda está tão quente que aquece meus dedos através da folha de papel. A casca estala de leve, cor de avelã, exatamente do jeito que eu gosto.",
-          "No caminho de volta para casa, é quase impossível resistir. Antes mesmo de chegar à minha porta, quebro devagar a pontinha — aquele pedacinho crocante que nunca sobrevive ao trajeto. O sabor simples do pão quentinho e da farinha já basta para dar ao resto do dia um ritmo muito mais leve.",
+          "No caminho de volta para casa, é quase impossível resistir. Antes mesmo de chegar à minha porta, quebro devagar a pontinha, aquele pedacinho crocante que nunca sobrevive ao trajeto. O sabor simples do pão quentinho e da farinha já basta para dar ao resto do dia um ritmo muito mais leve.",
         ],
         glossaryMeanings: [
           "a fornada (de pães ou doces)",
@@ -595,7 +595,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       {
         subtitle: "A Feira de Sábado de Manhã",
         paragraphTranslations: [
-          "Todo sábado de manhã, a pracinha do bairro se transforma por completo. Já às oito horas, os feirantes montam seus toldos listrados de vermelho e branco, alinham caixotes de madeira e escrevem os preços do dia a giz em pequenas lousas. A gente chega com uma grande cesta de vime, uma lista curtinha — e a certeza quase absoluta de comprar o dobro do que planejou.",
+          "Todo sábado de manhã, a pracinha do bairro se transforma por completo. Já às oito horas, os feirantes montam seus toldos listrados de vermelho e branco, alinham caixotes de madeira e escrevem os preços do dia a giz em pequenas lousas. A gente chega com uma grande cesta de vime, uma lista curtinha, e a certeza quase absoluta de comprar o dobro do que planejou.",
           "As cores e os aromas se misturam a cada passo. Na primeira banca, tomates carnudos brilham ao lado de maços de manjericão fresco e bandejinhas de morangos que perfumam o corredor inteiro. Um pouco mais adiante, o produtor chama quem passa com voz animada: “Provem meus pêssegos, estão doces como mel!”",
           "Minha parada preferida é sempre o caminhão do queijeiro. Antes mesmo de eu escolher, ele corta uma lasca fina de queijo comté maturado e me oferece na ponta da faca. “Este aqui tem dezoito meses, tem um fundinho de avelã”, comenta sorrindo. Impossível ir embora sem levar um pedaço, acompanhado de um queijinho de cabra fresco embrulhado em papel encerado.",
           "Por volta das onze horas, a cesta já está pesada e um buquê de girassóis desponta alegremente de lado. Antes de voltar para casa para cozinhar, me dou de presente quinze minutos na calçada do café em frente. Com um cafezinho expresso na mão, observo os vizinhos que se cruzam, param para bater papo e seguem embora com os braços cheios das promessas do fim de semana.",
@@ -640,7 +640,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
   "fr-short-dimanche": {
     portugueseTitle: "Um Domingo sem Celular",
     blurb:
-      "Guardar o celular desligado numa gaveta da cozinha parece estranho na primeira hora — até o domingo de repente se abrir largo e sereno.",
+      "Guardar o celular desligado numa gaveta da cozinha parece estranho na primeira hora, até o domingo de repente se abrir largo e sereno.",
     chapters: [
       {
         subtitle: "Um Domingo sem Celular",
@@ -648,7 +648,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "No domingo de manhã, às nove horas, tomei uma decisão quase revolucionária: desliguei o celular e o guardei no fundo de uma gaveta da cozinha, debaixo dos panos de prato. Fazia semanas que eu tinha a sensação de que meus fins de semana passavam voando, fatiados em dezenas de mensagens, alertas e vídeos assistidos no piloto automático. Eu só queria redescobrir o gosto de um dia inteiro, sem interrupções.",
           "A primeira hora, preciso confessar, foi estranhamente cômica. Três vezes seguidas, minha mão direita pousou sobre a mesa procurando uma tela que não estava lá, como um reflexo teimoso. Enquanto fazia o café, me perguntei como ficaria o tempo à tarde, antes de rir de mim mesmo e simplesmente abrir a janela para olhar o céu com os próprios olhos.",
           "Depois, aos poucos, alguma coisa relaxou. Sem notificações ao alcance da mão, o tempo começou a correr mais devagar, quase com generosidade. Li três capítulos de um romance sem conferir as horas nenhuma vez, descasquei legumes para uma sopa ouvindo rádio e até parei para observar as manchas de sol caminhando lentamente pelo assoalho.",
-          "Quando a noite chegou e finalmente liguei o aparelho de novo, nenhuma urgência mundial tinha ficado à minha espera — apenas algumas mensagens de amigos que podiam muito bem esperar até segunda-feira. Percebi que o leve tédio do qual fugimos a semana inteira é, na verdade, um luxo precioso: é o espaço silencioso onde nossas ideias finalmente voltam a respirar.",
+          "Quando a noite chegou e finalmente liguei o aparelho de novo, nenhuma urgência mundial tinha ficado à minha espera, apenas algumas mensagens de amigos que podiam muito bem esperar até segunda-feira. Percebi que o leve tédio do qual fugimos a semana inteira é, na verdade, um luxo precioso: é o espaço silencioso onde nossas ideias finalmente voltam a respirar.",
         ],
         glossaryMeanings: [
           "passar voando; correr em alta velocidade",
@@ -697,7 +697,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Antes mesmo de abrir as venezianas, a gente já adivinha que nevou durante a noite. Não é um barulho que nos acorda, mas sim uma qualidade de silêncio muito particular: uma calma abafada, profunda, como se alguém tivesse estendido um cobertor grosso de lã sobre o vale inteiro. Pelas frestas da madeira passa uma claridade branca e incomum que deixa pálidas as paredes do chalé.",
           "Num gesto rápido, empurro as duas folhas da janela e o ar gelado invade o quarto. Lá fora, a paisagem da véspera desapareceu sob uma neve fresca e intacta que se estende a perder de vista. Os galhos dos pinheiros curvam-se de leve sob o peso fofo, enquanto lá no fundo do vilarejo fios finos de fumaça sobem retos das chaminés contra um céu de um azul quase mineral.",
           "Impossível resistir ao chamado dessa manhã suspensa no tempo. Visto um suéter grosso de lã, gorro e botas forradas para descer até a fonte do vilarejo. A cada passo, a neve seca range nitidamente sob minhas solas, único som nesse imenso cenário imóvel. Na borda do antigo lavadouro de pedra, a geada desenha samambaias de cristal em volta de um fio fino de água que ainda se recusa a congelar.",
-          "De volta ao chalé, com as bochechas ardendo de frio, me encolho perto do fogão a lenha onde já estalam duas toras de faia. Minhas mãos vão se aquecendo devagar em volta de uma caneca grande de chocolate quente, enquanto novos flocos voltam a rodopiar diante da janela. O inverno acaba de se instalar oficialmente na Saboia — e, curiosamente, dá vontade de recebê-lo de coração aberto.",
+          "De volta ao chalé, com as bochechas ardendo de frio, me encolho perto do fogão a lenha onde já estalam duas toras de faia. Minhas mãos vão se aquecendo devagar em volta de uma caneca grande de chocolate quente, enquanto novos flocos voltam a rodopiar diante da janela. O inverno acaba de se instalar oficialmente na Saboia, e, curiosamente, dá vontade de recebê-lo de coração aberto.",
         ],
         glossaryMeanings: [
           "abafado; macio; silencioso",

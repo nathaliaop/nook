@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "Unable to generate a story right now — please try again in a moment.",
+            : "Unable to generate a story right now. Please try again in a moment.",
       },
       { status: 503 }
     );

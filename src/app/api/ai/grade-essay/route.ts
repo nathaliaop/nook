@@ -30,7 +30,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "AI essay grading is temporarily unavailable — your draft and credit are safe, please try again.",
+            : "AI essay grading is temporarily unavailable. Your draft and credit are safe; please try again.",
       },
       { status: 503 }
     );

@@ -177,8 +177,8 @@ export function SpeakCard({
               ? "Pronúncia clara e natural!"
               : "Clear and natural pronunciation!"
             : locale === "pt"
-              ? "Quase lá — ouça uma vez e tente falar com calma."
-              : "Close — listen once and try speaking it smoothly."),
+              ? "Quase lá. Ouça uma vez e tente falar com calma."
+              : "Close. Listen once and try speaking it smoothly."),
         pronunciationTip: data.pronunciationTip,
       });
     } catch (err) {
@@ -187,8 +187,8 @@ export function SpeakCard({
         err instanceof Error
           ? err.message
           : locale === "pt"
-            ? "Não foi possível verificar sua gravação — tente de novo ou marque Errei / Acertei abaixo."
-            : "Could not check your recording — you can try again or mark Wrong / Right below."
+            ? "Não foi possível verificar sua gravação. Tente de novo ou marque Errei / Acertei abaixo."
+            : "Could not check your recording. You can try again or mark Wrong / Right below."
       );
     } finally {
       if (mountedRef.current) {
@@ -239,8 +239,8 @@ export function SpeakCard({
         err instanceof Error
           ? err.message
           : locale === "pt"
-            ? "O acesso ao microfone foi bloqueado — você pode marcar Errei ou Acertei abaixo."
-            : "Microphone access was blocked — you can mark Wrong or Right below."
+            ? "O acesso ao microfone foi bloqueado. Você pode marcar Errei ou Acertei abaixo."
+            : "Microphone access was blocked. You can mark Wrong or Right below."
       );
     } finally {
       startingMicRef.current = false;
@@ -388,7 +388,7 @@ export function SpeakCard({
                 ? aiAllowed
                   ? locale === "pt"
                     ? `Parar e verificar · ${formatSeconds(recordSeconds)}`
-                    : `Stop & check · ${formatSeconds(recordSeconds)}`
+                    : `Stop and check · ${formatSeconds(recordSeconds)}`
                   : locale === "pt"
                     ? "Parar gravação"
                     : "Stop recording"
@@ -437,8 +437,8 @@ export function SpeakCard({
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
             {locale === "pt"
-              ? "A gravação de microfone não está disponível aqui — diga a frase em voz alta e marque Errei ou Acertei abaixo."
-              : "Microphone recording isn’t available here — say the phrase aloud and mark Wrong or Right below."}
+              ? "A gravação de microfone não está disponível aqui. Diga a frase em voz alta e marque Errei ou Acertei abaixo."
+              : "Microphone recording isn’t available here. Say the phrase aloud and mark Wrong or Right below."}
           </p>
         )}
 

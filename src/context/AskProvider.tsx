@@ -60,7 +60,7 @@ function getDefaultRouteContext(
   if (pathname === "/") {
     return {
       label: isPt ? "Estudo" : "Study",
-      contextText: "Main Study stream (Japanese & French spaced repetition).",
+      contextText: "Main Study stream (Japanese and French spaced repetition).",
       language: langFilter,
       quickPrompts: isPt
         ? ["Explique uma diferença de gramática", "Dê um exemplo natural", "Como evitar esse erro?"]
@@ -80,7 +80,7 @@ function getDefaultRouteContext(
   if (pathname.startsWith("/lessons")) {
     return {
       label: isPt ? "Lições" : "Lessons",
-      contextText: "Lessons & curriculum recaps (Minna no Nihongo, Basic Kanji Book, Défi 2–3).",
+      contextText: "Lessons and curriculum recaps (Minna no Nihongo, Basic Kanji Book, Défi 2–3).",
       language: langFilter,
       quickPrompts: isPt
         ? ["Resuma este ponto gramatical", "Compare com uma forma parecida", "Dê 2 frases de exemplo"]
@@ -103,7 +103,7 @@ function getDefaultRouteContext(
   }
   return {
     label: "nook",
-    contextText: "General Japanese & French study question.",
+    contextText: "General Japanese and French study question.",
     language: langFilter,
   };
 }
@@ -252,8 +252,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new Error(
             data.error ??
               (isPt
-                ? "O tutor IA está temporariamente indisponível — tente novamente em instantes."
-                : "AI tutor is temporarily unavailable — please try again in a moment.")
+                ? "O tutor IA está temporariamente indisponível. Tente novamente em instantes."
+                : "AI tutor is temporarily unavailable. Please try again in a moment.")
           );
         }
         const assistantMsg: AskMessage = {
@@ -262,8 +262,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           text:
             data.answer?.trim() ||
             (isPt
-              ? "Não consegui formular uma resposta agora — tente perguntar de outro jeito."
-              : "I couldn’t put together a reply just now — try asking another way."),
+              ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
+              : "I couldn’t put together a reply just now. Try asking another way."),
         };
         setThreadsByKey((prev) => {
           if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;

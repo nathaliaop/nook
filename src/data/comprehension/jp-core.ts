@@ -98,13 +98,13 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         question: "How did customers react whenever they saw Ame-chan in the shop on rainy days?",
         questionPt: "Como os clientes reagiam sempre que viam Ame-chan na loja nos dias de chuva?",
         options: [
-          "Everyone—both schoolchildren and older women—broke into smiles.",
+          "Everyone, both schoolchildren and older women, broke into smiles.",
           "Some older customers felt startled before warming up to her.",
           "Neighborhood children asked if they could take her home.",
           "Customers lined up to buy postcards with her drawing.",
         ],
         optionsPt: [
-          "Todos — tanto crianças da escola quanto senhoras — abriam um sorriso.",
+          "Todos, tanto crianças da escola quanto senhoras, abriam um sorriso.",
           "Algumas clientes mais velhas se assustavam antes de se acostumar com ela.",
           "As crianças da vizinhança perguntavam se podiam levá-la para casa.",
           "Os clientes faziam fila para comprar cartões-postais com o desenho dela.",
@@ -225,9 +225,9 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 2,
         explanation:
-          "The sign read 'The Forest Bakery — from sunrise until sold out' (「森のパン屋・日の出から売り切れまで」).",
+          "The sign read 'The Forest Bakery: from sunrise until sold out' (「森のパン屋・日の出から売り切れまで」).",
         explanationPt:
-          "A placa dizia 'Padaria da Floresta — do nascer do sol até esgotar' (「森のパン屋・日の出から売り切れまで」).",
+          "A placa dizia 'Padaria da Floresta: do nascer do sol até esgotar' (「森のパン屋・日の出から売り切れまで」).",
       },
     ],
     // Chapter 2: おじいさんの小さなオーブン
@@ -1614,7 +1614,7 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 2,
         explanation:
-          "Looking toward the distant town lights, she softly repeated her wondering question—'Are humans truly good, I wonder?' (「ほんとうに人間はいいものかしら」).",
+          "Looking toward the distant town lights, she softly repeated her wondering question; 'Are humans truly good, I wonder?' (「ほんとうに人間はいいものかしら」).",
         explanationPt:
           "Olhando para as luzes distantes da cidade, ela repetiu baixinho sua pergunta cheia de dúvida e espanto: 'Será que os humanos são mesmo bons?' (「ほんとうに人間はいいものかしら」).",
       },
@@ -1641,7 +1641,7 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 1,
         explanation:
-          "The Buddha recalled Kandata's one act of compassion—choosing not to crush a small spider on a forest path (「その一度の慈悲を思い出され」).",
+          "The Buddha recalled Kandata's one act of compassion; choosing not to crush a small spider on a forest path (「その一度の慈悲を思い出され」).",
         explanationPt:
           "Buda lembrou-se daquele único ato de compaixão de Kandata, ao decidir não esmagar uma pequena aranha na trilha da floresta (「その一度の慈悲を思い出され」).",
       },
@@ -1752,7 +1752,7 @@ export const JP_CORE_COMPREHENSION: Record<string, ReadingComprehensionQuestion[
         ],
         correctIndex: 3,
         explanation:
-          "Kandata's merciless heart—eager to escape Hell all by himself—must have looked pitiful in the Buddha's eyes (「自分ばかり地獄から抜け出そうとする犍陀多の無慈悲な心が、お釈迦様の目には浅ましく映ったのでしょう」).",
+          "Kandata's merciless heart, eager to escape Hell all by himself, must have looked pitiful in the Buddha's eyes (「自分ばかり地獄から抜け出そうとする犍陀多の無慈悲な心が、お釈迦様の目には浅ましく映ったのでしょう」).",
         explanationPt:
           "O coração impiedoso de Kandata, disposto a escapar do Inferno apenas sozinho, deve ter parecido mesquinho aos olhos de Buda (「自分ばかり地獄から抜け出そうとする犍陀多の無慈悲な心が、お釈迦様の目には浅ましく映ったのでしょう」).",
       },

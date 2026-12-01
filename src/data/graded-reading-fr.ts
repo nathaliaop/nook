@@ -12,7 +12,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     englishTitle: "The Cat of Lyon’s Rooftops",
     levelBadge: "Easy · A2",
     blurb:
-      "A ginger cat in a faded blue ribbon visits Camille’s Croix-Rousse windowsill every dusk—and carries secret notes across the rooftops.",
+      "A ginger cat in a faded blue ribbon visits Camille’s Croix-Rousse windowsill every dusk, and carries secret notes across the rooftops.",
     chapters: [
       {
         title: "Chapitre 1 : Le visiteur du crépuscule",
@@ -34,9 +34,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "Camille stays still so as not to frighten him. The cat inspects the room, sniffs the scent of warm tea, then sits calmly facing her. When she gently holds out her hand, he tilts his head beneath her fingers and immediately begins to purr, as if they had always known each other.",
           },
           {
-            text: "Le lendemain, il revient exactement à la même heure, puis le surlendemain encore. Il ne demande jamais à entrer ; il profite simplement de la chaleur du soir pendant un quart d’heure avant de disparaître derrière une cheminée. Camille se demande à qui appartient ce voyageur discret — et d’où vient ce joli ruban bleu.",
+            text: "Le lendemain, il revient exactement à la même heure, puis le surlendemain encore. Il ne demande jamais à entrer; il profite simplement de la chaleur du soir pendant un quart d’heure avant de disparaître derrière une cheminée. Camille se demande à qui appartient ce voyageur discret, et d’où vient ce joli ruban bleu.",
             english:
-              "The next day, he comes back at the exact same hour, and the day after that too. He never asks to come inside; he simply enjoys the evening warmth for a quarter of an hour before vanishing behind a chimney. Camille wonders whom this quiet traveler belongs to—and where that pretty blue ribbon comes from.",
+              "The next day, he comes back at the exact same hour, and the day after that too. He never asks to come inside; he simply enjoys the evening warmth for a quarter of an hour before vanishing behind a chimney. Camille wonders whom this quiet traveler belongs to, and where that pretty blue ribbon comes from.",
           },
         ],
         glossary: [
@@ -52,9 +52,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
         subtitle: "The Folded Note",
         paragraphs: [
           {
-            text: "Le vendredi soir, la curiosité de Camille est plus forte que sa timidité. Elle découpe une fine bande de papier dans un carnet, choisit son meilleur stylo et réfléchit quelques secondes. Elle écrit d’une petite écriture ronde : « Bonjour ! Votre chat vient prendre le thé chez moi chaque soir. Comment s’appelle-t-il ? — Camille, 5e étage. »",
+            text: "Le vendredi soir, la curiosité de Camille est plus forte que sa timidité. Elle découpe une fine bande de papier dans un carnet, choisit son meilleur stylo et réfléchit quelques secondes. Elle écrit d’une petite écriture ronde: « Bonjour ! Votre chat vient prendre le thé chez moi chaque soir. Comment s’appelle-t-il ? Camille, 5e étage. »",
             english:
-              "On Friday evening, Camille’s curiosity proves stronger than her shyness. She cuts a thin strip of paper from a notebook, picks up her best pen, and thinks for a few seconds. In neat, round handwriting she writes: “Hello! Your cat comes for tea at my place every evening. What is his name? — Camille, 5th floor.”",
+              "On Friday evening, Camille’s curiosity proves stronger than her shyness. She cuts a thin strip of paper from a notebook, picks up her best pen, and thinks for a few seconds. In neat, round handwriting she writes: “Hello! Your cat comes for tea at my place every evening. What is his name? Camille, 5th floor.”",
           },
           {
             text: "Lorsque le chat roux arrive sur le zinc encore tiède, elle lui gratte d’abord le menton pour le mettre en confiance. Puis elle plie le billet en quatre et le glisse délicatement sous le nœud du ruban bleu. Le chat cligne lentement des yeux, secoue une oreille, et repart en trottinant sur la crête du toit.",
@@ -67,9 +67,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "All day Saturday, Camille watches the horizon between errands at the market. She worries a little that she may have seemed nosy, or that the paper fell into a gutter along the way. Past seven o’clock, the sky turns violet and the sill remains empty. She sighs and gets ready to close the shutters.",
           },
           {
-            text: "Tout à coup, un bruit léger résonne sur les tuiles. Le chat est là, l’air très fier, et un nouveau papier dépasse de son collier. Camille le déplie avec émotion. À l’encre verte, d’une écriture élégante et penchée, quelqu’un a répondu : « Il s’appelle Safran. Merci de veiller sur ses promenades ! Ne lui donnez pas de fromage, il ment sur son régime. — J. »",
+            text: "Tout à coup, un bruit léger résonne sur les tuiles. Le chat est là, l’air très fier, et un nouveau papier dépasse de son collier. Camille le déplie avec émotion. À l’encre verte, d’une écriture élégante et penchée, quelqu’un a répondu: « Il s’appelle Safran. Merci de veiller sur ses promenades ! Ne lui donnez pas de fromage, il ment sur son régime. J. »",
             english:
-              "All of a sudden, a light sound taps across the tiles. The cat is there, looking very proud, and a new slip of paper peeks out from his collar. Camille unfolds it eagerly. In green ink, in elegant slanted handwriting, someone has replied: “His name is Safran. Thank you for keeping an eye on his walks! Don’t give him cheese, he lies about his diet. — J.”",
+              "All of a sudden, a light sound taps across the tiles. The cat is there, looking very proud, and a new slip of paper peeks out from his collar. Camille unfolds it eagerly. In green ink, in elegant slanted handwriting, someone has replied: “His name is Safran. Thank you for keeping an eye on his walks! Don’t give him cheese, he lies about his diet. J.”",
           },
         ],
         glossary: [
@@ -100,9 +100,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "For her part, Camille confesses that she has just moved to Lyon for a new job as an illustrator and had been feeling a little lonely in this big city. She tucks a small sketch of Safran sitting in front of the Fourvière basilica, drawn in blue pencil, into her message.",
           },
           {
-            text: "Le lendemain, Safran ne rentre pas les pattes vides — ou presque. Sous son ruban, un papier un peu plus épais porte un dessin maladroit mais plein de tendresse : une théière fumante entourée de deux tasses. En dessous, l’encre verte propose : « Dimanche, le soleil revient. Et si nous quittions les toits pour un vrai thé ? »",
+            text: "Le lendemain, Safran ne rentre pas les pattes vides, ou presque. Sous son ruban, un papier un peu plus épais porte un dessin maladroit mais plein de tendresse: une théière fumante entourée de deux tasses. En dessous, l’encre verte propose: « Dimanche, le soleil revient. Et si nous quittions les toits pour un vrai thé ? »",
             english:
-              "The next day, Safran does not return empty-pawed—or nearly so. Under his ribbon, a slightly thicker slip of paper bears a clumsy yet affectionate drawing: a steaming teapot surrounded by two cups. Underneath, the green ink asks: “Sunday, the sun returns. What if we left the rooftops for a real cup of tea?”",
+              "The next day, Safran does not return empty-pawed, or nearly so. Under his ribbon, a slightly thicker slip of paper bears a clumsy yet affectionate drawing: a steaming teapot surrounded by two cups. Underneath, the green ink asks: “Sunday, the sun returns. What if we left the rooftops for a real cup of tea?”",
           },
         ],
         glossary: [
@@ -169,9 +169,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "On this October Thursday, the Paris sky tears open without warning just as Léo leaves his office near the Grands Boulevards. Without an umbrella and already soaked to the shoulders, he quickens his pace and ducks beneath the discreet arch of a covered passage he had never noticed before. Overhead, the rain crackles against the tall glass roof, turning the street noise into a soothing murmur.",
           },
           {
-            text: "Au milieu de la galerie, entre un relieur et un petit salon de thé, une vitrine éclairée d’une lumière ambrée attire son regard. L’enseigne peinte à la main indique simplement : « L’Encre Grise — Livres d’occasion ». Léo pousse la porte, déclenchant le tintement d’une clochette de laiton, et se laisse aussitôt envelopper par l’odeur rassurante du papier ancien et du bois ciré.",
+            text: "Au milieu de la galerie, entre un relieur et un petit salon de thé, une vitrine éclairée d’une lumière ambrée attire son regard. L’enseigne peinte à la main indique simplement: « L’Encre Grise, Livres d’occasion ». Léo pousse la porte, déclenchant le tintement d’une clochette de laiton, et se laisse aussitôt envelopper par l’odeur rassurante du papier ancien et du bois ciré.",
             english:
-              "Halfway down the arcade, between a bookbinder and a tiny tearoom, a shop window glowing with amber light catches his eye. The hand-painted sign reads simply: “L’Encre Grise — Secondhand Books.” Léo pushes open the door, setting off the chime of a brass bell, and lets himself be enveloped at once by the comforting scent of old paper and waxed wood.",
+              "Halfway down the arcade, between a bookbinder and a tiny tearoom, a shop window glowing with amber light catches his eye. The hand-painted sign reads simply: “L’Encre Grise, Secondhand Books.” Léo pushes open the door, setting off the chime of a brass bell, and lets himself be enveloped at once by the comforting scent of old paper and waxed wood.",
           },
           {
             text: "La boutique est si étroite que deux visiteurs devraient se serrer pour se croiser. Pourtant, les rayonnages grimpent jusqu’au plafond et débordent de romans, de récits de voyage et de recueils de poésie. Derrière un comptoir encombré de piles instables, un libraire aux lunettes rondes lève brièvement les yeux et lui adresse un signe de tête bienveillant avant de retourner à son classement.",
@@ -202,9 +202,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "At the very back of the French literature section, a worn paperback novel catches Léo’s attention. On its cream slip, the same brisk, slightly slanted handwriting declares: “To be read on a rainy evening, when you are still hesitating to change your life.” Léo stands frozen for a few moments, struck by how accurately the words land: for months, he has been thinking of leaving his accounting job without ever daring to take the leap.",
           },
           {
-            text: "Au comptoir, le libraire — Monsieur Vasseur, d’après la carte posée près de la caisse — glisse le livre et sa fiche dans un sac en papier kraft. « C’est vous qui rédigez tous ces petits mots ? » demande Léo, curieux. Monsieur Vasseur sourit dans sa barbe grise : « Oh non, je n’ai plus cette patience-là ! Disons que la boutique a une complice très fidèle. »",
+            text: "Au comptoir, le libraire, Monsieur Vasseur, d’après la carte posée près de la caisse, glisse le livre et sa fiche dans un sac en papier kraft. « C’est vous qui rédigez tous ces petits mots ? » demande Léo, curieux. Monsieur Vasseur sourit dans sa barbe grise: « Oh non, je n’ai plus cette patience-là ! Disons que la boutique a une complice très fidèle. »",
             english:
-              "At the counter, the bookseller—Monsieur Vasseur, according to the business card beside the register—slips the book and its card into a kraft paper bag. “Are you the one who writes all these little notes?” asks Léo, curious. Monsieur Vasseur smiles into his gray beard: “Oh no, I no longer have that kind of patience! Let’s just say the shop has a very devoted accomplice.”",
+              "At the counter, the bookseller, Monsieur Vasseur, according to the business card beside the register, slips the book and its card into a kraft paper bag. “Are you the one who writes all these little notes?” asks Léo, curious. Monsieur Vasseur smiles into his gray beard: “Oh no, I no longer have that kind of patience! Let’s just say the shop has a very devoted accomplice.”",
           },
           {
             text: "L’averse ayant faibli, Léo s’installe au café qui fait l’angle du passage et commande un allongé. Dès les premières pages, l’histoire d’un horloger qui décide de partir réparer des pendules le long de la Loire l’absorbe complètement. Ce n’est pas un chef-d’œuvre célèbre, mais un récit tendre, lucide, qui semble parler directement à sa fatigue des derniers mois.",
@@ -268,9 +268,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "On Saturday morning, Léo goes back to the covered passage without even needing rain as an excuse. Autumn sunlight pours through the glass roof, casting large golden squares onto the old stone tiles. When he pushes open the door of L’Encre Grise, the little bell chimes and his eyes dart straight to the new-arrivals table.",
           },
           {
-            text: "Son recueil de nouvelles est toujours là, posé bien en évidence. Mais la fiche qu’il avait glissée dedans comporte désormais une seconde ligne, écrite juste sous la sienne de cette fameuse écriture penchée à l’encre bleue : « Alors n’attendez plus l’hiver pour commencer. Et si vous passez samedi matin, le thé du passage est excellent. — Clara. »",
+            text: "Son recueil de nouvelles est toujours là, posé bien en évidence. Mais la fiche qu’il avait glissée dedans comporte désormais une seconde ligne, écrite juste sous la sienne de cette fameuse écriture penchée à l’encre bleue: « Alors n’attendez plus l’hiver pour commencer. Et si vous passez samedi matin, le thé du passage est excellent. Clara. »",
             english:
-              "His short-story collection is still there, placed prominently on display. Yet the slip he tucked inside now carries a second line, written right beneath his in that unmistakable slanted blue ink: “Then don’t wait for winter to begin. And if you stop by Saturday morning, the tea in the passage is excellent. — Clara.”",
+              "His short-story collection is still there, placed prominently on display. Yet the slip he tucked inside now carries a second line, written right beneath his in that unmistakable slanted blue ink: “Then don’t wait for winter to begin. And if you stop by Saturday morning, the tea in the passage is excellent. Clara.”",
           },
           {
             text: "Une voix claire s’élève alors derrière l’étagère des romans étrangers : « J’espérais bien que vous viendriez vérifier si votre livre avait trouvé preneur. » La jeune femme au manteau vert sapin apparaît, un stylo-plume encore coincé entre les doigts. Elle explique en riant qu’elle est la nièce de Monsieur Vasseur et qu’elle passe ses samedis à lire les arrivages pour laisser une petite boussole aux lecteurs égarés.",
@@ -359,7 +359,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "Sur cette deuxième carte, Odette avait ajouté une ligne plus grave : « Si je pars sans te dire au revoir, garde ce phare pour nous deux, je reviendrai te trouver un jour de grand vent. » Le cœur serré, Inès range précieusement le carton jauni dans la poche intérieure de son ciré. Le phare n’est plus qu’à deux kilomètres, et le vent justement commence à se lever.",
             english:
-              "On that second card, Odette had added a more solemn line: “If I leave without saying goodbye, keep this lighthouse for both of us—I’ll come back to find you on a windy day.” With a lump in her throat, Inès tucks the yellowed card safely into the inner pocket of her rain jacket. The lighthouse is less than two kilometers away now, and right on cue, the wind is beginning to rise.",
+              "On that second card, Odette had added a more solemn line: “If I leave without saying goodbye, keep this lighthouse for both of us, I’ll come back to find you on a windy day.” With a lump in her throat, Inès tucks the yellowed card safely into the inner pocket of her rain jacket. The lighthouse is less than two kilometers away now, and right on cue, the wind is beginning to rise.",
           },
         ],
         glossary: [
@@ -440,9 +440,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "When my turn comes, I say the little ritual phrase: “One well-baked tradition baguette, please, and a pain au chocolat.” The baguette she hands me is still so hot that it warms my fingers right through the sheet of paper. Its crust crackles lightly, hazelnut-brown, just the way I like it.",
           },
           {
-            text: "Sur le chemin du retour, il est presque impossible de résister. Avant même d’arriver devant ma porte, je casse doucement le quignon — ce petit bout croustillant qui ne survit jamais au trajet. Le goût simple du pain chaud et de la farine suffit à donner au reste de la journée une allure beaucoup plus douce.",
+            text: "Sur le chemin du retour, il est presque impossible de résister. Avant même d’arriver devant ma porte, je casse doucement le quignon, ce petit bout croustillant qui ne survit jamais au trajet. Le goût simple du pain chaud et de la farine suffit à donner au reste de la journée une allure beaucoup plus douce.",
             english:
-              "On the walk home, it is almost impossible to resist. Even before reaching my front door, I gently snap off the quignon—that crispy end piece that never survives the trip home. The simple taste of warm bread and flour is enough to give the rest of the day a much gentler start.",
+              "On the walk home, it is almost impossible to resist. Even before reaching my front door, I gently snap off the quignon, that crispy end piece that never survives the trip home. The simple taste of warm bread and flour is enough to give the rest of the day a much gentler start.",
           },
         ],
         glossary: [
@@ -472,9 +472,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
         subtitle: "The Saturday Morning Market",
         paragraphs: [
           {
-            text: "Chaque samedi matin, la petite place du quartier se transforme complètement. Dès huit heures, les commerçants installent leurs auvents rayés rouge et blanc, alignent des caisses en bois et écrivent les prix du jour à la craie sur des ardoises. On y vient avec un grand panier en osier, une liste très courte — et la certitude presque absolue d’acheter deux fois plus que prévu.",
+            text: "Chaque samedi matin, la petite place du quartier se transforme complètement. Dès huit heures, les commerçants installent leurs auvents rayés rouge et blanc, alignent des caisses en bois et écrivent les prix du jour à la craie sur des ardoises. On y vient avec un grand panier en osier, une liste très courte, et la certitude presque absolue d’acheter deux fois plus que prévu.",
             english:
-              "Every Saturday morning, the little neighborhood square transforms completely. Starting at eight o’clock, the vendors set up their red-and-white striped awnings, line up wooden crates, and write the day’s prices in chalk on small slates. You arrive with a big wicker basket, a very short shopping list—and the near certainty of buying twice as much as planned.",
+              "Every Saturday morning, the little neighborhood square transforms completely. Starting at eight o’clock, the vendors set up their red-and-white striped awnings, line up wooden crates, and write the day’s prices in chalk on small slates. You arrive with a big wicker basket, a very short shopping list, and the near certainty of buying twice as much as planned.",
           },
           {
             text: "Les couleurs et les parfums se mêlent à chaque pas. Sur le premier étal, des tomates charnues brillent à côté de bottes de basilic frais et de barquettes de fraises qui embaument toute l’allée. Un peu plus loin, le maraîcher appelle les passants d’une voix joyeuse : « Goûtez mes pêches, elles sont sucrées comme du miel ! »",
@@ -561,7 +561,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
     levelBadge: "Steady · B1",
     readTimeLabel: "3 min",
     blurb:
-      "Slipping a switched-off phone into a kitchen drawer feels odd for the first hour—until Sunday suddenly stretches wide and peaceful.",
+      "Slipping a switched-off phone into a kitchen drawer feels odd for the first hour, until Sunday suddenly stretches wide and peaceful.",
     chapters: [
       {
         title: "Un dimanche sans téléphone",
@@ -583,9 +583,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "Then, little by little, something loosened. Without notifications within arm’s reach, time began to flow more slowly, almost generously. I read three chapters of a novel without checking the clock once, peeled vegetables for soup while listening to the radio, and even took the time to watch patches of sunlight drift slowly across the floorboards.",
           },
           {
-            text: "Le soir venu, lorsque j’ai enfin rallumé l’appareil, aucune urgence du monde ne m’avait attendu — seulement quelques nouvelles d’amis qui pouvaient parfaitement patienter jusqu’au lundi. Je me suis rendu compte que l’ennui léger que nous fuyons toute la semaine est en réalité un luxe précieux : c’est l’espace silencieux où nos idées respirent enfin.",
+            text: "Le soir venu, lorsque j’ai enfin rallumé l’appareil, aucune urgence du monde ne m’avait attendu, seulement quelques nouvelles d’amis qui pouvaient parfaitement patienter jusqu’au lundi. Je me suis rendu compte que l’ennui léger que nous fuyons toute la semaine est en réalité un luxe précieux: c’est l’espace silencieux où nos idées respirent enfin.",
             english:
-              "When evening came and I finally switched the device back on, no global emergency had been waiting for me—only a few messages from friends that could easily wait until Monday. I realized that the mild boredom we run from all week is actually a precious luxury: it is the quiet space where our thoughts finally get to breathe.",
+              "When evening came and I finally switched the device back on, no global emergency had been waiting for me, only a few messages from friends that could easily wait until Monday. I realized that the mild boredom we run from all week is actually a precious luxury: it is the quiet space where our thoughts finally get to breathe.",
           },
         ],
         glossary: [
@@ -678,9 +678,9 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
               "It is impossible to resist the call of this suspended morning. I pull on a chunky wool sweater, a knit hat, and my fleece-lined boots to walk down to the village fountain. With each step, the dry snow crunches crisply beneath my soles, the only sound in this vast, still setting. Along the edge of the stone washhouse, frost traces crystal ferns around a slender trickle of water that still refuses to freeze.",
           },
           {
-            text: "De retour au chalet, les joues brûlantes de froid, je me blottis près du poêle où craquent déjà deux bûches de hêtre. Mes mains se réchauffent lentement autour d’un grand bol de chocolat chaud, pendant que de nouveaux flocons recommencent à tournoyer devant la fenêtre. L’hiver vient officiellement de prendre ses quartiers en Savoie — et, étrangement, on lui souhaite la bienvenue de bon cœur.",
+            text: "De retour au chalet, les joues brûlantes de froid, je me blottis près du poêle où craquent déjà deux bûches de hêtre. Mes mains se réchauffent lentement autour d’un grand bol de chocolat chaud, pendant que de nouveaux flocons recommencent à tournoyer devant la fenêtre. L’hiver vient officiellement de prendre ses quartiers en Savoie, et, étrangement, on lui souhaite la bienvenue de bon cœur.",
             english:
-              "Back at the chalet, cheeks tingling from the cold, I curl up beside the stove where two beech logs are already crackling. My hands warm slowly around a big mug of hot chocolate, while fresh snowflakes begin to swirl once more outside the window. Winter has officially taken up residence in Savoie—and, strangely enough, you find yourself welcoming it wholeheartedly.",
+              "Back at the chalet, cheeks tingling from the cold, I curl up beside the stove where two beech logs are already crackling. My hands warm slowly around a big mug of hot chocolate, while fresh snowflakes begin to swirl once more outside the window. Winter has officially taken up residence in Savoie, and, strangely enough, you find yourself welcoming it wholeheartedly.",
           },
         ],
         glossary: [

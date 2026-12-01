@@ -826,7 +826,7 @@ export function GradedReaderView({
                 )}
                 {(ptChapter?.subtitle ?? chapter.subtitle) ? (
                   <span className="ml-2 font-normal text-[var(--nook-ink-subtle)]">
-                    — {ptChapter?.subtitle ?? chapter.subtitle}
+                    · {ptChapter?.subtitle ?? chapter.subtitle}
                   </span>
                 ) : null}
               </div>

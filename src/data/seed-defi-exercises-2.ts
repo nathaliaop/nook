@@ -344,7 +344,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
           text: "En répéter chaque soir, elle a gagné en confiance sur scène.",
           correct: false,
           explanation:
-            "Never put an infinitive after en — the gérondif always takes the -ant form (en répétant).",
+            "Never put an infinitive after en: the gérondif always takes the -ant form (en répétant).",
         },
         {
           text: "En répétant chaque soir, le public l’a applaudie.",
@@ -575,7 +575,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "Dans notre équipe, Marc adore travailler en présentiel tous les jours, alors que Sophie préfère organiser ses dossiers en télétravail.",
           english:
             "On our team, Marc loves working in person every day, whereas Sophie prefers organizing her files remotely.",
-          note: "alors que + indicatif — direct opposition between two facts",
+          note: "alors que + indicatif: direct opposition between two facts",
         },
         {
           audioText:
@@ -609,7 +609,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "Ce nouvel emploi demande des horaires un peu plus longs ; en revanche, j’ai beaucoup plus d’autonomie sur mes projets.",
           english:
             "This new job requires slightly longer hours; on the other hand, I have much more autonomy on my projects.",
-          note: "en revanche — on the other hand (balanced workplace contrast)",
+          note: "en revanche: on the other hand (balanced workplace contrast)",
         },
       ],
     },
@@ -787,7 +787,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "Certes, s’engager comme bénévole demande un peu de temps chaque semaine, mais cela apporte un vrai sentiment d’utilité.",
           english:
             "Admittedly, volunteering takes a bit of time each week, but it brings a genuine sense of usefulness.",
-          note: "certes ..., mais ... — balanced concession in an argument",
+          note: "certes ..., mais ... balanced concession in an argument",
         },
         {
           audioText:
@@ -803,7 +803,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "D’une part, cette initiative réduit le gaspillage alimentaire ; d’autre part, elle aide les étudiants à manger équilibré. En somme, tout le monde y gagne.",
           english:
             "On the one hand, this initiative reduces food waste; on the other hand, it helps students eat a balanced diet. In short, everyone wins.",
-          note: "d’une part ... d’autre part ... en somme — structured argumentation",
+          note: "d’une part ... d’autre part ... en somme: structured argumentation",
         },
       ],
     },
@@ -941,7 +941,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "en somme",
       ],
       explanation:
-        "Pairing certes with mais acknowledges a counterargument before landing your thesis—a hallmark of persuasive B1/B2 French.",
+        "Pairing certes with mais acknowledges a counterargument before landing your thesis; a hallmark of persuasive B1/B2 French.",
       askHint: "You can also finish with « En somme, ... » to tie your two arguments together.",
     },
   },

@@ -28,7 +28,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "ある雨[あめ]の火曜日[かようび]、午後[ごご]三時[さんじ]ごろのことでした。ガラスのドアの外[そと]で、小[ちい]さな声[こえ]が聞[き]こえました。「にゃあ」と細[ほそ]い声[こえ]です。そっと外[そと]を見[み]ると、お店[みせ]のひさしの下[した]に一匹[いっぴき]の三毛猫[みけねこ]がすわっていました。",
             english:
-              "One rainy Tuesday around three in the afternoon, I heard a tiny voice outside the glass door—a thin little 'meow.' When I peeked outside, a calico cat was sitting beneath the shop's awning.",
+              "One rainy Tuesday around three in the afternoon, I heard a tiny voice outside the glass door, a thin little 'meow.' When I peeked outside, a calico cat was sitting beneath the shop's awning.",
           },
           {
             text: "ねこは体[からだ]がすこしぬれて、ちいさくまるくなっていました。わたしは店[みせ]の奥[おく]からあたたかいタオルと、小[ちい]さなお皿[さら]を持[も]ってきました。お皿[さら]にあたたかいミルクをすこし入[い]れて、ドアのそばにそっと置[お]きました。",
@@ -101,7 +101,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "ある雨[あめ]の午後[ごご]、わたしは色鉛筆[いろえんぴつ]であめちゃんの絵[え]を描[か]きました。タオルの上[うえ]で丸[まる]くなっている絵[え]です。その絵[え]はがきを窓[まど]のそばにかざると、あめちゃんは不思議[ふしぎ]そうに鼻[はな]をちかづけました。",
             english:
-              "One rainy afternoon, I drew a picture of Ame-chan with colored pencils—curled up snugly on her towel. When I displayed the postcard by the window, Ame-chan brought her nose close to it with curiosity.",
+              "One rainy afternoon, I drew a picture of Ame-chan with colored pencils, curled up snugly on her towel. When I displayed the postcard by the window, Ame-chan brought her nose close to it with curiosity.",
           },
           {
             text: "けれど、あめちゃんはいつも夕方[ゆうがた]五時[ごじ]になると、かならず外[そと]へ出[で]て行[い]きます。「どこに帰[かえ]るんだろう」と、わたしはすこし気[き]になっていました。",
@@ -182,12 +182,12 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "しばらく歩[ある]くと、どこからかとても甘[あま]くてあたたかいにおいが風[かぜ]にのって届[とど]きました。焼[や]きたてのシナモンパンのにおいです。おなかがぐうっと鳴[な]って、わたしはそのにおいをたどって坂[さか]をのぼりました。",
             english:
-              "After walking for a while, an irresistibly sweet, warm aroma drifted over on the breeze—the smell of freshly baked cinnamon bread. My stomach let out a soft rumble, and I followed the scent up the slope.",
+              "After walking for a while, an irresistibly sweet, warm aroma drifted over on the breeze, the smell of freshly baked cinnamon bread. My stomach let out a soft rumble, and I followed the scent up the slope.",
           },
           {
             text: "杉[すぎ]の木[き]のあいだに、小[ちい]さな木[き]の建物[たてもの]が見[み]えました。入口[いりぐち]には手書[てが]きの看板[かんばん]があって、「森[もり]のパン屋[や]・日[ひ]の出[で]から売[う]り切[き]れまで」と書[か]いてありました。あたたかいオレンジ色[いろ]の明[あ]かりが窓[まど]からもれていました。",
             english:
-              "Among the cedar trees, a tiny wooden building came into view. By the entrance stood a hand-painted sign that read: 'The Forest Bakery — From Sunrise Until Sold Out.' Warm orange light spilled softly from its windows.",
+              "Among the cedar trees, a tiny wooden building came into view. By the entrance stood a hand-painted sign that read: 'The Forest Bakery, From Sunrise Until Sold Out.' Warm orange light spilled softly from its windows.",
           },
         ],
         glossary: [
@@ -211,7 +211,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "わたしはバスに乗[の]りおくれたことを話[はな]しました。おじいさんはうなずいて、焼[や]きたてのシナモンパンとあたたかい牛乳[ぎゅうにゅう]をカウンターに出[だ]してくれました。ひと口[くち]食[た]べると、外[そと]はさっくり、中[なか]はふわふわで、思[おも]わず「おいしい」と声[こえ]が出[で]ました。",
             english:
-              "I told him I had missed my bus. He nodded and placed a warm cinnamon roll and a mug of heated milk on the counter. At the first bite—crisp outside, pillowy soft inside—I couldn't help saying, 'It's delicious!'",
+              "I told him I had missed my bus. He nodded and placed a warm cinnamon roll and a mug of heated milk on the counter. At the first bite, crisp outside, pillowy soft inside, I couldn't help saying, 'It's delicious!'",
           },
           {
             text: "ちょうどそのとき、店[みせ]の電話[でんわ]が鳴[な]りました。おじいさんはすこしこまった顔[かお]で受話器[じゅわき]を置[お]きました。「いつも手伝[てつだ]ってくれる近所[きんじょ]の子[こ]が、かぜをひいてしまったそうだ。きょうは日曜日[にちようび]だから、もうすぐお客[きゃく]さんがたくさん来[く]るのに」とつぶやきました。",
@@ -240,7 +240,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "予備[よび]のエプロンを借[か]りて手[て]を洗[あら]うと、すぐにお客[きゃく]さんが来[き]はじめました。犬[いぬ]と散歩[さんぽ]している人[ひと]、山[やま]へ登[のぼ]る人[ひと]、ねむそうな顔[かお]の小学生[しょうがくせい]。みんな「おはようございます」と元気[げんき]にドアを開[あ]けます。",
             english:
-              "Just as I tied on a spare apron and washed my hands, customers began arriving—people walking their dogs, hikers heading into the hills, sleepy-eyed schoolchildren. Every one of them pushed open the door with a cheerful 'Good morning!'",
+              "Just as I tied on a spare apron and washed my hands, customers began arriving, people walking their dogs, hikers heading into the hills, sleepy-eyed schoolchildren. Every one of them pushed open the door with a cheerful 'Good morning!'",
           },
           {
             text: "おじいさんがオーブンから次々[つぎつぎ]と丸[まる]いパンやくるみパンを出[だ]し、わたしは茶色[ちゃいろ]い紙袋[かみぶくろ]につめてお客[きゃく]さんへ渡[わた]しました。いそがしかったけれど、だれもがパンのにおいに笑顔[えがお]になるので、わたしの心[こころ]までぽかぽかになりました。",
@@ -302,7 +302,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "風[かぜ]にのって運[はこ]ばれてくる潮[しお]のにおいの中[なか]で、わたしは黙[だま]って立[た]っている時計台[とけいだい]を見[み]つめました。もう一度[いちど]あの鐘[かね]の音[おと]を聞[き]いてみたい、という気持[きも]ちが静[しず]かにわいてきました。",
             english:
-              "In the salt-scented breeze, I stared up at the silent clock tower. A quiet wish began to grow inside me—I wanted to hear that bell ring just once more.",
+              "In the salt-scented breeze, I stared up at the silent clock tower. A quiet wish began to grow inside me, I wanted to hear that bell ring just once more.",
           },
         ],
         glossary: [
@@ -326,7 +326,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "表紙[ひょうし]には丁寧[ていねい]な字[じ]で「海辺[うみべ]の時計台[とけいだい]・記録[きろく]」と書[か]いてありました。ページを開[ひら]くと、細[こま]かい歯車[はぐるま]の絵[え]や、季節[きせつ]ごとの潮[しお]の満[み]ち引[ひ]き、油[あぶら]をさす場所[ばしょ]までが、すべて手描[てが]きで記[しる]されていました。",
             english:
-              "On the cover, neat handwriting read 'Record of the Seaside Clock Tower.' Opening the pages, I found delicate sketches of gears, seasonal tide notes, and even diagrams showing where to oil the mechanism—all drawn by hand.",
+              "On the cover, neat handwriting read 'Record of the Seaside Clock Tower.' Opening the pages, I found delicate sketches of gears, seasonal tide notes, and even diagrams showing where to oil the mechanism, all drawn by hand.",
           },
           {
             text: "ノートの途中[とちゅう]には、こんな文章[ぶんしょう]も残[のこ]っていました。「霧[きり]が深[ふか]い夕方[ゆうがた]、沖[おき]の漁船[ぎょせん]は港[みなと]の明[あ]かりが見[み]えにくくなる。五時[ごじ]の鐘[かね]は、船[ふね]が迷[まよ]わず帰[かえ]るための道[みち]しるべだ」。時計台[とけいだい]は、ただ時間[じかん]を知[し]らせるだけのものではなかったのです。",
@@ -336,7 +336,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "最後[さいご]のページには、小[ちい]さな印[しるし]といっしょに「森田時計店[もりたとけいてん]・森田健一[もりたけんいち]」という名前[なまえ]が書[か]かれていました。図書館[としょかん]の司書[ししょ]さんにたずねると、森田[もりた]さんはいまも駅前[えきまえ]の商店街[しょうてんがい]で暮[く]らしているとのことでした。",
             english:
-              "On the final page, next to a small stamp, was the name 'Morita Watch Shop — Kenichi Morita.' When I asked the librarian, she told me that Mr. Morita still lived in the shopping street near the station.",
+              "On the final page, next to a small stamp, was the name 'Morita Watch Shop, Kenichi Morita.' When I asked the librarian, she told me that Mr. Morita still lived in the shopping street near the station.",
           },
         ],
         glossary: [
@@ -370,7 +370,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "「わたしが道具[どうぐ]を持[も]ちます。いっしょに登[のぼ]りませんか？」と思[おも]わず言[い]うと、森田[もりた]さんはしばらく鍵[かぎ]を見[み]つめてから、「ありがとう。じゃあ、あしたの夕方[ゆうがた]に試[ため]してみようか」と力強[ちからづよ]くうなずいてくれました。",
             english:
-              "'I can carry your tools—would you like to climb up together?' I blurted out. Mr. Morita looked at the key for a moment, then gave a firm nod. 'Thank you. Then shall we give it a try tomorrow afternoon?'",
+              "'I can carry your tools, would you like to climb up together?' I blurted out. Mr. Morita looked at the key for a moment, then gave a firm nod. 'Thank you. Then shall we give it a try tomorrow afternoon?'",
           },
         ],
         glossary: [
@@ -643,7 +643,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
           {
             text: "名前[なまえ]も顔[かお]も知[し]らない前[まえ]の持[も]ち主[ぬし]が、この本[ほん]を抱[かか]えて列車[れっしゃ]に乗[の]っていた姿[すがた]が、目[め]に浮[う]かぶようでした。わたしはもみじと切符[きっぷ]をそっと元[もと]のページにもどし、いつか自分[じぶん]もその海[うみ]を見[み]に行[い]こうと心[こころ]に決[き]めました。",
             english:
-              "I could almost picture the previous owner—whose name and face I would never know—holding this very book on a train. I slipped the maple leaf and ticket gently back into their page, and promised myself that one day I would go see that sea too.",
+              "I could almost picture the previous owner, whose name and face I would never know, holding this very book on a train. I slipped the maple leaf and ticket gently back into their page, and promised myself that one day I would go see that sea too.",
           },
         ],
         glossary: [

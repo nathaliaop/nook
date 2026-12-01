@@ -68,8 +68,8 @@ export function GradingFeedback({
         ) : (
           <p className="text-xs text-[var(--nook-ink-subtle)]">
             {isPt
-              ? "Nenhuma estrutura marcada especificamente — tente incluir um padrão-alvo da próxima vez."
-              : "None tagged specifically — try weaving in a target pattern next time."}
+              ? "Nenhuma estrutura marcada especificamente. Tente incluir um padrão-alvo da próxima vez."
+              : "None tagged specifically. Try weaving in a target pattern next time."}
           </p>
         )}
       </div>
@@ -119,8 +119,8 @@ export function GradingFeedback({
             ) : (
               <p className="text-xs text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Nenhum — você usou todos os kanji estudados direitinho."
-                  : "None — you used every studied kanji cleanly."}
+                  ? "Nenhum: você usou todos os kanji estudados direitinho."
+                  : "None: you used every studied kanji cleanly."}
               </p>
             )}
           </div>

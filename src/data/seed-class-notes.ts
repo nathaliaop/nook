@@ -370,7 +370,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
         {
           text: "Malgré que le prix est élevé, cet abonnement reste utile.",
           correct: false,
-          explanation: "Avoid malgré que — use bien que + subjonctif or même si + indicatif before a clause.",
+          explanation: "Avoid malgré que: use bien que + subjonctif or même si + indicatif before a clause.",
         },
       ],
       askHint: "Three clean concession paths: malgré + nom · bien que / quoique + subjonctif · même si + indicatif.",

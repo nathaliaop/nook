@@ -135,7 +135,7 @@ export function evaluateSpokenTranscript(params: {
       passed: false,
       matchedKeywords: [],
       similarity: 0,
-      feedback: "No speech detected — tap the microphone and try again.",
+      feedback: "No speech detected. Tap the microphone and try again.",
     };
   }
 
@@ -147,7 +147,7 @@ export function evaluateSpokenTranscript(params: {
       passed: true,
       matchedKeywords: params.acceptedKeywords,
       similarity: Math.max(similarity, 0.95),
-      feedback: "Clear & accurate pronunciation!",
+      feedback: "Clear and accurate pronunciation!",
     };
   }
 
@@ -168,8 +168,8 @@ export function evaluateSpokenTranscript(params: {
     matchedKeywords: matched,
     similarity,
     feedback: passed
-      ? "Sounds natural — key pattern came through cleanly."
-      : "Almost there — listen once and try speaking the full phrase smoothly.",
+      ? "Sounds natural: key pattern came through cleanly."
+      : "Almost there. Listen once and try speaking the full phrase smoothly.",
   };
 }
 

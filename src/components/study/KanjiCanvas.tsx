@@ -205,14 +205,14 @@ export function KanjiCanvas({
       setFreestylePassed(true);
       setFeedback(
         locale === "pt"
-          ? "Traçado limpo — ordem e direção verificadas."
-          : "Clean match — stroke order & direction verified."
+          ? "Traçado limpo: ordem e direção verificadas."
+          : "Clean match: stroke order and direction verified."
       );
     } else {
       setFreestylePassed(false);
       setFeedback(
         locale === "pt"
-          ? "A ordem dos traços não bateu — tente de novo ou ative o guia."
+          ? "A ordem dos traços não bateu. Tente de novo ou ative o guia."
           : (res.reason ?? "Stroke order didn’t match.")
       );
       if (autoGuided) {

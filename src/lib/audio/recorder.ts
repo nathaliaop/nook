@@ -180,7 +180,7 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
               type: recorder.mimeType || chosenMime || "audio/webm",
             });
             if (blob.size === 0) {
-              reject(new Error("No audio captured — try speaking a little longer."));
+              reject(new Error("No audio captured. Try speaking a little longer."));
               return;
             }
             const encoded = await blobToBase64Wav(blob);

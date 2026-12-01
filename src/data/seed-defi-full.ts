@@ -82,7 +82,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U9 Grammaire & Lexique",
+    sourceRef: "Défi 3 U9 Grammaire et Lexique",
     payload: {
       prompt: "Choose the natural French expression for “Anyone can join the solidarity network, and you shouldn’t talk nonsense”:",
       options: [
@@ -193,7 +193,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "nuance",
     isQuickEligible: true,
-    sourceRef: "Défi 3 U8 Lexique & Idiomes",
+    sourceRef: "Défi 3 U8 Lexique et Idiomes",
     payload: {
       prompt: "What does the Défi 3 U8 idiom « ne rien lâcher » mean in the context of social activism?",
       options: [
@@ -210,7 +210,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Se faire marcher dessus sans oser réagir.",
           correct: false,
-          explanation: "se faire marcher dessus means to let people walk all over you — the exact opposite of ne rien lâcher!",
+          explanation: "se faire marcher dessus means to let people walk all over you; the exact opposite of ne rien lâcher!",
         },
       ],
       askHint: "Key U8 idioms: ne rien lâcher (never give up) · broyer du noir (feel gloomy) · avoir le sang chaud (be hot-tempered).",
@@ -286,7 +286,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Si nous prendrions plus souvent le train, nous polluerions moins.",
           correct: false,
-          explanation: "Never use the conditionnel directly after ‘si’ — use imparfait (‘si nous prenions’).",
+          explanation: "Never use the conditionnel directly after ‘si’; use imparfait (‘si nous prenions’).",
         },
         {
           text: "Si nous prenons plus souvent le train, nous polluerions moins.",
@@ -294,7 +294,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
           explanation: "Si + présent pairs with présent or futur simple, not conditionnel.",
         },
       ],
-      askHint: "French rule: ‘les si n’aiment pas les -rais’ — never put conditionnel right after si.",
+      askHint: "French rule: ‘les si n’aiment pas les -rais’, never put conditionnel right after si.",
     },
   },
 
@@ -445,7 +445,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
         {
           text: "Cet appartement est plus bon que l’ancien.",
           correct: false,
-          explanation: "‘plus bon’ is ungrammatical in French — always use ‘meilleur’.",
+          explanation: "‘plus bon’ is ungrammatical in French; always use ‘meilleur’.",
         },
       ],
       askHint: "bon → meilleur (adj.); bien → mieux (adv.).",

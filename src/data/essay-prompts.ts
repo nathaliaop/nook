@@ -395,7 +395,7 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
     ],
     nudges: [
       { label: "〜てもらいました", unitId: "mnn-24", unitCode: "MNN L24" },
-      { label: "〜て (cause & emotion)", unitId: "mnn-39", unitCode: "MNN L39" },
+      { label: "〜て (cause and emotion)", unitId: "mnn-39", unitCode: "MNN L39" },
     ],
   },
   // 17. Cultural differences & discoveries

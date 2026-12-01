@@ -96,7 +96,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Au-dessus de nos têtes, le ciel de Provence était immense et couvert d’étoiles brillantes. Comme les bergers connaissent bien les astres qui nous servent d’horloge la nuit, elle m’a demandé de lui apprendre leurs noms. Je lui ai montré le Chemin de Saint-Jacques, qui traverse le ciel comme une route blanche, puis le Chariot des âmes.",
             english:
-              "Above our heads, the Provençal sky was vast and covered with gleaming stars. Since shepherds know the stars well—they serve as our clock at night—she asked me to teach her their names. I showed her the Way of Saint James, crossing the sky like a white road, and then the Chariot of Souls.",
+              "Above our heads, the Provençal sky was vast and covered with gleaming stars. Since shepherds know the stars well, they serve as our clock at night, she asked me to teach her their names. I showed her the Way of Saint James, crossing the sky like a white road, and then the Chariot of Souls.",
           },
           {
             text: "Tout à coup, une étoile filante a glissé silencieusement derrière nos têtes. « Qu’est-ce que c’est ? » a-t-elle murmuré à voix basse. Je lui ai répondu qu’une âme venait d’entrer au paradis, et nous avons continué à parler doucement des étoiles qui se marient dans le ciel bleu foncé.",
@@ -138,9 +138,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
         subtitle: "The Brazilian Three-Masted Ship",
         paragraphs: [
           {
-            text: "8 mai. — Quelle journée admirable ! J’ai passé toute la matinée étendu sur l’herbe, devant ma maison, sous l’énorme platane qui la couvre et l’abrite tout entière. J’aime ce pays où j’ai mes racines, près de la grande Seine qui coule le long de mon jardin vers Rouen, la vieille ville aux clochers gothiques.",
+            text: "8 mai. Quelle journée admirable ! J’ai passé toute la matinée étendu sur l’herbe, devant ma maison, sous l’énorme platane qui la couvre et l’abrite tout entière. J’aime ce pays où j’ai mes racines, près de la grande Seine qui coule le long de mon jardin vers Rouen, la vieille ville aux clochers gothiques.",
             english:
-              "May 8. — What an admirable day! I spent the entire morning stretched out on the grass in front of my house, beneath the huge plane tree that covers and shelters it completely. I love this countryside where I have my roots, beside the wide Seine flowing past my garden toward Rouen, the old city of Gothic spires.",
+              "May 8. What an admirable day! I spent the entire morning stretched out on the grass in front of my house, beneath the huge plane tree that covers and shelters it completely. I love this countryside where I have my roots, beside the wide Seine flowing past my garden toward Rouen, the old city of Gothic spires.",
           },
           {
             text: "Vers onze heures, un long convoi de navires passa devant ma grille. Après deux goélettes anglaises, voici que glissa un superbe trois-mâts brésilien, tout blanc, admirablement propre et luisant. Je le saluai sans trop savoir pourquoi, tant ce navire me fit plaisir à voir. L’air semblait léger, et la vie entière paraissait claire et sûre.",
@@ -148,14 +148,14 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "Around eleven o’clock, a long procession of vessels passed before my gate. After two English schooners, a magnificent Brazilian three-masted ship glided by, pure white, wonderfully clean and gleaming. I waved to it without quite knowing why, so much pleasure did the sight of that vessel give me. The air felt light, and all of life seemed bright and certain.",
           },
           {
-            text: "12 mai. — J’ai un peu de fièvre depuis quelques jours ; je me sens souffrant, ou plutôt je me sens triste. D’où viennent ces influences mystérieuses qui changent en découragement notre bonheur et notre confiance en détresse ? On dirait que l’air, l’air invisible, est plein d’inconnaissables puissances dont nous subissons les voisinages mystérieux.",
+            text: "12 mai. J’ai un peu de fièvre depuis quelques jours; je me sens souffrant, ou plutôt je me sens triste. D’où viennent ces influences mystérieuses qui changent en découragement notre bonheur et notre confiance en détresse ? On dirait que l’air, l’air invisible, est plein d’inconnaissables puissances dont nous subissons les voisinages mystérieux.",
             english:
-              "May 12. — I have had a slight fever for a few days; I feel unwell, or rather I feel sad. Where do these mysterious influences come from, turning our happiness into discouragement and our confidence into distress? It feels as though the air—the invisible air—is filled with unknowable forces whose uncanny presence we endure.",
+              "May 12. I have had a slight fever for a few days; I feel unwell, or rather I feel sad. Where do these mysterious influences come from, turning our happiness into discouragement and our confidence into distress? It feels as though the air, the invisible air, is filled with unknowable forces whose uncanny presence we endure.",
           },
           {
-            text: "25 mai. — Je ne dors plus. Dès que le crépuscule descend sur le fleuve, une angoisse inexplicable me serre la gorge, comme si un danger inconnu m’épiait dans le silence de ma chambre. Je me lève, j’ouvre la fenêtre, je scrute les massifs sombres du jardin : rien ne bouge, et pourtant j’ai la certitude atroce que quelqu’un se tient tout près de moi.",
+            text: "25 mai. Je ne dors plus. Dès que le crépuscule descend sur le fleuve, une angoisse inexplicable me serre la gorge, comme si un danger inconnu m’épiait dans le silence de ma chambre. Je me lève, j’ouvre la fenêtre, je scrute les massifs sombres du jardin: rien ne bouge, et pourtant j’ai la certitude atroce que quelqu’un se tient tout près de moi.",
             english:
-              "May 25. — I no longer sleep. As soon as twilight settles over the river, an inexplicable anguish tightens my throat, as if an unknown danger were watching me in the silence of my room. I rise, open the window, and peer into the dark flowerbeds of the garden: nothing stirs, yet I feel the dreadful certainty that someone is standing right beside me.",
+              "May 25. I no longer sleep. As soon as twilight settles over the river, an inexplicable anguish tightens my throat, as if an unknown danger were watching me in the silence of my room. I rise, open the window, and peer into the dark flowerbeds of the garden: nothing stirs, yet I feel the dreadful certainty that someone is standing right beside me.",
           },
         ],
         glossary: [
@@ -172,9 +172,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
         subtitle: "The Carafe of Water",
         paragraphs: [
           {
-            text: "4 juillet. — Le cauchemar qui me hante s’est précisé cette nuit. Avant de me coucher, j’avais rempli d’eau fraîche ma carafe de cristal et je l’avais posée sur ma table de nuit. Or, vers trois heures du matin, réveillé par une soif brûlante, j’ai allumé une bougie : la carafe était complètement vide, sans qu’une seule goutte eût coulé sur la nappe.",
+            text: "4 juillet. Le cauchemar qui me hante s’est précisé cette nuit. Avant de me coucher, j’avais rempli d’eau fraîche ma carafe de cristal et je l’avais posée sur ma table de nuit. Or, vers trois heures du matin, réveillé par une soif brûlante, j’ai allumé une bougie: la carafe était complètement vide, sans qu’une seule goutte eût coulé sur la nappe.",
             english:
-              "July 4. — The nightmare haunting me took clearer shape last night. Before going to bed, I had filled my crystal carafe with fresh water and placed it on my nightstand. Yet around three in the morning, awakened by a burning thirst, I lit a candle: the carafe was completely empty, without a single drop spilled on the cloth.",
+              "July 4. The nightmare haunting me took clearer shape last night. Before going to bed, I had filled my crystal carafe with fresh water and placed it on my nightstand. Yet around three in the morning, awakened by a burning thirst, I lit a candle: the carafe was completely empty, without a single drop spilled on the cloth.",
           },
           {
             text: "Suis-je devenu somnambule ? Pour en avoir le cœur net, j’ai disposé le soir suivant de l’eau, du lait, du pain et des fraises sur ma table, puis j’ai fermé ma porte à clé et frotté mes mains de mine de plomb noire afin de laisser une trace si je touchais quoi que ce soit durant mon sommeil.",
@@ -184,12 +184,12 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Au matin, mon cœur s’est arrêté de battre. Le pain et les fraises étaient intacts, les draps ne portaient aucune tache noire, mais toute l’eau et tout le lait avaient disparu ! Quelqu’un avait bu dans ma chambre close, sans ouvrir ni porte ni fenêtre, et ce quelqu’un n’était pas moi.",
             english:
-              "In the morning, my heart stopped beating. The bread and strawberries were untouched, the sheets bore not a single black smudge, yet all the water and all the milk had vanished! Someone had drunk inside my locked room, without opening either door or window—and that someone was not me.",
+              "In the morning, my heart stopped beating. The bread and strawberries were untouched, the sheets bore not a single black smudge, yet all the water and all the milk had vanished! Someone had drunk inside my locked room, without opening either door or window, and that someone was not me.",
           },
           {
-            text: "14 août. — Je suis perdu ! Quelqu’un possède mon âme et la gouverne. Hier soir, dans le jardin, j’ai vu — oui, vu de mes propres yeux — une tige de rose se courber brusquement, se casser comme sous des doigts invisibles, puis la fleur s’élever toute seule dans le vide avant de disparaître. J’ai fui vers la maison, glacé d’effroi.",
+            text: "14 août., Je suis perdu ! Quelqu’un possède mon âme et la gouverne. Hier soir, dans le jardin, j’ai vu, oui, vu de mes propres yeux, une tige de rose se courber brusquement, se casser comme sous des doigts invisibles, puis la fleur s’élever toute seule dans le vide avant de disparaître. J’ai fui vers la maison, glacé d’effroi.",
             english:
-              "August 14. — I am lost! Someone possesses my soul and rules over it. Yesterday evening, in the garden, I saw—yes, saw with my own eyes—a rose stem bend sharply, snap as though beneath invisible fingers, and then the blossom rise all by itself into thin air before vanishing. I fled toward the house, frozen with terror.",
+              "August 14., I am lost! Someone possesses my soul and rules over it. Yesterday evening, in the garden, I saw, yes, saw with my own eyes, a rose stem bend sharply, snap as though beneath invisible fingers, and then the blossom rise all by itself into thin air before vanishing. I fled toward the house, frozen with terror.",
           },
         ],
         glossary: [
@@ -206,24 +206,24 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
         subtitle: "Before the Empty Mirror",
         paragraphs: [
           {
-            text: "17 août. — Une revue scientifique m’est tombée sous les yeux aujourd’hui. On y rapporte qu’une étrange épidémie de folie vient de frapper une province du Brésil : des habitants quittent leurs maisons, persuadés d’être poursuivis par des êtres invisibles qui se nourrissent d’eau et de lait. Soudain, j’ai revu le grand trois-mâts blanc qui remontait la Seine en mai ! Il était à bord. Il m’a vu, et il est descendu chez moi.",
+            text: "17 août. Une revue scientifique m’est tombée sous les yeux aujourd’hui. On y rapporte qu’une étrange épidémie de folie vient de frapper une province du Brésil: des habitants quittent leurs maisons, persuadés d’être poursuivis par des êtres invisibles qui se nourrissent d’eau et de lait. Soudain, j’ai revu le grand trois-mâts blanc qui remontait la Seine en mai ! Il était à bord. Il m’a vu, et il est descendu chez moi.",
             english:
-              "August 17. — A scientific journal fell under my eyes today. It reports that a strange epidemic of madness has just struck a province in Brazil: residents are abandoning their homes, convinced they are pursued by invisible beings that feed on water and milk. Suddenly I remembered the great white three-masted ship sailing up the Seine in May! It was aboard. It saw me, and it came ashore at my house.",
+              "August 17. A scientific journal fell under my eyes today. It reports that a strange epidemic of madness has just struck a province in Brazil: residents are abandoning their homes, convinced they are pursued by invisible beings that feed on water and milk. Suddenly I remembered the great white three-masted ship sailing up the Seine in May! It was aboard. It saw me, and it came ashore at my house.",
           },
           {
-            text: "19 août. — Il a un nom, un nom que j’ai entendu résonner dans ma tête comme un cri : le Horla ! Je sais désormais qu’il est là, assis dans mon fauteuil, lisant par-dessus mon épaule. Ce soir, les pages de mon livre posé sur la table se sont tournées d’elles-mêmes, une à une, alors qu’aucun souffle d’air ne passait dans la pièce.",
+            text: "19 août. Il a un nom, un nom que j’ai entendu résonner dans ma tête comme un cri: le Horla ! Je sais désormais qu’il est là, assis dans mon fauteuil, lisant par-dessus mon épaule. Ce soir, les pages de mon livre posé sur la table se sont tournées d’elles-mêmes, une à une, alors qu’aucun souffle d’air ne passait dans la pièce.",
             english:
-              "August 19. — It has a name, a name I heard echo inside my mind like a cry: the Horla! I know now that it is here, seated in my armchair, reading over my shoulder. Tonight, the pages of my book lying on the table turned by themselves, one by one, even though not a breath of air stirred in the room.",
+              "August 19. It has a name, a name I heard echo inside my mind like a cry: the Horla! I know now that it is here, seated in my armchair, reading over my shoulder. Tonight, the pages of my book lying on the table turned by themselves, one by one, even though not a breath of air stirred in the room.",
           },
           {
             text: "Pour le surprendre, j’ai fait semblant d’écrire, puis je me suis retourné brusquement en direction de la grande armoire à glace. Il y faisait clair comme en plein jour, et pourtant je ne me suis pas vu dans le miroir ! La glace était vide, limpide, pleine de lumière, comme si un corps opaque et transparent à la fois s’était interposé entre mon reflet et moi.",
             english:
-              "To catch it off guard, I pretended to write, then spun abruptly toward the tall mirrored wardrobe. It was as bright as broad daylight, and yet I did not see myself in the mirror! The glass was empty, clear, flooded with light—as though a body both opaque and transparent had stepped between my reflection and me.",
+              "To catch it off guard, I pretended to write, then spun abruptly toward the tall mirrored wardrobe. It was as bright as broad daylight, and yet I did not see myself in the mirror! The glass was empty, clear, flooded with light, as though a body both opaque and transparent had stepped between my reflection and me.",
           },
           {
             text: "Peu à peu, mon image est réapparue dans une sorte de brume, comme à travers de l’eau troublée : il venait de s’écarter. J’ai alors compris que le règne de l’homme touche peut-être à sa fin, qu’un être nouveau, plus fort et insaisissable, est arrivé sur terre. Comment fuir un ennemi qu’on ne peut ni saisir ni voir ? Le Horla demeure, silencieux, dans l’ombre de ma demeure.",
             english:
-              "Little by little, my image reappeared through a sort of mist, as if through clouded water: it had just moved aside. I understood then that the reign of humanity may be drawing to a close—that a new being, stronger and elusive, has arrived upon the earth. How can one flee an enemy that can neither be grasped nor seen? The Horla remains, silent, in the shadows of my home.",
+              "Little by little, my image reappeared through a sort of mist, as if through clouded water: it had just moved aside. I understood then that the reign of humanity may be drawing to a close, that a new being, stronger and elusive, has arrived upon the earth. How can one flee an enemy that can neither be grasped nor seen? The Horla remains, silent, in the shadows of my home.",
           },
         ],
         glossary: [
@@ -335,7 +335,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Pleine de remords, la Belle posa son anneau magique sur sa table et se réveilla aussitôt au palais. Elle courut dans le jardin, près des rosiers, et trouva la Bête sans mouvement. En versant des larmes sur son visage, elle s’écria : « Non, ne mourez pas ! Je comprends enfin combien je vous aime : vous serez mon époux ! »",
             english:
-              "Filled with remorse, Beauty placed her magic ring on her table and awoke instantly back at the palace. She ran into the garden, near the rosebushes, and found the Beast lying motionless. Shedding tears upon his face, she cried out: “No, do not die! I finally understand how much I love you—you shall be my husband!”",
+              "Filled with remorse, Beauty placed her magic ring on her table and awoke instantly back at the palace. She ran into the garden, near the rosebushes, and found the Beast lying motionless. Shedding tears upon his face, she cried out: “No, do not die! I finally understand how much I love you, you shall be my husband!”",
           },
           {
             text: "À ces mots, le palais s’illumina de mille lumières et une musique joyeuse résonna dans l’air. La Bête avait disparu ; à sa place se tenait un jeune prince au regard plein de tendresse. Il remercia la Belle d’avoir brisé le sort d’une méchante fée en choisissant la bonté du cœur plutôt que la beauté du visage.",
@@ -362,7 +362,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     origin: "classic",
     author: "Jules Verne",
     title: "Le Tour du monde en 80 jours",
-    englishTitle: "Around the World in 80 Days — The Wager",
+    englishTitle: "Around the World in 80 Days, The Wager",
     levelBadge: "Steady · B1",
     blurb:
       "From Jules Verne’s 1872 adventure classic: the clockwork routine of Phileas Fogg, an audacious twenty-thousand-pound wager, and a breathless departure from London.",
@@ -379,7 +379,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Ce matin du 2 octobre, Phileas Fogg venait justement de congédier son domestique pour lui avoir apporté de l’eau de rasage à quatre-vingt-quatre degrés au lieu de quatre-vingt-six. Il attendait donc son successeur, un Français nommé Jean Passepartout, ancien acrobate et pompier à Paris, qui rêvait enfin d’une vie calme et rangée.",
             english:
-              "On that morning of October 2, Phileas Fogg had just dismissed his manservant for bringing him shaving water at eighty-four degrees instead of eighty-six. He was therefore awaiting his successor, a Frenchman named Jean Passepartout—a former acrobat and Paris firefighter—who longed at last for a quiet, settled life.",
+              "On that morning of October 2, Phileas Fogg had just dismissed his manservant for bringing him shaving water at eighty-four degrees instead of eighty-six. He was therefore awaiting his successor, a Frenchman named Jean Passepartout, a former acrobat and Paris firefighter, who longed at last for a quiet, settled life.",
           },
           {
             text: "L’entretien dura à peine deux minutes. Fogg regarda sa montre, vérifia que celle de Passepartout retardait de quatre minutes, et lui annonça simplement : « À partir de ce moment, onze heures vingt-neuf du matin, vous êtes à mon service. » Puis il prit son chapeau et sortit d’un pas mesuré vers son club.",
@@ -506,9 +506,9 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
               "At the back of the room, a large unframed canvas shows the rooftops of Montmartre under autumn rain, painted in shades of slate blue and warm ocher. Lifting it carefully to check the stretcher frame, Camille notices that the backing paper is peeling away at one corner.",
           },
           {
-            text: "Entre la toile et le bois, quelqu’un a glissé une feuille pliée en quatre. Camille la déplie avec précaution : c’est un dessin au fusain représentant une jeune femme devant le Sacré-Cœur, accompagné d’une signature fine — « L. V., octobre 1924 » — et d’une petite étiquette en laiton marquée « Casier 17, Passage des Abbesses ».",
+            text: "Entre la toile et le bois, quelqu’un a glissé une feuille pliée en quatre. Camille la déplie avec précaution: c’est un dessin au fusain représentant une jeune femme devant le Sacré-Cœur, accompagné d’une signature fine, « L. V., octobre 1924 », et d’une petite étiquette en laiton marquée « Casier 17, Passage des Abbesses ».",
             english:
-              "Between the canvas and the wood, someone has slipped a sheet folded in quarters. Camille unfolds it carefully: it is a charcoal drawing of a young woman standing before the Sacré-Cœur, accompanied by a slender signature—“L. V., October 1924”—and a small brass tag stamped “Locker 17, Passage des Abbesses.”",
+              "Between the canvas and the wood, someone has slipped a sheet folded in quarters. Camille unfolds it carefully: it is a charcoal drawing of a young woman standing before the Sacré-Cœur, accompanied by a slender signature, “L. V., October 1924”, and a small brass tag stamped “Locker 17, Passage des Abbesses.”",
           },
         ],
         glossary: [
@@ -574,7 +574,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Hélène regarde tour à tour les gouaches et la photo du grand tableau que Camille a prise sur son téléphone. Les coups de pinceau sont identiques, vifs et vibrants. Pour la première fois depuis un siècle, la toile anonyme de la rue Norvins retrouve enfin son véritable nom.",
             english:
-              "Hélène looks back and forth between the gouaches and the photo of the large painting Camille took on her phone. The brushstrokes are identical—vivid and alive. For the first time in a century, the anonymous canvas from Rue Norvins finally recovers its true name.",
+              "Hélène looks back and forth between the gouaches and the photo of the large painting Camille took on her phone. The brushstrokes are identical, vivid and alive. For the first time in a century, the anonymous canvas from Rue Norvins finally recovers its true name.",
           },
         ],
         glossary: [
@@ -804,7 +804,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
           {
             text: "Le soir, quand la propriétaire ferme les volets en bois, Montaigne reçoit toujours quelques croquettes et une longue caresse. Grâce à lui, beaucoup de gens entrent d’abord pour dire bonjour au chat, et repartent finalement avec une belle histoire sous le bras.",
             english:
-              "In the evening, when the owner closes the wooden shutters, Montaigne always receives a few treats and a long scratch behind the ears. Thanks to him, plenty of people step inside just to say hello to the cat—and end up leaving with a wonderful story tucked under their arm.",
+              "In the evening, when the owner closes the wooden shutters, Montaigne always receives a few treats and a long scratch behind the ears. Thanks to him, plenty of people step inside just to say hello to the cat, and end up leaving with a wonderful story tucked under their arm.",
           },
         ],
         glossary: [
@@ -976,7 +976,7 @@ export const FR_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     levelBadge: "Stretch · B1+",
     readTimeLabel: "4 min",
     blurb:
-      "As more French cities pedestrianize their historic centers, what changes when streets belong to walkers, cyclists, and trees—and what challenges remain?",
+      "As more French cities pedestrianize their historic centers, what changes when streets belong to walkers, cyclists, and trees, and what challenges remain?",
     chapters: [
       {
         title: "Imaginer nos villes sans voitures",

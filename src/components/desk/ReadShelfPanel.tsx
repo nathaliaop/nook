@@ -23,9 +23,9 @@ import { GradedReaderView } from "./GradedReaderView";
 
 const STORY_GENRES = [
   { id: "cozy mystery", en: "Cozy mystery", pt: "Mistério leve" },
-  { id: "fantasy & gentle sci-fi", en: "Fantasy & Sci-fi", pt: "Fantasia e Sci-fi" },
+  { id: "fantasy and gentle sci-fi", en: "Fantasy and Sci-fi", pt: "Fantasia e Sci-fi" },
   { id: "slice of life", en: "Slice of life", pt: "Cotidiano" },
-  { id: "culture, tech & AI essay", en: "Culture & Tech", pt: "Cultura e Tecnologia" },
+  { id: "culture, tech, and AI essay", en: "Culture and Tech", pt: "Cultura e Tecnologia" },
 ] as const;
 
 export function ReadShelfPanel() {
@@ -288,8 +288,8 @@ export function ReadShelfPanel() {
         throw new Error(
           data.error ??
             (isPt
-              ? "Não foi possível gerar a história agora — tente novamente."
-              : "Unable to generate a story right now — please try again.")
+              ? "Não foi possível gerar a história agora. Tente novamente."
+              : "Unable to generate a story right now. Please try again.")
         );
       }
 
@@ -514,7 +514,7 @@ export function ReadShelfPanel() {
                   onClick={handleSavePasted}
                   className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                 >
-                  {isPt ? "Salvar e ler" : "Save & read"}
+                  {isPt ? "Salvar e ler" : "Save and read"}
                 </button>
               </div>
             </div>

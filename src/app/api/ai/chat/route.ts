@@ -101,7 +101,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "Unable to continue conversation right now — please try again.",
+            : "Unable to continue conversation right now. Please try again.",
       },
       { status: 503 }
     );

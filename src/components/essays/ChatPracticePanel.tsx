@@ -51,7 +51,7 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
   {
     category: "favorites",
-    title: "Books & stories that stayed with you",
+    title: "Books and stories that stayed with you",
     subtitle: "Favorite genres or a memorable recent read",
   },
   {
@@ -61,22 +61,22 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   },
   {
     category: "favorites",
-    title: "Anime & manga recommendations",
+    title: "Anime and manga recommendations",
     subtitle: "Series or characters you’d rewatch anytime",
   },
   {
     category: "favorites",
-    title: "Technology & AI in daily life",
+    title: "Technology and AI in daily life",
     subtitle: "Useful tools, screen habits, and new tech",
   },
   {
     category: "favorites",
-    title: "Healthy lifestyle & small routines",
+    title: "Healthy lifestyle and small routines",
     subtitle: "Food, movement, sleep, and feeling good",
   },
   {
     category: "favorites",
-    title: "Cats & cozy life with pets",
+    title: "Cats and cozy life with pets",
     subtitle: "Cat personalities, cute habits, and home life",
   },
 
@@ -97,7 +97,7 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   },
   {
     category: "grammar",
-    title: "Explaining signs & passing on messages",
+    title: "Explaining signs and passing on messages",
     subtitle: "Japanese signs and relaying information",
     targetGrammar: "MNN L33 · 〜という意味です / 〜と伝えていただけませんか",
     unitIds: ["mnn-33"],
@@ -111,9 +111,9 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   },
   {
     category: "grammar",
-    title: "Small everyday mishaps & surprises",
+    title: "Small everyday mishaps and surprises",
     subtitle: "A lighthearted story that went sideways",
-    targetGrammar: "MNN L29 & L37 · 〜てしまいました / 受け身形",
+    targetGrammar: "MNN L29, L37 · 〜てしまいました / 受け身形",
     unitIds: ["mnn-29", "mnn-37"],
   },
   {
@@ -142,17 +142,17 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
   },
   {
     category: "challenge",
-    title: "Fast fashion & environmental responsibility",
+    title: "Fast fashion and environmental responsibility",
     subtitle: "Consumer choices vs. industry accountability",
   },
   {
     category: "challenge",
-    title: "Preserving regional languages & traditions",
+    title: "Preserving regional languages and traditions",
     subtitle: "Globalization and local cultural identity",
   },
   {
     category: "challenge",
-    title: "Algorithms, news & our attention",
+    title: "Algorithms, news, and our attention",
     subtitle: "How feeds shape public debate and focus",
   },
 ];
@@ -161,39 +161,39 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
   {
     category: "favorites",
-    title: "Livres & lectures qui marquent",
+    title: "Livres et lectures qui marquent",
     subtitle: "Genres préférés ou roman récent",
   },
   {
     category: "favorites",
-    title: "Jeux vidéo & univers immersifs",
+    title: "Jeux vidéo et univers immersifs",
     subtitle: "Gameplay, ambiance ou coup de cœur",
   },
   {
     category: "favorites",
-    title: "Anime & manga à recommander",
+    title: "Anime et manga à recommander",
     subtitle: "Une série incontournable à faire découvrir",
   },
   {
     category: "favorites",
-    title: "Technologie & IA au quotidien",
+    title: "Technologie et IA au quotidien",
     subtitle: "Outils utiles, créativité et limites",
   },
   {
     category: "favorites",
-    title: "Mode de vie sain & petites habitudes",
+    title: "Mode de vie sain et petites habitudes",
     subtitle: "Sport, cuisine maison et équilibre",
   },
   {
     category: "favorites",
-    title: "Les chats & la vie avec un animal",
+    title: "Les chats et la vie avec un animal",
     subtitle: "Caractères de chats et rituels maison",
   },
 
   // Lesson grammar
   {
     category: "grammar",
-    title: "Déconnexion numérique & nuances",
+    title: "Déconnexion numérique et nuances",
     subtitle: "Concessions et souhaits autour des écrans",
     targetGrammar: "Défi 3 U5 · bien que + subjonctif",
     unitIds: ["defi-3-5"],
@@ -216,21 +216,21 @@ const FR_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Un tournant récent dans ta routine",
     subtitle: "Contexte passé et événement antérieur",
-    targetGrammar: "Défi 3 U1 & U4 · imparfait / passé composé / plus-que-parfait",
+    targetGrammar: "Défi 3 U1, U4 · imparfait / passé composé / plus-que-parfait",
     unitIds: ["defi-3-1", "defi-3-4"],
   },
   {
     category: "grammar",
-    title: "Consommation locale & artisanat",
+    title: "Consommation locale et artisanat",
     subtitle: "Fabrication locale et avis rapportés",
-    targetGrammar: "Défi 3 U6 · voix passive & discours rapporté",
+    targetGrammar: "Défi 3 U6 · voix passive et discours rapporté",
     unitIds: ["defi-3-6"],
   },
   {
     category: "grammar",
     title: "Ta vie dans cinq ans",
     subtitle: "Projets et bilans futurs",
-    targetGrammar: "Défi 3 U9 · futur simple & futur antérieur",
+    targetGrammar: "Défi 3 U9 · futur simple et futur antérieur",
     unitIds: ["defi-3-9"],
   },
 
@@ -1013,8 +1013,8 @@ export function ChatPracticePanel({
       setShowTypeFallback(true);
       setError(
         isPt
-          ? "A gravação de microfone não está disponível neste navegador — você pode digitar abaixo."
-          : "Microphone recording isn’t available in this browser — you can type below."
+          ? "A gravação de microfone não está disponível neste navegador. Você pode digitar abaixo."
+          : "Microphone recording isn’t available in this browser. You can type below."
       );
       return;
     }
@@ -1046,8 +1046,8 @@ export function ChatPracticePanel({
         err instanceof Error
           ? err.message
           : isPt
-            ? "O acesso ao microfone foi bloqueado — você pode digitar sua resposta abaixo."
-            : "Microphone access was blocked — you can type your reply below."
+            ? "O acesso ao microfone foi bloqueado. Você pode digitar sua resposta abaixo."
+            : "Microphone access was blocked. You can type your reply below."
       );
     } finally {
       startingMicRef.current = false;
@@ -1413,7 +1413,7 @@ export function ChatPracticePanel({
                           ({glossHere.reading})
                         </span>
                       )}
-                      <span className="mx-1.5 text-[var(--nook-ink-subtle)]">—</span>
+                      <span className="mx-1.5 text-[var(--nook-ink-subtle)]">·</span>
                       <span
                         className={
                           glossHere.loading
@@ -1465,7 +1465,7 @@ export function ChatPracticePanel({
         {sending && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]">
-              {isPt ? "Ouvindo e respondendo..." : "Listening & replying..."}
+              {isPt ? "Ouvindo e respondendo..." : "Listening and replying..."}
             </div>
           </div>
         )}
@@ -1480,8 +1480,8 @@ export function ChatPracticePanel({
           {userTurnCount < MAX_TURNS && (
             <p className="text-xs text-[var(--nook-ink-muted)]">
               {isPt
-                ? "Encerrada antes do fim — conclua uma conversa completa para contar na sua meta semanal."
-                : "Ended early — complete a full chat to count toward your weekly goal."}
+                ? "Encerrada antes do fim. Conclua uma conversa completa para contar na sua meta semanal."
+                : "Ended early. Complete a full chat to count toward your weekly goal."}
             </p>
           )}
           {renderFeedback(language, recap)}
@@ -1516,7 +1516,7 @@ export function ChatPracticePanel({
                     : "Preparing feedback..."
                   : isPt
                     ? "Ver feedback e salvar"
-                    : "View feedback & save"}
+                    : "View feedback and save"}
               </button>
               <button
                 type="button"
@@ -1583,11 +1583,11 @@ export function ChatPracticePanel({
                 {sending
                   ? isPt
                     ? "Ouvindo e respondendo..."
-                    : "Listening & replying..."
+                    : "Listening and replying..."
                   : recording
                     ? isPt
-                      ? `Gravando · ${formatSeconds(recordSeconds)} — toque no mic para enviar`
-                      : `Listening · ${formatSeconds(recordSeconds)} — tap mic to send`
+                      ? `Gravando · ${formatSeconds(recordSeconds)} · toque no mic para enviar`
+                      : `Listening · ${formatSeconds(recordSeconds)} · tap mic to send`
                     : isPt
                       ? "Toque para falar"
                       : "Tap to speak"}

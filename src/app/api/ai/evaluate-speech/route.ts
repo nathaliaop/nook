@@ -36,7 +36,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "Unable to evaluate spoken audio right now — please try again.",
+            : "Unable to evaluate spoken audio right now. Please try again.",
       },
       { status: 503 }
     );

@@ -17,7 +17,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Capítulo 1 · A raposinha travessa",
         paragraphTranslations: [
-          "Há muito tempo, num matagal ao lado de um pequeno castelo num lugar chamado Nakayama, vivia sozinha uma raposinha chamada Gon. Dia e noite, Gon aparecia nos vilarejos das redondezas e só aprontava travessuras — desenterrava batatas das roças e arrancava pimentas vermelhas postas para secar.",
+          "Há muito tempo, num matagal ao lado de um pequeno castelo num lugar chamado Nakayama, vivia sozinha uma raposinha chamada Gon. Dia e noite, Gon aparecia nos vilarejos das redondezas e só aprontava travessuras, desenterrava batatas das roças e arrancava pimentas vermelhas postas para secar.",
           "Certo dia de outono, a chuva que já durava dois ou três dias finalmente parou. Aliviado, Gon saiu rastejando da toca e caminhou sob o céu límpido até a margem do riacho. Foi quando avistou, dentro da água barrenta do rio, Hyōjū, um jovem do vilarejo, sacudindo uma rede de pesca.",
           "Espiando de fininho atrás do capim, Gon viu que o cesto de bambu deixado no barranco estava cheio de peixinhos e de uma enguia bem gorda. De repente, bateu uma vontade de aprontar: aproveitando um instante de distração de Hyōjū, Gon agarrou os peixes do cesto e começou a jogá-los de volta no rio, um atrás do outro.",
           "Por último, quando tentou segurar a enguia, ela escorregou toda lisa e se enrolou bem apertada em volta do seu pescoço. “Ei, sua raposa ladra!”, berrou Hyōjū, correndo atrás dele. Gon largou o cesto no chão e, com a enguia ainda enrolada no pescoço, disparou sem olhar para trás rumo à toca no morro.",
@@ -76,7 +76,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Capítulo 1 · O restaurante ocidental no fundo da montanha",
         paragraphTranslations: [
-          "Dois jovens cavalheiros, trajando vistosas roupas de caça à moda inglesa, carregando espingardas brilhantes nos ombros e conduzindo dois cães do tamanho de ursos-polares, embrenharam-se nas montanhas para caçar. “Sinceramente, estas montanhas são um absurdo — não aparece nem um passarinho, nem um bicho sequer!”, riam os dois, aborrecidos.",
+          "Dois jovens cavalheiros, trajando vistosas roupas de caça à moda inglesa, carregando espingardas brilhantes nos ombros e conduzindo dois cães do tamanho de ursos-polares, embrenharam-se nas montanhas para caçar. “Sinceramente, estas montanhas são um absurdo, não aparece nem um passarinho, nem um bicho sequer!”, riam os dois, aborrecidos.",
           "Só que, além de se perderem do caçador que lhes servia de guia e errarem a trilha, até os dois cães ficaram tontos de repente e caíram no chão. O vento uivava forte, o capim farfalhava e as folhas das árvores tremulavam. Mortos de fome e tremendo de frio, os dois queriam voltar, mas não faziam ideia do caminho.",
           "Nesse instante, ao olharem para trás por acaso, avistaram uma bela casa em estilo ocidental bem ali. Na entrada pendia uma placa onde se lia: “Restaurante Ocidental · Casa do Gato-do-Mato”. “Que maravilha! Vamos comer alguma coisa aqui”, disseram os dois, animados, subindo a escadaria de pedra.",
           "Na porta de vidro estava escrito em letras douradas: “Por favor, entre quem quiser. Não faça cerimônia alguma.” E, do lado de dentro da porta, lia-se ainda: “Em especial, hóspedes rechonchudos e jovens são muitíssimo bem-vindos.” Cheios de bom humor, os dois cavalheiros entraram.",
@@ -94,7 +94,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         subtitle: "Capítulo 2 · Os pedidos estranhos nas portas",
         paragraphTranslations: [
           "Seguindo pelo corredor, encontraram outra porta com o seguinte aviso: “Este estabelecimento é um restaurante de muitos pedidos; por favor, esteja ciente disso.” “Com certeza é um restaurante famoso e movimentado demais”, comentaram os dois, impressionados, enquanto abriam a porta.",
-          "A partir da porta seguinte, porém, começaram a surgir exigências cada vez mais esquisitas. Mandavam pentear os cabelos e limpar a lama das botas, deixar as espingardas e munições de lado, tirar chapéu, sobretudo e sapatos — e até colocar sobre uma prateleira todos os objetos de metal, incluindo óculos e carteiras.",
+          "A partir da porta seguinte, porém, começaram a surgir exigências cada vez mais esquisitas. Mandavam pentear os cabelos e limpar a lama das botas, deixar as espingardas e munições de lado, tirar chapéu, sobretudo e sapatos, e até colocar sobre uma prateleira todos os objetos de metal, incluindo óculos e carteiras.",
           "Na sala seguinte, foram instruídos a passar bastante creme de um pote no rosto, nas mãos e nos pés; na outra, a borrifar perfume de um frasco sobre a cabeça. Só que o perfume tinha um cheiro fortíssimo de vinagre. “Tem alguma coisa meio esquisita aqui”, murmuraram os dois, inclinando a cabeça.",
           "Diante da última porta havia um grande pote de sal e um aviso final: “Estes são todos os nossos pedidos. Esfregue bem o sal deste pote pelo corpo inteiro.” Na mesma hora, o sangue fugiu do rosto dos dois. “Ei! ‘Muitos pedidos’ quer dizer que o restaurante é quem dá ordens aos clientes! Somos nós que vamos ser cozinhados e devorados!”",
         ],
@@ -112,8 +112,8 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         paragraphTranslations: [
           "Tremendo dos pés à cabeça, os dois se jogaram desesperados contra a porta de trás. Mas ela não cedeu nem um milímetro. Pior ainda: pelos dois buracos de fechadura da porta à frente, olhos azuis reluzentes giravam, espiando diretamente para eles.",
           "Do outro lado da porta vinham sussurros abafados: “Ora, parece que os clientes já perceberam.” “Eles não vão esfregar o sal?” “E o chefe já deixou os pratos todos alinhados esperando!” Tomados de pavor, os rostos dos dois cavalheiros encolheram e se amassaram como papel amarrotado, e eles desataram a chorar alto.",
-          "Nesse exato instante, ecoou às suas costas um latido feroz — “Au, au, grrr!” — e os dois cães enormes como ursos-polares, que antes haviam caído, arrombaram a porta dos fundos e saltaram para dentro. Assim que os cães avançaram com fúria para a sala atrás das fechaduras, a casa inteira se desfez num piscar de olhos como fumaça.",
-          "Quando deram por si, estavam de pé, tremendo no meio do capim gelado da montanha, com os casacos, botas e espingardas espalhados pelos galhos e raízes ao redor. Logo o guia apareceu, deu-lhes bolinhos de arroz e os ajudou a voltar para Tóquio — mas os rostos amassados feito papel dos dois nunca mais voltaram ao normal, nem depois de muito banho quente.",
+          "Nesse exato instante, ecoou às suas costas um latido feroz, “Au, au, grrr!”, e os dois cães enormes como ursos-polares, que antes haviam caído, arrombaram a porta dos fundos e saltaram para dentro. Assim que os cães avançaram com fúria para a sala atrás das fechaduras, a casa inteira se desfez num piscar de olhos como fumaça.",
+          "Quando deram por si, estavam de pé, tremendo no meio do capim gelado da montanha, com os casacos, botas e espingardas espalhados pelos galhos e raízes ao redor. Logo o guia apareceu, deu-lhes bolinhos de arroz e os ajudou a voltar para Tóquio, mas os rostos amassados feito papel dos dois nunca mais voltaram ao normal, nem depois de muito banho quente.",
         ],
         glossaryMeanings: [
           "não ceder nem um milímetro; não se mexer nada",
@@ -130,7 +130,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
   "jp-classic-toshishun": {
     portugueseTitle: "Toshishun",
     blurb:
-      "A célebre fábula filosófica de Ryūnosuke Akutagawa (1920), sobre um jovem desiludido da capital Tang que busca tornar-se imortal — até redescobrir o valor de um coração humano.",
+      "A célebre fábula filosófica de Ryūnosuke Akutagawa (1920), sobre um jovem desiludido da capital Tang que busca tornar-se imortal, até redescobrir o valor de um coração humano.",
     chapters: [
       {
         subtitle: "Capítulo 1 · O crepúsculo em Luoyang e Tekkanshi",
@@ -170,7 +170,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         subtitle: "Capítulo 3 · Apenas uma palavra: “Mãe!”",
         paragraphTranslations: [
           "O que os demônios trouxeram arrastando foram dois cavalos esquálidos, só pele e osso. Mas aqueles rostos desamparados guardavam, sem sombra de dúvida, as feições de seus falecidos pais. Erguendo chicotes de ferro, os demônios começaram a açoitar os dois animais sem piedade.",
-          "Toshishun fechou os olhos com força tentando resistir. Foi quando a égua caída no chão, coberta de sangue — que era sua mãe — falou-lhe num fio de voz: “Não se preocupe conosco, meu filho. Não importa o que aconteça com a gente; se isso vai te fazer feliz, continue calado.”",
+          "Toshishun fechou os olhos com força tentando resistir. Foi quando a égua caída no chão, coberta de sangue, que era sua mãe, falou-lhe num fio de voz: “Não se preocupe conosco, meu filho. Não importa o que aconteça com a gente; se isso vai te fazer feliz, continue calado.”",
           "No segundo em que ouviu aquelas palavras tão ternas, a proibição de Tekkanshi sumiu por completo da sua mente. Com os olhos transbordando de lágrimas, Toshishun correu até ela, abraçou o pescoço da mãe e gritou com toda a força da alma: “Mãe!” No mesmo instante, tudo se dissipou como névoa, e ele deu por si novamente de pé sob o Portão Oeste de Luoyang, naquela tarde de primavera.",
           "Parado ao seu lado, Tekkanshi sorriu de leve: “Se você tivesse ficado em silêncio até o fim, eu pretendia tirar a sua vida ali mesmo. Pelo visto, não conseguiu virar imortal.” Com o rosto sereno, Toshishun respondeu: “Sim. Mas já não faço questão de ser imortal. Seja o que for que eu me torne, daqui em diante quero viver com honestidade, como um ser humano de verdade.” Assentindo com satisfação, o sábio lhe presenteou uma casinha e um pomar de pessegueiros ao pé do Monte Tai.",
         ],
@@ -251,7 +251,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
   "jp-orig-komorebi-inn": {
     portugueseTitle: "A Chave Secreta da Pousada Komorebi",
     blurb:
-      "Em uma acolhedora pousada de águas termais num vale de cedros, uma chave de latão esquecida com o número “304” leva Haruka a um caderno de esboços de quarenta anos atrás — e a uma hóspede que enfim volta para casa.",
+      "Em uma acolhedora pousada de águas termais num vale de cedros, uma chave de latão esquecida com o número “304” leva Haruka a um caderno de esboços de quarenta anos atrás, e a uma hóspede que enfim volta para casa.",
     chapters: [
       {
         subtitle: "Capítulo 1 · O dia em que a chave antiga apareceu",
@@ -328,8 +328,8 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Capítulo 1 · A bicicleta azul que voa para o céu",
         paragraphTranslations: [
-          "Numa cidadezinha tranquila com vista para o mar mora um jovem carteiro chamado Sora. Durante o dia, ele anda numa bicicleta comum entregando cartões-postais e encomendas de casa em casa. Ouvir o chamado alegre de Sora — “Olá, chegou correspondência!” — é sempre uma alegria para os moradores.",
-          "Mas, quando chega o fim da tarde e o céu se tinge de laranja, começa o segundo trabalho de Sora. Ele pedala até a pracinha no alto da colina e toca — trim-trim — a campainha prateada da sua velha bicicleta azul.",
+          "Numa cidadezinha tranquila com vista para o mar mora um jovem carteiro chamado Sora. Durante o dia, ele anda numa bicicleta comum entregando cartões-postais e encomendas de casa em casa. Ouvir o chamado alegre de Sora, “Olá, chegou correspondência!”, é sempre uma alegria para os moradores.",
+          "Mas, quando chega o fim da tarde e o céu se tinge de laranja, começa o segundo trabalho de Sora. Ele pedala até a pracinha no alto da colina e toca, trim-trim, a campainha prateada da sua velha bicicleta azul.",
           "Então, de um jeito mágico, as rodas da bicicleta descolam de leve do chão e sobem suavemente rumo ao céu. A brisa acaricia seu rosto e, quando olha para baixo, as luzes da cidade cintilam feito estrelinhas.",
           "Ao pousar sobre uma nuvem branca e fofinha, surge diante dele uma pequena agência de telhado vermelho. A placa diz “Correio Acima das Nuvens” e, nesta noite como em todas as outras, uma lâmpada acolhedora brilha lá dentro.",
         ],
@@ -379,7 +379,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
           "Na manhã seguinte, ao acordar, Yūto se lembrou de ter tido um sonho muito quentinho. No sonho, Mei sorria para ele dizendo: “Vou me esforçar na escola nova, viu? Não vou me esquecer de você, Yūto.”",
           "Yūto correu na hora para a escrivaninha e pegou um cartão-postal em branco. Com giz de cera, desenhou um mar azul e girassóis, e escreveu em letras bem grandes: “Mei, tudo bem? Vamos brincar juntos de novo nas férias de verão!”",
           "Ao meio-dia daquele mesmo dia, quem recolheu o cartão-postal de Yūto na caixa vermelha dos correios foi, claro, o próprio Sora. Ao ver o desenho todo colorido de giz de cera, Sora ficou radiante e abriu um sorriso espontâneo.",
-          "As palavras pensadas de todo coração atravessam o céu e sempre encontram quem precisam alcançar. Tocando — trim-trim — a campainha da bicicleta azul, Sora saiu pedalando outra vez pela cidade ensolarada.",
+          "As palavras pensadas de todo coração atravessam o céu e sempre encontram quem precisam alcançar. Tocando, trim-trim, a campainha da bicicleta azul, Sora saiu pedalando outra vez pela cidade ensolarada.",
         ],
         glossaryMeanings: [
           "acordar; despertar",
@@ -405,8 +405,8 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         paragraphTranslations: [
           "Numa linha ferroviária local que serpenteia devagar pelas montanhas existe uma pequena estação de madeira chamada Momijidani. A figura mais querida da estação é a chefe de estação tricolor chamada “Mikan”. Todos os dias às oito da manhã, Mikan veste um pequeno quepe azul-marinho e se senta ao lado da catraca.",
           "Quando os estudantes do ensino médio e os trabalhadores passam dizendo “Bom dia, chefe Mikan!”, ela responde com um “miau” bem mansinho. Mesmo nas manhãs frias de inverno, basta olhar para as costas redondinhas de Mikan para todo mundo abrir um sorriso sem perceber.",
-          "Até alguns anos atrás, pouquíssima gente usava aquela estação, e o lugar parecia bem vazio. Mas, desde que a senhora da lojinha da estação acolheu Mikan — que antes era uma gatinha perdida — e ela foi nomeada oficialmente chefe de estação, aumentou muito o número de visitantes que vêm de longe de trem nos fins de semana só para conhecê-la.",
-          "Depois do almoço, Mikan tira um cochilo gostoso num banco batido de sol. Basta ouvir o barulhinho — taca-taca — do trem chegando para ela arregalar os olhos na hora e observar a plataforma. Hoje também, graças à gata chefe de estação, o tempo corre mais quentinho naquela pequena estação.",
+          "Até alguns anos atrás, pouquíssima gente usava aquela estação, e o lugar parecia bem vazio. Mas, desde que a senhora da lojinha da estação acolheu Mikan, que antes era uma gatinha perdida, e ela foi nomeada oficialmente chefe de estação, aumentou muito o número de visitantes que vêm de longe de trem nos fins de semana só para conhecê-la.",
+          "Depois do almoço, Mikan tira um cochilo gostoso num banco batido de sol. Basta ouvir o barulhinho, taca-taca, do trem chegando para ela arregalar os olhos na hora e observar a plataforma. Hoje também, graças à gata chefe de estação, o tempo corre mais quentinho naquela pequena estação.",
         ],
         glossaryMeanings: [
           "construção de madeira",
@@ -428,9 +428,9 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         subtitle: "A Carta Encontrada no Sebo",
         paragraphTranslations: [
           "Numa tarde de outono em que passeava por Demachiyanagi, em Kyoto, entrei em um sebo com uma placa antiga de madeira. Em meio ao cheiro tranquilo de papel envelhecido e tinta, comprei uma coletânea de ensaios de lombada levemente desbotada pelo sol e a levei para casa.",
-          "Enquanto folheava o livro no meu quarto, deslizaram da página oitenta e quatro uma folha seca de bordo e uma folha de papel de carta dobrada. Trazia uma data de trinta anos atrás, escrita em tinta azul de caneta-tinteiro: “O livro que você me emprestou era ótimo! Mesmo depois de formados, vamos conversar de novo algum dia no encontro dos rios no Kamo. — Kenta.”",
+          "Enquanto folheava o livro no meu quarto, deslizaram da página oitenta e quatro uma folha seca de bordo e uma folha de papel de carta dobrada. Trazia uma data de trinta anos atrás, escrita em tinta azul de caneta-tinteiro: “O livro que você me emprestou era ótimo! Mesmo depois de formados, vamos conversar de novo algum dia no encontro dos rios no Kamo. Kenta.”",
           "Olhando bem para a contracapa interna do livro, notei as iniciais “S.M.” anotadas bem de leve a lápis. Curiosa, voltei ao sebo na semana seguinte e mostrei com cuidado a carta ao dono de cabelos brancos e expressão bondosa.",
-          "No instante em que leu o bilhete, o livreiro tirou os óculos surpreso e deu uma risada serena. “Este livro era meu — emprestei ao meu melhor amigo na época da faculdade. Ele foi transferido de repente e perdemos contato, mas, depois de tantas voltas, o livro acabou voltando para a minha loja.” Lá fora, na janela, o vento de outono carregava justamente mais folhas de bordo.",
+          "No instante em que leu o bilhete, o livreiro tirou os óculos surpreso e deu uma risada serena. “Este livro era meu, emprestei ao meu melhor amigo na época da faculdade. Ele foi transferido de repente e perdemos contato, mas, depois de tantas voltas, o livro acabou voltando para a minha loja.” Lá fora, na janela, o vento de outono carregava justamente mais folhas de bordo.",
         ],
         glossaryMeanings: [
           "lombada (de um livro)",
@@ -455,7 +455,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
           "Nas primeiras horas de maio, a névoa branca que sobe do rio Uji envolve suavemente os campos de chá pelas colinas onduladas de Kyoto. Essa umidade delicada e a diferença de temperatura entre o dia e a noite são justamente a dádiva natural que cultiva o chá de Uji, macio e intensamente aromático.",
           "As folhas destinadas ao matcha são protegidas da luz direta do sol por duas ou três semanas antes da colheita, sob esteiras de junco ou coberturas escuras. Dizem que, ao suavizar a luz solar, reduz-se o amargor e surgem um umami profundo e um verde vivo inconfundível.",
           "Quando começa a colheita, os artesãos colhem com a ponta dos dedos, folha por folha e em ritmo constante, cuidando para não machucar os brotos novos. As folhas colhidas são cozidas no vapor imediatamente, secas e separadas com esmero de talos e nervuras.",
-          "Por fim, ao serem moídas lentamente nos tradicionais moinhos de pedra, nasce enfim o matcha de textura finíssima — em uma hora, um moinho produz apenas algumas dezenas de gramas. Por trás do perfume fresco que sobe de uma tigela de chá vivem em silêncio a névoa da manhã e o cuidado paciente das mãos humanas.",
+          "Por fim, ao serem moídas lentamente nos tradicionais moinhos de pedra, nasce enfim o matcha de textura finíssima, em uma hora, um moinho produz apenas algumas dezenas de gramas. Por trás do perfume fresco que sobe de uma tigela de chá vivem em silêncio a névoa da manhã e o cuidado paciente das mãos humanas.",
         ],
         glossaryMeanings: [
           "névoa de rio",
@@ -502,9 +502,9 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         subtitle: "Café Coado por um Robô",
         paragraphTranslations: [
           "Dias atrás, visitei uma cafeteria muito comentada no centro comercial de Tóquio. Instalado bem no meio do balcão está um braço robótico branco. Assim que o cliente escolhe num tablet o grão e o grau de torra preferidos, o robô acomoda o pó recém-moído no filtro e inicia a extração coada com movimentos suaves.",
-          "Dizem que a temperatura da água, os segundos de pré-infusão e até o movimento circular delicado ao despejar a água reproduzem com exatidão os dados de baristas experientes. Ao levar à boca o primeiro gole, espalhou-se um aroma limpo, sem notas ásperas — e, para ser sincero, fiquei surpreso com o quanto estava gostoso, muito além do que eu imaginava.",
+          "Dizem que a temperatura da água, os segundos de pré-infusão e até o movimento circular delicado ao despejar a água reproduzem com exatidão os dados de baristas experientes. Ao levar à boca o primeiro gole, espalhou-se um aroma limpo, sem notas ásperas, e, para ser sincero, fiquei surpreso com o quanto estava gostoso, muito além do que eu imaginava.",
           "O curioso, porém, é que também havia dois atendentes humanos na loja, conversando sobre o tempo com clientes habituais e escolhendo a música ideal para a tarde chuvosa. Os funcionários sorriem ao explicar que, justamente por o robô cuidar da extração precisa, as pessoas ganham mais tranquilidade para se dedicar ao atendimento.",
-          "À medida que a tecnologia avança, não é raro sentir receio de que as máquinas tomem o trabalho humano. Mas, saboreando aquela xícara precisa enquanto trocava algumas palavras despretensiosas com a equipe, senti que a exatidão das máquinas e o calor humano talvez não precisem competir — podem simplesmente se complementar.",
+          "À medida que a tecnologia avança, não é raro sentir receio de que as máquinas tomem o trabalho humano. Mas, saboreando aquela xícara precisa enquanto trocava algumas palavras despretensiosas com a equipe, senti que a exatidão das máquinas e o calor humano talvez não precisem competir, podem simplesmente se complementar.",
         ],
         glossaryMeanings: [
           "grau de torra (do café)",

@@ -438,8 +438,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                     ? "Boa! No estudo real, isso avança o cartão automaticamente."
                     : "Nice! In real Study, that advances the card automatically."
                   : isPt
-                    ? "Sem problema — no estudo real, o cartão volta logo para reforçar."
-                    : "No worries — in real Study, it comes right back for another try."
+                    ? "Sem problema. No estudo real, o cartão volta logo para reforçar."
+                    : "No worries. In real Study, it comes right back for another try."
               );
               setKanjiResetKey((k) => k + 1);
             }}
@@ -626,8 +626,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 ? "Correto! 行く → 行こう（いこう）antes de と思っています."
                 : "Exact match! 行く → 行こう（いこう）before と思っています."
               : isPt
-                ? "Esperado: 行こう（いこう）— verbo grupo I 行く muda く → こう na forma volitiva."
-                : "Expected: 行こう（いこう）— Group I verb 行く changes く → こう for the volitional form.",
+                ? "Esperado: 行こう（いこう）. O verbo grupo I 行く muda く → こう na forma volitiva."
+                : "Expected: 行こう（いこう）. Group I verb 行く changes く → こう for the volitional form.",
           });
         };
 
@@ -635,8 +635,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
           <div className="space-y-4">
             <div className="text-xs text-[var(--nook-ink-muted)]">
               {isPt
-                ? "Forma volitiva (〜ようと思っています — planejo)"
-                : "Volitional form (〜ようと思っています — planning to)"}
+                ? "Forma volitiva (〜ようと思っています: planejo)"
+                : "Volitional form (〜ようと思っています: planning to)"}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
               <span>

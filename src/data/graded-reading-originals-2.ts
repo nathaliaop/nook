@@ -14,7 +14,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     englishTitle: "The Alleyway Clock and the Blue Envelope",
     levelBadge: "Steady · N4",
     blurb:
-      "Inside a quiet Kyoto antique shop, a stopped wall clock hides a faded blue envelope—and a gentle decades-old mystery.",
+      "Inside a quiet Kyoto antique shop, a stopped wall clock hides a faded blue envelope, and a gentle decades-old mystery.",
     chapters: [
       {
         title: "第一章・止まった振り子",
@@ -69,12 +69,12 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "メモには、四十年[よんじゅうねん]前[まえ]の十一月[じゅういちがつ]の日付[ひづけ]と、丁寧[ていねい]な字[じ]で短[みじか]い言葉[ことば]が残[のこ]っていました。『時計[とけい]が五時[ごじ]を打[う]つころ、柳[やなぎ]の橋[はし]のそばで待[ま]っています。これまで本当[ほんとう]にありがとう。　Ｈ・Ｋ』。",
             english:
-              "On the note, beside a November date from forty years ago, a short message remained in neat handwriting: 'When the clock strikes five, I will be waiting by Willow Bridge. Thank you truly for everything. — H.K.'",
+              "On the note, beside a November date from forty years ago, a short message remained in neat handwriting: 'When the clock strikes five, I will be waiting by Willow Bridge. Thank you truly for everything. H.K.'",
           },
           {
             text: "「つばき、というのは人[ひと]の名前[なまえ]かな。それとも、お店[みせ]の名前[なまえ]だろうか」とわたしはつぶやきました。絵葉書[えはがき]の裏[うら]をよく見[み]ると、小[ちい]さなコーヒーカップのスタンプが薄[うす]く押[お]されていることに気[き]づきました。",
             english:
-              "'I wonder if Tsubaki is a person’s name—or the name of a shop,' I murmured. Looking closely at the back of the postcard, I noticed the faint imprint of a tiny coffee-cup stamp.",
+              "'I wonder if Tsubaki is a person’s name, or the name of a shop,' I murmured. Looking closely at the back of the postcard, I noticed the faint imprint of a tiny coffee-cup stamp.",
           },
         ],
         glossary: [
@@ -143,7 +143,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "ちょうどその瞬間[しゅんかん]、古時計[ふるどけい]の針[はり]が五時[ごじ]を指[さ]しました。ボーン、ボーン、と深[ふか]くて温[あたた]かい鐘[かね]の音[おと]が五回[ごかい]鳴[な]り響[ひび]きます。四十年[よんじゅうねん]の時[とき]を越[こ]えて届[とど]いた約束[やくそく]に、夕暮[ゆうぐ]れの喫茶店[きっさてん]は優[やさ]しい拍手[はくしゅ]に包[つつ]まれました。",
             english:
-              "At that exact moment, the hands of the old clock reached five. Bong, bong—a deep, warm chime rang out five times. As a promise arrived forty years later, the twilight café filled with soft applause.",
+              "At that exact moment, the hands of the old clock reached five. Bong, bong, a deep, warm chime rang out five times. As a promise arrived forty years later, the twilight café filled with soft applause.",
           },
         ],
         glossary: [
@@ -298,7 +298,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "夢[ゆめ]だったのだろうかと思[おも]いながらコートのポケットに手[て]を入[い]れると、三日月[みかづき]の穴[あな]が開[あ]いた厚紙[あつがみ]の切符[きっぷ]と、薄[うす]い青緑[あおみどり]のシーグラスが一粒[ひとつぶ]、確[たし]かに指[ゆび]に触[ふ]れた。ぼくは深呼吸[しんこきゅう]をして、朝[あさ]の光[ひかり]の中[なか]へ歩[ある]き出[だ]した。",
             english:
-              "Wondering if it had all been a dream, I slipped my hand into my coat pocket—and my fingers met a thick cardboard ticket with a crescent cutout and a single pale sea-green pebble of sea glass. Taking a deep breath, I walked out into the morning light.",
+              "Wondering if it had all been a dream, I slipped my hand into my coat pocket, and my fingers met a thick cardboard ticket with a crescent cutout and a single pale sea-green pebble of sea glass. Taking a deep breath, I walked out into the morning light.",
           },
         ],
         glossary: [
@@ -378,7 +378,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     levelBadge: "Stretch · N3",
     readTimeLabel: "4 min",
     blurb:
-      "A reflective essay on using AI as a gentle evening sounding board—while keeping the messy, human words truly our own.",
+      "A reflective essay on using AI as a gentle evening sounding board, while keeping the messy, human words truly our own.",
     chapters: [
       {
         title: "AIと書くわたしの日記",
@@ -393,17 +393,17 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "最初[さいしょ]のうちは、今日[きょう]あった出来事[できごと]を箇条書[かじょうが]きにして渡[わた]し、きれいな文章[ぶんしょう]に整[ととの]えてもらっていた。確[たし]かに読[よ]みやすい日記[にっき]はすぐ完成[かんせい]する。しかし、一週間[いっしゅうかん]後[ご]に読[よ]み返[かえ]したとき、どこか他人[たにん]の記録[きろく]を読[よ]んでいるような違和感[いわかん]を覚[おぼ]えた。",
             english:
-              "At first, I handed over bullet points of my day and asked it to polish them into smooth prose. Certainly, a tidy diary entry appeared right away. Yet when I reread those entries a week later, I felt an odd unease—as though I were reading a stranger’s log.",
+              "At first, I handed over bullet points of my day and asked it to polish them into smooth prose. Certainly, a tidy diary entry appeared right away. Yet when I reread those entries a week later, I felt an odd unease, as though I were reading a stranger’s log.",
           },
           {
             text: "そこで使[つか]い方[かた]を変[か]えてみた。文章[ぶんしょう]を代[か]わりに書[か]かせるのではなく、『今日[きょう]、少[すこ]し気[き]にかかったことは何[なに]？』と一[ひと]つだけ質問[しつもん]を投[な]げかけてもらうことにしたのだ。すると不思議[ふしぎ]なことに、自分[じぶん]でも忘[わす]れかけていた同僚[どうりょう]の一言[ひとこと]や、帰[かえ]り道[みち]の夕焼[ゆうや]けの色[いろ]が次々[つぎつぎ]と思[おも]い出[だ]された。",
             english:
-              "So I changed my approach. Instead of asking the AI to write for me, I asked it to pose just one gentle question, such as 'What lingered in your mind today?' Strangely enough, details I had nearly forgotten—a passing remark from a colleague, the color of the sunset on my walk home—came flooding back one by one.",
+              "So I changed my approach. Instead of asking the AI to write for me, I asked it to pose just one gentle question, such as 'What lingered in your mind today?' Strangely enough, details I had nearly forgotten, a passing remark from a colleague, the color of the sunset on my walk home, came flooding back one by one.",
           },
           {
             text: "道具[どうぐ]がどれだけ賢[かしこ]くなっても、迷[まよ]いながら言葉[ことば]を選[えら]ぶ時間[じかん]そのものが、心[こころ]を整理[せいり]してくれるのだと思[おも]う。今[いま]も私[わたし]はAIに小[ちい]さな問[と]いをもらったあと、最後[さいご]の五行[ごぎょう]だけは少[すこ]し不格好[ぶかっこう]でも自分[じぶん]の手[て]でノートに書[か]き残[のこ]している。",
             english:
-              "No matter how clever our tools become, I think it is the act of hesitating and choosing our own words that actually untangles the mind. Even now, after receiving a small prompt from AI, I write the final five lines by hand in my notebook—slightly imperfect, yet unmistakably mine.",
+              "No matter how clever our tools become, I think it is the act of hesitating and choosing our own words that actually untangles the mind. Even now, after receiving a small prompt from AI, I write the final five lines by hand in my notebook, slightly imperfect, yet unmistakably mine.",
           },
         ],
         glossary: [
@@ -454,7 +454,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "忙[いそが]しい毎日[まいにち]の中[なか]では、木々[きぎ]の変化[へんか]に気[き]づかないこともあります。そんなとき、仕事[しごと]帰[がえ]りに立[た]ち寄[よ]ったコンビニで季節限定[きせつげんてい]の一品[いっぴん]を手[て]に取[と]ると、「ああ、もうこんな時期[じき]か」と少[すこ]しだけ心[こころ]がほぐれるのです。",
             english:
-              "During busy weeks, it is easy to miss the shifting colors of the trees. At times like those, stopping by a convenience store on the way home and picking up a seasonal treat makes you pause—'Ah, it’s already that time of year'—and lets your shoulders relax just a little.",
+              "During busy weeks, it is easy to miss the shifting colors of the trees. At times like those, stopping by a convenience store on the way home and picking up a seasonal treat makes you pause, 'Ah, it’s already that time of year', and lets your shoulders relax just a little.",
           },
         ],
         glossary: [
@@ -493,9 +493,9 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
               "On a golden October morning, Clara is tidying the old atlases in the bookshop where she works, in Bordeaux’s Chartrons district. Between two heavy volumes devoted to the Garonne, her fingers brush an unusual object: a small notebook bound in cobalt-blue cloth, tucked right at the back of the shelf.",
           },
           {
-            text: "Elle l’ouvre avec prudence, pensant y trouver l’adresse d’un client distrait. Mais la première page ne porte aucun nom. À la place, une fine écriture à l’encre sépia indique simplement une date — « 14 octobre » — suivie d’une phrase énigmatique : « Ne pas oublier ce qui dort derrière le balcon aux lys. »",
+            text: "Elle l’ouvre avec prudence, pensant y trouver l’adresse d’un client distrait. Mais la première page ne porte aucun nom. À la place, une fine écriture à l’encre sépia indique simplement une date, « 14 octobre », suivie d’une phrase énigmatique: « Ne pas oublier ce qui dort derrière le balcon aux lys. »",
             english:
-              "She opens it carefully, expecting to find the address of a forgetful customer. Yet the first page bears no name. Instead, fine handwriting in sepia ink notes only a date—'October 14'—followed by a puzzling sentence: 'Do not forget what sleeps behind the lily balcony.'",
+              "She opens it carefully, expecting to find the address of a forgetful customer. Yet the first page bears no name. Instead, fine handwriting in sepia ink notes only a date, 'October 14', followed by a puzzling sentence: 'Do not forget what sleeps behind the lily balcony.'",
           },
           {
             text: "En feuilletant les pages épaisses, Clara découvre une dizaine de croquis à l’aquarelle d’une grande finesse. On y reconnaît les façades en pierre blonde de Bordeaux, les mâts des bateaux sur le fleuve, et surtout la cour intérieure d’un vieil immeuble ornée d’une grille en fer forgé dessinant des fleurs de lys.",
@@ -531,9 +531,9 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
               "Turning down Rue Notre-Dame, her gaze catches abruptly on the first floor of a former wine merchant’s house. There, right above an olive-green gate, stretches the exact lily balcony drawn in the notebook. Her heart beating a little faster, she examines the margin of the matching sketch.",
           },
           {
-            text: "Sous le dessin, une note minuscule avait échappé à sa première lecture : « Étui laissé chez M. Henri — atelier au fond de la cour. » Clara hésite deux secondes devant la lourde porte entrouverte, puis traverse le passage pavé où poussent des fougères dans des pots en terre cuite.",
+            text: "Sous le dessin, une note minuscule avait échappé à sa première lecture: « Étui laissé chez M. Henri, atelier au fond de la cour. » Clara hésite deux secondes devant la lourde porte entrouverte, puis traverse le passage pavé où poussent des fougères dans des pots en terre cuite.",
             english:
-              "Beneath the drawing, a tiny note had escaped her first glance: 'Case left with M. Henri—workshop at the back of the courtyard.' Clara hesitates for two seconds before the heavy, half-open door, then crosses the cobblestone passage lined with ferns in terracotta pots.",
+              "Beneath the drawing, a tiny note had escaped her first glance: 'Case left with M. Henri, workshop at the back of the courtyard.' Clara hesitates for two seconds before the heavy, half-open door, then crosses the cobblestone passage lined with ferns in terracotta pots.",
           },
           {
             text: "Au fond de la cour, une verrière laisse voir un établi couvert de rabots minuscules, de flacons ambrés et de violons suspendus par le manche. Une odeur chaleureuse de bois d’érable et de résine flotte dans l’air. Clara frappe doucement à la vitre.",
@@ -600,7 +600,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "Monsieur Henri apporte alors un violoncelle d’étude fraîchement accordé et deux chaises en bois près des fougères. Sans se faire prier, Éléonore pose l’archet sur les cordes. Une mélodie douce, légèrement mélancolique mais pleine de lumière, s’élève bientôt jusqu’au balcon aux fleurs de lys.",
             english:
-              "Monsieur Henri then brings out a freshly tuned studio cello and two wooden chairs near the ferns. Needing no coaxing, Éléonore sets the bow upon the strings. A gentle melody—slightly wistful yet brimming with light—soon rises toward the lily balcony.",
+              "Monsieur Henri then brings out a freshly tuned studio cello and two wooden chairs near the ferns. Needing no coaxing, Éléonore sets the bow upon the strings. A gentle melody, slightly wistful yet brimming with light, soon rises toward the lily balcony.",
           },
           {
             text: "Quelques voisins ouvrent leur fenêtre pour écouter en silence, tandis que le soleil descend lentement derrière les toits d’ardoise. En repartant vers la librairie avec une aquarelle que lui a offerte Éléonore, Clara songe qu’il suffit parfois d’un peu de curiosité pour réveiller la musique endormie d’une ville.",
@@ -755,7 +755,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
           {
             text: "Quand le planeur postal s’élance depuis le ponton et plonge à travers les nuages vers la côte, Marin reste un moment appuyé au bastingage de laiton. Il sait désormais que certaines merveilles ne demandent ni hâte ni perfection, mais seulement qu’on prenne le temps d’écouter la saison qu’elles attendent.",
             english:
-              "When the postal glider launches from the deck and dives through the clouds toward the coast, Marin lingers a moment leaning on the brass railing. He knows now that certain wonders ask for neither haste nor perfection—only the patience to listen for the season they are waiting for.",
+              "When the postal glider launches from the deck and dives through the clouds toward the coast, Marin lingers a moment leaning on the brass railing. He knows now that certain wonders ask for neither haste nor perfection, only the patience to listen for the season they are waiting for.",
           },
         ],
         glossary: [

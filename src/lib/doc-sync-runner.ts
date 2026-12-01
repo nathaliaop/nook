@@ -530,7 +530,7 @@ export async function runDocsSyncForUser(params: {
       return {
         ok: false,
         status: 503,
-        error: "Unable to save Google Docs sync progress right now — please try again.",
+        error: "Unable to save Google Docs sync progress right now. Please try again.",
       };
     }
 
@@ -557,7 +557,7 @@ export async function runDocsSyncForUser(params: {
     failedExtractions,
     message:
       newlyExtractedItems.length > 0
-        ? `Synced ${docsChecked} Google Docs — added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint${suffix}`
-        : `Checked ${docsChecked} Google Docs — everything is already up to date${suffix}`,
+        ? `Synced ${docsChecked} Google Docs: added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint${suffix}`
+        : `Checked ${docsChecked} Google Docs: everything is already up to date${suffix}`,
   };
 }

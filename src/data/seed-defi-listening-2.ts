@@ -16,7 +16,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "Défi 2 U1 · Écoute",
     payload: {
-      askHint: "Listen for online shopping & delivery vocabulary, quantities, and everyday consumption habits.",
+      askHint: "Listen for online shopping and delivery vocabulary, quantities, and everyday consumption habits.",
       variants: [
         {
           audioText: "Bonjour, notre livreur est passé ce matin mais vous étiez absent. Votre colis vous attend au point relais de la rue Pasteur jusqu’à vendredi dix-neuf heures.",
@@ -29,7 +29,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Bonjour, notre livreur est passé ce matin mais vous étiez absent. Votre colis vous attend au point relais de la rue Pasteur jusqu’à vendredi dix-neuf heures.",
           english: "Hello, our delivery driver came by this morning, but you were out. Your parcel is waiting for you at the Rue Pasteur pickup point until Friday at 7:00 p.m.",
-          note: "vocabulaire e-commerce — livreur, colis, point relais",
+          note: "vocabulaire e-commerce: livreur, colis, point relais",
         },
         {
           audioText: "Depuis un an, j’achète beaucoup moins de vêtements neufs. Je passe un peu de temps le dimanche à revendre mes anciens livres et mes pulls sur une appli de seconde main.",
@@ -55,7 +55,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Service client bonjour : nous sommes désolés pour l’erreur de taille dans votre commande. Vous avez une étiquette de retour gratuite dans le carton, et le remboursement prend trois jours.",
           english: "Hello, customer service: we’re sorry for the size mistake in your order. You have a free return label in the box, and the refund takes three days.",
-          note: "e-commerce — commande, étiquette de retour, remboursement",
+          note: "e-commerce: commande, étiquette de retour, remboursement",
         },
       ],
     },
@@ -81,7 +81,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Salut, c’est Sarah ! J’ai réservé le resto pour l’anniversaire de Thomas et je lui ai envoyé l’heure, mais surtout ne lui dis pas que ses parents viennent aussi !",
           english: "Hi, it’s Sarah! I booked the restaurant for Thomas’s birthday and sent him the time, but above all don’t tell him his parents are coming too!",
-          note: "COI (lui = à Thomas) — envoyer à / dire à",
+          note: "COI (lui = à Thomas): envoyer à / dire à",
         },
         {
           audioText: "Ma voisine du dessus mettait la musique très fort le soir. Hier, je l’ai croisée dans l’escalier, je lui ai parlé calmement et elle m’a promis de baisser le son.",
@@ -133,7 +133,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Ce deux-pièces donne sur une cour intérieure : il est beaucoup plus calme et plus lumineux que votre ancien logement, même s’il est un peu plus petit.",
           english: "This one-bedroom overlooks an inner courtyard: it’s much quieter and brighter than your old place, even though it’s a bit smaller.",
-          note: "comparatifs — beaucoup plus ... que / un peu plus petit",
+          note: "comparatifs: beaucoup plus ... que / un peu plus petit",
         },
         {
           audioText: "Depuis que j’ai quitté Paris pour Toulouse, mon loyer coûte presque deux fois moins cher. Pour moi, le bord du canal est vraiment le quartier le plus agréable de la ville.",
@@ -185,7 +185,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Dimanche, nous sommes partis tôt en randonnée dans les Alpes. On s’est un peu perdus près du lac, mais finalement on est redescendus avant la nuit.",
           english: "Sunday, we set off early for a hike in the Alps. We got a bit lost near the lake, but in the end we came back down before nightfall.",
-          note: "passé composé avec être — sommes partis, s’est perdus, est redescendus",
+          note: "passé composé avec être: sommes partis, s’est perdus, est redescendus",
         },
         {
           audioText: "Quelle matinée ! Je suis sortie de chez moi en courant, j’ai oublié mes clés sur la table et j’ai dû remonter au quatrième étage. Heureusement, j’ai quand même eu ma navette !",
@@ -211,7 +211,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Cette librairie fête ses trente ans ! Deux sœurs l’ont fondée en mille neuf cent quatre-vingt-quinze, et l’an dernier elles ont entièrement rénové la salle de lecture.",
           english: "This bookstore is celebrating its 30th anniversary! Two sisters founded it in 1995, and last year they completely renovated the reading room.",
-          note: "accord COD placé avant avoir — l’ont fondée (la librairie)",
+          note: "accord COD placé avant avoir: l’ont fondée (la librairie)",
         },
       ],
     },
@@ -301,7 +301,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "Stand up only once a day right before going home",
           ],
           transcript: "Si vous travaillez assis toute la journée, vous pourriez faire une pause de cinq minutes chaque heure. Étirez-vous le dos et allez marcher à midi : ne la sautez pas, cette promenade !",
-          english: "If you work sitting down all day, you could take a five-minute break every hour. Stretch your back and go for a walk at noon — don’t skip that walk!",
+          english: "If you work sitting down all day, you could take a five-minute break every hour. Stretch your back and go for a walk at noon; don’t skip that walk!",
           note: "pourriez (conseil) · impératif affirmatif (étirez-vous) vs. négatif (ne la sautez pas)",
         },
         {
@@ -354,7 +354,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "La pièce d’hier soir était formidable : rien n’était prévisible, les décors changeaient tout le temps et personne n’a quitté la salle avant le dernier salut.",
           english: "Last night’s play was wonderful: nothing was predictable, the sets kept changing, and nobody left the theater before the final bow.",
-          note: "négation sujet — rien ne ... / personne ne ...",
+          note: "négation sujet: rien ne ... / personne ne ...",
         },
         {
           audioText: "Attention, pour la séance de dix-neuf heures, il n’y a plus de billets disponibles. Pour celle de vingt-et-une heures trente, il ne reste que cinq places au balcon.",
@@ -406,10 +406,10 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Le TER à destination de Chamonix va entrer en gare voie quatre. Veuillez monter calmement ; les navettes pour le parc national partent directement devant la place.",
           english: "The regional train bound for Chamonix is arriving at Platform 4. Please board calmly; shuttles to the national park depart directly from the square out front.",
-          note: "adverbes en -ment — calmement, directement",
+          note: "adverbes en -ment: calmement, directement",
         },
         {
-          audioText: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux — j’en ai déjà mangé deux !",
+          audioText: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux; j’en ai déjà mangé deux !",
           question: "How did the speaker find the bagel bakery in Montreal?",
           correctAnswer: "While strolling leisurely through the Mile End this morning",
           distractors: [
@@ -417,8 +417,8 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
             "A friend delivered two bagels directly to her hotel",
             "She looked for it all morning but it was already closed",
           ],
-          transcript: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux — j’en ai déjà mangé deux !",
-          english: "Greetings from Montreal! I arrived safely, and while strolling peacefully through the Mile End this morning, I found a tiny shop with delicious bagels — I’ve already eaten two!",
+          transcript: "Salut de Montréal ! Je suis bien arrivée et, en me promenant tranquillement dans le Mile End ce matin, j’ai trouvé une petite boulangerie de bagels délicieux; j’en ai déjà mangé deux !",
+          english: "Greetings from Montreal! I arrived safely, and while strolling peacefully through the Mile End this morning, I found a tiny shop with delicious bagels: I’ve already eaten two!",
           note: "gérondif pronominal (en me promenant) · tranquillement · en (bagels)",
         },
       ],
@@ -577,7 +577,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Attention, la table ronde à laquelle participent trois écrivains francophones n’aura pas lieu dans l’amphithéâtre : elle est déplacée en salle deux cent quatre.",
           english: "Attention: the roundtable in which three Francophone writers are taking part will not be held in the amphitheater; it has been moved to Room 204.",
-          note: "relatif composé — à laquelle (participer À la table ronde)",
+          note: "relatif composé: à laquelle (participer À la table ronde)",
         },
       ],
     },
@@ -772,7 +772,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Ces places goudronnées accumulaient tellement de chaleur en juillet que la ville a décidé de planter quatre cents arbres le long des avenues.",
           english: "Those asphalt squares trapped so much heat in July that the city decided to plant 400 trees along the avenues.",
-          note: "conséquence — tellement de + nom + que",
+          note: "conséquence: tellement de + nom + que",
         },
         {
           audioText: "Les collectes de déchets sur les plages sont utiles, bien sûr. Toutefois, à moins qu’on ne limite les emballages jetables à la source, le plastique continuera d’envahir l’océan.",
@@ -785,7 +785,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
           ],
           transcript: "Les collectes de déchets sur les plages sont utiles, bien sûr. Toutefois, à moins qu’on ne limite les emballages jetables à la source, le plastique continuera d’envahir l’océan.",
           english: "Beach waste cleanups are useful, of course. However, unless we limit disposable packaging at the source, plastic will keep flooding the ocean.",
-          note: "condition restrictive — à moins que (+ ne explétif) + subjonctif",
+          note: "condition restrictive: à moins que (+ ne explétif) + subjonctif",
         },
       ],
     },
@@ -855,7 +855,7 @@ export const DEFI_EXTRA_LISTENING_ITEMS: StudyItem[] = [
         {
           audioText: "Si les architectes avaient pensé à l’accessibilité dès le départ, n’importe qui aurait pu entrer dans ce bâtiment sans demander d’aide. Aujourd’hui, il est indispensable de corriger ça.",
           question: "What does the accessibility designer say about the building?",
-          correctAnswer: "If accessibility had been planned from the start, anyone could have entered unaided — and fixing it now is essential",
+          correctAnswer: "If accessibility had been planned from the start, anyone could have entered unaided, and fixing it now is essential",
           distractors: [
             "The building was already designed so anyone can enter without assistance",
             "It is impossible to make older buildings accessible today",

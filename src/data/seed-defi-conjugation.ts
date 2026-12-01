@@ -70,14 +70,14 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 · Conjugation",
     payload: {
-      cue: "Conjugate naître in the passé composé (ma grand-mère — watch auxiliary & agreement)",
+      cue: "Conjugate naître in the passé composé (ma grand-mère; watch auxiliary and agreement)",
       before: "Ma grand-mère",
       baseVerb: "naître",
       after: "dans un petit village près de Lyon.",
       acceptedAnswers: ["est née"],
       answerDisplay: "est née",
       explanation: "Naître uses être in the passé composé with irregular past participle né -> est née (feminine agreement).",
-      askHint: "Dr. & Mrs. Vandertramp pair: naître (est né/née) and mourir (est mort/morte).",
+      askHint: "Dr. and Mrs. Vandertramp pair: naître (est né/née) and mourir (est mort/morte).",
     },
   },
   {
@@ -149,7 +149,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
       acceptedAnswers: ["en sachant"],
       answerDisplay: "en sachant",
       explanation: "Only three French verbs have irregular gérondifs/present participles: être (en étant), avoir (en ayant), and savoir (en sachant).",
-      askHint: "Never *en savant — savoir uses the stem sach- (also used in the subjonctif).",
+      askHint: "Never *en savant: savoir uses the stem sach- (also used in the subjonctif).",
     },
   },
 
@@ -162,7 +162,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 · Conjugation",
     payload: {
-      cue: "Conjugate devoir in the imparfait (je — past habit)",
+      cue: "Conjugate devoir in the imparfait (je; past habit)",
       before: "Avant le télétravail, je",
       baseVerb: "devoir",
       after: "prendre deux bus tous les matins.",
@@ -198,7 +198,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U3 · Conjugation",
     payload: {
-      cue: "Conjugate pouvoir in the conditionnel présent (nous — si + imparfait)",
+      cue: "Conjugate pouvoir in the conditionnel présent (nous; si + imparfait)",
       before: "Si nous empruntions moins de mots, nous",
       baseVerb: "pouvoir",
       after: "en inventer de nouveaux.",
@@ -216,7 +216,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U4 · Conjugation",
     payload: {
-      cue: "Conjugate partir in the plus-que-parfait (elle — before the curtain rose)",
+      cue: "Conjugate partir in the plus-que-parfait (elle; before the curtain rose)",
       before: "Quand je suis arrivé au théâtre, la troupe",
       baseVerb: "partir",
       after: "déjà en coulisses.",
@@ -234,7 +234,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 · Conjugation",
     payload: {
-      cue: "Conjugate voir in the subjonctif passé (tu — anteriority after regretter que)",
+      cue: "Conjugate voir in the subjonctif passé (tu; anteriority after regretter que)",
       before: "Je regrette que tu n’",
       baseVerb: "voir",
       after: "pas ce documentaire avant la discussion.",
@@ -270,7 +270,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U7 · Conjugation",
     payload: {
-      cue: "Conjugate aller in the subjonctif présent (nous — watch the nous/vous stem!)",
+      cue: "Conjugate aller in the subjonctif présent (nous; watch the nous/vous stem!)",
       before: "Avant que nous",
       baseVerb: "aller",
       after: "trop loin, il faut réduire nos déchets.",
@@ -306,7 +306,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U9 · Conjugation",
     payload: {
-      cue: "Conjugate savoir in the conditionnel passé (j’ — unreal past hypothesis)",
+      cue: "Conjugate savoir in the conditionnel passé (j’; unreal past hypothesis)",
       before: "Si j’avais lu sa biographie plus tôt, j’",
       baseVerb: "savoir",
       after: "répondre à cette question.",

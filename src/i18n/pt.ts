@@ -11,7 +11,7 @@ export const PT_MESSAGES: Messages = {
     settings: "Ajustes",
     toggleTheme: "Alternar modo escuro / claro",
     paused: "Pausado",
-    tripBanner: "Modo viagem / pausa ativo — as revisões ficam congeladas sem acúmulo.",
+    tripBanner: "Modo viagem / pausa ativo. As revisões ficam congeladas sem acúmulo.",
     resume: "Retomar",
   },
   exerciseTypes: {
@@ -78,10 +78,10 @@ export const PT_MESSAGES: Messages = {
     nextReviewLabel: "Próxima revisão",
     welcomeTitle: "Bem-vinda ao nook",
     welcomeBody:
-      "Marque em Lições o que você já estudou — seu fluxo diário de estudo e o Jardim começam a partir daí.",
+      "Marque em Lições o que você já estudou. Seu fluxo diário de estudo e o Jardim começam a partir daí.",
     openLessons: "Escolher lições",
     studyAllUnlocked: "Voltar ao fluxo completo",
-    emptyQuickBody: "Nenhum cartão rápido pendente agora — desmarque Só rápidos para praticar exercícios digitados.",
+    emptyQuickBody: "Nenhum cartão rápido pendente agora. Desmarque Só rápidos para praticar exercícios digitados.",
     turnOffQuickOnly: "Desativar Só rápidos",
     celebration: {
       fullBloom: "Em flor",
@@ -110,7 +110,7 @@ export const PT_MESSAGES: Messages = {
     miniBook: "Minilivro",
     shortRead: "Curta",
     emptyReadShelf: "As histórias e minilivros concluídos ficam guardados aqui.",
-    emptyUnreadShelf: "Você já leu toda esta estante — releia seus favoritos no Arquivo.",
+    emptyUnreadShelf: "Você já leu toda esta estante. Releia seus favoritos no Arquivo.",
     backToShelf: "Voltar à estante",
     smartFurigana: "Furigana inteligente",
     allFurigana: "Todo furigana",
@@ -155,7 +155,7 @@ export const PT_MESSAGES: Messages = {
   lessons: {
     title: "Lições",
     weakSpots: "Pontos de atenção",
-    weakSpotsEmpty: "Nenhum ponto de atenção agora — cartões errados duas vezes se reúnem aqui com calma.",
+    weakSpotsEmpty: "Nenhum ponto de atenção agora. Cartões errados duas vezes se reúnem aqui com calma.",
     sprint: "Sprint",
     maintenance: "Manutenção",
     locked: "Bloqueada",
@@ -226,7 +226,7 @@ export const PT_MESSAGES: Messages = {
   },
   about: {
     title: "Sobre",
-    subtitle: "Repetição espaçada de japonês e francês — sem ofensivas, sem culpa.",
+    subtitle: "Repetição espaçada de japonês e francês, sem ofensivas e sem culpa.",
     exerciseTypesHeading: "Tipos de exercício",
     includedInQuick: "Só rápidos",
     fullSession: "Sessão completa",

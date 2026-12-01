@@ -54,7 +54,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       contextText:
         activeTab === "essays"
           ? `Desk -> Weekly Essays (${langFilter}). Learner is drafting or reviewing a Japanese/French composition.`
-          : `Desk -> Voice & Text Chat (${langFilter}). Learner is practicing live conversation or reviewing chat feedback.`,
+          : `Desk -> Voice and Text Chat (${langFilter}). Learner is practicing live conversation or reviewing chat feedback.`,
       language: langFilter,
       quickPrompts:
         activeTab === "essays"

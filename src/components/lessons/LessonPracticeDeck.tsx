@@ -302,8 +302,8 @@ export function LessonPracticeDeck({
           setEvalError(
             data.error ??
               (isPt
-                ? "A verificação por IA não conseguiu alcançar o servidor agora — toque em Tentar novamente."
-                : "AI check couldn’t reach the server right now — tap Retry.")
+                ? "A verificação por IA não conseguiu alcançar o servidor agora. Toque em Tentar novamente."
+                : "AI check couldn’t reach the server right now. Tap Retry.")
           );
           return;
         }
@@ -316,8 +316,8 @@ export function LessonPracticeDeck({
       } catch {
         setEvalError(
           isPt
-            ? "Erro de rede ao verificar sua resposta — toque em Tentar novamente."
-            : "Network error while checking your answer — tap Retry."
+            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
+            : "Network error while checking your answer. Tap Retry."
         );
       } finally {
         setEvaluating(false);
@@ -711,7 +711,7 @@ export function LessonPracticeDeck({
                         >
                           {evalResult.passed
                             ? evalResult.accentHint
-                              ? `${t.study.correct} — ${t.study.watchAccent.toLowerCase()}: ${evalResult.accentHint}`
+                              ? `${t.study.correct} · ${t.study.watchAccent.toLowerCase()}: ${evalResult.accentHint}`
                               : t.study.correct
                             : `${t.study.expected}: ${p.answerDisplay}`}
                         </div>

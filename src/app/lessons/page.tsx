@@ -24,7 +24,7 @@ interface TextbookSection {
 }
 
 const TEXTBOOKS: TextbookSection[] = [
-  { track: "mnn", title: "Minna no Nihongo 1 & 2", language: "JP" },
+  { track: "mnn", title: "Minna no Nihongo 1 and 2", language: "JP" },
   { track: "bkb", title: "Basic Kanji Book Vol. 1", language: "JP" },
   { track: "defi", title: "Défi 2–3", language: "FR" },
 ];

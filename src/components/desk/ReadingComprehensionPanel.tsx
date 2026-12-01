@@ -224,8 +224,8 @@ export function ReadingComprehensionPanel({
                     ? `${correctCount}/${questions.length} · Excelente compreensão!`
                     : `${correctCount}/${questions.length} · Spot-on comprehension!`
                   : isPt
-                    ? `${correctCount}/${questions.length} · Bom trabalho — releia os trechos acima se quiser.`
-                    : `${correctCount}/${questions.length} · Good catch — revisit the highlighted clues above anytime.`}
+                    ? `${correctCount}/${questions.length} · Bom trabalho. Releia os trechos acima se quiser.`
+                    : `${correctCount}/${questions.length} · Good catch. Revisit the highlighted clues above anytime.`}
               </span>
               {correctCount < questions.length && (
                 <button

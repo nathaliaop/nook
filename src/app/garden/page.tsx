@@ -242,8 +242,8 @@ export default function GardenPage() {
           <div className="py-2 text-center text-xs text-[var(--nook-ink-muted)]">
             {activePlants
               .map((p) => `${getLocalizedSpeciesName(p.speciesId, locale, 1)} (${p.language})`)
-              .join(" & ")}{" "}
-            — <span className="text-[var(--nook-ink)]">{dailyPhrase}</span>.
+              .join(locale === "pt" ? " e " : " and ")}{" "}
+            · <span className="text-[var(--nook-ink)]">{dailyPhrase}</span>.
           </div>
         )}
       </section>

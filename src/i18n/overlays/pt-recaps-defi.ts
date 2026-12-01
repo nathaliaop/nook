@@ -32,7 +32,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Você prefere este caderno ou aquele que é apagável?",
           "Essas invenções são úteis, sobretudo as do cotidiano.",
         ],
-        tip: "Equivale a “o que / a que / os de / aquele que” em português — nunca aparecem sozinhos sem complemento.",
+        tip: "Equivale a “o que / a que / os de / aquele que” em português, nunca aparecem sozinhos sem complemento.",
       },
       {
         summary:
@@ -113,7 +113,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "No imperativo afirmativo, os pronomes vão DEPOIS do verbo com hífen (me → moi, te → toi; mangez-en !). No imperativo negativo, ficam ANTES do verbo.",
         formation:
-          "Use tu, nous e vous do presente sem pronome sujeito; em verbos -er (e aller), retire o -s de tu — mas mantenha o -s antes de en e y (Manges-en !).",
+          "Use tu, nous e vous do presente sem pronome sujeito; em verbos -er (e aller), retire o -s de tu, mas mantenha o -s antes de en e y (Manges-en !).",
         exampleTranslations: [
           "Prove este prato e acrescente um pouco de sal! Não o cozinhe demais.",
         ],
@@ -387,7 +387,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "É preciso que tiremos tempo para ouvir os mais velhos.",
         ],
-        tip: "Muito próximo do presente do subjuntivo em português — mas lembre-se de que après il faut que o subjuntivo é sempre obrigatório.",
+        tip: "Muito próximo do presente do subjuntivo em português, mas lembre-se de que après il faut que o subjuntivo é sempre obrigatório.",
       },
       {
         summary:
@@ -467,7 +467,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "É a peça de teatro de que todo mundo está falando nesta temporada.",
         ],
-        tip: "Um único pronome (dont) cobre “de que”, “do qual” e “cujo/a” — nunca repita de depois dele.",
+        tip: "Um único pronome (dont) cobre “de que”, “do qual” e “cujo/a”, nunca repita de depois dele.",
       },
       {
         summary:

@@ -229,7 +229,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L37 Reading",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: [
         { kanji: "関西空港", furigana: "かんさいくうこう" },
         { text: "は、" },
@@ -373,7 +373,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "Cause て-form (〜て / 〜なくて) cannot be followed by requests, commands, or volition.",
         },
       ],
-      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only; 〜ので → works with requests & polite excuses!",
+      askHint: "Rule: Cause て-form → feelings/uncontrollable outcomes only; 〜ので → works with requests and polite excuses!",
     },
   },
   {
@@ -558,7 +558,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       cue: "Say aloud: Thank someone warmly because their help really saved you.",
       targetText: "手伝っていただいて本当に助かりました",
       readingHint: "てつだって いただいて ほんとうに たすかりました",
-      englishGloss: "Thank you for helping me — it was a huge help.",
+      englishGloss: "Thank you for helping me: it was a huge help.",
       acceptedKeywords: ["手伝って", "てつだって", "いただいて", "助かりました", "たすかりました"],
       askHint: "V-ていただいて + 助かりました is a natural, grateful workplace phrase.",
     },
@@ -811,7 +811,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["日曜日なのに", "にちようびなのに"],
       answerDisplay: "日曜日なのに (にちようびなのに)",
       explanation: "Nouns and な-adjectives take な before のに (日曜日なのに, 静かなのに).",
-      askHint: "Watch out: never say 日曜日のに — always insert な!",
+      askHint: "Watch out: never say 日曜日のに, always insert な!",
     },
   },
   {
@@ -904,7 +904,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "二か月前に日本へ来たばかりです。",
           correct: true,
-          explanation: "〜たばかりです expresses subjective recency — it works for days, weeks, or even months ago!",
+          explanation: "〜たばかりです expresses subjective recency; it works for days, weeks, or even months ago!",
         },
         {
           text: "二か月前に日本へ来たところです。",
@@ -940,7 +940,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L46 Reading",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: [
         { text: "さっき" },
         { kanji: "宅配便", furigana: "たくはいびん" },
@@ -1021,7 +1021,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       sampleAnswer: "ニュースによると、来月から新しい博物館がオープンするそうです。",
       requiredKeywords: ["ニュースによると", "オープンするそうです"],
       explanation: "Convert the verb to plain form (オープンする) and attach そうです.",
-      askHint: "Remember: keep だ for nouns & な-adjectives before hearsay そうです (休みだそうです).",
+      askHint: "Remember: keep だ for nouns and な-adjectives before hearsay そうです (休みだそうです).",
     },
   },
   {
@@ -1078,7 +1078,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "母は子どもを野菜を食べさせます。",
           correct: false,
-          explanation: "Avoid double を in a single clause — use に for the causee with transitive verbs.",
+          explanation: "Avoid double を in a single clause: use に for the causee with transitive verbs.",
         },
       ],
       askHint: "Intransitive verb → Person を (娘を留学させる); Transitive verb → Person に + Object を.",
@@ -1155,7 +1155,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "どうぞ温かいお茶をいただいてください。",
           correct: false,
-          explanation: "いただく is humble (謙譲語) — never use a humble verb for your guest’s action!",
+          explanation: "いただく is humble (謙譲語), never use a humble verb for your guest’s action!",
         },
       ],
       askHint: "Guest/Teacher eats or drinks → 召し上がる; I eat or drink → いただく.",
@@ -1232,7 +1232,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "明日十時にそちらへいらっしゃいます。",
           correct: false,
-          explanation: "いらっしゃいます is respectful (尊敬語) — using it for yourself elevates yourself above the listener!",
+          explanation: "いらっしゃいます is respectful (尊敬語): using it for yourself elevates yourself above the listener!",
         },
       ],
       askHint: "Never use 尊敬語 (いらっしゃる・おっしゃる) for yourself; use 謙譲語 (参る・申す・伺う).",
@@ -1263,7 +1263,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L50 Reading",
     payload: {
-      instruction: "Read this formal thank-you letter — tap any underlined word to peek its reading.",
+      instruction: "Read this formal thank-you letter: tap any underlined word to peek its reading.",
       segments: [
         { kanji: "拝啓", furigana: "はいけい" },
         { text: "、" },
@@ -1330,7 +1330,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "ミラーさんはも学生です。",
           correct: false,
-          explanation: "Never combine は and も together — も replaces は.",
+          explanation: "Never combine は and も together: も replaces は.",
         },
       ],
       askHint: "Rule: は → も (never はも).",
@@ -1372,7 +1372,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "これ本はわたしのです。",
           correct: false,
-          explanation: "これ stands alone as a pronoun and cannot directly precede a noun — use この.",
+          explanation: "これ stands alone as a pronoun and cannot directly precede a noun; use この.",
         },
       ],
       askHint: "Standalone: これ・それ・あれ; Before a noun: この・その・あの + N.",
@@ -1416,7 +1416,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "国はこれですか。",
           correct: false,
-          explanation: "これ points to objects, not places/countries — use どこ or polite どちら.",
+          explanation: "これ points to objects, not places/countries; use どこ or polite どちら.",
         },
       ],
       askHint: "ここ/そこ/あそこ/どこ → polite: こちら/そちら/あちら/どちら.",
@@ -1608,7 +1608,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "きれい公園ですね。でも、あまり静かくないです。",
           correct: false,
-          explanation: "Both きれい and 静か are な-adjectives — take な before nouns and じゃありません in negative.",
+          explanation: "Both きれい and 静か are な-adjectives: take な before nouns and じゃありません in negative.",
         },
       ],
       askHint: "Famous な-adjectives ending in い: きれい (pretty/clean), ゆうめい (famous), きらい (dislike).",
@@ -1629,7 +1629,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["よくないです", "良くないです"],
       answerDisplay: "よくないです",
       explanation: "いい always uses the stem よ- when conjugating: よくないです, よかったです.",
-      askHint: "Never say いくないです — always よくないです!",
+      askHint: "Never say いくないです: always よくないです!",
     },
   },
 
@@ -1686,7 +1686,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L10 Reading",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: [
         { kanji: "部屋", furigana: "へや" },
         { text: "の" },
@@ -1898,7 +1898,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
         {
           text: "いいえ、知っていません。",
           correct: false,
-          explanation: "知っていません is ungrammatical in Japanese — always say 知りません.",
+          explanation: "知っていません is ungrammatical in Japanese; always say 知りません.",
         },
       ],
       askHint: "Affirmative: 知っています; Negative: 知りません.",
@@ -1932,7 +1932,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L16 Reading",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: [
         { kanji: "毎朝", furigana: "まいあさ" },
         { kanji: "七時", furigana: "しちじ" },
@@ -2106,7 +2106,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
       acceptedAnswers: ["降ると思います", "ふると思います", "ふるとおもいます"],
       answerDisplay: "降ると思います (ふるとおもいます)",
       explanation: "Always use the plain form directly before と思います (降ると思います, 便利だと思います).",
-      askHint: "Plain form + と思います (keep だ for nouns & な-adjectives!).",
+      askHint: "Plain form + と思います (keep だ for nouns and な-adjectives!).",
     },
   },
   {
@@ -2156,7 +2156,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
           explanation: "は marks the main sentence topic (これは); switch to が inside the modifying clause.",
         },
       ],
-      askHint: "Rule: Never put は inside a modifying clause before a noun — use が!",
+      askHint: "Rule: Never put は inside a modifying clause before a noun, use が!",
     },
   },
   {
@@ -2167,7 +2167,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L22 Reading",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: [
         { text: "これは" },
         { kanji: "先週", furigana: "せんしゅう" },

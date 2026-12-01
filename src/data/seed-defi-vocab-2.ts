@@ -498,7 +498,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Tu peux toujours compter sur moi si tu as besoin d’aide.",
       exampleSentence: "Tu peux toujours compter sur moi si tu as besoin d’aide.",
       exampleEnglish: "You can always count on me if you need help.",
-      askHint: "Always followed by a stress pronoun after sur (sur moi, sur toi, sur lui, sur elle, sur eux) — never a COI before the verb.",
+      askHint: "Always followed by a stress pronoun after sur (sur moi, sur toi, sur lui, sur elle, sur eux), never a COI before the verb.",
     },
   },
   {
@@ -1080,7 +1080,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Quel soulagement quand nous avons retrouvé les clés au fond du sac !",
       exampleSentence: "Quel soulagement quand nous avons retrouvé les clés au fond du sac !",
       exampleEnglish: "What a relief when we found the keys at the bottom of the bag!",
-      askHint: "Related adjective: soulagé(e) (relieved) — je suis vraiment soulagé(e) ! Verb: soulager (to relieve).",
+      askHint: "Related adjective: soulagé(e) (relieved), je suis vraiment soulagé(e) ! Verb: soulager (to relieve).",
     },
   },
   {
@@ -1424,7 +1424,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Tu devrais couper les écrans plus tôt pour améliorer la qualité de ton sommeil.",
       exampleSentence: "Tu devrais couper les écrans plus tôt pour améliorer la qualité de ton sommeil.",
       exampleEnglish: "You should turn off screens earlier to improve the quality of your sleep.",
-      askHint: "Idioms: avoir sommeil (to be sleepy — never *être sommeil), manquer de sommeil (to lack sleep), un sommeil profond.",
+      askHint: "Idioms: avoir sommeil (to be sleepy; never *être sommeil), manquer de sommeil (to lack sleep), un sommeil profond.",
     },
   },
   {
@@ -1989,7 +1989,7 @@ export const DEFI_2_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "J’y ai rencontré d’autres voyageurs en dormant dans une auberge de jeunesse.",
       exampleSentence: "J’y ai rencontré d’autres voyageurs en dormant dans une auberge de jeunesse.",
       exampleEnglish: "I met other travelers there while staying at a youth hostel.",
-      askHint: "Note the pronoun y (there) replacing a place already mentioned. Also: une chambre d’hôtes (bed & breakfast), un gîte (holiday cottage).",
+      askHint: "Note the pronoun y (there) replacing a place already mentioned. Also: une chambre d’hôtes (bed and breakfast), un gîte (holiday cottage).",
     },
   },
   {

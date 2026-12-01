@@ -182,7 +182,7 @@ function FormationQuickDrill({
       {done ? (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <span className="text-[var(--nook-ink)]">
-            {isPt ? "Concluído — " : "Done — "}
+            {isPt ? "Concluído: " : "Done: "}
             <span className="font-semibold text-[var(--nook-accent)]">
               {score}/{round.length}
             </span>{" "}

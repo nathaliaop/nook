@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
       message:
-        "Local mode active — configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
+        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
     });
   }
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
       message:
-        "Local mode active — configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
+        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
     });
   }
 

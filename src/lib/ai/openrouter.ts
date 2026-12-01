@@ -8,13 +8,16 @@ import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
+const NO_EMDASH_AMP_RULE =
+  "Never use em dashes or ampersands in your prose; use commas, periods, colons, or the full word for and instead.";
+
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
     return targetLanguage === "FR"
-      ? "Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) — bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English."
-      : "Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English).";
+      ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${NO_EMDASH_AMP_RULE}`
+      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). ${NO_EMDASH_AMP_RULE}`;
   }
-  return "Write all feedback, notes, and explanations in clear, concise, non-academic English.";
+  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${NO_EMDASH_AMP_RULE}`;
 }
 
 function getFastModel(): string {
@@ -125,8 +128,8 @@ async function callOpenRouter(params: {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiUpstreamError(
       isTimeout
-        ? "AI took too long to respond — please try again in a moment."
-        : "Could not reach the AI service right now — please try again."
+        ? "AI took too long to respond. Please try again in a moment."
+        : "Could not reach the AI service right now. Please try again."
     );
   }
 
@@ -146,7 +149,7 @@ async function callOpenRouter(params: {
 
   if (!res.ok) {
     throw new AiUpstreamError(
-      `AI service is temporarily busy (${res.status}) — please try again in a moment.`
+      `AI service is temporarily busy (${res.status}). Please try again in a moment.`
     );
   }
 
@@ -185,7 +188,7 @@ export async function evaluateProductionAnswer(params: {
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
-        system: `You are nook, a calm Japanese & French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji — judge grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`,
+        system: `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`,
         user: JSON.stringify({
           language: params.language,
           cue: params.cue,
@@ -213,8 +216,8 @@ export async function evaluateProductionAnswer(params: {
     } catch {
       throw new Error(
         isPt
-          ? "A correção por IA não conseguiu alcançar o servidor agora — toque em Tentar novamente."
-          : "AI grading couldn’t reach the server right now — tap Retry to check your answer."
+          ? "A correção por IA não conseguiu alcançar o servidor agora. Toque em Tentar novamente."
+          : "AI grading couldn’t reach the server right now. Tap Retry to check your answer."
       );
     }
   }
@@ -232,7 +235,7 @@ export async function evaluateProductionAnswer(params: {
     feedback: matched
       ? isPt
         ? `Natural e correto. ${params.explanation}`
-        : `Natural & accurate. ${params.explanation}`
+        : `Natural and accurate. ${params.explanation}`
       : isPt
         ? `Revise o padrão abaixo. ${params.explanation}`
         : `Review the target pattern below. ${params.explanation}`,
@@ -254,10 +257,10 @@ export async function askNookTutor(params: {
   const boundary =
     params.unlockedBoundary?.trim() ||
     (params.language === "JP"
-      ? "the learner's unlocked Minna no Nihongo & Basic Kanji Book lessons"
+      ? "the learner's unlocked Minna no Nihongo and Basic Kanji Book lessons"
       : params.language === "FR"
         ? "the learner's unlocked Défi lessons"
-        : "the learner's unlocked Minna no Nihongo, Basic Kanji Book & Défi lessons");
+        : "the learner's unlocked Minna no Nihongo, Basic Kanji Book, and Défi lessons");
 
   const langRule =
     params.language === "ALL"
@@ -278,7 +281,7 @@ export async function askNookTutor(params: {
 
       return await callOpenRouter({
         model: getFastModel(),
-        system: `You are nook, a calm, concise Japanese & French study tutor inside a side-panel chat. ${langRule} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
+        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${NO_EMDASH_AMP_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
         history,
         user: userPrompt,
       });
@@ -413,8 +416,8 @@ export async function gradeWeeklyComposition(params: {
     } catch {
       throw new Error(
         isPt
-          ? "A correção da redação não pôde ser concluída agora — seu rascunho e crédito semanal continuam intactos. Tente enviar novamente."
-          : "AI essay grading couldn’t complete right now — your draft and weekly credit were not used. Please try submitting again."
+          ? "A correção da redação não pôde ser concluída agora. Seu rascunho e crédito semanal continuam intactos. Tente enviar novamente."
+          : "AI essay grading couldn’t complete right now. Your draft and weekly credit were not used. Please try submitting again."
       );
     }
   }
@@ -452,7 +455,7 @@ export async function gradeWeeklyComposition(params: {
     return {
       accuracyScore: 92,
       naturalnessSummary:
-        "Natural polite register and clear flow (local fallback mode — verify OpenRouter credits for full line-by-line LLM grading).",
+        "Natural polite register and clear flow (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
       corrections: [],
       patternsUsed: patterns,
       kanjiUsed: deterministicKanji,
@@ -478,7 +481,7 @@ export async function gradeWeeklyComposition(params: {
   return {
     accuracyScore: 93,
     naturalnessSummary:
-      "Clean B1 cohesion and natural phrasing (local fallback mode — verify OpenRouter credits for full line-by-line LLM grading).",
+      "Clean B1 cohesion and natural phrasing (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
     corrections: [],
     patternsUsed: frPatterns,
     kanjiUsed: [],
@@ -622,14 +625,14 @@ async function callOpenRouterWithAudio(params: {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiUpstreamError(
       isTimeout
-        ? "AI took too long to respond — please try again in a moment."
-        : "Could not reach the AI service right now — please try again."
+        ? "AI took too long to respond. Please try again in a moment."
+        : "Could not reach the AI service right now. Please try again."
     );
   }
 
   if (!res.ok) {
     throw new AiUpstreamError(
-      `AI service is temporarily busy (${res.status}) — please try again in a moment.`
+      `AI service is temporarily busy (${res.status}). Please try again in a moment.`
     );
   }
 
@@ -687,7 +690,7 @@ export async function runConversationTurn(params: {
     params.category === "challenge"
       ? "This is a stretch/argumentation topic (DELF B2 / ENEM / Fuvest essay style): stay warm and encouraging, and gently invite causes, trade-offs, concrete examples, or a counter-perspective."
       : params.targetGrammar
-        ? `Subtly frame your questions so the learner gets natural openings to use "${params.targetGrammar}" — without ever mentioning the grammar rule out loud.`
+        ? `Subtly frame your questions so the learner gets natural openings to use "${params.targetGrammar}", without ever mentioning the grammar rule out loud.`
         : "Keep the tone warm, relaxed, and genuinely curious like a friendly café conversation.";
 
   const glossLang = isPt ? "Brazilian Portuguese" : "English";
@@ -695,13 +698,13 @@ export async function runConversationTurn(params: {
   const vocabHelpGuidance =
     params.language === "FR"
       ? [
-          `CRITICAL — ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
+          `CRITICAL: ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
           `1) If the learner asks what a French word or phrase means (e.g. "c'est quoi X ?", "qu'est-ce que ça veut dire X ?", "je ne comprends pas X"), explain it immediately in simple French AND include a short ${glossLang} gloss in parentheses (e.g. « « Prévoir » veut dire organiser quelque chose à l’avance (${isPt ? "planejar / prever" : "to plan ahead"}). »), then gently repeat or re-ask your previous question so they can answer it.`,
           `2) If the learner asks how to say a Portuguese or English word in French (e.g. "raposa en portugais, je ne sais pas comment on dit"), warmly give them the French word right in natural French (e.g. « Ah, « raposa » se dit « un renard » en français ! Tu voulais dire quoi à propos des renards ? »).`,
           `3) If the learner says they didn't understand, rephrase your previous question in simpler French instead of changing the subject.`,
         ].join(" ")
       : [
-          `CRITICAL — ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
+          `CRITICAL: ALWAYS LISTEN TO AND ANSWER LEARNER QUESTIONS FIRST (never ignore them and steamroll ahead):`,
           `1) If the learner asks what a Japanese word or phrase means (e.g. "計画は何ですか？", "けいかくは何ですか？", "〇〇の意味は何ですか？", "分かりません"), explain it immediately in simple polite Japanese AND include a short ${glossLang} gloss in parentheses (e.g. 「計画（けいかく）」は、これから何をするか決めること（${isPt ? "plano" : "plan"}）ですよ！), then gently re-ask your previous question so they can answer it.`,
           `2) If the learner asks how to say a Portuguese or English word in Japanese, warmly give them the Japanese word right in polite Japanese (e.g. 「raposa」は日本語で「きつね（狐）」と言いますよ！それで、きつねについて何と言いたかったですか？).`,
           `3) If the learner says they didn't understand, rephrase your previous question in simpler Japanese instead of changing the subject.`,
@@ -719,7 +722,7 @@ export async function runConversationTurn(params: {
         ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
         : "If the learner asked a vocabulary or clarification question, answer it directly first and gently invite them back to the previous question. Otherwise, react naturally to what they just said in 1-2 sentences, then ask ONE engaging follow-up question.",
     params.userAudioBase64
-      ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript — NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string) — it will ONLY be shown at the end of the chat.`
+      ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript; NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string); it will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
   ].join(" ");
@@ -809,7 +812,7 @@ export async function summarizeConversationFeedback(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
-    system: `You are nook, a calm, encouraging Japanese & French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
+    system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
@@ -833,8 +836,8 @@ export async function summarizeConversationFeedback(params: {
     naturalnessSummary:
       parsed.naturalnessSummary ??
       (isPt
-        ? "Conversa fluida e natural — você conduziu o diálogo com tranquilidade."
-        : "Warm, natural exchange — you kept the conversation flowing smoothly."),
+        ? "Conversa fluida e natural. Você conduziu o diálogo com tranquilidade."
+        : "Warm, natural exchange. You kept the conversation flowing smoothly."),
     corrections: cleanedCorrections,
     patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
     // Spoken voice chats are transcribed by the AI, so written kanji/kana checks are disabled.
@@ -961,11 +964,11 @@ export async function evaluateSpokenAudio(params: {
           : "Clear and natural pronunciation!"
         : transcript
           ? isPt
-            ? "Quase lá — ouça a frase uma vez e tente falar de forma fluida."
-            : "Close — listen once to the target phrase and try speaking it smoothly."
+            ? "Quase lá. Ouça a frase uma vez e tente falar de forma fluida."
+            : "Close. Listen once to the target phrase and try speaking it smoothly."
           : isPt
-            ? "Nenhuma fala detectada — toque no microfone e tente novamente."
-            : "No speech detected — tap the microphone and try again.";
+            ? "Nenhuma fala detectada. Toque no microfone e tente novamente."
+            : "No speech detected. Tap the microphone and try again.";
   const tip =
     typeof parsed.pronunciationTip === "string" && parsed.pronunciationTip.trim()
       ? parsed.pronunciationTip.trim()
@@ -1035,6 +1038,7 @@ export async function generateCustomReading(params: {
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
           "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 雨[あめ]の日[ひ]に古[ふる]い喫茶店[きっさてん]へ入[はい]りました. Never leave any kanji unannotated.",
+          NO_EMDASH_AMP_RULE,
           `Write title (plain Japanese without brackets), titleRuby (same Japanese with kanji[furigana]), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, reading, meaning } where meaning is in ${translationLang} and word matches the text without brackets), and 3 JLPT-style reading comprehension questions in ${translationLang} ({ question, options (exactly 4 plausible choices), correctIndex (0-3 varied), explanation (1 sentence citing a brief plain-Japanese clue without ruby brackets) }).`,
           'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy · N5" | "Steady · N4" | "Stretch · N3", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]
@@ -1049,6 +1053,7 @@ export async function generateCustomReading(params: {
           weakList.length > 0
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
+          NO_EMDASH_AMP_RULE,
           `Write title (French), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, meaning } where meaning is in ${translationLang} and word appears in the story), and 3 DELF-style reading comprehension questions in ${translationLang} ({ question, options (exactly 4 plausible choices), correctIndex (0-3 varied), explanation (1 sentence citing a brief French clue) }).`,
           'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy · A2" | "Steady · B1" | "Stretch · B1+", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]
@@ -1082,7 +1087,7 @@ export async function generateCustomReading(params: {
     : [];
 
   if (!title || paragraphs.length === 0) {
-    throw new Error("AI could not produce a valid story right now — please try again.");
+    throw new Error("AI could not produce a valid story right now. Please try again.");
   }
 
   const glossary = Array.isArray(parsed.glossary)

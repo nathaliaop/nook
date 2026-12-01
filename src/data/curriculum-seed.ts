@@ -120,7 +120,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L33 Grammar",
     payload: {
-      prompt: "You want to ask a coworker to pass a message to a client—which is outside their usual duties. Which sounds more respectful?",
+      prompt: "You want to ask a coworker to pass a message to a client, which is outside their usual duties. Which sounds more respectful?",
       options: [
         {
           text: "田中さんに明日行くと伝えてください。",
@@ -150,7 +150,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       after: "。",
       acceptedAnswers: ["すてるな", "捨てるな"],
       answerDisplay: "捨てるな (すてるな)",
-      explanation: "Prohibitive (きんし) simply attaches な to the dictionary form—for all verb groups.",
+      explanation: "Prohibitive (きんし) simply attaches な to the dictionary form, for all verb groups.",
       askHint: "Unlike imperative (めいれい, where Group I changes u→e and Group II changes る→ろ), prohibitive is always Dictionary Form + な.",
     },
   },
@@ -213,9 +213,9 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     language: "JP",
     exerciseType: "reading",
     isQuickEligible: true,
-    sourceRef: "Unlocked <= MNN L33 & BKB L16",
+    sourceRef: "Unlocked <= MNN L33 and BKB L16",
     payload: {
-      instruction: "Read for comprehension — tap any underlined word to peek its reading.",
+      instruction: "Read for comprehension: tap any underlined word to peek its reading.",
       segments: parseRubySegments(
         "昨日[きのう]の夕方[ゆうがた]、宅配便[たくはいびん]が届[とど]く予定[よてい]でしたが、道[みち]が込[こ]んでいて遅[おく]れてしまいました。約束[やくそく]の時間[じかん]に間[ま]に合[あ]うか心配[しんぱい]でしたが、すぐ伝[つた]えてくれて安心[あんしん]しました。"
       ),
@@ -366,7 +366,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     language: "FR",
     exerciseType: "cloze",
     isQuickEligible: false,
-    sourceRef: "Défi 3 U4 & pronoms-relatifs.pdf",
+    sourceRef: "Défi 3 U4 and pronoms-relatifs.pdf",
     payload: {
       cue: "Choose the relative pronoun (que / dont)",
       before: "C’est une chose",

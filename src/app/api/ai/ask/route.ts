@@ -39,7 +39,7 @@ export async function POST(req: Request) {
         error:
           err instanceof Error
             ? err.message
-            : "AI tutor is temporarily unavailable — please try again in a moment.",
+            : "AI tutor is temporarily unavailable. Please try again in a moment.",
       },
       { status: 503 }
     );
