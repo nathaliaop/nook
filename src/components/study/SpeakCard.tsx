@@ -42,7 +42,7 @@ export function SpeakCard({
   payload,
   studiedKanji,
   aiAllowed = false,
-  autoPlay = true,
+  autoPlay = false,
   onManualPlay,
   onGrade,
   onOpenAsk,

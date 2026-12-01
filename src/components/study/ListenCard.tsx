@@ -75,7 +75,7 @@ export function ListenCard({
   language,
   studiedKanji,
   repIndex,
-  autoPlay = true,
+  autoPlay = false,
   onManualPlay,
   onAnswered,
 }: ListenCardProps) {

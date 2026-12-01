@@ -490,7 +490,7 @@ export function StudyStream() {
   // Auto-play Vocab audio on Reveal (back of card) when audio autoplay is active
   // (Can listen is on AND either "Play audio by default" is checked in Settings
   // or the learner tapped Listen once during this session).
-  // Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard.
+  // Listen & Speak cards never autoplay — they always wait for you to tap Listen.
   useEffect(() => {
     if (!hydrated || !audioAutoPlayActive || !revealed || !currentItem || dayJustCompleted) return;
     if (currentItem.exerciseType !== "vocab") return;
@@ -1156,7 +1156,7 @@ export function StudyStream() {
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
               aiAllowed={aiAllowed}
-              autoPlay={audioAutoPlayActive}
+              autoPlay={false}
               onManualPlay={handleManualAudioPlay}
               onGrade={handleGrade}
             />
@@ -1170,7 +1170,7 @@ export function StudyStream() {
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
-                  autoPlay={audioAutoPlayActive}
+                  autoPlay={false}
                   onManualPlay={handleManualAudioPlay}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
