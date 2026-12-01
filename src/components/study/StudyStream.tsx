@@ -12,6 +12,7 @@ import {
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -36,7 +37,6 @@ import type {
   ProducePayload,
   ReadingPayload,
   SpeakPayload,
-  StudyItem,
   TransformPayload,
   UiLocale,
   VocabPayload,
@@ -217,16 +217,22 @@ export function StudyStream() {
   }, [cardMenuOpen]);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const itemById = useMemo(() => new Map(allItems.map((item) => [item.id, item])), [allItems]);
   const savedItems = useMemo(
     () =>
-      savedForLaterIds
-        .map((id) => itemById.get(id))
-        .filter(
-          (item): item is StudyItem =>
-            item !== undefined && (langFilter === "ALL" || item.language === langFilter)
-        ),
-    [savedForLaterIds, itemById, langFilter]
+      filterUnlockedSavedItems({
+        savedIds: savedForLaterIds,
+        allItems,
+        unitStates: state.unitStates,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        langFilter,
+      }),
+    [
+      savedForLaterIds,
+      allItems,
+      state.unitStates,
+      state.settings.defiUnlockedLessons,
+      langFilter,
+    ]
   );
   const savedIdSet = useMemo(() => new Set(savedForLaterIds), [savedForLaterIds]);
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);

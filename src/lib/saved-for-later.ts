@@ -1,4 +1,5 @@
-import type { SavedForLaterState } from "@/types/nook";
+import { buildLockedDefiItemIdSet } from "@/lib/defi-lessons";
+import type { Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
 
@@ -45,6 +46,40 @@ export function getActiveSavedForLaterIds(
 ): string[] {
   if (!saved || saved.date !== activeStudyDate) return [];
   return saved.ids;
+}
+
+/**
+ * Resolve saved-for-later items while hiding any card belonging to an unchecked (locked)
+ * lesson or an unchecked Défi sub-lesson, matching the main Study queue rules.
+ */
+export function filterUnlockedSavedItems(params: {
+  savedIds: string[];
+  allItems: StudyItem[];
+  unitStates: Record<string, UnitStatus>;
+  defiUnlockedLessons?: Record<string, number[]>;
+  langFilter: Language | "ALL";
+}): StudyItem[] {
+  if (params.savedIds.length === 0) return [];
+  const itemById = new Map(params.allItems.map((item) => [item.id, item]));
+  const lockedDefiIds = params.defiUnlockedLessons
+    ? buildLockedDefiItemIdSet(
+        params.allItems,
+        params.unitStates,
+        params.defiUnlockedLessons
+      )
+    : null;
+
+  const out: StudyItem[] = [];
+  for (const id of params.savedIds) {
+    const item = itemById.get(id);
+    if (!item) continue;
+    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+    const status = params.unitStates[item.unitId] ?? "locked";
+    if (status === "locked") continue;
+    if (lockedDefiIds?.has(item.id)) continue;
+    out.push(item);
+  }
+  return out;
 }
 
 export function addSavedForLaterId(current: string[], itemId: string): string[] {

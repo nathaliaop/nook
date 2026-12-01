@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
+import { buildLockedDefiItemIdSet } from "@/lib/defi-lessons";
 import {
   addSavedForLaterForDate,
   addSavedForLaterId,
+  filterUnlockedSavedItems,
   getActiveSavedForLaterIds,
   parseSavedForLaterIds,
   removeSavedForLaterForDate,
@@ -62,5 +65,43 @@ describe("Saved for later queue helpers", () => {
     expect(
       sanitizeSavedForLaterState({ date: "2026-11-30", ids: ["a", "b", "a", 123] })
     ).toEqual({ date: "2026-11-30", ids: ["a", "b"] });
+  });
+
+  it("hides saved cards from unchecked lessons and unchecked Défi sub-lessons", () => {
+    const mnnUnlocked = SEED_STUDY_ITEMS.find((i) => i.unitId === "mnn-26")!;
+    const mnnLocked = SEED_STUDY_ITEMS.find((i) => i.unitId === "mnn-27")!;
+    const defiUnitItems = SEED_STUDY_ITEMS.filter((i) => i.unitId === "defi-3-6");
+    const unitStates = {
+      "mnn-26": "sprint" as const,
+      "mnn-27": "locked" as const,
+      "defi-3-6": "sprint" as const,
+    };
+    const defiUnlockedLessons = { "defi-3-6": [0] };
+    const lockedDefiIds = buildLockedDefiItemIdSet(
+      SEED_STUDY_ITEMS,
+      unitStates,
+      defiUnlockedLessons
+    );
+    const defiUnlockedItem = defiUnitItems.find((i) => !lockedDefiIds.has(i.id))!;
+    const defiLockedItem = defiUnitItems.find((i) => lockedDefiIds.has(i.id))!;
+
+    const visible = filterUnlockedSavedItems({
+      savedIds: [mnnUnlocked.id, mnnLocked.id, defiUnlockedItem.id, defiLockedItem.id],
+      allItems: SEED_STUDY_ITEMS,
+      unitStates,
+      defiUnlockedLessons,
+      langFilter: "ALL",
+    });
+
+    expect(visible.map((i) => i.id)).toEqual([mnnUnlocked.id, defiUnlockedItem.id]);
+
+    const frOnly = filterUnlockedSavedItems({
+      savedIds: [mnnUnlocked.id, defiUnlockedItem.id],
+      allItems: SEED_STUDY_ITEMS,
+      unitStates,
+      defiUnlockedLessons,
+      langFilter: "FR",
+    });
+    expect(frOnly.map((i) => i.id)).toEqual([defiUnlockedItem.id]);
   });
 });
