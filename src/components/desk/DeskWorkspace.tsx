@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
@@ -25,6 +25,7 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
   const { state, nowMs, langFilter } = useNook();
   const { setPageContext } = useAsk();
+  const sessionMountId = useId();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
@@ -52,6 +53,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
           : t.desk.chat;
     setPageContext({
       label: `${t.nav.desk} · ${tabLabel}`,
+      threadKey: `desk:${sessionMountId}:${activeTab}`,
       contextText:
         activeTab === "read"
           ? `Desk -> Graded Reading (${langFilter}). Learner is reading short graded stories or chapters.`
@@ -73,7 +75,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
               : ["How can I reply naturally?", "What’s a more casual way to say this?", "Explain a point from my chat"],
     });
     return () => setPageContext(null);
-  }, [activeTab, isPt, langFilter, setPageContext, t.desk.chat, t.desk.essays, t.desk.read, t.nav.desk]);
+  }, [activeTab, isPt, langFilter, sessionMountId, setPageContext, t.desk.chat, t.desk.essays, t.desk.read, t.nav.desk]);
 
   const handleSelectTab = (nextTab: DeskTab) => {
     if (nextTab === activeTab) return;

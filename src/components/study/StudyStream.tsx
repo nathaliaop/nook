@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
@@ -122,6 +122,9 @@ export function StudyStream() {
     aiAllowed,
   } = useNook();
 
+  const sessionMountId = useId();
+  const [autoPlayArmed, setAutoPlayArmed] = useState(false);
+  const [cardStep, setCardStep] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [savedMode, setSavedMode] = useState(false);
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
@@ -289,6 +292,7 @@ export function StudyStream() {
     const isPt = locale === "pt";
     setPageContext({
       label: `${t.nav.study} · ${unitCode} · ${shortHead}`,
+      threadKey: `study:${sessionMountId}:${currentItem.id}:${cardStep}`,
       contextText: JSON.stringify({
         unit: unit ? `${unit.code}: ${unit.title}` : currentItem.unitId,
         exerciseType: currentItem.exerciseType,
@@ -309,7 +313,7 @@ export function StudyStream() {
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
-  }, [currentItem, dayJustCompleted, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+  }, [cardStep, currentItem, dayJustCompleted, locale, revealed, sessionMountId, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
 
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
@@ -324,6 +328,8 @@ export function StudyStream() {
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
+      setAutoPlayArmed(true);
+      setCardStep((s) => s + 1);
       setPendingUndoItemId(null);
       setPinnedItemId(null);
       resetLocalCard();
@@ -349,6 +355,7 @@ export function StudyStream() {
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
       if (!currentItem) return;
+      setAutoPlayArmed(true);
       setPendingUndoItemId(null);
       const { unitGraduated } = recordRep(currentItem, isRight);
 
@@ -414,6 +421,8 @@ export function StudyStream() {
     }
     removeFromSavedForLater(unsavedId);
     if (savedItems.length <= 1) {
+      setAutoPlayArmed(true);
+      setCardStep((s) => s + 1);
       setSavedMode(false);
       resetLocalCard();
       setPinnedItemId(unsavedId);
@@ -444,6 +453,8 @@ export function StudyStream() {
 
   const handleUndo = useCallback(() => {
     stopAllAudio();
+    setAutoPlayArmed(true);
+    setCardStep((s) => s + 1);
     setPendingAdvance(null);
     setToastMsg(null);
     const undoneId = undoLastRep();
@@ -457,11 +468,12 @@ export function StudyStream() {
     setPendingUndoItemId(undoneId);
   }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
 
-  // Auto-play audio on study cards when "Can listen" is enabled:
+  // Auto-play audio on study cards when "Can listen" is enabled, EXCEPT on the very
+  // first card shown when opening the app (autoPlayArmed turns on once you advance).
   // - Vocab (JP & FR): plays immediately on card front (and never cuts off on Reveal)
   // (Listen & Speak cards handle their own auto-play inside ListenCard / SpeakCard)
   useEffect(() => {
-    if (!hydrated || !canListen || !currentItem || dayJustCompleted) return;
+    if (!hydrated || !canListen || !autoPlayArmed || !currentItem || dayJustCompleted) return;
     let textToSpeak: string | null = null;
     if (currentItem.exerciseType === "vocab") {
       const p = currentItem.payload as VocabPayload;
@@ -476,7 +488,7 @@ export function StudyStream() {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [hydrated, canListen, currentItem, dayJustCompleted]);
+  }, [autoPlayArmed, hydrated, canListen, currentItem, dayJustCompleted]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
@@ -786,6 +798,7 @@ export function StudyStream() {
                 stopAllAudio();
                 setSavedMode(false);
                 setCursor(0);
+                setCardStep((s) => s + 1);
                 resetLocalCard();
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
@@ -799,6 +812,7 @@ export function StudyStream() {
                 stopAllAudio();
                 setSavedMode(true);
                 setCursor(0);
+                setCardStep((s) => s + 1);
                 resetLocalCard();
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
@@ -832,6 +846,7 @@ export function StudyStream() {
                 onClick={() => {
                   setFocusUnitId(null);
                   setCursor(0);
+                  setCardStep((s) => s + 1);
                   resetLocalCard();
                 }}
                 aria-label={locale === "pt" ? "Limpar foco da lição" : "Clear focused lesson"}
@@ -1116,7 +1131,7 @@ export function StudyStream() {
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
               aiAllowed={aiAllowed}
-              autoPlay={canListen}
+              autoPlay={autoPlayArmed && canListen}
               onGrade={handleGrade}
             />
           ) : (
@@ -1129,6 +1144,7 @@ export function StudyStream() {
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
+                  autoPlay={autoPlayArmed && canListen}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
@@ -141,6 +141,7 @@ export function LessonPracticeDeck({
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const { setPageContext } = useAsk();
+  const sessionMountId = useId();
 
   const resetCardUi = () => {
     setRevealed(false);
@@ -181,6 +182,7 @@ export function LessonPracticeDeck({
           : t.exerciseTypes[currentItem.exerciseType];
     setPageContext({
       label: `${unit.code} · ${shortHead}`,
+      threadKey: `practice:${sessionMountId}:${unit.id}:${currentItem.id}:${index}`,
       contextText: JSON.stringify({
         unit: `${unit.code}: ${unit.title}`,
         mode: "Lesson practice deck",
@@ -195,7 +197,7 @@ export function LessonPracticeDeck({
         : ["Explain this card", "Give another natural example", "Common mistake to avoid?"],
     });
     return () => setPageContext(null);
-  }, [completed, currentItem, isPt, revealed, setPageContext, t.exerciseTypes, unit.code, unit.title]);
+  }, [completed, currentItem, index, isPt, revealed, sessionMountId, setPageContext, t.exerciseTypes, unit.code, unit.id, unit.title]);
 
   const handleAdvance = (requeueAgain: boolean) => {
     resetCardUi();

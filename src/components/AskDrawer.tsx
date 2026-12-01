@@ -13,7 +13,6 @@ export function AskDrawer() {
     loading,
     error,
     sendQuestion,
-    clearConversation,
   } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
@@ -92,37 +91,26 @@ export function AskDrawer() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={clearConversation}
-                className="rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-              >
-                {isPt ? "Limpar" : "Clear"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={closeAsk}
-              aria-label={t.common.close}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+          <button
+            type="button"
+            onClick={closeAsk}
+            aria-label={t.common.close}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+          >
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <svg
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         {/* Conversation thread */}
@@ -131,8 +119,8 @@ export function AskDrawer() {
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando. A conversa fica salva enquanto você continuar nesta página."
-                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re studying. Your follow-up conversation stays open while you’re on this page."}
+                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando. O histórico fica salvo neste cartão e recomeça automaticamente quando você avançar."
+                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re studying. Follow-ups stay on this card and start fresh automatically when you move on."}
               </p>
 
               <div className="flex flex-wrap gap-1.5">

@@ -62,6 +62,8 @@ interface ListenCardProps {
   studiedKanji: Set<string>;
   /** Optional rep counter so FSRS reviews rotate through distinct clip variants */
   repIndex?: number;
+  /** Whether to auto-play audio when this card appears (disabled on initial app open) */
+  autoPlay?: boolean;
   onAnswered: (isRight: boolean) => void;
 }
 
@@ -71,6 +73,7 @@ export function ListenCard({
   language,
   studiedKanji,
   repIndex,
+  autoPlay = true,
   onAnswered,
 }: ListenCardProps) {
   const { t, locale } = useMessages();
@@ -81,7 +84,7 @@ export function ListenCard({
   const [playingMode, setPlayingMode] = useState<null | "normal" | "slow">(null);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || !autoPlay) return;
     const rate = language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId
       ? getListeningAudioKey(language, itemId, session.variantIndex)
@@ -100,7 +103,7 @@ export function ListenCard({
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [itemId, language, session]);
+  }, [autoPlay, itemId, language, session]);
 
   if (!session) return null;
   const { variant, variantIndex, options } = session;
