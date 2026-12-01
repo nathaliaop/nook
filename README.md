@@ -80,7 +80,7 @@ You can generate and upload all **300 neural `.mp3` clips** either locally (`pnp
 | `OPENROUTER_API_KEY` | All `/api/ai/*` routes | OpenRouter API key (`sk-or-v1-...`) |
 | `ALLOWED_AI_EMAILS` | Allowlist of signed-in emails permitted to call AI | **Fail-closed:** if left blank, all AI endpoints stay disabled so visitors can never spend your credits |
 | `LLM_FAST_MODEL` *(optional)* | Ask tutor, Transform/Produce grading, Speech, Chat | Defaults to `google/gemini-2.5-flash` |
-| `LLM_ESSAY_MODEL` *(optional)* | Weekly Essays, Chat recaps, AI Story Generator | Defaults to `google/gemini-2.5-flash` |
+| `LLM_ESSAY_MODEL` *(optional)* | Weekly Essays, Chat recaps, AI Story Generator | Defaults to `anthropic/claude-sonnet-4` |
 
 #### D. Google Docs Class-Notes Sync (Optional)
 | Variable | Required for |

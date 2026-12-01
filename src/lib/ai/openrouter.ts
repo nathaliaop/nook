@@ -32,7 +32,7 @@ function getEssayModel(): string {
   return (
     process.env.OPENROUTER_ESSAY_MODEL ??
     process.env.LLM_ESSAY_MODEL ??
-    "google/gemini-2.5-flash"
+    "anthropic/claude-sonnet-4"
   );
 }
 

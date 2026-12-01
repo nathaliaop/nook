@@ -37,8 +37,8 @@ Fill in the keys as you set up each service below.
 2. Set in `.env.local`:
    ```env
    OPENROUTER_API_KEY=sk-or-...
-   OPENROUTER_FAST_MODEL=google/gemini-2.5-flash
-   OPENROUTER_ESSAY_MODEL=anthropic/claude-3.5-sonnet
+   LLM_FAST_MODEL=google/gemini-2.5-flash
+   LLM_ESSAY_MODEL=anthropic/claude-sonnet-4
    ```
 3. Without `OPENROUTER_API_KEY`, all AI endpoints fall back cleanly to deterministic local evaluation so development and testing remain fast and free.
 

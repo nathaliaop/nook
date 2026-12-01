@@ -174,4 +174,45 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(filtered).toHaveLength(1);
     expect(filtered[0].suggestion).toContain("touchant");
   });
+
+  it("defaults essay-tier routes to anthropic/claude-sonnet-4 when LLM_ESSAY_MODEL is unset", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    delete process.env.OPENROUTER_ESSAY_MODEL;
+    delete process.env.LLM_ESSAY_MODEL;
+
+    const sentModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        if (body.model) sentModels.push(body.model);
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    accuracyScore: 91,
+                    naturalnessSummary: "Very natural.",
+                    corrections: [],
+                    patternsUsed: ["subjonctif"],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    await gradeWeeklyComposition({
+      language: "FR",
+      prompt: "Écris sur ta semaine",
+      essayText: "Bien que j’aie été occupée, j’ai pris le temps de lire.",
+      uiLocale: "en",
+    });
+
+    expect(sentModels).toEqual(["anthropic/claude-sonnet-4"]);
+  });
 });
