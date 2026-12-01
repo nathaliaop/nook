@@ -503,6 +503,7 @@ function LessonRecapContent() {
     units,
     allItems,
     weakSpots,
+    canListen,
     aiAllowed,
     toggleUnitStudied,
     setUnitMode,
@@ -719,7 +720,7 @@ function LessonRecapContent() {
   const defiUnlockedIndices = isDefi
     ? getUnlockedDefiLessonIndices(unit.id, status, state.settings.defiUnlockedLessons)
     : [];
-  const practiceItems =
+  const basePracticeItems =
     isDefi && defiUnlockedIndices.length > 0 && defiUnlockedIndices.length < defiSubLessons.length
       ? (() => {
           const allowed = new Set(
@@ -730,6 +731,9 @@ function LessonRecapContent() {
           return unitItems.filter((item) => allowed.has(item.id));
         })()
       : unitItems;
+  const practiceItems = canListen
+    ? basePracticeItems
+    : basePracticeItems.filter((item) => item.exerciseType !== "listen");
 
   if (practicing) {
     return (
@@ -738,6 +742,8 @@ function LessonRecapContent() {
         items={practiceItems}
         studiedKanji={studiedKanji}
         autoGuidedKanji={state.settings.autoGuidedKanji}
+        canListen={canListen}
+        autoPlayAudio={Boolean(state.settings.autoPlayAudio)}
         aiAllowed={aiAllowed}
         weakSpotLabels={langWeakSpotLabels}
         unlockedBoundary={unlockedBoundary}

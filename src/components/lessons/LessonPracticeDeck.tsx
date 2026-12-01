@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import { getLessonPracticeThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
+import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
@@ -75,6 +76,8 @@ interface LessonPracticeDeckProps {
   items: StudyItem[];
   studiedKanji: Set<string>;
   autoGuidedKanji: boolean;
+  canListen?: boolean;
+  autoPlayAudio?: boolean;
   aiAllowed?: boolean;
   weakSpotLabels?: string[];
   unlockedBoundary?: string;
@@ -90,11 +93,15 @@ export function LessonPracticeDeck({
   items,
   studiedKanji,
   autoGuidedKanji,
+  canListen = true,
+  autoPlayAudio = false,
   aiAllowed = true,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const audioAutoPlayActive = canListen && autoPlayAudio;
+  const lastVocabAutoPlayedRef = useRef<string | null>(null);
 
   const availableFilters = useMemo(() => {
     const groups = new Set(items.map(classifyItem));
@@ -144,6 +151,7 @@ export function LessonPracticeDeck({
   const { setPageContext, clearThread } = useAsk();
 
   const resetCardUi = () => {
+    stopAllAudio();
     setRevealed(false);
     setContextPeeked(false);
     setSelectedNuance(null);
@@ -163,12 +171,34 @@ export function LessonPracticeDeck({
       nextFilter === "all"
         ? [...items]
         : items.filter((i) => classifyItem(i) === nextFilter);
+    lastVocabAutoPlayedRef.current = null;
     setFilter(nextFilter);
     setDeck(doShuffle ? shuffleItems(filtered) : filtered);
     setIndex(0);
     setCompleted(false);
     resetCardUi();
   };
+
+  // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
+  // is checked in Settings and "Can listen" is enabled.
+  // Listen and Speak cards never autoplay. They always wait for you to tap Listen.
+  useEffect(() => {
+    if (!audioAutoPlayActive || !revealed || !currentItem || completed) return;
+    if (currentItem.exerciseType !== "vocab") return;
+    const cardKey = `${currentItem.id}:${index}`;
+    if (lastVocabAutoPlayedRef.current === cardKey) return;
+    const p = currentItem.payload as VocabPayload;
+    if (!p.word) return;
+    lastVocabAutoPlayedRef.current = cardKey;
+    const spoken = p.word;
+    const timer = window.setTimeout(() => {
+      speakText(spoken, currentItem.language);
+    }, 120);
+    return () => {
+      window.clearTimeout(timer);
+      stopAllAudio();
+    };
+  }, [audioAutoPlayActive, completed, currentItem, index, revealed]);
 
   useEffect(() => {
     if (!currentItem || completed) {
