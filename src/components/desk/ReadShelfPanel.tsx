@@ -568,7 +568,9 @@ export function ReadShelfPanel() {
                 </button>
               </div>
               {composerError && (
-                <p className="text-xs text-[var(--nook-danger)]">{composerError}</p>
+                <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+                  {composerError}
+                </div>
               )}
             </div>
           )}

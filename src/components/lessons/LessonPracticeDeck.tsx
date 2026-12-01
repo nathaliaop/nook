@@ -464,6 +464,27 @@ export function LessonPracticeDeck({
                 {unit.code} · {unit.title}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => handleAdvance(false)}
+              className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+            >
+              <span>{isPt ? "Pular" : "Skip"}</span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </button>
           </div>
 
           {currentItem.exerciseType === "kanji" ? (
@@ -777,13 +798,13 @@ export function LessonPracticeDeck({
                       className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {evalError && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-warn)]">
+                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
                         <span>{evalError}</span>
                         <button
                           type="button"
                           disabled={evaluating}
                           onClick={() => void checkTypedCard()}
-                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] disabled:opacity-50"
+                          className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
                         >
                           {evaluating ? t.common.checking : t.common.retry}
                         </button>

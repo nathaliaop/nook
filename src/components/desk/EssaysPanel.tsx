@@ -490,7 +490,11 @@ export function EssaysPanel() {
             </button>
           </div>
 
-          {error && <p className="text-xs text-[var(--nook-danger)]">{error}</p>}
+          {error && (
+            <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+              {error}
+            </div>
+          )}
 
           {latestResult && (
             <GradingFeedback

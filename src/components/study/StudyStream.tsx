@@ -144,6 +144,11 @@ export function StudyStream() {
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
+  const [lastSkippedUndo, setLastSkippedUndo] = useState<{
+    itemId: string;
+    wasSavedMode: boolean;
+  } | null>(null);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
   const pinnedHydratedKeyRef = useRef<string | null>(null);
@@ -215,12 +220,18 @@ export function StudyStream() {
     [savedForLaterIds, itemById, langFilter]
   );
   const savedIdSet = useMemo(() => new Set(savedForLaterIds), [savedForLaterIds]);
-  const effectiveSavedMode = savedMode && savedItems.length > 0;
-  const regularQueue = useMemo(
-    () => studyQueue.filter((item) => !savedIdSet.has(item.id)),
-    [studyQueue, savedIdSet]
+  const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
+  const visibleSavedItems = useMemo(
+    () => savedItems.filter((item) => !skippedIdSet.has(item.id)),
+    [savedItems, skippedIdSet]
   );
-  const activeQueue = effectiveSavedMode ? savedItems : regularQueue;
+  const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
+  const regularQueue = useMemo(
+    () =>
+      studyQueue.filter((item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)),
+    [studyQueue, savedIdSet, skippedIdSet]
+  );
+  const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -370,6 +381,7 @@ export function StudyStream() {
       if (!currentItem) return;
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
+      setLastSkippedUndo(null);
       const { unitGraduated } = recordRep(currentItem, isRight);
 
       if (effectiveSavedMode) {
@@ -420,14 +432,46 @@ export function StudyStream() {
     stopAllAudio();
     clearThread(getStudyThreadKey(currentItem.id));
     setCardMenuOpen(false);
+    setLastSkippedUndo(null);
     saveForLater(currentItem.id);
     advance(false);
   }, [advance, clearThread, currentItem, saveForLater]);
+
+  const handleSkipCurrent = useCallback(() => {
+    if (!currentItem) return;
+    stopAllAudio();
+    clearThread(getStudyThreadKey(currentItem.id));
+    setCardMenuOpen(false);
+    setPendingAdvance(null);
+    setToastMsg(null);
+    const skippedId = currentItem.id;
+    setSkippedIds((prev) => (prev.includes(skippedId) ? prev : [...prev, skippedId]));
+    setLastSkippedUndo({ itemId: skippedId, wasSavedMode: effectiveSavedMode });
+    advance(false);
+  }, [advance, clearThread, currentItem, effectiveSavedMode]);
+
+  const handleUndoSkip = useCallback(() => {
+    if (!lastSkippedUndo) return;
+    stopAllAudio();
+    setCardStep((s) => s + 1);
+    setPendingAdvance(null);
+    setToastMsg(null);
+    const restoreId = lastSkippedUndo.itemId;
+    setSkippedIds((prev) => prev.filter((id) => id !== restoreId));
+    if (lastSkippedUndo.wasSavedMode) {
+      setSavedMode(true);
+    }
+    resetLocalCard();
+    setPendingUndoItemId(restoreId);
+    setPinnedItemId(restoreId);
+    setLastSkippedUndo(null);
+  }, [lastSkippedUndo, resetLocalCard]);
 
   const handleUnsaveCurrent = useCallback(() => {
     if (!currentItem) return;
     stopAllAudio();
     setCardMenuOpen(false);
+    setLastSkippedUndo(null);
     const unsavedId = currentItem.id;
     try {
       window.sessionStorage.setItem(streamCardStorageKey, unsavedId);
@@ -435,7 +479,7 @@ export function StudyStream() {
       // Ignore storage errors
     }
     removeFromSavedForLater(unsavedId);
-    if (savedItems.length <= 1) {
+    if (visibleSavedItems.length <= 1) {
       setCardStep((s) => s + 1);
       setSavedMode(false);
       resetLocalCard();
@@ -451,8 +495,8 @@ export function StudyStream() {
     currentItem,
     removeFromSavedForLater,
     resetLocalCard,
-    savedItems.length,
     streamCardStorageKey,
+    visibleSavedItems.length,
   ]);
 
   const handleContinueAutoGraded = useCallback(() => {
@@ -468,6 +512,10 @@ export function StudyStream() {
   }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
 
   const handleUndo = useCallback(() => {
+    if (lastSkippedUndo) {
+      handleUndoSkip();
+      return;
+    }
     stopAllAudio();
     setCardStep((s) => s + 1);
     setPendingAdvance(null);
@@ -481,7 +529,14 @@ export function StudyStream() {
     }
     resetLocalCard();
     setPendingUndoItemId(undoneId);
-  }, [lastSavedUndoId, resetLocalCard, saveForLater, undoLastRep]);
+  }, [
+    handleUndoSkip,
+    lastSavedUndoId,
+    lastSkippedUndo,
+    resetLocalCard,
+    saveForLater,
+    undoLastRep,
+  ]);
 
   // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
   // is checked in Settings and "Can listen" is enabled.
@@ -520,7 +575,7 @@ export function StudyStream() {
       }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (lastRepUndo) {
+        if (lastSkippedUndo || lastRepUndo) {
           e.preventDefault();
           handleUndo();
         }
@@ -529,7 +584,7 @@ export function StudyStream() {
 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key.toLowerCase() === "z" && lastRepUndo && !dayJustCompleted) {
+      if (e.key.toLowerCase() === "z" && (lastSkippedUndo || lastRepUndo) && !dayJustCompleted) {
         e.preventDefault();
         handleUndo();
         return;
@@ -581,6 +636,7 @@ export function StudyStream() {
     handleGrade,
     handleUndo,
     lastRepUndo,
+    lastSkippedUndo,
     revealed,
   ]);
 
@@ -949,10 +1005,57 @@ export function StudyStream() {
         </div>
       )}
 
+      {/* Quiet inline Skip Undo banner */}
+      {lastSkippedUndo && !dayJustCompleted && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
+          <span className="text-[var(--nook-ink-muted)]">
+            {locale === "pt"
+              ? "Cartão pulado nesta sessão."
+              : "Skipped for this session."}
+          </span>
+          <button
+            type="button"
+            onClick={handleUndoSkip}
+            className="shrink-0 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+          >
+            {t.common.undo}
+          </button>
+        </div>
+      )}
+
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
-          {focusUnit && !effectiveSavedMode ? (
+          {skippedIds.length > 0 && !effectiveSavedMode ? (
+            <>
+              <div className="text-base font-semibold text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? "Os outros cartões estão em dia"
+                  : "All other cards are caught up"}
+              </div>
+              <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                {locale === "pt"
+                  ? `Você pulou ${skippedIds.length} ${skippedIds.length === 1 ? "cartão" : "cartões"} nesta sessão.`
+                  : `You skipped ${skippedIds.length} ${skippedIds.length === 1 ? "card" : "cards"} for this session.`}
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSkippedIds([]);
+                    setLastSkippedUndo(null);
+                    setCursor(0);
+                    resetLocalCard();
+                  }}
+                  className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:opacity-90"
+                >
+                  {locale === "pt"
+                    ? `Trazer cartões pulados de volta (${skippedIds.length})`
+                    : `Bring back skipped cards (${skippedIds.length})`}
+                </button>
+              </div>
+            </>
+          ) : focusUnit && !effectiveSavedMode ? (
             <>
               <div className="text-sm font-medium text-[var(--nook-ink)]">
                 {locale === "pt"
@@ -1149,6 +1252,29 @@ export function StudyStream() {
                           ? "Salvar para depois"
                           : "Save for later"}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleSkipCurrent}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-left text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-[var(--nook-ink-muted)]"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="m13 6 6 6-6 6" />
+                    </svg>
+                    <span>{locale === "pt" ? "Pular" : "Skip"}</span>
                   </button>
                 </div>
               )}
@@ -1506,13 +1632,13 @@ export function StudyStream() {
                       className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {evalError && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-warn)]">
+                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
                         <span>{evalError}</span>
                         <button
                           type="button"
                           disabled={evaluating}
                           onClick={() => void checkClozeOrProduction()}
-                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)] disabled:opacity-50"
+                          className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
                         >
                           {evaluating ? t.common.checking : t.common.retry}
                         </button>
@@ -1636,7 +1762,7 @@ export function StudyStream() {
       )}
 
       {/* Permanent subtle Undo arrow at bottom-left outside the card (hidden when nothing to undo) */}
-      {lastRepUndo && !dayJustCompleted && (
+      {(lastSkippedUndo || lastRepUndo) && !dayJustCompleted && (
         <div className="flex items-center justify-start pt-0.5">
           <button
             type="button"

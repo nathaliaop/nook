@@ -62,10 +62,106 @@ export function parseAiJson<T>(raw: string): T {
   }
 }
 
+export type AiFeatureSurface =
+  | "evaluate"
+  | "speech"
+  | "essay"
+  | "ask"
+  | "chat"
+  | "reading"
+  | "default";
+
 export class AiUpstreamError extends Error {
-  constructor(message: string) {
+  status?: number;
+  isCreditsError: boolean;
+
+  constructor(message: string, opts?: { status?: number; isCreditsError?: boolean }) {
     super(message);
     this.name = "AiUpstreamError";
+    this.status = opts?.status;
+    this.isCreditsError = Boolean(opts?.isCreditsError);
+  }
+}
+
+function isOpenRouterCreditsError(status: number, bodyText: string): boolean {
+  if (status === 402) return true;
+  if (status === 401 || status === 403 || status === 429 || status === 400) {
+    return /insufficient|credits?|afford|payment|balance|key limit|quota exceeded/i.test(bodyText);
+  }
+  return false;
+}
+
+export function formatOpenRouterErrorMessage(params: {
+  surface?: AiFeatureSurface;
+  isCreditsError: boolean;
+  uiLocale?: UiLocale;
+  status?: number;
+}): string {
+  const surface = params.surface ?? "default";
+  const isPt = params.uiLocale === "pt";
+
+  if (params.isCreditsError) {
+    switch (surface) {
+      case "speech":
+        return isPt
+          ? "A verificação de fala por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          : "AI speech check is unavailable. Check your OpenRouter credits and try again.";
+      case "evaluate":
+        return isPt
+          ? "A verificação por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          : "AI check is unavailable. Check your OpenRouter credits and try again.";
+      case "essay":
+        return isPt
+          ? "A correção por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente. Seu rascunho está salvo e seu crédito semanal não foi usado."
+          : "AI grading is unavailable. Check your OpenRouter credits and try again. Your draft is saved and your weekly credit was not used.";
+      case "ask":
+        return isPt
+          ? "O Perguntar ao nook está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          : "Ask Nook is unavailable. Check your OpenRouter credits and try again.";
+      case "chat":
+        return isPt
+          ? "A conversa por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente. Sua transcrição continua intacta."
+          : "Chat is unavailable. Check your OpenRouter credits and try again. Your transcript stays intact.";
+      case "reading":
+        return isPt
+          ? "Não foi possível gerar uma leitura. Confira seus créditos no OpenRouter e tente novamente."
+          : "Could not generate a story. Check your OpenRouter credits and try again.";
+      default:
+        return isPt
+          ? "A IA está indisponível agora. Confira seus créditos no OpenRouter e tente novamente."
+          : "AI is unavailable right now. Check your OpenRouter credits and try again.";
+    }
+  }
+
+  switch (surface) {
+    case "speech":
+      return isPt
+        ? "A verificação de fala por IA não conseguiu responder agora. Tente novamente em instantes."
+        : "AI speech check could not respond right now. Please try again in a moment.";
+    case "evaluate":
+      return isPt
+        ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
+        : "AI check could not respond right now. Please tap Retry.";
+    case "essay":
+      return isPt
+        ? "A correção por IA não pôde ser concluída agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
+        : "AI grading could not complete right now. Your draft is saved and your weekly credit was not used.";
+    case "ask":
+      return isPt
+        ? "O Perguntar ao nook está temporariamente indisponível. Tente novamente em instantes."
+        : "Ask Nook is temporarily unavailable. Please try again in a moment.";
+    case "chat":
+      return isPt
+        ? "A conversa por IA está temporariamente indisponível. Sua transcrição continua intacta. Tente novamente."
+        : "Chat is temporarily unavailable. Your transcript stays intact. Please try again.";
+    case "reading":
+      return isPt
+        ? "Não foi possível gerar uma leitura agora. Tente novamente em instantes."
+        : "Could not generate a story right now. Please try again in a moment.";
+    default:
+      return isPt
+        ? "O serviço de IA está temporariamente ocupado. Tente novamente em instantes."
+        : `AI service is temporarily busy${params.status ? ` (${params.status})` : ""}. Please try again in a moment.`;
   }
 }
 
@@ -115,6 +211,8 @@ async function callOpenRouter(params: {
   history?: Array<{ role: "user" | "assistant"; text: string }>;
   jsonMode?: boolean;
   timeoutMs?: number;
+  surface?: AiFeatureSurface;
+  uiLocale?: UiLocale;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -128,28 +226,49 @@ async function callOpenRouter(params: {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiUpstreamError(
       isTimeout
-        ? "AI took too long to respond. Please try again in a moment."
-        : "Could not reach the AI service right now. Please try again."
+        ? params.uiLocale === "pt"
+          ? "A IA demorou demais para responder. Tente novamente em instantes."
+          : "AI took too long to respond. Please try again in a moment."
+        : formatOpenRouterErrorMessage({
+            surface: params.surface,
+            isCreditsError: false,
+            uiLocale: params.uiLocale,
+          })
     );
   }
 
-  // If a secondary/essay model returns an error (e.g. deprecated slug or provider hiccup), fall back cleanly to the fast model
+  // If a secondary/essay model returns a provider/model error (not a 401/402 credits issue),
+  // fall back cleanly to the fast model
   const fastModel = getFastModel();
-  if (!res.ok && params.model !== fastModel) {
-    try {
-      res = await requestOpenRouterCompletion({
-        apiKey,
-        ...params,
-        model: fastModel,
-      });
-    } catch {
-      // Keep original non-OK error handling below
+  let errorBody = "";
+  if (!res.ok) {
+    errorBody = await res.text().catch(() => "");
+    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+    if (!creditsIssue && res.status !== 401 && params.model !== fastModel) {
+      try {
+        const retryRes = await requestOpenRouterCompletion({
+          apiKey,
+          ...params,
+          model: fastModel,
+        });
+        res = retryRes;
+        errorBody = res.ok ? "" : await res.text().catch(() => "");
+      } catch {
+        // Keep original non-OK error handling below
+      }
     }
   }
 
   if (!res.ok) {
+    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
     throw new AiUpstreamError(
-      `AI service is temporarily busy (${res.status}). Please try again in a moment.`
+      formatOpenRouterErrorMessage({
+        surface: params.surface,
+        isCreditsError: creditsIssue,
+        uiLocale: params.uiLocale,
+        status: res.status,
+      }),
+      { status: res.status, isCreditsError: creditsIssue }
     );
   }
 
@@ -188,6 +307,8 @@ export async function evaluateProductionAnswer(params: {
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
+        surface: "evaluate",
+        uiLocale: params.uiLocale,
         system: `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`,
         user: JSON.stringify({
           language: params.language,
@@ -213,11 +334,12 @@ export async function evaluateProductionAnswer(params: {
         feedback: parsed.feedback?.trim() || params.explanation,
         modelAnswer: parsed.modelAnswer?.trim() || params.sampleAnswer,
       };
-    } catch {
+    } catch (err) {
+      if (err instanceof AiUpstreamError) throw err;
       throw new Error(
         isPt
-          ? "A correção por IA não conseguiu alcançar o servidor agora. Toque em Tentar novamente."
-          : "AI grading couldn’t reach the server right now. Tap Retry to check your answer."
+          ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
+          : "AI check could not respond right now. Tap Retry to check your answer."
       );
     }
   }
@@ -281,11 +403,14 @@ export async function askNookTutor(params: {
 
       return await callOpenRouter({
         model: getFastModel(),
+        surface: "ask",
+        uiLocale: params.uiLocale,
         system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${NO_EMDASH_AMP_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
         history,
         user: userPrompt,
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof AiUpstreamError) throw err;
       // Fallback below
     }
   }
@@ -369,6 +494,8 @@ export async function gradeWeeklyComposition(params: {
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
+        surface: "essay",
+        uiLocale: params.uiLocale,
         system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
@@ -413,11 +540,12 @@ export async function gradeWeeklyComposition(params: {
             : [],
         kanaForLearnedKanji: filteredKanaFlags,
       };
-    } catch {
+    } catch (err) {
+      if (err instanceof AiUpstreamError) throw err;
       throw new Error(
         isPt
-          ? "A correção da redação não pôde ser concluída agora. Seu rascunho e crédito semanal continuam intactos. Tente enviar novamente."
-          : "AI essay grading couldn’t complete right now. Your draft and weekly credit were not used. Please try submitting again."
+          ? "A correção por IA não pôde ser concluída agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
+          : "AI grading could not complete right now. Your draft is saved and your weekly credit was not used."
       );
     }
   }
@@ -575,6 +703,8 @@ async function callOpenRouterWithAudio(params: {
   audioBase64Wav?: string;
   jsonMode?: boolean;
   timeoutMs?: number;
+  surface?: AiFeatureSurface;
+  uiLocale?: UiLocale;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -625,14 +755,28 @@ async function callOpenRouterWithAudio(params: {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiUpstreamError(
       isTimeout
-        ? "AI took too long to respond. Please try again in a moment."
-        : "Could not reach the AI service right now. Please try again."
+        ? params.uiLocale === "pt"
+          ? "A IA demorou demais para responder. Tente novamente em instantes."
+          : "AI took too long to respond. Please try again in a moment."
+        : formatOpenRouterErrorMessage({
+            surface: params.surface,
+            isCreditsError: false,
+            uiLocale: params.uiLocale,
+          })
     );
   }
 
   if (!res.ok) {
+    const errorBody = await res.text().catch(() => "");
+    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
     throw new AiUpstreamError(
-      `AI service is temporarily busy (${res.status}). Please try again in a moment.`
+      formatOpenRouterErrorMessage({
+        surface: params.surface,
+        isCreditsError: creditsIssue,
+        uiLocale: params.uiLocale,
+        status: res.status,
+      }),
+      { status: res.status, isCreditsError: creditsIssue }
     );
   }
 
@@ -736,6 +880,8 @@ export async function runConversationTurn(params: {
 
   const raw = await callOpenRouterWithAudio({
     model: getFastModel(),
+    surface: "chat",
+    uiLocale: params.uiLocale,
     system: systemPrompt,
     history: params.history,
     userText: userPrompt,
@@ -813,6 +959,8 @@ export async function summarizeConversationFeedback(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
+    surface: "chat",
+    uiLocale: params.uiLocale,
     system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
@@ -868,6 +1016,8 @@ export async function defineWordInContext(params: {
     model: getFastModel(),
     jsonMode: true,
     timeoutMs: 12_000,
+    surface: "default",
+    uiLocale: params.uiLocale,
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
       `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
@@ -949,6 +1099,8 @@ export async function evaluateSpokenAudio(params: {
 
   const raw = await callOpenRouterWithAudio({
     model: getFastModel(),
+    surface: "speech",
+    uiLocale: params.uiLocale,
     system,
     userText,
     audioBase64Wav: params.audioBase64Wav,
@@ -1065,6 +1217,8 @@ export async function generateCustomReading(params: {
 
   const raw = await callOpenRouter({
     model: getEssayModel(),
+    surface: "reading",
+    uiLocale: params.uiLocale,
     system: systemPrompt,
     user: JSON.stringify({
       language: params.language,

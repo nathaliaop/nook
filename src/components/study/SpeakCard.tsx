@@ -62,6 +62,7 @@ export function SpeakCard({
   const [result, setResult] = useState<SpokenCheckResult | null>(null);
   const [micUnsupported, setMicUnsupported] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastAudioBase64, setLastAudioBase64] = useState<string | null>(null);
   const [speakingTts, setSpeakingTts] = useState(false);
 
   useEffect(() => {
@@ -115,21 +116,10 @@ export function SpeakCard({
     setRecordSeconds(0);
   };
 
-  const stopAndEvaluateAiRecording = async () => {
-    if (!voiceRecRef.current) return;
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    recordSecondsRef.current = 0;
-    setListening(false);
-    const handle = voiceRecRef.current;
-    voiceRecRef.current = null;
+  const evaluateRecordedAudio = async (base64Wav: string) => {
     setChecking(true);
     setErrorMsg(null);
-
     try {
-      const { base64Wav } = await handle.stop();
       const res = await fetch("/api/ai/evaluate-speech", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -160,11 +150,12 @@ export function SpeakCard({
         throw new Error(
           data.error ??
             (locale === "pt"
-              ? "Não foi possível verificar sua gravação agora."
-              : "Unable to check your recording right now.")
+              ? "A verificação de fala por IA está indisponível. Tente novamente."
+              : "AI speech check is unavailable. Please try again.")
         );
       }
       const heard = (data.transcript ?? "").trim();
+      setLastAudioBase64(null);
       setTranscript(heard);
       setResult({
         passed: Boolean(data.passed),
@@ -187,14 +178,46 @@ export function SpeakCard({
         err instanceof Error
           ? err.message
           : locale === "pt"
-            ? "Não foi possível verificar sua gravação. Tente de novo ou marque Errei / Acertei abaixo."
-            : "Could not check your recording. You can try again or mark Wrong / Right below."
+            ? "Não foi possível verificar sua gravação agora. Tente novamente."
+            : "Could not check your recording right now. Please try again."
       );
     } finally {
       if (mountedRef.current) {
         setChecking(false);
         setRecordSeconds(0);
       }
+    }
+  };
+
+  const stopAndEvaluateAiRecording = async () => {
+    if (!voiceRecRef.current) return;
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    recordSecondsRef.current = 0;
+    setListening(false);
+    const handle = voiceRecRef.current;
+    voiceRecRef.current = null;
+    setChecking(true);
+    setErrorMsg(null);
+
+    try {
+      const { base64Wav } = await handle.stop();
+      if (!mountedRef.current) return;
+      setLastAudioBase64(base64Wav);
+      await evaluateRecordedAudio(base64Wav);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : locale === "pt"
+            ? "Não foi possível ler sua gravação. Tente gravar novamente."
+            : "Could not read your recording. Please try recording again."
+      );
+      setChecking(false);
+      setRecordSeconds(0);
     }
   };
 
@@ -214,6 +237,7 @@ export function SpeakCard({
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
+    setLastAudioBase64(null);
     startingMicRef.current = true;
 
     try {
@@ -239,8 +263,8 @@ export function SpeakCard({
         err instanceof Error
           ? err.message
           : locale === "pt"
-            ? "O acesso ao microfone foi bloqueado. Você pode marcar Errei ou Acertei abaixo."
-            : "Microphone access was blocked. You can mark Wrong or Right below."
+            ? "O acesso ao microfone foi bloqueado. Você pode pular este cartão no menu acima."
+            : "Microphone access was blocked. You can skip this card from the menu above."
       );
     } finally {
       startingMicRef.current = false;
@@ -437,13 +461,25 @@ export function SpeakCard({
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
             {locale === "pt"
-              ? "A gravação de microfone não está disponível aqui. Diga a frase em voz alta e marque Errei ou Acertei abaixo."
-              : "Microphone recording isn’t available here. Say the phrase aloud and mark Wrong or Right below."}
+              ? "A gravação de microfone não está disponível aqui. Você pode pular este cartão no menu acima."
+              : "Microphone recording isn’t available here. You can skip this card from the menu above."}
           </p>
         )}
 
         {errorMsg && (
-          <p className="text-xs text-[var(--nook-danger)]">{errorMsg}</p>
+          <div className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-left text-xs text-[var(--nook-danger)]">
+            <span>{errorMsg}</span>
+            {lastAudioBase64 && (
+              <button
+                type="button"
+                disabled={checking}
+                onClick={() => void evaluateRecordedAudio(lastAudioBase64)}
+                className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
+              >
+                {checking ? t.common.checking : t.common.retry}
+              </button>
+            )}
+          </div>
         )}
 
         {transcript && (
@@ -470,52 +506,37 @@ export function SpeakCard({
         )}
       </div>
 
-      {/* Footer actions */}
-      <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-        {onOpenAsk ? (
-          <button
-            type="button"
-            onClick={onOpenAsk}
-            aria-expanded={askOpen}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-              askOpen
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {askOpen ? t.common.close : t.common.ask}
-          </button>
-        ) : (
-          <span />
-        )}
+      {/* Footer actions (only when graded or Ask button provided; zero Wrong/Right self-grade fallback) */}
+      {(onOpenAsk || result) && (
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
+          {onOpenAsk ? (
+            <button
+              type="button"
+              onClick={onOpenAsk}
+              aria-expanded={askOpen}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                askOpen
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              {askOpen ? t.common.close : t.common.ask}
+            </button>
+          ) : (
+            <span />
+          )}
 
-        {result ? (
-          <button
-            type="button"
-            onClick={() => onGrade(result.passed)}
-            className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-          >
-            {t.common.continue}
-          </button>
-        ) : (
-          <div className="flex items-center gap-2">
+          {result && (
             <button
               type="button"
-              onClick={() => onGrade(false)}
-              className="rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)]"
+              onClick={() => onGrade(result.passed)}
+              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
             >
-              {t.common.wrong}
+              {t.common.continue}
             </button>
-            <button
-              type="button"
-              onClick={() => onGrade(true)}
-              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
-            >
-              {t.common.right}
-            </button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

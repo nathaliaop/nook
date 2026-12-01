@@ -383,6 +383,10 @@ export function ChatPracticePanel({
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [lastFailedTurn, setLastFailedTurn] = useState<{
+    userAudioBase64?: string;
+    userText?: string;
+  } | null>(null);
   const [recap, setRecap] = useState<EssayGradingResult | null>(null);
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
@@ -814,6 +818,7 @@ export function ChatPracticePanel({
     setShowTypeFallback(false);
     setTypedInput("");
     setError(null);
+    setLastFailedTurn(null);
     setRecap(null);
   };
 
@@ -838,6 +843,7 @@ export function ChatPracticePanel({
     setShowTypeFallback(false);
     setRecap(null);
     setError(null);
+    setLastFailedTurn(null);
     setSending(true);
 
     try {
@@ -898,6 +904,7 @@ export function ChatPracticePanel({
     const nextTurn = userTurnCount + 1;
     setSending(true);
     setError(null);
+    setLastFailedTurn(null);
 
     try {
       const res = await fetch("/api/ai/chat", {
@@ -954,6 +961,7 @@ export function ChatPracticePanel({
       }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      setLastFailedTurn(opts);
       setError(
         err instanceof Error
           ? err.message
@@ -1241,7 +1249,11 @@ export function ChatPracticePanel({
           </button>
         </div>
 
-        {error && <p className="text-xs text-[var(--nook-danger)]">{error}</p>}
+        {error && (
+          <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+            {error}
+          </div>
+        )}
       </div>
     );
   }
@@ -1472,7 +1484,21 @@ export function ChatPracticePanel({
         <div ref={threadEndRef} />
       </div>
 
-      {error && <p className="text-xs text-[var(--nook-danger)]">{error}</p>}
+      {error && (
+        <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+          <span>{error}</span>
+          {lastFailedTurn && (
+            <button
+              type="button"
+              disabled={sending}
+              onClick={() => void submitTurnPayload(lastFailedTurn)}
+              className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
+            >
+              {t.common.retry}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Post-chat Recap OR Voice Controls */}
       {recap ? (

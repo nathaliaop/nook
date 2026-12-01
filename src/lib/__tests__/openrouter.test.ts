@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  AiUpstreamError,
+  askNookTutor,
   evaluateProductionAnswer,
+  evaluateSpokenAudio,
   gradeWeeklyComposition,
   parseAiJson,
 } from "@/lib/ai/openrouter";
 
-describe("OpenRouter AI client resilience & JSON parsing", () => {
+describe("OpenRouter AI client resilience and JSON parsing", () => {
   const origEnv = { ...process.env };
 
   afterEach(() => {
@@ -72,6 +75,60 @@ describe("OpenRouter AI client resilience & JSON parsing", () => {
 
     expect(result.accuracyScore).toBe(88);
     expect(result.naturalnessSummary).toBe("Natural and clear.");
+  });
+
+  it("skips fallback retry on HTTP 402 and surfaces explicit OpenRouter credits copy across surfaces", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    process.env.OPENROUTER_ESSAY_MODEL = "anthropic/claude-3.5-sonnet";
+    process.env.OPENROUTER_FAST_MODEL = "google/gemini-2.5-flash";
+
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ error: { message: "Insufficient credits" } }), { status: 402 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      gradeWeeklyComposition({
+        language: "FR",
+        prompt: "Écris sur ta routine",
+        essayText: "Chaque matin, je bois un café tranquille.",
+        uiLocale: "en",
+      })
+    ).rejects.toMatchObject({
+      name: "AiUpstreamError",
+      isCreditsError: true,
+      message: expect.stringContaining("OpenRouter credits"),
+    });
+    // Must not waste a second fallback request on 402
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await expect(
+      askNookTutor({
+        language: "JP",
+        cardContext: "伝える",
+        question: "Difference with 言う?",
+        weakSpots: [],
+        uiLocale: "pt",
+      })
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AiUpstreamError &&
+        err.isCreditsError &&
+        err.message.includes("OpenRouter")
+    );
+
+    await expect(
+      evaluateSpokenAudio({
+        language: "FR",
+        targetText: "C’est le livre dont je t’ai parlé hier.",
+        audioBase64Wav: "UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=",
+        uiLocale: "en",
+      })
+    ).rejects.toMatchObject({
+      name: "AiUpstreamError",
+      isCreditsError: true,
+      message: "AI speech check is unavailable. Check your OpenRouter credits and try again.",
+    });
   });
 
   it("rejects empty learner input locally before calling OpenRouter", async () => {
