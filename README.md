@@ -1,8 +1,9 @@
 # nook
 
-A calm, local-first Japanese & French spaced-repetition study PWA built around real textbooks (*Minna no Nihongo 1 & 2*, *Basic Kanji Book Vol. 1*, *Défi 1–3*), graded reading, cached neural audio, and a gentle botanical garden.
+A calm, local-first Japanese & French spaced-repetition study PWA built around real textbooks (*Minna no Nihongo 1 & 2*, *Basic Kanji Book Vol. 1*, *Défi 2–3*), graded reading, cached neural audio, and a gentle botanical garden.
 
-**Live demo:** [https://nook-garden.vercel.app](https://nook-garden.vercel.app)
+- **Live demo:** [https://nook-garden.vercel.app](https://nook-garden.vercel.app)
+- **Product & Architecture Spec (Google Doc):** [nook — Product & Architecture Spec](https://docs.google.com/document/d/1VoBP00OHhiRO9ueMzlacQHigQfZwK8dZkukY0EfFRA0/edit?tab=t.0) *(includes full system design & a dedicated [Hardcoded vs. AI-Generated provenance breakdown](https://docs.google.com/document/d/1VoBP00OHhiRO9ueMzlacQHigQfZwK8dZkukY0EfFRA0/edit#heading=h.v1gljv35w0b0))*
 
 > Works immediately in **Local Mode** (browser storage, zero account, zero API keys). Sign in with Supabase for multi-device sync, or optionally connect OpenRouter for AI tutor/essay/chat features.
 
@@ -22,12 +23,12 @@ A calm, local-first Japanese & French spaced-repetition study PWA built around r
 
 ## What’s Included
 
-- **97 curriculum units & 4,492 curated cards** (*Minna no Nihongo* L1–L50, *Basic Kanji Book Vol. 1* L1–L22, *Défi 1–3* U1–U9) plus **75 lesson recaps** with interactive formation quick drills.
+- **89 curriculum units & 4,292 curated cards** (*Minna no Nihongo* L1–L50, *Basic Kanji Book Vol. 1* L1–L22, *Défi 2–3* 17 units × 4 *Construire* lessons = 68 lessons) plus **67 lesson recaps** with interactive formation quick drills.
 - **Direct JP→PT & FR→PT localization**: Built-in **Brazilian Portuguese** (default) and **English** switcher in Settings (`BR | EN`), with 100% direct overlays lazy-loaded on demand (zero runtime translation cost).
-- **Binary FSRS + language-tailored cadence**: Powered by `ts-fsrs` with simple **Wrong / Right** grading. Japanese runs 40% Vocab / 40% Kanji / 20% active Grammar (with smart furigana hiding based on unlocked BKB kanji); French prioritizes Cloze conjugation + active Transform/Nuance alongside curated Défi 1–3 vocabulary and Listening.
-- **KanjiVG stroke-order canvas**: 331 kanji backed by KanjiVG stroke geometries with Freestyle, Guided, and Paper modes.
+- **Binary FSRS + language-tailored cadence**: Powered by `ts-fsrs` with simple **Wrong / Right** grading. Japanese runs 40% Vocab / 40% Kanji / 20% active Grammar (with smart furigana hiding based on unlocked BKB kanji); French prioritizes Cloze conjugation + active Transform/Nuance alongside curated Défi 2–3 vocabulary and Listening.
+- **KanjiVG stroke-order canvas**: 251 BKB kanji backed by KanjiVG stroke geometries with Freestyle, Guided, and Paper modes.
 - **Desk → Read, Essays & Chat**:
-  - **32 built-in graded readings** (14 Mini-Books + 18 Short Reads, including 4 public-domain classics from Aozora Bunko & French literature), **Paste your own text** offline reader, and optional AI story generator.
+  - **56 built-in graded readings** (26 Mini-Books + 30 Short Reads, including 12 public-domain classics from Aozora Bunko & French literature) with **270 JLPT/DELF-style comprehension questions**, **Paste your own text** offline reader, and optional AI story generator.
   - **Cached neural `.mp3` audio** from Supabase Storage with `0.8×` / `1×` speed control, scrubber, and automatic browser TTS fallback offline.
   - Optional AI-powered **Weekly Essays**, **Spoken Chat**, and **Ask nook** tutor (strictly fail-closed behind `ALLOWED_AI_EMAILS`).
 - **Living Garden & PWA offline shell**: Dual JP/FR companion plants that grow from daily effort (never wilt on rest days), Trip Mode pause, JSON backup/restore, IndexedDB offline sync queue, and a static-shell Service Worker.
@@ -47,7 +48,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). All 97 units, 4,492 cards, 32 graded readings, KanjiVG stroke canvas, FSRS scheduling, Living Garden, browser TTS, JSON backup/restore, and PT-BR/EN localization work out of the box using `localStorage`.
+Open [http://localhost:3000](http://localhost:3000). All 89 units, 4,292 cards, 56 graded readings, KanjiVG stroke canvas, FSRS scheduling, Living Garden, browser TTS, JSON backup/restore, and PT-BR/EN localization work out of the box using `localStorage`.
 
 ---
 
@@ -99,7 +100,7 @@ See [`SETUP.md`](./SETUP.md) for full step-by-step Supabase, Google OAuth, and V
 | `pnpm start` | Run production server |
 | `pnpm typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
 | `pnpm lint` | Run ESLint |
-| `pnpm test` | Run Vitest unit test suite (20 files · 98 tests) |
+| `pnpm test` | Run Vitest unit test suite (27 files · 132 tests) |
 | `pnpm test:e2e` | Run Playwright browser E2E smoke tests (requires `pnpm build` first) |
 | `pnpm audio:generate --dry-run` | Preview all 300 neural `.mp3` listening & reading audio jobs |
 | `pnpm env:check` | Check which optional environment variables are configured |
