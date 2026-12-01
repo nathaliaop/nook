@@ -20,7 +20,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "vocab",
         label: "Vocabulário",
         quickEligible: true,
-        summary: "Toque para virar e marque Errei ou Acertei.",
+        summary: "Lembre o significado e a leitura de uma palavra de memória, com frase de contexto opcional.",
       },
       {
         type: "nuance",
@@ -32,45 +32,45 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "reading",
         label: "Leitura",
         quickEligible: true,
-        summary: "Frase natural com furigana sob demanda ao tocar no kanji.",
+        summary: "Leia uma frase natural em contexto e toque em qualquer kanji para ver a leitura.",
       },
       {
         type: "kanji",
         label: "Kanji",
         quickEligible: true,
-        summary: "Escrita livre ou guiada com verificação automática de traços.",
+        summary: "Desenhe um kanji de memória com verificação automática da ordem e direção dos traços.",
       },
       {
         type: "speak",
         label: "Fala",
         quickEligible: true,
-        summary: "Fale em voz alta com áudio modelo (reconhecimento local ou IA).",
+        summary: "Fale a frase em voz alta para treinar pronúncia e ritmo com áudio modelo.",
       },
       {
         type: "listen",
         label: "Escuta",
         quickEligible: true,
-        summary: "Compreensão em áudio com clipes variados e opção devagar.",
+        summary: "Entenda o idioma falado de ouvido antes de ver a transcrição.",
       },
       {
         type: "cloze",
         label: "Lacuna",
         quickEligible: false,
-        summary: "Preencha a forma conjugada no contexto (verificação automática).",
+        summary: "Conjugue o verbo ou a expressão diretamente dentro de uma frase real.",
       },
       {
         type: "transform",
         label: "Reescrita",
         quickEligible: false,
         aiOnly: true,
-        summary: "Reescreva na estrutura-alvo com checagem por IA.",
+        summary: "Reescreva uma frase em uma nova estrutura gramatical mantendo o mesmo sentido.",
       },
       {
         type: "produce",
         label: "Produção",
         quickEligible: false,
         aiOnly: true,
-        summary: "Crie sua própria frase usando o padrão da lição.",
+        summary: "Crie sua própria frase original usando o padrão gramatical da lição.",
       },
     ];
   }
@@ -80,7 +80,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       type: "vocab",
       label: "Vocab",
       quickEligible: true,
-      summary: "Tap to flip, then mark Wrong or Right.",
+      summary: "Recall a word’s meaning and reading from memory, with an optional context sentence.",
     },
     {
       type: "nuance",
@@ -92,45 +92,45 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       type: "reading",
       label: "Reading",
       quickEligible: true,
-      summary: "Natural sentence with tap-to-reveal furigana.",
+      summary: "Read a short natural sentence in context and tap any kanji to reveal its reading.",
     },
     {
       type: "kanji",
       label: "Kanji",
       quickEligible: true,
-      summary: "Freestyle or Guided canvas with automatic stroke order checks.",
+      summary: "Draw a kanji from memory with automatic stroke-order and direction checks.",
     },
     {
       type: "speak",
       label: "Speak",
       quickEligible: true,
-      summary: "Speak aloud with model audio (browser speech or AI).",
+      summary: "Say the sentence aloud to train pronunciation and flow with model audio.",
     },
     {
       type: "listen",
       label: "Listen",
       quickEligible: true,
-      summary: "Audio-first comprehension with rotating clips and slow playback.",
+      summary: "Understand spoken audio by ear before seeing the written transcript.",
     },
     {
       type: "cloze",
       label: "Cloze",
       quickEligible: false,
-      summary: "Fill the exact conjugated form in context (auto-checked).",
+      summary: "Conjugate the verb or expression directly inside a real sentence.",
     },
     {
       type: "transform",
       label: "Transform",
       quickEligible: false,
       aiOnly: true,
-      summary: "Rewrite into a target pattern with AI naturalness check.",
+      summary: "Rewrite a sentence into a new grammar pattern while keeping its meaning.",
     },
     {
       type: "produce",
       label: "Produce",
       quickEligible: false,
       aiOnly: true,
-      summary: "Write your own sentence using the lesson pattern.",
+      summary: "Build your own original sentence using the lesson’s target grammar.",
     },
   ];
 }
@@ -189,7 +189,9 @@ export default function AboutPage() {
           })}
         </div>
 
-        <p className="text-xs text-[var(--nook-ink-muted)]">{current.summary}</p>
+        <p className="text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
+          {current.summary}
+        </p>
 
         <ExerciseExampleCard key={`${activeType}-${locale}`} type={activeType} />
       </section>
