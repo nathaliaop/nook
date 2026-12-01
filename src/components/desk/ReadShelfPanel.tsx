@@ -18,6 +18,11 @@ import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
+import {
+  getReadingSourceBadgeClass,
+  getReadingSourceKind,
+  getReadingSourceLabel,
+} from "@/lib/reading-source";
 import type { Language } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 
@@ -299,6 +304,7 @@ export function ReadShelfPanel() {
         language: activeComposerLang,
         format: "short",
         origin: "custom",
+        sourceKind: "ai",
         title: data.title,
         titleRuby: data.titleRuby,
         englishTitle: data.englishTitle ?? data.title,
@@ -595,19 +601,15 @@ export function ReadShelfPanel() {
           {visibleItems.map((item) => {
             const isBook = item.format === "book";
             const isClassic = item.origin === "classic";
-            const isCustom = item.origin === "custom";
+            const sourceKind = getReadingSourceKind(item);
             const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
             const kindLabel = isClassic
               ? isPt
                 ? `Clássico · ${item.chapters.length} cap.`
                 : `Classic · ${item.chapters.length} ch.`
-              : isCustom
-                ? isPt
-                  ? `Personalizado · ${item.readTimeLabel ?? "3 min"}`
-                  : `Custom · ${item.readTimeLabel ?? "3 min"}`
-                : isBook
-                  ? `${t.desk.miniBook} · ${item.chapters.length} ${isPt ? "cap." : "ch."}`
-                  : `${t.desk.shortRead} · ${item.readTimeLabel ?? "3 min"}`;
+              : isBook
+                ? `${t.desk.miniBook} · ${item.chapters.length} ${isPt ? "cap." : "ch."}`
+                : `${t.desk.shortRead} · ${item.readTimeLabel ?? "3 min"}`;
 
             return (
               <button
@@ -627,7 +629,7 @@ export function ReadShelfPanel() {
                     {langFilter === "ALL" ? `${item.language} · ` : ""}
                     {kindLabel}
                   </span>
-                  <span className="text-[var(--nook-ink-muted)]">
+                  <span className="shrink-0 text-[var(--nook-ink-muted)]">
                     {getRightBadge(item)}
                   </span>
                 </div>
@@ -635,11 +637,18 @@ export function ReadShelfPanel() {
                 <div className="text-sm font-semibold text-[var(--nook-ink)]">
                   {item.title}
                 </div>
-                <div className="text-xs text-[var(--nook-ink-muted)]">
-                  {ptOverlay?.portugueseTitle ?? item.englishTitle}
-                  {item.author ? (
-                    <span className="text-[var(--nook-ink-subtle)]"> · {item.author}</span>
-                  ) : null}
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                    {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                    {item.author ? (
+                      <span className="text-[var(--nook-ink-subtle)]"> · {item.author}</span>
+                    ) : null}
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                  >
+                    {getReadingSourceLabel(sourceKind, locale)}
+                  </span>
                 </div>
               </button>
             );

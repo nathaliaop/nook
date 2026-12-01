@@ -33,6 +33,11 @@ import {
   type ReadingWordLookup,
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
+import {
+  getReadingSourceBadgeClass,
+  getReadingSourceKind,
+  getReadingSourceLabel,
+} from "@/lib/reading-source";
 import type { BotanicalSpeciesId, Language } from "@/types/nook";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
@@ -899,30 +904,40 @@ export function GradedReaderView({
       <article className="space-y-6 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-8">
         {/* Story header */}
         <header className="space-y-3 border-b border-[var(--nook-border)] pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-[var(--nook-accent)]">
-              {reading.origin === "classic"
-                ? locale === "pt"
-                  ? `Clássico · Cap. ${chapterIdx + 1} de ${totalChapters}`
-                  : `Classic · Ch. ${chapterIdx + 1} of ${totalChapters}`
-                : reading.origin === "custom"
-                  ? `${locale === "pt" ? "Personalizado" : "Custom"} · ${reading.readTimeLabel ?? "3 min"}`
-                  : isBook
+          {(() => {
+            const sourceKind = getReadingSourceKind(reading);
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-[var(--nook-accent)]">
+                  {reading.origin === "classic"
                     ? locale === "pt"
-                      ? `${t.desk.miniBook} · Cap. ${chapterIdx + 1} de ${totalChapters}`
-                      : `${t.desk.miniBook} · Ch. ${chapterIdx + 1} of ${totalChapters}`
-                    : `${t.desk.shortRead} · ${reading.readTimeLabel ?? "3 min"}`}
-            </span>
-            <span className="text-[var(--nook-ink-muted)]">
-              {reading.language} ·{" "}
-              {locale === "pt"
-                ? reading.levelBadge
-                    .replace("Easy", "Leve")
-                    .replace("Steady", "Fluente")
-                    .replace("Stretch", "Desafio")
-                : reading.levelBadge}
-            </span>
-          </div>
+                      ? `Clássico · Cap. ${chapterIdx + 1} de ${totalChapters}`
+                      : `Classic · Ch. ${chapterIdx + 1} of ${totalChapters}`
+                    : isBook
+                      ? locale === "pt"
+                        ? `${t.desk.miniBook} · Cap. ${chapterIdx + 1} de ${totalChapters}`
+                        : `${t.desk.miniBook} · Ch. ${chapterIdx + 1} of ${totalChapters}`
+                      : `${t.desk.shortRead} · ${reading.readTimeLabel ?? "3 min"}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                  >
+                    {getReadingSourceLabel(sourceKind, locale)}
+                  </span>
+                  <span className="text-[var(--nook-ink-muted)]">
+                    {reading.language} ·{" "}
+                    {locale === "pt"
+                      ? reading.levelBadge
+                          .replace("Easy", "Leve")
+                          .replace("Steady", "Fluente")
+                          .replace("Stretch", "Desafio")
+                      : reading.levelBadge}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="space-y-1">
             <h1 className="text-xl font-semibold leading-snug text-[var(--nook-ink)] sm:text-2xl">
@@ -949,6 +964,9 @@ export function GradedReaderView({
               {ptOverlay?.portugueseTitle ?? reading.englishTitle}
               {reading.author ? (
                 <span className="text-[var(--nook-ink-subtle)]"> · {reading.author}</span>
+              ) : null}
+              {reading.sourceAttribution ? (
+                <span className="text-[var(--nook-ink-subtle)]"> · {reading.sourceAttribution}</span>
               ) : null}
             </p>
           </div>

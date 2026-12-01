@@ -5,6 +5,7 @@ import type {
   ReadingLevelBadge,
   ReadingParagraph,
 } from "@/data/graded-reading-types";
+import { isValidReadingSourceKind } from "@/lib/reading-source";
 import type { Language } from "@/types/nook";
 
 export const CUSTOM_READINGS_STORAGE_KEY = "nook_custom_readings_v1";
@@ -14,9 +15,11 @@ function isValidLevelBadge(v: unknown): v is ReadingLevelBadge {
     v === "Easy · N5" ||
     v === "Steady · N4" ||
     v === "Stretch · N3" ||
+    v === "Stretch · N2" ||
     v === "Easy · A2" ||
     v === "Steady · B1" ||
-    v === "Stretch · B1+"
+    v === "Stretch · B1+" ||
+    v === "Stretch · B2"
   );
 }
 
@@ -138,6 +141,15 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
     language,
     format: chapters.length > 1 ? "book" : "short",
     origin: "custom",
+    sourceKind: isValidReadingSourceKind(obj.sourceKind)
+      ? obj.sourceKind
+      : id.startsWith("custom-ai-")
+        ? "ai"
+        : "user",
+    sourceAttribution:
+      typeof obj.sourceAttribution === "string" && obj.sourceAttribution.trim()
+        ? obj.sourceAttribution.trim()
+        : undefined,
     author:
       typeof obj.author === "string" && obj.author.trim() ? obj.author.trim() : undefined,
     title,
@@ -243,6 +255,7 @@ export function buildPastedReadingItem(params: {
     language: params.language,
     format: "short",
     origin: "custom",
+    sourceKind: "user",
     title: derivedTitle,
     englishTitle: params.language === "JP" ? "Pasted Japanese text" : "Pasted French text",
     levelBadge: params.language === "JP" ? "Steady · N4" : "Steady · B1",
