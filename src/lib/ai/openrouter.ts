@@ -21,19 +21,11 @@ function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: La
 }
 
 function getFastModel(): string {
-  return (
-    process.env.OPENROUTER_FAST_MODEL ??
-    process.env.LLM_FAST_MODEL ??
-    "google/gemini-2.5-flash"
-  );
+  return process.env.OPENROUTER_FAST_MODEL ?? "google/gemini-2.5-flash";
 }
 
 function getEssayModel(): string {
-  return (
-    process.env.OPENROUTER_ESSAY_MODEL ??
-    process.env.LLM_ESSAY_MODEL ??
-    "anthropic/claude-sonnet-4"
-  );
+  return process.env.OPENROUTER_ESSAY_MODEL ?? "anthropic/claude-sonnet-4";
 }
 
 export function isOpenRouterConfigured(): boolean {
@@ -170,8 +162,6 @@ const DEFAULT_AI_TIMEOUT_MS = 30_000;
 export function getOpenRouterReferer(
   env: Record<string, string | undefined> = process.env
 ): string | undefined {
-  const siteUrl = env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (siteUrl) return siteUrl;
   const vercelUrl = env.VERCEL_URL?.trim();
   if (!vercelUrl) return undefined;
   return /^https?:\/\//i.test(vercelUrl) ? vercelUrl : `https://${vercelUrl}`;

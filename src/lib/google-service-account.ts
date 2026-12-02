@@ -52,28 +52,14 @@ function tryParseServiceAccountJson(raw: string): GoogleServiceAccountCredential
 }
 
 /**
- * Load Google Service Account credentials from env vars.
- * Supports either:
- * - GOOGLE_SERVICE_ACCOUNT_JSON (raw JSON string or base64-encoded key JSON), or
- * - GOOGLE_SERVICE_ACCOUNT_EMAIL + GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.
+ * Load Google Service Account credentials from GOOGLE_SERVICE_ACCOUNT_JSON
+ * (raw JSON string or base64-encoded JSON key from Google Cloud Console).
  */
 export function parseServiceAccountCredentials(
   env: Record<string, string | undefined> = process.env
 ): GoogleServiceAccountCredentials | null {
-  if (env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-    const fromJson = tryParseServiceAccountJson(env.GOOGLE_SERVICE_ACCOUNT_JSON);
-    if (fromJson) return fromJson;
-  }
-
-  const email = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
-  const key = env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
-    ? normalizePrivateKey(env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY)
-    : "";
-
-  if (email && email.includes("@") && key.includes("PRIVATE KEY")) {
-    return { clientEmail: email, privateKey: key };
-  }
-  return null;
+  if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) return null;
+  return tryParseServiceAccountJson(env.GOOGLE_SERVICE_ACCOUNT_JSON);
 }
 
 export function isGoogleServiceAccountConfigured(

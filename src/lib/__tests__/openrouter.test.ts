@@ -175,10 +175,9 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(filtered[0].suggestion).toContain("touchant");
   });
 
-  it("defaults essay-tier routes to anthropic/claude-sonnet-4 when LLM_ESSAY_MODEL is unset", async () => {
+  it("defaults essay-tier routes to anthropic/claude-sonnet-4 when OPENROUTER_ESSAY_MODEL is unset", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     delete process.env.OPENROUTER_ESSAY_MODEL;
-    delete process.env.LLM_ESSAY_MODEL;
 
     const sentModels: string[] = [];
     vi.stubGlobal(
@@ -268,17 +267,14 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(capturedMessages[0].user.prompt).toBe("I plan to take a Japanese exam next year.");
   });
 
-  it("derives HTTP-Referer from NEXT_PUBLIC_SITE_URL or VERCEL_URL without hardcoding a personal URL", async () => {
+  it("derives HTTP-Referer from VERCEL_URL without hardcoding a personal URL", async () => {
     const { getOpenRouterReferer } = await import("@/lib/ai/openrouter");
     expect(getOpenRouterReferer({})).toBeUndefined();
     expect(getOpenRouterReferer({ VERCEL_URL: "my-fork.vercel.app" })).toBe(
       "https://my-fork.vercel.app"
     );
-    expect(
-      getOpenRouterReferer({
-        NEXT_PUBLIC_SITE_URL: "https://custom.example.com",
-        VERCEL_URL: "my-fork.vercel.app",
-      })
-    ).toBe("https://custom.example.com");
+    expect(getOpenRouterReferer({ VERCEL_URL: "https://preview.example.com" })).toBe(
+      "https://preview.example.com"
+    );
   });
 });

@@ -13,7 +13,7 @@ import {
 } from "@/lib/doc-sync-runner";
 
 describe("Google Service Account & weekly Docs sync config", () => {
-  it("parses Service Account credentials from raw JSON, base64 JSON, or split email + PEM key", () => {
+  it("parses Service Account credentials from raw JSON or base64 JSON", () => {
     const fakeKey = "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----";
     const jsonPayload = JSON.stringify({
       client_email: "nook-sync@my-project.iam.gserviceaccount.com",
@@ -28,13 +28,6 @@ describe("Google Service Account & weekly Docs sync config", () => {
       GOOGLE_SERVICE_ACCOUNT_JSON: Buffer.from(jsonPayload, "utf8").toString("base64"),
     });
     expect(fromB64?.clientEmail).toBe("nook-sync@my-project.iam.gserviceaccount.com");
-
-    const fromSplit = parseServiceAccountCredentials({
-      GOOGLE_SERVICE_ACCOUNT_EMAIL: "nook-sync@my-project.iam.gserviceaccount.com",
-      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: fakeKey,
-    });
-    expect(fromSplit?.clientEmail).toBe("nook-sync@my-project.iam.gserviceaccount.com");
-    expect(fromSplit?.privateKey).toContain("\nABC\n");
 
     expect(isGoogleServiceAccountConfigured({})).toBe(false);
     expect(isGoogleServiceAccountConfigured({ GOOGLE_SERVICE_ACCOUNT_JSON: "{}" })).toBe(false);

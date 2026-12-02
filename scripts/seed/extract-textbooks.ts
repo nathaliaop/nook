@@ -3,7 +3,7 @@
  *
  * Renders targeted textbook PDF pages (Minna no Nihongo I & II Translation & Notes,
  * Basic Kanji Book Vol. 1, Défi 1 & 2 Livre) via `pdftoppm`, sends crisp page PNGs to
- * OpenRouter Vision (`LLM_FAST_MODEL`) for structured JSON extraction, and writes
+ * OpenRouter Vision (`OPENROUTER_FAST_MODEL`) for structured JSON extraction, and writes
  * verified curriculum JSON to `data/private/extracted/`.
  *
  * Usage:
@@ -44,7 +44,7 @@ async function extractPageWithVision(pngPath: string, track: CliArgs["track"]) {
     throw new Error("Set OPENROUTER_API_KEY in .env.local before running vision extraction.");
   }
   const base64 = fs.readFileSync(pngPath).toString("base64");
-  const model = process.env.LLM_FAST_MODEL ?? "google/gemini-2.5-flash";
+  const model = process.env.OPENROUTER_FAST_MODEL ?? "google/gemini-2.5-flash";
 
   const promptByTrack: Record<CliArgs["track"], string> = {
     mnn: "Extract the new Vocabulary table at the start of this Minna no Nihongo lesson (word in kanji/kana, hiragana reading, English meaning, verb group) and any Grammatical Notes as strict JSON: { lesson: number, vocab: [{ word, reading, meaning }], grammar: [{ pattern, explanation }] }.",
