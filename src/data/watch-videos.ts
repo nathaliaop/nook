@@ -1097,24 +1097,70 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "O estilo das ruas de Paris explicado por locais",
     keyPhrases: [
       {
-        term: "les codes vestimentaires",
-        meaning: "dress codes",
-        meaningPt: "os códigos de vestimenta",
+        term: "chic et décontracté",
+        meaning: "smart casual (dressy yet relaxed)",
+        meaningPt: "chique e descontraído",
       },
       {
-        term: "une braderie",
-        meaning: "a big street flea market or sale",
-        meaningPt: "uma grande feira de rua ou bazar",
+        term: "élégant, l'air de rien",
+        meaning: "effortlessly elegant",
+        meaningPt: "elegante sem parecer esforçado",
       },
       {
-        term: "être à l'aise",
-        meaning: "to feel comfortable",
-        meaningPt: "sentir-se confortável",
+        term: "être présentable",
+        meaning: "to look put-together / presentable",
+        meaningPt: "estar bem arrumado / apresentável",
       },
       {
-        term: "s'habiller simplement",
-        meaning: "to dress simply",
-        meaningPt: "vestir-se de forma simples",
+        term: "des chaussures en cuir",
+        meaning: "leather shoes",
+        meaningPt: "sapatos de couro",
+      },
+      {
+        term: "avoir sa petite touche",
+        meaning: "to have its own personal touch",
+        meaningPt: "ter seu próprio toque pessoal",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Comment l'homme interviewé vers 50 secondes décrit-il le style parisien ?",
+        options: [
+          "Un mélange chic et décontracté, élégant mais l'air de rien.",
+          "Un style uniquement sportif composé de survêtements et de baskets.",
+          "Des costumes très stricts portés même le week-end.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Il décrit un mélange chic et décontracté, par exemple des chaussures en cuir habillées avec un jean large et une chemise ou une petite veste.",
+        explanationPt:
+          "Ele descreve uma mistura chique e descontraída, como sapatos de couro elegantes com jeans mais largo e camisa ou jaqueta leve.",
+      },
+      {
+        question: "Quelle différence la personne venue de Belgique remarque-t-elle à Paris ?",
+        options: [
+          "Les Parisiens s'intéressent beaucoup moins à la mode qu'en Belgique.",
+          "Tout le monde porte exactement les mêmes vêtements gris.",
+          "Les gens accordent beaucoup plus d'importance à l'élégance et au fait d'être présentable.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Elle note qu'à Paris il y a davantage de personnes qui trouvent très important d'être bien habillé et présentable, avec aussi plus de passionnés de mode.",
+        explanationPt:
+          "Ela observa que em Paris as pessoas dão muito mais importância à elegância e a estar sempre bem apresentável.",
+      },
+      {
+        question: "Selon la dernière personne du passage, pourquoi Paris est-elle une capitale de la mode ?",
+        options: [
+          "Parce qu'un seul style traditionnel domine toute la ville.",
+          "Parce que la ville est cosmopolite et mélange plein de styles qui ont chacun leur petite touche.",
+          "Parce que les vêtements y coûtent moins cher qu'ailleurs en Europe.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Elle explique qu'il n'existe plus un seul style parisien, mais un mélange cosmopolite de nombreux styles, chacun avec sa petite touche singulière.",
+        explanationPt:
+          "Ela explica que não existe mais um único estilo parisiense, e sim uma mistura cosmopolita de vários estilos, cada um com seu toque único.",
       },
     ],
   },
