@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ELEVENLABS_MODEL_ID,
   DEFAULT_ELEVENLABS_VOICES,
+  ELEVENLABS_MONTHLY_RESET_DAY,
   estimateElevenLabsCredits,
   getMonthlyCycleWindow,
   isElevenLabsTtsConfigured,
@@ -84,35 +85,33 @@ describe("ElevenLabs TTS voice synthesis", () => {
     expect(estimateElevenLabsCredits("", "eleven_flash_v2_5")).toBe(0);
   });
 
-  it("parses ELEVENLABS_MONTHLY_CREDIT_CAP and ELEVENLABS_RESET_DAY with safe defaults", () => {
+  it("parses ELEVENLABS_MONTHLY_CREDIT_CAP and uses ELEVENLABS_MONTHLY_RESET_DAY constant", () => {
     expect(resolveElevenLabsCapConfig({})).toEqual({
       configured: false,
       monthlyCreditCap: null,
-      resetDay: 1,
+      resetDay: ELEVENLABS_MONTHLY_RESET_DAY,
     });
 
     expect(
       resolveElevenLabsCapConfig({
         ELEVENLABS_API_KEY: "sk_test",
         ELEVENLABS_MONTHLY_CREDIT_CAP: "30,000",
-        ELEVENLABS_RESET_DAY: "15",
       })
     ).toEqual({
       configured: true,
       monthlyCreditCap: 30000,
-      resetDay: 15,
+      resetDay: ELEVENLABS_MONTHLY_RESET_DAY,
     });
 
     expect(
       resolveElevenLabsCapConfig({
         ELEVENLABS_API_KEY: "sk_test",
         ELEVENLABS_MONTHLY_CREDIT_CAP: "-500",
-        ELEVENLABS_RESET_DAY: "31",
       })
     ).toEqual({
       configured: true,
       monthlyCreditCap: null,
-      resetDay: 1,
+      resetDay: ELEVENLABS_MONTHLY_RESET_DAY,
     });
   });
 

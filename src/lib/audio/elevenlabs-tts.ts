@@ -7,6 +7,12 @@ export const DEFAULT_ELEVENLABS_VOICES: Record<"JP" | "FR", string> = {
   FR: "AmMsHJaCw4BtwV3KoUXF",
 };
 
+/**
+ * UTC day of month (1 to 28) when Nook's monthly ElevenLabs credit cap resets.
+ * Update this constant if you want Nook's cycle to match your ElevenLabs billing day.
+ */
+export const ELEVENLABS_MONTHLY_RESET_DAY = 1;
+
 export interface ElevenLabsCapConfig {
   configured: boolean;
   monthlyCreditCap: number | null;
@@ -20,7 +26,7 @@ export function isElevenLabsTtsConfigured(
 }
 
 /**
- * Parse optional ELEVENLABS_MONTHLY_CREDIT_CAP and ELEVENLABS_RESET_DAY (1-28, default 1).
+ * Parse optional ELEVENLABS_MONTHLY_CREDIT_CAP and pair it with ELEVENLABS_MONTHLY_RESET_DAY.
  */
 export function resolveElevenLabsCapConfig(
   env: Record<string, string | undefined> = process.env
@@ -36,19 +42,10 @@ export function resolveElevenLabsCapConfig(
     }
   }
 
-  const rawResetDay = env.ELEVENLABS_RESET_DAY?.trim();
-  let resetDay = 1;
-  if (rawResetDay) {
-    const parsedDay = Number.parseInt(rawResetDay, 10);
-    if (Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 28) {
-      resetDay = parsedDay;
-    }
-  }
-
   return {
     configured,
     monthlyCreditCap,
-    resetDay,
+    resetDay: ELEVENLABS_MONTHLY_RESET_DAY,
   };
 }
 
