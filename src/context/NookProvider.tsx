@@ -65,7 +65,11 @@ import {
   syncRestoredBackupToCloud,
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
-import { readStudyTogglePrefs, writeStudyTogglePrefs } from "@/lib/study-prefs";
+import {
+  readStudyTogglePrefs,
+  SPEAK_SNOOZE_MS,
+  writeStudyTogglePrefs,
+} from "@/lib/study-prefs";
 import {
   addSavedForLaterForDate,
   clearLegacySavedForLaterIds,
@@ -215,6 +219,9 @@ interface NookContextValue {
   setQuickOnly: (v: boolean) => void;
   canSpeak: boolean;
   setCanSpeak: (v: boolean) => void;
+  speakSnoozedUntil: number | null;
+  snoozeSpeakOneHour: () => void;
+  resumeSpeak: () => void;
   canListen: boolean;
   setCanListen: (v: boolean) => void;
   focusUnitId: string | null;
@@ -313,8 +320,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
   const [quickOnly, setQuickOnly] = useState(false);
-  const [canSpeak, setCanSpeak] = useState(false);
+  const [canSpeak, setCanSpeakState] = useState(true);
+  const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
   const [canListen, setCanListen] = useState(true);
+
+  const snoozeSpeakOneHour = useCallback(() => {
+    setCanSpeakState(false);
+    setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
+  }, []);
+
+  const resumeSpeak = useCallback(() => {
+    setCanSpeakState(true);
+    setSpeakSnoozedUntil(null);
+  }, []);
+
+  const setCanSpeak = useCallback((v: boolean) => {
+    if (v) {
+      setCanSpeakState(true);
+      setSpeakSnoozedUntil(null);
+    } else {
+      setCanSpeakState(false);
+      setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
+    }
+  }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
@@ -631,9 +659,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore malformed storage
       }
-      const savedPrefs = readStudyTogglePrefs();
+      const savedPrefs = readStudyTogglePrefs(undefined, liveNow.getTime());
       setQuickOnly(savedPrefs.quickOnly);
-      setCanSpeak(savedPrefs.canSpeak);
+      setCanSpeakState(savedPrefs.canSpeak);
+      setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
       setCanListen(savedPrefs.canListen);
       try {
         const dismissed = window.localStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
@@ -807,11 +836,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, state, readingProgress, customReadings, customVideos]);
 
-  // Persist Study session toggles (Quick only, Can speak, Can listen) across refreshes
+  // Persist Study session toggles (Quick only, Can speak, Speak snooze, Can listen) across refreshes
   useEffect(() => {
     if (!hydrated) return;
-    writeStudyTogglePrefs({ quickOnly, canSpeak, canListen });
-  }, [quickOnly, canSpeak, canListen, hydrated]);
+    writeStudyTogglePrefs({ quickOnly, canSpeak, canListen, speakSnoozedUntil });
+  }, [quickOnly, canSpeak, canListen, speakSnoozedUntil, hydrated]);
+
+  // Automatically turn Speak cards back on when the 1-hour snooze expires
+  useEffect(() => {
+    if (!hydrated || speakSnoozedUntil === null) return;
+    const checkExpiry = () => {
+      if (Date.now() >= speakSnoozedUntil) {
+        setCanSpeakState(true);
+        setSpeakSnoozedUntil(null);
+      }
+    };
+    const remainingMs = speakSnoozedUntil - Date.now();
+    const timer = window.setTimeout(checkExpiry, Math.max(0, remainingMs));
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkExpiry();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [hydrated, speakSnoozedUntil]);
 
   // Persist Graded Reading shelf & chapter progress locally
   useEffect(() => {
@@ -2377,6 +2427,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setQuickOnly,
         canSpeak,
         setCanSpeak,
+        speakSnoozedUntil,
+        snoozeSpeakOneHour,
+        resumeSpeak,
         canListen,
         setCanListen,
         focusUnitId,

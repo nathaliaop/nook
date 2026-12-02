@@ -24,6 +24,7 @@ interface SpeakCardProps {
   aiAllowed?: boolean;
   autoPlay?: boolean;
   onGrade: (isRight: boolean) => void;
+  onCantSpeakNow?: () => void;
   onOpenAsk?: () => void;
   askOpen?: boolean;
 }
@@ -43,6 +44,7 @@ export function SpeakCard({
   aiAllowed = false,
   autoPlay = false,
   onGrade,
+  onCantSpeakNow,
   onOpenAsk,
   askOpen = false,
 }: SpeakCardProps) {
@@ -457,6 +459,20 @@ export function SpeakCard({
             </button>
           )}
         </div>
+
+        {onCantSpeakNow && !listening && !checking && !result && (
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeaking();
+              setSpeakingTts(false);
+              onCantSpeakNow();
+            }}
+            className="pt-1 text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-4 transition-colors hover:text-[var(--nook-ink)]"
+          >
+            {locale === "pt" ? "Não posso falar agora" : "Can't speak now"}
+          </button>
+        )}
 
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">

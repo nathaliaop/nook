@@ -122,6 +122,9 @@ export function StudyStream() {
     setQuickOnly,
     canSpeak,
     setCanSpeak,
+    speakSnoozedUntil,
+    snoozeSpeakOneHour,
+    resumeSpeak,
     canListen,
     setCanListen,
     focusUnitId,
@@ -148,6 +151,7 @@ export function StudyStream() {
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
+  const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
   const [skippedIds, setSkippedIds] = useState<string[]>(() =>
     typeof window !== "undefined" ? sessionSkippedIds : []
   );
@@ -809,7 +813,30 @@ export function StudyStream() {
     : getLocalizedDailyPhrase(todayEffort, locale);
 
   const customOptionCount =
-    (quickOnly ? 1 : 0) + (canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
+    (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
+
+  const speakSnoozeMinutesLeft =
+    !canSpeak && speakSnoozedUntil !== null && speakSnoozedUntil > nowMs
+      ? Math.max(1, Math.ceil((speakSnoozedUntil - nowMs) / 60_000))
+      : 0;
+
+  const handleCantSpeakNow = () => {
+    stopAllAudio();
+    snoozeSpeakOneHour();
+    setCursor(0);
+    setCardStep((s) => s + 1);
+    resetLocalCard();
+    setSpeakSnoozeToastOpen(true);
+  };
+
+  const handleUndoSpeakSnooze = () => {
+    stopAllAudio();
+    resumeSpeak();
+    setSpeakSnoozeToastOpen(false);
+    setCursor(0);
+    setCardStep((s) => s + 1);
+    resetLocalCard();
+  };
 
   const renderToggleCheckboxes = () => (
     <div className="flex flex-col gap-2.5">
@@ -827,24 +854,33 @@ export function StudyStream() {
         <span>{t.study.quickOnly}</span>
       </label>
 
-      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-        <input
-          type="checkbox"
-          className="nook-check"
-          checked={canSpeak}
-          onChange={(e) => {
-            setCanSpeak(e.target.checked);
-            setCursor(0);
-            resetLocalCard();
-          }}
-        />
-        <span>
-          {canSpeak
-            ? t.study.canSpeak
-            : locale === "pt"
-              ? "Sem fala"
-              : "Can’t speak"}
+      <label className="inline-flex cursor-pointer select-none items-center justify-between gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
+        <span className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={canSpeak}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setCanSpeak(next);
+              setSpeakSnoozeToastOpen(!next);
+              setCursor(0);
+              resetLocalCard();
+            }}
+          />
+          <span>
+            {canSpeak
+              ? t.study.canSpeak
+              : locale === "pt"
+                ? "Fala pausada"
+                : "Speak paused"}
+          </span>
         </span>
+        {speakSnoozeMinutesLeft > 0 && (
+          <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+            {speakSnoozeMinutesLeft}m
+          </span>
+        )}
       </label>
 
       <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
@@ -1019,6 +1055,34 @@ export function StudyStream() {
             onError={() => setKaiwaAudio(null)}
             className="h-8 max-w-full"
           />
+        </div>
+      )}
+
+      {/* Quiet inline Speak snooze Undo banner */}
+      {speakSnoozeToastOpen && !canSpeak && !dayJustCompleted && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
+          <span className="text-[var(--nook-ink-muted)]">
+            {locale === "pt"
+              ? "Cartões de fala pausados por 1 hora. Eles voltam automaticamente."
+              : "Speak cards paused for 1 hour. They will return automatically."}
+          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUndoSpeakSnooze}
+              className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+            >
+              {t.common.undo}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSpeakSnoozeToastOpen(false)}
+              aria-label={t.common.close}
+              className="px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
 
@@ -1319,6 +1383,7 @@ export function StudyStream() {
               aiAllowed={aiAllowed}
               autoPlay={false}
               onGrade={handleGrade}
+              onCantSpeakNow={handleCantSpeakNow}
             />
           ) : (
             <>

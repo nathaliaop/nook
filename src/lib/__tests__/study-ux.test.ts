@@ -129,7 +129,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(undone.gardenBlooms).toHaveLength(0);
   });
 
-  it("persists quickOnly, canSpeak, and canListen cleanly in storage and handles corrupt JSON", () => {
+  it("persists quickOnly, canSpeak (default true), canListen, and 1-hour speak snooze with auto-expiry", () => {
     const map = new Map<string, string>();
     const fakeStorage = {
       getItem: (k: string) => map.get(k) ?? null,
@@ -138,17 +138,43 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       },
     };
 
-    expect(DEFAULT_STUDY_TOGGLE_PREFS.canSpeak).toBe(false);
-    expect(readStudyTogglePrefs(fakeStorage)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
+    const t0 = 1_765_000_000_000;
+    expect(DEFAULT_STUDY_TOGGLE_PREFS.canSpeak).toBe(true);
+    expect(DEFAULT_STUDY_TOGGLE_PREFS.speakSnoozedUntil).toBeNull();
+    expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
 
-    writeStudyTogglePrefs({ quickOnly: true, canSpeak: true, canListen: false }, fakeStorage);
-    expect(readStudyTogglePrefs(fakeStorage)).toEqual({
+    // Legacy v2 storage preserves quickOnly and canListen while upgrading canSpeak default to true
+    map.set(
+      "nook_study_prefs_v2",
+      JSON.stringify({ quickOnly: true, canSpeak: false, canListen: false })
+    );
+    expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual({
       quickOnly: true,
       canSpeak: true,
       canListen: false,
+      speakSnoozedUntil: null,
+    });
+
+    // Active 1-hour snooze pauses Speak cards and automatically resumes after 1 hour
+    const snoozeUntil = t0 + 60 * 60 * 1000;
+    writeStudyTogglePrefs(
+      { quickOnly: false, canSpeak: false, canListen: true, speakSnoozedUntil: snoozeUntil },
+      fakeStorage
+    );
+    expect(readStudyTogglePrefs(fakeStorage, t0 + 15 * 60 * 1000)).toEqual({
+      quickOnly: false,
+      canSpeak: false,
+      canListen: true,
+      speakSnoozedUntil: snoozeUntil,
+    });
+    expect(readStudyTogglePrefs(fakeStorage, snoozeUntil + 1000)).toEqual({
+      quickOnly: false,
+      canSpeak: true,
+      canListen: true,
+      speakSnoozedUntil: null,
     });
 
     map.set(STUDY_PREFS_STORAGE_KEY, "{broken json");
-    expect(readStudyTogglePrefs(fakeStorage)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
+    expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
   });
 });
