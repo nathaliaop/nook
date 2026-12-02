@@ -81,6 +81,7 @@ You can generate and upload all **300 neural `.mp3` clips** for free via Edge TT
 | `OPENROUTER_DEEP_MODEL` *(optional)* | Weekly Essays, Chat recaps, Custom AI Stories | Defaults to `anthropic/claude-sonnet-5.5` |
 | `ELEVENLABS_API_KEY` *(optional)* | ElevenLabs Flash v2.5 neural TTS in Voice Chat | Falls back to free Edge/browser voices when unset |
 | `ELEVENLABS_MONTHLY_CREDIT_CAP` *(optional)* | Monthly Nook credit cap for ElevenLabs TTS | E.g. `30000` credits per month, falling back to Edge/browser voice once reached |
+| `ELEVENLABS_RESET_DAY` *(optional)* | Day of month (1 to 28, UTC) when Nook resets your ElevenLabs monthly cap | E.g. `20` to match a subscription resetting on the 20th of each month (defaults to `1`) |
 | `SUPADATA_API_KEY` *(optional)* | Automatic YouTube captions in Desk Watch (free tier: 100/month) | Uses `mode=native` (1 credit per saved video, free on preview) and falls back to manual transcript paste if unset or exhausted |
 
 #### D. Google Docs Class-Notes Sync (Optional)
