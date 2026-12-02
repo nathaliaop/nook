@@ -48,7 +48,10 @@ function getFastModel(): string {
 }
 
 function getEssayModel(): string {
-  return resolveOpenRouterModel(process.env.OPENROUTER_ESSAY_MODEL, DEFAULT_ESSAY_MODEL);
+  return resolveOpenRouterModel(
+    process.env.OPENROUTER_DEEP_MODEL || process.env.OPENROUTER_ESSAY_MODEL,
+    DEFAULT_ESSAY_MODEL
+  );
 }
 
 export function isOpenRouterConfigured(): boolean {

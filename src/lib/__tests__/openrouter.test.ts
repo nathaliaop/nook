@@ -32,7 +32,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
 
   it("omits OpenAI response_format for Anthropic models and falls back to fast model on upstream error", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
-    process.env.OPENROUTER_ESSAY_MODEL = "anthropic/claude-3.5-sonnet";
+    process.env.OPENROUTER_DEEP_MODEL = "anthropic/claude-3.5-sonnet";
     process.env.OPENROUTER_FAST_MODEL = DEFAULT_FAST_MODEL;
 
     const sentBodies: Array<Record<string, unknown>> = [];
@@ -84,7 +84,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
 
   it("skips fallback retry on HTTP 402 and surfaces explicit OpenRouter credits copy across surfaces", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
-    process.env.OPENROUTER_ESSAY_MODEL = "anthropic/claude-3.5-sonnet";
+    process.env.OPENROUTER_DEEP_MODEL = "anthropic/claude-3.5-sonnet";
     process.env.OPENROUTER_FAST_MODEL = DEFAULT_FAST_MODEL;
 
     const fetchMock = vi.fn(async () =>
@@ -180,8 +180,9 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(filtered[0].suggestion).toContain("touchant");
   });
 
-  it("defaults essay-tier routes to anthropic/claude-sonnet-5.5 when OPENROUTER_ESSAY_MODEL is unset", async () => {
+  it("defaults deep-tier routes to anthropic/claude-sonnet-5.5 when OPENROUTER_DEEP_MODEL is unset", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    delete process.env.OPENROUTER_DEEP_MODEL;
     delete process.env.OPENROUTER_ESSAY_MODEL;
 
     const sentModels: string[] = [];
