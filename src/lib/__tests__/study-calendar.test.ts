@@ -245,8 +245,8 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       "bloom",
       "read",
       "watch",
-      "essay",
       "chat",
+      "essay",
     ]);
     expect(dec1?.items.find((i) => i.type === "read")?.text).toBe(
       "Kissa Story (Ch. 3, book finished)"
@@ -255,7 +255,7 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     const summaryAll = summarizeCalendarRange(allMap, ["2026-12-01", "2026-12-02"]);
     expect(summaryAll).toEqual({
       activeDays: 1,
-      counts: { bloom: 1, read: 1, watch: 1, essay: 1, chat: 1 },
+      counts: { bloom: 1, read: 1, watch: 1, chat: 1, essay: 1 },
       activitiesTotal: 4,
     });
 

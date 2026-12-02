@@ -59,8 +59,8 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   const deskTabs: Array<{ key: DeskTab; label: string }> = [
     { key: "read", label: t.desk.read },
     { key: "watch", label: t.desk.watch },
-    { key: "essays", label: t.desk.essays },
     { key: "chat", label: t.desk.chat },
+    { key: "essays", label: t.desk.essays },
   ];
 
   const credits = state.settings.essayCredits;
