@@ -3,7 +3,7 @@
  * - Strictly bypasses /api/*, Supabase, OpenRouter, and non-GET requests
  */
 
-const CACHE_NAME = "nook-shell-v2";
+const CACHE_NAME = "nook-shell-v3";
 const CORE_ASSETS = [
   "/",
   "/lessons",
