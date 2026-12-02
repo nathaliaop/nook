@@ -4,6 +4,7 @@ import {
   extractOpenRouterCostUsd,
   fetchOpenRouterKeyStatus,
   normalizeCreditFeatureId,
+  normalizeUsageSource,
   type AiUsageEventRecord,
 } from "@/lib/ai/credits";
 
@@ -229,7 +230,7 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(afterRecharge.adjustedIsLow).toBe(false);
   });
 
-  it("maps watch, transform, produce, dictionary, and docs_sync surfaces to their own categories", () => {
+  it("maps watch, transform, produce, dictionary, and docs_sync surfaces and sanitizes Ask Nook source tags", () => {
     expect(normalizeCreditFeatureId("watch")).toBe("watch");
     expect(normalizeCreditFeatureId("transform")).toBe("transform");
     expect(normalizeCreditFeatureId("produce")).toBe("produce");
@@ -237,5 +238,12 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(normalizeCreditFeatureId("docs_sync")).toBe("docs_sync");
     expect(normalizeCreditFeatureId("ask")).toBe("ask");
     expect(normalizeCreditFeatureId("unknown_surface")).toBe("other");
+
+    expect(normalizeUsageSource("  desk:watch:video:fr-1j1q-dormir  ")).toBe(
+      "desk:watch:video:fr-1j1q-dormir"
+    );
+    expect(normalizeUsageSource("   ")).toBeUndefined();
+    expect(normalizeUsageSource(undefined)).toBeUndefined();
+    expect(normalizeUsageSource("a".repeat(250))?.length).toBe(200);
   });
 });

@@ -243,6 +243,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             weakSpots: weakList,
             defaultHint: pageContext.defaultHint,
             unlockedBoundary,
+            source: requestKey,
             uiLocale: locale,
           }),
         });

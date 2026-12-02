@@ -16,6 +16,7 @@ export type AiCreditFeatureId =
 
 export interface AiUsageEventRecord {
   surface: AiCreditFeatureId;
+  source?: string;
   model: string;
   costUsd: number;
   promptTokens: number;
@@ -137,12 +138,20 @@ function getServiceSupabaseClient() {
   });
 }
 
+export function normalizeUsageSource(raw: string | undefined): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  return trimmed.slice(0, 200);
+}
+
 /**
  * Best-effort server-side usage logger for OpenRouter calls.
  * Never throws or slows down AI responses if Supabase or the migration is unavailable.
  */
 export async function recordAiUsageEvent(params: {
   surface?: string;
+  source?: string;
   model: string;
   usage: unknown;
 }): Promise<void> {
@@ -151,8 +160,10 @@ export async function recordAiUsageEvent(params: {
   );
   if (costUsd <= 0 && promptTokens === 0 && completionTokens === 0) return;
 
+  const cleanSource = normalizeUsageSource(params.source);
   const event: AiUsageEventRecord = {
     surface: normalizeCreditFeatureId(params.surface),
+    ...(cleanSource ? { source: cleanSource } : {}),
     model: params.model,
     costUsd,
     promptTokens,
@@ -168,15 +179,27 @@ export async function recordAiUsageEvent(params: {
   const supabase = getServiceSupabaseClient();
   if (!supabase) return;
 
+  const baseRow = {
+    surface: event.surface,
+    model: event.model,
+    cost_usd: event.costUsd,
+    prompt_tokens: event.promptTokens,
+    completion_tokens: event.completionTokens,
+    created_at: event.createdAt,
+  };
+
+  const row: Record<string, unknown> = cleanSource
+    ? { ...baseRow, source: cleanSource }
+    : baseRow;
+
   try {
-    await supabase.from("ai_usage_events").insert({
-      surface: event.surface,
-      model: event.model,
-      cost_usd: event.costUsd,
-      prompt_tokens: event.promptTokens,
-      completion_tokens: event.completionTokens,
-      created_at: event.createdAt,
-    });
+    const { error } = await supabase.from("ai_usage_events").insert(row);
+    if (error && cleanSource) {
+      const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+      if (msg.includes("source")) {
+        await supabase.from("ai_usage_events").insert(baseRow);
+      }
+    }
   } catch {
     // Ignore logging errors so AI features stay resilient
   }

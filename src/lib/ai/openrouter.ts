@@ -250,6 +250,7 @@ async function callOpenRouter(params: {
   jsonMode?: boolean;
   timeoutMs?: number;
   surface?: AiFeatureSurface;
+  source?: string;
   uiLocale?: UiLocale;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
@@ -351,6 +352,7 @@ async function callOpenRouter(params: {
   };
   void recordAiUsageEvent({
     surface: params.surface,
+    source: params.source,
     model: data.model ?? activeModel,
     usage: data.usage,
   });
@@ -476,6 +478,7 @@ export async function askNookTutor(params: {
   weakSpots: string[];
   defaultHint?: string;
   unlockedBoundary?: string;
+  source?: string;
   uiLocale?: UiLocale;
 }): Promise<string> {
   const isPt = params.uiLocale === "pt";
@@ -507,6 +510,7 @@ export async function askNookTutor(params: {
       return await callOpenRouter({
         model: getFastModel(),
         surface: "ask",
+        source: params.source,
         uiLocale: params.uiLocale,
         system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card.\n${contextHeader}`,
         history,

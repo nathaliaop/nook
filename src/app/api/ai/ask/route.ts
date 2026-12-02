@@ -19,6 +19,7 @@ const schema = z.object({
   weakSpots: z.array(z.string().max(120)).max(15).default([]),
   defaultHint: z.string().max(1000).optional(),
   unlockedBoundary: z.string().max(400).optional(),
+  source: z.string().trim().max(200).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
