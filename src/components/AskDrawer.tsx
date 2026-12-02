@@ -64,7 +64,7 @@ export function AskDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch"
+      className="fixed inset-0 z-50 flex items-end justify-end px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-stretch sm:p-0"
       role="dialog"
       aria-modal="true"
       aria-label={t.study.askNookTitle}
@@ -77,15 +77,10 @@ export function AskDrawer() {
         className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
       />
 
-      {/* Mobile half-screen bottom sheet / Desktop right slide-over panel */}
-      <aside className="relative z-10 flex h-[54dvh] max-h-[82dvh] w-full flex-col rounded-t-2xl border-t border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
-        {/* Mobile grab-bar cue */}
-        <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
-          <span className="h-1 w-9 rounded-full bg-[var(--nook-border-strong)]" />
-        </div>
-
+      {/* Mobile floating card / Desktop right slide-over panel */}
+      <aside className="relative z-10 flex h-[56dvh] max-h-[82dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-0 sm:border-l">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-5 py-2.5 sm:py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-4 py-3 sm:px-5 sm:py-3.5">
           <span className="text-sm font-semibold text-[var(--nook-ink)]">
             {t.study.askNookTitle}
           </span>
@@ -171,7 +166,7 @@ export function AskDrawer() {
         </div>
 
         {/* Footer input */}
-        <div className="border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
