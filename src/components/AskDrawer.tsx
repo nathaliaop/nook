@@ -78,18 +78,10 @@ export function AskDrawer() {
       {/* Right slide-over panel */}
       <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--nook-border)] px-5 py-4">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-[var(--nook-ink)]">
-                {t.study.askNookTitle}
-              </span>
-            </div>
-            <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-              {isPt ? "Contexto:" : "Context:"}{" "}
-              <span className="text-[var(--nook-accent)]">{pageContext.label}</span>
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-5 py-3.5">
+          <span className="text-sm font-semibold text-[var(--nook-ink)]">
+            {t.study.askNookTitle}
+          </span>
 
           <button
             type="button"
