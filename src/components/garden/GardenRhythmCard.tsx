@@ -111,14 +111,14 @@ export function GardenRhythmCard() {
   );
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+    <section className="space-y-3">
       <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
         {isPt ? "Regas" : "Watering"}
       </h2>
 
       <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
         {/* Today */}
-        <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+        <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4">
           <div className="pb-0.5 font-medium text-[var(--nook-ink-subtle)]">
             {isPt ? "Hoje" : "Today"}
           </div>
@@ -140,7 +140,7 @@ export function GardenRhythmCard() {
         </div>
 
         {/* This week (Desk tab order: Chat then Essays) */}
-        <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+        <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4">
           <div className="pb-0.5 font-medium text-[var(--nook-ink-subtle)]">
             {isPt ? "Esta semana" : "This week"}
           </div>

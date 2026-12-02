@@ -14,7 +14,6 @@ import {
 } from "@/lib/study-calendar";
 import {
   CalendarDayIconStack,
-  CalendarGlyph,
   CalendarTooltipCard,
   getCalendarTilePalette,
   useIsLightTheme,
@@ -62,16 +61,11 @@ export function GardenWeekStrip() {
   };
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+    <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="inline-flex items-center gap-2">
-          <span className="text-[var(--nook-accent)]">
-            <CalendarGlyph type="calendar" size={14} />
-          </span>
-          <span className="text-sm font-semibold text-[var(--nook-ink)]">
-            {isPt ? "Últimos 7 dias" : "Last 7 days"}
-          </span>
-        </div>
+        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+          {isPt ? "Últimos 7 dias" : "Last 7 days"}
+        </h2>
 
         <Link
           href="/garden/calendar"
@@ -81,59 +75,61 @@ export function GardenWeekStrip() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-2">
-        {last7Keys.map((dateKey) => {
-          const day = daysMap.get(dateKey);
-          const level = getCalendarDayLevel(day);
-          const palette = getCalendarTilePalette(level, isLight);
-          const isToday = dateKey === todayKey;
-          const hasBloom = Boolean(day?.items.some((i) => i.type === "bloom"));
-          const parsed = parseDateKey(dateKey);
-          const weekday = formatShortWeekdayForKey(dateKey, locale);
+      <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3 sm:p-4">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+          {last7Keys.map((dateKey) => {
+            const day = daysMap.get(dateKey);
+            const level = getCalendarDayLevel(day);
+            const palette = getCalendarTilePalette(level, isLight);
+            const isToday = dateKey === todayKey;
+            const hasBloom = Boolean(day?.items.some((i) => i.type === "bloom"));
+            const parsed = parseDateKey(dateKey);
+            const weekday = formatShortWeekdayForKey(dateKey, locale);
 
-          return (
-            <Link
-              key={dateKey}
-              href={`/garden/calendar?date=${dateKey}`}
-              onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
-              onMouseLeave={() => setHovered(null)}
-              className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
-              style={{
-                backgroundColor: palette.bg,
-                border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
-              }}
-            >
-              <div className="flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                <span
-                  className={`text-[11px] leading-none ${
-                    isToday
-                      ? "font-semibold text-[var(--nook-ink)]"
-                      : "text-[var(--nook-ink-muted)]"
-                  }`}
-                >
-                  {weekday.slice(0, 3)}
-                </span>
-                <span
-                  className={`font-mono text-[11px] leading-none tabular-nums ${
-                    isToday
-                      ? "font-semibold text-[var(--nook-ink)]"
-                      : "text-[var(--nook-ink-subtle)]"
-                  }`}
-                >
-                  {parsed?.day ?? ""}
-                </span>
-              </div>
+            return (
+              <Link
+                key={dateKey}
+                href={`/garden/calendar?date=${dateKey}`}
+                onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
+                onMouseLeave={() => setHovered(null)}
+                className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
+                style={{
+                  backgroundColor: palette.bg,
+                  border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
+                }}
+              >
+                <div className="flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                  <span
+                    className={`text-[11px] leading-none ${
+                      isToday
+                        ? "font-semibold text-[var(--nook-ink)]"
+                        : "text-[var(--nook-ink-muted)]"
+                    }`}
+                  >
+                    {weekday.slice(0, 3)}
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] leading-none tabular-nums ${
+                      isToday
+                        ? "font-semibold text-[var(--nook-ink)]"
+                        : "text-[var(--nook-ink-subtle)]"
+                    }`}
+                  >
+                    {parsed?.day ?? ""}
+                  </span>
+                </div>
 
-              <div className="flex justify-center pt-1 sm:justify-start">
-                <CalendarDayIconStack
-                  day={day}
-                  iconColor={palette.icon}
-                  size={12}
-                />
-              </div>
-            </Link>
-          );
-        })}
+                <div className="flex justify-center pt-1 sm:justify-start">
+                  <CalendarDayIconStack
+                    day={day}
+                    iconColor={palette.icon}
+                    size={12}
+                  />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
       {hovered && (

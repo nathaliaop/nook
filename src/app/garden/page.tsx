@@ -208,9 +208,9 @@ export default function GardenPage() {
 
       {/* 4-Tier Condensing Botanical Collection */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-[var(--nook-ink)]">
+        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
           {t.garden.greenhouseTitle}
-        </h3>
+        </h2>
 
         {specimens.length === 0 ? (
           <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
