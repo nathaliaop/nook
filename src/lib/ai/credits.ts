@@ -1,4 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import {
+  getMonthlyCycleWindow,
+  resolveElevenLabsCapConfig,
+  type ElevenLabsCapConfig,
+} from "@/lib/audio/elevenlabs-tts";
+
+export const ELEVENLABS_TTS_SURFACE = "elevenlabs_tts";
+const ELEVENLABS_LOW_RATIO_THRESHOLD = 0.8;
 
 export type AiCreditFeatureId =
   | "ask"
@@ -21,6 +29,26 @@ export interface AiUsageEventRecord {
   promptTokens: number;
   completionTokens: number;
   createdAt: string;
+}
+
+export interface ElevenLabsUsageEventRecord {
+  chars: number;
+  credits: number;
+  model: string;
+  createdAt: string;
+}
+
+export interface ElevenLabsCapStatus {
+  configured: boolean;
+  usedCredits: number;
+  capCredits: number | null;
+  remainingCredits: number | null;
+  charsSynthesized: number;
+  percentUsed: number | null;
+  isLow: boolean;
+  capReached: boolean;
+  resetDay: number;
+  resetAt: string;
 }
 
 export interface AiFeatureSpendRow {
@@ -55,6 +83,7 @@ export interface AiCreditsSnapshot {
     week: AiPeriodBreakdown;
     month: AiPeriodBreakdown;
   };
+  elevenLabs: ElevenLabsCapStatus;
   trackingActive: boolean;
   fetchedAt: string;
 }
@@ -66,6 +95,7 @@ const LOW_BALANCE_RATIO_THRESHOLD = 0.2;
 
 const MAX_MEMORY_EVENTS = 500;
 const memoryEvents: AiUsageEventRecord[] = [];
+const memoryElevenLabsEvents: ElevenLabsUsageEventRecord[] = [];
 
 export function normalizeCreditFeatureId(
   surface: string | undefined
@@ -464,8 +494,162 @@ export function aggregateAiUsageByPeriod(
   };
 }
 
+/**
+ * Best-effort server-side usage logger for ElevenLabs Voice Chat TTS calls.
+ * Reuses public.ai_usage_events with surface = "elevenlabs_tts" and cost_usd = 0
+ * (prompt_tokens = chars synthesized, completion_tokens = ElevenLabs credits billed).
+ */
+export async function recordElevenLabsUsageEvent(params: {
+  chars: number;
+  credits: number;
+  model: string;
+  language?: "JP" | "FR";
+}): Promise<void> {
+  const chars = Math.max(0, Math.round(params.chars));
+  const credits = Math.max(0, Math.round(params.credits));
+  if (chars === 0 && credits === 0) return;
+
+  const createdAt = new Date().toISOString();
+  const event: ElevenLabsUsageEventRecord = {
+    chars,
+    credits,
+    model: params.model,
+    createdAt,
+  };
+
+  memoryElevenLabsEvents.push(event);
+  if (memoryElevenLabsEvents.length > MAX_MEMORY_EVENTS) {
+    memoryElevenLabsEvents.splice(0, memoryElevenLabsEvents.length - MAX_MEMORY_EVENTS);
+  }
+
+  const supabase = getServiceSupabaseClient();
+  if (!supabase) return;
+
+  const baseRow = {
+    surface: ELEVENLABS_TTS_SURFACE,
+    model: event.model,
+    cost_usd: 0,
+    prompt_tokens: event.chars,
+    completion_tokens: event.credits,
+    created_at: event.createdAt,
+  };
+
+  const cleanSource = params.language ? `tts:${params.language}` : undefined;
+  const row: Record<string, unknown> = cleanSource
+    ? { ...baseRow, source: cleanSource }
+    : baseRow;
+
+  try {
+    const { error } = await supabase.from("ai_usage_events").insert(row);
+    if (error && cleanSource) {
+      const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+      if (msg.includes("source")) {
+        await supabase.from("ai_usage_events").insert(baseRow);
+      }
+    }
+  } catch {
+    // Ignore logging errors so TTS stays resilient
+  }
+}
+
+export function summarizeElevenLabsCycleUsage(
+  events: ElevenLabsUsageEventRecord[],
+  config: ElevenLabsCapConfig,
+  now: Date = new Date()
+): ElevenLabsCapStatus {
+  const { cycleStart, cycleEnd } = getMonthlyCycleWindow(now, config.resetDay);
+  const startMs = cycleStart.getTime();
+  const endMs = cycleEnd.getTime();
+
+  let usedCredits = 0;
+  let charsSynthesized = 0;
+
+  for (const e of events) {
+    const ts = Date.parse(e.createdAt);
+    if (!Number.isFinite(ts) || ts < startMs || ts >= endMs) continue;
+    if (Number.isFinite(e.credits) && e.credits > 0) {
+      usedCredits += Math.round(e.credits);
+    }
+    if (Number.isFinite(e.chars) && e.chars > 0) {
+      charsSynthesized += Math.round(e.chars);
+    }
+  }
+
+  const capCredits = config.monthlyCreditCap;
+  const remainingCredits =
+    capCredits !== null ? Math.max(0, capCredits - usedCredits) : null;
+  const percentUsed =
+    capCredits !== null && capCredits > 0
+      ? Math.min(100, Math.round((usedCredits / capCredits) * 100))
+      : null;
+  const capReached = capCredits !== null && usedCredits >= capCredits;
+  const isLow =
+    capCredits !== null &&
+    capCredits > 0 &&
+    usedCredits / capCredits >= ELEVENLABS_LOW_RATIO_THRESHOLD;
+
+  return {
+    configured: config.configured,
+    usedCredits,
+    capCredits,
+    remainingCredits,
+    charsSynthesized,
+    percentUsed,
+    isLow,
+    capReached,
+    resetDay: config.resetDay,
+    resetAt: cycleEnd.toISOString(),
+  };
+}
+
+export async function getElevenLabsMonthlyUsage(
+  now: Date = new Date(),
+  env: Record<string, string | undefined> = process.env
+): Promise<ElevenLabsCapStatus> {
+  const config = resolveElevenLabsCapConfig(env);
+  if (!config.configured) {
+    return summarizeElevenLabsCycleUsage([], config, now);
+  }
+
+  const { cycleStart } = getMonthlyCycleWindow(now, config.resetDay);
+  let events: ElevenLabsUsageEventRecord[] = [...memoryElevenLabsEvents];
+
+  const supabase = getServiceSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("ai_usage_events")
+        .select("model, prompt_tokens, completion_tokens, created_at")
+        .eq("surface", ELEVENLABS_TTS_SURFACE)
+        .gte("created_at", cycleStart.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(5000);
+
+      if (!error && Array.isArray(data)) {
+        events = data.map((row) => ({
+          chars: typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0,
+          credits:
+            typeof row.completion_tokens === "number" ? row.completion_tokens : 0,
+          model: typeof row.model === "string" ? row.model : "",
+          createdAt:
+            typeof row.created_at === "string"
+              ? row.created_at
+              : now.toISOString(),
+        }));
+      }
+    } catch {
+      // Fall back cleanly to memory buffer if Supabase is unavailable
+    }
+  }
+
+  return summarizeElevenLabsCycleUsage(events, config, now);
+}
+
 export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
-  const keyStatus = await fetchOpenRouterKeyStatus();
+  const [keyStatus, elevenLabs] = await Promise.all([
+    fetchOpenRouterKeyStatus(),
+    getElevenLabsMonthlyUsage(),
+  ]);
   let events: AiUsageEventRecord[] = [...memoryEvents];
   let trackingActive = memoryEvents.length > 0;
 
@@ -475,6 +659,7 @@ export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
       const { data, error } = await supabase
         .from("ai_usage_events")
         .select("surface, model, cost_usd, prompt_tokens, completion_tokens, created_at")
+        .neq("surface", ELEVENLABS_TTS_SURFACE)
         .order("created_at", { ascending: false })
         .limit(5000);
 
@@ -511,6 +696,7 @@ export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
     },
     walletRows: aggregated.walletRows,
     periods: aggregated.periods,
+    elevenLabs,
     trackingActive,
     fetchedAt: new Date().toISOString(),
   };

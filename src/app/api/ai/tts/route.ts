@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { z } from "zod";
 import {
+  getElevenLabsMonthlyUsage,
+  recordElevenLabsUsageEvent,
+} from "@/lib/ai/credits";
+import {
+  DEFAULT_ELEVENLABS_MODEL_ID,
+  estimateElevenLabsCredits,
   isElevenLabsTtsConfigured,
+  resolveElevenLabsCapConfig,
   synthesizeWithElevenLabsTts,
 } from "@/lib/audio/elevenlabs-tts";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
@@ -82,26 +89,52 @@ export async function POST(req: Request) {
 
     let audioBuffer: Buffer | null = null;
     let providerHeader = "edge-tts";
+    let elevenLabsCapBlocked = false;
 
     if (isElevenLabsTtsConfigured()) {
-      try {
-        const result = await synthesizeWithElevenLabsTts({
-          text: spokenText,
-          language: body.language,
-        });
-        audioBuffer = result.audio;
-        providerHeader = `elevenlabs (${result.voiceId})`;
-      } catch (elevenErr) {
-        console.warn(
-          "[tts] ElevenLabs TTS unavailable, falling back to Edge TTS:",
-          elevenErr instanceof Error ? elevenErr.message : String(elevenErr)
+      const capConfig = resolveElevenLabsCapConfig();
+      if (capConfig.monthlyCreditCap !== null) {
+        const monthly = await getElevenLabsMonthlyUsage();
+        const estimated = estimateElevenLabsCredits(
+          spokenText,
+          DEFAULT_ELEVENLABS_MODEL_ID
         );
+        if (
+          monthly.capReached ||
+          monthly.usedCredits + estimated > capConfig.monthlyCreditCap
+        ) {
+          elevenLabsCapBlocked = true;
+        }
+      }
+
+      if (!elevenLabsCapBlocked) {
+        try {
+          const result = await synthesizeWithElevenLabsTts({
+            text: spokenText,
+            language: body.language,
+          });
+          audioBuffer = result.audio;
+          providerHeader = `elevenlabs (${result.voiceId})`;
+          await recordElevenLabsUsageEvent({
+            chars: result.chars,
+            credits: result.credits,
+            model: result.modelId,
+            language: body.language,
+          });
+        } catch (elevenErr) {
+          console.warn(
+            "[tts] ElevenLabs TTS unavailable, falling back to Edge TTS:",
+            elevenErr instanceof Error ? elevenErr.message : String(elevenErr)
+          );
+        }
       }
     }
 
     if (!audioBuffer) {
       audioBuffer = await synthesizeWithEdgeTts(spokenText, body.language);
-      providerHeader = "edge-tts";
+      providerHeader = elevenLabsCapBlocked
+        ? "edge-tts (elevenlabs-cap-reached)"
+        : "edge-tts";
     }
 
     return new NextResponse(new Uint8Array(audioBuffer), {

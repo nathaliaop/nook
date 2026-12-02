@@ -5,6 +5,7 @@ import {
   fetchOpenRouterKeyStatus,
   normalizeCreditFeatureId,
   normalizeUsageSource,
+  summarizeElevenLabsCycleUsage,
   type AiUsageEventRecord,
 } from "@/lib/ai/credits";
 
@@ -245,5 +246,82 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(normalizeUsageSource("   ")).toBeUndefined();
     expect(normalizeUsageSource(undefined)).toBeUndefined();
     expect(normalizeUsageSource("a".repeat(250))?.length).toBe(200);
+  });
+
+  it("aggregates ElevenLabs TTS credits within the active monthly cycle and computes cap states", () => {
+    const now = new Date("2026-12-05T12:00:00Z");
+    const events = [
+      // Previous month: ignored
+      {
+        chars: 10000,
+        credits: 5000,
+        model: "eleven_flash_v2_5",
+        createdAt: "2026-11-30T23:59:59Z",
+      },
+      // Active cycle
+      {
+        chars: 12000,
+        credits: 6000,
+        model: "eleven_flash_v2_5",
+        createdAt: "2026-12-01T00:00:00Z",
+      },
+      {
+        chars: 8000,
+        credits: 4000,
+        model: "eleven_flash_v2_5",
+        createdAt: "2026-12-04T18:30:00Z",
+      },
+    ];
+
+    const healthy = summarizeElevenLabsCycleUsage(
+      events,
+      { configured: true, monthlyCreditCap: 30000, resetDay: 1 },
+      now
+    );
+    expect(healthy).toEqual({
+      configured: true,
+      usedCredits: 10000,
+      capCredits: 30000,
+      remainingCredits: 20000,
+      charsSynthesized: 20000,
+      percentUsed: 33,
+      isLow: false,
+      capReached: false,
+      resetDay: 1,
+      resetAt: "2027-01-01T00:00:00.000Z",
+    });
+
+    const low = summarizeElevenLabsCycleUsage(
+      [...events, { chars: 32200, credits: 16100, model: "eleven_flash_v2_5", createdAt: "2026-12-05T09:00:00Z" }],
+      { configured: true, monthlyCreditCap: 30000, resetDay: 1 },
+      now
+    );
+    expect(low.usedCredits).toBe(26100);
+    expect(low.remainingCredits).toBe(3900);
+    expect(low.percentUsed).toBe(87);
+    expect(low.isLow).toBe(true);
+    expect(low.capReached).toBe(false);
+
+    const capped = summarizeElevenLabsCycleUsage(
+      [...events, { chars: 42000, credits: 21000, model: "eleven_flash_v2_5", createdAt: "2026-12-05T10:00:00Z" }],
+      { configured: true, monthlyCreditCap: 30000, resetDay: 1 },
+      now
+    );
+    expect(capped.usedCredits).toBe(31000);
+    expect(capped.remainingCredits).toBe(0);
+    expect(capped.percentUsed).toBe(100);
+    expect(capped.isLow).toBe(true);
+    expect(capped.capReached).toBe(true);
+
+    const uncapped = summarizeElevenLabsCycleUsage(
+      events,
+      { configured: true, monthlyCreditCap: null, resetDay: 1 },
+      now
+    );
+    expect(uncapped.capCredits).toBeNull();
+    expect(uncapped.remainingCredits).toBeNull();
+    expect(uncapped.percentUsed).toBeNull();
+    expect(uncapped.isLow).toBe(false);
+    expect(uncapped.capReached).toBe(false);
   });
 });

@@ -79,6 +79,9 @@ You can generate and upload all **300 neural `.mp3` clips** for free via Edge TT
 | `ALLOWED_AI_EMAILS` | Allowlist of signed-in emails permitted to call AI | **Fail-closed:** if left blank, all AI endpoints stay disabled so visitors can never spend your credits |
 | `OPENROUTER_FAST_MODEL` *(optional)* | Ask tutor, Transform/Produce grading, Speech, Chat | Defaults to `google/gemini-3.5-flash-lite` |
 | `OPENROUTER_DEEP_MODEL` *(optional)* | Weekly Essays, Chat recaps, Custom AI Stories | Defaults to `anthropic/claude-sonnet-5.5` |
+| `ELEVENLABS_API_KEY` *(optional)* | ElevenLabs Flash v2.5 neural TTS in Voice Chat | Falls back to free Edge/browser voices when unset |
+| `ELEVENLABS_MONTHLY_CREDIT_CAP` *(optional)* | Monthly Nook credit cap for ElevenLabs TTS | E.g. `30000` credits per month, falling back to Edge/browser voice once reached |
+| `ELEVENLABS_RESET_DAY` *(optional)* | Monthly UTC reset day for the ElevenLabs cap | Integer `1` to `28` (defaults to `1`, first of each month) |
 
 #### D. Google Docs Class-Notes Sync (Optional)
 | Variable | Required for |

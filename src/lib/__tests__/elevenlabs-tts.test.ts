@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ELEVENLABS_MODEL_ID,
   DEFAULT_ELEVENLABS_VOICES,
+  estimateElevenLabsCredits,
+  getMonthlyCycleWindow,
   isElevenLabsTtsConfigured,
+  resolveElevenLabsCapConfig,
   resolveElevenLabsConfig,
   synthesizeWithElevenLabsTts,
 } from "@/lib/audio/elevenlabs-tts";
@@ -40,7 +43,7 @@ describe("ElevenLabs TTS voice synthesis", () => {
     });
   });
 
-  it("calls ElevenLabs TTS API with xi-api-key and returns MP3 bytes", async () => {
+  it("calls ElevenLabs TTS API with xi-api-key and returns MP3 bytes, chars, and credits", async () => {
     const fakeMp3 = Buffer.from("ID3-elevenlabs-mp3");
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe(
@@ -54,7 +57,10 @@ describe("ElevenLabs TTS voice synthesis", () => {
       });
       return new Response(fakeMp3, {
         status: 200,
-        headers: { "Content-Type": "audio/mpeg" },
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "character-cost": "4",
+        },
       });
     });
 
@@ -67,5 +73,61 @@ describe("ElevenLabs TTS voice synthesis", () => {
 
     expect(res.voiceId).toBe(DEFAULT_ELEVENLABS_VOICES.FR);
     expect(res.audio.equals(fakeMp3)).toBe(true);
+    expect(res.chars).toBe(7);
+    expect(res.credits).toBe(4);
+  });
+
+  it("estimates Flash/Turbo credits at 0.5 per Unicode code point and standard models at 1.0", () => {
+    expect(estimateElevenLabsCredits("Bonjour", "eleven_flash_v2_5")).toBe(4);
+    expect(estimateElevenLabsCredits("おはようございます", "eleven_flash_v2_5")).toBe(5);
+    expect(estimateElevenLabsCredits("Bonjour", "eleven_multilingual_v2")).toBe(7);
+    expect(estimateElevenLabsCredits("", "eleven_flash_v2_5")).toBe(0);
+  });
+
+  it("parses ELEVENLABS_MONTHLY_CREDIT_CAP and ELEVENLABS_RESET_DAY with safe defaults", () => {
+    expect(resolveElevenLabsCapConfig({})).toEqual({
+      configured: false,
+      monthlyCreditCap: null,
+      resetDay: 1,
+    });
+
+    expect(
+      resolveElevenLabsCapConfig({
+        ELEVENLABS_API_KEY: "sk_test",
+        ELEVENLABS_MONTHLY_CREDIT_CAP: "30,000",
+        ELEVENLABS_RESET_DAY: "15",
+      })
+    ).toEqual({
+      configured: true,
+      monthlyCreditCap: 30000,
+      resetDay: 15,
+    });
+
+    expect(
+      resolveElevenLabsCapConfig({
+        ELEVENLABS_API_KEY: "sk_test",
+        ELEVENLABS_MONTHLY_CREDIT_CAP: "-500",
+        ELEVENLABS_RESET_DAY: "31",
+      })
+    ).toEqual({
+      configured: true,
+      monthlyCreditCap: null,
+      resetDay: 1,
+    });
+  });
+
+  it("computes UTC monthly cycle boundaries for default reset day 1 and custom reset days", () => {
+    const dec2 = new Date("2026-12-02T15:00:00Z");
+    const defaultWindow = getMonthlyCycleWindow(dec2, 1);
+    expect(defaultWindow.cycleStart.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(defaultWindow.cycleEnd.toISOString()).toBe("2027-01-01T00:00:00.000Z");
+
+    const beforeReset = getMonthlyCycleWindow(new Date("2026-12-10T10:00:00Z"), 15);
+    expect(beforeReset.cycleStart.toISOString()).toBe("2026-11-15T00:00:00.000Z");
+    expect(beforeReset.cycleEnd.toISOString()).toBe("2026-12-15T00:00:00.000Z");
+
+    const onReset = getMonthlyCycleWindow(new Date("2026-12-15T00:00:00Z"), 15);
+    expect(onReset.cycleStart.toISOString()).toBe("2026-12-15T00:00:00.000Z");
+    expect(onReset.cycleEnd.toISOString()).toBe("2027-01-15T00:00:00.000Z");
   });
 });
