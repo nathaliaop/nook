@@ -69,7 +69,7 @@ export function GardenWeekStrip() {
             <CalendarGlyph type="calendar" size={14} />
           </span>
           <span className="text-sm font-semibold text-[var(--nook-ink)]">
-            {isPt ? "Esta semana" : "This week"}
+            {isPt ? "Últimos 7 dias" : "Last 7 days"}
           </span>
         </div>
 
@@ -97,13 +97,13 @@ export function GardenWeekStrip() {
               href={`/garden/calendar?date=${dateKey}`}
               onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
               onMouseLeave={() => setHovered(null)}
-              className="flex min-h-[76px] flex-col justify-between rounded-xl p-2 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
+              className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1.5 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
               style={{
                 backgroundColor: palette.bg,
                 border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
               }}
             >
-              <div className="flex items-baseline justify-between gap-1">
+              <div className="flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                 <span
                   className={`text-[11px] leading-none ${
                     isToday
@@ -124,7 +124,7 @@ export function GardenWeekStrip() {
                 </span>
               </div>
 
-              <div className="pt-1">
+              <div className="flex justify-center pt-1 sm:justify-start">
                 <CalendarDayIconStack
                   day={day}
                   iconColor={palette.icon}

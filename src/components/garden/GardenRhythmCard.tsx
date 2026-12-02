@@ -159,6 +159,7 @@ export function GardenRhythmCard() {
             href="/desk?tab=essays"
             label={isPt ? "Redação semanal" : "Weekly essay"}
             done={essayDone}
+            meta={essayDone ? null : "0/1"}
           />
         </div>
       </div>
