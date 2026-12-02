@@ -21,6 +21,7 @@ interface WatchVideoViewProps {
   onDeleteCustom?: () => void;
   quizGenStatus?: WatchQuizGenStatus;
   onRetryQuiz?: () => void;
+  onGenerateFromTranscript?: (transcript: string) => void;
 }
 
 const EMPTY_KANJI_SET = new Set<string>();
@@ -32,6 +33,7 @@ export function WatchVideoView({
   onDeleteCustom,
   quizGenStatus = "idle",
   onRetryQuiz,
+  onGenerateFromTranscript,
 }: WatchVideoViewProps) {
   const { toggleWatchVideoCompleted } = useNook();
   const { setPageContext } = useAsk();
@@ -39,6 +41,8 @@ export function WatchVideoView({
   const isPt = locale === "pt";
 
   const [phrasesOpen, setPhrasesOpen] = useState(false);
+  const [latePasteOpen, setLatePasteOpen] = useState(false);
+  const [lateTranscript, setLateTranscript] = useState("");
 
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
@@ -244,30 +248,99 @@ export function WatchVideoView({
                   : "Generating 3 comprehension questions while you watch..."}
               </span>
             </div>
-          ) : quizGenStatus === "no_captions" ? (
-            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-subtle)]">
-              {isPt
-                ? "Este vídeo não tinha legendas disponíveis, então nenhum quiz foi gerado."
-                : "No captions were available for this video, so no quiz was generated."}
-            </div>
-          ) : quizGenStatus === "error" ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-muted)]">
-              <span>
-                {isPt
-                  ? "Não foi possível gerar perguntas de compreensão agora."
-                  : "Could not generate comprehension questions right now."}
-              </span>
-              {onRetryQuiz && (
-                <button
-                  type="button"
-                  onClick={onRetryQuiz}
-                  className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
-                >
-                  {isPt ? "Tentar novamente" : "Retry"}
-                </button>
+          ) : (
+            <>
+              {quizGenStatus === "no_captions" && (
+                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-subtle)]">
+                  {isPt
+                    ? "Este vídeo não tinha legendas disponíveis, então nenhum quiz foi gerado."
+                    : "No captions were available for this video, so no quiz was generated."}
+                </div>
               )}
-            </div>
-          ) : null}
+
+              {quizGenStatus === "error" && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-muted)]">
+                  <span>
+                    {isPt
+                      ? "Não foi possível gerar perguntas de compreensão agora."
+                      : "Could not generate comprehension questions right now."}
+                  </span>
+                  {onRetryQuiz && (
+                    <button
+                      type="button"
+                      onClick={onRetryQuiz}
+                      className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+                    >
+                      {isPt ? "Tentar novamente" : "Retry"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {onGenerateFromTranscript && (
+                <div className="pt-0.5">
+                  {!latePasteOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setLatePasteOpen(true)}
+                      className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+                    >
+                      {isPt
+                        ? "+ Colar transcrição para gerar quiz"
+                        : "+ Paste transcript to generate quiz"}
+                    </button>
+                  ) : (
+                    <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-[var(--nook-ink)]">
+                          {isPt
+                            ? "Gerar quiz a partir da transcrição"
+                            : "Generate quiz from transcript"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLatePasteOpen(false);
+                            setLateTranscript("");
+                          }}
+                          className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
+                        >
+                          {isPt ? "Cancelar" : "Cancel"}
+                        </button>
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={lateTranscript}
+                        onChange={(e) => setLateTranscript(e.target.value)}
+                        placeholder={
+                          isPt
+                            ? "Cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
+                            : "Paste YouTube transcript here (On YouTube: ...more, then Show transcript)"
+                        }
+                        className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={lateTranscript.trim().length < 40}
+                          onClick={() => {
+                            const cleaned = lateTranscript.trim();
+                            if (cleaned.length < 40) return;
+                            setLatePasteOpen(false);
+                            setLateTranscript("");
+                            onGenerateFromTranscript(cleaned);
+                          }}
+                          className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
+                        >
+                          {isPt ? "Gerar quiz" : "Generate quiz"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
 
           {/* Footer actions */}
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">

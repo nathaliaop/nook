@@ -69,7 +69,6 @@ export function WatchShelfPanel() {
   );
   const [trimChecked, setTrimChecked] = useState<boolean>(defaultTrimSetting);
   const [previewMeta, setPreviewMeta] = useState<OembedPreviewMeta | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
   const [pastedTranscript, setPastedTranscript] = useState("");
   const [savingCustom, setSavingCustom] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
@@ -374,7 +373,6 @@ export function WatchShelfPanel() {
   const resetComposer = useCallback(() => {
     setUrlInput("");
     setPreviewMeta(null);
-    setPasteOpen(false);
     setPastedTranscript("");
     setComposerError(null);
     setAddOpen(false);
@@ -437,7 +435,7 @@ export function WatchShelfPanel() {
     const manualTranscript = pastedTranscript.trim();
     const shouldGenerateQuiz =
       aiAllowed &&
-      (manualTranscript.length >= 20 || captionCheckState !== "warning");
+      (manualTranscript.length >= 40 || captionCheckState !== "warning");
 
     const created = buildCustomWatchVideo({
       language: activeComposerLang,
@@ -454,7 +452,7 @@ export function WatchShelfPanel() {
     if (shouldGenerateQuiz) {
       void triggerBackgroundQuiz(created, {
         trimToThreeMin,
-        ...(manualTranscript.length >= 20 ? { manualTranscript } : {}),
+        ...(manualTranscript.length >= 40 ? { manualTranscript } : {}),
       });
     }
   };
@@ -498,11 +496,21 @@ export function WatchShelfPanel() {
               }
             : undefined
         }
+        onGenerateFromTranscript={
+          aiAllowed && openVideoItem.origin === "custom"
+            ? (transcript) => {
+                void triggerBackgroundQuiz(openVideoItem, {
+                  trimToThreeMin: typeof openVideoItem.endSeconds === "number",
+                  manualTranscript: transcript,
+                });
+              }
+            : undefined
+        }
       />
     );
   }
 
-  const hasManualTranscript = pastedTranscript.trim().length >= 20;
+  const hasManualTranscript = pastedTranscript.trim().length >= 40;
 
   const localizeLevelBadge = (
     badge: NonNullable<WatchVideoItem["levelBadge"]>
@@ -598,7 +606,6 @@ export function WatchShelfPanel() {
               const nextUrl = e.target.value;
               const nextId = extractYoutubeVideoId(nextUrl);
               if (nextId !== parsedPreviewId) {
-                setPasteOpen(false);
                 setPastedTranscript("");
               }
               setUrlInput(nextUrl);
@@ -741,8 +748,8 @@ export function WatchShelfPanel() {
                       >
                         {hasManualTranscript
                           ? isPt
-                            ? "Transcrição adicionada. O quiz será gerado enquanto você assiste."
-                            : "Transcript added. Quiz will generate while you watch."
+                            ? "✓ Transcrição adicionada. O quiz será gerado enquanto você assiste."
+                            : "✓ Transcript added. Quiz will generate while you watch."
                           : isPt
                             ? "Sem legendas automáticas disponíveis"
                             : "No captions available automatically"}
@@ -753,38 +760,32 @@ export function WatchShelfPanel() {
                             ? "Sua transcrição colada será usada para gerar 3 perguntas verificadas."
                             : "Your pasted transcript will be used to generate 3 verified questions."
                           : isPt
-                            ? "Você ainda pode salvar e assistir sem quiz, ou colar a transcrição do YouTube abaixo se quiser perguntas."
-                            : "You can still save and watch this video without a quiz, or paste the YouTube transcript below if you want questions."}
+                            ? "Salve sem quiz, ou cole a transcrição do YouTube abaixo para gerar 3 perguntas."
+                            : "Save without a quiz, or paste the YouTube transcript below for 3 verified questions."}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setPasteOpen((v) => !v)}
-                      className="shrink-0 font-medium text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-opacity hover:opacity-80"
-                    >
-                      {pasteOpen
-                        ? isPt
-                          ? "Ocultar"
-                          : "Hide"
-                        : isPt
-                          ? "Colar transcrição"
-                          : "Paste transcript"}
-                    </button>
+                    {pastedTranscript.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPastedTranscript("")}
+                        className="shrink-0 font-medium text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+                      >
+                        {isPt ? "Limpar" : "Clear"}
+                      </button>
+                    )}
                   </div>
 
-                  {pasteOpen && (
-                    <textarea
-                      rows={4}
-                      value={pastedTranscript}
-                      onChange={(e) => setPastedTranscript(e.target.value)}
-                      placeholder={
-                        isPt
-                          ? "Cole a transcrição do YouTube aqui (opcional)..."
-                          : "Paste YouTube transcript here (optional)..."
-                      }
-                      className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                    />
-                  )}
+                  <textarea
+                    rows={3}
+                    value={pastedTranscript}
+                    onChange={(e) => setPastedTranscript(e.target.value)}
+                    placeholder={
+                      isPt
+                        ? "Opcional: cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
+                        : "Optional: paste YouTube transcript here (On YouTube: ...more, then Show transcript)"
+                    }
+                    className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                  />
                 </div>
               )}
             </>
@@ -811,12 +812,14 @@ export function WatchShelfPanel() {
                   ? isPt
                     ? "Salvando..."
                     : "Saving..."
-                  : aiAllowed &&
-                      captionCheckState === "warning" &&
-                      !hasManualTranscript
-                    ? isPt
-                      ? "Salvar e assistir mesmo assim"
-                      : "Save and watch anyway"
+                  : aiAllowed && captionCheckState === "warning"
+                    ? hasManualTranscript
+                      ? isPt
+                        ? "Salvar e gerar quiz"
+                        : "Save and generate quiz"
+                      : isPt
+                        ? "Salvar sem quiz"
+                        : "Save without quiz"
                     : isPt
                       ? "Salvar e assistir"
                       : "Save and watch"}
