@@ -279,11 +279,8 @@ export default function LessonsPage() {
                         {isSprint && subTotal > 0 && (
                           <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                             <span className="text-xs font-medium text-[var(--nook-accent)]">
-                              {subMastered}/{subTotal}
-                              <span className="hidden sm:inline">
-                                {" "}
-                                {locale === "pt" ? "dominados" : "mastered"}
-                              </span>
+                              {subMastered}/{subTotal}{" "}
+                              {locale === "pt" ? "dominados" : "mastered"}
                             </span>
                             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                               <div
@@ -360,11 +357,8 @@ export default function LessonsPage() {
                       {isSprint && stats.total > 0 && (
                         <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                           <span className="text-xs font-medium text-[var(--nook-accent)]">
-                            {stats.mastered}/{stats.total}
-                            <span className="hidden sm:inline">
-                              {" "}
-                              {locale === "pt" ? "dominados" : "mastered"}
-                            </span>
+                            {stats.mastered}/{stats.total}{" "}
+                            {locale === "pt" ? "dominados" : "mastered"}
                           </span>
                           <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                             <div
