@@ -67,12 +67,12 @@ export function AskDrawer() {
       aria-modal="true"
       aria-label={t.study.askNookTitle}
     >
-      {/* Subtle backdrop */}
+      {/* Subtle backdrop (no blur so page stays crisp on desktop) */}
       <button
         type="button"
         aria-label={t.common.close}
         onClick={closeAsk}
-        className="fixed inset-0 bg-black/45 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-black/40 transition-opacity"
       />
 
       {/* Right slide-over panel */}
@@ -119,8 +119,8 @@ export function AskDrawer() {
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando. O histórico fica com este item até você avançar ou recarregar a página."
-                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re working on. Follow-ups stay with this item until you move on or reload."}
+                  ? "Tire dúvidas de gramática, nuance, vocabulário ou exemplos sobre o que você está estudando."
+                  : "Ask about grammar, nuance, vocabulary, or examples for whatever you’re working on."}
               </p>
 
               <div className="flex flex-wrap gap-1.5">

@@ -354,9 +354,34 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     cloudUserRef.current = cloudUser;
   }, [cloudUser]);
 
-  // Check whether the signed-in account is allowlisted for AI features (Transform, Produce, Ask, Essays)
+  // Check whether the signed-in account is allowlisted for AI features (Transform, Produce, Ask, Essays).
+  // Hydrate last-known status from localStorage immediately so the Ask button does not pop in late,
+  // then re-verify authoritatively with /api/ai/status in the background.
   useEffect(() => {
     let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const cachedRaw = window.localStorage.getItem("nook_ai_status_cache_v1");
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as {
+            allowed?: boolean;
+            isAdmin?: boolean;
+            docsSyncAvailable?: boolean;
+            weeklyDocSyncEligible?: boolean;
+          };
+          if (typeof cached.allowed === "boolean") {
+            setAiAllowed(cached.allowed);
+            setIsAdmin(Boolean(cached.isAdmin));
+            setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
+            setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    });
+
     void fetch("/api/ai/status", { cache: "no-store" })
       .then((res) =>
         res.ok
@@ -371,19 +396,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           weeklyDocSyncEligible?: boolean;
         }) => {
           if (cancelled) return;
-          setAiAllowed(Boolean(data.allowed));
-          setIsAdmin(Boolean(data.isAdmin));
-          setDocsSyncAvailable(Boolean(data.docsSyncAvailable));
-          setWeeklyDocSyncEligible(Boolean(data.weeklyDocSyncEligible));
+          const next = {
+            allowed: Boolean(data.allowed),
+            isAdmin: Boolean(data.isAdmin),
+            docsSyncAvailable: Boolean(data.docsSyncAvailable),
+            weeklyDocSyncEligible: Boolean(data.weeklyDocSyncEligible),
+          };
+          setAiAllowed(next.allowed);
+          setIsAdmin(next.isAdmin);
+          setDocsSyncAvailable(next.docsSyncAvailable);
+          setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
           setAiStatusLoaded(true);
+          try {
+            window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
+          } catch {
+            // Ignore storage write errors
+          }
         }
       )
       .catch(() => {
         if (cancelled) return;
-        setAiAllowed(false);
-        setIsAdmin(false);
-        setDocsSyncAvailable(false);
-        setWeeklyDocSyncEligible(false);
         setAiStatusLoaded(true);
       });
     return () => {
@@ -903,8 +935,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setCloudUser(null);
     cloudUserRef.current = null;
     setAiAllowed(false);
+    setIsAdmin(false);
+    setDocsSyncAvailable(false);
+    setWeeklyDocSyncEligible(false);
     setSyncStatus("local");
     setSyncError(null);
+    try {
+      window.localStorage.removeItem("nook_ai_status_cache_v1");
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {

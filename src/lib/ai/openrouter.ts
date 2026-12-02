@@ -8,16 +8,16 @@ import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-const NO_EMDASH_AMP_RULE =
+const CLEAN_TYPOGRAPHY_RULE =
   "Never use em dashes, semicolons, ampersands, or middle dots in your prose. Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead.";
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
     return targetLanguage === "FR"
-      ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${NO_EMDASH_AMP_RULE}`
-      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). ${NO_EMDASH_AMP_RULE}`;
+      ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${CLEAN_TYPOGRAPHY_RULE}`
+      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). ${CLEAN_TYPOGRAPHY_RULE}`;
   }
-  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${NO_EMDASH_AMP_RULE}`;
+  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${CLEAN_TYPOGRAPHY_RULE}`;
 }
 
 function getFastModel(): string {
@@ -439,7 +439,7 @@ export async function askNookTutor(params: {
         model: getFastModel(),
         surface: "ask",
         uiLocale: params.uiLocale,
-        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${NO_EMDASH_AMP_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
+        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable:\n${contextHeader}`,
         history,
         user: userPrompt,
       });
@@ -888,7 +888,7 @@ export async function runConversationTurn(params: {
     `Topic: "${params.topic}".`,
     styleGuidance,
     "Stay warm and encouraging. NEVER give unsolicited grammar corrections or lectures mid-chat (save corrections for the end recap).",
-    NO_EMDASH_AMP_RULE,
+    CLEAN_TYPOGRAPHY_RULE,
     vocabHelpGuidance,
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said (still answering any word question if they asked one!) and bring the conversation to a natural, pleasant closing goodbye."
@@ -1050,7 +1050,7 @@ export async function defineWordInContext(params: {
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
       `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
-      NO_EMDASH_AMP_RULE,
+      CLEAN_TYPOGRAPHY_RULE,
       params.language === "JP"
         ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる, or empty string if already kana-only)."
         : "For French, put the lemma in baseWord (include un/une for nouns, e.g. un renard, or infinitive for verbs, e.g. prévoir) and leave reading as an empty string.",
@@ -1109,7 +1109,7 @@ export async function evaluateSpokenAudio(params: {
   const system = [
     `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
     "Listen closely to the attached WAV recording of the learner's voice.",
-    NO_EMDASH_AMP_RULE,
+    CLEAN_TYPOGRAPHY_RULE,
     "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
     "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine, while missing major clauses, speaking the wrong words, or silence is false).",
     `3. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} stating how it came through.`,
@@ -1222,7 +1222,7 @@ export async function generateCustomReading(params: {
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
           "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 雨[あめ]の日[ひ]に古[ふる]い喫茶店[きっさてん]へ入[はい]りました. Never leave any kanji unannotated.",
-          NO_EMDASH_AMP_RULE,
+          CLEAN_TYPOGRAPHY_RULE,
           `Write title (plain Japanese without brackets), titleRuby (same Japanese with kanji[furigana]), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, reading, meaning } where meaning is in ${translationLang} and word matches the text without brackets), and 3 JLPT-style reading comprehension questions ({ question (in natural level-matched Japanese with kanji[furigana] on every kanji), options (4 plausible paraphrased Japanese choices with kanji[furigana] on every kanji), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief plain-Japanese clue without ruby brackets) }).`,
           'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy (N5)" | "Steady (N4)" | "Stretch (N3)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]
@@ -1237,7 +1237,7 @@ export async function generateCustomReading(params: {
           weakList.length > 0
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
-          NO_EMDASH_AMP_RULE,
+          CLEAN_TYPOGRAPHY_RULE,
           `Write title (French), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, meaning } where meaning is in ${translationLang} and word appears in the story), and 3 DELF-style reading comprehension questions ({ question (in natural level-matched French), options (4 plausible paraphrased French choices), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief French clue) }).`,
           'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy (A2)" | "Steady (B1)" | "Stretch (B1+)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
         ]

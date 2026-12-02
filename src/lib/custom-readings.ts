@@ -147,10 +147,12 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
     format: chapters.length > 1 ? "book" : "short",
     origin: "custom",
     sourceKind: isValidReadingSourceKind(obj.sourceKind)
-      ? obj.sourceKind
+      ? obj.sourceKind === "user"
+        ? "original"
+        : obj.sourceKind
       : id.startsWith("custom-ai-")
         ? "ai"
-        : "user",
+        : "original",
     sourceAttribution:
       typeof obj.sourceAttribution === "string" && obj.sourceAttribution.trim()
         ? obj.sourceAttribution.trim()
@@ -258,7 +260,7 @@ export function buildPastedReadingItem(params: {
     language: params.language,
     format: "short",
     origin: "custom",
-    sourceKind: "user",
+    sourceKind: "original",
     title: derivedTitle,
     englishTitle: params.language === "JP" ? "Pasted Japanese text" : "Pasted French text",
     levelBadge: params.language === "JP" ? "Steady (N4)" : "Steady (B1)",
