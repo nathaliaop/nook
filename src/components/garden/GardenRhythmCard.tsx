@@ -13,18 +13,6 @@ import {
   WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
 
-function getCompactDailyStatus(
-  effortPoints: number,
-  isPt: boolean
-): string | null {
-  if (effortPoints <= 0) return null;
-  const ratio = effortPoints / DAILY_EFFORT_TARGET;
-  if (ratio >= 1) return null;
-  if (ratio >= 0.75) return isPt ? "Quase lá" : "Almost there";
-  if (ratio >= 0.35) return isPt ? "Crescendo bem" : "Growing nicely";
-  return isPt ? "Começando" : "Just started";
-}
-
 interface RhythmRowProps {
   href: string;
   label: string;
@@ -89,7 +77,6 @@ export function GardenRhythmCard() {
   const studyDone =
     (state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded) ||
     todayEffort >= DAILY_EFFORT_TARGET;
-  const studyStatus = studyDone ? null : getCompactDailyStatus(todayEffort, isPt);
 
   const todayCal = state.settings.studyCalendar?.[todayKey];
   const readDone =
@@ -144,7 +131,6 @@ export function GardenRhythmCard() {
             href="/"
             label={isPt ? "Meta diária de estudo" : "Daily study goal"}
             done={studyDone}
-            meta={studyStatus}
           />
           <RhythmRow
             href="/desk?tab=read"
