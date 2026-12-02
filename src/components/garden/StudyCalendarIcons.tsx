@@ -262,13 +262,13 @@ export function CalendarStatsCards({
 }) {
   const isPt = locale === "pt";
   const activityTypes: Array<{
-    id: "essay" | "chat" | "read" | "watch";
+    id: "read" | "watch" | "essay" | "chat";
     label: string;
   }> = [
-    { id: "essay", label: isPt ? "Redações" : "Essays" },
-    { id: "chat", label: isPt ? "Conversas" : "Chats" },
     { id: "read", label: isPt ? "Leituras" : "Reads" },
     { id: "watch", label: isPt ? "Vídeos" : "Videos" },
+    { id: "essay", label: isPt ? "Redações" : "Essays" },
+    { id: "chat", label: isPt ? "Conversas" : "Chats" },
   ];
 
   return (

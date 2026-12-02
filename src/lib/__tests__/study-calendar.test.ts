@@ -243,10 +243,10 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(getCalendarDayLevel(dec1)).toBe(3);
     expect(getOrderedDayIcons(dec1)).toEqual([
       "bloom",
-      "essay",
-      "chat",
       "read",
       "watch",
+      "essay",
+      "chat",
     ]);
     expect(dec1?.items.find((i) => i.type === "read")?.text).toBe(
       "Kissa Story (Ch. 3, book finished)"
@@ -255,7 +255,7 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     const summaryAll = summarizeCalendarRange(allMap, ["2026-12-01", "2026-12-02"]);
     expect(summaryAll).toEqual({
       activeDays: 1,
-      counts: { bloom: 1, essay: 1, chat: 1, read: 1, watch: 1 },
+      counts: { bloom: 1, read: 1, watch: 1, essay: 1, chat: 1 },
       activitiesTotal: 4,
     });
 
@@ -265,7 +265,7 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       locale: "en",
       now: new Date("2026-12-02T15:00:00.000Z"),
     });
-    expect(getOrderedDayIcons(frMap.get("2026-12-01"))).toEqual(["essay", "watch"]);
+    expect(getOrderedDayIcons(frMap.get("2026-12-01"))).toEqual(["watch", "essay"]);
 
     expect(getLastNDaysKeys("2026-12-02", 7)).toEqual([
       "2026-11-26",

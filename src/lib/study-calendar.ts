@@ -11,7 +11,7 @@ import type {
   UiLocale,
 } from "@/types/nook";
 
-export type CalendarActivityType = "bloom" | "essay" | "chat" | "read" | "watch";
+export type CalendarActivityType = "bloom" | "read" | "watch" | "essay" | "chat";
 
 export interface ResolvedCalendarItem {
   id: string;
@@ -38,10 +38,10 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CHAT_PREFIX = "[Chat] ";
 const ICON_ORDER: CalendarActivityType[] = [
   "bloom",
-  "essay",
-  "chat",
   "read",
   "watch",
+  "essay",
+  "chat",
 ];
 
 function isLanguage(value: unknown): value is Language {
