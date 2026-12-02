@@ -72,7 +72,8 @@ function ListenChip({
 }
 
 interface LessonPracticeDeckProps {
-  unit: CurriculumUnit;
+  unit?: CurriculumUnit;
+  unitById?: Map<string, CurriculumUnit>;
   items: StudyItem[];
   studiedKanji: Set<string>;
   autoGuidedKanji: boolean;
@@ -81,21 +82,30 @@ interface LessonPracticeDeckProps {
   aiAllowed?: boolean;
   weakSpotLabels?: string[];
   unlockedBoundary?: string;
+  backLabel?: string;
+  completeTitle?: string;
+  emptyTitle?: string;
+  modeLabel?: string;
   onBackToRecap: () => void;
 }
 
 /**
- * In-place practice deck living strictly inside the Lessons tab.
+ * In-place practice deck used inside Lessons and Weak Spots.
  * Completely independent of FSRS review states, Weak Spots, and Garden effort.
  */
 export function LessonPracticeDeck({
   unit,
+  unitById,
   items,
   studiedKanji,
   autoGuidedKanji,
   canListen = true,
   autoPlayAudio = false,
   aiAllowed = true,
+  backLabel,
+  completeTitle,
+  emptyTitle,
+  modeLabel,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const { t, locale } = useMessages();
@@ -162,10 +172,14 @@ export function LessonPracticeDeck({
   };
 
   const currentItem = deck[index] ?? null;
+  const currentUnit = (currentItem ? unitById?.get(currentItem.unitId) : undefined) ?? unit;
+  const currentUnitId = currentUnit?.id ?? currentItem?.unitId ?? "practice";
+  const currentUnitCode = currentUnit?.code ?? currentItem?.unitId ?? "";
+  const currentUnitTitle = currentUnit?.title ?? "";
 
   const applyFilter = (nextFilter: PracticeFilter, doShuffle = false) => {
     if (currentItem) {
-      clearThread(getLessonPracticeThreadKey(unit.id, currentItem.id));
+      clearThread(getLessonPracticeThreadKey(currentUnitId, currentItem.id));
     }
     const filtered =
       nextFilter === "all"
@@ -213,13 +227,13 @@ export function LessonPracticeDeck({
         : "targetKanji" in payload
           ? payload.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
-    const practiceThreadKey = getLessonPracticeThreadKey(unit.id, currentItem.id);
+    const practiceThreadKey = getLessonPracticeThreadKey(currentUnitId, currentItem.id);
     setPageContext({
-      label: `${unit.code}: ${shortHead}`,
+      label: currentUnitCode ? `${currentUnitCode}: ${shortHead}` : shortHead,
       threadKey: practiceThreadKey,
       contextText: JSON.stringify({
-        unit: `${unit.code}: ${unit.title}`,
-        mode: "Lesson practice deck",
+        unit: currentUnitTitle ? `${currentUnitCode}: ${currentUnitTitle}` : currentUnitCode,
+        mode: modeLabel ?? "Lesson practice deck",
         exerciseType: currentItem.exerciseType,
         revealed,
         card: payload,
@@ -231,11 +245,22 @@ export function LessonPracticeDeck({
         : ["Explain this card", "Give another natural example", "Common mistake to avoid?"],
     });
     return () => setPageContext(null);
-  }, [completed, currentItem, isPt, revealed, setPageContext, t.exerciseTypes, unit.code, unit.id, unit.title]);
+  }, [
+    completed,
+    currentItem,
+    currentUnitCode,
+    currentUnitId,
+    currentUnitTitle,
+    isPt,
+    modeLabel,
+    revealed,
+    setPageContext,
+    t.exerciseTypes,
+  ]);
 
   const handleAdvance = (requeueAgain: boolean) => {
     if (currentItem) {
-      clearThread(getLessonPracticeThreadKey(unit.id, currentItem.id));
+      clearThread(getLessonPracticeThreadKey(currentUnitId, currentItem.id));
     }
     resetCardUi();
     if (requeueAgain && currentItem) {
@@ -372,7 +397,11 @@ export function LessonPracticeDeck({
           onClick={onBackToRecap}
           className="text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
-          ← {isPt ? `Voltar ao resumo (${unit.code})` : `Back to ${unit.code} recap`}
+          ←{" "}
+          {backLabel ??
+            (isPt
+              ? `Voltar ao resumo (${unit?.code ?? ""})`
+              : `Back to ${unit?.code ?? ""} recap`)}
         </button>
 
         <div className="flex items-center gap-2 text-xs">
@@ -419,12 +448,14 @@ export function LessonPracticeDeck({
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
           <div className="text-base font-semibold text-[var(--nook-ink)]">
             {deck.length === 0
-              ? isPt
-                ? `Ainda não há cartões em ${unit.code}`
-                : `No cards in ${unit.code} yet`
-              : isPt
-                ? `Prática de ${unit.code} concluída`
-                : `Finished ${unit.code} practice`}
+              ? emptyTitle ??
+                (isPt
+                  ? `Ainda não há cartões em ${unit?.code ?? ""}`
+                  : `No cards in ${unit?.code ?? ""} yet`)
+              : completeTitle ??
+                (isPt
+                  ? `Prática de ${unit?.code ?? ""} concluída`
+                  : `Finished ${unit?.code ?? ""} practice`)}
           </div>
           <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
             {deck.length === 0
@@ -450,7 +481,7 @@ export function LessonPracticeDeck({
               onClick={onBackToRecap}
               className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             >
-              {t.lessons.backToRecap}
+              {backLabel ?? t.lessons.backToRecap}
             </button>
           </div>
         </div>
@@ -462,7 +493,7 @@ export function LessonPracticeDeck({
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
               <span className="text-xs text-[var(--nook-ink-muted)]">
-                {unit.code}: {unit.title}
+                {currentUnitTitle ? `${currentUnitCode}: ${currentUnitTitle}` : currentUnitCode}
               </span>
             </div>
             <button

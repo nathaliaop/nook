@@ -155,7 +155,7 @@ export const PT_MESSAGES: Messages = {
   lessons: {
     title: "Lições",
     weakSpots: "Pontos de atenção",
-    weakSpotsEmpty: "Nenhum ponto de atenção agora. Cartões errados duas vezes se reúnem aqui com calma.",
+    weakSpotsEmpty: "Nenhum ponto de atenção agora.",
     sprint: "Sprint",
     maintenance: "Manutenção",
     locked: "Bloqueada",
@@ -235,7 +235,7 @@ export const PT_MESSAGES: Messages = {
       "Lições ativas passam à Manutenção FSRS após 4 acertos. Lições antigas entram aos poucos.",
     weakSpotsTitle: "Pontos de atenção",
     weakSpotsBody:
-      "Cartões errados duas vezes aparecem no topo de Lições.",
+      "Cartões que você continua errando na Manutenção se reúnem no topo de Lições para treino extra.",
     deskTitle: "Mesa",
     deskBadge: "Leitura offline, Redações e Conversa IA",
     deskBody:

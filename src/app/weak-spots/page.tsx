@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type { Messages } from "@/i18n/en";
+import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import type { StudyItem } from "@/types/nook";
+
+type WeakSpotFilter = "all" | "recent" | "recurring";
 
 function describeItem(item: StudyItem, t: Messages): { primary: string; secondary: string } {
   switch (item.exerciseType) {
@@ -53,15 +57,66 @@ function describeItem(item: StudyItem, t: Messages): { primary: string; secondar
 }
 
 export default function WeakSpotsPage() {
-  const router = useRouter();
-  const { units, weakSpots, setFocusUnitId } = useNook();
+  const { state, units, allItems, weakSpots, canListen, aiAllowed } = useNook();
   const { t, locale } = useMessages();
-  const unitById = new Map(units.map((u) => [u.id, u]));
+  const isPt = locale === "pt";
+  const [filter, setFilter] = useState<WeakSpotFilter>("all");
+  const [drillItems, setDrillItems] = useState<StudyItem[] | null>(null);
 
-  const handleDrill = (unitId: string) => {
-    setFocusUnitId(unitId);
-    router.push("/");
+  const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const studiedKanji = useMemo(
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
+  );
+
+  const filteredWeakSpots = useMemo(() => {
+    if (filter === "recent") return weakSpots.filter((w) => w.isRecent);
+    if (filter === "recurring") return weakSpots.filter((w) => w.isRecurring);
+    return weakSpots;
+  }, [filter, weakSpots]);
+
+  const filterOptions: Array<{ key: WeakSpotFilter; label: string }> = [
+    { key: "all", label: isPt ? "Todos" : "All" },
+    { key: "recent", label: isPt ? "Recentes" : "Recent" },
+    { key: "recurring", label: isPt ? "Recorrentes" : "Recurring" },
+  ];
+
+  const handleStartDrill = () => {
+    if (filteredWeakSpots.length === 0) return;
+    setDrillItems(filteredWeakSpots.map((w) => w.item));
   };
+
+  if (drillItems) {
+    return (
+      <div className="space-y-4">
+        <LessonPracticeDeck
+          unitById={unitById}
+          items={drillItems}
+          studiedKanji={studiedKanji}
+          autoGuidedKanji={state.settings.autoGuidedKanji}
+          canListen={canListen}
+          autoPlayAudio={Boolean(state.settings.autoPlayAudio)}
+          aiAllowed={aiAllowed}
+          backLabel={t.lessons.weakSpots}
+          completeTitle={isPt ? "Treino concluído" : "Finished weak spots drill"}
+          emptyTitle={isPt ? "Nenhum ponto de atenção para treinar" : "No weak spots to drill"}
+          modeLabel="Weak spots drill"
+          onBackToRecap={() => setDrillItems(null)}
+        />
+      </div>
+    );
+  }
+
+  const emptySliceCopy =
+    filter === "recent"
+      ? isPt
+        ? "Nenhum ponto de atenção recente agora."
+        : "No recent weak spots right now."
+      : filter === "recurring"
+        ? isPt
+          ? "Nenhum ponto de atenção recorrente agora."
+          : "No recurring weak spots right now."
+        : t.lessons.weakSpotsEmpty;
 
   return (
     <div className="space-y-4">
@@ -70,7 +125,7 @@ export default function WeakSpotsPage() {
           href="/lessons"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
         >
-          ← {locale === "pt" ? "Lições" : "Lessons"}
+          ← {t.lessons.backToLessons}
         </Link>
       </div>
 
@@ -78,49 +133,75 @@ export default function WeakSpotsPage() {
 
       {weakSpots.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-          {locale === "pt" ? "Nenhum ponto de atenção agora." : "No weak spots right now."}
+          {t.lessons.weakSpotsEmpty}
         </div>
       ) : (
-        <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-          {weakSpots.map(({ item, review }) => {
-            const unit = unitById.get(item.unitId);
-            const { primary, secondary } = describeItem(item, t);
+        <div className="space-y-3">
+          {/* Filter bar and single zero-FSRS Drill button */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs">
+              {filterOptions.map((opt) => {
+                const active = filter === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setFilter(opt.key)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            return (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-4 px-5 py-4"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
-                    <span className="font-mono">{unit?.code ?? item.unitId}</span>
-                    <span>/</span>
-                    <span>{t.exerciseTypes[item.exerciseType]}</span>
-                    <span>/</span>
-                    <span className="text-[var(--nook-warn)]">
-                      {locale === "pt"
-                        ? `Errou ${review.lapseCount}×`
-                        : `Missed ${review.lapseCount}×`}
-                    </span>
-                  </div>
-                  <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
-                    {primary}
-                  </div>
-                  <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                    {secondary}
-                  </div>
-                </div>
+            <button
+              type="button"
+              disabled={filteredWeakSpots.length === 0}
+              onClick={handleStartDrill}
+              className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isPt ? "Treinar" : "Drill"}
+            </button>
+          </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDrill(item.unitId)}
-                  className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
-                >
-                  {locale === "pt" ? "Treinar" : "Drill"}
-                </button>
-              </div>
-            );
-          })}
+          {filteredWeakSpots.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
+              {emptySliceCopy}
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+              {filteredWeakSpots.map(({ item, isRecurring }) => {
+                const unit = unitById.get(item.unitId);
+                const { primary, secondary } = describeItem(item, t);
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`px-5 py-3.5 space-y-0.5 transition-colors ${
+                      isRecurring ? "bg-[var(--nook-accent-row)]" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--nook-ink-muted)]">
+                      <span className="font-mono">{unit?.code ?? item.unitId}</span>
+                      <span>/</span>
+                      <span>{t.exerciseTypes[item.exerciseType]}</span>
+                    </div>
+                    <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
+                      {primary}
+                    </div>
+                    <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                      {secondary}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

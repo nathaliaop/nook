@@ -195,24 +195,134 @@ describe("FSRS binary scheduler & queue", () => {
     expect(new Date(shifted["item-jp-vocab"].fsrsCard.due).getTime()).toBe(expectedMs);
   });
 
-  it("selects Weak Spots with >= 2 lapses across unlocked units", () => {
+  it("tracks Weak Spots only in Maintenance using the 3/3/3/6 lifecycle and excludes Sprint misses", () => {
     const unitStates: Record<string, UnitStatus> = {
-      "mnn-33": "sprint",
+      "mnn-33": "maintenance",
       "mnn-32": "locked",
       "defi-35": "sprint",
     };
-    const r1 = { ...createInitialReviewState("item-jp-vocab"), lapseCount: 2 };
-    const r2 = { ...createInitialReviewState("item-fr-cloze"), lapseCount: 4 };
+
+    const t0 = new Date("2026-11-20T12:00:00Z");
+
+    // 1. Sprint misses NEVER enter Weak Spots even after 4 misses
+    let sprintRev = createInitialReviewState("item-fr-cloze", { now: t0 });
+    for (let i = 0; i < 4; i++) {
+      sprintRev = gradeBinaryReview(sprintRev, "item-fr-cloze", false, {
+        unitStatus: "sprint",
+        now: new Date(t0.getTime() + i * 3600_000),
+      });
+    }
+    expect(sprintRev.weakSpot).toBeUndefined();
+
+    // 2. Maintenance card needs 3 misses to enter Recent
+    let maintRev = createInitialReviewState("item-jp-vocab", { now: t0 });
+    maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
+      unitStatus: "maintenance",
+      now: new Date(t0.getTime() + 1000),
+    });
+    maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
+      unitStatus: "maintenance",
+      now: new Date(t0.getTime() + 2000),
+    });
+    expect(
+      getWeakSpots(items, { "item-jp-vocab": maintRev, "item-fr-cloze": sprintRev }, unitStates, "ALL")
+    ).toHaveLength(0);
+
+    // 3rd miss enters Recent (entryCount = 1, recurring = false)
+    maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
+      unitStatus: "maintenance",
+      now: new Date(t0.getTime() + 3000),
+    });
+    let weak = getWeakSpots(
+      items,
+      { "item-jp-vocab": maintRev, "item-fr-cloze": sprintRev },
+      unitStates,
+      "ALL"
+    );
+    expect(weak.map((w) => ({ id: w.item.id, isRecent: w.isRecent, isRecurring: w.isRecurring }))).toEqual([
+      { id: "item-jp-vocab", isRecent: true, isRecurring: false },
+    ]);
+
+    // 3. 3 consecutive Maintenance Rights clear Recent
+    for (let i = 0; i < 3; i++) {
+      maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", true, {
+        unitStatus: "maintenance",
+        now: new Date(t0.getTime() + (4 + i) * 3600_000),
+      });
+    }
+    expect(
+      getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL")
+    ).toHaveLength(0);
+
+    // 4. Enter Recent a 2nd time, clear it, then enter a 3rd time -> becomes Recurring
+    for (let cycle = 0; cycle < 2; cycle++) {
+      for (let m = 0; m < 3; m++) {
+        maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
+          unitStatus: "maintenance",
+          now: new Date(t0.getTime() + (20 + cycle * 10 + m) * 3600_000),
+        });
+      }
+      if (cycle === 0) {
+        // Clear 2nd entry with 3 Rights
+        for (let r = 0; r < 3; r++) {
+          maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", true, {
+            unitStatus: "maintenance",
+            now: new Date(t0.getTime() + (25 + r) * 3600_000),
+          });
+        }
+      }
+    }
+
+    weak = getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL");
+    expect(weak.map((w) => ({ id: w.item.id, isRecent: w.isRecent, isRecurring: w.isRecurring }))).toEqual([
+      { id: "item-jp-vocab", isRecent: true, isRecurring: true },
+    ]);
+
+    // 5. 3 consecutive Rights clear Recent while keeping Recurring
+    for (let r = 0; r < 3; r++) {
+      maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", true, {
+        unitStatus: "maintenance",
+        now: new Date(t0.getTime() + (50 + r) * 3600_000),
+      });
+    }
+    weak = getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL");
+    expect(weak.map((w) => ({ id: w.item.id, isRecent: w.isRecent, isRecurring: w.isRecurring }))).toEqual([
+      { id: "item-jp-vocab", isRecent: false, isRecurring: true },
+    ]);
+
+    // 6. 3 more consecutive Rights (6 total) graduate Recurring completely
+    for (let r = 0; r < 3; r++) {
+      maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", true, {
+        unitStatus: "maintenance",
+        now: new Date(t0.getTime() + (60 + r) * 3600_000),
+      });
+    }
+    expect(
+      getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL")
+    ).toHaveLength(0);
+    expect(maintRev.weakSpot?.entryCount).toBe(0);
+  });
+
+  it("migrates legacy Maintenance cards with >= 3 lapses into Recent while ignoring locked or Sprint cards", () => {
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "maintenance",
+      "mnn-32": "locked",
+      "defi-35": "sprint",
+    };
+    const rMaint = { ...createInitialReviewState("item-jp-vocab"), lapseCount: 3 };
+    const rSprint = { ...createInitialReviewState("item-fr-cloze"), lapseCount: 5 };
     const rLocked = { ...createInitialReviewState("item-jp-old"), lapseCount: 5 };
 
     const weak = getWeakSpots(
       items,
-      { "item-jp-vocab": r1, "item-fr-cloze": r2, "item-jp-old": rLocked },
+      { "item-jp-vocab": rMaint, "item-fr-cloze": rSprint, "item-jp-old": rLocked },
       unitStates,
       "ALL"
     );
 
-    expect(weak.map((w) => w.item.id)).toEqual(["item-fr-cloze", "item-jp-vocab"]);
+    expect(weak.map((w) => ({ id: w.item.id, isRecent: w.isRecent, isRecurring: w.isRecurring }))).toEqual([
+      { id: "item-jp-vocab", isRecent: true, isRecurring: false },
+    ]);
   });
 
   it("gates speak exercises cleanly on canSpeak toggle", () => {

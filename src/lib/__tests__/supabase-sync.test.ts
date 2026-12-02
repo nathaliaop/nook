@@ -25,6 +25,14 @@ describe("Supabase cloud sync mappers", () => {
       sprintRightCount: 2,
       lapseCount: 1,
       deferredUntil: "2026-11-29",
+      weakSpot: {
+        active: true,
+        recurring: true,
+        missCount: 0,
+        entryCount: 3,
+        rightStreak: 1,
+        enteredAt: "2026-11-28T11:00:00.000Z",
+      },
       customOverrides: { front: "伝える", meaning: "to pass on" },
     };
 
@@ -38,8 +46,27 @@ describe("Supabase cloud sync mappers", () => {
     expect(restored.lapseCount).toBe(1);
     expect(restored.deferredUntil).toBe("2026-11-29");
     expect(restored.customOverrides).toEqual({ front: "伝える", meaning: "to pass on" });
+    expect(restored.weakSpot).toEqual(review.weakSpot);
     expect(restored.fsrsCard.due).toBeInstanceOf(Date);
     expect(restored.fsrsCard.due.toISOString()).toBe(now.toISOString());
+
+    // Also verify weakSpot without customOverrides restores customOverrides as undefined
+    const onlyWeakSpot = {
+      ...createInitialReviewState("mnn33-vocab-only-ws", { now }),
+      weakSpot: {
+        active: false,
+        recurring: true,
+        missCount: 1,
+        entryCount: 3,
+        rightStreak: 4,
+        enteredAt: null,
+      },
+    };
+    const restoredOnlyWs = mapDbReviewRowToState(
+      JSON.parse(JSON.stringify(mapStateToDbReviewRow("11111111-1111-4111-8111-111111111111", onlyWeakSpot)))
+    );
+    expect(restoredOnlyWs.customOverrides).toBeUndefined();
+    expect(restoredOnlyWs.weakSpot).toEqual(onlyWeakSpot.weakSpot);
   });
 
   it("keeps bundled textbook units authoritative and ignores retired Supabase rows like defi-1-*", () => {

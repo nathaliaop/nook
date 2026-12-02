@@ -69,6 +69,8 @@ export default function LessonsPage() {
     );
   };
 
+  const recentWeakSpotCount = weakSpots.filter((w) => w.isRecent).length;
+
   return (
     <div className="space-y-5">
       {/* Compact sage-green Weak spots row */}
@@ -80,7 +82,7 @@ export default function LessonsPage() {
           {t.lessons.weakSpots}
         </span>
         <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-          {weakSpots.length > 0 ? `${weakSpots.length} →` : "→"}
+          {recentWeakSpotCount > 0 ? `${recentWeakSpotCount} →` : "→"}
         </span>
       </Link>
 

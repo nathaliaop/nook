@@ -12,6 +12,7 @@ import {
   getBrasiliaHour,
   hydrateCard,
   previousIsoDate,
+  sanitizeWeakSpotMemory,
   todayIsoDate,
 } from "@/lib/fsrs";
 import {
@@ -41,6 +42,7 @@ import type {
   Track,
   UnitStatus,
   UserSettings,
+  WeakSpotMemory,
 } from "@/types/nook";
 
 export function isMissingRelationError(error: unknown): boolean {
@@ -92,6 +94,12 @@ export interface DbStudyItemRow {
   source_ref: string | null;
 }
 
+export type DbReviewCustomOverrides = {
+  front?: string;
+  meaning?: string;
+  __weakSpot?: WeakSpotMemory;
+};
+
 export interface DbReviewStateRow {
   user_id: string;
   item_id: string;
@@ -101,7 +109,7 @@ export interface DbReviewStateRow {
   deferred_until: string | null;
   lapse_count: number;
   last_missed_at: string | null;
-  custom_overrides: ReviewState["customOverrides"] | null;
+  custom_overrides: DbReviewCustomOverrides | null;
   updated_at?: string;
 }
 
@@ -130,6 +138,15 @@ export function mapDbStudyItemRow(row: DbStudyItemRow): StudyItem {
 }
 
 export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
+  const rawOverrides = row.custom_overrides ?? undefined;
+  const front = typeof rawOverrides?.front === "string" ? rawOverrides.front : undefined;
+  const meaning = typeof rawOverrides?.meaning === "string" ? rawOverrides.meaning : undefined;
+  const customOverrides =
+    front !== undefined || meaning !== undefined
+      ? { ...(front !== undefined ? { front } : {}), ...(meaning !== undefined ? { meaning } : {}) }
+      : undefined;
+  const weakSpot = sanitizeWeakSpotMemory(rawOverrides?.__weakSpot);
+
   return {
     itemId: row.item_id,
     fsrsCard: hydrateCard(row.fsrs_card),
@@ -138,7 +155,8 @@ export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
     deferredUntil: row.deferred_until,
     lapseCount: row.lapse_count,
     lastMissedAt: row.last_missed_at,
-    customOverrides: row.custom_overrides ?? undefined,
+    ...(weakSpot ? { weakSpot } : {}),
+    customOverrides,
   };
 }
 
@@ -146,6 +164,17 @@ export function mapStateToDbReviewRow(
   userId: string,
   state: ReviewState
 ): DbReviewStateRow {
+  const encodedOverrides: DbReviewCustomOverrides = {};
+  if (state.customOverrides?.front !== undefined) {
+    encodedOverrides.front = state.customOverrides.front;
+  }
+  if (state.customOverrides?.meaning !== undefined) {
+    encodedOverrides.meaning = state.customOverrides.meaning;
+  }
+  if (state.weakSpot) {
+    encodedOverrides.__weakSpot = state.weakSpot;
+  }
+
   return {
     user_id: userId,
     item_id: state.itemId,
@@ -155,7 +184,7 @@ export function mapStateToDbReviewRow(
     deferred_until: state.deferredUntil,
     lapse_count: state.lapseCount,
     last_missed_at: state.lastMissedAt,
-    custom_overrides: state.customOverrides ?? null,
+    custom_overrides: Object.keys(encodedOverrides).length > 0 ? encodedOverrides : null,
     updated_at: new Date().toISOString(),
   };
 }

@@ -13,9 +13,21 @@ import type {
   ReviewState,
   StudyItem,
   UnitStatus,
+  WeakSpotMemory,
 } from "@/types/nook";
 
 export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
+export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
+export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
+export const WEAK_SPOT_RECURRING_ENTRIES = 3; // 3 total entries into Recent -> Recurring
+export const WEAK_SPOT_RECURRING_CLEAR_RIGHTS = 6; // 6 consecutive Maintenance Rights -> clears Recurring
+
+export interface WeakSpotEntry {
+  item: StudyItem;
+  review: ReviewState;
+  isRecent: boolean;
+  isRecurring: boolean;
+}
 
 const scheduler = fsrs({
   enable_fuzz: true,
@@ -242,18 +254,141 @@ export function hydrateCard(raw: Card): Card {
   };
 }
 
+export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const missCount = Math.max(0, Math.floor(Number(obj.missCount ?? 0) || 0));
+  const entryCount = Math.max(0, Math.floor(Number(obj.entryCount ?? 0) || 0));
+  const rightStreak = Math.max(0, Math.floor(Number(obj.rightStreak ?? 0) || 0));
+  const enteredAt = typeof obj.enteredAt === "string" ? obj.enteredAt : null;
+  return {
+    active: Boolean(obj.active),
+    recurring: Boolean(obj.recurring),
+    missCount,
+    entryCount,
+    rightStreak,
+    enteredAt,
+  };
+}
+
+export function resolveWeakSpotFlags(
+  review: ReviewState | undefined,
+  unitStatus: UnitStatus
+): { isRecent: boolean; isRecurring: boolean } {
+  if (!review || unitStatus === "locked") {
+    return { isRecent: false, isRecurring: false };
+  }
+  if (review.weakSpot) {
+    return {
+      isRecent: review.weakSpot.active,
+      isRecurring: review.weakSpot.recurring,
+    };
+  }
+  // Legacy migration: cards reviewed before weakSpot tracking existed only enter
+  // if they are already in Maintenance with at least WEAK_SPOT_ENTER_MISSES lapses.
+  if (unitStatus === "maintenance" && review.lapseCount >= WEAK_SPOT_ENTER_MISSES) {
+    return { isRecent: true, isRecurring: false };
+  }
+  return { isRecent: false, isRecurring: false };
+}
+
+export function updateWeakSpotMemory(
+  existing: WeakSpotMemory | undefined,
+  legacyLapseCount: number,
+  legacyLastMissedAt: string | null,
+  isRight: boolean,
+  nowIso: string
+): WeakSpotMemory {
+  const current: WeakSpotMemory = existing
+    ? { ...existing }
+    : legacyLapseCount >= WEAK_SPOT_ENTER_MISSES
+      ? {
+          active: true,
+          recurring: false,
+          missCount: 0,
+          entryCount: 1,
+          rightStreak: 0,
+          enteredAt: legacyLastMissedAt,
+        }
+      : {
+          active: false,
+          recurring: false,
+          missCount: 0,
+          entryCount: 0,
+          rightStreak: 0,
+          enteredAt: null,
+        };
+
+  if (isRight) {
+    const nextStreak = current.rightStreak + 1;
+    let nextActive = current.active;
+    let nextRecurring = current.recurring;
+    let nextEntryCount = current.entryCount;
+
+    if (nextActive && nextStreak >= WEAK_SPOT_CLEAR_RIGHTS) {
+      nextActive = false;
+    }
+    if (nextRecurring && nextStreak >= WEAK_SPOT_RECURRING_CLEAR_RIGHTS) {
+      nextRecurring = false;
+      nextEntryCount = 0;
+    }
+    const nextMissCount =
+      !nextActive && nextStreak >= WEAK_SPOT_CLEAR_RIGHTS ? 0 : current.missCount;
+
+    return {
+      active: nextActive,
+      recurring: nextRecurring,
+      missCount: nextMissCount,
+      entryCount: nextEntryCount,
+      rightStreak: nextStreak,
+      enteredAt: current.enteredAt ?? null,
+    };
+  }
+
+  // Maintenance Wrong
+  if (current.active) {
+    return {
+      ...current,
+      rightStreak: 0,
+      missCount: 0,
+      enteredAt: nowIso,
+    };
+  }
+
+  const nextMissCount = current.missCount + 1;
+  if (nextMissCount >= WEAK_SPOT_ENTER_MISSES) {
+    const nextEntryCount = current.entryCount + 1;
+    return {
+      active: true,
+      recurring: current.recurring || nextEntryCount >= WEAK_SPOT_RECURRING_ENTRIES,
+      missCount: 0,
+      entryCount: nextEntryCount,
+      rightStreak: 0,
+      enteredAt: nowIso,
+    };
+  }
+
+  return {
+    ...current,
+    missCount: nextMissCount,
+    rightStreak: 0,
+  };
+}
+
 /**
  * Pure binary FSRS grading: Wrong -> Again, Right -> Good.
  * - Backlog trickle items graded Right on first sight jump 30+ days immediately.
  * - Sprint items increment sprintRightCount on Right and reset to 0 on Wrong.
+ * - Maintenance items update Weak Spots memory under the 3/3/3/6 lifecycle.
  */
 export function gradeBinaryReview(
   existing: ReviewState | undefined,
   itemId: string,
   isRight: boolean,
-  options?: { isBacklogTrickle?: boolean; now?: Date }
+  options?: { isBacklogTrickle?: boolean; unitStatus?: UnitStatus; now?: Date }
 ): ReviewState {
   const now = options?.now ?? new Date();
+  const nowIso = now.toISOString();
   const base =
     existing ??
     createInitialReviewState(itemId, {
@@ -274,6 +409,19 @@ export function gradeBinaryReview(
     nextCard.due = new Date(now.getTime() + thirtyTwoDaysMs);
   }
 
+  const effectiveUnitStatus =
+    options?.unitStatus ?? (options?.isBacklogTrickle ? "maintenance" : undefined);
+  const nextWeakSpot =
+    effectiveUnitStatus === "maintenance"
+      ? updateWeakSpotMemory(
+          base.weakSpot,
+          base.lapseCount,
+          base.lastMissedAt,
+          isRight,
+          nowIso
+        )
+      : base.weakSpot;
+
   return {
     ...base,
     fsrsCard: nextCard,
@@ -281,7 +429,8 @@ export function gradeBinaryReview(
     isBacklogTrickle: isRight ? false : base.isBacklogTrickle,
     deferredUntil: null,
     lapseCount: isRight ? base.lapseCount : base.lapseCount + 1,
-    lastMissedAt: isRight ? base.lastMissedAt : now.toISOString(),
+    lastMissedAt: isRight ? base.lastMissedAt : nowIso,
+    ...(nextWeakSpot ? { weakSpot: nextWeakSpot } : {}),
   };
 }
 
@@ -800,29 +949,50 @@ export function getNextDueDate(params: {
 }
 
 /**
- * Weak Spots: items missed at least twice (or once recently) across all unlocked units.
+ * Weak Spots: Maintenance cards that entered Recent (3 misses) or Recurring (3 entries),
+ * cleared after 3 consecutive Rights (Recent) and 6 consecutive Rights (Recurring).
  */
 export function getWeakSpots(
   items: StudyItem[],
   reviewStates: Record<string, ReviewState>,
   unitStates: Record<string, UnitStatus>,
   langFilter: LanguageFilter = "ALL",
-  options?: { aiEnabled?: boolean; defiUnlockedLessons?: Record<string, number[]> }
-): Array<{ item: StudyItem; review: ReviewState }> {
+  options?: {
+    aiEnabled?: boolean;
+    defiUnlockedLessons?: Record<string, number[]>;
+    defiSprintLessons?: Record<string, number[]>;
+  }
+): WeakSpotEntry[] {
   const aiEnabled = options?.aiEnabled ?? true;
-  const lockedDefiIds = options?.defiUnlockedLessons
-    ? buildLockedDefiItemIdSet(items, unitStates, options.defiUnlockedLessons)
-    : null;
-  return items
-    .filter((item) => {
-      if (isStudyStreamExcludedType(item.exerciseType)) return false;
-      if (langFilter !== "ALL" && item.language !== langFilter) return false;
-      if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) return false;
-      if ((unitStates[item.unitId] ?? "locked") === "locked") return false;
-      if (lockedDefiIds && lockedDefiIds.has(item.id)) return false;
-      const rev = reviewStates[item.id];
-      return Boolean(rev && rev.lapseCount >= 2);
-    })
-    .map((item) => ({ item, review: reviewStates[item.id] }))
-    .sort((a, b) => b.review.lapseCount - a.review.lapseCount);
+  const defiStatusMap = buildDefiItemStatusMap(
+    items,
+    unitStates,
+    options?.defiUnlockedLessons,
+    options?.defiSprintLessons
+  );
+
+  const entries: WeakSpotEntry[] = [];
+  for (const item of items) {
+    if (isStudyStreamExcludedType(item.exerciseType)) continue;
+    if (langFilter !== "ALL" && item.language !== langFilter) continue;
+    if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
+
+    const status = defiStatusMap.get(item.id) ?? unitStates[item.unitId] ?? "locked";
+    if (status === "locked") continue;
+
+    const rev = reviewStates[item.id];
+    const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);
+    if (!rev || (!isRecent && !isRecurring)) continue;
+
+    entries.push({ item, review: rev, isRecent, isRecurring });
+  }
+
+  return entries.sort((a, b) => {
+    if (a.isRecent !== b.isRecent) return a.isRecent ? -1 : 1;
+    if (a.isRecurring !== b.isRecurring) return a.isRecurring ? -1 : 1;
+    const aTime = Date.parse(a.review.weakSpot?.enteredAt ?? a.review.lastMissedAt ?? "") || 0;
+    const bTime = Date.parse(b.review.weakSpot?.enteredAt ?? b.review.lastMissedAt ?? "") || 0;
+    if (bTime !== aTime) return bTime - aTime;
+    return b.review.lapseCount - a.review.lapseCount;
+  });
 }

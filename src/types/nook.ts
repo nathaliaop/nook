@@ -147,6 +147,15 @@ export interface StudyItem {
   sourceRef?: string;
 }
 
+export interface WeakSpotMemory {
+  active: boolean;
+  recurring: boolean;
+  missCount: number;
+  entryCount: number;
+  rightStreak: number;
+  enteredAt?: string | null;
+}
+
 export interface ReviewState {
   itemId: string;
   fsrsCard: Card;
@@ -155,6 +164,7 @@ export interface ReviewState {
   deferredUntil: string | null; // YYYY-MM-DD
   lapseCount: number;
   lastMissedAt: string | null;
+  weakSpot?: WeakSpotMemory;
   customOverrides?: {
     front?: string;
     meaning?: string;

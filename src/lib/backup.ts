@@ -1,6 +1,6 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { sanitizeCustomReadings } from "@/lib/custom-readings";
-import { hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
@@ -116,6 +116,7 @@ export function parseBackupPayload(
   const reviewStates: Record<string, ReviewState> = {};
   for (const [itemId, val] of Object.entries(rawState.reviewStates)) {
     if (!isRecord(val) || !isRecord(val.fsrsCard)) continue;
+    const weakSpot = sanitizeWeakSpotMemory(val.weakSpot);
     reviewStates[itemId] = {
       itemId: typeof val.itemId === "string" ? val.itemId : itemId,
       fsrsCard: hydrateCard(val.fsrsCard as unknown as ReviewState["fsrsCard"]),
@@ -124,6 +125,7 @@ export function parseBackupPayload(
       deferredUntil: typeof val.deferredUntil === "string" ? val.deferredUntil : null,
       lapseCount: Math.max(0, Number(val.lapseCount ?? 0) || 0),
       lastMissedAt: typeof val.lastMissedAt === "string" ? val.lastMissedAt : null,
+      ...(weakSpot ? { weakSpot } : {}),
       customOverrides: isRecord(val.customOverrides)
         ? {
             front:

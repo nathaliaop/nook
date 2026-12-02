@@ -381,7 +381,7 @@ export const EN_MESSAGES: Messages = {
   lessons: {
     title: "Lessons",
     weakSpots: "Weak spots",
-    weakSpotsEmpty: "No weak spots right now. Anything you miss twice gathers quietly here.",
+    weakSpotsEmpty: "No weak spots right now.",
     sprint: "Sprint",
     maintenance: "Maintenance",
     locked: "Locked",
@@ -460,7 +460,7 @@ export const EN_MESSAGES: Messages = {
       "Active lessons graduate to FSRS Maintenance after 4× Right. Older units trickle in quietly.",
     weakSpotsTitle: "Weak spots",
     weakSpotsBody:
-      "Cards missed twice gather at the top of Lessons for focused review.",
+      "Cards you keep missing in Maintenance gather at the top of Lessons for calm extra practice.",
     deskTitle: "Desk",
     deskBadge: "Read offline, Essays and Chat AI",
     deskBody:

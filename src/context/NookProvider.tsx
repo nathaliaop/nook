@@ -31,6 +31,7 @@ import {
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   todayIsoDate,
+  type WeakSpotEntry,
 } from "@/lib/fsrs";
 import {
   applyStudyEffort,
@@ -220,7 +221,7 @@ interface NookContextValue {
   ) => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
-  weakSpots: Array<{ item: StudyItem; review: ReviewState }>;
+  weakSpots: WeakSpotEntry[];
   recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
   lastRepUndo: { itemId: string; isRight: boolean } | null;
   undoLastRep: () => string | null;
@@ -910,6 +911,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       getWeakSpots(allItems, state.reviewStates, state.unitStates, langFilter, {
         aiEnabled: aiAllowed,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
       }),
     [
       allItems,
@@ -918,6 +920,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       langFilter,
       aiAllowed,
       state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
     ]
   );
 
@@ -975,6 +978,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       : rawUnitStatus;
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
       isBacklogTrickle: effectiveStatus === "maintenance",
+      unitStatus: effectiveStatus,
       now,
     });
 
