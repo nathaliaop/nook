@@ -5,8 +5,10 @@ export type AiCreditFeatureId =
   | "essay"
   | "chat"
   | "reading"
+  | "dictionary"
   | "evaluate"
   | "speech"
+  | "docs_sync"
   | "other";
 
 export interface AiUsageEventRecord {
@@ -70,8 +72,10 @@ export function normalizeCreditFeatureId(
     case "essay":
     case "chat":
     case "reading":
+    case "dictionary":
     case "evaluate":
     case "speech":
+    case "docs_sync":
       return surface;
     default:
       return "other";
@@ -339,11 +343,14 @@ export function aggregateAiUsageByPeriod(
   events: AiUsageEventRecord[],
   keyStatus: Pick<
     OpenRouterKeyStatus,
-    "spentUsd" | "usageDailyUsd" | "usageWeeklyUsd" | "usageMonthlyUsd"
+    "spentUsd" | "limitUsd" | "remainingUsd" | "usageDailyUsd" | "usageWeeklyUsd" | "usageMonthlyUsd"
   >,
   now: Date = new Date()
 ): {
   walletRows: AiFeatureSpendRow[];
+  adjustedLimitUsd: number | null;
+  adjustedSpentUsd: number;
+  adjustedIsLow: boolean;
   periods: {
     today: AiPeriodBreakdown;
     week: AiPeriodBreakdown;
@@ -373,23 +380,33 @@ export function aggregateAiUsageByPeriod(
     }
   }
 
-  const rawWalletRows = summarizeRows(events);
-  const trackedWalletSum = rawWalletRows.reduce((s, r) => s + r.costUsd, 0);
-  const walletRows = [...rawWalletRows];
+  const walletRows = summarizeRows(events);
+  const trackedWalletSum = walletRows.reduce((s, r) => s + r.costUsd, 0);
 
-  // If OpenRouter reports earlier spend before per-feature tracking began, include it as "other"
-  const untrackedWalletDelta = keyStatus.spentUsd - trackedWalletSum;
-  if (untrackedWalletDelta >= 0.005) {
-    const existingOther = walletRows.find((r) => r.id === "other");
-    if (existingOther) {
-      existingOther.costUsd += untrackedWalletDelta;
-    } else {
-      walletRows.push({ id: "other", costUsd: untrackedWalletDelta });
-    }
-    walletRows.sort((a, b) =>
-      b.costUsd !== a.costUsd ? b.costUsd - a.costUsd : a.id.localeCompare(b.id)
+  // Exclude untracked spend that occurred before ai_usage_events existed by
+  // rebasing the effective starting credit total (e.g. $5.00 credit with $0.50
+  // pre-tracking spend displays as $4.50 starting credit). Any future recharge
+  // increases limitUsd and remainingUsd normally on top of this baseline.
+  const untrackedBaselineUsd = Math.max(0, keyStatus.spentUsd - trackedWalletSum);
+  let adjustedLimitUsd = keyStatus.limitUsd;
+  let adjustedSpentUsd = trackedWalletSum;
+
+  if (keyStatus.remainingUsd !== null && keyStatus.limitUsd !== null) {
+    adjustedLimitUsd = Math.max(
+      keyStatus.remainingUsd,
+      keyStatus.limitUsd - untrackedBaselineUsd
     );
+    adjustedSpentUsd = Math.max(0, adjustedLimitUsd - keyStatus.remainingUsd);
+  } else if (keyStatus.remainingUsd === null && trackedWalletSum <= 0) {
+    adjustedSpentUsd = keyStatus.spentUsd;
   }
+
+  const adjustedIsLow =
+    keyStatus.remainingUsd !== null &&
+    (keyStatus.remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
+      (adjustedLimitUsd !== null &&
+        adjustedLimitUsd > 0 &&
+        keyStatus.remainingUsd / adjustedLimitUsd <= LOW_BALANCE_RATIO_THRESHOLD));
 
   const todayRows = summarizeRows(todayEvents);
   const weekRows = summarizeRows(weekEvents);
@@ -400,17 +417,20 @@ export function aggregateAiUsageByPeriod(
 
   return {
     walletRows,
+    adjustedLimitUsd,
+    adjustedSpentUsd,
+    adjustedIsLow,
     periods: {
       today: {
-        totalUsd: Math.max(sumRows(todayRows), keyStatus.usageDailyUsd),
+        totalUsd: sumRows(todayRows),
         rows: todayRows,
       },
       week: {
-        totalUsd: Math.max(sumRows(weekRows), keyStatus.usageWeeklyUsd),
+        totalUsd: sumRows(weekRows),
         rows: weekRows,
       },
       month: {
-        totalUsd: Math.max(sumRows(monthRows), keyStatus.usageMonthlyUsd),
+        totalUsd: sumRows(monthRows),
         rows: monthRows,
       },
     },
@@ -456,7 +476,12 @@ export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
   const aggregated = aggregateAiUsageByPeriod(events, keyStatus);
 
   return {
-    keyStatus,
+    keyStatus: {
+      ...keyStatus,
+      limitUsd: aggregated.adjustedLimitUsd,
+      spentUsd: aggregated.adjustedSpentUsd,
+      isLow: aggregated.adjustedIsLow,
+    },
     walletRows: aggregated.walletRows,
     periods: aggregated.periods,
     trackingActive,

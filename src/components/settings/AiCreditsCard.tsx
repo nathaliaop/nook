@@ -67,10 +67,14 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
       return isPt ? "Conversa por voz" : "Voice Chat";
     case "reading":
       return isPt ? "Histórias com IA" : "AI Stories";
+    case "dictionary":
+      return isPt ? "Dicionário" : "Dictionary";
     case "evaluate":
       return isPt ? "Correções escritas" : "Typed Checks";
     case "speech":
       return isPt ? "Fala" : "Speak";
+    case "docs_sync":
+      return isPt ? "Sincr. de Docs" : "Docs Sync";
     default:
       return isPt ? "Outros" : "Other";
   }

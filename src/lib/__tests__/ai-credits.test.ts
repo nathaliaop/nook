@@ -3,6 +3,7 @@ import {
   aggregateAiUsageByPeriod,
   extractOpenRouterCostUsd,
   fetchOpenRouterKeyStatus,
+  normalizeCreditFeatureId,
   type AiUsageEventRecord,
 } from "@/lib/ai/credits";
 
@@ -131,7 +132,7 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(unconfigured.isLow).toBe(false);
   });
 
-  it("buckets usage events by period, sorts highest spend first, and adds untracked remainder to wallet", () => {
+  it("buckets usage events by period, hides untracked pre-table spend via baseline rebase, and handles future recharges", () => {
     const now = new Date("2026-12-01T18:00:00Z");
     const events: AiUsageEventRecord[] = [
       {
@@ -168,32 +169,70 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
       },
     ];
 
+    // Started with $5.00, spent $0.50 before ai_usage_events existed + $0.31 tracked = $0.81 total spent, $4.19 left
     const result = aggregateAiUsageByPeriod(
       events,
       {
-        spentUsd: 0.5,
+        limitUsd: 5.0,
+        remainingUsd: 4.19,
+        spentUsd: 0.81,
         usageDailyUsd: 0.06,
         usageWeeklyUsd: 0.24,
-        usageMonthlyUsd: 0.31,
+        usageMonthlyUsd: 0.81,
       },
       now
     );
 
     expect(result.periods.today.rows.map((r) => r.id)).toEqual(["ask", "chat"]);
+    expect(result.periods.today.totalUsd).toBeCloseTo(0.06, 4);
     expect(result.periods.week.rows.map((r) => r.id)).toEqual([
       "essay",
       "ask",
       "chat",
     ]);
+    expect(result.periods.week.totalUsd).toBeCloseTo(0.24, 4);
     expect(result.periods.month.rows.map((r) => r.id)).toEqual([
       "essay",
       "reading",
       "ask",
       "chat",
     ]);
+    expect(result.periods.month.totalUsd).toBeCloseTo(0.31, 4);
 
-    // Untracked delta = 0.50 - 0.31 = 0.19 -> appears as "other" ranked first in walletRows
-    expect(result.walletRows[0].id).toBe("other");
-    expect(result.walletRows[0].costUsd).toBeCloseTo(0.19, 4);
+    // No synthetic "other" row in walletRows; effective starting credit rebased from $5.00 to $4.50
+    expect(result.walletRows.map((r) => r.id)).toEqual([
+      "essay",
+      "reading",
+      "ask",
+      "chat",
+    ]);
+    expect(result.adjustedLimitUsd).toBeCloseTo(4.5, 4);
+    expect(result.adjustedSpentUsd).toBeCloseTo(0.31, 4);
+    expect(result.adjustedIsLow).toBe(false);
+
+    // Future +$5.00 top-up on OpenRouter raises total_credits to $10.00 and remaining to $9.19
+    const afterRecharge = aggregateAiUsageByPeriod(
+      events,
+      {
+        limitUsd: 10.0,
+        remainingUsd: 9.19,
+        spentUsd: 0.81,
+        usageDailyUsd: 0.06,
+        usageWeeklyUsd: 0.24,
+        usageMonthlyUsd: 0.81,
+      },
+      now
+    );
+
+    expect(afterRecharge.adjustedLimitUsd).toBeCloseTo(9.5, 4);
+    expect(afterRecharge.adjustedSpentUsd).toBeCloseTo(0.31, 4);
+    expect(afterRecharge.adjustedIsLow).toBe(false);
+  });
+
+  it("maps dictionary and docs_sync surfaces to their own categories", () => {
+    expect(normalizeCreditFeatureId("dictionary")).toBe("dictionary");
+    expect(normalizeCreditFeatureId("docs_sync")).toBe("docs_sync");
+    expect(normalizeCreditFeatureId("ask")).toBe("ask");
+    expect(normalizeCreditFeatureId("unknown_surface")).toBe("other");
   });
 });

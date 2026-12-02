@@ -62,6 +62,8 @@ export type AiFeatureSurface =
   | "ask"
   | "chat"
   | "reading"
+  | "dictionary"
+  | "docs_sync"
   | "default";
 
 export class AiUpstreamError extends Error {
@@ -671,6 +673,7 @@ export async function extractDocItemsFromBlocks(params: {
     model: getFastModel(),
     jsonMode: true,
     timeoutMs: 35_000,
+    surface: "docs_sync",
     system: [
       "You extract concise, high-signal language flashcards from raw class notes.",
       "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
@@ -1050,7 +1053,7 @@ export async function defineWordInContext(params: {
     model: getFastModel(),
     jsonMode: true,
     timeoutMs: 12_000,
-    surface: "default",
+    surface: "dictionary",
     uiLocale: params.uiLocale,
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
