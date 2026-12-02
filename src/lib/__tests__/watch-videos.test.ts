@@ -17,6 +17,10 @@ import { buildDefaultState } from "@/context/NookProvider";
 import {
   cleanPastedTranscript,
   extractCaptionTracksFromWatchHtml,
+  fetchSupadataYoutubeTranscript,
+  fetchYoutubeCaptions,
+  isSupadataConfigured,
+  parseSupadataTranscriptPayload,
   parseTimedTextXml,
   pickBestCaptionTrack,
 } from "@/lib/youtube-captions";
@@ -214,5 +218,141 @@ describe("Desk Watch video helpers and curated catalog", () => {
       expect(parsed.customVideos?.[0].youtubeId).toBe("4yggy1N3jQ8");
       expect(parsed.customVideos?.[0].endSeconds).toBeUndefined();
     }
+  });
+
+  it("parses Supadata plain-text and chunked transcripts cleanly", () => {
+    expect(isSupadataConfigured({ SUPADATA_API_KEY: "sd_test_123" })).toBe(true);
+    expect(isSupadataConfigured({ SUPADATA_API_KEY: "   " })).toBe(false);
+
+    const plain = parseSupadataTranscriptPayload({
+      content: "Bonjour   à tous.\nAujourd'hui nous parlons des cafés parisiens.",
+      lang: "FR",
+    });
+    expect(plain.languageCode).toBe("fr");
+    expect(plain.transcript).toBe("Bonjour à tous. Aujourd'hui nous parlons des cafés parisiens.");
+
+    const chunked = parseSupadataTranscriptPayload(
+      {
+        lang: "ja",
+        content: [
+          { text: "こんにちは、今日は東京のカフェを紹介します。", offset: 2_000, duration: 3_000 },
+          { text: "このお店はとても静かで勉強しやすいです。", offset: 170_000, duration: 3_000 },
+          { text: "これは三分より後の部分です。", offset: 195_000, duration: 3_000 },
+        ],
+      },
+      { maxSeconds: 180 }
+    );
+    expect(chunked.languageCode).toBe("ja");
+    expect(chunked.transcript).toContain("東京のカフェ");
+    expect(chunked.transcript).not.toContain("三分より後");
+  });
+
+  it("fetches Supadata native transcripts with x-api-key and handles 206 / 429 fallbacks cleanly", async () => {
+    const requestedUrls: string[] = [];
+    let receivedApiKey: string | null = null;
+
+    const okFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      requestedUrls.push(String(input));
+      const headers = new Headers(init?.headers);
+      receivedApiKey = headers.get("x-api-key");
+      return new Response(
+        JSON.stringify({
+          content:
+            "Bonjour à tous, aujourd'hui nous découvrons comment les librairies indépendantes fonctionnent en France.",
+          lang: "fr",
+          availableLangs: ["fr", "en"],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }) as typeof fetch;
+
+    const ok = await fetchSupadataYoutubeTranscript("4yggy1N3jQ8", "FR", {
+      apiKey: "sd_live_secret",
+      fetchImpl: okFetch,
+    });
+    expect(ok.available).toBe(true);
+    expect(ok.source).toBe("supadata");
+    expect(ok.languageCode).toBe("fr");
+    expect(ok.transcript).toContain("librairies indépendantes");
+    expect(receivedApiKey).toBe("sd_live_secret");
+    expect(requestedUrls[0]).toContain("api.supadata.ai/v1/transcript");
+    expect(requestedUrls[0]).toContain("lang=fr");
+    expect(requestedUrls[0]).toContain("mode=native");
+    expect(requestedUrls[0]).toContain("text=true");
+
+    const noCaptionsFetch = (async () =>
+      new Response(JSON.stringify({ error: "transcript-unavailable" }), {
+        status: 206,
+      })) as typeof fetch;
+    const noCaps = await fetchSupadataYoutubeTranscript("4yggy1N3jQ8", "JP", {
+      apiKey: "sd_live_secret",
+      fetchImpl: noCaptionsFetch,
+    });
+    expect(noCaps.available).toBe(false);
+    expect(noCaps.reason).toBe("no_captions");
+
+    const quotaFetch = (async () =>
+      new Response(JSON.stringify({ error: "limit-exceeded" }), {
+        status: 429,
+      })) as typeof fetch;
+    const quota = await fetchSupadataYoutubeTranscript("4yggy1N3jQ8", "JP", {
+      apiKey: "sd_live_secret",
+      fetchImpl: quotaFetch,
+    });
+    expect(quota.available).toBe(false);
+    expect(quota.reason).toBe("quota_exceeded");
+  });
+
+  it("falls back from blocked direct YouTube fetch to Supadata, and skips Supadata when direct YouTube succeeds", async () => {
+    const calls: string[] = [];
+    const fallbackFetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("youtube.com/watch")) {
+        return new Response('{"playabilityStatus":{"status":"LOGIN_REQUIRED"}}', {
+          status: 200,
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          content:
+            "日本の季節の言葉や文化について、ゆっくり分かりやすく説明する動画です。ぜひ最後まで聞いてみてください。",
+          lang: "ja",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }) as typeof fetch;
+
+    const viaSupadata = await fetchYoutubeCaptions("Je0y-wn0OI8", "JP", {
+      fetchImpl: fallbackFetch,
+      supadataApiKey: "sd_key_ok",
+    });
+    expect(viaSupadata.available).toBe(true);
+    expect(viaSupadata.source).toBe("supadata");
+    expect(calls.some((u) => u.includes("api.supadata.ai/v1/transcript"))).toBe(true);
+
+    const directCalls: string[] = [];
+    const directFetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      directCalls.push(url);
+      if (url.includes("youtube.com/watch")) {
+        return new Response(
+          '{"captionTracks":[{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc&lang=fr","languageCode":"fr"}]}',
+          { status: 200 }
+        );
+      }
+      return new Response(
+        '<transcript><text start="1.0" dur="4.0">Bonjour à tous, voici une courte vidéo sur les habitudes du matin en France.</text></transcript>',
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    const viaYoutube = await fetchYoutubeCaptions("4yggy1N3jQ8", "FR", {
+      fetchImpl: directFetch,
+      supadataApiKey: "sd_key_ok",
+    });
+    expect(viaYoutube.available).toBe(true);
+    expect(viaYoutube.source).toBe("youtube");
+    expect(directCalls.some((u) => u.includes("api.supadata.ai"))).toBe(false);
   });
 });

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
-import { checkYoutubeCaptionsAvailability } from "@/lib/youtube-captions";
+import {
+  checkYoutubeCaptionsAvailability,
+  isSupadataConfigured,
+} from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
 
 /**
  * Lightweight, SSRF-safe YouTube oEmbed + optional public caption availability
  * lookup used by Desk -> Watch when adding a custom YouTube link.
+ * Never calls Supadata during preview so pasting a link stays completely free.
  */
 export async function GET(req: NextRequest) {
   const rawId = req.nextUrl.searchParams.get("videoId") ?? "";
@@ -17,6 +21,7 @@ export async function GET(req: NextRequest) {
   const checkCaptions = req.nextUrl.searchParams.get("checkCaptions") === "1";
   const langParam = req.nextUrl.searchParams.get("language");
   const language: Language = langParam === "JP" ? "JP" : "FR";
+  const supadataReady = isSupadataConfigured();
 
   const oembedUrl = new URL("https://www.youtube.com/oembed");
   oembedUrl.searchParams.set("url", `https://www.youtube.com/watch?v=${videoId}`);
@@ -50,7 +55,7 @@ export async function GET(req: NextRequest) {
 
   const [oembed, captionCheck] = await Promise.all([
     fetchOembed(),
-    checkCaptions
+    checkCaptions && !supadataReady
       ? checkYoutubeCaptionsAvailability(videoId, language)
       : Promise.resolve(null),
   ]);
@@ -58,11 +63,20 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     title: oembed.title,
     authorName: oembed.authorName,
-    ...(captionCheck
-      ? {
-          captionsAvailable: captionCheck.available,
-          captionLanguage: captionCheck.languageCode,
-        }
+    ...(checkCaptions
+      ? supadataReady
+        ? {
+            captionsAvailable: true,
+            captionLanguage: null,
+            captionSource: "supadata" as const,
+          }
+        : captionCheck
+          ? {
+              captionsAvailable: captionCheck.available,
+              captionLanguage: captionCheck.languageCode,
+              captionSource: captionCheck.available ? ("youtube" as const) : null,
+            }
+          : {}
       : {}),
   });
 }

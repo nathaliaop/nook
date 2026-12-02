@@ -11,13 +11,27 @@ export interface YoutubeCaptionCheckResult {
   languageCode: string | null;
 }
 
+export type YoutubeCaptionFailureReason =
+  | "no_captions"
+  | "quota_exceeded"
+  | "unavailable";
+
 export interface YoutubeCaptionFetchResult {
   available: boolean;
   transcript: string;
   languageCode: string | null;
+  source?: "youtube" | "supadata";
+  reason?: YoutubeCaptionFailureReason;
 }
 
 const DEFAULT_MAX_TRANSCRIPT_CHARS = 8000;
+const SUPADATA_TRANSCRIPT_ENDPOINT = "https://api.supadata.ai/v1/transcript";
+
+export function isSupadataConfigured(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return Boolean(env.SUPADATA_API_KEY?.trim());
+}
 
 const AMP_CHAR = String.fromCharCode(38);
 
@@ -225,6 +239,171 @@ export function cleanPastedTranscript(
   return kept.join(" ").replace(/\s+/g, " ").trim().slice(0, maxChars).trim();
 }
 
+/**
+ * Parse a Supadata /v1/transcript JSON payload in either plain-text (`text=true`)
+ * or timestamped segment array (`text=false`) format.
+ */
+export function parseSupadataTranscriptPayload(
+  payload: unknown,
+  options?: { maxSeconds?: number; maxChars?: number }
+): { transcript: string; languageCode: string | null } {
+  const maxSeconds = options?.maxSeconds;
+  const maxChars = options?.maxChars ?? DEFAULT_MAX_TRANSCRIPT_CHARS;
+
+  if (!payload || typeof payload !== "object") {
+    return { transcript: "", languageCode: null };
+  }
+
+  const obj = payload as Record<string, unknown>;
+  const languageCode =
+    typeof obj.lang === "string" && obj.lang.trim().length > 0
+      ? obj.lang.trim().toLowerCase()
+      : null;
+
+  if (typeof obj.content === "string") {
+    const transcript = obj.content
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, maxChars)
+      .trim();
+    return { transcript, languageCode };
+  }
+
+  if (Array.isArray(obj.content)) {
+    const parts: string[] = [];
+    for (const chunk of obj.content) {
+      if (!chunk || typeof chunk !== "object") continue;
+      const seg = chunk as Record<string, unknown>;
+      const rawText = typeof seg.text === "string" ? seg.text : "";
+      const offsetMs = typeof seg.offset === "number" ? seg.offset : 0;
+      if (
+        typeof maxSeconds === "number" &&
+        Number.isFinite(maxSeconds) &&
+        maxSeconds > 0 &&
+        Number.isFinite(offsetMs) &&
+        offsetMs / 1000 > maxSeconds
+      ) {
+        continue;
+      }
+      const clean = rawText.replace(/\s+/g, " ").trim();
+      if (clean) parts.push(clean);
+    }
+    return {
+      transcript: parts.join(" ").slice(0, maxChars).trim(),
+      languageCode,
+    };
+  }
+
+  return { transcript: "", languageCode };
+}
+
+/**
+ * Fetch an existing YouTube transcript via the official Supadata API (`mode=native`).
+ * Uses strictly 1 credit per video (never triggers AI audio transcription) and
+ * returns a typed failure reason so callers can fall back cleanly to manual paste.
+ */
+export async function fetchSupadataYoutubeTranscript(
+  youtubeId: string,
+  language: Language,
+  options?: {
+    apiKey?: string;
+    maxSeconds?: number;
+    maxChars?: number;
+    fetchImpl?: typeof fetch;
+  }
+): Promise<YoutubeCaptionFetchResult> {
+  const apiKey = (options?.apiKey ?? process.env.SUPADATA_API_KEY ?? "").trim();
+  if (!apiKey) {
+    return {
+      available: false,
+      transcript: "",
+      languageCode: null,
+      reason: "unavailable",
+    };
+  }
+
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const maxSeconds = options?.maxSeconds;
+  const endpoint = new URL(SUPADATA_TRANSCRIPT_ENDPOINT);
+  endpoint.searchParams.set("url", `https://www.youtube.com/watch?v=${youtubeId}`);
+  endpoint.searchParams.set("lang", language === "JP" ? "ja" : "fr");
+  endpoint.searchParams.set("mode", "native");
+  endpoint.searchParams.set("text", maxSeconds ? "false" : "true");
+
+  try {
+    const res = await fetchImpl(endpoint.toString(), {
+      method: "GET",
+      headers: {
+        "x-api-key": apiKey,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (res.status === 206) {
+      return {
+        available: false,
+        transcript: "",
+        languageCode: null,
+        source: "supadata",
+        reason: "no_captions",
+      };
+    }
+
+    if (res.status === 402 || res.status === 429) {
+      return {
+        available: false,
+        transcript: "",
+        languageCode: null,
+        source: "supadata",
+        reason: "quota_exceeded",
+      };
+    }
+
+    if (!res.ok || res.status === 202) {
+      return {
+        available: false,
+        transcript: "",
+        languageCode: null,
+        source: "supadata",
+        reason: "unavailable",
+      };
+    }
+
+    const data = (await res.json()) as unknown;
+    const { transcript, languageCode } = parseSupadataTranscriptPayload(data, {
+      maxSeconds,
+      maxChars: options?.maxChars,
+    });
+
+    if (transcript.length < 40) {
+      return {
+        available: false,
+        transcript,
+        languageCode,
+        source: "supadata",
+        reason: "no_captions",
+      };
+    }
+
+    return {
+      available: true,
+      transcript,
+      languageCode,
+      source: "supadata",
+    };
+  } catch {
+    return {
+      available: false,
+      transcript: "",
+      languageCode: null,
+      source: "supadata",
+      reason: "unavailable",
+    };
+  }
+}
+
 export async function checkYoutubeCaptionsAvailability(
   youtubeId: string,
   language: Language,
@@ -262,34 +441,61 @@ async function fetchWatchPageCaptionTracks(
 export async function fetchYoutubeCaptions(
   youtubeId: string,
   language: Language,
-  options?: { maxSeconds?: number; fetchImpl?: typeof fetch }
+  options?: {
+    maxSeconds?: number;
+    fetchImpl?: typeof fetch;
+    supadataApiKey?: string;
+    allowSupadata?: boolean;
+  }
 ): Promise<YoutubeCaptionFetchResult> {
   const fetchImpl = options?.fetchImpl ?? fetch;
   const tracks = await fetchWatchPageCaptionTracks(youtubeId, fetchImpl);
   const picked = pickBestCaptionTrack(tracks, language);
-  if (!picked) {
-    return { available: false, transcript: "", languageCode: null };
+
+  if (picked) {
+    try {
+      const res = await fetchImpl(picked.baseUrl, {
+        method: "GET",
+        cache: "no-store",
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const xml = await res.text();
+        const transcript = parseTimedTextXml(xml, {
+          maxSeconds: options?.maxSeconds,
+        });
+        if (transcript.length >= 40) {
+          return {
+            available: true,
+            transcript,
+            languageCode: picked.languageCode,
+            source: "youtube",
+          };
+        }
+      }
+    } catch {
+      // Fall through to optional Supadata fallback
+    }
   }
 
-  try {
-    const res = await fetchImpl(picked.baseUrl, {
-      method: "GET",
-      cache: "no-store",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) {
-      return { available: false, transcript: "", languageCode: picked.languageCode };
-    }
-    const xml = await res.text();
-    const transcript = parseTimedTextXml(xml, {
+  const resolvedSupadataKey = (
+    options?.supadataApiKey ??
+    (options?.allowSupadata === false ? "" : process.env.SUPADATA_API_KEY ?? "")
+  ).trim();
+
+  if (resolvedSupadataKey) {
+    return fetchSupadataYoutubeTranscript(youtubeId, language, {
+      apiKey: resolvedSupadataKey,
       maxSeconds: options?.maxSeconds,
+      fetchImpl,
     });
-    return {
-      available: transcript.length >= 40,
-      transcript,
-      languageCode: picked.languageCode,
-    };
-  } catch {
-    return { available: false, transcript: "", languageCode: picked.languageCode };
   }
+
+  return {
+    available: false,
+    transcript: "",
+    languageCode: picked?.languageCode ?? null,
+    source: "youtube",
+    reason: "no_captions",
+  };
 }

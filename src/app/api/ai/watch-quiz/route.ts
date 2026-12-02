@@ -34,6 +34,9 @@ export async function POST(req: Request) {
     }
 
     let transcript = "";
+    let transcriptSource: "manual" | "youtube" | "supadata" = "manual";
+    let failureReason: "no_captions" | "quota_exceeded" | "unavailable" = "no_captions";
+
     if (body.manualTranscript && body.manualTranscript.trim().length > 0) {
       transcript = cleanPastedTranscript(body.manualTranscript, {
         trimToThreeMin: body.trimToThreeMin,
@@ -44,12 +47,16 @@ export async function POST(req: Request) {
       });
       if (fetched.available) {
         transcript = fetched.transcript;
+        transcriptSource = fetched.source ?? "youtube";
+      } else if (fetched.reason) {
+        failureReason = fetched.reason;
       }
     }
 
     if (transcript.length < 40) {
       return NextResponse.json({
         status: "no_captions",
+        reason: failureReason,
         comprehension: [],
         keyPhrases: [],
       });
@@ -66,6 +73,7 @@ export async function POST(req: Request) {
     if (quiz.comprehension.length === 0) {
       return NextResponse.json({
         status: "no_captions",
+        reason: "no_captions",
         comprehension: [],
         keyPhrases: quiz.keyPhrases,
       });
@@ -73,6 +81,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       status: "ready",
+      transcriptSource,
       comprehension: quiz.comprehension,
       keyPhrases: quiz.keyPhrases,
     });

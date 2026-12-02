@@ -17,7 +17,12 @@ import {
 } from "@/lib/custom-videos";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
-export type WatchQuizGenStatus = "idle" | "loading" | "no_captions" | "error";
+export type WatchQuizGenStatus =
+  | "idle"
+  | "loading"
+  | "no_captions"
+  | "quota_exceeded"
+  | "error";
 
 interface WatchVideoViewProps {
   video: WatchVideoItem;
@@ -46,12 +51,15 @@ export function WatchVideoView({
   const isPt = locale === "pt";
 
   const [phrasesOpen, setPhrasesOpen] = useState(false);
-  const [latePasteOpen, setLatePasteOpen] = useState(false);
+  const [latePasteOverride, setLatePasteOverride] = useState<boolean | null>(null);
   const [lateTranscript, setLateTranscript] = useState("");
   const transcriptLimitWarning = useInputLimitWarning(
     AI_INPUT_LIMITS.watchRawTranscriptChars,
     { autoClearMs: 7_000 }
   );
+  const autoOpenPaste =
+    quizGenStatus === "no_captions" || quizGenStatus === "quota_exceeded";
+  const latePasteOpen = latePasteOverride ?? autoOpenPaste;
 
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
@@ -254,8 +262,16 @@ export function WatchVideoView({
               {quizGenStatus === "no_captions" && (
                 <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-subtle)]">
                   {isPt
-                    ? "Este vídeo não tinha legendas disponíveis, então nenhum quiz foi gerado."
-                    : "No captions were available for this video, so no quiz was generated."}
+                    ? "Nenhuma legenda automática foi encontrada para este vídeo. Cole a transcrição do YouTube abaixo se quiser gerar 3 perguntas."
+                    : "No automatic captions were found for this video. Paste the YouTube transcript below if you want 3 questions."}
+                </div>
+              )}
+
+              {quizGenStatus === "quota_exceeded" && (
+                <div className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3.5 py-3 text-xs text-[var(--nook-warn)]">
+                  {isPt
+                    ? "O limite mensal de transcrição automática foi atingido. Cole a transcrição do YouTube abaixo para gerar 3 perguntas."
+                    : "The monthly automatic transcript limit was reached. Paste the YouTube transcript below to generate 3 questions."}
                 </div>
               )}
 
@@ -283,7 +299,7 @@ export function WatchVideoView({
                   {!latePasteOpen ? (
                     <button
                       type="button"
-                      onClick={() => setLatePasteOpen(true)}
+                      onClick={() => setLatePasteOverride(true)}
                       className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
                     >
                       {isPt
@@ -301,7 +317,7 @@ export function WatchVideoView({
                         <button
                           type="button"
                           onClick={() => {
-                            setLatePasteOpen(false);
+                            setLatePasteOverride(false);
                             setLateTranscript("");
                           }}
                           className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
@@ -347,7 +363,7 @@ export function WatchVideoView({
                           onClick={() => {
                             const cleaned = lateTranscript.trim();
                             if (cleaned.length < 40) return;
-                            setLatePasteOpen(false);
+                            setLatePasteOverride(false);
                             setLateTranscript("");
                             transcriptLimitWarning.clear();
                             onGenerateFromTranscript(cleaned);

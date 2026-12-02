@@ -34,6 +34,7 @@ interface OembedPreviewMeta {
   title: string | null;
   authorName: string | null;
   captionState: CaptionCheckState;
+  captionSource: "youtube" | "supadata" | null;
 }
 
 interface BackgroundQuizRequest {
@@ -211,6 +212,7 @@ export function WatchShelfPanel() {
               title: null,
               authorName: null,
               captionState: aiAllowed ? "warning" : "idle",
+              captionSource: null,
             });
           }
           return;
@@ -219,6 +221,7 @@ export function WatchShelfPanel() {
           title?: string | null;
           authorName?: string | null;
           captionsAvailable?: boolean;
+          captionSource?: "youtube" | "supadata" | null;
         };
         if (controller.signal.aborted) return;
         setPreviewMeta({
@@ -231,6 +234,7 @@ export function WatchShelfPanel() {
               ? "ready"
               : "warning"
             : "idle",
+          captionSource: meta.captionSource ?? null,
         });
       } catch {
         if (!controller.signal.aborted) {
@@ -240,6 +244,7 @@ export function WatchShelfPanel() {
             title: null,
             authorName: null,
             captionState: aiAllowed ? "warning" : "idle",
+            captionSource: null,
           });
         }
       }
@@ -338,6 +343,7 @@ export function WatchShelfPanel() {
         }
         const data = (await res.json()) as {
           status?: "ready" | "no_captions";
+          reason?: "no_captions" | "quota_exceeded" | "unavailable";
           comprehension?: WatchVideoItem["comprehension"];
           keyPhrases?: WatchVideoItem["keyPhrases"];
         };
@@ -364,7 +370,8 @@ export function WatchShelfPanel() {
 
         setQuizStatusByVideoId((prev) => ({
           ...prev,
-          [video.id]: "no_captions",
+          [video.id]:
+            data.reason === "quota_exceeded" ? "quota_exceeded" : "no_captions",
         }));
       } catch {
         setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
@@ -689,9 +696,13 @@ export function WatchShelfPanel() {
                     ✓
                   </span>
                   <span>
-                    {isPt
-                      ? "Legendas encontradas. 3 perguntas de compreensão serão geradas enquanto você assiste."
-                      : "Captions found. 3 comprehension questions will generate while you watch."}
+                    {activePreviewMeta?.captionSource === "supadata"
+                      ? isPt
+                        ? "Transcrição automática pronta. Ao salvar, o Nook busca as legendas e gera 3 perguntas e expressões-chave enquanto você assiste."
+                        : "Auto-transcript ready. On save, Nook fetches captions automatically and generates 3 questions and key phrases while you watch."
+                      : isPt
+                        ? "Legendas encontradas. 3 perguntas de compreensão serão geradas enquanto você assiste."
+                        : "Captions found. 3 comprehension questions will generate while you watch."}
                   </span>
                 </div>
               )}
@@ -802,17 +813,21 @@ export function WatchShelfPanel() {
                   ? isPt
                     ? "Salvando..."
                     : "Saving..."
-                  : aiAllowed && captionCheckState === "warning"
-                    ? hasManualTranscript
-                      ? isPt
-                        ? "Salvar e gerar quiz"
-                        : "Save and generate quiz"
+                  : aiAllowed && captionCheckState === "ready"
+                    ? isPt
+                      ? "Salvar e gerar quiz"
+                      : "Save and generate quiz"
+                    : aiAllowed && captionCheckState === "warning"
+                      ? hasManualTranscript
+                        ? isPt
+                          ? "Salvar e gerar quiz"
+                          : "Save and generate quiz"
+                        : isPt
+                          ? "Salvar sem quiz"
+                          : "Save without quiz"
                       : isPt
-                        ? "Salvar sem quiz"
-                        : "Save without quiz"
-                    : isPt
-                      ? "Salvar e assistir"
-                      : "Save and watch"}
+                        ? "Salvar e assistir"
+                        : "Save and watch"}
             </button>
           </div>
         </div>
