@@ -69,7 +69,7 @@ export default function LessonsPage() {
     );
   };
 
-  const recentWeakSpotCount = weakSpots.filter((w) => w.isRecent).length;
+  const totalWeakSpotCount = weakSpots.length;
 
   return (
     <div className="space-y-5">
@@ -82,7 +82,7 @@ export default function LessonsPage() {
           {t.lessons.weakSpots}
         </span>
         <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-          {recentWeakSpotCount > 0 ? `${recentWeakSpotCount} →` : "→"}
+          {totalWeakSpotCount > 0 ? `${totalWeakSpotCount} →` : "→"}
         </span>
       </Link>
 
