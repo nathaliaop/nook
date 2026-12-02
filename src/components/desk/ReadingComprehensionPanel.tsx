@@ -13,6 +13,7 @@ interface ReadingComprehensionPanelProps {
   showAllFurigana?: boolean;
   locale: UiLocale;
   heading?: string;
+  noTopBorder?: boolean;
   onJumpToClue?: (phrase: string, questionIdx: number) => void;
   onClearEvidence?: () => void;
   questionCardRefs?: React.MutableRefObject<Record<number, HTMLDivElement | null>>;
@@ -27,6 +28,7 @@ export function ReadingComprehensionPanel({
   showAllFurigana = false,
   locale,
   heading,
+  noTopBorder = false,
   onJumpToClue,
   onClearEvidence,
   questionCardRefs,
@@ -59,32 +61,9 @@ export function ReadingComprehensionPanel({
   return (
     <section
       aria-label={resolvedHeading}
-      className="border-t border-[var(--nook-border)] pt-4"
+      className={noTopBorder ? undefined : "border-t border-[var(--nook-border)] pt-4"}
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--nook-ink)]">
-            <span>{resolvedHeading}</span>
-            <span className="font-mono text-[11px] font-medium text-[var(--nook-ink-subtle)]">
-              {answeredCount > 0
-                ? `${correctCount}/${questions.length}`
-                : isPt
-                  ? `${questions.length} perguntas`
-                  : `${questions.length} questions`}
-            </span>
-          </div>
-
-          {answeredCount > 0 && (
-            <button
-              type="button"
-              onClick={handleReset}
-              className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-            >
-              {isPt ? "Refazer" : "Try again"}
-            </button>
-          )}
-        </div>
-
         <div className="space-y-3.5">
           {questions.map((q, qIdx) => {
             const selected = answers[qIdx];
@@ -237,15 +216,13 @@ export function ReadingComprehensionPanel({
                   ? `${correctCount}/${questions.length}: Bom trabalho. Releia os trechos acima se quiser.`
                   : `${correctCount}/${questions.length}: Good catch. Revisit the highlighted clues above anytime.`}
             </span>
-            {correctCount < questions.length && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80"
-              >
-                {isPt ? "Tentar de novo" : "Try again"}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80"
+            >
+              {isPt ? "Tentar de novo" : "Try again"}
+            </button>
           </div>
         )}
       </div>

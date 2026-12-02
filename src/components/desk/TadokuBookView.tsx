@@ -159,6 +159,7 @@ export function TadokuBookView({
           language="JP"
           studiedKanji={studiedBkbKanji}
           locale={locale}
+          noTopBorder
         />
 
         {/* Standard Nook bottom footer (Mark as read on the right) */}
