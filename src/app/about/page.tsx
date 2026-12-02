@@ -29,12 +29,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         summary: "Escolha a formulação mais natural entre opções fáceis de confundir.",
       },
       {
-        type: "reading",
-        label: "Leitura",
-        quickEligible: true,
-        summary: "Entenda o sentido de uma frase natural em contexto, tocando em qualquer kanji para ver a leitura.",
-      },
-      {
         type: "speak",
         label: "Fala",
         quickEligible: true,
@@ -87,12 +81,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       label: "Nuance",
       quickEligible: true,
       summary: "Choose the most natural phrasing between easily confused options.",
-    },
-    {
-      type: "reading",
-      label: "Reading",
-      quickEligible: true,
-      summary: "Understand the meaning of a natural sentence in context, with tap-to-peek readings on any kanji.",
     },
     {
       type: "speak",
