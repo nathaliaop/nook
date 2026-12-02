@@ -86,7 +86,7 @@ export async function GET(req: Request) {
       syncedAt: new Date().toISOString(),
       results: [],
       message:
-        "No weekly Google Docs sync targets configured (set WEEKLY_DOC_SYNC_EMAILS or WEEKLY_DOC_SYNC_CONFIG).",
+        "No weekly Google Docs sync targets configured (set ADMIN_EMAILS and Google Doc IDs).",
     });
   }
 

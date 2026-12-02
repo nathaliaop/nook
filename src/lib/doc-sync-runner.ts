@@ -9,7 +9,7 @@ import {
   diffParagraphBlocks,
   normalizePersonalJpLine,
 } from "@/lib/doc-sync";
-import { isEmailAdmin, isEmailAllowedForAi } from "@/lib/supabase/ai-auth";
+import { isEmailAdmin, isEmailAllowedForAi, parseAdminEmails } from "@/lib/supabase/ai-auth";
 import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
 import type { KanjiPayload, Language, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
 
@@ -83,20 +83,6 @@ export function getDefaultConfiguredDocIds(
   return ids;
 }
 
-/**
- * Class / teacher Docs only (never includes personal Docs).
- * Used for non-admin ALLOWED_AI_EMAILS classmates so personal notes stay strictly private to ADMIN_EMAILS.
- */
-export function getClassConfiguredDocIds(
-  env: Record<string, string | undefined> = process.env
-): ConfiguredDocIds {
-  const ids: ConfiguredDocIds = {};
-  if (env.GOOGLE_DOC_FR_TEACHER_ID?.trim()) ids.fr_teacher = env.GOOGLE_DOC_FR_TEACHER_ID.trim();
-  if (env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID?.trim()) {
-    ids.jp_teacher = env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID.trim();
-  }
-  return ids;
-}
 
 export function hasAnyConfiguredDocId(docIds: ConfiguredDocIds): boolean {
   return Boolean(docIds.fr_teacher || docIds.jp_teacher || docIds.jp_personal || docIds.fr_personal);
@@ -143,79 +129,24 @@ function buildConfiguredDocs(
   return candidates.filter((d): d is ConfiguredDoc => d !== null);
 }
 
-function sanitizeDocIdsOverride(raw: unknown, fallback: ConfiguredDocIds): ConfiguredDocIds {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return fallback;
-  const obj = raw as Record<string, unknown>;
-  const out: ConfiguredDocIds = {};
-  for (const kind of ["fr_teacher", "jp_teacher", "jp_personal", "fr_personal"] as const) {
-    const val = obj[kind];
-    if (typeof val === "string" && val.trim()) {
-      out[kind] = val.trim();
-    }
-  }
-  return hasAnyConfiguredDocId(out) ? out : fallback;
-}
-
-function getRoleDefaultDocIds(
-  email: string,
-  env: Record<string, string | undefined>
-): ConfiguredDocIds {
-  return isEmailAdmin(email, env.ADMIN_EMAILS)
-    ? getDefaultConfiguredDocIds(env)
-    : getClassConfiguredDocIds(env);
-}
-
 /**
- * Resolve weekly automated Google Docs sync targets from environment variables.
- *
- * Supports:
- * - `WEEKLY_DOC_SYNC_CONFIG`: optional JSON array `[{ email, docs?: { fr_teacher?, jp_teacher?, jp_personal?, fr_personal? } }]`
- *   (lets you add extra allowlist users with their own Docs later without any code changes).
- * - `WEEKLY_DOC_SYNC_EMAILS`: comma/whitespace-separated list of emails:
- *   admins (`ADMIN_EMAILS`) receive all 4 docs (class + personal); non-admin classmates receive only class/teacher docs.
- *
- * Fail-closed: every target email MUST also be in `ALLOWED_AI_EMAILS` and have at least one configured Doc ID.
+ * Resolve weekly automated Google Docs sync targets strictly from ADMIN_EMAILS.
+ * Fail-closed: every target email must be in both ADMIN_EMAILS and ALLOWED_AI_EMAILS,
+ * and at least one Google Doc ID must be configured.
  */
 export function resolveWeeklyDocSyncTargets(
   env: Record<string, string | undefined> = process.env
 ): WeeklyDocSyncTarget[] {
-  const byEmail = new Map<string, WeeklyDocSyncTarget>();
+  const docIds = getDefaultConfiguredDocIds(env);
+  if (!hasAnyConfiguredDocId(docIds)) return [];
 
-  const addIfAllowed = (emailRaw: string, docIds: ConfiguredDocIds) => {
-    const email = emailRaw.trim().toLowerCase();
-    if (!email || !email.includes("@")) return;
-    if (!isEmailAllowedForAi(email, env.ALLOWED_AI_EMAILS)) return;
-    if (!hasAnyConfiguredDocId(docIds)) return;
-    byEmail.set(email, { email, docIds });
-  };
-
-  if (env.WEEKLY_DOC_SYNC_EMAILS) {
-    for (const entry of env.WEEKLY_DOC_SYNC_EMAILS.split(/[\s,;]+/)) {
-      const normalized = entry.trim().toLowerCase();
-      if (!normalized) continue;
-      addIfAllowed(normalized, getRoleDefaultDocIds(normalized, env));
-    }
+  const targets: WeeklyDocSyncTarget[] = [];
+  for (const email of parseAdminEmails(env.ADMIN_EMAILS)) {
+    if (!email.includes("@")) continue;
+    if (!isEmailAllowedForAi(email, env.ALLOWED_AI_EMAILS)) continue;
+    targets.push({ email, docIds });
   }
-
-  if (env.WEEKLY_DOC_SYNC_CONFIG?.trim()) {
-    try {
-      const parsed = JSON.parse(env.WEEKLY_DOC_SYNC_CONFIG) as unknown;
-      if (Array.isArray(parsed)) {
-        for (const row of parsed) {
-          if (!row || typeof row !== "object") continue;
-          const obj = row as { email?: unknown; docs?: unknown };
-          if (typeof obj.email !== "string") continue;
-          const normalized = obj.email.trim().toLowerCase();
-          const docIds = sanitizeDocIdsOverride(obj.docs, getRoleDefaultDocIds(normalized, env));
-          addIfAllowed(normalized, docIds);
-        }
-      }
-    } catch {
-      // Ignore malformed JSON rather than throwing during config parsing
-    }
-  }
-
-  return Array.from(byEmail.values());
+  return targets;
 }
 
 export function findWeeklyDocSyncTargetForEmail(
@@ -228,11 +159,9 @@ export function findWeeklyDocSyncTargetForEmail(
 }
 
 /**
- * Resolve which Google Docs a signed-in user is allowed to sync on demand:
- * - Explicit override in WEEKLY_DOC_SYNC_CONFIG / WEEKLY_DOC_SYNC_EMAILS if present.
- * - ADMIN_EMAILS: all 4 configured docs (class + personal).
- * - Other ALLOWED_AI_EMAILS: class/teacher docs only (personal docs are never exposed).
- * - Non-AI / unknown emails: none ({}).
+ * Resolve which Google Docs a signed-in user is allowed to sync on demand.
+ * Strictly admin-only: only emails in both ADMIN_EMAILS and ALLOWED_AI_EMAILS
+ * receive all configured Docs. All other users receive {}.
  */
 export function getConfiguredDocIdsForUser(
   email: string | null | undefined,
@@ -240,9 +169,8 @@ export function getConfiguredDocIdsForUser(
 ): ConfiguredDocIds {
   if (!email) return {};
   if (!isEmailAllowedForAi(email, env.ALLOWED_AI_EMAILS)) return {};
-  const weeklyTarget = findWeeklyDocSyncTargetForEmail(email, env);
-  if (weeklyTarget) return weeklyTarget.docIds;
-  return getRoleDefaultDocIds(email, env);
+  if (!isEmailAdmin(email, env.ADMIN_EMAILS)) return {};
+  return getDefaultConfiguredDocIds(env);
 }
 
 function flattenGoogleDocText(docJson: {

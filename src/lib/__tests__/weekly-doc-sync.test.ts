@@ -76,7 +76,7 @@ describe("Google Service Account & weekly Docs sync config", () => {
     expect(verifier.verify(publicKey, Buffer.from(sigB64, "base64url"))).toBe(true);
   });
 
-  it("enforces fail-closed ALLOWED_AI_EMAILS and supports per-user Doc overrides in WEEKLY_DOC_SYNC_CONFIG", () => {
+  it("locks all 4 Google Docs and weekly cron targets strictly to ADMIN_EMAILS (fail-closed)", () => {
     const baseEnv = {
       ALLOWED_AI_EMAILS: "owner@example.com, friend@example.com",
       ADMIN_EMAILS: "owner@example.com",
@@ -86,56 +86,42 @@ describe("Google Service Account & weekly Docs sync config", () => {
       GOOGLE_DOC_FR_PERSONAL_ID: "doc-fr-personal",
     };
 
-    // 1) Owner-only setup via WEEKLY_DOC_SYNC_EMAILS (admin gets all 4 docs)
-    const ownerOnly = resolveWeeklyDocSyncTargets({
-      ...baseEnv,
-      WEEKLY_DOC_SYNC_EMAILS: "owner@example.com, intruder@example.com",
-    });
-    expect(ownerOnly).toHaveLength(1);
-    expect(ownerOnly[0].email).toBe("owner@example.com");
-    expect(ownerOnly[0].docIds).toEqual({
+    // 1) Weekly cron targets resolve strictly from ADMIN_EMAILS (all 4 docs)
+    const targets = resolveWeeklyDocSyncTargets(baseEnv);
+    expect(targets).toHaveLength(1);
+    expect(targets[0].email).toBe("owner@example.com");
+    expect(targets[0].docIds).toEqual({
       fr_teacher: "doc-fr-owner",
       jp_teacher: "doc-jp-owner",
       jp_personal: "doc-jp-personal",
       fr_personal: "doc-fr-personal",
     });
 
-    // 2) Role split for on-demand & weekly sync: non-admin classmate gets class docs only (no personal docs)
-    expect(getConfiguredDocIdsForUser("owner@example.com", baseEnv)).toEqual({
+    // 2) On-demand sync and weekly target lookup allow ADMIN_EMAILS only; non-admin AI friends get zero docs
+    expect(getConfiguredDocIdsForUser("OWNER@example.com", baseEnv)).toEqual({
       fr_teacher: "doc-fr-owner",
       jp_teacher: "doc-jp-owner",
       jp_personal: "doc-jp-personal",
       fr_personal: "doc-fr-personal",
     });
-    expect(getConfiguredDocIdsForUser("friend@example.com", baseEnv)).toEqual({
-      fr_teacher: "doc-fr-owner",
-      jp_teacher: "doc-jp-owner",
-    });
+    expect(getConfiguredDocIdsForUser("friend@example.com", baseEnv)).toEqual({});
     expect(getConfiguredDocIdsForUser("stranger@example.com", baseEnv)).toEqual({});
+    expect(findWeeklyDocSyncTargetForEmail("OWNER@example.com", baseEnv)?.email).toBe(
+      "owner@example.com"
+    );
+    expect(findWeeklyDocSyncTargetForEmail("friend@example.com", baseEnv)).toBeNull();
 
-    // 3) Adding an allowlisted friend later with their own Doc IDs via WEEKLY_DOC_SYNC_CONFIG
-    const multiUser = resolveWeeklyDocSyncTargets({
-      ...baseEnv,
-      WEEKLY_DOC_SYNC_EMAILS: "owner@example.com",
-      WEEKLY_DOC_SYNC_CONFIG: JSON.stringify([
-        { email: "friend@example.com", docs: { jp_teacher: "doc-jp-friend" } },
-        { email: "not-allowed@example.com", docs: { jp_teacher: "doc-jp-denied" } },
-      ]),
-    });
-    expect(multiUser).toHaveLength(2);
-    expect(findWeeklyDocSyncTargetForEmail("FRIEND@example.com", {
-      ...baseEnv,
-      WEEKLY_DOC_SYNC_CONFIG: JSON.stringify([
-        { email: "friend@example.com", docs: { jp_teacher: "doc-jp-friend" } },
-      ]),
-    })?.docIds).toEqual({ jp_teacher: "doc-jp-friend" });
-
-    // 4) Blank ALLOWED_AI_EMAILS always fails closed
+    // 3) Blank ADMIN_EMAILS or blank ALLOWED_AI_EMAILS always fails closed
     expect(
       resolveWeeklyDocSyncTargets({
+        ...baseEnv,
+        ADMIN_EMAILS: "",
+      })
+    ).toEqual([]);
+    expect(
+      resolveWeeklyDocSyncTargets({
+        ...baseEnv,
         ALLOWED_AI_EMAILS: "",
-        GOOGLE_DOC_FR_TEACHER_ID: "doc-fr-owner",
-        WEEKLY_DOC_SYNC_EMAILS: "owner@example.com",
       })
     ).toEqual([]);
   });

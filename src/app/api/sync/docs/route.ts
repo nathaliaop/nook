@@ -43,9 +43,15 @@ export async function POST(req: Request) {
     });
   }
 
-  // Enforce strict fail-closed AI allowlist + verified auth.getUser() before calling OpenRouter
+  // Enforce strict fail-closed AI allowlist + admin-only Google Docs gate
   const auth = await requireAllowedAiUser();
   if (!auth.allowed) return auth.response;
+  if (!auth.isAdmin) {
+    return NextResponse.json(
+      { error: "Google Docs sync is only available for admin accounts." },
+      { status: 403 }
+    );
+  }
 
   const docIds = getConfiguredDocIdsForUser(auth.email);
 
