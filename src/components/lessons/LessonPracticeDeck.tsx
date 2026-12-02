@@ -10,6 +10,7 @@ import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { ListenCard } from "@/components/study/ListenCard";
+import { ProductionFeedbackCard } from "@/components/study/ProductionFeedbackCard";
 import { RubyText } from "@/components/study/RubyText";
 import { SpeakCard } from "@/components/study/SpeakCard";
 import { useMessages } from "@/i18n/useMessages";
@@ -873,41 +874,13 @@ export function LessonPracticeDeck({
                       </div>
                     )}
                     {evalResult && (
-                      <div
-                        className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${
-                          evalResult.passed
-                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                            : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span
-                            className={`font-semibold ${
-                              evalResult.passed
-                                ? "text-[var(--nook-accent)]"
-                                : "text-[var(--nook-warn)]"
-                            }`}
-                          >
-                            {evalResult.passed ? t.study.natural : t.study.reviewPattern}
-                          </span>
-                          <ListenChip
-                            text={evalResult.modelAnswer ?? p.sampleAnswer}
-                            language={currentItem.language}
-                            label={t.common.listen}
-                          />
-                        </div>
-                        <div className="leading-loose text-[var(--nook-ink)]">
-                          {currentItem.language === "JP" ? (
-                            <RubyText
-                              text={evalResult.modelAnswer ?? p.sampleAnswer}
-                              studiedKanji={studiedKanji}
-                            />
-                          ) : (
-                            (evalResult.modelAnswer ?? p.sampleAnswer)
-                          )}
-                        </div>
-                        <div className="text-[var(--nook-ink-muted)]">{evalResult.feedback}</div>
-                      </div>
+                      <ProductionFeedbackCard
+                        passed={evalResult.passed}
+                        feedback={evalResult.feedback}
+                        modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        language={currentItem.language}
+                        studiedKanji={studiedKanji}
+                      />
                     )}
                   </div>
                 );

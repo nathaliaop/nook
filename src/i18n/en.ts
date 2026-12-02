@@ -58,6 +58,8 @@ export interface Messages {
     thinking: string;
     natural: string;
     reviewPattern: string;
+    anotherWay: string;
+    naturalPhrasing: string;
     typePlaceholder: string;
     correct: string;
     notQuite: string;
@@ -298,7 +300,9 @@ export const EN_MESSAGES: Messages = {
     askPlaceholder: "Ask anything about this card (e.g. nuance, grammar, particles)...",
     thinking: "Thinking...",
     natural: "Natural",
-    reviewPattern: "Review pattern",
+    reviewPattern: "Needs adjustment",
+    anotherWay: "Another way",
+    naturalPhrasing: "Natural phrasing",
     typePlaceholder: "type...",
     correct: "Correct",
     notQuite: "Not quite",

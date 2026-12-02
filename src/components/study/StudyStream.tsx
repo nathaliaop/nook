@@ -27,6 +27,7 @@ import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
 import { ListenCard } from "./ListenCard";
+import { ProductionFeedbackCard } from "./ProductionFeedbackCard";
 import { RubyText } from "./RubyText";
 import { SpeakCard } from "./SpeakCard";
 import type {
@@ -1695,41 +1696,13 @@ export function StudyStream() {
                       </div>
                     )}
                     {evalResult && (
-                      <div
-                        className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${
-                          evalResult.passed
-                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                            : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span
-                            className={`font-semibold ${
-                              evalResult.passed
-                                ? "text-[var(--nook-accent)]"
-                                : "text-[var(--nook-warn)]"
-                            }`}
-                          >
-                            {evalResult.passed ? t.study.natural : t.study.reviewPattern}
-                          </span>
-                          <ListenButton
-                            text={evalResult.modelAnswer ?? p.sampleAnswer}
-                            language={currentItem.language}
-                            label={t.common.listen}
-                          />
-                        </div>
-                        <div className="leading-loose text-[var(--nook-ink)]">
-                          {currentItem.language === "JP" ? (
-                            <RubyText
-                              text={evalResult.modelAnswer ?? p.sampleAnswer}
-                              studiedKanji={studiedBkbKanji}
-                            />
-                          ) : (
-                            (evalResult.modelAnswer ?? p.sampleAnswer)
-                          )}
-                        </div>
-                        <div className="text-[var(--nook-ink-muted)]">{evalResult.feedback}</div>
-                      </div>
+                      <ProductionFeedbackCard
+                        passed={evalResult.passed}
+                        feedback={evalResult.feedback}
+                        modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        language={currentItem.language}
+                        studiedKanji={studiedBkbKanji}
+                      />
                     )}
                   </div>
                 );
