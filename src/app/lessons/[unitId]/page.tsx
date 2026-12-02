@@ -26,11 +26,7 @@ import {
   getDefiSubLessonStatus,
   resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
-import {
-  getDefiSubLessonMasteryStats,
-  getUnitMasteryStats,
-  isAiOnlyExerciseType,
-} from "@/lib/fsrs";
+import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import {
   getStudiedBkbKanjiSet,
   hasUnstudiedKanji,
@@ -840,19 +836,6 @@ function LessonRecapContent() {
     );
   }
 
-  const stats =
-    isDefi && activeDefiSub
-      ? getDefiSubLessonMasteryStats(
-          unit.id,
-          activeDefiSub.index,
-          allUnitItems,
-          state.reviewStates,
-          { aiEnabled: aiAllowed }
-        )
-      : getUnitMasteryStats(unit.id, allUnitItems, state.reviewStates, {
-          aiEnabled: aiAllowed,
-          defiUnlockedLessons: state.settings.defiUnlockedLessons,
-        });
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
 
@@ -895,42 +878,35 @@ function LessonRecapContent() {
               {t.lessons.locked}
             </span>
           ) : (
-            <div className="flex items-center gap-2">
-              {effectiveIsSprint && stats.total > 0 && (
-                <span className="font-medium text-[var(--nook-accent)]">
-                  {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={handleToggleMode}
-                title={
-                  effectiveIsSprint
-                    ? isPt
-                      ? "Mudar para Manutenção"
-                      : "Switch to Maintenance"
-                    : isPt
-                      ? "Mudar para Sprint"
-                      : "Switch to Sprint"
-                }
-                aria-label={
-                  effectiveIsSprint
-                    ? isPt
-                      ? `Mudar ${displayCode} para Manutenção`
-                      : `Switch ${displayCode} to Maintenance`
-                    : isPt
-                      ? `Mudar ${displayCode} para Sprint`
-                      : `Switch ${displayCode} to Sprint`
-                }
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                  effectiveIsSprint
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
-                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                }`}
-              >
-                {effectiveIsSprint ? t.lessons.sprint : t.lessons.maintenance}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleToggleMode}
+              title={
+                effectiveIsSprint
+                  ? isPt
+                    ? "Mudar para Manutenção"
+                    : "Switch to Maintenance"
+                  : isPt
+                    ? "Mudar para Sprint"
+                    : "Switch to Sprint"
+              }
+              aria-label={
+                effectiveIsSprint
+                  ? isPt
+                    ? `Mudar ${displayCode} para Manutenção`
+                    : `Switch ${displayCode} to Maintenance`
+                  : isPt
+                    ? `Mudar ${displayCode} para Sprint`
+                    : `Switch ${displayCode} to Sprint`
+              }
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                effectiveIsSprint
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
+                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              {effectiveIsSprint ? t.lessons.sprint : t.lessons.maintenance}
+            </button>
           )}
         </div>
 

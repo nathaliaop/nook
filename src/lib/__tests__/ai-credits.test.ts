@@ -39,16 +39,29 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     });
   });
 
-  it("parses OpenRouter /api/v1/key limits, usage windows, and low-balance threshold", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe("https://openrouter.ai/api/v1/key");
+  it("reads true prepaid wallet balance from /api/v1/credits and ignores default /api/v1/key caps", async () => {
+    const fetchWithCredits = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
       const headers = init?.headers as Record<string, string>;
+      if (url === "https://openrouter.ai/api/v1/credits") {
+        expect(headers.Authorization).toBe("Bearer sk-or-mgmt");
+        return new Response(
+          JSON.stringify({
+            data: {
+              total_credits: 5,
+              total_usage: 4.38,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      expect(url).toBe("https://openrouter.ai/api/v1/key");
       expect(headers.Authorization).toBe("Bearer sk-or-test");
       return new Response(
         JSON.stringify({
           data: {
-            limit: 5,
-            limit_remaining: 0.62,
+            limit: 100,
+            limit_remaining: 95.62,
             usage: 4.38,
             usage_daily: 0.09,
             usage_weekly: 0.54,
@@ -61,21 +74,60 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
 
     const lowStatus = await fetchOpenRouterKeyStatus(
       "sk-or-test",
-      fetchMock as unknown as typeof fetch
+      fetchWithCredits as unknown as typeof fetch,
+      "sk-or-mgmt"
     );
-    expect(lowStatus).toEqual({
+    expect(lowStatus.configured).toBe(true);
+    expect(lowStatus.balanceSource).toBe("credits");
+    expect(lowStatus.limitUsd).toBe(5);
+    expect(lowStatus.spentUsd).toBeCloseTo(4.38, 4);
+    expect(lowStatus.remainingUsd).toBeCloseTo(0.62, 4);
+    expect(lowStatus.usageDailyUsd).toBe(0.09);
+    expect(lowStatus.usageWeeklyUsd).toBe(0.54);
+    expect(lowStatus.usageMonthlyUsd).toBe(1.78);
+    expect(lowStatus.isLow).toBe(true);
+
+    // If /api/v1/credits returns 403, NEVER treat the $100 /api/v1/key default cap as wallet balance
+    const fetchWithoutCreditsPermission = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "https://openrouter.ai/api/v1/credits") {
+        return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            limit: 100,
+            limit_remaining: 99.4,
+            usage: 0.6,
+            usage_daily: 0.05,
+            usage_weekly: 0.2,
+            usage_monthly: 0.6,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    });
+
+    const spendOnlyStatus = await fetchOpenRouterKeyStatus(
+      "sk-or-test",
+      fetchWithoutCreditsPermission as unknown as typeof fetch,
+      ""
+    );
+    expect(spendOnlyStatus).toEqual({
       configured: true,
-      limitUsd: 5,
-      remainingUsd: 0.62,
-      spentUsd: 4.38,
-      usageDailyUsd: 0.09,
-      usageWeeklyUsd: 0.54,
-      usageMonthlyUsd: 1.78,
-      isLow: true,
+      balanceSource: "key_spend_only",
+      limitUsd: null,
+      remainingUsd: null,
+      spentUsd: 0.6,
+      usageDailyUsd: 0.05,
+      usageWeeklyUsd: 0.2,
+      usageMonthlyUsd: 0.6,
+      isLow: false,
     });
 
     const unconfigured = await fetchOpenRouterKeyStatus("");
     expect(unconfigured.configured).toBe(false);
+    expect(unconfigured.balanceSource).toBe("none");
     expect(unconfigured.isLow).toBe(false);
   });
 

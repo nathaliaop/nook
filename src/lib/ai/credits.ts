@@ -28,8 +28,11 @@ export interface AiPeriodBreakdown {
   rows: AiFeatureSpendRow[];
 }
 
+export type OpenRouterBalanceSource = "credits" | "key_spend_only" | "none";
+
 export interface OpenRouterKeyStatus {
   configured: boolean;
+  balanceSource: OpenRouterBalanceSource;
   limitUsd: number | null;
   remainingUsd: number | null;
   spentUsd: number;
@@ -52,6 +55,7 @@ export interface AiCreditsSnapshot {
 }
 
 const OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key";
+const OPENROUTER_CREDITS_URL = "https://openrouter.ai/api/v1/credits";
 const LOW_BALANCE_USD_THRESHOLD = 1.0;
 const LOW_BALANCE_RATIO_THRESHOLD = 0.2;
 
@@ -168,14 +172,58 @@ export async function recordAiUsageEvent(params: {
   }
 }
 
+async function fetchOpenRouterPrepaidCredits(
+  bearerKey: string,
+  fetchImpl: typeof fetch
+): Promise<{ totalCreditsUsd: number; totalUsageUsd: number } | null> {
+  try {
+    const res = await fetchImpl(OPENROUTER_CREDITS_URL, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${bearerKey}`,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      data?: {
+        total_credits?: unknown;
+        total_usage?: unknown;
+      };
+    };
+    const totalCredits = json.data?.total_credits;
+    const totalUsage = json.data?.total_usage;
+    if (
+      typeof totalCredits === "number" &&
+      Number.isFinite(totalCredits) &&
+      totalCredits >= 0 &&
+      typeof totalUsage === "number" &&
+      Number.isFinite(totalUsage) &&
+      totalUsage >= 0
+    ) {
+      return {
+        totalCreditsUsd: totalCredits,
+        totalUsageUsd: totalUsage,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchOpenRouterKeyStatus(
   apiKey: string | undefined = process.env.OPENROUTER_API_KEY,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  managementKey: string | undefined = process.env.OPENROUTER_MANAGEMENT_KEY
 ): Promise<OpenRouterKeyStatus> {
   const trimmedKey = apiKey?.trim();
+  const trimmedMgmtKey = managementKey?.trim();
   if (!trimmedKey) {
     return {
       configured: false,
+      balanceSource: "none",
       limitUsd: null,
       remainingUsd: null,
       spentUsd: 0,
@@ -186,51 +234,41 @@ export async function fetchOpenRouterKeyStatus(
     };
   }
 
-  const res = await fetchImpl(OPENROUTER_KEY_URL, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${trimmedKey}`,
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
-  });
+  // Fetch key usage windows and actual prepaid account credits in parallel.
+  // Important: /api/v1/key returns a per-key spend cap (often defaulting to $100),
+  // NOT the real prepaid account wallet balance, so only /api/v1/credits is trusted
+  // for remainingUsd and limitUsd.
+  const creditsBearer = trimmedMgmtKey || trimmedKey;
+  const [keyRes, prepaidCredits] = await Promise.all([
+    fetchImpl(OPENROUTER_KEY_URL, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${trimmedKey}`,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    }),
+    fetchOpenRouterPrepaidCredits(creditsBearer, fetchImpl),
+  ]);
 
-  if (!res.ok) {
-    throw new Error(`OpenRouter key lookup failed (${res.status}).`);
+  if (!keyRes.ok) {
+    throw new Error(`OpenRouter key lookup failed (${keyRes.status}).`);
   }
 
-  const json = (await res.json()) as {
+  const json = (await keyRes.json()) as {
     data?: {
-      limit?: number | null;
-      limit_remaining?: number | null;
       usage?: number | null;
       usage_daily?: number | null;
       usage_weekly?: number | null;
       usage_monthly?: number | null;
-      effective_budget?: { remaining_usd?: number | null } | null;
     };
   };
 
   const d = json.data ?? {};
-  const spentUsd =
+  const keySpentUsd =
     typeof d.usage === "number" && Number.isFinite(d.usage)
       ? Math.max(0, d.usage)
       : 0;
-  const limitUsd =
-    typeof d.limit === "number" && Number.isFinite(d.limit) && d.limit > 0
-      ? d.limit
-      : null;
-  const rawRemaining =
-    typeof d.limit_remaining === "number" && Number.isFinite(d.limit_remaining)
-      ? d.limit_remaining
-      : typeof d.effective_budget?.remaining_usd === "number" &&
-          Number.isFinite(d.effective_budget.remaining_usd)
-        ? d.effective_budget.remaining_usd
-        : limitUsd !== null
-          ? Math.max(0, limitUsd - spentUsd)
-          : null;
-  const remainingUsd = rawRemaining !== null ? Math.max(0, rawRemaining) : null;
-
   const usageDailyUsd =
     typeof d.usage_daily === "number" && Number.isFinite(d.usage_daily)
       ? Math.max(0, d.usage_daily)
@@ -244,22 +282,43 @@ export async function fetchOpenRouterKeyStatus(
       ? Math.max(0, d.usage_monthly)
       : 0;
 
-  const isLow =
-    remainingUsd !== null &&
-    (remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
+  if (prepaidCredits) {
+    const limitUsd =
+      prepaidCredits.totalCreditsUsd > 0 ? prepaidCredits.totalCreditsUsd : null;
+    const spentUsd = prepaidCredits.totalUsageUsd;
+    const remainingUsd = Math.max(
+      0,
+      prepaidCredits.totalCreditsUsd - prepaidCredits.totalUsageUsd
+    );
+    const isLow =
+      remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
       (limitUsd !== null &&
         limitUsd > 0 &&
-        remainingUsd / limitUsd <= LOW_BALANCE_RATIO_THRESHOLD));
+        remainingUsd / limitUsd <= LOW_BALANCE_RATIO_THRESHOLD);
+
+    return {
+      configured: true,
+      balanceSource: "credits",
+      limitUsd,
+      remainingUsd,
+      spentUsd,
+      usageDailyUsd,
+      usageWeeklyUsd,
+      usageMonthlyUsd,
+      isLow,
+    };
+  }
 
   return {
     configured: true,
-    limitUsd,
-    remainingUsd,
-    spentUsd,
+    balanceSource: "key_spend_only",
+    limitUsd: null,
+    remainingUsd: null,
+    spentUsd: keySpentUsd,
     usageDailyUsd,
     usageWeeklyUsd,
     usageMonthlyUsd,
-    isLow,
+    isLow: false,
   };
 }
 
