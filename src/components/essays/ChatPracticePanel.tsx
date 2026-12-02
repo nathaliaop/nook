@@ -3,12 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
+import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
+import {
+  getDeskChatLobbyThreadKey,
+  getDeskChatTopicThreadKey,
+} from "@/lib/ask-threads";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import {
   buildUnlockedChatGrammarTopics,
@@ -365,6 +370,7 @@ export function ChatPracticePanel({
 }: ChatPracticePanelProps) {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const { setPageContext } = useAsk();
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
@@ -393,6 +399,73 @@ export function ChatPracticePanel({
     userText?: string;
   } | null>(null);
   const [recap, setRecap] = useState<EssayGradingResult | null>(null);
+
+  // Register lobby or per-conversation Ask Nook context so Ask Nook sees the active topic and recent turns
+  useEffect(() => {
+    if (!activeTopic) {
+      setPageContext({
+        label: `${t.nav.desk}: ${t.desk.chat}`,
+        threadKey: getDeskChatLobbyThreadKey(language),
+        contextText: `Desk -> Voice Chat topic picker (${language}). Learner is choosing a ${language === "JP" ? "Japanese" : "French"} conversation topic.`,
+        language,
+        quickPrompts: isPt
+          ? [
+              "Sugira um tema simples para hoje",
+              "Como começar uma conversa natural?",
+              "Quais expressões úteis lembrar antes de falar?",
+            ]
+          : [
+              "Suggest a fun topic for today",
+              "How should I open a casual conversation?",
+              "Useful filler phrases before speaking?",
+            ],
+      });
+      return () => setPageContext(null);
+    }
+
+    const recentTurns = messages
+      .slice(-4)
+      .map((m) => `${m.role === "assistant" ? "Partner" : "Learner"}: ${m.text}`)
+      .join("\n")
+      .slice(0, 1400);
+    const grammarLine = activeGrammar ? `\nTarget grammar: ${activeGrammar}` : "";
+    const recapLine = recap?.naturalnessSummary
+      ? `\nRecap summary: ${recap.naturalnessSummary.slice(0, 400)}`
+      : "";
+    const transcriptBlock = recentTurns ? `\nRecent turns:\n${recentTurns}` : "";
+
+    setPageContext({
+      label: `${t.desk.chat}: ${activeTopic}`,
+      threadKey: getDeskChatTopicThreadKey(language, activeTopic),
+      contextText: `Desk -> Voice Chat (${language})\nTopic: ${activeTopic}${grammarLine}${transcriptBlock}${recapLine}`.slice(
+        0,
+        2400
+      ),
+      language,
+      quickPrompts: isPt
+        ? [
+            "Como responder à última mensagem?",
+            "Explique o que o parceiro acabou de dizer",
+            "Qual forma mais casual de dizer isso?",
+          ]
+        : [
+            "How can I reply to the last message?",
+            "Explain what my chat partner just said",
+            "What’s a more casual way to say this?",
+          ],
+    });
+    return () => setPageContext(null);
+  }, [
+    activeGrammar,
+    activeTopic,
+    isPt,
+    language,
+    messages,
+    recap,
+    setPageContext,
+    t.desk.chat,
+    t.nav.desk,
+  ]);
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);

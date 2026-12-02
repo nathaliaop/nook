@@ -2,8 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  getDeskEssayPromptThreadKey,
+  getDeskEssaysArchiveThreadKey,
+} from "@/lib/ask-threads";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
@@ -154,6 +159,8 @@ export function daysUntilCredit(isoDate: string, nowMs: number): number {
 
 export function EssaysPanel() {
   const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+  const { setPageContext } = useAsk();
   const {
     state,
     units,
@@ -283,6 +290,10 @@ export function EssaysPanel() {
     }
   }, [activeLang, promptIdx, draftsLoaded]);
 
+  const promptSlot =
+    activeLang === "JP"
+      ? promptIdx % JP_ESSAY_PROMPTS.length
+      : promptIdx % FR_ESSAY_PROMPTS.length;
   const currentJpPrompt: StructuredJpEssayPrompt =
     JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
   const currentFrPrompt: StructuredFrEssayPrompt =
@@ -306,6 +317,73 @@ export function EssaysPanel() {
       !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
       (langFilter === "ALL" || c.language === langFilter)
   );
+  const nudgeSummary = currentNudges.map((n) => `${n.label} (${n.unitCode})`).join(", ");
+  const latestArchivedPrompt = visibleArchive[0]?.prompt.trim() ?? "";
+
+  useEffect(() => {
+    if (tab === "archive") {
+      setPageContext({
+        label: `${t.nav.desk}: ${t.desk.essays} (${t.desk.archive})`,
+        threadKey: getDeskEssaysArchiveThreadKey(langFilter),
+        contextText: latestArchivedPrompt
+          ? `Desk -> Weekly Essays Archive (${langFilter}). Learner is reviewing graded past essays and feedback. Most recent archived prompt: "${latestArchivedPrompt}".`
+          : `Desk -> Weekly Essays Archive (${langFilter}). Learner is reviewing graded past essays and feedback.`,
+        language: langFilter,
+        quickPrompts: isPt
+          ? [
+              "Explique uma correção de um texto passado",
+              "Como deixar essa frase mais natural?",
+              "Qual ponto devo observar na próxima redação?",
+            ]
+          : [
+              "Explain a correction from my past essay",
+              "How can I make this sentence sound more natural?",
+              "What should I watch for in my next essay?",
+            ],
+      });
+      return () => setPageContext(null);
+    }
+
+    const contextLines = [
+      `Desk -> Weekly Essays (${activeLang}). Learner is drafting a short composition.`,
+      `Active essay prompt: "${currentPromptText}"`,
+    ];
+    if (nudgeSummary) {
+      contextLines.push(`Suggested grammar nudges to weave in: ${nudgeSummary}`);
+    }
+
+    setPageContext({
+      label: `${t.nav.desk}: ${t.desk.essays}`,
+      threadKey: getDeskEssayPromptThreadKey(activeLang, promptSlot),
+      contextText: contextLines.join("\n").slice(0, 2400),
+      language: activeLang,
+      quickPrompts: isPt
+        ? [
+            "Como começar a responder esse tema?",
+            "Sugira um vocabulário útil para essa redação",
+            "Como encaixar uma das estruturas sugeridas?",
+          ]
+        : [
+            "How can I start answering this prompt?",
+            "Give me useful vocabulary for this essay",
+            "How do I weave in one of the grammar nudges?",
+          ],
+    });
+    return () => setPageContext(null);
+  }, [
+    activeLang,
+    currentPromptText,
+    isPt,
+    langFilter,
+    latestArchivedPrompt,
+    nudgeSummary,
+    promptSlot,
+    setPageContext,
+    t.desk.archive,
+    t.desk.essays,
+    t.nav.desk,
+    tab,
+  ]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;

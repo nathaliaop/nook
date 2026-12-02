@@ -32,6 +32,53 @@ export function getDeskVideoThreadKey(videoId: string): string {
   return `desk:watch:video:${videoId}`;
 }
 
+export function getDeskEssayPromptThreadKey(
+  language: "JP" | "FR",
+  promptIndex: number
+): string {
+  const safeIndex = Math.max(0, Math.floor(promptIndex));
+  return `desk:essays:${language}:prompt-${safeIndex}`;
+}
+
+export function getDeskEssaysArchiveThreadKey(
+  langFilter: "JP" | "FR" | "ALL" = "ALL"
+): string {
+  return langFilter === "ALL"
+    ? "desk:essays:archive"
+    : `desk:essays:archive:${langFilter}`;
+}
+
+function slugifyChatTopic(raw: string): string {
+  const normalized = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s/\\:?&#]+/g, "-")
+    .replace(/[^\p{L}\p{N}-]+/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48);
+  return normalized || "custom";
+}
+
+export function getDeskChatLobbyThreadKey(language: "JP" | "FR"): string {
+  return `desk:chat:${language}:lobby`;
+}
+
+export function getDeskChatTopicThreadKey(
+  language: "JP" | "FR",
+  topic: string
+): string {
+  return `desk:chat:${language}:topic:${slugifyChatTopic(topic)}`;
+}
+
+export function getDeskChatArchiveThreadKey(
+  langFilter: "JP" | "FR" | "ALL" = "ALL"
+): string {
+  return langFilter === "ALL"
+    ? "desk:chat:archive"
+    : `desk:chat:archive:${langFilter}`;
+}
+
 export function appendMessageToThread(
   store: AskThreadStore,
   key: string,

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { getDeskChatArchiveThreadKey } from "@/lib/ask-threads";
 import {
   CHAT_PROMPT_PREFIX,
   ChatPracticePanel,
@@ -16,6 +18,8 @@ import type { Language } from "@/types/nook";
 
 export function ChatTabPanel() {
   const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+  const { setPageContext } = useAsk();
   const {
     state,
     units,
@@ -77,6 +81,32 @@ export function ChatTabPanel() {
     () => allChats.filter((c) => langFilter === "ALL" || c.language === langFilter),
     [allChats, langFilter]
   );
+
+  // Register Archive Ask Nook context when reviewing past chats (ChatPracticePanel manages live practice)
+  useEffect(() => {
+    if (tab !== "archive") return;
+    const latestTopic = visibleChats[0]?.prompt.replace(CHAT_PROMPT_PREFIX, "").trim();
+    setPageContext({
+      label: `${t.nav.desk}: ${t.desk.chat} (${t.desk.archive})`,
+      threadKey: getDeskChatArchiveThreadKey(langFilter),
+      contextText: latestTopic
+        ? `Desk -> Voice Chat Archive (${langFilter}). Learner is reviewing saved past conversations and feedback. Most recent archived topic: "${latestTopic}".`
+        : `Desk -> Voice Chat Archive (${langFilter}). Learner is reviewing saved past conversations and feedback.`,
+      language: langFilter,
+      quickPrompts: isPt
+        ? [
+            "Explique o feedback de uma conversa passada",
+            "Como dizer isso de forma mais natural?",
+            "Qual padrão devo praticar na próxima conversa?",
+          ]
+        : [
+            "Explain a point from my past chat feedback",
+            "How could I phrase this more naturally?",
+            "What pattern should I practice next time?",
+          ],
+    });
+    return () => setPageContext(null);
+  }, [isPt, langFilter, setPageContext, t.desk.archive, t.desk.chat, t.nav.desk, tab, visibleChats]);
 
   return (
     <div className="space-y-4">

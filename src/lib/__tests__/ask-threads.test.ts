@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   appendMessageToThread,
   clearThreadFromStore,
+  getDeskChatArchiveThreadKey,
+  getDeskChatLobbyThreadKey,
+  getDeskChatTopicThreadKey,
+  getDeskEssayPromptThreadKey,
+  getDeskEssaysArchiveThreadKey,
   getDeskStoryThreadKey,
   getDeskTabThreadKey,
   getLessonPracticeThreadKey,
@@ -57,6 +62,31 @@ describe("Ask Nook item-scoped thread persistence (Option 1)", () => {
     expect(store[essaysKey]).toHaveLength(1);
     expect(store[storyAKey]).toHaveLength(1);
     expect(store[storyBKey]).toBeUndefined();
+  });
+
+  it("isolates Essays per language and prompt index, plus separate Archive and Chat conversation keys", () => {
+    const jpPrompt0 = getDeskEssayPromptThreadKey("JP", 0);
+    const frPrompt0 = getDeskEssayPromptThreadKey("FR", 0);
+    const jpPrompt1 = getDeskEssayPromptThreadKey("JP", 1);
+    const essaysArchiveAll = getDeskEssaysArchiveThreadKey("ALL");
+    const essaysArchiveJp = getDeskEssaysArchiveThreadKey("JP");
+
+    expect(jpPrompt0).toBe("desk:essays:JP:prompt-0");
+    expect(frPrompt0).toBe("desk:essays:FR:prompt-0");
+    expect(jpPrompt1).toBe("desk:essays:JP:prompt-1");
+    expect(essaysArchiveAll).toBe("desk:essays:archive");
+    expect(essaysArchiveJp).toBe("desk:essays:archive:JP");
+
+    const chatLobbyJp = getDeskChatLobbyThreadKey("JP");
+    const chatTopicJp = getDeskChatTopicThreadKey("JP", "週末の予定について");
+    const chatTopicFr = getDeskChatTopicThreadKey("FR", "Au café du matin !");
+    const chatArchive = getDeskChatArchiveThreadKey("ALL");
+
+    expect(chatLobbyJp).toBe("desk:chat:JP:lobby");
+    expect(chatTopicJp).toBe("desk:chat:JP:topic:週末の予定について");
+    expect(chatTopicFr).toBe("desk:chat:FR:topic:au-café-du-matin");
+    expect(chatArchive).toBe("desk:chat:archive");
+    expect(new Set([jpPrompt0, frPrompt0, jpPrompt1, essaysArchiveAll, chatLobbyJp, chatTopicJp, chatTopicFr, chatArchive]).size).toBe(8);
   });
 
   it("keeps Lesson Practice Deck threads separate from Lesson Recap threads", () => {
