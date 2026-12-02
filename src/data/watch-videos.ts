@@ -933,24 +933,70 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Paris, o que você vai fazer hoje?",
     keyPhrases: [
       {
-        term: "se balader",
-        meaning: "to stroll around (casual)",
-        meaningPt: "dar uma volta (informal)",
+        term: "avoir prévu de",
+        meaning: "to have planned to",
+        meaningPt: "ter planejado",
       },
       {
-        term: "reconversion professionnelle",
-        meaning: "career change",
-        meaningPt: "transição de carreira",
+        term: "un restaurant étoilé",
+        meaning: "a Michelin-starred restaurant",
+        meaningPt: "um restaurante estrelado (Michelin)",
       },
       {
-        term: "se lever sans effort",
-        meaning: "to get up effortlessly",
-        meaningPt: "levantar sem esforço",
+        term: "le milieu de la restauration",
+        meaning: "the restaurant industry",
+        meaningPt: "o setor de restaurantes",
       },
       {
-        term: "mes points forts",
-        meaning: "my strengths",
-        meaningPt: "meus pontos fortes",
+        term: "la pause de midi",
+        meaning: "the lunch break",
+        meaningPt: "o intervalo do almoço",
+      },
+      {
+        term: "travailler de chez soi",
+        meaning: "to work from home",
+        meaningPt: "trabalhar de casa",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Pourquoi l'homme qui va dans un restaurant étoilé y va-t-il aujourd'hui ?",
+        options: [
+          "Pour fêter l'anniversaire de sa sœur.",
+          "Parce qu'il travaille dans la restauration et profite de son jour de repos pour trouver des idées.",
+          "Parce qu'il a gagné une invitation gratuite à un concours.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Il explique que ce n'est pas une occasion spéciale : il travaille dans la restauration, ne travaille pas aujourd'hui, et aime découvrir de bons restaurants pour trouver des idées.",
+        explanationPt:
+          "Ele conta que não é uma data especial: trabalha no ramo de restaurantes, está de folga hoje e gosta de conhecer bons lugares para buscar ideias.",
+      },
+      {
+        question: "Pourquoi le parent interviewé retrouve-t-il son fils près de la Sorbonne ?",
+        options: [
+          "Pour déjeuner ensemble pendant une pause, alors que son fils prépare son mémoire de master.",
+          "Pour assister à la soutenance officielle du mémoire de son fils.",
+          "Pour l'aider à déménager dans un nouvel appartement.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Il précise qu'il n'assiste pas à la soutenance : il retrouve simplement son fils pour déjeuner ensemble pendant que celui-ci travaille sur son mémoire.",
+        explanationPt:
+          "Ele esclarece que não vai assistir à defesa: vai apenas almoçar com o filho durante uma pausa enquanto ele escreve a dissertação de mestrado.",
+      },
+      {
+        question: "Pourquoi la personne interviewée vers la fin préfère-t-elle travailler de chez elle en ce moment ?",
+        options: [
+          "Parce que son bureau est définitivement fermé.",
+          "Parce qu'elle habite loin de Paris.",
+          "Parce que c'est très calme en ce moment, avant de reprendre au bureau dans une ou deux semaines.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Elle faisait quelques petites courses pendant sa pause de midi et explique qu'elle préfère travailler de chez elle car c'est très calme en ce moment.",
+        explanationPt:
+          "Ela saiu para fazer pequenas compras no intervalo do almoço e explica que prefere trabalhar de casa por estar bem tranquilo no momento, antes de voltar ao escritório em uma ou duas semanas.",
       },
     ],
   },
