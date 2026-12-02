@@ -1346,24 +1346,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "O Natal no Japão",
     keyPhrases: [
       {
+        term: "ご予定（ごよてい）",
+        meaning: "plans, schedule (polite)",
+        meaningPt: "planos, programação (forma educada)",
+      },
+      {
+        term: "卒論（そつろん）",
+        meaning: "graduation thesis",
+        meaningPt: "trabalho de conclusão de curso (TCC)",
+      },
+      {
         term: "過ごす（すごす）",
         meaning: "to spend time",
         meaningPt: "passar o tempo",
       },
       {
-        term: "イルミネーション",
-        meaning: "winter holiday light displays",
-        meaningPt: "iluminação de Natal",
+        term: "理想（りそう）",
+        meaning: "ideal",
+        meaningPt: "ideal",
       },
       {
         term: "恋人（こいびと）",
         meaning: "partner, boyfriend or girlfriend",
         meaningPt: "namorado ou namorada",
       },
+    ],
+    comprehension: [
       {
-        term: "プレゼント交換（こうかん）",
-        meaning: "gift exchange",
-        meaningPt: "troca de presentes",
+        question:
+          "クリスマスに家[いえ]から出[で]られないと言[い]った学生[がくせい]は、どうしてですか。",
+        options: [
+          "アルバイトが忙[いそが]しくて休[やす]みが取[と]れないから。",
+          "卒論[そつろん]がまだ終[お]わっていないから。",
+          "家族[かぞく]と家[いえ]でパーティーを準備[じゅんび]するから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "When asked about Christmas plans, the student answers that their graduation thesis (卒論) is not finished yet, so they cannot leave the house.",
+        explanationPt:
+          "Quando perguntado sobre os planos de Natal, o estudante responde que o trabalho de conclusão (卒論) ainda não acabou, então não pode sair de casa.",
+      },
+      {
+        question:
+          "クリスマスに食[た]べたいものとして、たくさんの人[ひと]が挙[あ]げた定番[ていばん]の組[く]み合[あ]わせはどれですか。",
+        options: [
+          "お寿司[すし]とみそ汁[しる]。",
+          "ラーメンとギョーザ。",
+          "ケーキとチキン。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Interviewees repeatedly mention cake and chicken (including KFC), summing it up with やっぱりケーキとチキンですよね (definitely cake and chicken).",
+        explanationPt:
+          "Os entrevistados citam repetidamente bolo e frango (incluindo KFC), resumindo com やっぱりケーキとチキンですよね (com certeza bolo e frango).",
+      },
+      {
+        question:
+          "理想[りそう]のクリスマスの過[す]ごし方[かた]として、ある人[ひと]はどこへ行[い]きたいと言[い]いましたか。",
+        options: [
+          "ユニバーサル（USJ）。",
+          "北海道[ほっかいどう]のスキー場[じょう]。",
+          "京都[きょうと]の静[しず]かなお寺[てら]。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "One speaker says their ideal way to spend Christmas is going to Universal Studios Japan (ユニバーサル / USJ).",
+        explanationPt:
+          "Um dos entrevistados diz que seu jeito ideal de passar o Natal é ir ao Universal Studios Japan (ユニバーサル / USJ).",
       },
     ],
   },
