@@ -1516,14 +1516,9 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Transporte público no Japão",
     keyPhrases: [
       {
-        term: "満員電車（まんいんでんしゃ）",
-        meaning: "packed commuter train",
-        meaningPt: "trem lotado",
-      },
-      {
-        term: "乗り換え（のりかえ）",
-        meaning: "train or bus transfer",
-        meaningPt: "baldeação",
+        term: "気が楽（きがらく）",
+        meaning: "feeling at ease, relaxed",
+        meaningPt: "sentir-se à vontade, tranquilo",
       },
       {
         term: "時間通り（じかんどおり）",
@@ -1531,9 +1526,63 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaningPt: "pontualmente no horário",
       },
       {
-        term: "通勤（つうきん）",
-        meaning: "commuting to work",
-        meaningPt: "trajeto para o trabalho",
+        term: "通勤時間（つうきんじかん）",
+        meaning: "commute time to work",
+        meaningPt: "tempo de trajeto até o trabalho",
+      },
+      {
+        term: "ぼーっとする",
+        meaning: "to zone out, space out",
+        meaningPt: "ficar distraído, no mundo da lua",
+      },
+      {
+        term: "ぎゅうぎゅう詰め（ぎゅうぎゅうづめ）",
+        meaning: "packed tightly like sardines",
+        meaningPt: "lotado feito sardinha",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "電車[でんしゃ]よりバスが好[す]きだと答[こた]えた女性[じょせい]は、どんな理由[りゆう]を話[はな]していましたか。",
+        options: [
+          "バスの方[ほう]が運賃[うんちん]が安[やす]くて、トイレもあるから。",
+          "知[し]らない人[ひと]と向[む]き合[あ]わなくて済[す]むので、気[き]が楽[らく]だから。",
+          "バスは雨[あめ]の日[ひ]でも絶対[ぜったい]に遅[おく]れないから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "She says she prefers buses because you face forward rather than sitting across from strangers, which makes her feel much more at ease (気が楽).",
+        explanationPt:
+          "Ela diz que prefere o ônibus porque não precisa ficar de frente para desconhecidos, o que a deixa bem mais à vontade (気が楽).",
+      },
+      {
+        question:
+          "電車[でんしゃ]のいいところとして、インタビューで挙[あ]げられたのはどれですか。",
+        options: [
+          "時間通[じかんどお]りに来[く]てスケジュールが組[く]みやすく、景色[けしき]が見[み]られたりトイレがあったりすること。",
+          "家[いえ]の玄関[げんかん]のすぐ前[まえ]まで停[と]まってくれること。",
+          "朝[あさ]のラッシュでも必[かなら]ず席[せき]に座[すわ]れること。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Interviewees praise trains for running right on schedule (making it easy to plan arrival times), letting you see the scenery, being affordable on JR, and having onboard restrooms.",
+        explanationPt:
+          "Os entrevistados elogiam os trens por chegarem no horário (facilitando planejar a agenda), permitirem ver a paisagem, terem bom preço na JR e contarem com banheiro.",
+      },
+      {
+        question:
+          "朝[あさ]のラッシュで「ぎゅうぎゅう詰[づ]め」になると話[はな]した男性[だんせい]は、どのくらいの時間[じかん]その状況[じょうきょう]が続[つづ]くと言[い]っていますか。",
+        options: [
+          "約[やく]十分[じゅっぷん]くらい。",
+          "約[やく]二時間[にじかん]くらい。",
+          "約[やく]四十分[よんじゅっぷん]くらい。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "He says his morning commute is always packed tight (ぎゅうぎゅう詰め) and stays that way for about 40 minutes (約40分ぐらい).",
+        explanationPt:
+          "Ele conta que o trajeto da manhã é sempre superlotado (ぎゅうぎゅう詰め) e continua assim por cerca de 40 minutos (約40分ぐらい).",
       },
     ],
   },
