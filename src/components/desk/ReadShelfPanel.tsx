@@ -79,6 +79,7 @@ export function ReadShelfPanel() {
 
   const openStory = useCallback((id: string) => {
     setOpenReadingId(id);
+    window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "read");
@@ -89,6 +90,11 @@ export function ReadShelfPanel() {
       // Ignore history API errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!openReadingId) return;
+    window.scrollTo(0, 0);
+  }, [openReadingId]);
 
   const closeStory = useCallback(() => {
     try {

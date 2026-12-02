@@ -71,6 +71,7 @@ export function WatchShelfPanel() {
 
   const openVideo = useCallback((id: string) => {
     setOpenVideoId(id);
+    window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "watch");
@@ -81,6 +82,11 @@ export function WatchShelfPanel() {
       // Ignore history API errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!openVideoId) return;
+    window.scrollTo(0, 0);
+  }, [openVideoId]);
 
   const closeVideo = useCallback(() => {
     try {
