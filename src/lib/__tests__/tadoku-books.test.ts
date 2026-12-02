@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import { TADOKU_BOOKS } from "@/data/tadoku-books";
 
 describe("Curated Tadoku books catalog", () => {
-  it("contains verified Level 1 and Level 2 tadoku.org links with 3 comprehension questions each", () => {
-    expect(TADOKU_BOOKS.length).toBeGreaterThanOrEqual(6);
+  it("contains verified Level 1, Level 2, and Level 3 tadoku.org links with 3 comprehension questions each", () => {
+    expect(TADOKU_BOOKS.length).toBeGreaterThanOrEqual(10);
 
     const level1 = TADOKU_BOOKS.filter((b) => b.levelNumber === 1);
     const level2 = TADOKU_BOOKS.filter((b) => b.levelNumber === 2);
+    const level3 = TADOKU_BOOKS.filter((b) => b.levelNumber === 3);
     expect(level1.length).toBeGreaterThanOrEqual(3);
     expect(level2.length).toBeGreaterThanOrEqual(3);
+    expect(level3.length).toBeGreaterThanOrEqual(3);
 
     const seenIds = new Set<string>();
     const seenUrls = new Set<string>();

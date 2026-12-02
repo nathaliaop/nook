@@ -3,9 +3,9 @@ import type { ReadingComprehensionQuestion } from "@/data/graded-reading-types";
 export interface TadokuBookItem {
   id: string;
   language: "JP";
-  levelNumber: 1 | 2;
-  levelLabel: "Level 1 (N5)" | "Level 2 (N4)";
-  levelLabelPt: "Nível 1 (N5)" | "Nível 2 (N4)";
+  levelNumber: 1 | 2 | 3;
+  levelLabel: "Level 1 (N5)" | "Level 2 (N4)" | "Level 3 (N3)";
+  levelLabelPt: "Nível 1 (N5)" | "Nível 2 (N4)" | "Nível 3 (N3)";
   tadokuUrl: string;
   title: string;
   englishTitle: string;
@@ -328,6 +328,225 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
           "Feeling sorry for Naiá, Jaci turned her into a 'star of the water', the white night-blooming water lily Vitória-Régia.",
         explanationPt:
           "Com pena de Naiá, Jaci a transformou em uma 'estrela das águas', a flor branca noturna vitória-régia.",
+      },
+    ],
+  },
+  {
+    id: "tadoku-39177",
+    language: "JP",
+    levelNumber: 3,
+    levelLabel: "Level 3 (N3)",
+    levelLabelPt: "Nível 3 (N3)",
+    tadokuUrl: "https://tadoku.org/japanese/book/39177/",
+    title: "徒然草",
+    englishTitle: "Tsurezuregusa (Three Monk Stories)",
+    portugueseTitle: "Tsurezuregusa (Três histórias de monges)",
+    comprehension: [
+      {
+        question:
+          "仁和寺[にんなじ]のお坊[ぼう]さんは、どうして 本当[ほんとう]の 石清水八幡宮[いわしみずはちまんぐう]に お参[まい]りできませんでしたか。",
+        options: [
+          "雨[あめ]が ひどくて 途中[とちゅう]で 帰[かえ]ったから。",
+          "山[やま]の 上[うえ]にあることを 知[し]らず、山[やま]の 下[した]の お寺[てら]と 神社[じんじゃ]だけ お参[まい]りしたから。",
+          "道[みち]に 迷[まよ]って 出雲神社[いずもじんじゃ]に 着[つ]いてしまったから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "The elderly monk never asked anyone beforehand, prayed only at the temple and shrine at the foot of the mountain, and missed the real Iwashimizu Hachimangu at the top.",
+        explanationPt:
+          "O monge idoso não perguntou nada antes de ir, rezou apenas no templo e no santuário ao pé da montanha e deixou de subir até o verdadeiro Iwashimizu Hachimangu no topo.",
+      },
+      {
+        question:
+          "暗[くら]い 道[みち]で お坊[ぼう]さんの 首[くび]に 飛[と]びついて 川[かわ]に 落[お]としたのは、本当[ほんとう]は 何[なに]でしたか。",
+        options: [
+          "お坊[ぼう]さんの お寺[てら]の 犬[いぬ]。",
+          "山[やま]から 出[で]てきた 猫又[ねこまた]。",
+          "連歌[れんが]の 遊[あそ]びを いっしょにした 友[とも]だち。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Terrified by talk of the man-eating nekomata, the monk panicked in the dark and fell into the river when his own temple dog happily jumped up to welcome him home.",
+        explanationPt:
+          "Assustado com as histórias sobre o nekomata, o monge entrou em pânico no escuro e caiu no rio quando o próprio cachorro do templo pulou feliz para recebê-lo.",
+      },
+      {
+        question:
+          "出雲神社[いずもじんじゃ]の 狛犬[こまいぬ]は、どうして 反対向[はんたいむ]きになっていましたか。",
+        options: [
+          "古[ふる]い 仏教[ぶっきょう]の 特別[とくべつ]な 意味[いみ]が あったから。",
+          "強[つよ]い 風[かぜ]で 動[うご]いてしまったから。",
+          "村[むら]の 子[こ]どもたちが いつも 反対向[はんたいむ]きにして 遊[あそ]んでいたから。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Shokai Shonin wept thinking the backward guardian statues held deep sacred meaning, until a shrine attendant explained that village children kept turning them around.",
+        explanationPt:
+          "Shokai Shonin chorou emocionado achando que as estátuas viradas ao contrário tinham um sentido profundo, até o funcionário do santuário explicar que as crianças da vila sempre as viravam.",
+      },
+    ],
+  },
+  {
+    id: "tadoku-48397",
+    language: "JP",
+    levelNumber: 3,
+    levelLabel: "Level 3 (N3)",
+    levelLabelPt: "Nível 3 (N3)",
+    tadokuUrl: "https://tadoku.org/japanese/book/48397/",
+    title: "眠い町",
+    englishTitle: "The Sleepy Town",
+    portugueseTitle: "A cidade sonolenta",
+    comprehension: [
+      {
+        question:
+          "眠[ねむ]い 町[まち]の じいさんは、どうして Kに 特別[とくべつ]な 砂[すな]を 世界中[せかいじゅう]へ 持[も]って 行[い]ってほしいと 頼[たの]みましたか。",
+        options: [
+          "大[おお]きな 船[ふね]や 鉄道[てつどう]を もっと 速[はや]く 作[つく]るため。",
+          "美[うつく]しい 山[やま]や 森[もり]や 野原[のはら]を いつまでも 守[まも]るため。",
+          "世界中[せかいじゅう]の 町[まち]を 全部[ぜんぶ] 灰色[はいいろ]に 変[か]えるため。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "The old king feared endless ships and railways would leave not a single tree or flower left, so he gave K special sand to protect nature.",
+        explanationPt:
+          "O velho rei temia que navios e ferrovias sem fim não deixassem nenhuma árvore ou flor no mundo, então deu a K a areia especial para proteger a natureza.",
+      },
+      {
+        question:
+          "Kが 工事[こうじ]の 監督[かんとく]に 少[すこ]し 砂[すな]をかけると、どうなりましたか。",
+        options: [
+          "監督[かんとく]が 眠[ねむ]くなって、みんなに 少[すこ]し 休[やす]むように 言[い]い、みんなで ぐうぐう 眠[ねむ]った。",
+          "建物[たてもの]が すぐに 壊[こわ]れて 消[き]えてしまった。",
+          "監督[かんとく]が 怒[おこ]って Kを 追[お]いかけた。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Feeling sorry for the exhausted builders, K sprinkled a little sand on the foreman, who grew sleepy and told everyone to take a break so they all fell fast asleep.",
+        explanationPt:
+          "Com pena dos trabalhadores exaustos, K jogou um pouco de areia no chefe da obra, que ficou com sono e mandou todos descansarem, fazendo todo mundo dormir profundamente.",
+      },
+      {
+        question:
+          "砂[すな]がなくなって 眠[ねむ]い 町[まち]へ 帰[かえ]ったとき、Kは 何[なに]を 見[み]て びっくりしましたか。",
+        options: [
+          "やせた 犬[いぬ]が 町[まち]の 王[おう]に なっていたこと。",
+          "静[しず]かな 町[まち]は もうなく、高[たか]い 建物[たてもの]や 煙突[えんとつ]、工場[こうじょう]、電車[でんしゃ]のある 町[まち]に 変[か]わっていたこと。",
+          "町[まち]の 人[ひと]たちが 全員[ぜんいん] 道[みち]で 眠[ねむ]っていたこと。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "When K returned expecting to become prince, the quiet gray town was gone, replaced by tall buildings, smoking chimneys, noisy factories, and trains.",
+        explanationPt:
+          "Quando K voltou esperando se tornar príncipe, a cidade cinzenta e silenciosa já não existia, tendo dado lugar a prédios altos, chaminés soltando fumaça, fábricas barulhentas e trens.",
+      },
+    ],
+  },
+  {
+    id: "tadoku-7029",
+    language: "JP",
+    levelNumber: 3,
+    levelLabel: "Level 3 (N3)",
+    levelLabelPt: "Nível 3 (N3)",
+    tadokuUrl: "https://tadoku.org/japanese/book/7029/",
+    title: "Nessy",
+    englishTitle: "Nessy",
+    portugueseTitle: "Nessy",
+    comprehension: [
+      {
+        question: "カワウソの ネシは、どんな 魚[さかな]しか 食[た]べませんか。",
+        options: [
+          "マグロ。",
+          "サバ。",
+          "サーモントラウト。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Nessy's favorite food is fish, but she is picky and only eats salmon trout.",
+        explanationPt:
+          "A comida favorita da Nessy é peixe, mas ela é exigente e só come truta-salmão (salmon trout).",
+      },
+      {
+        question:
+          "ネシは、引[ひ]き出[だ]しの 物[もの]を 出[だ]しているところを 見[み]つかると、どうしますか。",
+        options: [
+          "すぐに 死[し]んだふりをする。",
+          "洗面所[せんめんじょ]の シンクへ 逃[に]げる。",
+          "靴[くつ]を 噛[か]んで 隠[かく]れる。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Nessy loves emptying drawers, and because she knows she will get scolded, she immediately plays dead the moment she is caught.",
+        explanationPt:
+          "Nessy adora tirar coisas das gavetas e, como sabe que vai levar bronca, se finge de morta no exato instante em que é flagrada.",
+      },
+      {
+        question:
+          "犬[いぬ]と 一緒[いっしょ]に 育[そだ]った ネシが 犬[いぬ]たちと 遊[あそ]ぶと、いつも どうなりますか。",
+        options: [
+          "犬[いぬ]たちより ずっと 速[はや]く 走[はし]れる。",
+          "足[あし]が 短[みじか]いため、いつも 追[お]い越[こ]されてしまう。",
+          "犬[いぬ]たちを プールに 投[な]げ入[い]れてしまう。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Because Nessy grew up alongside dogs, she thinks she is a dog too, but with her short legs they always outrun her.",
+        explanationPt:
+          "Como cresceu junto com cachorros, Nessy acha que também é um cachorro, mas por ter pernas curtas ela sempre acaba ficando para trás.",
+      },
+    ],
+  },
+  {
+    id: "tadoku-52749",
+    language: "JP",
+    levelNumber: 3,
+    levelLabel: "Level 3 (N3)",
+    levelLabelPt: "Nível 3 (N3)",
+    tadokuUrl: "https://tadoku.org/japanese/book/52749/",
+    title: "くるみもち",
+    englishTitle: "Walnut Mochi",
+    portugueseTitle: "Mochi de nozes",
+    comprehension: [
+      {
+        question:
+          "筆者[ひっしゃ]は 毎年[まいとし] どこで おもちを 食[た]べ、くるみもちに 何[なに]を 使[つか]いますか。",
+        options: [
+          "岩手県[いわてけん]の 両親[りょうしん]の 家[いえ]で 食[た]べ、秋[あき]に 拾[ひろ]った 日本[にほん]の くるみ「オニグルミ」を 使[つか]う。",
+          "東京[とうきょう]の 自宅[じたく]で 食[た]べ、スーパーで 買[か]った くるみだけを 使[つか]う。",
+          "北海道[ほっかいどう]の 祖父[そふ]の 家[いえ]で 食[た]べ、きなこと 砂糖[さとう]だけを 使[つか]う。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Every New Year the author visits their parents' home in Iwate Prefecture and makes walnut mochi using native Japanese walnuts (onigurumi) gathered in autumn.",
+        explanationPt:
+          "Todo Ano-Novo, a autora visita a casa dos pais em Iwate e prepara mochi de nozes usando nozes japonesas (onigurumi) colhidas do chão no outono.",
+      },
+      {
+        question:
+          "お父[とう]さんの くるみもち作[づく]りは、おじいさんの ときと どう 違[ちが]いましたか。",
+        options: [
+          "お父[とう]さんは だまって 一人[ひとり]で 静[しず]かに 作[つく]った。",
+          "お父[とう]さんは 毎年[まいとし] 大騒[おおさわ]ぎしながら、いろいろな 味[あじ]の くるみもちを 作[つく]った。",
+          "お父[とう]さんは しょうゆを ぜんぜん 使[つか]わなかった。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Unlike the stern grandfather who worked in silence, the father made a big lively fuss every year about too much sugar, soy sauce, or hot water, creating different flavors each time.",
+        explanationPt:
+          "Ao contrário do avô severo que preparava tudo em silêncio, o pai fazia a maior algazarra todo ano reclamando do açúcar, do shoyu ou da água quente, criando sabores diferentes a cada vez.",
+      },
+      {
+        question:
+          "お父[とう]さんが 亡[な]くなったあとの お正月[しょうがつ]、だれが「ぼくが作[つく]ろうかな」と 言[い]って くるみだれを 作[つく]りましたか。",
+        options: [
+          "お母[かあ]さん。",
+          "近所[きんじょ]の 友[とも]だち。",
+          "十三歳[じゅうさんさい]の 息子[むすこ]。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "The author's thirteen-year-old son volunteered to make the walnut sauce, and even though the author worried he was adding too much sugar and soy sauce, everyone agreed it tasted delicious.",
+        explanationPt:
+          "O filho de treze anos da autora se ofereceu para fazer o molho de nozes e, mesmo ela preocupada com a quantidade de açúcar e shoyu, todos concordaram que ficou delicioso.",
       },
     ],
   },
