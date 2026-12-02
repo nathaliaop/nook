@@ -138,12 +138,13 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       },
     };
 
+    expect(DEFAULT_STUDY_TOGGLE_PREFS.canSpeak).toBe(false);
     expect(readStudyTogglePrefs(fakeStorage)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
 
-    writeStudyTogglePrefs({ quickOnly: true, canSpeak: false, canListen: false }, fakeStorage);
+    writeStudyTogglePrefs({ quickOnly: true, canSpeak: true, canListen: false }, fakeStorage);
     expect(readStudyTogglePrefs(fakeStorage)).toEqual({
       quickOnly: true,
-      canSpeak: false,
+      canSpeak: true,
       canListen: false,
     });
 

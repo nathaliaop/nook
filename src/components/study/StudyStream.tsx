@@ -809,7 +809,7 @@ export function StudyStream() {
     : getLocalizedDailyPhrase(todayEffort, locale);
 
   const customOptionCount =
-    (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
+    (quickOnly ? 1 : 0) + (canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
 
   const renderToggleCheckboxes = () => (
     <div className="flex flex-col gap-2.5">

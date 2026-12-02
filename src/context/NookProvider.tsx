@@ -315,7 +315,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
   const [quickOnly, setQuickOnly] = useState(false);
-  const [canSpeak, setCanSpeak] = useState(true);
+  const [canSpeak, setCanSpeak] = useState(false);
   const [canListen, setCanListen] = useState(true);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);

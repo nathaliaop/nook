@@ -1,4 +1,4 @@
-export const STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v1";
+export const STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v2";
 
 export interface StudyTogglePrefs {
   quickOnly: boolean;
@@ -8,7 +8,7 @@ export interface StudyTogglePrefs {
 
 export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
   quickOnly: false,
-  canSpeak: true,
+  canSpeak: false,
   canListen: true,
 };
 
