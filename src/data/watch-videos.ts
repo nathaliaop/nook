@@ -1185,19 +1185,64 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaningPt: "feliz, felicidade",
       },
       {
-        term: "元気の源（げんきのみなもと）",
-        meaning: "source of energy",
-        meaningPt: "fonte de energia",
-      },
-      {
-        term: "成長（せいちょう）",
-        meaning: "growth (e.g. a child growing up)",
-        meaningPt: "crescimento",
-      },
-      {
         term: "普段（ふだん）",
         meaning: "usually, in daily life",
         meaningPt: "normalmente, no dia a dia",
+      },
+      {
+        term: "部活（ぶかつ）",
+        meaning: "school club activities",
+        meaningPt: "atividades de clube escolar",
+      },
+      {
+        term: "給料日（きゅうりょうび）",
+        meaning: "payday",
+        meaningPt: "dia de pagamento",
+      },
+      {
+        term: "温泉（おんせん）",
+        meaning: "hot spring (onsen)",
+        meaningPt: "águas termais (onsen)",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "ソフト部[ぶ]の学生[がくせい]は、どんな時[とき]に幸[しあわ]せを感[かん]じると言[い]っていますか。",
+        options: [
+          "学校[がっこう]のテストで百点[ひゃくてん]を取[と]った時[とき]。",
+          "部活[ぶかつ]で勝[か]った時[とき]。",
+          "長[なが]い休[やす]みに旅行[りょこう]へ行[い]った時[とき]。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "When asked what makes her happy, the student in the softball club answers when they win in club activities.",
+        explanationPt:
+          "Quando perguntada sobre o que a deixa feliz, a estudante do clube de softbol responde que é quando vencem nas atividades do clube.",
+      },
+      {
+        question:
+          "甘[あま]いものをいっぱい食[た]べられた時[とき]が幸[しあわ]せだと言[い]った人[ひと]は、さっき何[なに]を食[た]べましたか。",
+        options: ["メロンパン。", "アイスクリーム。", "いちごのケーキ。"],
+        correctIndex: 0,
+        explanation:
+          "She says she feels happy when she can eat lots of sweets, and mentions she just ate a melonpan from nearby.",
+        explanationPt:
+          "Ela diz que fica feliz quando pode comer bastante doce e comenta que acabou de comer um melonpan ali por perto.",
+      },
+      {
+        question:
+          "最後[さいご]の方[ほう]でインタビューされたお父[とう]さんは、どんな時[とき]が幸[しあわ]せだと言[い]っていますか。",
+        options: [
+          "仕事[しごと]が早[はや]く終[お]わって一人[ひとり]で寝[ね]る時[とき]。",
+          "休[やす]みの日[ひ]に温泉[おんせん]に入[はい]る時[とき]。",
+          "奥[おく]さん（女房[にょうぼう]）と一緒[いっしょ]にいる時[とき]。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Near the end of the clip, the father smiles and says that simply being together with his wife makes him happy.",
+        explanationPt:
+          "Perto do fim do trecho, o pai sorri e diz que basta estar junto da esposa para ser feliz.",
       },
     ],
   },
