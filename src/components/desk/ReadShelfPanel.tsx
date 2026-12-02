@@ -8,6 +8,7 @@ import {
   getCachedGradedReadings,
   loadGradedReadings,
 } from "@/data/graded-reading-loader";
+import { TADOKU_BOOKS } from "@/data/tadoku-books";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import {
   areGradedReadingPtOverlaysLoaded,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/reading-source";
 import type { Language } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
+import { TadokuBookView } from "./TadokuBookView";
 
 const STORY_GENRES = [
   { id: "cozy mystery", en: "Cozy mystery", pt: "Mistério leve" },
@@ -43,6 +45,7 @@ export function ReadShelfPanel() {
     customReadings,
     addCustomReading,
     deleteCustomReading,
+    toggleReadingCompleted,
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
@@ -165,10 +168,18 @@ export function ReadShelfPanel() {
     [allReadings, openReadingId]
   );
 
+  const openTadokuBook = useMemo(
+    () =>
+      openReadingId
+        ? TADOKU_BOOKS.find((b) => b.id === openReadingId) ?? null
+        : null,
+    [openReadingId]
+  );
+
   // When browsing the Read shelf (no open story yet), register the Read shelf Ask context.
-  // Once a story opens, GradedReaderView owns the story-scoped Ask context instead.
+  // Once a story or Tadoku book opens, its reader view owns the story-scoped Ask context instead.
   useEffect(() => {
-    if (openReading) return;
+    if (openReading || openTadokuBook) return;
     setPageContext({
       label: `${t.nav.desk}: ${t.desk.read}`,
       threadKey: openReadingId
@@ -181,16 +192,27 @@ export function ReadShelfPanel() {
         : ["Explain a phrase from this story", "Compare two expressions", "Give a similar example"],
     });
     return () => setPageContext(null);
-  }, [isPt, langFilter, openReading, openReadingId, setPageContext, t.desk.read, t.nav.desk]);
+  }, [isPt, langFilter, openReading, openReadingId, openTadokuBook, setPageContext, t.desk.read, t.nav.desk]);
 
-  const archivedCount = useMemo(
-    () =>
-      allReadings.filter(
-        (item) =>
-          (langFilter === "ALL" || item.language === langFilter) && completedSet.has(item.id)
-      ).length,
-    [allReadings, completedSet, langFilter]
-  );
+  const archivedCount = useMemo(() => {
+    const nativeCount = allReadings.filter(
+      (item) =>
+        (langFilter === "ALL" || item.language === langFilter) &&
+        completedSet.has(item.id)
+    ).length;
+    const tadokuCount =
+      langFilter === "ALL" || langFilter === "JP"
+        ? TADOKU_BOOKS.filter((b) => completedSet.has(b.id)).length
+        : 0;
+    return nativeCount + tadokuCount;
+  }, [allReadings, completedSet, langFilter]);
+
+  const visibleTadokuBooks = useMemo(() => {
+    if (langFilter !== "ALL" && langFilter !== "JP") return [];
+    return TADOKU_BOOKS.filter((book) =>
+      shelfTab === "read" ? completedSet.has(book.id) : !completedSet.has(book.id)
+    );
+  }, [completedSet, langFilter, shelfTab]);
 
   const visibleItems = useMemo(() => {
     const byLang = allReadings.filter(
@@ -349,6 +371,17 @@ export function ReadShelfPanel() {
     deleteCustomReading(id);
     closeStory();
   };
+
+  if (openTadokuBook) {
+    return (
+      <TadokuBookView
+        key={openTadokuBook.id}
+        book={openTadokuBook}
+        isCompleted={completedSet.has(openTadokuBook.id)}
+        onBack={closeStory}
+      />
+    );
+  }
 
   if (openReading) {
     const savedChapter = readingProgress.chapterProgress[openReading.id] ?? 0;
@@ -582,7 +615,7 @@ export function ReadShelfPanel() {
         </div>
       )}
 
-      {visibleItems.length === 0 ? (
+      {visibleItems.length === 0 && visibleTadokuBooks.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
           {builtInReadings.length === 0
             ? isPt
@@ -650,6 +683,63 @@ export function ReadShelfPanel() {
                   </span>
                 </div>
               </button>
+            );
+          })}
+
+          {visibleTadokuBooks.map((book) => {
+            const isBookRead = completedSet.has(book.id);
+            const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
+            const levelText = isPt ? book.levelLabelPt : book.levelLabel;
+
+            return (
+              <div
+                key={book.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => openStory(book.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openStory(book.id);
+                  }
+                }}
+                className="cursor-pointer space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[var(--nook-accent)]">
+                    {langFilter === "ALL" ? "JP / " : ""}
+                    {isPt ? "Livro Tadoku" : "Tadoku book"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleReadingCompleted(book.id, !isBookRead);
+                    }}
+                    title={isBookRead ? t.desk.moveBackToUnread : t.desk.markAsRead}
+                    aria-label={isBookRead ? t.desk.moveBackToUnread : t.desk.markAsRead}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors ${
+                      isBookRead
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                    }`}
+                  >
+                    ✓
+                  </button>
+                </div>
+
+                <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                  {book.title}
+                </div>
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                    {subtitle}
+                  </div>
+                  <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--nook-accent)]">
+                    {levelText}
+                  </span>
+                </div>
+              </div>
             );
           })}
         </div>
