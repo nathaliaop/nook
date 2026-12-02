@@ -655,11 +655,11 @@ export function WatchShelfPanel() {
               <p className="mt-0.5 leading-relaxed text-[var(--nook-ink-muted)]">
                 {isVideoWatched(duplicateVideo.id)
                   ? isPt
-                    ? "Este vídeo já está em Arquivo. Abra diretamente em vez de adicionar uma cópia."
-                    : "This video is already in Archive. Open it directly instead of adding a duplicate."
+                    ? "Este vídeo já está em Arquivo."
+                    : "This video is already in Archive."
                   : isPt
-                    ? "Este vídeo já está em Assistir. Abra diretamente em vez de adicionar uma cópia."
-                    : "This video is already in Watch. Open it directly instead of adding a duplicate."}
+                    ? "Este vídeo já está em Assistir."
+                    : "This video is already in Watch."}
               </p>
             </div>
           )}
