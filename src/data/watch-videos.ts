@@ -1020,19 +1020,65 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaningPt: "fazer alguém feliz",
       },
       {
-        term: "profiter du moment",
-        meaning: "to enjoy the moment",
-        meaningPt: "aproveitar o momento",
+        term: "les petits plaisirs du quotidien",
+        meaning: "the little pleasures of daily life",
+        meaningPt: "os pequenos prazeres do dia a dia",
       },
       {
-        term: "retrouver la spontanéité",
-        meaning: "to rediscover spontaneity",
-        meaningPt: "reencontrar a espontaneidade",
+        term: "se poser",
+        meaning: "to slow down and unwind",
+        meaningPt: "descansar e desacelerar",
       },
       {
-        term: "être entouré de ses proches",
-        meaning: "to be surrounded by loved ones",
-        meaningPt: "estar cercado por pessoas queridas",
+        term: "remplir de bonheur",
+        meaning: "to fill with happiness",
+        meaningPt: "encher de felicidade",
+      },
+      {
+        term: "donner du sens à la vie",
+        meaning: "to give meaning to life",
+        meaningPt: "dar sentido à vida",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Pourquoi le deuxième homme interviewé ne travaille-t-il pas aujourd'hui ?",
+        options: [
+          "Il est en vacances scolaires d'été pour deux mois.",
+          "Il vient de déménager à Grenoble.",
+          "Il a pris quelques jours de repos pour sortir de la routine et se poser.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Il explique que ce ne sont pas de vraies vacances : il prend quelques jours parce qu'il en avait marre du rythme boulot-dodo et que ça fait du bien de se poser.",
+        explanationPt:
+          "Ele conta que não está de férias oficiais: tirou alguns dias porque estava cansado da rotina trabalho-casa e precisava desacelerar.",
+      },
+      {
+        question: "Qu'est-ce qui remplit de bonheur la femme artiste interviewée vers 1 minute ?",
+        options: [
+          "L'art, voir des expositions, peindre et dessiner.",
+          "Jouer au football avec ses amis le week-end.",
+          "Prendre l'avion pour aller au soleil en hiver.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Elle est artiste et raconte que voir des expos, peindre et dessiner la remplit de bonheur et donne du sens à la vie.",
+        explanationPt:
+          "Ela é artista e diz que ver exposições, pintar e desenhar a enche de felicidade e dá sentido à vida.",
+      },
+      {
+        question: "Quels petits détails simples du quotidien la personne vers 2 min 40 cite-t-elle ?",
+        options: [
+          "Les cafés chics et les grands magasins du centre.",
+          "Le ciel et les petites fleurs par terre.",
+          "Les concerts de musique classique dans le métro.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Elle mentionne le ciel et les petites fleurs par terre, et ajoute que regarder le ciel l'aide à bien commencer la journée.",
+        explanationPt:
+          "Ela cita o céu e as florzinhas no chão, e acrescenta que olhar para o céu ajuda a começar bem o dia.",
       },
     ],
   },
