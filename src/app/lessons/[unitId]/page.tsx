@@ -978,7 +978,7 @@ function LessonRecapContent() {
                   key={k.id}
                   type="button"
                   onClick={() => setSelectedKanjiIdx(i)}
-                  className={`flex flex-col items-center rounded-xl border p-2.5 text-center transition-colors ${
+                  className={`flex min-w-0 flex-col items-center rounded-xl border p-2.5 text-center transition-colors ${
                     active
                       ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
                       : "border-[var(--nook-border)] bg-[var(--nook-surface)] hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"

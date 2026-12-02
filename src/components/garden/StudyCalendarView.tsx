@@ -284,7 +284,7 @@ export function StudyCalendarView() {
         {/* Month view */}
         {viewMode === "month" ? (
           <div className="space-y-2">
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[var(--nook-ink-subtle)] sm:gap-2">
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[var(--nook-ink-subtle)] sm:gap-2">
               {dowHeaders.map((dow) => (
                 <div key={dow} className="py-1">
                   {dow}
@@ -292,7 +292,7 @@ export function StudyCalendarView() {
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {Array.from({ length: firstDow }, (_, idx) => (
                 <div key={`pad-${idx}`} aria-hidden="true" />
               ))}
@@ -317,7 +317,7 @@ export function StudyCalendarView() {
                     onClick={() => setSelectedDateKey(dateKey)}
                     onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                     onMouseLeave={() => setHovered(null)}
-                    className={`flex min-h-[68px] flex-col justify-between rounded-xl p-1.5 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:p-2 ${
+                    className={`flex min-h-[68px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:p-2 ${
                       isFuture ? "opacity-45" : ""
                     }`}
                     style={{
@@ -344,7 +344,7 @@ export function StudyCalendarView() {
                       {dayNum}
                     </span>
 
-                    <div className="pt-1">
+                    <div className="flex justify-center pt-1 sm:justify-start">
                       <CalendarDayIconStack
                         day={day}
                         iconColor={palette.icon}
@@ -431,7 +431,7 @@ export function StudyCalendarView() {
               langFilter === "FR" ? "grid-cols-2" : "grid-cols-3"
             }`}
           >
-            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                   {knownSoFar.words.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
@@ -442,13 +442,13 @@ export function StudyCalendarView() {
                   </span>
                 )}
               </div>
-              <div className="text-[var(--nook-ink-muted)]">
+              <div className="leading-snug text-[var(--nook-ink-muted)]">
                 {isPt ? "Palavras" : "Words"}
               </div>
             </div>
 
             {langFilter !== "FR" && (
-              <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+              <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-baseline gap-1.5">
                   <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                     {knownSoFar.kanji.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
@@ -459,11 +459,11 @@ export function StudyCalendarView() {
                     </span>
                   )}
                 </div>
-                <div className="text-[var(--nook-ink-muted)]">Kanji</div>
+                <div className="leading-snug text-[var(--nook-ink-muted)]">Kanji</div>
               </div>
             )}
 
-            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                   {knownSoFar.grammarPoints.total.toLocaleString(
@@ -476,7 +476,7 @@ export function StudyCalendarView() {
                   </span>
                 )}
               </div>
-              <div className="truncate text-[var(--nook-ink-muted)]">
+              <div className="leading-snug text-[var(--nook-ink-muted)]">
                 {isPt ? "Pontos de gramática" : "Grammar points"}
               </div>
             </div>

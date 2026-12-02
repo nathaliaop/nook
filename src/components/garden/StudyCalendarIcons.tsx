@@ -215,9 +215,9 @@ export function CalendarGlyph({
 }
 
 /**
- * Bottom-anchored day icon stack:
- * 1 to 3 icons sit cleanly on the bottom row.
- * 4 to 5 icons place 3 on the bottom row and 1 to 2 right-aligned directly above.
+ * Responsive day icon stack:
+ * - Mobile (< sm): 10px icons wrapping neatly 2-per-row centered (22px wide, zero clipping even with all 5 icons).
+ * - Desktop (sm+): 1 to 3 icons sit on the bottom row; 4 to 5 place 3 on bottom and 1 to 2 right-aligned above.
  */
 export function CalendarDayIconStack({
   day,
@@ -233,18 +233,28 @@ export function CalendarDayIconStack({
   const { topRow, bottomRow } = splitBottomAnchoredIcons(icons);
 
   return (
-    <div className="flex flex-col gap-0.5" style={{ color: iconColor }}>
-      {topRow.length > 0 && (
-        <div className="flex items-center justify-end gap-1">
-          {topRow.map((type) => (
+    <div style={{ color: iconColor }}>
+      {/* Mobile: 10px icons, 2-per-row centered wrap (22px max width) */}
+      <div className="mx-auto flex max-w-[22px] flex-wrap items-center justify-center gap-0.5 sm:hidden">
+        {icons.map((type) => (
+          <CalendarGlyph key={type} type={type} size={10} />
+        ))}
+      </div>
+
+      {/* Desktop: bottom-anchored 3-across stack */}
+      <div className="hidden flex-col gap-0.5 sm:flex">
+        {topRow.length > 0 && (
+          <div className="flex items-center justify-end gap-1">
+            {topRow.map((type) => (
+              <CalendarGlyph key={type} type={type} size={size} />
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-1">
+          {bottomRow.map((type) => (
             <CalendarGlyph key={type} type={type} size={size} />
           ))}
         </div>
-      )}
-      <div className="flex items-center gap-1">
-        {bottomRow.map((type) => (
-          <CalendarGlyph key={type} type={type} size={size} />
-        ))}
       </div>
     </div>
   );

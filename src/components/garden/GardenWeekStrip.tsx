@@ -81,7 +81,7 @@ export function GardenWeekStrip() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {last7Keys.map((dateKey) => {
           const day = daysMap.get(dateKey);
           const level = getCalendarDayLevel(day);
@@ -97,7 +97,7 @@ export function GardenWeekStrip() {
               href={`/garden/calendar?date=${dateKey}`}
               onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
               onMouseLeave={() => setHovered(null)}
-              className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1.5 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
+              className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
               style={{
                 backgroundColor: palette.bg,
                 border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,

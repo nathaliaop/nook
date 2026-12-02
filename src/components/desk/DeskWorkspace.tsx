@@ -93,7 +93,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                 aria-selected={active}
                 type="button"
                 onClick={() => handleSelectTab(tab.key)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 transition-colors sm:gap-2 sm:px-3 ${
+                className={`flex min-w-0 items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 transition-colors sm:gap-2 sm:px-3 ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                     : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
