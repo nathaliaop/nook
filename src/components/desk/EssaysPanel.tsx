@@ -469,7 +469,6 @@ export function EssaysPanel() {
             <AiInviteNotice
               featureName={locale === "pt" ? "Correção com IA" : "AI grading"}
               isSignedIn={Boolean(cloudUser)}
-              userEmail={cloudUser?.email}
             />
           )}
 

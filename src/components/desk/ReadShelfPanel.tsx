@@ -528,7 +528,6 @@ export function ReadShelfPanel() {
             <AiInviteNotice
               featureName={isPt ? "Gerar leitura (IA)" : "AI story generator"}
               isSignedIn={Boolean(cloudUser)}
-              userEmail={cloudUser?.email}
             />
           ) : (
             <div className="space-y-3">

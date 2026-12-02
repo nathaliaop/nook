@@ -330,7 +330,6 @@ interface ChatPracticePanelProps {
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
   isSignedIn: boolean;
-  userEmail?: string | null;
   onSaveCompletedChat: (entry: {
     language: Language;
     prompt: string;
@@ -356,7 +355,6 @@ export function ChatPracticePanel({
   aiAllowed,
   aiStatusLoaded,
   isSignedIn,
-  userEmail,
   onSaveCompletedChat,
   renderFeedback,
 }: ChatPracticePanelProps) {
@@ -1163,7 +1161,6 @@ export function ChatPracticePanel({
         <AiInviteNotice
           featureName={isPt ? "Prática de conversação por voz" : "Spoken conversation practice"}
           isSignedIn={isSignedIn}
-          userEmail={userEmail}
         />
       </div>
     );

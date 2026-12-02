@@ -110,7 +110,6 @@ export function ChatTabPanel() {
           aiAllowed={aiAllowed}
           aiStatusLoaded={aiStatusLoaded}
           isSignedIn={Boolean(cloudUser)}
-          userEmail={cloudUser?.email}
           onSaveCompletedChat={(entry) =>
             saveComposition({ ...entry, kind: "chat" })
           }
