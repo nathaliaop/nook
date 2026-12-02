@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { isElevenLabsTtsConfigured } from "@/lib/audio/elevenlabs-tts";
 import {
   findWeeklyDocSyncTargetForEmail,
   getConfiguredDocIdsForUser,
@@ -16,9 +17,16 @@ export async function GET() {
   const weeklyDocSyncEligible = auth.allowed
     ? Boolean(findWeeklyDocSyncTargetForEmail(auth.email))
     : false;
+  const elevenLabsConfigured = isAdmin ? isElevenLabsTtsConfigured() : false;
 
   return NextResponse.json(
-    { allowed: auth.allowed, isAdmin, docsSyncAvailable, weeklyDocSyncEligible },
+    {
+      allowed: auth.allowed,
+      isAdmin,
+      docsSyncAvailable,
+      weeklyDocSyncEligible,
+      elevenLabsConfigured,
+    },
     {
       status: 200,
       headers: {

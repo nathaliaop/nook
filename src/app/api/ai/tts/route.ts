@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { z } from "zod";
 import {
+  isElevenLabsTtsConfigured,
+  synthesizeWithElevenLabsTts,
+} from "@/lib/audio/elevenlabs-tts";
+import {
   isGoogleCloudTtsConfigured,
   synthesizeWithGoogleCloudTts,
 } from "@/lib/audio/google-tts";
@@ -10,6 +14,7 @@ import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 const ttsRequestSchema = z.object({
   text: z.string().trim().min(1).max(1000),
   language: z.enum(["JP", "FR"]),
+  provider: z.enum(["google", "elevenlabs"]).optional(),
 });
 
 const EDGE_VOICES: Record<"JP" | "FR", string> = {
@@ -83,7 +88,24 @@ export async function POST(req: Request) {
     let audioBuffer: Buffer | null = null;
     let providerHeader = "edge-tts";
 
-    if (isGoogleCloudTtsConfigured()) {
+    // Admin-only opt-in to ElevenLabs for side-by-side comparison with Google Cloud TTS
+    if (body.provider === "elevenlabs" && auth.isAdmin && isElevenLabsTtsConfigured()) {
+      try {
+        const result = await synthesizeWithElevenLabsTts({
+          text: spokenText,
+          language: body.language,
+        });
+        audioBuffer = result.audio;
+        providerHeader = `elevenlabs (${result.voiceId})`;
+      } catch (elevenErr) {
+        console.warn(
+          "[tts] ElevenLabs TTS unavailable, falling back:",
+          elevenErr instanceof Error ? elevenErr.message : String(elevenErr)
+        );
+      }
+    }
+
+    if (!audioBuffer && isGoogleCloudTtsConfigured()) {
       try {
         const result = await synthesizeWithGoogleCloudTts({
           text: spokenText,

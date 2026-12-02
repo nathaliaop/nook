@@ -273,6 +273,7 @@ interface NookContextValue {
   isAdmin: boolean;
   docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
+  elevenLabsConfigured: boolean;
   aiStatusLoaded: boolean;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
@@ -296,6 +297,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
+  const [elevenLabsConfigured, setElevenLabsConfigured] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -370,12 +372,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             isAdmin?: boolean;
             docsSyncAvailable?: boolean;
             weeklyDocSyncEligible?: boolean;
+            elevenLabsConfigured?: boolean;
           };
           if (typeof cached.allowed === "boolean") {
             setAiAllowed(cached.allowed);
             setIsAdmin(Boolean(cached.isAdmin));
             setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
             setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
+            setElevenLabsConfigured(Boolean(cached.elevenLabsConfigured));
           }
         }
       } catch {
@@ -387,7 +391,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       .then((res) =>
         res.ok
           ? res.json()
-          : { allowed: false, isAdmin: false, docsSyncAvailable: false, weeklyDocSyncEligible: false }
+          : {
+              allowed: false,
+              isAdmin: false,
+              docsSyncAvailable: false,
+              weeklyDocSyncEligible: false,
+              elevenLabsConfigured: false,
+            }
       )
       .then(
         (data: {
@@ -395,6 +405,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           isAdmin?: boolean;
           docsSyncAvailable?: boolean;
           weeklyDocSyncEligible?: boolean;
+          elevenLabsConfigured?: boolean;
         }) => {
           if (cancelled) return;
           const next = {
@@ -402,11 +413,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             isAdmin: Boolean(data.isAdmin),
             docsSyncAvailable: Boolean(data.docsSyncAvailable),
             weeklyDocSyncEligible: Boolean(data.weeklyDocSyncEligible),
+            elevenLabsConfigured: Boolean(data.elevenLabsConfigured),
           };
           setAiAllowed(next.allowed);
           setIsAdmin(next.isAdmin);
           setDocsSyncAvailable(next.docsSyncAvailable);
           setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
+          setElevenLabsConfigured(next.elevenLabsConfigured);
           setAiStatusLoaded(true);
           try {
             window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
@@ -941,6 +954,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setIsAdmin(false);
     setDocsSyncAvailable(false);
     setWeeklyDocSyncEligible(false);
+    setElevenLabsConfigured(false);
     setSyncStatus("local");
     setSyncError(null);
     try {
@@ -2323,6 +2337,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         docsSyncAvailable,
         weeklyDocSyncEligible,
+        elevenLabsConfigured,
         aiStatusLoaded,
         syncStatus,
         syncError,
