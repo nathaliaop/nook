@@ -1,0 +1,406 @@
+import { createClient } from "@supabase/supabase-js";
+
+export type AiCreditFeatureId =
+  | "ask"
+  | "essay"
+  | "chat"
+  | "reading"
+  | "evaluate"
+  | "speech"
+  | "other";
+
+export interface AiUsageEventRecord {
+  surface: AiCreditFeatureId;
+  model: string;
+  costUsd: number;
+  promptTokens: number;
+  completionTokens: number;
+  createdAt: string;
+}
+
+export interface AiFeatureSpendRow {
+  id: AiCreditFeatureId;
+  costUsd: number;
+}
+
+export interface AiPeriodBreakdown {
+  totalUsd: number;
+  rows: AiFeatureSpendRow[];
+}
+
+export interface OpenRouterKeyStatus {
+  configured: boolean;
+  limitUsd: number | null;
+  remainingUsd: number | null;
+  spentUsd: number;
+  usageDailyUsd: number;
+  usageWeeklyUsd: number;
+  usageMonthlyUsd: number;
+  isLow: boolean;
+}
+
+export interface AiCreditsSnapshot {
+  keyStatus: OpenRouterKeyStatus;
+  walletRows: AiFeatureSpendRow[];
+  periods: {
+    today: AiPeriodBreakdown;
+    week: AiPeriodBreakdown;
+    month: AiPeriodBreakdown;
+  };
+  trackingActive: boolean;
+  fetchedAt: string;
+}
+
+const OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key";
+const LOW_BALANCE_USD_THRESHOLD = 1.0;
+const LOW_BALANCE_RATIO_THRESHOLD = 0.2;
+
+const MAX_MEMORY_EVENTS = 500;
+const memoryEvents: AiUsageEventRecord[] = [];
+
+export function normalizeCreditFeatureId(
+  surface: string | undefined
+): AiCreditFeatureId {
+  switch (surface) {
+    case "ask":
+    case "essay":
+    case "chat":
+    case "reading":
+    case "evaluate":
+    case "speech":
+      return surface;
+    default:
+      return "other";
+  }
+}
+
+export function extractOpenRouterCostUsd(usage: unknown): {
+  costUsd: number;
+  promptTokens: number;
+  completionTokens: number;
+} {
+  if (!usage || typeof usage !== "object") {
+    return { costUsd: 0, promptTokens: 0, completionTokens: 0 };
+  }
+  const u = usage as {
+    cost?: unknown;
+    cost_details?: { upstream_inference_cost?: unknown };
+    prompt_tokens?: unknown;
+    completion_tokens?: unknown;
+  };
+  const directCost =
+    typeof u.cost === "number" && Number.isFinite(u.cost) && u.cost >= 0
+      ? u.cost
+      : null;
+  const upstreamCost =
+    typeof u.cost_details?.upstream_inference_cost === "number" &&
+    Number.isFinite(u.cost_details.upstream_inference_cost) &&
+    u.cost_details.upstream_inference_cost >= 0
+      ? u.cost_details.upstream_inference_cost
+      : 0;
+  const promptTokens =
+    typeof u.prompt_tokens === "number" && Number.isFinite(u.prompt_tokens)
+      ? Math.max(0, Math.round(u.prompt_tokens))
+      : 0;
+  const completionTokens =
+    typeof u.completion_tokens === "number" && Number.isFinite(u.completion_tokens)
+      ? Math.max(0, Math.round(u.completion_tokens))
+      : 0;
+
+  return {
+    costUsd: directCost ?? upstreamCost,
+    promptTokens,
+    completionTokens,
+  };
+}
+
+function getServiceSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
+ * Best-effort server-side usage logger for OpenRouter calls.
+ * Never throws or slows down AI responses if Supabase or the migration is unavailable.
+ */
+export async function recordAiUsageEvent(params: {
+  surface?: string;
+  model: string;
+  usage: unknown;
+}): Promise<void> {
+  const { costUsd, promptTokens, completionTokens } = extractOpenRouterCostUsd(
+    params.usage
+  );
+  if (costUsd <= 0 && promptTokens === 0 && completionTokens === 0) return;
+
+  const event: AiUsageEventRecord = {
+    surface: normalizeCreditFeatureId(params.surface),
+    model: params.model,
+    costUsd,
+    promptTokens,
+    completionTokens,
+    createdAt: new Date().toISOString(),
+  };
+
+  memoryEvents.push(event);
+  if (memoryEvents.length > MAX_MEMORY_EVENTS) {
+    memoryEvents.splice(0, memoryEvents.length - MAX_MEMORY_EVENTS);
+  }
+
+  const supabase = getServiceSupabaseClient();
+  if (!supabase) return;
+
+  try {
+    await supabase.from("ai_usage_events").insert({
+      surface: event.surface,
+      model: event.model,
+      cost_usd: event.costUsd,
+      prompt_tokens: event.promptTokens,
+      completion_tokens: event.completionTokens,
+      created_at: event.createdAt,
+    });
+  } catch {
+    // Ignore logging errors so AI features stay resilient
+  }
+}
+
+export async function fetchOpenRouterKeyStatus(
+  apiKey: string | undefined = process.env.OPENROUTER_API_KEY,
+  fetchImpl: typeof fetch = fetch
+): Promise<OpenRouterKeyStatus> {
+  const trimmedKey = apiKey?.trim();
+  if (!trimmedKey) {
+    return {
+      configured: false,
+      limitUsd: null,
+      remainingUsd: null,
+      spentUsd: 0,
+      usageDailyUsd: 0,
+      usageWeeklyUsd: 0,
+      usageMonthlyUsd: 0,
+      isLow: false,
+    };
+  }
+
+  const res = await fetchImpl(OPENROUTER_KEY_URL, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${trimmedKey}`,
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (!res.ok) {
+    throw new Error(`OpenRouter key lookup failed (${res.status}).`);
+  }
+
+  const json = (await res.json()) as {
+    data?: {
+      limit?: number | null;
+      limit_remaining?: number | null;
+      usage?: number | null;
+      usage_daily?: number | null;
+      usage_weekly?: number | null;
+      usage_monthly?: number | null;
+      effective_budget?: { remaining_usd?: number | null } | null;
+    };
+  };
+
+  const d = json.data ?? {};
+  const spentUsd =
+    typeof d.usage === "number" && Number.isFinite(d.usage)
+      ? Math.max(0, d.usage)
+      : 0;
+  const limitUsd =
+    typeof d.limit === "number" && Number.isFinite(d.limit) && d.limit > 0
+      ? d.limit
+      : null;
+  const rawRemaining =
+    typeof d.limit_remaining === "number" && Number.isFinite(d.limit_remaining)
+      ? d.limit_remaining
+      : typeof d.effective_budget?.remaining_usd === "number" &&
+          Number.isFinite(d.effective_budget.remaining_usd)
+        ? d.effective_budget.remaining_usd
+        : limitUsd !== null
+          ? Math.max(0, limitUsd - spentUsd)
+          : null;
+  const remainingUsd = rawRemaining !== null ? Math.max(0, rawRemaining) : null;
+
+  const usageDailyUsd =
+    typeof d.usage_daily === "number" && Number.isFinite(d.usage_daily)
+      ? Math.max(0, d.usage_daily)
+      : 0;
+  const usageWeeklyUsd =
+    typeof d.usage_weekly === "number" && Number.isFinite(d.usage_weekly)
+      ? Math.max(0, d.usage_weekly)
+      : 0;
+  const usageMonthlyUsd =
+    typeof d.usage_monthly === "number" && Number.isFinite(d.usage_monthly)
+      ? Math.max(0, d.usage_monthly)
+      : 0;
+
+  const isLow =
+    remainingUsd !== null &&
+    (remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
+      (limitUsd !== null &&
+        limitUsd > 0 &&
+        remainingUsd / limitUsd <= LOW_BALANCE_RATIO_THRESHOLD));
+
+  return {
+    configured: true,
+    limitUsd,
+    remainingUsd,
+    spentUsd,
+    usageDailyUsd,
+    usageWeeklyUsd,
+    usageMonthlyUsd,
+    isLow,
+  };
+}
+
+function summarizeRows(events: AiUsageEventRecord[]): AiFeatureSpendRow[] {
+  const totals = new Map<AiCreditFeatureId, number>();
+  for (const e of events) {
+    if (!Number.isFinite(e.costUsd) || e.costUsd <= 0) continue;
+    totals.set(e.surface, (totals.get(e.surface) ?? 0) + e.costUsd);
+  }
+  return Array.from(totals.entries())
+    .map(([id, costUsd]) => ({ id, costUsd }))
+    .sort((a, b) =>
+      b.costUsd !== a.costUsd ? b.costUsd - a.costUsd : a.id.localeCompare(b.id)
+    );
+}
+
+export function aggregateAiUsageByPeriod(
+  events: AiUsageEventRecord[],
+  keyStatus: Pick<
+    OpenRouterKeyStatus,
+    "spentUsd" | "usageDailyUsd" | "usageWeeklyUsd" | "usageMonthlyUsd"
+  >,
+  now: Date = new Date()
+): {
+  walletRows: AiFeatureSpendRow[];
+  periods: {
+    today: AiPeriodBreakdown;
+    week: AiPeriodBreakdown;
+    month: AiPeriodBreakdown;
+  };
+} {
+  const nowMs = now.getTime();
+  const dayStartMs = nowMs - 24 * 60 * 60 * 1000;
+  const weekStartMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const monthStartMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  const todayEvents: AiUsageEventRecord[] = [];
+  const weekEvents: AiUsageEventRecord[] = [];
+  const monthEvents: AiUsageEventRecord[] = [];
+
+  for (const e of events) {
+    const ts = Date.parse(e.createdAt);
+    if (!Number.isFinite(ts)) continue;
+    if (ts >= monthStartMs) {
+      monthEvents.push(e);
+      if (ts >= weekStartMs) {
+        weekEvents.push(e);
+        if (ts >= dayStartMs) {
+          todayEvents.push(e);
+        }
+      }
+    }
+  }
+
+  const rawWalletRows = summarizeRows(events);
+  const trackedWalletSum = rawWalletRows.reduce((s, r) => s + r.costUsd, 0);
+  const walletRows = [...rawWalletRows];
+
+  // If OpenRouter reports earlier spend before per-feature tracking began, include it as "other"
+  const untrackedWalletDelta = keyStatus.spentUsd - trackedWalletSum;
+  if (untrackedWalletDelta >= 0.005) {
+    const existingOther = walletRows.find((r) => r.id === "other");
+    if (existingOther) {
+      existingOther.costUsd += untrackedWalletDelta;
+    } else {
+      walletRows.push({ id: "other", costUsd: untrackedWalletDelta });
+    }
+    walletRows.sort((a, b) =>
+      b.costUsd !== a.costUsd ? b.costUsd - a.costUsd : a.id.localeCompare(b.id)
+    );
+  }
+
+  const todayRows = summarizeRows(todayEvents);
+  const weekRows = summarizeRows(weekEvents);
+  const monthRows = summarizeRows(monthEvents);
+
+  const sumRows = (rows: AiFeatureSpendRow[]) =>
+    rows.reduce((s, r) => s + r.costUsd, 0);
+
+  return {
+    walletRows,
+    periods: {
+      today: {
+        totalUsd: Math.max(sumRows(todayRows), keyStatus.usageDailyUsd),
+        rows: todayRows,
+      },
+      week: {
+        totalUsd: Math.max(sumRows(weekRows), keyStatus.usageWeeklyUsd),
+        rows: weekRows,
+      },
+      month: {
+        totalUsd: Math.max(sumRows(monthRows), keyStatus.usageMonthlyUsd),
+        rows: monthRows,
+      },
+    },
+  };
+}
+
+export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
+  const keyStatus = await fetchOpenRouterKeyStatus();
+  let events: AiUsageEventRecord[] = [...memoryEvents];
+  let trackingActive = memoryEvents.length > 0;
+
+  const supabase = getServiceSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("ai_usage_events")
+        .select("surface, model, cost_usd, prompt_tokens, completion_tokens, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000);
+
+      if (!error && Array.isArray(data)) {
+        trackingActive = true;
+        events = data.map((row) => ({
+          surface: normalizeCreditFeatureId(
+            typeof row.surface === "string" ? row.surface : undefined
+          ),
+          model: typeof row.model === "string" ? row.model : "",
+          costUsd: typeof row.cost_usd === "number" ? row.cost_usd : 0,
+          promptTokens: typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0,
+          completionTokens:
+            typeof row.completion_tokens === "number" ? row.completion_tokens : 0,
+          createdAt:
+            typeof row.created_at === "string"
+              ? row.created_at
+              : new Date().toISOString(),
+        }));
+      }
+    } catch {
+      // Fall back cleanly to memory buffer if table is not created yet
+    }
+  }
+
+  const aggregated = aggregateAiUsageByPeriod(events, keyStatus);
+
+  return {
+    keyStatus,
+    walletRows: aggregated.walletRows,
+    periods: aggregated.periods,
+    trackingActive,
+    fetchedAt: new Date().toISOString(),
+  };
+}

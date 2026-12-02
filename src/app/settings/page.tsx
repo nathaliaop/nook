@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -577,6 +578,8 @@ export default function SettingsPage() {
           <p className="text-xs text-[var(--nook-danger)]">{authError ?? syncError}</p>
         )}
       </section>
+
+      {isAdmin && <AiCreditsCard />}
 
       {/* Google Docs & JSON Backup */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">

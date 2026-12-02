@@ -1,4 +1,5 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
+import { recordAiUsageEvent } from "@/lib/ai/credits";
 import {
   filterKanaFlagsToStudiedKanji,
   getBkbKanjiUnitCodeMap,
@@ -278,8 +279,15 @@ async function callOpenRouter(params: {
   }
 
   const data = (await res.json()) as {
+    model?: string;
+    usage?: unknown;
     choices?: Array<{ message?: { content?: string } }>;
   };
+  void recordAiUsageEvent({
+    surface: params.surface,
+    model: data.model ?? params.model,
+    usage: data.usage,
+  });
   return data.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
@@ -800,8 +808,15 @@ async function callOpenRouterWithAudio(params: {
   }
 
   const data = (await res.json()) as {
+    model?: string;
+    usage?: unknown;
     choices?: Array<{ message?: { content?: string } }>;
   };
+  void recordAiUsageEvent({
+    surface: params.surface,
+    model: data.model ?? params.model,
+    usage: data.usage,
+  });
   return data.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
