@@ -282,36 +282,36 @@ export function CalendarStatsCards({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
+      <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
           <CalendarGlyph type="calendar" size={15} />
         </span>
-        <div>
+        <div className="min-w-0">
           <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
             {summary.activeDays}
           </div>
-          <div className="text-xs text-[var(--nook-ink-muted)]">
+          <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
             {isPt ? "Dias ativos" : "Active days"}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+      <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
           <CalendarGlyph type="bloom" size={16} />
         </span>
-        <div>
+        <div className="min-w-0">
           <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
             {summary.counts.bloom}
           </div>
-          <div className="text-xs text-[var(--nook-ink-muted)]">
+          <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
             {isPt ? "Florações plenas" : "Full blooms"}
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+      <div className="col-span-2 flex flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:col-span-1 sm:px-3.5 sm:py-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
             {summary.activitiesTotal}

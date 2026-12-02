@@ -705,6 +705,17 @@ export function formatShortMonthName(monthIndex: number, locale: UiLocale): stri
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
+export function formatAbbrevMonthName(monthIndex: number, locale: UiLocale): string {
+  const dt = new Date(Date.UTC(2026, monthIndex, 1));
+  const raw = new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", {
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(dt)
+    .replace(/\.$/, "");
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 export function formatShortWeekdayForKey(dateKey: string, locale: UiLocale): string {
   const parsed = parseDateKey(dateKey);
   if (!parsed) return "";

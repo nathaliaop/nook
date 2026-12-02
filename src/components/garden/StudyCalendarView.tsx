@@ -8,6 +8,7 @@ import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   buildStudyCalendarMap,
   computeKnownSoFar,
+  formatAbbrevMonthName,
   formatDateKey,
   formatMonthTitle,
   formatReadableDateKey,
@@ -357,30 +358,32 @@ export function StudyCalendarView() {
             </div>
           </div>
         ) : (
-          /* Year view: 12 mini-months with Pure sage heatmap tiles */
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          /* Year view: 3x4 grid (borderless on mobile so all 12 months fit on one screen, boxed on sm+) */
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:gap-3">
             {Array.from({ length: 12 }, (_, monthIndex) => {
               const mFirstDow = getFirstWeekdayOfMonth(cursorYear, monthIndex);
               const mDays = getDaysInMonth(cursorYear, monthIndex);
               const mName = formatShortMonthName(monthIndex, locale);
+              const mAbbrev = formatAbbrevMonthName(monthIndex, locale);
 
               return (
                 <div
                   key={monthIndex}
-                  className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3"
+                  className="min-w-0 space-y-1.5 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3"
                 >
                   <button
                     type="button"
                     onClick={() => openMonthFromYear(monthIndex)}
                     className="flex w-full items-center justify-between text-left text-xs font-semibold text-[var(--nook-ink)] transition-colors hover:text-[var(--nook-accent)]"
                   >
-                    <span>{mName}</span>
-                    <span className="text-[11px] font-normal text-[var(--nook-ink-subtle)]">
+                    <span className="sm:hidden">{mAbbrev}</span>
+                    <span className="hidden sm:inline">{mName}</span>
+                    <span className="hidden text-[11px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
                       →
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="grid grid-cols-7 gap-[2px] sm:gap-1">
                     {Array.from({ length: mFirstDow }, (_, padIdx) => (
                       <div key={`ypad-${monthIndex}-${padIdx}`} aria-hidden="true" />
                     ))}
@@ -403,7 +406,7 @@ export function StudyCalendarView() {
                             updateHover(dateKey, e.clientX, e.clientY)
                           }
                           onMouseLeave={() => setHovered(null)}
-                          className={`aspect-square w-full rounded-[4px] transition-transform hover:scale-110 ${
+                          className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-110 sm:rounded-[4px] ${
                             isFuture ? "opacity-35" : ""
                           }`}
                           style={{
