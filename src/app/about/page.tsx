@@ -152,6 +152,11 @@ export default function AboutPage() {
             {t.about.exerciseTypesHeading}
           </h2>
           <div className="flex flex-wrap items-center gap-1.5">
+            {current.type === "kanji" && (
+              <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] text-[var(--nook-ink-muted)]">
+                {locale === "pt" ? "Apenas japonês" : "Japanese only"}
+              </span>
+            )}
             {current.aiOnly && (
               <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] text-[var(--nook-ink-muted)]">
                 {t.common.aiInviteOnly}
