@@ -162,13 +162,7 @@ export default function AboutPage() {
                 {t.common.aiInviteOnly}
               </span>
             )}
-            <span
-              className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                current.quickEligible
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "bg-[var(--nook-surface-2)] text-[var(--nook-ink-subtle)]"
-              }`}
-            >
+            <span className="rounded-md bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
               {current.quickEligible ? t.about.includedInQuick : t.about.fullSession}
             </span>
           </div>
