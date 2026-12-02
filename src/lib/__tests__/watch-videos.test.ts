@@ -8,6 +8,7 @@ import {
   getYoutubeEmbedUrl,
   getYoutubeThumbnailUrl,
   getYoutubeWatchUrl,
+  inferWatchVideoLanguage,
   isCustomWatchRowPayload,
   sanitizeCustomWatchVideo,
   toCustomWatchRowPayload,
@@ -72,6 +73,65 @@ describe("Desk Watch video helpers and curated catalog", () => {
     );
     expect(toWatchCompletedId("fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
     expect(toWatchCompletedId("watch:fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
+  });
+
+  it("infers JP or FR from video metadata, captions, and transcript, and returns null when ambiguous", () => {
+    expect(
+      inferWatchVideoLanguage({
+        title: "知ってる？ちょっとニュースな話",
+        authorName: "朝日小学生新聞",
+      })
+    ).toBe("JP");
+    expect(
+      inferWatchVideoLanguage({
+        title: "Easy Japanese 1 - Typical Japanese",
+        authorName: "Easy Languages",
+      })
+    ).toBe("JP");
+    expect(
+      inferWatchVideoLanguage({
+        title: "Japanese Café Vlog",
+        authorName: "Daily Tokyo",
+      })
+    ).toBe("JP");
+    expect(
+      inferWatchVideoLanguage({
+        title: "What Parisians like and dislike about Paris? | Easy French 77",
+        authorName: "Easy Languages",
+      })
+    ).toBe("FR");
+    expect(
+      inferWatchVideoLanguage({
+        title: "À quoi ça sert de dormir ?",
+        authorName: "1 jour, 1 question",
+      })
+    ).toBe("FR");
+    expect(
+      inferWatchVideoLanguage({
+        title: "Voyage au Japon : 10 choses à savoir",
+        authorName: "Bruno",
+      })
+    ).toBe("FR");
+    expect(
+      inferWatchVideoLanguage({
+        title: "Morning routine vlog",
+        authorName: "Daily Life",
+        captionLanguage: "ja",
+      })
+    ).toBe("JP");
+    expect(
+      inferWatchVideoLanguage({
+        title: "Morning routine vlog",
+        authorName: "Daily Life",
+        transcript: "Bonjour à tous, aujourd'hui on prépare un café.",
+      })
+    ).toBe("FR");
+    expect(
+      inferWatchVideoLanguage({
+        title: "How to make coffee at home",
+        authorName: "James Hoffmann",
+      })
+    ).toBeNull();
   });
 
   it("sanitizes custom Watch videos, strips legacy 3-minute trim fields, and preserves cached AI quizzes", () => {

@@ -20,7 +20,8 @@ export async function GET(req: NextRequest) {
 
   const checkCaptions = req.nextUrl.searchParams.get("checkCaptions") === "1";
   const langParam = req.nextUrl.searchParams.get("language");
-  const language: Language = langParam === "JP" ? "JP" : "FR";
+  const language: Language | undefined =
+    langParam === "JP" ? "JP" : langParam === "FR" ? "FR" : undefined;
   const supadataReady = isSupadataConfigured();
 
   const oembedUrl = new URL("https://www.youtube.com/oembed");

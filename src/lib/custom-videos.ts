@@ -111,6 +111,68 @@ export function getYoutubeWatchUrl(
   return url.toString();
 }
 
+const JP_SCRIPT_RE = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/;
+const FR_DIACRITIC_RE = /[àâæçéèêëîïôœùûüÿ]/gi;
+const JP_STRONG_KEYWORD_RE =
+  /\b(japanese|nihongo|jlpt|kanji|hiragana|katakana|romaji|furigana)\b/gi;
+const JP_SOFT_KEYWORD_RE = /\b(japan|tokyo|osaka|kyoto|sendai)\b/gi;
+const FR_STRONG_KEYWORD_RE =
+  /\b(french|fran[çc]ais|fran[çc]aise|france|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd'hui|bonjour|salut|merci|francophone|apprendre)\b/gi;
+const FR_SOFT_KEYWORD_RE =
+  /\b(quoi|avec|dans|pour|mais|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)\b/gi;
+const FR_ELISION_RE = /(?:^|[\s(])(?:c|d|j|l|n|qu|s)['’][a-zàâæçéèêëîïôœùûüÿ]/gi;
+
+function scoreTextLanguage(text: string): { jp: number; fr: number } {
+  if (!text.trim()) return { jp: 0, fr: 0 };
+  if (JP_SCRIPT_RE.test(text)) {
+    return { jp: 100, fr: 0 };
+  }
+
+  const jpStrong = (text.match(JP_STRONG_KEYWORD_RE) ?? []).length;
+  const jpSoft = (text.match(JP_SOFT_KEYWORD_RE) ?? []).length;
+  const frStrong = (text.match(FR_STRONG_KEYWORD_RE) ?? []).length;
+  const frSoft = (text.match(FR_SOFT_KEYWORD_RE) ?? []).length;
+  const frDiacritics = Math.min(3, (text.match(FR_DIACRITIC_RE) ?? []).length);
+  const frElisions = (text.match(FR_ELISION_RE) ?? []).length;
+
+  return {
+    jp: jpStrong * 3 + jpSoft * 2,
+    fr: frStrong * 3 + frSoft + frDiacritics + frElisions * 2,
+  };
+}
+
+/**
+ * Infers whether a YouTube video is Japanese ("JP") or French ("FR") from its
+ * caption language, pasted transcript, title, and channel name.
+ * Returns null when the signals are genuinely ambiguous (e.g. an English-only title).
+ */
+export function inferWatchVideoLanguage(signals: {
+  title?: string | null;
+  authorName?: string | null;
+  captionLanguage?: string | null;
+  transcript?: string | null;
+}): Language | null {
+  const cap = signals.captionLanguage?.trim().toLowerCase() ?? "";
+  if (cap === "ja" || cap.startsWith("ja-")) return "JP";
+  if (cap === "fr" || cap.startsWith("fr-")) return "FR";
+
+  const transcript = signals.transcript?.trim() ?? "";
+  if (transcript.length >= 10) {
+    const tScore = scoreTextLanguage(transcript);
+    if (tScore.jp > tScore.fr) return "JP";
+    if (tScore.fr > tScore.jp) return "FR";
+  }
+
+  const metaText = [signals.title ?? "", signals.authorName ?? ""]
+    .filter(Boolean)
+    .join(" ");
+  const mScore = scoreTextLanguage(metaText);
+  if (mScore.jp === 0 && mScore.fr === 0) return null;
+  if (mScore.jp > mScore.fr) return "JP";
+  if (mScore.fr > mScore.jp) return "FR";
+  return null;
+}
+
 export function toWatchCompletedId(videoId: string): string {
   return videoId.startsWith(WATCH_COMPLETED_PREFIX)
     ? videoId

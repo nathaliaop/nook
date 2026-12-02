@@ -123,9 +123,26 @@ export function extractCaptionTracksFromWatchHtml(html: string): YoutubeCaptionT
 
 export function pickBestCaptionTrack(
   tracks: YoutubeCaptionTrackInfo[],
-  language: Language
+  language?: Language
 ): YoutubeCaptionTrackInfo | null {
   if (tracks.length === 0) return null;
+
+  if (!language) {
+    const isTarget = (code: string) =>
+      code === "ja" ||
+      code.startsWith("ja-") ||
+      code === "fr" ||
+      code.startsWith("fr-");
+    const targetManual = tracks.find(
+      (t) => isTarget(t.languageCode) && t.kind !== "asr"
+    );
+    if (targetManual) return targetManual;
+    const targetAsr = tracks.find((t) => isTarget(t.languageCode));
+    if (targetAsr) return targetAsr;
+    const anyManual = tracks.find((t) => t.kind !== "asr");
+    return anyManual ?? tracks[0];
+  }
+
   const targetPrefix = language === "JP" ? "ja" : "fr";
 
   const exactManual = tracks.find(
@@ -406,7 +423,7 @@ export async function fetchSupadataYoutubeTranscript(
 
 export async function checkYoutubeCaptionsAvailability(
   youtubeId: string,
-  language: Language,
+  language?: Language,
   fetchImpl: typeof fetch = fetch
 ): Promise<YoutubeCaptionCheckResult> {
   const tracks = await fetchWatchPageCaptionTracks(youtubeId, fetchImpl);

@@ -22,6 +22,7 @@ import {
   buildCustomWatchVideo,
   extractYoutubeVideoId,
   getYoutubeThumbnailUrl,
+  inferWatchVideoLanguage,
   toWatchCompletedId,
 } from "@/lib/custom-videos";
 import type { Language } from "@/types/nook";
@@ -34,6 +35,7 @@ interface OembedPreviewMeta {
   videoId: string;
   title: string | null;
   authorName: string | null;
+  captionLanguage: string | null;
   captionState: CaptionCheckState;
   captionSource: "youtube" | "supadata" | null;
 }
@@ -68,9 +70,7 @@ export function WatchShelfPanel() {
   // Add YouTube link inline drawer
   const [addOpen, setAddOpen] = useState(false);
   const [urlInput, setUrlInput] = useState("");
-  const [composerLang, setComposerLang] = useState<Language>(
-    langFilter === "JP" ? "JP" : "FR"
-  );
+  const [manualComposerLang, setManualComposerLang] = useState<Language | null>(null);
   const [previewMeta, setPreviewMeta] = useState<OembedPreviewMeta | null>(null);
   const [pastedTranscript, setPastedTranscript] = useState("");
   const transcriptLimitWarning = useInputLimitWarning(
@@ -86,9 +86,6 @@ export function WatchShelfPanel() {
     Record<string, WatchQuizGenStatus>
   >({});
   const lastQuizRequestRef = useRef<Record<string, BackgroundQuizRequest>>({});
-
-  const activeComposerLang: Language =
-    langFilter === "ALL" ? composerLang : langFilter;
 
   const parsedPreviewId = useMemo(
     () => extractYoutubeVideoId(urlInput),
@@ -173,7 +170,7 @@ export function WatchShelfPanel() {
 
   const activeLookupKey =
     addOpen && parsedPreviewId && !duplicateVideo
-      ? `${parsedPreviewId}:${activeComposerLang}:${aiAllowed ? 1 : 0}`
+      ? `${parsedPreviewId}:${langFilter}:${aiAllowed ? 1 : 0}`
       : null;
 
   const activePreviewMeta =
@@ -188,6 +185,35 @@ export function WatchShelfPanel() {
       ? activePreviewMeta.captionState
       : "checking";
 
+  const inferredComposerLang = useMemo<Language | null>(() => {
+    if (langFilter !== "ALL") return langFilter;
+    return inferWatchVideoLanguage({
+      title: activePreviewMeta?.title,
+      authorName: activePreviewMeta?.authorName,
+      captionLanguage: activePreviewMeta?.captionLanguage,
+      transcript: pastedTranscript,
+    });
+  }, [
+    activePreviewMeta?.authorName,
+    activePreviewMeta?.captionLanguage,
+    activePreviewMeta?.title,
+    langFilter,
+    pastedTranscript,
+  ]);
+
+  const resolvedComposerLang: Language | null =
+    langFilter !== "ALL"
+      ? langFilter
+      : manualComposerLang ?? inferredComposerLang;
+
+  const needsLanguagePick = Boolean(
+    langFilter === "ALL" &&
+      parsedPreviewId &&
+      !duplicateVideo &&
+      !loadingPreview &&
+      resolvedComposerLang === null
+  );
+
   // Auto-fetch YouTube oEmbed metadata + optional caption availability check on paste
   useEffect(() => {
     if (!activeLookupKey || !parsedPreviewId) {
@@ -198,7 +224,9 @@ export function WatchShelfPanel() {
     const params = new URLSearchParams({ videoId: parsedPreviewId });
     if (aiAllowed) {
       params.set("checkCaptions", "1");
-      params.set("language", activeComposerLang);
+      if (langFilter !== "ALL") {
+        params.set("language", langFilter);
+      }
     }
 
     void (async () => {
@@ -213,6 +241,7 @@ export function WatchShelfPanel() {
               videoId: parsedPreviewId,
               title: null,
               authorName: null,
+              captionLanguage: null,
               captionState: aiAllowed ? "warning" : "idle",
               captionSource: null,
             });
@@ -223,6 +252,7 @@ export function WatchShelfPanel() {
           title?: string | null;
           authorName?: string | null;
           captionsAvailable?: boolean;
+          captionLanguage?: string | null;
           captionSource?: "youtube" | "supadata" | null;
         };
         if (controller.signal.aborted) return;
@@ -231,6 +261,7 @@ export function WatchShelfPanel() {
           videoId: parsedPreviewId,
           title: meta.title ?? null,
           authorName: meta.authorName ?? null,
+          captionLanguage: meta.captionLanguage ?? null,
           captionState: aiAllowed
             ? meta.captionsAvailable
               ? "ready"
@@ -245,6 +276,7 @@ export function WatchShelfPanel() {
             videoId: parsedPreviewId,
             title: null,
             authorName: null,
+            captionLanguage: null,
             captionState: aiAllowed ? "warning" : "idle",
             captionSource: null,
           });
@@ -253,7 +285,7 @@ export function WatchShelfPanel() {
     })();
 
     return () => controller.abort();
-  }, [activeComposerLang, activeLookupKey, aiAllowed, parsedPreviewId]);
+  }, [activeLookupKey, aiAllowed, langFilter, parsedPreviewId]);
 
   const openVideoItem = useMemo(
     () =>
@@ -384,6 +416,7 @@ export function WatchShelfPanel() {
 
   const resetComposer = useCallback(() => {
     setUrlInput("");
+    setManualComposerLang(null);
     setPreviewMeta(null);
     setPastedTranscript("");
     setComposerError(null);
@@ -419,6 +452,8 @@ export function WatchShelfPanel() {
       previewMeta?.videoId === youtubeId && previewMeta.authorName
         ? previewMeta.authorName
         : "YouTube";
+    let resolvedCaptionLanguage =
+      previewMeta?.videoId === youtubeId ? previewMeta.captionLanguage : null;
 
     if (!resolvedTitle) {
       try {
@@ -429,6 +464,7 @@ export function WatchShelfPanel() {
           const meta = (await res.json()) as {
             title?: string | null;
             authorName?: string | null;
+            captionLanguage?: string | null;
           };
           if (meta.title) {
             resolvedTitle = meta.title;
@@ -436,13 +472,47 @@ export function WatchShelfPanel() {
           if (meta.authorName) {
             resolvedChannel = meta.authorName;
           }
+          if (meta.captionLanguage) {
+            resolvedCaptionLanguage = meta.captionLanguage;
+          }
         }
       } catch {
         // Offline or oEmbed unavailable: fall back cleanly to default title
       }
     }
 
+    const finalLanguage: Language | null =
+      langFilter !== "ALL"
+        ? langFilter
+        : manualComposerLang ??
+          inferWatchVideoLanguage({
+            title: resolvedTitle,
+            authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
+            captionLanguage: resolvedCaptionLanguage,
+            transcript: pastedTranscript,
+          });
+
     setSavingMode(null);
+
+    if (!finalLanguage) {
+      if (activeLookupKey && !activePreviewMeta) {
+        setPreviewMeta({
+          lookupKey: activeLookupKey,
+          videoId: youtubeId,
+          title: resolvedTitle || null,
+          authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
+          captionLanguage: resolvedCaptionLanguage,
+          captionState: aiAllowed ? "warning" : "idle",
+          captionSource: null,
+        });
+      }
+      setComposerError(
+        isPt
+          ? "Não deu para identificar o idioma pelo título. Escolha JP ou FR abaixo."
+          : "Couldn't tell the language from the title. Pick JP or FR below."
+      );
+      return;
+    }
 
     const manualTranscript = pastedTranscript.trim();
     const shouldGenerateQuiz =
@@ -451,7 +521,7 @@ export function WatchShelfPanel() {
       (manualTranscript.length >= 40 || captionCheckState !== "warning");
 
     const created = buildCustomWatchVideo({
-      language: activeComposerLang,
+      language: finalLanguage,
       youtubeId,
       title: resolvedTitle,
       channel: resolvedChannel,
@@ -593,29 +663,8 @@ export function WatchShelfPanel() {
       {/* Inline Add YouTube link drawer */}
       {addOpen && (
         <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[var(--nook-ink)]">
-              {isPt ? "Adicionar vídeo do YouTube" : "Add a YouTube video"}
-            </span>
-
-            {langFilter === "ALL" && (
-              <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
-                {(["JP", "FR"] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setComposerLang(l)}
-                    className={`rounded-md px-2 py-0.5 transition-colors ${
-                      activeComposerLang === l
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="text-xs font-semibold text-[var(--nook-ink)]">
+            {isPt ? "Adicionar vídeo do YouTube" : "Add a YouTube video"}
           </div>
 
           <input
@@ -626,6 +675,7 @@ export function WatchShelfPanel() {
               const nextId = extractYoutubeVideoId(nextUrl);
               if (nextId !== parsedPreviewId) {
                 setPastedTranscript("");
+                setManualComposerLang(null);
               }
               setUrlInput(nextUrl);
               if (composerError) setComposerError(null);
@@ -668,6 +718,53 @@ export function WatchShelfPanel() {
                       ? activePreviewMeta.authorName
                       : `youtube.com/watch?v=${parsedPreviewId}`}
                 </div>
+              </div>
+              {langFilter === "ALL" &&
+                !duplicateVideo &&
+                !loadingPreview &&
+                resolvedComposerLang && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setManualComposerLang(
+                        resolvedComposerLang === "JP" ? "FR" : "JP"
+                      )
+                    }
+                    title={
+                      isPt
+                        ? "Idioma detectado. Toque para trocar."
+                        : "Detected language. Tap to switch."
+                    }
+                    className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                  >
+                    {resolvedComposerLang}
+                  </button>
+                )}
+            </div>
+          )}
+
+          {/* Only ask JP vs FR if the title and channel give no clear language signal */}
+          {needsLanguagePick && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs">
+              <span className="text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "Idioma do vídeo"
+                  : "Video language"}
+              </span>
+              <div className="inline-flex items-center gap-1.5">
+                {(["JP", "FR"] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => {
+                      setManualComposerLang(l);
+                      if (composerError) setComposerError(null);
+                    }}
+                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                  >
+                    {l}
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -818,7 +915,7 @@ export function WatchShelfPanel() {
             {canOfferSkipQuiz && (
               <button
                 type="button"
-                disabled={!urlInput.trim() || savingCustom}
+                disabled={!urlInput.trim() || savingCustom || needsLanguagePick}
                 onClick={() => void handleSaveCustomVideo({ skipQuiz: true })}
                 className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
@@ -833,7 +930,7 @@ export function WatchShelfPanel() {
             )}
             <button
               type="button"
-              disabled={!urlInput.trim() || savingCustom}
+              disabled={!urlInput.trim() || savingCustom || needsLanguagePick}
               onClick={() => void handleSaveCustomVideo()}
               className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
             >
