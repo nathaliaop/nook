@@ -195,7 +195,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(new Date(shifted["item-jp-vocab"].fsrsCard.due).getTime()).toBe(expectedMs);
   });
 
-  it("tracks Weak Spots only in Maintenance using the 3/3/3/6 lifecycle and excludes Sprint misses", () => {
+  it("tracks Weak Spots only in Maintenance using the 3/3/2/6 lifecycle and excludes Sprint misses", () => {
     const unitStates: Record<string, UnitStatus> = {
       "mnn-33": "maintenance",
       "mnn-32": "locked",
@@ -254,23 +254,12 @@ describe("FSRS binary scheduler & queue", () => {
       getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL")
     ).toHaveLength(0);
 
-    // 4. Enter Recent a 2nd time, clear it, then enter a 3rd time -> becomes Recurring
-    for (let cycle = 0; cycle < 2; cycle++) {
-      for (let m = 0; m < 3; m++) {
-        maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
-          unitStatus: "maintenance",
-          now: new Date(t0.getTime() + (20 + cycle * 10 + m) * 3600_000),
-        });
-      }
-      if (cycle === 0) {
-        // Clear 2nd entry with 3 Rights
-        for (let r = 0; r < 3; r++) {
-          maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", true, {
-            unitStatus: "maintenance",
-            now: new Date(t0.getTime() + (25 + r) * 3600_000),
-          });
-        }
-      }
+    // 4. Enter Recent a 2nd time -> becomes Recurring (entryCount = 2)
+    for (let m = 0; m < 3; m++) {
+      maintRev = gradeBinaryReview(maintRev, "item-jp-vocab", false, {
+        unitStatus: "maintenance",
+        now: new Date(t0.getTime() + (20 + m) * 3600_000),
+      });
     }
 
     weak = getWeakSpots(items, { "item-jp-vocab": maintRev }, unitStates, "ALL");

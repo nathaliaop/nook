@@ -19,7 +19,7 @@ import type {
 export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
-export const WEAK_SPOT_RECURRING_ENTRIES = 3; // 3 total entries into Recent -> Recurring
+export const WEAK_SPOT_RECURRING_ENTRIES = 2; // 2 total entries into Recent -> Recurring
 export const WEAK_SPOT_RECURRING_CLEAR_RIGHTS = 6; // 6 consecutive Maintenance Rights -> clears Recurring
 
 export interface WeakSpotEntry {
@@ -379,7 +379,7 @@ export function updateWeakSpotMemory(
  * Pure binary FSRS grading: Wrong -> Again, Right -> Good.
  * - Backlog trickle items graded Right on first sight jump 30+ days immediately.
  * - Sprint items increment sprintRightCount on Right and reset to 0 on Wrong.
- * - Maintenance items update Weak Spots memory under the 3/3/3/6 lifecycle.
+ * - Maintenance items update Weak Spots memory under the 3/3/2/6 lifecycle.
  */
 export function gradeBinaryReview(
   existing: ReviewState | undefined,
@@ -949,7 +949,7 @@ export function getNextDueDate(params: {
 }
 
 /**
- * Weak Spots: Maintenance cards that entered Recent (3 misses) or Recurring (3 entries),
+ * Weak Spots: Maintenance cards that entered Recent (3 misses) or Recurring (2 entries),
  * cleared after 3 consecutive Rights (Recent) and 6 consecutive Rights (Recurring).
  */
 export function getWeakSpots(
