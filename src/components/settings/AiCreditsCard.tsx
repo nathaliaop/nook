@@ -82,7 +82,6 @@ export function AiCreditsCard() {
 
   const [snapshot, setSnapshot] = useState<AiCreditsSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<CreditPeriod>("month");
   const [isLightTheme, setIsLightTheme] = useState(false);
@@ -125,8 +124,8 @@ export function AiCreditsCard() {
     return (await res.json()) as AiCreditsSnapshot;
   }, []);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
+  const handleRetry = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const data = await fetchCreditsData();
@@ -141,7 +140,6 @@ export function AiCreditsCard() {
       );
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [fetchCreditsData, isPt]);
 
@@ -197,7 +195,7 @@ export function AiCreditsCard() {
           </span>
           <button
             type="button"
-            onClick={() => void handleRefresh()}
+            onClick={() => void handleRetry()}
             className="text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
           >
             {isPt ? "Tentar novamente" : "Retry"}
@@ -273,33 +271,9 @@ export function AiCreditsCard() {
     <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
       {/* Header: title on left, balance readout on right */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {isPt ? "Créditos de IA" : "AI Credits"}
-          </span>
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            disabled={refreshing}
-            aria-label={isPt ? "Atualizar créditos" : "Refresh credits"}
-            title={isPt ? "Atualizar" : "Refresh"}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)] disabled:opacity-40"
-          >
-            <svg
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <polyline points="21 3 21 9 15 9" />
-            </svg>
-          </button>
-        </div>
+        <span className="text-sm font-medium text-[var(--nook-ink)]">
+          {isPt ? "Créditos de IA" : "AI Credits"}
+        </span>
 
         <div className="text-right">
           {keyStatus.remainingUsd !== null ? (
