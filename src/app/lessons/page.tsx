@@ -11,6 +11,12 @@ import {
   getDefiSubLessons,
   getDefiSubLessonStatus,
 } from "@/lib/defi-lessons";
+import {
+  getUnitMasteryStats,
+  isAiOnlyExerciseType,
+  isStudyStreamExcludedType,
+  SPRINT_MASTERY_THRESHOLD,
+} from "@/lib/fsrs";
 import type { CurriculumUnit, StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
 
 interface TextbookSection {
@@ -108,6 +114,7 @@ export default function LessonsPage() {
     allItems,
     langFilter,
     weakSpots,
+    aiAllowed,
     toggleUnitStudied,
     setUnitMode,
     toggleDefiLessonStudied,
@@ -194,7 +201,7 @@ export default function LessonsPage() {
               const unitItems = itemsByUnit.get(unit.id) ?? [];
               const subLessons = getDefiSubLessons(unit.id, unitItems);
               // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
-              return [...subLessons].reverse().map((sub) => ({ unit, sub }));
+              return [...subLessons].reverse().map((sub) => ({ unit, unitItems, sub }));
             });
 
             return (
@@ -209,7 +216,7 @@ export default function LessonsPage() {
                 </div>
 
                 <div className="divide-y divide-[var(--nook-border)]">
-                  {flatDefiRows.map(({ unit, sub }) => {
+                  {flatDefiRows.map(({ unit, unitItems, sub }) => {
                     const status = state.unitStates[unit.id] ?? "locked";
                     const subStatus = getDefiSubLessonStatus(
                       unit.id,
@@ -223,11 +230,26 @@ export default function LessonsPage() {
                     const lessonCode = `${unit.code} ${sub.code}`;
                     const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
 
+                    const subItemIdSet = new Set(sub.itemIds);
+                    const eligibleSubItems = unitItems.filter(
+                      (i) =>
+                        subItemIdSet.has(i.id) &&
+                        !isStudyStreamExcludedType(i.exerciseType) &&
+                        (aiAllowed || !isAiOnlyExerciseType(i.exerciseType))
+                    );
+                    const subTotal = eligibleSubItems.length;
+                    const subMastered = eligibleSubItems.filter(
+                      (i) =>
+                        (state.reviewStates[i.id]?.sprintRightCount ?? 0) >=
+                        SPRINT_MASTERY_THRESHOLD
+                    ).length;
+                    const pct = subTotal > 0 ? Math.round((subMastered / subTotal) * 100) : 0;
+
                     return (
                       <div
                         key={`${unit.id}-${sub.index}`}
                         onClick={() => handleOpenLesson(unit, sub.index)}
-                        className={`flex cursor-pointer items-start gap-3.5 px-5 py-3.5 transition-colors sm:items-center ${
+                        className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                           isSprint
                             ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                             : isChecked
@@ -235,22 +257,39 @@ export default function LessonsPage() {
                               : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
                         }`}
                       >
-                        <LessonStatusCheckbox
-                          status={subStatus}
-                          label={`${lessonCode} ${rowTitle}`}
-                          locale={locale}
-                          onCycle={() =>
-                            cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
-                          }
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
-                            <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
-                              {lessonCode}
-                            </span>
-                            {rowTitle}
+                        <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+                          <LessonStatusCheckbox
+                            status={subStatus}
+                            label={`${lessonCode} ${rowTitle}`}
+                            locale={locale}
+                            onCycle={() =>
+                              cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
+                            }
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
+                              <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
+                                {lessonCode}
+                              </span>
+                              {rowTitle}
+                            </div>
                           </div>
                         </div>
+
+                        {isSprint && subTotal > 0 && (
+                          <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
+                            <span className="text-xs font-medium text-[var(--nook-accent)]">
+                              {subMastered}/{subTotal}{" "}
+                              {locale === "pt" ? "dominados" : "mastered"}
+                            </span>
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                              <div
+                                className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -275,12 +314,22 @@ export default function LessonsPage() {
                   const status = state.unitStates[unit.id] ?? "locked";
                   const isStudied = status !== "locked";
                   const isSprint = status === "sprint";
+                  const stats = getUnitMasteryStats(
+                    unit.id,
+                    itemsByUnit.get(unit.id) ?? [],
+                    state.reviewStates,
+                    { aiEnabled: aiAllowed }
+                  );
+                  const pct =
+                    stats.total > 0
+                      ? Math.round((stats.mastered / stats.total) * 100)
+                      : 0;
 
                   return (
                     <div
                       key={unit.id}
                       onClick={() => handleOpenLesson(unit)}
-                      className={`flex cursor-pointer items-start gap-3.5 px-5 py-3.5 transition-colors sm:items-center ${
+                      className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                         isSprint
                           ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                           : isStudied
@@ -288,20 +337,37 @@ export default function LessonsPage() {
                             : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
                       }`}
                     >
-                      <LessonStatusCheckbox
-                        status={status}
-                        label={`${unit.code} ${unit.title}`}
-                        locale={locale}
-                        onCycle={() => cycleUnitStatus(unit.id, status)}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
-                          <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
-                            {unit.code}
-                          </span>
-                          {unit.title}
+                      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+                        <LessonStatusCheckbox
+                          status={status}
+                          label={`${unit.code} ${unit.title}`}
+                          locale={locale}
+                          onCycle={() => cycleUnitStatus(unit.id, status)}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
+                            <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
+                              {unit.code}
+                            </span>
+                            {unit.title}
+                          </div>
                         </div>
                       </div>
+
+                      {isSprint && stats.total > 0 && (
+                        <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
+                          <span className="text-xs font-medium text-[var(--nook-accent)]">
+                            {stats.mastered}/{stats.total}{" "}
+                            {locale === "pt" ? "dominados" : "mastered"}
+                          </span>
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
