@@ -675,6 +675,10 @@ export async function loadOrBootstrapCloudState(
           "auto_play_audio" in settingsRes.data
             ? Boolean(settingsRes.data.auto_play_audio)
             : Boolean(localState.settings.autoPlayAudio),
+        watchTrimByDefault:
+          "watch_trim_by_default" in settingsRes.data
+            ? Boolean(settingsRes.data.watch_trim_by_default)
+            : (localState.settings.watchTrimByDefault ?? true),
         tripModeStartedAt: (settingsRes.data.trip_mode_started_at as string | null) ?? null,
         essayCredits: Number(settingsRes.data.essay_credits ?? 1),
         essayNextCreditAt:
@@ -1041,6 +1045,7 @@ export async function upsertUserSettings(
     show_all_lang: settings.showAllLang,
     auto_guided_kanji: settings.autoGuidedKanji,
     auto_play_audio: Boolean(settings.autoPlayAudio),
+    watch_trim_by_default: settings.watchTrimByDefault ?? true,
     trip_mode_started_at: settings.tripModeStartedAt,
     essay_credits: settings.essayCredits,
     essay_next_credit_at: settings.essayNextCreditAt,
@@ -1055,6 +1060,7 @@ export async function upsertUserSettings(
   };
 
   const optionalCols = [
+    "watch_trim_by_default",
     "auto_play_audio",
     "saved_for_later",
     "weekly_doc_sync",

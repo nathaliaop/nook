@@ -264,6 +264,8 @@ export interface UserSettings {
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;
+  /** When true (default), pre-checks "Trim to first 3 minutes" when adding YouTube links in Desk -> Watch. */
+  watchTrimByDefault?: boolean;
   tripModeStartedAt: string | null;
   essayCredits: number;
   essayNextCreditAt: string;

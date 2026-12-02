@@ -122,18 +122,21 @@ export function buildCustomWatchVideo(params: {
   youtubeId: string;
   title?: string;
   channel?: string;
+  trimToThreeMin?: boolean;
 }): WatchVideoItem {
   const cleanTitle =
     params.title?.trim() ||
     (params.language === "JP" ? "YouTube動画" : "Vidéo YouTube");
   const cleanChannel = params.channel?.trim() || "YouTube";
   const slug = Math.random().toString(36).slice(2, 8);
+  const trimmed = Boolean(params.trimToThreeMin);
   return {
     id: `custom-watch-${params.language.toLowerCase()}-${Date.now()}-${slug}`,
     language: params.language,
     origin: "custom",
     youtubeId: params.youtubeId,
     channel: cleanChannel,
+    ...(trimmed ? { startSeconds: 0, endSeconds: 180, durationLabel: "3 min" } : {}),
     title: cleanTitle,
     englishTitle: cleanChannel,
     keyPhrases: [],
@@ -152,6 +155,68 @@ export function toCustomWatchRowPayload(video: WatchVideoItem): Record<string, u
     ...video,
     kind: CUSTOM_WATCH_ROW_KIND,
   };
+}
+
+function sanitizeKeyPhrases(raw: unknown): WatchVideoItem["keyPhrases"] {
+  if (!Array.isArray(raw)) return [];
+  const out: WatchVideoItem["keyPhrases"] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const term = typeof obj.term === "string" ? obj.term.trim() : "";
+    const meaning = typeof obj.meaning === "string" ? obj.meaning.trim() : "";
+    const meaningPt =
+      typeof obj.meaningPt === "string" && obj.meaningPt.trim()
+        ? obj.meaningPt.trim()
+        : undefined;
+    if (!term || !meaning) continue;
+    out.push({ term, meaning, ...(meaningPt ? { meaningPt } : {}) });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+function sanitizeComprehension(raw: unknown): WatchVideoItem["comprehension"] {
+  if (!Array.isArray(raw)) return undefined;
+  const out: NonNullable<WatchVideoItem["comprehension"]> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const question = typeof obj.question === "string" ? obj.question.trim() : "";
+    const options = Array.isArray(obj.options)
+      ? obj.options
+          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
+          .map((o) => o.trim())
+      : [];
+    const correctIndex =
+      typeof obj.correctIndex === "number" && Number.isInteger(obj.correctIndex)
+        ? obj.correctIndex
+        : -1;
+    const explanation =
+      typeof obj.explanation === "string" ? obj.explanation.trim() : "";
+    const explanationPt =
+      typeof obj.explanationPt === "string" && obj.explanationPt.trim()
+        ? obj.explanationPt.trim()
+        : undefined;
+    if (
+      !question ||
+      options.length < 2 ||
+      correctIndex < 0 ||
+      correctIndex >= options.length ||
+      !explanation
+    ) {
+      continue;
+    }
+    out.push({
+      question,
+      options,
+      correctIndex,
+      explanation,
+      ...(explanationPt ? { explanationPt } : {}),
+    });
+    if (out.length >= 6) break;
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
@@ -177,6 +242,20 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     typeof obj.durationLabel === "string" && obj.durationLabel.trim()
       ? obj.durationLabel.trim()
       : undefined;
+  const startSeconds =
+    typeof obj.startSeconds === "number" &&
+    Number.isFinite(obj.startSeconds) &&
+    obj.startSeconds >= 0
+      ? Math.floor(obj.startSeconds)
+      : undefined;
+  const endSeconds =
+    typeof obj.endSeconds === "number" &&
+    Number.isFinite(obj.endSeconds) &&
+    obj.endSeconds > 0
+      ? Math.floor(obj.endSeconds)
+      : undefined;
+  const keyPhrases = sanitizeKeyPhrases(obj.keyPhrases);
+  const comprehension = sanitizeComprehension(obj.comprehension);
   const createdAt =
     typeof obj.createdAt === "string" && obj.createdAt.trim()
       ? obj.createdAt.trim()
@@ -189,9 +268,12 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     youtubeId,
     channel,
     ...(durationLabel ? { durationLabel } : {}),
+    ...(startSeconds !== undefined ? { startSeconds } : {}),
+    ...(endSeconds !== undefined ? { endSeconds } : {}),
     title,
     englishTitle,
-    keyPhrases: [],
+    keyPhrases,
+    ...(comprehension ? { comprehension } : {}),
     ...(createdAt ? { createdAt } : {}),
   };
 }

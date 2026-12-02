@@ -36,6 +36,7 @@ export default function SettingsPage() {
     setShowAllLang,
     setAutoGuidedKanji,
     setAutoPlayAudio,
+    setWatchTrimByDefault,
     setTripMode,
     setWeeklyDocSync,
     mergeSyncedDocItems,
@@ -369,6 +370,18 @@ export default function SettingsPage() {
             className="nook-check"
             checked={Boolean(state.settings.autoPlayAudio)}
             onChange={(e) => setAutoPlayAudio(e.target.checked)}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.watchTrimByDefault}
+          </span>
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={state.settings.watchTrimByDefault ?? true}
+            onChange={(e) => setWatchTrimByDefault(e.target.checked)}
           />
         </label>
 

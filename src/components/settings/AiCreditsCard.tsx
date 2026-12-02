@@ -67,6 +67,8 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
       return isPt ? "Conversa por voz" : "Voice Chat";
     case "reading":
       return isPt ? "Histórias com IA" : "AI Stories";
+    case "watch":
+      return isPt ? "Quizzes de vídeo" : "Watch Quizzes";
     case "dictionary":
       return isPt ? "Dicionário" : "Dictionary";
     case "evaluate":

@@ -85,6 +85,7 @@ export type AiFeatureSurface =
   | "ask"
   | "chat"
   | "reading"
+  | "watch"
   | "dictionary"
   | "docs_sync"
   | "default";
@@ -1498,4 +1499,124 @@ export async function generateCustomReading(params: {
     glossary,
     ...(comprehension.length > 0 ? { comprehension } : {}),
   };
+}
+
+export interface GeneratedWatchQuizOutput {
+  comprehension: Array<{
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+    explanationPt: string;
+  }>;
+  keyPhrases: Array<{
+    term: string;
+    meaning: string;
+    meaningPt?: string;
+  }>;
+}
+
+/**
+ * Generate 3 transcript-grounded comprehension questions and 4-6 helpful glossary
+ * phrases for a saved Desk -> Watch YouTube video using the fast OpenRouter model.
+ */
+export async function generateWatchVideoQuiz(params: {
+  language: Language;
+  title: string;
+  transcript: string;
+  trimmedToThreeMin?: boolean;
+  uiLocale?: UiLocale;
+}): Promise<GeneratedWatchQuizOutput> {
+  if (!isOpenRouterConfigured()) {
+    throw new Error("AI quiz generation is not configured on this server.");
+  }
+
+  const targetLang = params.language === "JP" ? "Japanese" : "French";
+  const furiganaRule =
+    params.language === "JP"
+      ? "Annotate every kanji word in questions and options with inline bracket furigana like 日本[にほん] or 勉強[べんきょう]."
+      : "Keep French natural, clear, and concise.";
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    jsonMode: true,
+    timeoutMs: 25_000,
+    surface: "watch",
+    uiLocale: params.uiLocale,
+    system: [
+      `You are nook, a calm ${targetLang} listening teacher.`,
+      `Using ONLY the provided video transcript (NEVER invent facts not clearly stated in the transcript), write:`,
+      `1) Exactly 3 comprehension questions in ${targetLang} with 3 answer options each (vary correctIndex across 0, 1, 2).`,
+      `2) A concise explanation in English ("explanation") and natural Brazilian Portuguese ("explanationPt") for each question.`,
+      `3) 4 to 6 useful spoken expressions or key words actually heard in the transcript ("keyPhrases": term, meaning in English, meaningPt in Brazilian Portuguese).`,
+      furiganaRule,
+      CLEAN_TYPOGRAPHY_RULE,
+      'Return strict JSON: {"comprehension": [{"question": string, "options": [string, string, string], "correctIndex": 0|1|2, "explanation": string, "explanationPt": string}], "keyPhrases": [{"term": string, "meaning": string, "meaningPt": string}]}.',
+    ].join(" "),
+    user: JSON.stringify({
+      language: params.language,
+      title: params.title,
+      scope: params.trimmedToThreeMin ? "First 3 minutes of the video" : "Full video",
+      transcript: params.transcript.slice(0, 8000),
+    }),
+  });
+
+  const parsed = parseAiJson<{
+    comprehension?: Array<{
+      question?: string;
+      options?: string[];
+      correctIndex?: number;
+      explanation?: string;
+      explanationPt?: string;
+    }>;
+    keyPhrases?: Array<{
+      term?: string;
+      meaning?: string;
+      meaningPt?: string;
+    }>;
+  }>(raw);
+
+  const comprehension = Array.isArray(parsed.comprehension)
+    ? parsed.comprehension
+        .map((q) => {
+          const question = typeof q?.question === "string" ? q.question.trim() : "";
+          const options = Array.isArray(q?.options)
+            ? q.options
+                .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
+                .map((o) => o.trim())
+                .slice(0, 4)
+            : [];
+          const correctIndex =
+            typeof q?.correctIndex === "number" &&
+            Number.isInteger(q.correctIndex) &&
+            q.correctIndex >= 0 &&
+            q.correctIndex < options.length
+              ? q.correctIndex
+              : 0;
+          const explanation = typeof q?.explanation === "string" ? q.explanation.trim() : "";
+          const explanationPt =
+            typeof q?.explanationPt === "string" && q.explanationPt.trim()
+              ? q.explanationPt.trim()
+              : explanation;
+          return { question, options, correctIndex, explanation, explanationPt };
+        })
+        .filter((q) => q.question && q.options.length >= 2 && q.explanation)
+        .slice(0, 3)
+    : [];
+
+  const keyPhrases = Array.isArray(parsed.keyPhrases)
+    ? parsed.keyPhrases
+        .map((kp) => ({
+          term: typeof kp?.term === "string" ? kp.term.trim() : "",
+          meaning: typeof kp?.meaning === "string" ? kp.meaning.trim() : "",
+          meaningPt:
+            typeof kp?.meaningPt === "string" && kp.meaningPt.trim()
+              ? kp.meaningPt.trim()
+              : undefined,
+        }))
+        .filter((kp) => kp.term && kp.meaning)
+        .slice(0, 6)
+    : [];
+
+  return { comprehension, keyPhrases };
 }

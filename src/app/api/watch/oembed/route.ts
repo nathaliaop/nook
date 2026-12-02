@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
+import { checkYoutubeCaptionsAvailability } from "@/lib/youtube-captions";
+import type { Language } from "@/types/nook";
 
 /**
- * Lightweight, SSRF-safe YouTube oEmbed lookup used by Desk -> Watch when
- * adding a custom YouTube link without manually typing a title.
+ * Lightweight, SSRF-safe YouTube oEmbed + optional public caption availability
+ * lookup used by Desk -> Watch when adding a custom YouTube link.
  */
 export async function GET(req: NextRequest) {
   const rawId = req.nextUrl.searchParams.get("videoId") ?? "";
@@ -12,32 +14,55 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid YouTube video ID" }, { status: 400 });
   }
 
+  const checkCaptions = req.nextUrl.searchParams.get("checkCaptions") === "1";
+  const langParam = req.nextUrl.searchParams.get("language");
+  const language: Language = langParam === "JP" ? "JP" : "FR";
+
   const oembedUrl = new URL("https://www.youtube.com/oembed");
   oembedUrl.searchParams.set("url", `https://www.youtube.com/watch?v=${videoId}`);
   oembedUrl.searchParams.set("format", "json");
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
-
-  try {
-    const res = await fetch(oembedUrl.toString(), {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) {
-      return NextResponse.json({ title: null, authorName: null }, { status: 200 });
+  const fetchOembed = async (): Promise<{ title: string | null; authorName: string | null }> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4500);
+    try {
+      const res = await fetch(oembedUrl.toString(), {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) {
+        return { title: null, authorName: null };
+      }
+      const data = (await res.json()) as {
+        title?: unknown;
+        author_name?: unknown;
+      };
+      return {
+        title: typeof data.title === "string" ? data.title.trim() : null,
+        authorName: typeof data.author_name === "string" ? data.author_name.trim() : null,
+      };
+    } catch {
+      return { title: null, authorName: null };
+    } finally {
+      clearTimeout(timeout);
     }
-    const data = (await res.json()) as {
-      title?: unknown;
-      author_name?: unknown;
-    };
-    return NextResponse.json({
-      title: typeof data.title === "string" ? data.title.trim() : null,
-      authorName: typeof data.author_name === "string" ? data.author_name.trim() : null,
-    });
-  } catch {
-    return NextResponse.json({ title: null, authorName: null }, { status: 200 });
-  } finally {
-    clearTimeout(timeout);
-  }
+  };
+
+  const [oembed, captionCheck] = await Promise.all([
+    fetchOembed(),
+    checkCaptions
+      ? checkYoutubeCaptionsAvailability(videoId, language)
+      : Promise.resolve(null),
+  ]);
+
+  return NextResponse.json({
+    title: oembed.title,
+    authorName: oembed.authorName,
+    ...(captionCheck
+      ? {
+          captionsAvailable: captionCheck.available,
+          captionLanguage: captionCheck.languageCode,
+        }
+      : {}),
+  });
 }

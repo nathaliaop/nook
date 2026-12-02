@@ -12,11 +12,15 @@ import {
 } from "@/lib/custom-videos";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
+export type WatchQuizGenStatus = "idle" | "loading" | "no_captions" | "error";
+
 interface WatchVideoViewProps {
   video: WatchVideoItem;
   isWatched: boolean;
   onBack: () => void;
   onDeleteCustom?: () => void;
+  quizGenStatus?: WatchQuizGenStatus;
+  onRetryQuiz?: () => void;
 }
 
 const EMPTY_KANJI_SET = new Set<string>();
@@ -26,6 +30,8 @@ export function WatchVideoView({
   isWatched,
   onBack,
   onDeleteCustom,
+  quizGenStatus = "idle",
+  onRetryQuiz,
 }: WatchVideoViewProps) {
   const { toggleWatchVideoCompleted } = useNook();
   const { setPageContext } = useAsk();
@@ -214,8 +220,8 @@ export function WatchVideoView({
             </div>
           )}
 
-          {/* 3 DELF/JLPT-style comprehension questions */}
-          {video.comprehension && video.comprehension.length > 0 && (
+          {/* 3 DELF/JLPT-style comprehension questions (or quiet background generation status) */}
+          {video.comprehension && video.comprehension.length > 0 ? (
             <ReadingComprehensionPanel
               key={video.id}
               questions={video.comprehension}
@@ -226,7 +232,42 @@ export function WatchVideoView({
                 isPt ? "Verificação de compreensão" : "Comprehension check"
               }
             />
-          )}
+          ) : quizGenStatus === "loading" ? (
+            <div className="flex items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-muted)]">
+              <span
+                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--nook-accent)]"
+                aria-hidden="true"
+              />
+              <span>
+                {isPt
+                  ? "Gerando 3 perguntas de compreensão enquanto você assiste..."
+                  : "Generating 3 comprehension questions while you watch..."}
+              </span>
+            </div>
+          ) : quizGenStatus === "no_captions" ? (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-subtle)]">
+              {isPt
+                ? "Este vídeo não tinha legendas disponíveis, então nenhum quiz foi gerado."
+                : "No captions were available for this video, so no quiz was generated."}
+            </div>
+          ) : quizGenStatus === "error" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-muted)]">
+              <span>
+                {isPt
+                  ? "Não foi possível gerar perguntas de compreensão agora."
+                  : "Could not generate comprehension questions right now."}
+              </span>
+              {onRetryQuiz && (
+                <button
+                  type="button"
+                  onClick={onRetryQuiz}
+                  className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+                >
+                  {isPt ? "Tentar novamente" : "Retry"}
+                </button>
+              )}
+            </div>
+          ) : null}
 
           {/* Footer actions */}
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">

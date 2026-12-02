@@ -14,6 +14,12 @@ import {
   toWatchCompletedId,
 } from "@/lib/custom-videos";
 import { buildDefaultState } from "@/context/NookProvider";
+import {
+  cleanPastedTranscript,
+  extractCaptionTracksFromWatchHtml,
+  parseTimedTextXml,
+  pickBestCaptionTrack,
+} from "@/lib/youtube-captions";
 
 describe("Desk Watch video helpers and curated catalog", () => {
   it("extracts YouTube video IDs from standard, short, shorts, embed, and bare formats", () => {
@@ -64,14 +70,35 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(toWatchCompletedId("watch:fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
   });
 
-  it("sanitizes custom Watch videos and tags Supabase row payloads cleanly", () => {
+  it("sanitizes custom Watch videos including 3-minute trim and cached AI comprehension quizzes", () => {
     const built = buildCustomWatchVideo({
       language: "JP",
       youtubeId: "Je0y-wn0OI8",
       title: "知ってる？ちょっとニュースな話",
       channel: "朝日小学生新聞",
+      trimToThreeMin: true,
     });
-    const rowPayload = toCustomWatchRowPayload(built);
+    expect(built.startSeconds).toBe(0);
+    expect(built.endSeconds).toBe(180);
+    expect(built.durationLabel).toBe("3 min");
+
+    const enriched = {
+      ...built,
+      keyPhrases: [
+        { term: "ニュース", meaning: "news", meaningPt: "notícias" },
+      ],
+      comprehension: [
+        {
+          question: "動画のテーマは何ですか。",
+          options: ["天気", "ニュース", "料理"],
+          correctIndex: 1,
+          explanation: "The clip explains a news topic.",
+          explanationPt: "O vídeo explica um tema de notícias.",
+        },
+      ],
+    };
+
+    const rowPayload = toCustomWatchRowPayload(enriched);
     expect(isCustomWatchRowPayload(rowPayload)).toBe(true);
     expect(isCustomWatchRowPayload({ chapters: [] })).toBe(false);
 
@@ -80,6 +107,56 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(restored?.youtubeId).toBe("Je0y-wn0OI8");
     expect(restored?.language).toBe("JP");
     expect(restored?.channel).toBe("朝日小学生新聞");
+    expect(restored?.startSeconds).toBe(0);
+    expect(restored?.endSeconds).toBe(180);
+    expect(restored?.durationLabel).toBe("3 min");
+    expect(restored?.keyPhrases).toHaveLength(1);
+    expect(restored?.comprehension).toHaveLength(1);
+    expect(restored?.comprehension?.[0].correctIndex).toBe(1);
+  });
+
+  it("extracts caption tracks safely, stops on LOGIN_REQUIRED, and slices timedtext + pasted transcripts at 3 minutes", () => {
+    const blockedHtml = '{"playabilityStatus":{"status":"LOGIN_REQUIRED"},"captionTracks":[{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc","languageCode":"ja"}]}';
+    expect(extractCaptionTracksFromWatchHtml(blockedHtml)).toEqual([]);
+
+    const okHtml =
+      'var ytInitialPlayerResponse = {"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[' +
+      '{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc&lang=ja&kind=asr","languageCode":"ja","kind":"asr"},' +
+      '{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc&lang=ja","languageCode":"ja"},' +
+      '{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc&lang=en","languageCode":"en"}' +
+      ']}}};';
+    const tracks = extractCaptionTracksFromWatchHtml(okHtml);
+    expect(tracks).toHaveLength(3);
+    expect(pickBestCaptionTrack(tracks, "JP")).toEqual({
+      baseUrl: "https://www.youtube.com/api/timedtext?v=abc&lang=ja",
+      languageCode: "ja",
+      kind: undefined,
+    });
+
+    const xml =
+      '<transcript>' +
+      '<text start="5.2" dur="3.0">こんにちは、東京です。</text>' +
+      '<text start="175.0" dur="3.0">ここまでが3分以内です。</text>' +
+      '<text start="185.5" dur="4.0">これは3分より後です。</text>' +
+      '</transcript>';
+    const trimmedXml = parseTimedTextXml(xml, { maxSeconds: 180 });
+    expect(trimmedXml).toContain("こんにちは");
+    expect(trimmedXml).toContain("3分以内");
+    expect(trimmedXml).not.toContain("3分より後");
+
+    const pasted = [
+      "0:05",
+      "Bonjour à tous",
+      "2:45",
+      "On parle du café aujourd'hui",
+      "3:12",
+      "Cette partie est après trois minutes",
+    ].join("\n");
+    const trimmedPasted = cleanPastedTranscript(pasted, { trimToThreeMin: true });
+    expect(trimmedPasted).toBe("Bonjour à tous On parle du café aujourd'hui");
+
+    const fullPasted = cleanPastedTranscript(pasted, { trimToThreeMin: false });
+    expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
   it("validates curated catalog across French (1 jour, 1 question and Easy French) and Japanese (Easy Languages)", () => {
@@ -126,14 +203,16 @@ describe("Desk Watch video helpers and curated catalog", () => {
     );
   });
 
-  it("round-trips customVideos inside JSON backup payloads", () => {
+  it("round-trips customVideos and watchTrimByDefault setting inside JSON backup payloads", () => {
     const custom = buildCustomWatchVideo({
       language: "FR",
       youtubeId: "4yggy1N3jQ8",
       title: "Custom clip",
       channel: "1 jour, 1 question",
+      trimToThreeMin: true,
     });
     const baseState = buildDefaultState(new Date("2026-12-01T12:00:00Z"));
+    baseState.settings.watchTrimByDefault = false;
     const payload = createBackupPayload(baseState, new Date("2026-12-01T12:00:00Z"), {
       customVideos: [custom],
     });
@@ -142,6 +221,8 @@ describe("Desk Watch video helpers and curated catalog", () => {
     if (parsed.ok) {
       expect(parsed.customVideos).toHaveLength(1);
       expect(parsed.customVideos?.[0].youtubeId).toBe("4yggy1N3jQ8");
+      expect(parsed.customVideos?.[0].endSeconds).toBe(180);
+      expect(parsed.state.settings.watchTrimByDefault).toBe(false);
     }
   });
 });

@@ -191,6 +191,7 @@ export function buildDefaultState(
       showAllLang: true,
       autoGuidedKanji: true,
       autoPlayAudio: false,
+      watchTrimByDefault: true,
       tripModeStartedAt: null,
       essayCredits: 1,
       essayNextCreditAt: nextWeek,
@@ -244,6 +245,7 @@ interface NookContextValue {
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
+  setWatchTrimByDefault: (v: boolean) => void;
   setTripMode: (enabled: boolean) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (entry: {
@@ -1811,6 +1813,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const setWatchTrimByDefault = (v: boolean) => {
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, watchTrimByDefault: v };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
+  };
+
   const setTripMode = (enabled: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
@@ -2405,6 +2419,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setShowAllLang,
         setAutoGuidedKanji,
         setAutoPlayAudio,
+        setWatchTrimByDefault,
         setTripMode,
         setWeeklyDocSync,
         saveComposition,

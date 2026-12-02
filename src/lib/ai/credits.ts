@@ -5,6 +5,7 @@ export type AiCreditFeatureId =
   | "essay"
   | "chat"
   | "reading"
+  | "watch"
   | "dictionary"
   | "evaluate"
   | "speech"
@@ -72,6 +73,7 @@ export function normalizeCreditFeatureId(
     case "essay":
     case "chat":
     case "reading":
+    case "watch":
     case "dictionary":
     case "evaluate":
     case "speech":

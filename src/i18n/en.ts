@@ -188,6 +188,7 @@ export interface Messages {
     autoGuidedKanjiDesc: string;
     autoPlayAudio: string;
     autoPlayAudioDesc: string;
+    watchTrimByDefault: string;
     tripMode: string;
     tripModeDesc: string;
     tripActive: string;
@@ -433,6 +434,7 @@ export const EN_MESSAGES: Messages = {
     autoGuidedKanjiDesc: "",
     autoPlayAudio: "Play audio by default on card reveal",
     autoPlayAudioDesc: "",
+    watchTrimByDefault: "Trim added videos to 3 minutes by default",
     tripMode: "Trip mode",
     tripModeDesc: "",
     tripActive: "Paused",

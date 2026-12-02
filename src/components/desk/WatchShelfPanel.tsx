@@ -19,33 +19,66 @@ import {
   toWatchCompletedId,
 } from "@/lib/custom-videos";
 import type { Language } from "@/types/nook";
-import { WatchVideoView } from "./WatchVideoView";
+import { WatchVideoView, type WatchQuizGenStatus } from "./WatchVideoView";
+
+type CaptionCheckState = "idle" | "checking" | "ready" | "warning";
+
+interface OembedPreviewMeta {
+  lookupKey: string;
+  videoId: string;
+  title: string | null;
+  authorName: string | null;
+  captionState: CaptionCheckState;
+}
+
+interface BackgroundQuizRequest {
+  video: WatchVideoItem;
+  trimToThreeMin: boolean;
+  manualTranscript?: string;
+}
 
 export function WatchShelfPanel() {
   const {
+    state,
     langFilter,
     readingProgress,
     customVideos,
     addCustomVideo,
     deleteCustomVideo,
+    aiAllowed,
   } = useNook();
   const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const defaultTrimSetting = state.settings.watchTrimByDefault ?? true;
 
   const [shelfTab, setShelfTab] = useState<"unwatched" | "watched">("unwatched");
   const [openVideoId, setOpenVideoId] = useState<string | null>(null);
   const pushedVideoRef = useRef(false);
+  const customVideosRef = useRef(customVideos);
+
+  useEffect(() => {
+    customVideosRef.current = customVideos;
+  }, [customVideos]);
 
   // Add YouTube link inline drawer
   const [addOpen, setAddOpen] = useState(false);
   const [urlInput, setUrlInput] = useState("");
-  const [titleInput, setTitleInput] = useState("");
   const [composerLang, setComposerLang] = useState<Language>(
     langFilter === "JP" ? "JP" : "FR"
   );
+  const [trimChecked, setTrimChecked] = useState<boolean>(defaultTrimSetting);
+  const [previewMeta, setPreviewMeta] = useState<OembedPreviewMeta | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pastedTranscript, setPastedTranscript] = useState("");
   const [savingCustom, setSavingCustom] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
+
+  // Per-video background quiz generation tracking
+  const [quizStatusByVideoId, setQuizStatusByVideoId] = useState<
+    Record<string, WatchQuizGenStatus>
+  >({});
+  const lastQuizRequestRef = useRef<Record<string, BackgroundQuizRequest>>({});
 
   const activeComposerLang: Language =
     langFilter === "ALL" ? composerLang : langFilter;
@@ -113,6 +146,14 @@ export function WatchShelfPanel() {
     [customVideos]
   );
 
+  const duplicateVideo = useMemo(
+    () =>
+      parsedPreviewId
+        ? allVideos.find((v) => v.youtubeId === parsedPreviewId) ?? null
+        : null,
+    [allVideos, parsedPreviewId]
+  );
+
   const watchedSet = useMemo(
     () => new Set(readingProgress.completedIds),
     [readingProgress.completedIds]
@@ -122,6 +163,86 @@ export function WatchShelfPanel() {
     (videoId: string) => watchedSet.has(toWatchCompletedId(videoId)),
     [watchedSet]
   );
+
+  const activeLookupKey =
+    addOpen && parsedPreviewId && !duplicateVideo
+      ? `${parsedPreviewId}:${activeComposerLang}:${aiAllowed ? 1 : 0}`
+      : null;
+
+  const activePreviewMeta =
+    activeLookupKey && previewMeta?.lookupKey === activeLookupKey
+      ? previewMeta
+      : null;
+
+  const loadingPreview = Boolean(activeLookupKey && !activePreviewMeta);
+  const captionCheckState: CaptionCheckState = !activeLookupKey || !aiAllowed
+    ? "idle"
+    : activePreviewMeta
+      ? activePreviewMeta.captionState
+      : "checking";
+
+  // Auto-fetch YouTube oEmbed metadata + optional caption availability check on paste
+  useEffect(() => {
+    if (!activeLookupKey || !parsedPreviewId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({ videoId: parsedPreviewId });
+    if (aiAllowed) {
+      params.set("checkCaptions", "1");
+      params.set("language", activeComposerLang);
+    }
+
+    void (async () => {
+      try {
+        const res = await fetch(`/api/watch/oembed?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          if (!controller.signal.aborted) {
+            setPreviewMeta({
+              lookupKey: activeLookupKey,
+              videoId: parsedPreviewId,
+              title: null,
+              authorName: null,
+              captionState: aiAllowed ? "warning" : "idle",
+            });
+          }
+          return;
+        }
+        const meta = (await res.json()) as {
+          title?: string | null;
+          authorName?: string | null;
+          captionsAvailable?: boolean;
+        };
+        if (controller.signal.aborted) return;
+        setPreviewMeta({
+          lookupKey: activeLookupKey,
+          videoId: parsedPreviewId,
+          title: meta.title ?? null,
+          authorName: meta.authorName ?? null,
+          captionState: aiAllowed
+            ? meta.captionsAvailable
+              ? "ready"
+              : "warning"
+            : "idle",
+        });
+      } catch {
+        if (!controller.signal.aborted) {
+          setPreviewMeta({
+            lookupKey: activeLookupKey,
+            videoId: parsedPreviewId,
+            title: null,
+            authorName: null,
+            captionState: aiAllowed ? "warning" : "idle",
+          });
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [activeComposerLang, activeLookupKey, aiAllowed, parsedPreviewId]);
 
   const openVideoItem = useMemo(
     () =>
@@ -182,7 +303,90 @@ export function WatchShelfPanel() {
     [allVideos, langFilter]
   );
 
+  const triggerBackgroundQuiz = useCallback(
+    async (
+      video: WatchVideoItem,
+      options: { trimToThreeMin: boolean; manualTranscript?: string }
+    ) => {
+      lastQuizRequestRef.current[video.id] = {
+        video,
+        trimToThreeMin: options.trimToThreeMin,
+        manualTranscript: options.manualTranscript,
+      };
+      setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "loading" }));
+
+      try {
+        const res = await fetch("/api/ai/watch-quiz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            youtubeId: video.youtubeId,
+            language: video.language,
+            title: video.title,
+            trimToThreeMin: options.trimToThreeMin,
+            ...(options.manualTranscript
+              ? { manualTranscript: options.manualTranscript }
+              : {}),
+            uiLocale: locale,
+          }),
+        });
+        if (!res.ok) {
+          setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
+          return;
+        }
+        const data = (await res.json()) as {
+          status?: "ready" | "no_captions";
+          comprehension?: WatchVideoItem["comprehension"];
+          keyPhrases?: WatchVideoItem["keyPhrases"];
+        };
+
+        if (
+          data.status === "ready" &&
+          Array.isArray(data.comprehension) &&
+          data.comprehension.length > 0
+        ) {
+          const current = customVideosRef.current.find((v) => v.id === video.id);
+          if (current) {
+            addCustomVideo({
+              ...current,
+              comprehension: data.comprehension,
+              keyPhrases:
+                Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
+                  ? data.keyPhrases
+                  : current.keyPhrases,
+            });
+          }
+          setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
+          return;
+        }
+
+        setQuizStatusByVideoId((prev) => ({
+          ...prev,
+          [video.id]: "no_captions",
+        }));
+      } catch {
+        setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
+      }
+    },
+    [addCustomVideo, locale]
+  );
+
+  const resetComposer = useCallback(() => {
+    setUrlInput("");
+    setPreviewMeta(null);
+    setPasteOpen(false);
+    setPastedTranscript("");
+    setComposerError(null);
+    setAddOpen(false);
+  }, []);
+
   const handleSaveCustomVideo = async () => {
+    if (duplicateVideo) {
+      resetComposer();
+      openVideo(duplicateVideo.id);
+      return;
+    }
+
     const youtubeId = extractYoutubeVideoId(urlInput);
     if (!youtubeId) {
       setComposerError(
@@ -196,47 +400,73 @@ export function WatchShelfPanel() {
     setSavingCustom(true);
     setComposerError(null);
 
-    let resolvedTitle = titleInput.trim();
-    let resolvedChannel = "YouTube";
+    let resolvedTitle =
+      previewMeta?.videoId === youtubeId && previewMeta.title
+        ? previewMeta.title
+        : "";
+    let resolvedChannel =
+      previewMeta?.videoId === youtubeId && previewMeta.authorName
+        ? previewMeta.authorName
+        : "YouTube";
 
-    try {
-      const res = await fetch(
-        `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`
-      );
-      if (res.ok) {
-        const meta = (await res.json()) as {
-          title?: string | null;
-          authorName?: string | null;
-        };
-        if (!resolvedTitle && meta.title) {
-          resolvedTitle = meta.title;
+    if (!resolvedTitle) {
+      try {
+        const res = await fetch(
+          `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`
+        );
+        if (res.ok) {
+          const meta = (await res.json()) as {
+            title?: string | null;
+            authorName?: string | null;
+          };
+          if (meta.title) {
+            resolvedTitle = meta.title;
+          }
+          if (meta.authorName) {
+            resolvedChannel = meta.authorName;
+          }
         }
-        if (meta.authorName) {
-          resolvedChannel = meta.authorName;
-        }
+      } catch {
+        // Offline or oEmbed unavailable: fall back cleanly to default title
       }
-    } catch {
-      // Offline or oEmbed unavailable: fall back cleanly to manual/default title
-    } finally {
-      setSavingCustom(false);
     }
+
+    setSavingCustom(false);
+
+    const trimToThreeMin = trimChecked;
+    const manualTranscript = pastedTranscript.trim();
+    const shouldGenerateQuiz =
+      aiAllowed &&
+      (manualTranscript.length >= 20 || captionCheckState !== "warning");
 
     const created = buildCustomWatchVideo({
       language: activeComposerLang,
       youtubeId,
       title: resolvedTitle,
       channel: resolvedChannel,
+      trimToThreeMin,
     });
     addCustomVideo(created);
-    setUrlInput("");
-    setTitleInput("");
-    setComposerError(null);
-    setAddOpen(false);
+    resetComposer();
     setShelfTab("unwatched");
     openVideo(created.id);
+
+    if (shouldGenerateQuiz) {
+      void triggerBackgroundQuiz(created, {
+        trimToThreeMin,
+        ...(manualTranscript.length >= 20 ? { manualTranscript } : {}),
+      });
+    }
   };
 
   const handleDeleteCustom = (id: string) => {
+    delete lastQuizRequestRef.current[id];
+    setQuizStatusByVideoId((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     clearThread(getDeskVideoThreadKey(id));
     deleteCustomVideo(id);
     closeVideo();
@@ -254,9 +484,25 @@ export function WatchShelfPanel() {
             ? () => handleDeleteCustom(openVideoItem.id)
             : undefined
         }
+        quizGenStatus={quizStatusByVideoId[openVideoItem.id] ?? "idle"}
+        onRetryQuiz={
+          openVideoItem.origin === "custom"
+            ? () => {
+                const req = lastQuizRequestRef.current[openVideoItem.id];
+                void triggerBackgroundQuiz(openVideoItem, {
+                  trimToThreeMin:
+                    req?.trimToThreeMin ??
+                    typeof openVideoItem.endSeconds === "number",
+                  manualTranscript: req?.manualTranscript,
+                });
+              }
+            : undefined
+        }
       />
     );
   }
+
+  const hasManualTranscript = pastedTranscript.trim().length >= 20;
 
   const localizeLevelBadge = (
     badge: NonNullable<WatchVideoItem["levelBadge"]>
@@ -294,8 +540,14 @@ export function WatchShelfPanel() {
         <button
           type="button"
           onClick={() => {
-            setAddOpen((v) => !v);
-            setComposerError(null);
+            setAddOpen((v) => {
+              const next = !v;
+              if (next) {
+                setTrimChecked(defaultTrimSetting);
+                setComposerError(null);
+              }
+              return next;
+            });
           }}
           className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
             addOpen
@@ -343,49 +595,203 @@ export function WatchShelfPanel() {
             type="url"
             value={urlInput}
             onChange={(e) => {
-              setUrlInput(e.target.value);
+              const nextUrl = e.target.value;
+              const nextId = extractYoutubeVideoId(nextUrl);
+              if (nextId !== parsedPreviewId) {
+                setPasteOpen(false);
+                setPastedTranscript("");
+              }
+              setUrlInput(nextUrl);
               if (composerError) setComposerError(null);
             }}
-            placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-            className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-          />
-
-          <input
-            type="text"
-            value={titleInput}
-            onChange={(e) => setTitleInput(e.target.value)}
             placeholder={
               isPt
-                ? "Título (opcional, preenchido automaticamente pelo YouTube)..."
-                : "Title (optional, auto-filled from YouTube)..."
+                ? "https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+                : "https://www.youtube.com/watch?v=... or https://youtu.be/..."
             }
-            className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+            className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
+          {/* Auto-fetched thumbnail and title (no manual Title field) */}
           {parsedPreviewId && (
-            <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2">
+            <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getYoutubeThumbnailUrl(parsedPreviewId)}
                 alt=""
                 className="h-14 w-24 shrink-0 rounded-lg object-cover"
               />
-              <div className="min-w-0 text-xs text-[var(--nook-ink-muted)]">
-                <div className="font-medium text-[var(--nook-ink)]">
-                  {titleInput.trim() ||
-                    (isPt
-                      ? "Prévia pronta para salvar"
-                      : "Thumbnail ready to save")}
+              <div className="min-w-0 flex-1 space-y-0.5 text-xs">
+                <div className="truncate font-medium text-[var(--nook-ink)]">
+                  {duplicateVideo
+                    ? duplicateVideo.title
+                    : activePreviewMeta?.title
+                      ? activePreviewMeta.title
+                      : loadingPreview
+                        ? isPt
+                          ? "Buscando título do vídeo..."
+                          : "Fetching video title..."
+                        : isPt
+                          ? "Vídeo pronto para salvar"
+                          : "Video ready to save"}
                 </div>
-                <div className="truncate font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                  youtube.com/watch?v={parsedPreviewId}
+                <div className="truncate text-[var(--nook-ink-muted)]">
+                  {duplicateVideo
+                    ? duplicateVideo.channel
+                    : activePreviewMeta?.authorName
+                      ? activePreviewMeta.authorName
+                      : `youtube.com/watch?v=${parsedPreviewId}`}
                 </div>
               </div>
             </div>
           )}
 
+          {/* Duplicate detection notice */}
+          {duplicateVideo && (
+            <div className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs">
+              <div className="font-medium text-[var(--nook-accent)]">
+                {isPt ? "Já está na sua estante" : "Already on your shelf"}
+              </div>
+              <p className="mt-0.5 leading-relaxed text-[var(--nook-ink-muted)]">
+                {isVideoWatched(duplicateVideo.id)
+                  ? isPt
+                    ? "Este vídeo já está em Arquivo. Abra diretamente em vez de adicionar uma cópia."
+                    : "This video is already in Archive. Open it directly instead of adding a duplicate."
+                  : isPt
+                    ? "Este vídeo já está em Assistir. Abra diretamente em vez de adicionar uma cópia."
+                    : "This video is already in Watch. Open it directly instead of adding a duplicate."}
+              </p>
+            </div>
+          )}
+
+          {/* Trim checkbox (default synced with Settings) */}
+          {!duplicateVideo && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs">
+              <span className="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={trimChecked}
+                  onChange={(e) => setTrimChecked(e.target.checked)}
+                  className="nook-check"
+                />
+                <span className="font-medium text-[var(--nook-ink)]">
+                  {isPt
+                    ? "Cortar para os primeiros 3 minutos"
+                    : "Trim to first 3 minutes"}
+                </span>
+              </span>
+              <span className="shrink-0 font-mono text-[var(--nook-ink-muted)]">
+                {trimChecked
+                  ? isPt
+                    ? "0:00 a 3:00"
+                    : "0:00 to 3:00"
+                  : isPt
+                    ? "Vídeo completo"
+                    : "Full video"}
+              </span>
+            </label>
+          )}
+
+          {/* Pre-save caption status / warning (AI invite-only) */}
+          {aiAllowed && parsedPreviewId && !duplicateVideo && (
+            <>
+              {captionCheckState === "checking" && (
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                  <span
+                    className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--nook-accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isPt
+                      ? "Verificando legendas para gerar o quiz..."
+                      : "Checking captions for quiz generation..."}
+                  </span>
+                </div>
+              )}
+
+              {captionCheckState === "ready" && (
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-accent)]">
+                  <span className="font-semibold" aria-hidden="true">
+                    ✓
+                  </span>
+                  <span>
+                    {isPt
+                      ? "Legendas encontradas. 3 perguntas de compreensão serão geradas enquanto você assiste."
+                      : "Captions found. 3 comprehension questions will generate while you watch."}
+                  </span>
+                </div>
+              )}
+
+              {captionCheckState === "warning" && (
+                <div
+                  className={`space-y-2.5 rounded-xl border px-3.5 py-3 text-xs ${
+                    hasManualTranscript
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                      : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div
+                        className={`font-medium ${
+                          hasManualTranscript
+                            ? "text-[var(--nook-accent)]"
+                            : "text-[var(--nook-warn)]"
+                        }`}
+                      >
+                        {hasManualTranscript
+                          ? isPt
+                            ? "Transcrição adicionada. O quiz será gerado enquanto você assiste."
+                            : "Transcript added. Quiz will generate while you watch."
+                          : isPt
+                            ? "Sem legendas automáticas disponíveis"
+                            : "No captions available automatically"}
+                      </div>
+                      <p className="leading-relaxed text-[var(--nook-ink-muted)]">
+                        {hasManualTranscript
+                          ? isPt
+                            ? "Sua transcrição colada será usada para gerar 3 perguntas verificadas."
+                            : "Your pasted transcript will be used to generate 3 verified questions."
+                          : isPt
+                            ? "Você ainda pode salvar e assistir sem quiz, ou colar a transcrição do YouTube abaixo se quiser perguntas."
+                            : "You can still save and watch this video without a quiz, or paste the YouTube transcript below if you want questions."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPasteOpen((v) => !v)}
+                      className="shrink-0 font-medium text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-opacity hover:opacity-80"
+                    >
+                      {pasteOpen
+                        ? isPt
+                          ? "Ocultar"
+                          : "Hide"
+                        : isPt
+                          ? "Colar transcrição"
+                          : "Paste transcript"}
+                    </button>
+                  </div>
+
+                  {pasteOpen && (
+                    <textarea
+                      rows={4}
+                      value={pastedTranscript}
+                      onChange={(e) => setPastedTranscript(e.target.value)}
+                      placeholder={
+                        isPt
+                          ? "Cole a transcrição do YouTube aqui (opcional)..."
+                          : "Paste YouTube transcript here (optional)..."
+                      }
+                      className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                    />
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
           {composerError && (
-            <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+            <div className="rounded-xl border border-[var(--nook-danger-border)] bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
               {composerError}
             </div>
           )}
@@ -397,13 +803,23 @@ export function WatchShelfPanel() {
               onClick={() => void handleSaveCustomVideo()}
               className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
             >
-              {savingCustom
+              {duplicateVideo
                 ? isPt
-                  ? "Salvando..."
-                  : "Saving..."
-                : isPt
-                  ? "Salvar e assistir"
-                  : "Save and watch"}
+                  ? "Abrir vídeo existente"
+                  : "Open existing video"
+                : savingCustom
+                  ? isPt
+                    ? "Salvando..."
+                    : "Saving..."
+                  : aiAllowed &&
+                      captionCheckState === "warning" &&
+                      !hasManualTranscript
+                    ? isPt
+                      ? "Salvar e assistir mesmo assim"
+                      : "Save and watch anyway"
+                    : isPt
+                      ? "Salvar e assistir"
+                      : "Save and watch"}
             </button>
           </div>
         </div>
