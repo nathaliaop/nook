@@ -75,11 +75,9 @@ function LessonStatusCheckbox({
         onCycle();
       }}
       className={`mt-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-[1.5px] transition-colors sm:mt-0 ${
-        status === "sprint"
-          ? "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
-          : status === "maintenance"
-            ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-ink-muted)]"
-            : "border-[var(--nook-border-strong)] bg-transparent hover:border-[var(--nook-ink-muted)]"
+        status === "sprint" || status === "maintenance"
+          ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-ink-muted)]"
+          : "border-[var(--nook-border-strong)] bg-transparent hover:border-[var(--nook-ink-muted)]"
       }`}
     >
       {status === "sprint" ? (
