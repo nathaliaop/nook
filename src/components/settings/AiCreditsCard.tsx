@@ -82,7 +82,7 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
     case "speech":
       return isPt ? "Exercício de fala" : "Speak study exercise";
     case "docs_sync":
-      return isPt ? "Sincr. de Docs" : "Docs Sync";
+      return isPt ? "Sincr. do Google Docs" : "Google Docs Sync";
     default:
       return isPt ? "Outros" : "Other";
   }
