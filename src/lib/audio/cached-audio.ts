@@ -34,18 +34,11 @@ export function getReadingAudioKey(
 }
 
 /**
- * Resolve the public CDN URL for a cached .mp3 object key.
- * Uses NEXT_PUBLIC_AUDIO_BASE_URL if explicitly set, otherwise derives the public
- * Supabase Storage URL from NEXT_PUBLIC_SUPABASE_URL.
+ * Resolve the public CDN URL for a cached .mp3 object key from Supabase Storage.
  */
 export function getCachedAudioPublicUrl(objectKey: string): string | null {
   const cleanKey = objectKey.replace(/^\/+/, "");
   if (!cleanKey) return null;
-
-  const customBase = process.env.NEXT_PUBLIC_AUDIO_BASE_URL?.trim();
-  if (customBase) {
-    return `${customBase.replace(/\/+$/, "")}/${cleanKey}`;
-  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   if (!supabaseUrl) return null;
