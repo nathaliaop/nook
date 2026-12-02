@@ -1431,24 +1431,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Vida estudantil no Japão",
     keyPhrases: [
       {
-        term: "部活（ぶかつ）",
-        meaning: "school club activities",
-        meaningPt: "atividades de clube escolar",
+        term: "サークル",
+        meaning: "university club or activity circle",
+        meaningPt: "clube universitário ou grupo de atividades",
       },
       {
-        term: "受験（じゅけん）",
-        meaning: "taking entrance exams",
-        meaningPt: "prestar vestibular ou exame de admissão",
-      },
-      {
-        term: "アルバイト",
-        meaning: "part-time job",
-        meaningPt: "trabalho de meio período",
+        term: "賄い（まかない）",
+        meaning: "free staff meal at a restaurant job",
+        meaningPt: "refeição de funcionários em restaurante",
       },
       {
         term: "大学生（だいがくせい）",
         meaning: "university student",
         meaningPt: "estudante universitário",
+      },
+      {
+        term: "大学受験（だいがくじゅけん）",
+        meaning: "university entrance exams",
+        meaningPt: "vestibular, exame de admissão universitária",
+      },
+      {
+        term: "自習室（じしゅうしつ）",
+        meaning: "self-study room",
+        meaningPt: "sala de estudos individuais",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "そば屋[や]でバイトをしている学生[がくせい]は、どうしてバイトが楽[たの]しいと言[い]っていますか。",
+        options: [
+          "時給[じきゅう]が高[たか]くて、すぐに旅行[りょこう]へ行[い]けるから。",
+          "お客[きゃく]さんがほとんど来[こ]なくて、勉強[べんきょう]ができるから。",
+          "賄[まかな]いでいつも豪華[ごうか]なおそばを食[た]べられるから。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "She says she works at a soba restaurant and loves the job because the staff meal (賄い) always lets her eat deluxe soba.",
+        explanationPt:
+          "Ela conta que trabalha em um restaurante de soba e acha o trabalho divertido porque sempre come um soba caprichado na refeição de funcionários (賄い).",
+      },
+      {
+        question:
+          "部活[ぶかつ]が楽[たの]しいと答[こた]えた学生[がくせい]は、何部[なにぶ]に入[はい]っていますか。",
+        options: [
+          "バレーボール部[ぶ]。",
+          "サッカー部[ぶ]。",
+          "水泳部[すいえいぶ]。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "When asked what she enjoys most, she answers her club activities and specifies the volleyball club (バレーボール部).",
+        explanationPt:
+          "Quando perguntada sobre o que mais gosta na faculdade, ela responde que é o clube e especifica o clube de vôlei (バレーボール部).",
+      },
+      {
+        question:
+          "高校[こうこう]の時[とき]、大学受験[だいがくじゅけん]のためにどんなふうに勉強[べんきょう]していたと言[い]っていますか。",
+        options: [
+          "学校[がっこう]が終[お]わったらすぐ家[いえ]に帰[かえ]って、毎日[まいにち]ゲームをしていた。",
+          "授業[じゅぎょう]の後[あと]は八時[はちじ]ごろまで自習室[じしゅうしつ]で勉強[べんきょう]し、家[いえ]でも食[た]べて寝[ね]る以外[いがい]は基本[きほん]勉強[べんきょう]していた。",
+          "テストの前日[ぜんじつ]だけ、友達[ともだち]とカフェで一時間[いちじかん]くらい勉強[べんきょう]していた。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "He explains that after classes he stayed in the study room until around 8 p.m., then went home, ate, and studied again, doing little besides eating, sleeping, and studying.",
+        explanationPt:
+          "Ele explica que depois das aulas ficava na sala de estudos até por volta das 20h, ia para casa, jantava e voltava a estudar, fazendo praticamente só comer, dormir e estudar.",
       },
     ],
   },
