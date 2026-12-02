@@ -75,10 +75,6 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
       return isPt ? "Exercício de transformação" : "Transform study exercise";
     case "produce":
       return isPt ? "Exercício de produção" : "Produce study exercise";
-    case "evaluate":
-      return isPt
-        ? "Exercícios de transformação e produção"
-        : "Transform and Produce study exercises";
     case "speech":
       return isPt ? "Exercício de fala" : "Speak study exercise";
     case "docs_sync":

@@ -9,7 +9,6 @@ export type AiCreditFeatureId =
   | "dictionary"
   | "transform"
   | "produce"
-  | "evaluate"
   | "speech"
   | "docs_sync"
   | "other";
@@ -80,7 +79,6 @@ export function normalizeCreditFeatureId(
     case "dictionary":
     case "transform":
     case "produce":
-    case "evaluate":
     case "speech":
     case "docs_sync":
       return surface;
