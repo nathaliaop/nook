@@ -45,7 +45,6 @@ export function ReadShelfPanel() {
     customReadings,
     addCustomReading,
     deleteCustomReading,
-    toggleReadingCompleted,
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
@@ -692,40 +691,20 @@ export function ReadShelfPanel() {
             const levelText = isPt ? book.levelLabelPt : book.levelLabel;
 
             return (
-              <div
+              <button
                 key={book.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={() => openStory(book.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openStory(book.id);
-                  }
-                }}
-                className="cursor-pointer space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-[var(--nook-accent)]">
                     {langFilter === "ALL" ? "JP / " : ""}
                     {isPt ? "Livro Tadoku" : "Tadoku book"}
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleReadingCompleted(book.id, !isBookRead);
-                    }}
-                    title={isBookRead ? t.desk.moveBackToUnread : t.desk.markAsRead}
-                    aria-label={isBookRead ? t.desk.moveBackToUnread : t.desk.markAsRead}
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors ${
-                      isBookRead
-                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
-                    }`}
-                  >
-                    ✓
-                  </button>
+                  <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                    {isBookRead ? t.desk.readBadge : levelText}
+                  </span>
                 </div>
 
                 <div className="text-sm font-semibold text-[var(--nook-ink)]">
@@ -736,10 +715,10 @@ export function ReadShelfPanel() {
                     {subtitle}
                   </div>
                   <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--nook-accent)]">
-                    {levelText}
+                    Tadoku
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
