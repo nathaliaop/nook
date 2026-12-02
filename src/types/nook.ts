@@ -257,6 +257,25 @@ export interface WeeklyDocSyncSchedule {
   timezone?: string;
 }
 
+export interface StudyCalendarActivityEntry {
+  id: string;
+  kind: "read" | "watch";
+  language: Language;
+  title: string;
+  chapterNumber?: number;
+  bookFinished?: boolean;
+}
+
+export interface StudyCalendarDayRecord {
+  effortPoints: number;
+  cardsReviewed: number;
+  languages?: Language[];
+  dailyGoalReached?: boolean;
+  activities?: StudyCalendarActivityEntry[];
+}
+
+export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;
+
 export interface UserSettings {
   theme: "dark" | "light";
   uiLocale?: UiLocale;
@@ -276,6 +295,8 @@ export interface UserSettings {
   savedForLater?: SavedForLaterState;
   /** Personal weekly Google Docs auto-sync schedule (day and hour in Brasília time). */
   weeklyDocSync?: WeeklyDocSyncSchedule;
+  /** Dated study calendar history (daily effort, cards reviewed, dated reads and watched videos). */
+  studyCalendar?: StudyCalendarLog;
 }
 
 export interface NookStoreState {

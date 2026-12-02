@@ -812,6 +812,7 @@ export function GradedReaderView({
       title: reading.title,
       language: reading.language,
       format: reading.format,
+      ...(isBook ? { chapterIndex: chapterIdx } : {}),
     });
 
     if (res.bookBloomSpecies) {
@@ -1393,7 +1394,12 @@ export function GradedReaderView({
                 type="button"
                 onClick={() => {
                   setActiveEvidence(null);
-                  toggleReadingChapterCompleted(reading.id, chapterIdx, reading.language);
+                  toggleReadingChapterCompleted(
+                    reading.id,
+                    chapterIdx,
+                    reading.language,
+                    { title: reading.title, bookFinished: isLastChapter }
+                  );
                 }}
                 className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                   isCurrentChapterRead

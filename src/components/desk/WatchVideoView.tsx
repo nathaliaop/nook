@@ -118,7 +118,10 @@ export function WatchVideoView({
   ]);
 
   const handleToggleWatched = () => {
-    toggleWatchVideoCompleted(video.id, !isWatched);
+    toggleWatchVideoCompleted(video.id, !isWatched, {
+      title: video.title,
+      language: video.language,
+    });
     if (!isWatched) {
       onBack();
     }

@@ -1,0 +1,665 @@
+import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
+import { resolveEffectiveStudyDate, todayIsoDate } from "@/lib/fsrs";
+import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import type {
+  Language,
+  LanguageFilter,
+  NookStoreState,
+  StudyCalendarActivityEntry,
+  StudyCalendarDayRecord,
+  StudyCalendarLog,
+  UiLocale,
+} from "@/types/nook";
+
+export type CalendarActivityType = "bloom" | "essay" | "chat" | "read" | "watch";
+
+export interface ResolvedCalendarItem {
+  id: string;
+  type: CalendarActivityType;
+  language: Language;
+  text: string;
+}
+
+export interface ResolvedCalendarDay {
+  dateKey: string; // YYYY-MM-DD
+  effortPoints: number;
+  cardsReviewed: number;
+  dailyGoalReached: boolean;
+  items: ResolvedCalendarItem[];
+}
+
+export interface CalendarRangeSummary {
+  activeDays: number;
+  counts: Record<CalendarActivityType, number>;
+  activitiesTotal: number;
+}
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const CHAT_PREFIX = "[Chat] ";
+const ICON_ORDER: CalendarActivityType[] = [
+  "bloom",
+  "essay",
+  "chat",
+  "read",
+  "watch",
+];
+
+function isLanguage(value: unknown): value is Language {
+  return value === "JP" || value === "FR";
+}
+
+function sanitizeActivityEntry(raw: unknown): StudyCalendarActivityEntry | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const id = typeof obj.id === "string" ? obj.id.trim().slice(0, 160) : "";
+  const kind = obj.kind === "read" || obj.kind === "watch" ? obj.kind : null;
+  const language = isLanguage(obj.language) ? obj.language : null;
+  const title = typeof obj.title === "string" ? obj.title.trim().slice(0, 160) : "";
+  if (!id || !kind || !language || !title) return null;
+
+  const chapterNumber =
+    typeof obj.chapterNumber === "number" &&
+    Number.isInteger(obj.chapterNumber) &&
+    obj.chapterNumber >= 1
+      ? obj.chapterNumber
+      : undefined;
+  const bookFinished = obj.bookFinished === true ? true : undefined;
+
+  return {
+    id,
+    kind,
+    language,
+    title,
+    ...(chapterNumber !== undefined ? { chapterNumber } : {}),
+    ...(bookFinished ? { bookFinished: true } : {}),
+  };
+}
+
+export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const out: StudyCalendarLog = {};
+  for (const [dateKey, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!DATE_KEY_RE.test(dateKey)) continue;
+    if (!val || typeof val !== "object" || Array.isArray(val)) continue;
+    const obj = val as Record<string, unknown>;
+
+    const effortPoints =
+      typeof obj.effortPoints === "number" && Number.isFinite(obj.effortPoints)
+        ? Math.max(0, Math.round(obj.effortPoints))
+        : 0;
+    const cardsReviewed =
+      typeof obj.cardsReviewed === "number" && Number.isFinite(obj.cardsReviewed)
+        ? Math.max(0, Math.round(obj.cardsReviewed))
+        : 0;
+    const languages = Array.isArray(obj.languages)
+      ? Array.from(new Set(obj.languages.filter(isLanguage)))
+      : undefined;
+    const dailyGoalReached = obj.dailyGoalReached === true ? true : undefined;
+
+    const activitiesMap = new Map<string, StudyCalendarActivityEntry>();
+    if (Array.isArray(obj.activities)) {
+      for (const rawEntry of obj.activities) {
+        const clean = sanitizeActivityEntry(rawEntry);
+        if (clean) activitiesMap.set(clean.id, clean);
+      }
+    }
+    const activities =
+      activitiesMap.size > 0 ? Array.from(activitiesMap.values()) : undefined;
+
+    if (
+      effortPoints > 0 ||
+      cardsReviewed > 0 ||
+      dailyGoalReached ||
+      (activities && activities.length > 0)
+    ) {
+      out[dateKey] = {
+        effortPoints,
+        cardsReviewed,
+        ...(languages && languages.length > 0 ? { languages } : {}),
+        ...(dailyGoalReached ? { dailyGoalReached: true } : {}),
+        ...(activities ? { activities } : {}),
+      };
+    }
+  }
+  return out;
+}
+
+export function mergeStudyCalendarLogs(
+  localLog: StudyCalendarLog | undefined,
+  cloudLog: StudyCalendarLog | undefined
+): StudyCalendarLog {
+  const local = sanitizeStudyCalendarLog(localLog);
+  const cloud = sanitizeStudyCalendarLog(cloudLog);
+  const allDates = new Set([...Object.keys(local), ...Object.keys(cloud)]);
+  const merged: StudyCalendarLog = {};
+
+  for (const dateKey of allDates) {
+    const a = local[dateKey];
+    const b = cloud[dateKey];
+    if (!a && b) {
+      merged[dateKey] = b;
+      continue;
+    }
+    if (a && !b) {
+      merged[dateKey] = a;
+      continue;
+    }
+    if (!a || !b) continue;
+
+    const langSet = new Set<Language>([
+      ...(a.languages ?? []),
+      ...(b.languages ?? []),
+    ]);
+    const actMap = new Map<string, StudyCalendarActivityEntry>();
+    for (const entry of [...(b.activities ?? []), ...(a.activities ?? [])]) {
+      const prev = actMap.get(entry.id);
+      if (prev) {
+        actMap.set(entry.id, {
+          ...prev,
+          ...entry,
+          ...(prev.bookFinished || entry.bookFinished ? { bookFinished: true } : {}),
+        });
+      } else {
+        actMap.set(entry.id, entry);
+      }
+    }
+
+    const languages = langSet.size > 0 ? Array.from(langSet) : undefined;
+    const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
+
+    merged[dateKey] = {
+      effortPoints: Math.max(a.effortPoints, b.effortPoints),
+      cardsReviewed: Math.max(a.cardsReviewed, b.cardsReviewed),
+      ...(languages ? { languages } : {}),
+      ...(a.dailyGoalReached || b.dailyGoalReached ? { dailyGoalReached: true } : {}),
+      ...(activities ? { activities } : {}),
+    };
+  }
+
+  return merged;
+}
+
+export function recordStudyCalendarEffort(
+  log: StudyCalendarLog | undefined,
+  dateKey: string,
+  params: {
+    effortPoints: number;
+    cardsDelta?: number;
+    language?: Language;
+    dailyGoalReached?: boolean;
+  }
+): StudyCalendarLog {
+  if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
+  const prev = log?.[dateKey];
+  const langSet = new Set<Language>(prev?.languages ?? []);
+  if (params.language) langSet.add(params.language);
+
+  const nextDay: StudyCalendarDayRecord = {
+    effortPoints: Math.max(prev?.effortPoints ?? 0, Math.round(params.effortPoints)),
+    cardsReviewed: Math.max(
+      0,
+      (prev?.cardsReviewed ?? 0) + (params.cardsDelta ?? 0)
+    ),
+    ...(langSet.size > 0 ? { languages: Array.from(langSet) } : {}),
+    ...(prev?.dailyGoalReached || params.dailyGoalReached
+      ? { dailyGoalReached: true }
+      : {}),
+    ...(prev?.activities && prev.activities.length > 0
+      ? { activities: prev.activities }
+      : {}),
+  };
+
+  return {
+    ...(log ?? {}),
+    [dateKey]: nextDay,
+  };
+}
+
+export function recordStudyCalendarActivity(
+  log: StudyCalendarLog | undefined,
+  dateKey: string,
+  entry: StudyCalendarActivityEntry
+): StudyCalendarLog {
+  if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
+  const clean = sanitizeActivityEntry(entry);
+  if (!clean) return log ?? {};
+
+  const prev = log?.[dateKey];
+  const langSet = new Set<Language>(prev?.languages ?? []);
+  langSet.add(clean.language);
+
+  const nextActivities = [...(prev?.activities ?? [])];
+  const existingIdx = nextActivities.findIndex((a) => a.id === clean.id);
+  if (existingIdx >= 0) {
+    const existing = nextActivities[existingIdx];
+    nextActivities[existingIdx] = {
+      ...existing,
+      ...clean,
+      ...(existing.bookFinished || clean.bookFinished ? { bookFinished: true } : {}),
+    };
+  } else {
+    nextActivities.push(clean);
+  }
+
+  return {
+    ...(log ?? {}),
+    [dateKey]: {
+      effortPoints: prev?.effortPoints ?? 0,
+      cardsReviewed: prev?.cardsReviewed ?? 0,
+      languages: Array.from(langSet),
+      ...(prev?.dailyGoalReached ? { dailyGoalReached: true } : {}),
+      activities: nextActivities,
+    },
+  };
+}
+
+export function removeStudyCalendarActivity(
+  log: StudyCalendarLog | undefined,
+  dateKey: string,
+  entryId: string
+): StudyCalendarLog {
+  if (!log || !log[dateKey]) return log ?? {};
+  const prev = log[dateKey];
+  const filtered = (prev.activities ?? []).filter((a) => a.id !== entryId);
+  if (filtered.length === (prev.activities ?? []).length) return log;
+
+  const next = { ...log };
+  if (
+    filtered.length === 0 &&
+    prev.effortPoints <= 0 &&
+    prev.cardsReviewed <= 0 &&
+    !prev.dailyGoalReached
+  ) {
+    delete next[dateKey];
+    return next;
+  }
+
+  next[dateKey] = {
+    ...prev,
+    ...(filtered.length > 0 ? { activities: filtered } : { activities: undefined }),
+  };
+  return next;
+}
+
+function formatReadActivityLabel(
+  entry: StudyCalendarActivityEntry,
+  locale: UiLocale
+): string {
+  const isPt = locale === "pt";
+  if (entry.chapterNumber !== undefined) {
+    const suffix = entry.bookFinished
+      ? isPt
+        ? `Cap. ${entry.chapterNumber}, livro concluído`
+        : `Ch. ${entry.chapterNumber}, book finished`
+      : isPt
+        ? `Cap. ${entry.chapterNumber}`
+        : `Ch. ${entry.chapterNumber}`;
+    return `${entry.title} (${suffix})`;
+  }
+  return entry.title;
+}
+
+function trimLabel(raw: string, maxLen = 76): string {
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/**
+ * Build a complete date-keyed calendar map combining persisted StudyCalendarLog,
+ * live dailyEffort, gardenBlooms, compositions (Essays and Chats), and review timestamps.
+ */
+export function buildStudyCalendarMap(params: {
+  state: NookStoreState;
+  langFilter: LanguageFilter;
+  locale: UiLocale;
+  now?: Date;
+}): Map<string, ResolvedCalendarDay> {
+  const { state, langFilter, locale } = params;
+  const now = params.now ?? new Date();
+  const isPt = locale === "pt";
+  const map = new Map<string, ResolvedCalendarDay>();
+
+  const ensureDay = (dateKey: string): ResolvedCalendarDay => {
+    let day = map.get(dateKey);
+    if (!day) {
+      day = {
+        dateKey,
+        effortPoints: 0,
+        cardsReviewed: 0,
+        dailyGoalReached: false,
+        items: [],
+      };
+      map.set(dateKey, day);
+    }
+    return day;
+  };
+
+  // 1. Persisted studyCalendar log (daily effort, cards, reads, watched videos)
+  const storedLog = sanitizeStudyCalendarLog(state.settings.studyCalendar);
+  for (const [dateKey, rec] of Object.entries(storedLog)) {
+    const matchesLang =
+      langFilter === "ALL" ||
+      !rec.languages ||
+      rec.languages.length === 0 ||
+      rec.languages.includes(langFilter);
+
+    const matchingActivities = (rec.activities ?? []).filter(
+      (a) => langFilter === "ALL" || a.language === langFilter
+    );
+
+    if (!matchesLang && matchingActivities.length === 0) continue;
+
+    const day = ensureDay(dateKey);
+    if (matchesLang) {
+      day.effortPoints = Math.max(day.effortPoints, rec.effortPoints);
+      day.cardsReviewed = Math.max(day.cardsReviewed, rec.cardsReviewed);
+      if (rec.dailyGoalReached || rec.effortPoints >= DAILY_EFFORT_TARGET) {
+        day.dailyGoalReached = true;
+      }
+    }
+
+    for (const act of matchingActivities) {
+      day.items.push({
+        id: act.id,
+        type: act.kind,
+        language: act.language,
+        text:
+          act.kind === "read"
+            ? formatReadActivityLabel(act, locale)
+            : trimLabel(act.title),
+      });
+    }
+  }
+
+  // 2. Live today effort from state.dailyEffort
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, now);
+  if (
+    state.dailyEffort.studyDate === todayKey &&
+    state.dailyEffort.effortPoints > 0
+  ) {
+    const day = ensureDay(todayKey);
+    day.effortPoints = Math.max(day.effortPoints, state.dailyEffort.effortPoints);
+    if (
+      state.dailyEffort.dailyStageAwarded ||
+      state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET
+    ) {
+      day.dailyGoalReached = true;
+    }
+  }
+
+  // 3. Plant Full Blooms from state.gardenBlooms
+  for (const bloom of state.gardenBlooms) {
+    if (langFilter !== "ALL" && bloom.language !== langFilter) continue;
+    const ts = new Date(bloom.bloomedAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const dateKey = todayIsoDate(ts);
+    const day = ensureDay(dateKey);
+    const speciesName = getLocalizedSpeciesName(bloom.speciesId, locale, 1);
+    day.items.push({
+      id: `bloom:${bloom.id}`,
+      type: "bloom",
+      language: bloom.language,
+      text: isPt
+        ? `${speciesName} chegou à Floração Plena`
+        : `${speciesName} reached Full Bloom`,
+    });
+  }
+
+  // 4. Weekly Essays and Voice Chats from state.compositions
+  for (const comp of state.compositions) {
+    if (langFilter !== "ALL" && comp.language !== langFilter) continue;
+    const ts = new Date(comp.createdAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const dateKey = todayIsoDate(ts);
+    const day = ensureDay(dateKey);
+    const isChat = comp.prompt.startsWith(CHAT_PREFIX);
+    if (isChat) {
+      const topic = trimLabel(comp.prompt.slice(CHAT_PREFIX.length), 64);
+      day.items.push({
+        id: `chat:${comp.id}`,
+        type: "chat",
+        language: comp.language,
+        text: topic
+          ? isPt
+            ? `Conversa: ${topic}`
+            : `Voice Chat: ${topic}`
+          : isPt
+            ? "Conversa por voz concluída"
+            : "Voice Chat completed",
+      });
+    } else {
+      const snippet = trimLabel(comp.prompt, 64);
+      day.items.push({
+        id: `essay:${comp.id}`,
+        type: "essay",
+        language: comp.language,
+        text: snippet
+          ? isPt
+            ? `Redação: ${snippet}`
+            : `Weekly Essay: ${snippet}`
+          : isPt
+            ? "Redação corrigida"
+            : "Weekly Essay graded",
+      });
+    }
+  }
+
+  // 5. Historical card-review dates from reviewStates (so past review days show light shade)
+  if (langFilter === "ALL") {
+    for (const rev of Object.values(state.reviewStates)) {
+      const rawLast = rev.fsrsCard?.last_review;
+      if (!rawLast) continue;
+      const ts = new Date(rawLast);
+      if (Number.isNaN(ts.getTime())) continue;
+      const dateKey = todayIsoDate(ts);
+      const day = ensureDay(dateKey);
+      if (day.effortPoints === 0 && day.cardsReviewed === 0) {
+        day.cardsReviewed = 1;
+      }
+    }
+  }
+
+  // Sort items within each day in canonical icon order
+  const orderIndex = (type: CalendarActivityType) => ICON_ORDER.indexOf(type);
+  for (const day of map.values()) {
+    day.items.sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
+  }
+
+  return map;
+}
+
+export function isCalendarDayActive(day: ResolvedCalendarDay | undefined): boolean {
+  if (!day) return false;
+  return (
+    day.effortPoints > 0 ||
+    day.cardsReviewed > 0 ||
+    day.dailyGoalReached ||
+    day.items.length > 0
+  );
+}
+
+/**
+ * Sage heatmap intensity level (0 = none, 1 = light, 2 = medium, 3 = full daily goal or bloom).
+ */
+export function getCalendarDayLevel(
+  day: ResolvedCalendarDay | undefined
+): 0 | 1 | 2 | 3 {
+  if (!day || !isCalendarDayActive(day)) return 0;
+  if (
+    day.dailyGoalReached ||
+    day.effortPoints >= DAILY_EFFORT_TARGET ||
+    day.items.some((i) => i.type === "bloom")
+  ) {
+    return 3;
+  }
+  if (day.effortPoints >= DAILY_EFFORT_TARGET / 2 || day.items.length >= 2) {
+    return 2;
+  }
+  return 1;
+}
+
+/**
+ * Unique activity icon types present on a day, in consistent canonical order.
+ */
+export function getOrderedDayIcons(
+  day: ResolvedCalendarDay | undefined
+): CalendarActivityType[] {
+  if (!day || day.items.length === 0) return [];
+  const present = new Set(day.items.map((i) => i.type));
+  return ICON_ORDER.filter((type) => present.has(type));
+}
+
+/**
+ * Bottom-anchored icon stacking:
+ * - 1 to 3 icons: single bottom row
+ * - 4 icons: 1 overflow icon on top (right-aligned in UI), 3 on bottom
+ * - 5 icons: 2 overflow icons on top (right-aligned in UI), 3 on bottom
+ */
+export function splitBottomAnchoredIcons(icons: CalendarActivityType[]): {
+  topRow: CalendarActivityType[];
+  bottomRow: CalendarActivityType[];
+} {
+  if (icons.length <= 3) {
+    return { topRow: [], bottomRow: icons };
+  }
+  const splitAt = icons.length - 3;
+  return {
+    topRow: icons.slice(0, splitAt),
+    bottomRow: icons.slice(splitAt),
+  };
+}
+
+export function summarizeCalendarRange(
+  daysMap: Map<string, ResolvedCalendarDay>,
+  dateKeys: string[]
+): CalendarRangeSummary {
+  const counts: Record<CalendarActivityType, number> = {
+    bloom: 0,
+    essay: 0,
+    chat: 0,
+    read: 0,
+    watch: 0,
+  };
+  let activeDays = 0;
+
+  for (const key of dateKeys) {
+    const day = daysMap.get(key);
+    if (!day || !isCalendarDayActive(day)) continue;
+    activeDays += 1;
+    for (const item of day.items) {
+      counts[item.type] += 1;
+    }
+  }
+
+  return {
+    activeDays,
+    counts,
+    activitiesTotal: counts.essay + counts.chat + counts.read + counts.watch,
+  };
+}
+
+export function formatDateKey(year: number, monthIndex: number, day: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+export function parseDateKey(
+  dateKey: string
+): { year: number; monthIndex: number; day: number } | null {
+  if (!DATE_KEY_RE.test(dateKey)) return null;
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return { year: y, monthIndex: m - 1, day: d };
+}
+
+export function getDaysInMonth(year: number, monthIndex: number): number {
+  return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+}
+
+export function getFirstWeekdayOfMonth(year: number, monthIndex: number): number {
+  return new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
+}
+
+export function getMonthDateKeys(year: number, monthIndex: number): string[] {
+  const total = getDaysInMonth(year, monthIndex);
+  const out: string[] = [];
+  for (let d = 1; d <= total; d += 1) {
+    out.push(formatDateKey(year, monthIndex, d));
+  }
+  return out;
+}
+
+export function getYearDateKeys(year: number): string[] {
+  const out: string[] = [];
+  for (let m = 0; m < 12; m += 1) {
+    out.push(...getMonthDateKeys(year, m));
+  }
+  return out;
+}
+
+export function getLastNDaysKeys(todayKey: string, count: number): string[] {
+  const parsed = parseDateKey(todayKey);
+  if (!parsed || count <= 0) return [];
+  const baseMs = Date.UTC(parsed.year, parsed.monthIndex, parsed.day);
+  const out: string[] = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const dt = new Date(baseMs - offset * 24 * 60 * 60 * 1000);
+    out.push(formatDateKey(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+  }
+  return out;
+}
+
+export function formatReadableDateKey(
+  dateKey: string,
+  locale: UiLocale,
+  includeYear: boolean = false
+): string {
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) return dateKey;
+  const dt = new Date(Date.UTC(parsed.year, parsed.monthIndex, parsed.day));
+  return new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    ...(includeYear ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  }).format(dt);
+}
+
+export function formatMonthTitle(
+  year: number,
+  monthIndex: number,
+  locale: UiLocale
+): string {
+  const dt = new Date(Date.UTC(year, monthIndex, 1));
+  const raw = new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(dt);
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+export function formatShortMonthName(monthIndex: number, locale: UiLocale): string {
+  const dt = new Date(Date.UTC(2026, monthIndex, 1));
+  const raw = new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(dt);
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+export function formatShortWeekdayForKey(dateKey: string, locale: UiLocale): string {
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) return "";
+  const dt = new Date(Date.UTC(parsed.year, parsed.monthIndex, parsed.day));
+  const raw = new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  })
+    .format(dt)
+    .replace(/\.$/, "");
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}

@@ -1,0 +1,407 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  formatReadableDateKey,
+  getOrderedDayIcons,
+  isCalendarDayActive,
+  splitBottomAnchoredIcons,
+  type CalendarActivityType,
+  type CalendarRangeSummary,
+  type ResolvedCalendarDay,
+} from "@/lib/study-calendar";
+import type { UiLocale } from "@/types/nook";
+
+export function useIsLightTheme(): boolean {
+  const [isLight, setIsLight] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      setIsLight(document.documentElement.classList.contains("nook-light"));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return isLight;
+}
+
+export function getCalendarTilePalette(
+  level: 0 | 1 | 2 | 3,
+  isLight: boolean
+): { bg: string; border: string; icon: string } {
+  if (isLight) {
+    return [
+      {
+        bg: "rgba(24, 26, 29, 0.03)",
+        border: "rgba(24, 26, 29, 0.09)",
+        icon: "rgba(63, 110, 84, 0.72)",
+      },
+      {
+        bg: "rgba(63, 110, 84, 0.13)",
+        border: "rgba(63, 110, 84, 0.24)",
+        icon: "rgba(44, 88, 63, 0.92)",
+      },
+      {
+        bg: "rgba(63, 110, 84, 0.24)",
+        border: "rgba(63, 110, 84, 0.38)",
+        icon: "rgba(31, 70, 48, 0.96)",
+      },
+      {
+        bg: "rgba(63, 110, 84, 0.38)",
+        border: "rgba(63, 110, 84, 0.56)",
+        icon: "rgba(21, 52, 35, 1)",
+      },
+    ][level];
+  }
+  return [
+    {
+      bg: "rgba(255, 255, 255, 0.025)",
+      border: "rgba(255, 255, 255, 0.07)",
+      icon: "rgba(170, 196, 178, 0.65)",
+    },
+    {
+      bg: "rgba(134, 184, 154, 0.12)",
+      border: "rgba(134, 184, 154, 0.22)",
+      icon: "rgba(170, 214, 188, 0.9)",
+    },
+    {
+      bg: "rgba(134, 184, 154, 0.24)",
+      border: "rgba(134, 184, 154, 0.38)",
+      icon: "rgba(202, 234, 214, 0.96)",
+    },
+    {
+      bg: "rgba(134, 184, 154, 0.38)",
+      border: "rgba(134, 184, 154, 0.58)",
+      icon: "rgba(232, 250, 238, 1)",
+    },
+  ][level];
+}
+
+export function CalendarGlyph({
+  type,
+  size = 14,
+  className = "",
+}: {
+  type: CalendarActivityType | "calendar";
+  size?: number;
+  className?: string;
+}) {
+  if (type === "bloom") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M3.2 13.4h9.6" opacity="0.55" />
+        <path d="M8 13.4V5.2" />
+        <path
+          d="M8 10.2c-2.6-.35-4.1-1.85-4.1-3.7 2.25 0 3.75 1.5 4.1 3.7Z"
+          fill="currentColor"
+          fillOpacity="0.16"
+        />
+        <path
+          d="M8 7.6c2.6-.35 4.1-1.85 4.1-3.7-2.25 0-3.75 1.5-4.1 3.7Z"
+          fill="currentColor"
+          fillOpacity="0.16"
+        />
+      </svg>
+    );
+  }
+  if (type === "calendar") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <rect x="2" y="3.2" width="12" height="10.6" rx="2" />
+        <path d="M5.2 2v2.4M10.8 2v2.4M2 6.8h12" />
+      </svg>
+    );
+  }
+  if (type === "essay") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M11.6 2.4a1.5 1.5 0 0 1 2.1 2.1L6.2 12l-3 .8.8-3 7.6-7.4Z" />
+        <path d="M9.8 4.2l2 2" />
+      </svg>
+    );
+  }
+  if (type === "chat") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M3 4.2A1.7 1.7 0 0 1 4.7 2.5h6.6A1.7 1.7 0 0 1 13 4.2v4.6a1.7 1.7 0 0 1-1.7 1.7H7l-3 2.5v-2.5h-.3A1.7 1.7 0 0 1 2 8.8V4.2h1Z" />
+      </svg>
+    );
+  }
+  if (type === "read") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M8 4.2c-1.3-1-3.3-1.2-5-.7v8.4c1.7-.5 3.7-.3 5 .7m0-8.4c1.3-1 3.3-1.2 5-.7v8.4c-1.7-.5-3.7-.3-5 .7m0-8.4v8.4" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.45"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2" y="3.2" width="12" height="9.6" rx="2.2" />
+      <path d="M6.8 6.1l3.2 1.9-3.2 1.9V6.1Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/**
+ * Bottom-anchored day icon stack:
+ * 1 to 3 icons sit cleanly on the bottom row.
+ * 4 to 5 icons place 3 on the bottom row and 1 to 2 right-aligned directly above.
+ */
+export function CalendarDayIconStack({
+  day,
+  iconColor,
+  size = 13,
+}: {
+  day: ResolvedCalendarDay | undefined;
+  iconColor: string;
+  size?: number;
+}) {
+  const icons = getOrderedDayIcons(day);
+  if (icons.length === 0) return null;
+  const { topRow, bottomRow } = splitBottomAnchoredIcons(icons);
+
+  return (
+    <div className="flex flex-col gap-0.5" style={{ color: iconColor }}>
+      {topRow.length > 0 && (
+        <div className="flex items-center justify-end gap-1">
+          {topRow.map((type) => (
+            <CalendarGlyph key={type} type={type} size={size} />
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-1">
+        {bottomRow.map((type) => (
+          <CalendarGlyph key={type} type={type} size={size} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Unified 3-card stat header (Option A), identical across Month and Year views.
+ */
+export function CalendarStatsCards({
+  summary,
+  locale,
+}: {
+  summary: CalendarRangeSummary;
+  locale: UiLocale;
+}) {
+  const isPt = locale === "pt";
+  const activityTypes: Array<{
+    id: "essay" | "chat" | "read" | "watch";
+    label: string;
+  }> = [
+    { id: "essay", label: isPt ? "Redações" : "Essays" },
+    { id: "chat", label: isPt ? "Conversas" : "Chats" },
+    { id: "read", label: isPt ? "Leituras" : "Reads" },
+    { id: "watch", label: isPt ? "Vídeos" : "Videos" },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+          <CalendarGlyph type="calendar" size={15} />
+        </span>
+        <div>
+          <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+            {summary.activeDays}
+          </div>
+          <div className="text-xs text-[var(--nook-ink-muted)]">
+            {isPt ? "Dias ativos" : "Active days"}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+          <CalendarGlyph type="bloom" size={16} />
+        </span>
+        <div>
+          <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+            {summary.counts.bloom}
+          </div>
+          <div className="text-xs text-[var(--nook-ink-muted)]">
+            {isPt ? "Florações plenas" : "Full blooms"}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+            {summary.activitiesTotal}
+          </span>
+          <span className="text-xs text-[var(--nook-ink-muted)]">
+            {isPt ? "Atividades" : "Activities"}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+          {activityTypes.map((act) => (
+            <span
+              key={act.id}
+              title={act.label}
+              className="inline-flex items-center gap-1"
+            >
+              <CalendarGlyph
+                type={act.id}
+                size={12}
+                className="text-[var(--nook-accent)]"
+              />
+              <span className="font-mono font-medium tabular-nums text-[var(--nook-ink)]">
+                {summary.counts[act.id]}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Quiet floating hover tooltip shared across Garden 7-day strip, Month view, and Year view.
+ */
+export function CalendarTooltipCard({
+  dateKey,
+  day,
+  locale,
+  position,
+}: {
+  dateKey: string;
+  day: ResolvedCalendarDay | undefined;
+  locale: UiLocale;
+  position: { x: number; y: number };
+}) {
+  const isPt = locale === "pt";
+  const active = isCalendarDayActive(day);
+
+  return (
+    <div
+      className="pointer-events-none fixed z-50 w-60 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3 text-xs shadow-xl"
+      style={{
+        left: `${position.x}px`,
+        top: `${position.y}px`,
+      }}
+    >
+      <div className="mb-1.5 font-semibold text-[var(--nook-ink)]">
+        {formatReadableDateKey(dateKey, locale, true)}
+      </div>
+
+      {!active ? (
+        <p className="text-[var(--nook-ink-muted)]">
+          {isPt ? "Nenhum estudo registrado." : "No study logged."}
+        </p>
+      ) : (
+        <div className="space-y-1.5">
+          {day && day.items.length > 0 ? (
+            day.items.slice(0, 6).map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start gap-2 leading-snug text-[var(--nook-ink-muted)]"
+              >
+                <span className="mt-0.5 shrink-0 text-[var(--nook-accent)]">
+                  <CalendarGlyph type={item.type} size={12} />
+                </span>
+                <span className="min-w-0 flex-1 text-[var(--nook-ink)]">
+                  {item.text}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="text-[var(--nook-ink-muted)]">
+              {day && day.dailyGoalReached
+                ? isPt
+                  ? "Meta diária de estudo concluída."
+                  : "Daily study goal reached."
+                : isPt
+                  ? "Sessão de cartões de estudo."
+                  : "Study cards reviewed."}
+            </p>
+          )}
+          {day && day.items.length > 6 && (
+            <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+              {isPt
+                ? `+${day.items.length - 6} mais`
+                : `+${day.items.length - 6} more`}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

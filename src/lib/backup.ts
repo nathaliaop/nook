@@ -7,6 +7,7 @@ import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
+import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -308,6 +309,9 @@ export function parseBackupPayload(
     ...(defiSprintLessons ? { defiSprintLessons } : {}),
     ...(savedForLater ? { savedForLater } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),
+    ...(isRecord(rawSettings.studyCalendar)
+      ? { studyCalendar: sanitizeStudyCalendarLog(rawSettings.studyCalendar) }
+      : {}),
   };
 
   const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)

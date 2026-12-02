@@ -32,6 +32,10 @@ import {
   sanitizeReadingProgress,
   type ReadingProgressState,
 } from "@/lib/reading-progress";
+import {
+  mergeStudyCalendarLogs,
+  sanitizeStudyCalendarLog,
+} from "@/lib/study-calendar";
 import type {
   BotanicalSpeciesId,
   CompositionEntry,
@@ -695,6 +699,13 @@ export async function loadOrBootstrapCloudState(
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
             : localState.settings.weeklyDocSync,
+        studyCalendar:
+          "study_calendar" in settingsRes.data
+            ? mergeStudyCalendarLogs(
+                localState.settings.studyCalendar,
+                sanitizeStudyCalendarLog(settingsRes.data.study_calendar)
+              )
+            : localState.settings.studyCalendar,
       }
     : localState.settings;
 
@@ -1052,9 +1063,11 @@ export async function upsertUserSettings(
     ),
     saved_for_later: settings.savedForLater ?? {},
     weekly_doc_sync: settings.weeklyDocSync ?? {},
+    study_calendar: settings.studyCalendar ?? {},
   };
 
   const optionalCols = [
+    "study_calendar",
     "auto_play_audio",
     "saved_for_later",
     "weekly_doc_sync",

@@ -17,6 +17,7 @@ import {
   type CondensedSpecimen,
 } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
+import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
 
 export default function GardenPage() {
   const { state, langFilter, studiedLanguages } = useNook();
@@ -186,6 +187,9 @@ export default function GardenPage() {
           </div>
         )}
       </section>
+
+      {/* 7-day Study Calendar preview strip (Middle placement) */}
+      <GardenWeekStrip />
 
       {/* 4-Tier Condensing Botanical Collection */}
       <section className="space-y-3">

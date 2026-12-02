@@ -79,7 +79,10 @@ export function TadokuBookView({
   };
 
   const handleToggleRead = () => {
-    toggleReadingCompleted(book.id, !isCompleted);
+    toggleReadingCompleted(book.id, !isCompleted, {
+      title: book.title,
+      language: "JP",
+    });
     if (!isCompleted) {
       onBack();
     }
