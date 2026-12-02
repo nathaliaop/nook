@@ -436,24 +436,9 @@ export function StudyCalendarView() {
 
         {/* Known so far shelf below grid (Mastered 21+ days only, zero denominators) */}
         <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <h2 className="font-semibold text-[var(--nook-ink)]">
-              {isPt ? "Conhecido até agora" : "Known so far"}
-            </h2>
-            <span className="text-[var(--nook-ink-subtle)]">
-              {isPt
-                ? `Dominados (21+ dias) e ganhos em ${
-                    viewMode === "month"
-                      ? formatShortMonthName(cursorMonth, locale)
-                      : String(cursorYear)
-                  }`
-                : `Mastered (21+ days) and gained in ${
-                    viewMode === "month"
-                      ? formatShortMonthName(cursorMonth, locale)
-                      : String(cursorYear)
-                  }`}
-            </span>
-          </div>
+          <h2 className="text-xs font-semibold text-[var(--nook-ink)]">
+            {isPt ? "Conhecido até agora" : "Known so far"}
+          </h2>
 
           <div
             className={`grid gap-2 text-xs ${
