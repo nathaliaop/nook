@@ -8,16 +8,34 @@ import {
 } from "@/lib/audio/elevenlabs-tts";
 
 describe("ElevenLabs TTS voice synthesis", () => {
-  it("resolves constant JP and FR voice IDs and Flash v2.5 model", () => {
+  it("resolves JP and FR voice IDs from env overrides with built-in fallbacks", () => {
     expect(isElevenLabsTtsConfigured({})).toBe(false);
     expect(isElevenLabsTtsConfigured({ ELEVENLABS_API_KEY: "sk_test" })).toBe(true);
 
-    expect(resolveElevenLabsConfig("JP")).toEqual({
+    expect(resolveElevenLabsConfig("JP", {})).toEqual({
       voiceId: DEFAULT_ELEVENLABS_VOICES.JP,
       modelId: DEFAULT_ELEVENLABS_MODEL_ID,
     });
-    expect(resolveElevenLabsConfig("FR")).toEqual({
+    expect(resolveElevenLabsConfig("FR", {})).toEqual({
       voiceId: DEFAULT_ELEVENLABS_VOICES.FR,
+      modelId: DEFAULT_ELEVENLABS_MODEL_ID,
+    });
+    expect(
+      resolveElevenLabsConfig("JP", {
+        ELEVENLABS_VOICE_ID_JP: " custom_jp_voice ",
+        ELEVENLABS_VOICE_ID_FR: "custom_fr_voice",
+      })
+    ).toEqual({
+      voiceId: "custom_jp_voice",
+      modelId: DEFAULT_ELEVENLABS_MODEL_ID,
+    });
+    expect(
+      resolveElevenLabsConfig("FR", {
+        ELEVENLABS_VOICE_ID_JP: "custom_jp_voice",
+        ELEVENLABS_VOICE_ID_FR: " custom_fr_voice ",
+      })
+    ).toEqual({
+      voiceId: "custom_fr_voice",
       modelId: DEFAULT_ELEVENLABS_MODEL_ID,
     });
   });

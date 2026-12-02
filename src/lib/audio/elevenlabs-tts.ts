@@ -14,10 +14,15 @@ export function isElevenLabsTtsConfigured(
 }
 
 export function resolveElevenLabsConfig(
-  language: "JP" | "FR"
+  language: "JP" | "FR",
+  env: Record<string, string | undefined> = process.env
 ): { voiceId: string; modelId: string } {
+  const configuredVoiceId =
+    language === "JP"
+      ? env.ELEVENLABS_VOICE_ID_JP?.trim()
+      : env.ELEVENLABS_VOICE_ID_FR?.trim();
   return {
-    voiceId: DEFAULT_ELEVENLABS_VOICES[language],
+    voiceId: configuredVoiceId || DEFAULT_ELEVENLABS_VOICES[language],
     modelId: DEFAULT_ELEVENLABS_MODEL_ID,
   };
 }
@@ -38,7 +43,7 @@ export async function synthesizeWithElevenLabsTts(params: {
     throw new Error("ELEVENLABS_API_KEY is not configured.");
   }
 
-  const { voiceId, modelId } = resolveElevenLabsConfig(params.language);
+  const { voiceId, modelId } = resolveElevenLabsConfig(params.language, env);
   const url = `${ELEVENLABS_BASE_URL}/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`;
 
   const res = await fetchFn(url, {
