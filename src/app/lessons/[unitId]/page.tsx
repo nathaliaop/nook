@@ -894,9 +894,9 @@ function LessonRecapContent() {
             <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-0.5 text-[var(--nook-ink-subtle)]">
               {t.lessons.locked}
             </span>
-          ) : (
+          ) : effectiveIsSprint ? (
             <div className="flex items-center gap-2">
-              {effectiveIsSprint && stats.total > 0 && (
+              {stats.total > 0 && (
                 <span className="font-medium text-[var(--nook-accent)]">
                   {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
                 </span>
@@ -904,34 +904,18 @@ function LessonRecapContent() {
               <button
                 type="button"
                 onClick={handleToggleMode}
-                title={
-                  effectiveIsSprint
-                    ? isPt
-                      ? "Mudar para Manutenção"
-                      : "Switch to Maintenance"
-                    : isPt
-                      ? "Mudar para Sprint"
-                      : "Switch to Sprint"
-                }
+                title={isPt ? "Mudar para Manutenção" : "Switch to Maintenance"}
                 aria-label={
-                  effectiveIsSprint
-                    ? isPt
-                      ? `Mudar ${displayCode} para Manutenção`
-                      : `Switch ${displayCode} to Maintenance`
-                    : isPt
-                      ? `Mudar ${displayCode} para Sprint`
-                      : `Switch ${displayCode} to Sprint`
+                  isPt
+                    ? `Mudar ${displayCode} para Manutenção`
+                    : `Switch ${displayCode} to Maintenance`
                 }
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                  effectiveIsSprint
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-bg)]"
-                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                }`}
+                className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-bg)]"
               >
-                {effectiveIsSprint ? t.lessons.sprint : t.lessons.maintenance}
+                {t.lessons.sprint}
               </button>
             </div>
-          )}
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-start justify-between gap-3">
