@@ -205,7 +205,6 @@ export const PT_MESSAGES: Messages = {
     autoGuidedKanjiDesc: "",
     autoPlayAudio: "Tocar áudio por padrão ao revelar o cartão",
     autoPlayAudioDesc: "",
-    watchTrimByDefault: "Cortar vídeos adicionados para 3 minutos por padrão",
     tripMode: "Modo viagem",
     tripModeDesc: "",
     tripActive: "Pausado",

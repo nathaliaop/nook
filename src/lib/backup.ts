@@ -288,10 +288,6 @@ export function parseBackupPayload(
       typeof rawSettings.autoPlayAudio === "boolean"
         ? rawSettings.autoPlayAudio
         : Boolean(fallbackDefaults.settings.autoPlayAudio),
-    watchTrimByDefault:
-      typeof rawSettings.watchTrimByDefault === "boolean"
-        ? rawSettings.watchTrimByDefault
-        : (fallbackDefaults.settings.watchTrimByDefault ?? true),
     tripModeStartedAt:
       typeof rawSettings.tripModeStartedAt === "string"
         ? rawSettings.tripModeStartedAt

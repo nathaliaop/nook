@@ -12,7 +12,7 @@ const payloadSchema = z.object({
   youtubeId: z.string().trim().min(1).max(200),
   language: z.enum(["JP", "FR"]),
   title: z.string().trim().max(300).optional(),
-  trimToThreeMin: z.boolean().optional().default(true),
+  trimToThreeMin: z.boolean().optional().default(false),
   manualTranscript: z.string().max(30_000).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });

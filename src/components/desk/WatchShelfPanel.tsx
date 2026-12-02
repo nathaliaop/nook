@@ -33,13 +33,11 @@ interface OembedPreviewMeta {
 
 interface BackgroundQuizRequest {
   video: WatchVideoItem;
-  trimToThreeMin: boolean;
   manualTranscript?: string;
 }
 
 export function WatchShelfPanel() {
   const {
-    state,
     langFilter,
     readingProgress,
     customVideos,
@@ -50,7 +48,6 @@ export function WatchShelfPanel() {
   const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
-  const defaultTrimSetting = state.settings.watchTrimByDefault ?? true;
 
   const [shelfTab, setShelfTab] = useState<"unwatched" | "watched">("unwatched");
   const [openVideoId, setOpenVideoId] = useState<string | null>(null);
@@ -67,7 +64,6 @@ export function WatchShelfPanel() {
   const [composerLang, setComposerLang] = useState<Language>(
     langFilter === "JP" ? "JP" : "FR"
   );
-  const [trimChecked, setTrimChecked] = useState<boolean>(defaultTrimSetting);
   const [previewMeta, setPreviewMeta] = useState<OembedPreviewMeta | null>(null);
   const [pastedTranscript, setPastedTranscript] = useState("");
   const [savingCustom, setSavingCustom] = useState(false);
@@ -305,12 +301,11 @@ export function WatchShelfPanel() {
   const triggerBackgroundQuiz = useCallback(
     async (
       video: WatchVideoItem,
-      options: { trimToThreeMin: boolean; manualTranscript?: string }
+      options?: { manualTranscript?: string }
     ) => {
       lastQuizRequestRef.current[video.id] = {
         video,
-        trimToThreeMin: options.trimToThreeMin,
-        manualTranscript: options.manualTranscript,
+        manualTranscript: options?.manualTranscript,
       };
       setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "loading" }));
 
@@ -322,8 +317,7 @@ export function WatchShelfPanel() {
             youtubeId: video.youtubeId,
             language: video.language,
             title: video.title,
-            trimToThreeMin: options.trimToThreeMin,
-            ...(options.manualTranscript
+            ...(options?.manualTranscript
               ? { manualTranscript: options.manualTranscript }
               : {}),
             uiLocale: locale,
@@ -431,7 +425,6 @@ export function WatchShelfPanel() {
 
     setSavingCustom(false);
 
-    const trimToThreeMin = trimChecked;
     const manualTranscript = pastedTranscript.trim();
     const shouldGenerateQuiz =
       aiAllowed &&
@@ -442,7 +435,6 @@ export function WatchShelfPanel() {
       youtubeId,
       title: resolvedTitle,
       channel: resolvedChannel,
-      trimToThreeMin,
     });
     addCustomVideo(created);
     resetComposer();
@@ -451,7 +443,6 @@ export function WatchShelfPanel() {
 
     if (shouldGenerateQuiz) {
       void triggerBackgroundQuiz(created, {
-        trimToThreeMin,
         ...(manualTranscript.length >= 40 ? { manualTranscript } : {}),
       });
     }
@@ -488,9 +479,6 @@ export function WatchShelfPanel() {
             ? () => {
                 const req = lastQuizRequestRef.current[openVideoItem.id];
                 void triggerBackgroundQuiz(openVideoItem, {
-                  trimToThreeMin:
-                    req?.trimToThreeMin ??
-                    typeof openVideoItem.endSeconds === "number",
                   manualTranscript: req?.manualTranscript,
                 });
               }
@@ -500,7 +488,6 @@ export function WatchShelfPanel() {
           aiAllowed && openVideoItem.origin === "custom"
             ? (transcript) => {
                 void triggerBackgroundQuiz(openVideoItem, {
-                  trimToThreeMin: typeof openVideoItem.endSeconds === "number",
                   manualTranscript: transcript,
                 });
               }
@@ -551,7 +538,6 @@ export function WatchShelfPanel() {
             setAddOpen((v) => {
               const next = !v;
               if (next) {
-                setTrimChecked(defaultTrimSetting);
                 setComposerError(null);
               }
               return next;
@@ -669,34 +655,6 @@ export function WatchShelfPanel() {
                     : "This video is already in Watch."}
               </p>
             </div>
-          )}
-
-          {/* Trim checkbox (default synced with Settings) */}
-          {!duplicateVideo && (
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs">
-              <span className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={trimChecked}
-                  onChange={(e) => setTrimChecked(e.target.checked)}
-                  className="nook-check"
-                />
-                <span className="font-medium text-[var(--nook-ink)]">
-                  {isPt
-                    ? "Cortar para os primeiros 3 minutos"
-                    : "Trim to first 3 minutes"}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono text-[var(--nook-ink-muted)]">
-                {trimChecked
-                  ? isPt
-                    ? "0:00 a 3:00"
-                    : "0:00 to 3:00"
-                  : isPt
-                    ? "Vídeo completo"
-                    : "Full video"}
-              </span>
-            </label>
           )}
 
           {/* Pre-save caption status / warning (AI invite-only) */}

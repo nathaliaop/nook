@@ -31,8 +31,8 @@ export interface WatchVideoItem {
 /**
  * Curated Watch shelf catalog.
  * French features official "1 jour, 1 question" (@1jour1questionFR) explainers
- * plus trimmed 3-minute "Easy French" (@EasyFrench) street interviews.
- * Japanese features trimmed 3-minute "Easy Japanese" (@easylanguages) street interviews.
+ * plus "Easy French" (@EasyFrench) street interviews.
+ * Japanese features "Easy Japanese" (@easylanguages) street interviews.
  */
 export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
   {
@@ -835,16 +835,13 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
       },
     ],
   },
-  // --- Easy French (trimmed 3-minute Paris street interviews) ---
+  // --- Easy French (Paris street interviews) ---
   {
     id: "fr-ef-paris-like-dislike",
     language: "FR",
     origin: "curated",
     youtubeId: "At3ZJO0VVI4",
     channel: "Easy French",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (B1)",
     title: "Ce que les Parisiens aiment et détestent à Paris",
     englishTitle: "What Parisians like and dislike about Paris",
@@ -924,9 +921,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "Aw2YIpLOGHY",
     channel: "Easy French",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (B1)",
     title: "Paris, qu'est-ce que vous faites aujourd'hui ?",
     englishTitle: "Paris, what are you doing today?",
@@ -1006,9 +1000,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "cXssr8PPRp0",
     channel: "Easy French",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (B1)",
     title: "Qu'est-ce qui rend les Français heureux ?",
     englishTitle: "What makes the French happy?",
@@ -1088,9 +1079,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "C2nA_FSX97M",
     channel: "Easy French",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Stretch (B1+)",
     title: "Le style vestimentaire à Paris",
     englishTitle: "Paris street style explained by locals",
@@ -1164,16 +1152,13 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
       },
     ],
   },
-  // --- Easy Japanese (trimmed 3-minute street interviews on Easy Languages) ---
+  // --- Easy Japanese (street interviews on Easy Languages) ---
   {
     id: "jp-ej-happy",
     language: "JP",
     origin: "curated",
     youtubeId: "D8A2q3awnsU",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (N4)",
     title: "何があなたを幸せにしますか？",
     englishTitle: "What makes you happy?",
@@ -1252,9 +1237,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "XneUvKLO06o",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (N4)",
     title: "日本の雨の日",
     englishTitle: "Rain in Japan",
@@ -1337,9 +1319,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "7OAuokdCp8s",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (N4)",
     title: "日本のクリスマス",
     englishTitle: "Christmas in Japan",
@@ -1422,9 +1401,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "_p1hJg0D5QE",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Steady (N4)",
     title: "日本の学生生活",
     englishTitle: "Student life in Japan",
@@ -1507,9 +1483,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "1cncN37SLuI",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Stretch (N3)",
     title: "日本の公共交通機関",
     englishTitle: "Public transportation in Japan",
@@ -1592,9 +1565,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "63epkh7SR98",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Stretch (N3)",
     title: "日本語のオノマトペ",
     englishTitle: "Japanese onomatopoeia",
@@ -1677,9 +1647,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "qK--SAlGD0Q",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Stretch (N3)",
     title: "日本語のスラング",
     englishTitle: "Japanese slang words",
@@ -1762,9 +1729,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     origin: "curated",
     youtubeId: "qzzweIQoIOU",
     channel: "Easy Languages",
-    durationLabel: "3 min clip",
-    startSeconds: 8,
-    endSeconds: 188,
     levelBadge: "Stretch (N3)",
     title: "典型的な日本",
     englishTitle: "Typical Japanese habits",

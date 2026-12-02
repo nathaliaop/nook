@@ -122,21 +122,18 @@ export function buildCustomWatchVideo(params: {
   youtubeId: string;
   title?: string;
   channel?: string;
-  trimToThreeMin?: boolean;
 }): WatchVideoItem {
   const cleanTitle =
     params.title?.trim() ||
     (params.language === "JP" ? "YouTube動画" : "Vidéo YouTube");
   const cleanChannel = params.channel?.trim() || "YouTube";
   const slug = Math.random().toString(36).slice(2, 8);
-  const trimmed = Boolean(params.trimToThreeMin);
   return {
     id: `custom-watch-${params.language.toLowerCase()}-${Date.now()}-${slug}`,
     language: params.language,
     origin: "custom",
     youtubeId: params.youtubeId,
     channel: cleanChannel,
-    ...(trimmed ? { startSeconds: 0, endSeconds: 180, durationLabel: "3 min" } : {}),
     title: cleanTitle,
     englishTitle: cleanChannel,
     keyPhrases: [],
@@ -238,22 +235,16 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     typeof obj.englishTitle === "string" && obj.englishTitle.trim()
       ? obj.englishTitle.trim()
       : channel;
-  const durationLabel =
+  const rawDurationLabel =
     typeof obj.durationLabel === "string" && obj.durationLabel.trim()
       ? obj.durationLabel.trim()
       : undefined;
-  const startSeconds =
-    typeof obj.startSeconds === "number" &&
-    Number.isFinite(obj.startSeconds) &&
-    obj.startSeconds >= 0
-      ? Math.floor(obj.startSeconds)
-      : undefined;
-  const endSeconds =
-    typeof obj.endSeconds === "number" &&
-    Number.isFinite(obj.endSeconds) &&
-    obj.endSeconds > 0
-      ? Math.floor(obj.endSeconds)
-      : undefined;
+  const hadLegacyTrim =
+    typeof obj.endSeconds === "number" && Number.isFinite(obj.endSeconds) && obj.endSeconds > 0;
+  const durationLabel =
+    hadLegacyTrim && (rawDurationLabel === "3 min" || rawDurationLabel === "3 min clip")
+      ? undefined
+      : rawDurationLabel;
   const keyPhrases = sanitizeKeyPhrases(obj.keyPhrases);
   const comprehension = sanitizeComprehension(obj.comprehension);
   const createdAt =
@@ -268,8 +259,6 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     youtubeId,
     channel,
     ...(durationLabel ? { durationLabel } : {}),
-    ...(startSeconds !== undefined ? { startSeconds } : {}),
-    ...(endSeconds !== undefined ? { endSeconds } : {}),
     title,
     englishTitle,
     keyPhrases,

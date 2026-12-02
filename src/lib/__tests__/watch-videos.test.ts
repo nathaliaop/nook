@@ -70,20 +70,21 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(toWatchCompletedId("watch:fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
   });
 
-  it("sanitizes custom Watch videos including 3-minute trim and cached AI comprehension quizzes", () => {
+  it("sanitizes custom Watch videos, strips legacy 3-minute trim fields, and preserves cached AI quizzes", () => {
     const built = buildCustomWatchVideo({
       language: "JP",
       youtubeId: "Je0y-wn0OI8",
       title: "知ってる？ちょっとニュースな話",
       channel: "朝日小学生新聞",
-      trimToThreeMin: true,
     });
-    expect(built.startSeconds).toBe(0);
-    expect(built.endSeconds).toBe(180);
-    expect(built.durationLabel).toBe("3 min");
+    expect(built.startSeconds).toBeUndefined();
+    expect(built.endSeconds).toBeUndefined();
 
     const enriched = {
       ...built,
+      startSeconds: 0,
+      endSeconds: 180,
+      durationLabel: "3 min",
       keyPhrases: [
         { term: "ニュース", meaning: "news", meaningPt: "notícias" },
       ],
@@ -107,15 +108,15 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(restored?.youtubeId).toBe("Je0y-wn0OI8");
     expect(restored?.language).toBe("JP");
     expect(restored?.channel).toBe("朝日小学生新聞");
-    expect(restored?.startSeconds).toBe(0);
-    expect(restored?.endSeconds).toBe(180);
-    expect(restored?.durationLabel).toBe("3 min");
+    expect(restored?.startSeconds).toBeUndefined();
+    expect(restored?.endSeconds).toBeUndefined();
+    expect(restored?.durationLabel).toBeUndefined();
     expect(restored?.keyPhrases).toHaveLength(1);
     expect(restored?.comprehension).toHaveLength(1);
     expect(restored?.comprehension?.[0].correctIndex).toBe(1);
   });
 
-  it("extracts caption tracks safely, stops on LOGIN_REQUIRED, and slices timedtext + pasted transcripts at 3 minutes", () => {
+  it("extracts caption tracks safely, stops on LOGIN_REQUIRED, and cleans timedtext + pasted transcripts", () => {
     const blockedHtml = '{"playabilityStatus":{"status":"LOGIN_REQUIRED"},"captionTracks":[{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc","languageCode":"ja"}]}';
     expect(extractCaptionTracksFromWatchHtml(blockedHtml)).toEqual([]);
 
@@ -139,10 +140,9 @@ describe("Desk Watch video helpers and curated catalog", () => {
       '<text start="175.0" dur="3.0">ここまでが3分以内です。</text>' +
       '<text start="185.5" dur="4.0">これは3分より後です。</text>' +
       '</transcript>';
-    const trimmedXml = parseTimedTextXml(xml, { maxSeconds: 180 });
-    expect(trimmedXml).toContain("こんにちは");
-    expect(trimmedXml).toContain("3分以内");
-    expect(trimmedXml).not.toContain("3分より後");
+    const fullXml = parseTimedTextXml(xml);
+    expect(fullXml).toContain("こんにちは");
+    expect(fullXml).toContain("3分より後");
 
     const pasted = [
       "0:05",
@@ -152,10 +152,7 @@ describe("Desk Watch video helpers and curated catalog", () => {
       "3:12",
       "Cette partie est après trois minutes",
     ].join("\n");
-    const trimmedPasted = cleanPastedTranscript(pasted, { trimToThreeMin: true });
-    expect(trimmedPasted).toBe("Bonjour à tous On parle du café aujourd'hui");
-
-    const fullPasted = cleanPastedTranscript(pasted, { trimToThreeMin: false });
+    const fullPasted = cleanPastedTranscript(pasted);
     expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
@@ -179,14 +176,10 @@ describe("Desk Watch video helpers and curated catalog", () => {
       );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
       expect(v.keyPhrases.length).toBeGreaterThanOrEqual(3);
+      expect(v.startSeconds).toBeUndefined();
+      expect(v.endSeconds).toBeUndefined();
+      expect(v.comprehension).toHaveLength(3);
 
-      if (v.endSeconds !== undefined) {
-        expect(v.endSeconds).toBeGreaterThan(v.startSeconds ?? 0);
-      }
-
-      if (v.channel === "1 jour, 1 question") {
-        expect(v.comprehension).toHaveLength(3);
-      }
       for (const q of v.comprehension ?? []) {
         expect(q.options.length).toBe(3);
         expect(q.correctIndex).toBeGreaterThanOrEqual(0);
@@ -203,16 +196,14 @@ describe("Desk Watch video helpers and curated catalog", () => {
     );
   });
 
-  it("round-trips customVideos and watchTrimByDefault setting inside JSON backup payloads", () => {
+  it("round-trips customVideos inside JSON backup payloads as full untrimmed videos", () => {
     const custom = buildCustomWatchVideo({
       language: "FR",
       youtubeId: "4yggy1N3jQ8",
       title: "Custom clip",
       channel: "1 jour, 1 question",
-      trimToThreeMin: true,
     });
     const baseState = buildDefaultState(new Date("2026-12-01T12:00:00Z"));
-    baseState.settings.watchTrimByDefault = false;
     const payload = createBackupPayload(baseState, new Date("2026-12-01T12:00:00Z"), {
       customVideos: [custom],
     });
@@ -221,8 +212,7 @@ describe("Desk Watch video helpers and curated catalog", () => {
     if (parsed.ok) {
       expect(parsed.customVideos).toHaveLength(1);
       expect(parsed.customVideos?.[0].youtubeId).toBe("4yggy1N3jQ8");
-      expect(parsed.customVideos?.[0].endSeconds).toBe(180);
-      expect(parsed.state.settings.watchTrimByDefault).toBe(false);
+      expect(parsed.customVideos?.[0].endSeconds).toBeUndefined();
     }
   });
 });
