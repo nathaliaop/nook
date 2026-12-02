@@ -132,8 +132,8 @@ export function TadokuBookView({
               </div>
               <div className="text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Leitor gratuito da NPO多言語多読. Abre em uma nova aba."
-                  : "Free reader by NPO多言語多読. Opens in a new tab."}
+                  ? `Leitor gratuito Nível ${book.levelNumber} da NPO多言語多読. Abre em uma nova aba.`
+                  : `Free Level ${book.levelNumber} reader by NPO多言語多読. Opens in a new tab.`}
               </div>
             </div>
 
