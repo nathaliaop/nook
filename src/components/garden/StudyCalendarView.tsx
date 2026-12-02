@@ -358,8 +358,8 @@ export function StudyCalendarView() {
             </div>
           </div>
         ) : (
-          /* Year view: 3x4 grid (borderless on mobile so all 12 months fit on one screen, boxed on sm+) */
-          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:gap-3">
+          /* Year view: 3x4 borderless on mobile, 3x4 boxed on sm, 4x3 boxed on desktop (md+) so all 12 months fit on one screen */
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:gap-3 md:grid-cols-4 md:gap-2.5">
             {Array.from({ length: 12 }, (_, monthIndex) => {
               const mFirstDow = getFirstWeekdayOfMonth(cursorYear, monthIndex);
               const mDays = getDaysInMonth(cursorYear, monthIndex);
@@ -369,7 +369,7 @@ export function StudyCalendarView() {
               return (
                 <div
                   key={monthIndex}
-                  className="min-w-0 space-y-1.5 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3"
+                  className="min-w-0 space-y-1.5 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3 md:space-y-1.5 md:p-2.5"
                 >
                   <button
                     type="button"
@@ -383,7 +383,7 @@ export function StudyCalendarView() {
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-7 gap-[2px] sm:gap-1">
+                  <div className="grid grid-cols-7 gap-[2px] sm:gap-1 md:gap-[3px]">
                     {Array.from({ length: mFirstDow }, (_, padIdx) => (
                       <div key={`ypad-${monthIndex}-${padIdx}`} aria-hidden="true" />
                     ))}
@@ -406,7 +406,7 @@ export function StudyCalendarView() {
                             updateHover(dateKey, e.clientX, e.clientY)
                           }
                           onMouseLeave={() => setHovered(null)}
-                          className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-110 sm:rounded-[4px] ${
+                          className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-110 sm:rounded-[4px] md:rounded-[3px] ${
                             isFuture ? "opacity-35" : ""
                           }`}
                           style={{
