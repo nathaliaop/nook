@@ -353,7 +353,7 @@ export const EN_MESSAGES: Messages = {
     showTranslation: "Show English",
     hideTranslation: "Hide English",
     translationButton: "English",
-    keyWords: "Key words",
+    keyWords: "Glossary",
     prevChapter: "Previous chapter",
     nextChapter: "Next chapter",
     moveBackToUnread: "Move back to Read",

@@ -120,7 +120,7 @@ export const PT_MESSAGES: Messages = {
     showTranslation: "Mostrar tradução",
     hideTranslation: "Ocultar tradução",
     translationButton: "Português",
-    keyWords: "Palavras-chave",
+    keyWords: "Glossário",
     prevChapter: "Capítulo anterior",
     nextChapter: "Próximo capítulo",
     moveBackToUnread: "Mover para Ler",

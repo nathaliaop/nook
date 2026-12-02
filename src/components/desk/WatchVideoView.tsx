@@ -187,9 +187,7 @@ export function WatchVideoView({
                 className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs transition-colors hover:text-[var(--nook-ink)]"
               >
                 <span className="font-medium text-[var(--nook-ink)]">
-                  {isPt
-                    ? `Expressões-chave (${video.keyPhrases.length})`
-                    : `Key phrases (${video.keyPhrases.length})`}
+                  {t.desk.keyWords} ({video.keyPhrases.length})
                 </span>
                 <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
                   {phrasesOpen ? "▴" : "▾"}
