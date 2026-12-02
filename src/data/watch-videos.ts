@@ -1601,24 +1601,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Onomatopeias em japonês",
     keyPhrases: [
       {
-        term: "じろじろ見る",
-        meaning: "to stare intently at someone",
-        meaningPt: "encarar fixamente",
+        term: "使い分ける（つかいわける）",
+        meaning: "to use different words according to subtle nuance",
+        meaningPt: "usar expressões diferentes conforme a nuance",
       },
       {
-        term: "ちらちら見る",
-        meaning: "to glance repeatedly",
-        meaningPt: "dar olhadinhas repetidas",
+        term: "シパシパする",
+        meaning: "dry, irritated, blinking feeling in the eyes",
+        meaningPt: "sensação de olho seco ou incomodado",
       },
       {
-        term: "ぎりぎり",
-        meaning: "just barely in time",
-        meaningPt: "por pouco, bem em cima da hora",
+        term: "フラフラする",
+        meaning: "to feel dizzy, lightheaded, or unsteady",
+        meaningPt: "sentir-se tonto ou cambaleante",
       },
       {
-        term: "わくわくする",
-        meaning: "to feel excited",
-        meaningPt: "ficar empolgado",
+        term: "もじもじする",
+        meaning: "to fidget shyly or hesitate",
+        meaningPt: "ficar sem jeito, acanhado ou hesitante",
+      },
+      {
+        term: "こそこそする",
+        meaning: "to act sneakily, trying not to be seen",
+        meaningPt: "agir escondido, tentando não ser visto",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "「フラフラ」は、どんな時[とき]に使[つか]う言葉[ことば]だと説明[せつめい]されていますか。",
+        options: [
+          "具合[ぐあい]が悪[わる]い時[とき]や貧血[ひんけつ]で、まっすぐ立[た]っていられない時[とき]。",
+          "目[め]にコンタクトが合[あ]わなくて気[き]になる時[とき]。",
+          "楽[たの]しい旅行[りょこう]の前[まえ]に気持[きも]ちが高[たか]まる時[とき]。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Interviewees explain that フラフラ describes feeling unwell or having anemia (貧血), when you cannot stand straight.",
+        explanationPt:
+          "Os entrevistados explicam que フラフラ descreve quando a pessoa está passando mal ou com anemia (貧血) e não consegue ficar de pé direito.",
+      },
+      {
+        question:
+          "「もじもじ」する場面[ばめん]として、学生[がくせい]たちが話[はな]した例[れい]はどれですか。",
+        options: [
+          "テストで悪[わる]い点[てん]を取[と]って親[おや]に隠[かく]す時[とき]。",
+          "おなかが空[す]いてレストランを探[さが]して歩[ある]く時[とき]。",
+          "あまり仲良[なかよ]くない友達[ともだち]を遊[あそ]びに誘[さそ]って、断[ことわ]られるかなと恥[は]ずかしくなる時[とき]。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "After describing もじもじ as feeling shy or embarrassed (恥ずかしい, 照れてる), they give the example of nervously inviting someone you are not very close with to hang out, worrying they might turn you down.",
+        explanationPt:
+          "Depois de descrever もじもじ como sentir vergonha ou acanhamento (恥ずかしい, 照れてる), elas dão o exemplo de convidar alguém pouco próximo para sair com receio de ouvir um não.",
+      },
+      {
+        question:
+          "「こそこそ」について、インタビューされた人[ひと]はどんなイメージだと言[い]っていますか。",
+        options: [
+          "川[かわ]の水[みず]が太陽[たいよう]に当[あ]たって光[ひか]っているイメージ。",
+          "悪[わる]いことをして見[み]つかりたくない時[とき]の、大胆[だいたん]の真逆[まぎゃく]のイメージ。",
+          "みんなの前[まえ]で堂々[どうどう]と意見[いけん]を話[はな]すイメージ。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "The speakers describe こそこそ as sneaking around after doing something wrong, wanting to hide and not get caught, calling it the exact opposite of bold (大胆の真逆).",
+        explanationPt:
+          "Os entrevistados descrevem こそこそ como agir escondido depois de fazer algo errado, sem querer ser descoberto, chamando isso de o oposto exato de ousado (大胆の真逆).",
       },
     ],
   },
