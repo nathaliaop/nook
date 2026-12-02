@@ -422,15 +422,6 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["降り", "降", "ふ"],
   ["降る", "降", "ふ"],
   ["降っ", "降", "ふ"],
-  ["話す", "話", "はな"],
-  ["話し", "話", "はな"],
-  ["話せ", "話", "はな"],
-  ["持つ", "持", "も"],
-  ["持ち", "持", "も"],
-  ["持っ", "持", "も"],
-  ["行く", "行", "い"],
-  ["行き", "行", "い"],
-  ["行っ", "行", "い"],
   ["乗る", "乗", "の"],
   ["乗り", "乗", "の"],
   ["乗っ", "乗", "の"],
@@ -594,11 +585,166 @@ interface DictEntry {
   furigana: string;
 }
 
+const VERB_MEANING_RE = /^(?:\([^)]*\)\s*)?to\s|\b,\s*to\s/i;
+
+// Primary godan stems (negative/passive a-row, polite/conjunctive i-row, and te/ta stem)
+const GODAN_PRIMARY_ENDINGS: Record<string, readonly string[]> = {
+  う: ["わ", "い", "っ"],
+  く: ["か", "き", "い"],
+  ぐ: ["が", "ぎ", "い"],
+  す: ["さ", "し"],
+  つ: ["た", "ち", "っ"],
+  ぬ: ["な", "に", "ん"],
+  ぶ: ["ば", "び", "ん"],
+  む: ["ま", "み", "ん"],
+};
+
+// Secondary godan stems (potential/conditional e-row and volitional o-row)
+const GODAN_SECONDARY_ENDINGS: Record<string, readonly string[]> = {
+  う: ["え", "お"],
+  く: ["け", "こ"],
+  ぐ: ["げ", "ご"],
+  す: ["せ", "そ"],
+  つ: ["て", "と"],
+  ぬ: ["ね", "の"],
+  ぶ: ["べ", "ぼ"],
+  む: ["め", "も"],
+};
+
+// Map masu-stem trailing i-row kana back to dictionary ending for 〜ます vocab entries
+const MASU_I_TO_DICT: Record<string, string> = {
+  い: "う",
+  き: "く",
+  ぎ: "ぐ",
+  し: "す",
+  ち: "つ",
+  に: "ぬ",
+  び: "ぶ",
+  み: "む",
+  り: "る",
+};
+
+// Common JLPT godan verbs ending in -iru / -eru
+const GODAN_RU_EXCEPTIONS = new Set([
+  "帰る",
+  "入る",
+  "走る",
+  "知る",
+  "切る",
+  "要る",
+  "減る",
+  "滑る",
+  "喋る",
+  "蹴る",
+  "限る",
+  "握る",
+  "焦る",
+  "参る",
+  "散る",
+  "照る",
+  "練る",
+  "混じる",
+  "裏切る",
+  "遮る",
+]);
+
+const ICHIDAN_PRE_RU = new Set(
+  Array.from("いきしちにひみりぎじぢびぴえけせてねへめれげぜでべぺ")
+);
+
+// Anchors for 1-mora ichidan verbs with no okurigana (e.g. 見る, 寝る, 着る, 出る)
+const ICHIDAN_BARE_PRIMARY_SUFFIXES = ["ま", "て", "た", "な", "ら", "よ", "れ", "ず"];
+
+/**
+ * Derive conjugated verb stems (primary + secondary) from a dictionary-form or 〜ます
+ * Japanese verb so conjugated sentences (話している, 持った, 行きます, 飲んで, etc.)
+ * receive accurate furigana on the kanji stem without per-verb hardcoding.
+ */
+function deriveVerbStems(params: {
+  word: string;
+  kanjiPart: string;
+  suffix: string;
+  reading: string;
+  meaning: string;
+}): { primary: string[]; secondary: string[] } {
+  const { word, kanjiPart, reading, meaning } = params;
+  let { suffix } = params;
+  if (!suffix || suffix.endsWith("する") || word.endsWith("来る")) {
+    return { primary: [], secondary: [] };
+  }
+
+  let normalizedWord = word;
+  let normalizedReading = reading;
+  const isMasuEntry = suffix.endsWith("ます");
+
+  if (isMasuEntry) {
+    const stemSuffix = suffix.slice(0, -2);
+    const stemReading = reading.slice(0, -2);
+    if (!stemSuffix) {
+      // Bare kanji + ます (e.g. 見ます): treat as bare ichidan
+      return {
+        primary: ICHIDAN_BARE_PRIMARY_SUFFIXES.map((e) => `${kanjiPart}${e}`),
+        secondary: [],
+      };
+    }
+    const lastI = stemSuffix.slice(-1);
+    const mappedDict = MASU_I_TO_DICT[lastI];
+    if (mappedDict) {
+      suffix = `${stemSuffix.slice(0, -1)}${mappedDict}`;
+      normalizedWord = `${kanjiPart}${suffix}`;
+      normalizedReading = `${stemReading.slice(0, -1)}${mappedDict}`;
+    } else {
+      // e-row masu stem (e.g. 食べます -> 食べ)
+      return { primary: [`${kanjiPart}${stemSuffix}`], secondary: [] };
+    }
+  } else if (!VERB_MEANING_RE.test(meaning)) {
+    return { primary: [], secondary: [] };
+  }
+
+  const last = suffix.slice(-1);
+  const okuri = suffix.slice(0, -1);
+
+  if (last in GODAN_PRIMARY_ENDINGS) {
+    const primaryEndings =
+      normalizedWord === "行く" || normalizedWord.endsWith("行く")
+        ? ["か", "き", "っ"]
+        : GODAN_PRIMARY_ENDINGS[last];
+    const secondaryEndings = GODAN_SECONDARY_ENDINGS[last] ?? [];
+    return {
+      primary: primaryEndings.map((e) => `${kanjiPart}${okuri}${e}`),
+      secondary: secondaryEndings.map((e) => `${kanjiPart}${okuri}${e}`),
+    };
+  }
+
+  if (last === "る") {
+    const preRu = normalizedReading.slice(0, -1).slice(-1);
+    const isIchidan =
+      ICHIDAN_PRE_RU.has(preRu) && !GODAN_RU_EXCEPTIONS.has(normalizedWord);
+    if (isIchidan) {
+      return {
+        primary:
+          okuri.length > 0
+            ? [`${kanjiPart}${okuri}`]
+            : ICHIDAN_BARE_PRIMARY_SUFFIXES.map((e) => `${kanjiPart}${e}`),
+        secondary: [],
+      };
+    }
+    return {
+      primary: ["ら", "り", "っ"].map((e) => `${kanjiPart}${okuri}${e}`),
+      secondary: ["れ", "ろ"].map((e) => `${kanjiPart}${okuri}${e}`),
+    };
+  }
+
+  return { primary: [], secondary: [] };
+}
+
 let cachedDict: DictEntry[] | null = null;
 
 function getSentenceDict(): DictEntry[] {
   if (cachedDict) return cachedDict;
   const map = new Map<string, DictEntry>();
+  const primaryVerbStems: DictEntry[] = [];
+  const secondaryVerbStems: DictEntry[] = [];
 
   // 1. Auto-harvest all JP vocab items from SEED_STUDY_ITEMS
   for (const item of SEED_STUDY_ITEMS) {
@@ -623,12 +769,42 @@ function getSentenceDict(): DictEntry[] {
           if (m[0].length >= 2 && !map.has(m[0])) {
             map.set(m[0], { match: m[0], kanjiPart: m[0], furigana: furi });
           }
+
+          // Automatically derive conjugated verb stems when there is no prefix
+          if (!prefix && suffix) {
+            const derived = deriveVerbStems({
+              word,
+              kanjiPart: m[0],
+              suffix,
+              reading,
+              meaning: p.meaning,
+            });
+            for (const stem of derived.primary) {
+              primaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi });
+            }
+            for (const stem of derived.secondary) {
+              secondaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi });
+            }
+          }
         }
       }
     }
   }
 
-  // 2. Layer curated sentence entries (takes precedence for conjugated forms)
+  // Register derived verb stems in two passes (primary stems before secondary e/o stems)
+  // without ever overwriting exact vocab entries.
+  for (const entry of primaryVerbStems) {
+    if (!map.has(entry.match)) {
+      map.set(entry.match, entry);
+    }
+  }
+  for (const entry of secondaryVerbStems) {
+    if (!map.has(entry.match)) {
+      map.set(entry.match, entry);
+    }
+  }
+
+  // 2. Layer curated sentence entries (takes precedence for edge cases)
   for (const [match, kanjiPart, furigana] of SENTENCE_FURIGANA_ENTRIES) {
     map.set(match, { match, kanjiPart, furigana });
   }

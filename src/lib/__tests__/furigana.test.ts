@@ -74,4 +74,32 @@ describe("Adaptive furigana for unstudied Basic Kanji Book kanji", () => {
     const all = annotateJapaneseText(text, studiedL1to16, true);
     expect(all.filter((s) => s.furigana)).toHaveLength(5);
   });
+
+  it("automatically derives conjugated verb stems without per-verb hardcoding", () => {
+    const emptyStudied = new Set<string>();
+
+    // 話す verb conjugations -> はな (while standalone noun 話 stays はなし)
+    const hanasu = annotateJapaneseText("友達と話しています。いい話ですね。", emptyStudied);
+    expect(hanasu.filter((s) => s.text === "話").map((s) => s.furigana)).toEqual([
+      "はな",
+      "はなし",
+    ]);
+
+    // 持つ verb conjugations -> も (持ちます, 持って, 持った, 持てる)
+    const motsu = annotateJapaneseText("かばんを持って行きます。持った。", emptyStudied);
+    expect(motsu.filter((s) => s.text === "持").map((s) => s.furigana)).toEqual(["も", "も"]);
+    expect(motsu.filter((s) => s.text === "行").map((s) => s.furigana)).toEqual(["い"]);
+
+    // 行く conjugations (行って/行った/行きます) vs compound 旅行 (りょこう)
+    const iku = annotateJapaneseText("旅行に行って、写真を撮りました。", emptyStudied);
+    expect(iku.find((s) => s.text === "旅行")?.furigana).toBe("りょこう");
+    expect(iku.find((s) => s.text === "行")?.furigana).toBe("い");
+
+    // General MNN godan/ichidan verbs (飲む -> 飲んで, 書く -> 書いて, 入れる -> 入れて, 出す -> 出さない)
+    const general = annotateJapaneseText("お茶を飲んで手紙を書いて箱に入れて出さない。", emptyStudied);
+    expect(general.find((s) => s.text === "飲")?.furigana).toBe("の");
+    expect(general.find((s) => s.text === "書")?.furigana).toBe("か");
+    expect(general.find((s) => s.text === "入")?.furigana).toBe("い");
+    expect(general.find((s) => s.text === "出")?.furigana).toBe("だ");
+  });
 });
