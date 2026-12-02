@@ -129,7 +129,6 @@ export function StudyStream() {
     setCanSpeak,
     speakSnoozedUntil,
     snoozeSpeakOneHour,
-    resumeSpeak,
     canListen,
     setCanListen,
     focusUnitId,
@@ -838,15 +837,6 @@ export function StudyStream() {
     setSpeakSnoozeToastOpen(true);
   };
 
-  const handleUndoSpeakSnooze = () => {
-    stopAllAudio();
-    resumeSpeak();
-    setSpeakSnoozeToastOpen(false);
-    setCursor(0);
-    setCardStep((s) => s + 1);
-    resetLocalCard();
-  };
-
   const renderToggleCheckboxes = () => (
     <div className="flex flex-col gap-2.5">
       <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
@@ -1067,7 +1057,7 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet inline Speak snooze Undo banner */}
+      {/* Quiet inline Speak snooze banner */}
       {speakSnoozeToastOpen && !canSpeak && !dayJustCompleted && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
@@ -1075,23 +1065,14 @@ export function StudyStream() {
               ? "Cartões de fala pausados por 1 hora. Eles voltam automaticamente."
               : "Speak cards paused for 1 hour. They will return automatically."}
           </span>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={handleUndoSpeakSnooze}
-              className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-85"
-            >
-              {t.common.undo}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSpeakSnoozeToastOpen(false)}
-              aria-label={t.common.close}
-              className="px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-            >
-              ×
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSpeakSnoozeToastOpen(false)}
+            aria-label={t.common.close}
+            className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+          >
+            ×
+          </button>
         </div>
       )}
 
