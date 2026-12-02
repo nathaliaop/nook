@@ -77,8 +77,8 @@ You can generate and upload all **300 neural `.mp3` clips** for free via Edge TT
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | All `/api/ai/*` routes | OpenRouter API key (`sk-or-v1-...`) |
 | `ALLOWED_AI_EMAILS` | Allowlist of signed-in emails permitted to call AI | **Fail-closed:** if left blank, all AI endpoints stay disabled so visitors can never spend your credits |
-| `LLM_FAST_MODEL` *(optional)* | Ask tutor, Transform/Produce grading, Speech, Chat | Defaults to `google/gemini-2.5-flash` |
-| `LLM_ESSAY_MODEL` *(optional)* | Weekly Essays, Chat recaps, AI Story Generator | Defaults to `anthropic/claude-sonnet-4` |
+| `OPENROUTER_FAST_MODEL` *(optional)* | Ask tutor, Transform/Produce grading, Speech, Chat | Defaults to `google/gemini-3.5-flash-lite` |
+| `OPENROUTER_ESSAY_MODEL` *(optional)* | Weekly Essays, Chat recaps, AI Story Generator | Defaults to `anthropic/claude-sonnet-5.5` |
 
 #### D. Google Docs Class-Notes Sync (Optional)
 | Variable | Required for |

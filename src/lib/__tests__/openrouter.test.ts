@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AiUpstreamError,
+  DEFAULT_ESSAY_MODEL,
+  DEFAULT_FAST_MODEL,
+  SECONDARY_FAST_MODEL,
   askNookTutor,
   evaluateProductionAnswer,
   evaluateSpokenAudio,
   gradeWeeklyComposition,
   parseAiJson,
+  resolveOpenRouterModel,
+  runConversationTurn,
 } from "@/lib/ai/openrouter";
 
 describe("OpenRouter AI client resilience and JSON parsing", () => {
@@ -28,7 +33,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
   it("omits OpenAI response_format for Anthropic models and falls back to fast model on upstream error", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     process.env.OPENROUTER_ESSAY_MODEL = "anthropic/claude-3.5-sonnet";
-    process.env.OPENROUTER_FAST_MODEL = "google/gemini-2.5-flash";
+    process.env.OPENROUTER_FAST_MODEL = DEFAULT_FAST_MODEL;
 
     const sentBodies: Array<Record<string, unknown>> = [];
     const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
@@ -70,7 +75,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(sentBodies[0].model).toBe("anthropic/claude-3.5-sonnet");
     expect("response_format" in sentBodies[0]).toBe(false);
     // Fallback attempt (Gemini) SHOULD include response_format: json_object
-    expect(sentBodies[1].model).toBe("google/gemini-2.5-flash");
+    expect(sentBodies[1].model).toBe(DEFAULT_FAST_MODEL);
     expect(sentBodies[1].response_format).toEqual({ type: "json_object" });
 
     expect(result.accuracyScore).toBe(88);
@@ -80,7 +85,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
   it("skips fallback retry on HTTP 402 and surfaces explicit OpenRouter credits copy across surfaces", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     process.env.OPENROUTER_ESSAY_MODEL = "anthropic/claude-3.5-sonnet";
-    process.env.OPENROUTER_FAST_MODEL = "google/gemini-2.5-flash";
+    process.env.OPENROUTER_FAST_MODEL = DEFAULT_FAST_MODEL;
 
     const fetchMock = vi.fn(async () =>
       new Response(JSON.stringify({ error: { message: "Insufficient credits" } }), { status: 402 })
@@ -175,7 +180,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(filtered[0].suggestion).toContain("touchant");
   });
 
-  it("defaults essay-tier routes to anthropic/claude-sonnet-4 when OPENROUTER_ESSAY_MODEL is unset", async () => {
+  it("defaults essay-tier routes to anthropic/claude-sonnet-5.5 when OPENROUTER_ESSAY_MODEL is unset", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     delete process.env.OPENROUTER_ESSAY_MODEL;
 
@@ -212,7 +217,61 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       uiLocale: "en",
     });
 
-    expect(sentModels).toEqual(["anthropic/claude-sonnet-4"]);
+    expect(sentModels).toEqual([DEFAULT_ESSAY_MODEL]);
+  });
+
+  it("automatically upgrades retired OpenRouter slugs and falls back to secondary audio model in Chat", async () => {
+    expect(resolveOpenRouterModel("google/gemini-2.5-flash", DEFAULT_FAST_MODEL)).toBe(
+      DEFAULT_FAST_MODEL
+    );
+    expect(resolveOpenRouterModel("anthropic/claude-sonnet-4", DEFAULT_ESSAY_MODEL)).toBe(
+      DEFAULT_ESSAY_MODEL
+    );
+    expect(resolveOpenRouterModel("  ", DEFAULT_FAST_MODEL)).toBe(DEFAULT_FAST_MODEL);
+
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    process.env.OPENROUTER_FAST_MODEL = "google/gemini-2.5-flash";
+
+    const sentModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        if (body.model) sentModels.push(body.model);
+        if (body.model === DEFAULT_FAST_MODEL) {
+          return new Response(JSON.stringify({ error: "Upstream unavailable" }), { status: 502 });
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    userTranscript: "",
+                    assistantReply: "こんにちは！最近どんな本を読みましたか。",
+                    pronunciationNote: "",
+                    shouldWrapUp: false,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const turn = await runConversationTurn({
+      language: "JP",
+      topic: "最近読んだ本",
+      history: [],
+      turnNumber: 0,
+      maxTurns: 4,
+      uiLocale: "en",
+    });
+
+    expect(sentModels).toEqual([DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL]);
+    expect(turn.assistantReply).toContain("こんにちは");
   });
 
   it("uses meaning-first natural phrasing evaluation for Produce cards without targetPatternHints", async () => {

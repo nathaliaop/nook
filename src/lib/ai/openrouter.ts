@@ -21,16 +21,39 @@ function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: La
   return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${CLEAN_TYPOGRAPHY_RULE}`;
 }
 
+export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
+export const SECONDARY_FAST_MODEL = "google/gemini-3.8-flash";
+export const DEFAULT_ESSAY_MODEL = "anthropic/claude-sonnet-5.5";
+
+// Known OpenRouter slugs retired by Google/Anthropic in 2026 so stale Vercel env vars
+// self-heal automatically instead of returning HTTP 404.
+const RETIRED_OPENROUTER_MODEL_ALIASES: Record<string, string> = {
+  "google/gemini-2.5-flash": DEFAULT_FAST_MODEL,
+  "google/gemini-2.5-flash-lite": DEFAULT_FAST_MODEL,
+  "google/gemini-2.5-pro": SECONDARY_FAST_MODEL,
+  "google/gemini-2.0-flash": DEFAULT_FAST_MODEL,
+  "google/gemini-2.0-flash-lite": DEFAULT_FAST_MODEL,
+  "anthropic/claude-sonnet-4": DEFAULT_ESSAY_MODEL,
+  "anthropic/claude-sonnet-4.5": DEFAULT_ESSAY_MODEL,
+};
+
+export function resolveOpenRouterModel(raw: string | undefined, fallback: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return fallback;
+  return RETIRED_OPENROUTER_MODEL_ALIASES[trimmed] ?? trimmed;
+}
+
 function getFastModel(): string {
-  return process.env.OPENROUTER_FAST_MODEL ?? "google/gemini-2.5-flash";
+  return resolveOpenRouterModel(process.env.OPENROUTER_FAST_MODEL, DEFAULT_FAST_MODEL);
 }
 
 function getEssayModel(): string {
-  return process.env.OPENROUTER_ESSAY_MODEL ?? "anthropic/claude-sonnet-4";
+  return resolveOpenRouterModel(process.env.OPENROUTER_ESSAY_MODEL, DEFAULT_ESSAY_MODEL);
 }
 
 export function isOpenRouterConfigured(): boolean {
-  return Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.length > 10);
+  const key = process.env.OPENROUTER_API_KEY?.trim();
+  return Boolean(key && key.length > 10);
 }
 
 /**
@@ -222,16 +245,23 @@ async function callOpenRouter(params: {
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
 }): Promise<string> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
     throw new AiUpstreamError("AI service is not configured on this server.");
   }
 
   let res: Response;
+  let activeModel = params.model;
   try {
-    res = await requestOpenRouterCompletion({ apiKey, ...params });
+    res = await requestOpenRouterCompletion({ apiKey, ...params, model: activeModel });
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    console.error("[openrouter] network error", {
+      surface: params.surface ?? "default",
+      model: activeModel,
+      isTimeout,
+      error: err instanceof Error ? err.message : String(err),
+    });
     throw new AiUpstreamError(
       isTimeout
         ? params.uiLocale === "pt"
@@ -245,24 +275,51 @@ async function callOpenRouter(params: {
     );
   }
 
-  // If a secondary/essay model returns a provider/model error (not a 401/402 credits issue),
-  // fall back cleanly to the fast model
-  const fastModel = getFastModel();
+  // If the requested model returns a provider/model error (not a 401/402 credits issue),
+  // fall back cleanly through active fast models so stale env vars or brief blips recover automatically.
   let errorBody = "";
   if (!res.ok) {
     errorBody = await res.text().catch(() => "");
     const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
-    if (!creditsIssue && res.status !== 401 && params.model !== fastModel) {
-      try {
-        const retryRes = await requestOpenRouterCompletion({
-          apiKey,
-          ...params,
-          model: fastModel,
-        });
-        res = retryRes;
-        errorBody = res.ok ? "" : await res.text().catch(() => "");
-      } catch {
-        // Keep original non-OK error handling below
+    console.error("[openrouter] upstream error", {
+      surface: params.surface ?? "default",
+      model: activeModel,
+      status: res.status,
+      body: errorBody.slice(0, 300),
+    });
+
+    if (!creditsIssue && res.status !== 401) {
+      const fastModel = getFastModel();
+      const fallbacks = Array.from(
+        new Set([fastModel, DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+      ).filter((candidate) => candidate !== activeModel);
+
+      for (const fallbackModel of fallbacks) {
+        try {
+          const retryRes = await requestOpenRouterCompletion({
+            apiKey,
+            ...params,
+            model: fallbackModel,
+          });
+          activeModel = fallbackModel;
+          res = retryRes;
+          if (res.ok) {
+            errorBody = "";
+            break;
+          }
+          errorBody = await res.text().catch(() => "");
+          console.error("[openrouter] fallback error", {
+            surface: params.surface ?? "default",
+            model: activeModel,
+            status: res.status,
+            body: errorBody.slice(0, 300),
+          });
+          if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+            break;
+          }
+        } catch {
+          // Try next fallback model or surface original error below
+        }
       }
     }
   }
@@ -287,7 +344,7 @@ async function callOpenRouter(params: {
   };
   void recordAiUsageEvent({
     surface: params.surface,
-    model: data.model ?? params.model,
+    model: data.model ?? activeModel,
     usage: data.usage,
   });
   return data.choices?.[0]?.message?.content?.trim() ?? "";
@@ -741,7 +798,7 @@ async function callOpenRouterWithAudio(params: {
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
 }): Promise<string> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
     throw new AiUpstreamError("AI service is not configured on this server.");
   }
@@ -764,25 +821,38 @@ async function callOpenRouterWithAudio(params: {
     content: m.text,
   }));
 
-  let res: Response;
-  try {
-    res = await fetch(OPENROUTER_URL, {
+  const sendAttempt = (model: string, allowJsonFormat: boolean) => {
+    const useJsonFormat =
+      allowJsonFormat && Boolean(params.jsonMode) && !model.startsWith("anthropic/");
+    return fetch(OPENROUTER_URL, {
       method: "POST",
       headers: buildOpenRouterHeaders(apiKey),
       body: JSON.stringify({
-        model: params.model,
+        model,
         messages: [
           { role: "system", content: params.system },
           ...priorMessages,
           { role: "user", content: userContent },
         ],
-        ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+        ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
         temperature: 0.2,
       }),
       signal: AbortSignal.timeout(params.timeoutMs ?? 35_000),
     });
+  };
+
+  let res: Response;
+  let activeModel = params.model;
+  try {
+    res = await sendAttempt(activeModel, true);
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    console.error("[openrouter] audio network error", {
+      surface: params.surface ?? "default",
+      model: activeModel,
+      isTimeout,
+      error: err instanceof Error ? err.message : String(err),
+    });
     throw new AiUpstreamError(
       isTimeout
         ? params.uiLocale === "pt"
@@ -796,8 +866,68 @@ async function callOpenRouterWithAudio(params: {
     );
   }
 
+  let errorBody = "";
   if (!res.ok) {
-    const errorBody = await res.text().catch(() => "");
+    errorBody = await res.text().catch(() => "");
+    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+    console.error("[openrouter] audio upstream error", {
+      surface: params.surface ?? "default",
+      model: activeModel,
+      status: res.status,
+      body: errorBody.slice(0, 300),
+    });
+
+    if (!creditsIssue && res.status !== 401) {
+      // If the provider rejected response_format with multimodal audio (HTTP 400),
+      // retry once without response_format since parseAiJson extracts JSON reliably.
+      if (res.status === 400 && params.jsonMode && !activeModel.startsWith("anthropic/")) {
+        try {
+          const retryNoFormat = await sendAttempt(activeModel, false);
+          if (retryNoFormat.ok) {
+            res = retryNoFormat;
+            errorBody = "";
+          } else {
+            res = retryNoFormat;
+            errorBody = await res.text().catch(() => "");
+          }
+        } catch {
+          // Proceed to fallback models below
+        }
+      }
+
+      if (!res.ok && !isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
+        const fallbacks = Array.from(
+          new Set([DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+        ).filter((candidate) => candidate !== activeModel);
+
+        for (const fallbackModel of fallbacks) {
+          try {
+            const retryRes = await sendAttempt(fallbackModel, true);
+            activeModel = fallbackModel;
+            res = retryRes;
+            if (res.ok) {
+              errorBody = "";
+              break;
+            }
+            errorBody = await res.text().catch(() => "");
+            console.error("[openrouter] audio fallback error", {
+              surface: params.surface ?? "default",
+              model: activeModel,
+              status: res.status,
+              body: errorBody.slice(0, 300),
+            });
+            if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+              break;
+            }
+          } catch {
+            // Try next fallback model or surface original error below
+          }
+        }
+      }
+    }
+  }
+
+  if (!res.ok) {
     const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
     throw new AiUpstreamError(
       formatOpenRouterErrorMessage({
@@ -817,7 +947,7 @@ async function callOpenRouterWithAudio(params: {
   };
   void recordAiUsageEvent({
     surface: params.surface,
-    model: data.model ?? params.model,
+    model: data.model ?? activeModel,
     usage: data.usage,
   });
   return data.choices?.[0]?.message?.content?.trim() ?? "";
