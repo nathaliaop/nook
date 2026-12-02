@@ -7,6 +7,7 @@ import { useMessages } from "@/i18n/useMessages";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   buildStudyCalendarMap,
+  computeKnownSoFar,
   formatDateKey,
   formatMonthTitle,
   formatReadableDateKey,
@@ -35,7 +36,7 @@ const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function StudyCalendarView() {
-  const { state, langFilter, nowMs } = useNook();
+  const { state, units, allItems, langFilter, nowMs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
   const isLight = useIsLightTheme();
@@ -111,13 +112,37 @@ export function StudyCalendarView() {
   );
   const yearKeys = useMemo(() => getYearDateKeys(cursorYear), [cursorYear]);
 
+  const activePeriodKeys = viewMode === "month" ? monthKeys : yearKeys;
+
   const activeSummary = useMemo(
+    () => summarizeCalendarRange(daysMap, activePeriodKeys),
+    [daysMap, activePeriodKeys]
+  );
+
+  const knownSoFar = useMemo(
     () =>
-      summarizeCalendarRange(
-        daysMap,
-        viewMode === "month" ? monthKeys : yearKeys
-      ),
-    [daysMap, monthKeys, viewMode, yearKeys]
+      computeKnownSoFar({
+        items: allItems,
+        units,
+        unitStates: state.unitStates,
+        reviewStates: state.reviewStates,
+        gardenBlooms: state.gardenBlooms,
+        studyCalendar: state.settings.studyCalendar,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        langFilter,
+        periodDateKeys: activePeriodKeys,
+      }),
+    [
+      allItems,
+      units,
+      state.unitStates,
+      state.reviewStates,
+      state.gardenBlooms,
+      state.settings.studyCalendar,
+      state.settings.defiUnlockedLessons,
+      langFilter,
+      activePeriodKeys,
+    ]
   );
 
   const isViewingCurrentPeriod =
@@ -408,6 +433,84 @@ export function StudyCalendarView() {
             })}
           </div>
         )}
+
+        {/* Known so far shelf below grid (Mastered 21+ days only, zero denominators) */}
+        <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <h2 className="font-semibold text-[var(--nook-ink)]">
+              {isPt ? "Conhecido até agora" : "Known so far"}
+            </h2>
+            <span className="text-[var(--nook-ink-subtle)]">
+              {isPt
+                ? `Dominados (21+ dias) e ganhos em ${
+                    viewMode === "month"
+                      ? formatShortMonthName(cursorMonth, locale)
+                      : String(cursorYear)
+                  }`
+                : `Mastered (21+ days) and gained in ${
+                    viewMode === "month"
+                      ? formatShortMonthName(cursorMonth, locale)
+                      : String(cursorYear)
+                  }`}
+            </span>
+          </div>
+
+          <div
+            className={`grid gap-2 text-xs ${
+              langFilter === "FR" ? "grid-cols-2" : "grid-cols-3"
+            }`}
+          >
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                  {knownSoFar.words.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
+                </span>
+                {knownSoFar.words.gained > 0 && (
+                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
+                    +{knownSoFar.words.gained}
+                  </span>
+                )}
+              </div>
+              <div className="text-[var(--nook-ink-muted)]">
+                {isPt ? "Palavras" : "Words"}
+              </div>
+            </div>
+
+            {langFilter !== "FR" && (
+              <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                    {knownSoFar.kanji.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
+                  </span>
+                  {knownSoFar.kanji.gained > 0 && (
+                    <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
+                      +{knownSoFar.kanji.gained}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[var(--nook-ink-muted)]">Kanji</div>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                  {knownSoFar.grammarPoints.total.toLocaleString(
+                    isPt ? "pt-BR" : "en-US"
+                  )}
+                </span>
+                {knownSoFar.grammarPoints.gained > 0 && (
+                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
+                    +{knownSoFar.grammarPoints.gained}
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-[var(--nook-ink-muted)]">
+                {isPt ? "Pontos de gramática" : "Grammar points"}
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Calm Day Journal Card below the Month grid */}

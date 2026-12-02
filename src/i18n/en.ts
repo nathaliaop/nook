@@ -473,9 +473,9 @@ export const EN_MESSAGES: Messages = {
       "Graded Short Reads and Mini-Books with comprehension checks offline, plus weekly Essays and voice Chat with AI.",
     livingGardenTitle: "Garden",
     livingGardenBody:
-      "Daily study grows your JP and FR plants (6 days to Full Bloom). Plants never wilt.",
+      "Daily study grows your JP and FR plants (6 to 12 days to Full Bloom). Plants never wilt.",
     livingGardenEffortNote:
-      "300 pts/day from cards (5 pts quick, 10 pts active). First Short Read of the day adds +100 pts separately outside the daily cap.",
+      "300 pts/day from cards (5 pts quick, 10 pts full). First Read and first Video of the day each add +150 pts outside the daily cap (600 pts per stage).",
     togglesTitle: "Study filters",
     togglesBody:
       "Quick only skips typed and kanji writing cards. Toggle Can speak or Can listen anytime.",

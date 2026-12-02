@@ -164,6 +164,8 @@ export interface ReviewState {
   deferredUntil: string | null; // YYYY-MM-DD
   lapseCount: number;
   lastMissedAt: string | null;
+  /** ISO date (YYYY-MM-DD) when this card entered 21+ day FSRS mastery (cleared if forgotten). */
+  masteredAt?: string;
   weakSpot?: WeakSpotMemory;
   customOverrides?: {
     front?: string;
@@ -203,13 +205,13 @@ export interface GardenActiveState {
   speciesId: BotanicalSpeciesId;
   language: Language;
   stage: PlantStage; // Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom
-  /** Effort points accumulated toward the next stage for the primary plant (0..DAILY_EFFORT_TARGET-1). */
+  /** Effort points accumulated toward the next stage for the primary plant (0..PLANT_STAGE_EFFORT-1). */
   effortInStage?: number;
   /** Companion active species when studying both JP and FR simultaneously. */
   secondarySpeciesId?: BotanicalSpeciesId;
   /** Independent growth stage (0..6) for the companion plant. */
   secondaryStage?: PlantStage;
-  /** Effort points accumulated toward the next stage for the companion plant (0..DAILY_EFFORT_TARGET-1). */
+  /** Effort points accumulated toward the next stage for the companion plant (0..PLANT_STAGE_EFFORT-1). */
   secondaryEffortInStage?: number;
 }
 
@@ -271,6 +273,8 @@ export interface StudyCalendarDayRecord {
   cardsReviewed: number;
   languages?: Language[];
   dailyGoalReached?: boolean;
+  watchRewardAwarded?: boolean;
+  graduatedUnitIds?: string[];
   activities?: StudyCalendarActivityEntry[];
 }
 

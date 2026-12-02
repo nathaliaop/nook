@@ -108,6 +108,7 @@ export type DbReviewCustomOverrides = {
   front?: string;
   meaning?: string;
   __weakSpot?: WeakSpotMemory;
+  __masteredAt?: string;
 };
 
 export interface DbReviewStateRow {
@@ -156,6 +157,11 @@ export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
       ? { ...(front !== undefined ? { front } : {}), ...(meaning !== undefined ? { meaning } : {}) }
       : undefined;
   const weakSpot = sanitizeWeakSpotMemory(rawOverrides?.__weakSpot);
+  const masteredAt =
+    typeof rawOverrides?.__masteredAt === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(rawOverrides.__masteredAt)
+      ? rawOverrides.__masteredAt
+      : undefined;
 
   return {
     itemId: row.item_id,
@@ -165,6 +171,7 @@ export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
     deferredUntil: row.deferred_until,
     lapseCount: row.lapse_count,
     lastMissedAt: row.last_missed_at,
+    ...(masteredAt ? { masteredAt } : {}),
     ...(weakSpot ? { weakSpot } : {}),
     customOverrides,
   };
@@ -183,6 +190,9 @@ export function mapStateToDbReviewRow(
   }
   if (state.weakSpot) {
     encodedOverrides.__weakSpot = state.weakSpot;
+  }
+  if (state.masteredAt) {
+    encodedOverrides.__masteredAt = state.masteredAt;
   }
 
   return {

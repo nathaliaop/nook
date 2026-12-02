@@ -63,6 +63,7 @@ describe("Supabase cloud sync mappers", () => {
       sprintRightCount: 2,
       lapseCount: 1,
       deferredUntil: "2026-11-29",
+      masteredAt: "2026-11-28",
       weakSpot: {
         active: true,
         recurring: true,

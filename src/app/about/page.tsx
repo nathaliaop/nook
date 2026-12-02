@@ -191,8 +191,8 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "1 estágio = 300 pts, 6 estágios até florir, nunca murcham"
-              : "1 stage = 300 pts, 6 stages to bloom, never wilts"}
+              ? "1 estágio = 600 pts, 6 estágios até florir, nunca murcham"
+              : "1 stage = 600 pts, 6 stages to bloom, never wilts"}
           </span>
         </div>
 
@@ -231,13 +231,24 @@ export default function AboutPage() {
                 : "First short reading or chapter (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +100 pts
+              +150 pts
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Redação semanal" : "Weekly essay"}
+              {locale === "pt"
+                ? "Primeiro vídeo assistido (1× por dia)"
+                : "First video watched (once a day)"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
+              +150 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
@@ -246,7 +257,7 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
+              {locale === "pt" ? "Redação semanal" : "Weekly essay"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}

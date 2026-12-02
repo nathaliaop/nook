@@ -277,4 +277,120 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       "2026-12-02",
     ]);
   });
+
+  it("computes Mastered-only Known so far (21+ days for Words and Kanji, real textbook Grammar points) with period gains", async () => {
+    const { computeKnownSoFar } = await import("@/lib/study-calendar");
+    const { createInitialReviewState } = await import("@/lib/fsrs");
+
+    const now = new Date("2026-12-02T15:00:00Z");
+    const makeReview = (id: string, days: number, masteredAt?: string) => {
+      const r = createInitialReviewState(id, { now });
+      r.fsrsCard.scheduled_days = days;
+      r.fsrsCard.last_review = now;
+      if (masteredAt) r.masteredAt = masteredAt;
+      return r;
+    };
+
+    const items = [
+      {
+        id: "w-jp-mastered-dec",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: { word: "本", reading: "ほん", meaning: "book", contextSentence: "", exampleSentence: "", exampleEnglish: "" },
+      },
+      {
+        id: "w-jp-mastered-nov",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: { word: "水", reading: "みず", meaning: "water", contextSentence: "", exampleSentence: "", exampleEnglish: "" },
+      },
+      {
+        id: "w-jp-learning",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: { word: "猫", reading: "ねこ", meaning: "cat", contextSentence: "", exampleSentence: "", exampleEnglish: "" },
+      },
+      {
+        id: "k-jp-mastered-dec",
+        unitId: "bkb-1",
+        language: "JP" as const,
+        exerciseType: "kanji" as const,
+        isQuickEligible: false,
+        payload: { promptKana: "ひ", promptMeaning: "sun", targetKanji: "日", fullWord: "日", strokeCount: 4 },
+      },
+      {
+        id: "w-fr-mastered-dec",
+        unitId: "defi-2-1",
+        language: "FR" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: { word: "prêter", reading: "", meaning: "to lend", contextSentence: "", exampleSentence: "", exampleEnglish: "" },
+      },
+    ];
+
+    const units = [
+      { id: "mnn-1", track: "mnn" as const, language: "JP" as const, sortOrder: 1, code: "MNN L1", title: "Intro" },
+      { id: "bkb-1", track: "bkb" as const, language: "JP" as const, sortOrder: 101, code: "BKB L1", title: "Basics" },
+      { id: "defi-2-1", track: "defi" as const, language: "FR" as const, sortOrder: 201, code: "Défi 2 U1", title: "Objets" },
+    ];
+
+    const reviewStates = {
+      "w-jp-mastered-dec": makeReview("w-jp-mastered-dec", 32, "2026-12-01"),
+      "w-jp-mastered-nov": makeReview("w-jp-mastered-nov", 45, "2026-11-15"),
+      "w-jp-learning": makeReview("w-jp-learning", 10),
+      "k-jp-mastered-dec": makeReview("k-jp-mastered-dec", 21, "2026-12-02"),
+      "w-fr-mastered-dec": makeReview("w-fr-mastered-dec", 25, "2026-12-02"),
+    };
+
+    const studyCalendar = recordStudyCalendarEffort(undefined, "2026-12-01", {
+      effortPoints: 300,
+      language: "JP",
+      graduatedUnitId: "mnn-1",
+      watchRewardAwarded: true,
+    });
+
+    const decSummary = computeKnownSoFar({
+      items,
+      units,
+      unitStates: { "mnn-1": "maintenance", "bkb-1": "sprint", "defi-2-1": "maintenance" },
+      reviewStates,
+      gardenBlooms: [],
+      studyCalendar,
+      langFilter: "ALL",
+      periodDateKeys: ["2026-12-01", "2026-12-02"],
+    });
+
+    // Only 21+ day mastered cards counted (w-jp-learning at 10 days is excluded)
+    expect(decSummary.words).toEqual({ total: 3, gained: 2 });
+    expect(decSummary.kanji).toEqual({ total: 1, gained: 1 });
+    expect(decSummary.grammarPoints.total).toBeGreaterThan(0);
+    expect(decSummary.grammarPoints.gained).toBeGreaterThan(0);
+
+    // FR filter keeps only FR words and FR grammar points (kanji stays 0)
+    const frSummary = computeKnownSoFar({
+      items,
+      units,
+      unitStates: { "mnn-1": "maintenance", "bkb-1": "sprint", "defi-2-1": "maintenance" },
+      reviewStates,
+      gardenBlooms: [],
+      studyCalendar,
+      langFilter: "FR",
+      periodDateKeys: ["2026-12-01", "2026-12-02"],
+    });
+    expect(frSummary.words).toEqual({ total: 1, gained: 1 });
+    expect(frSummary.kanji).toEqual({ total: 0, gained: 0 });
+    expect(frSummary.grammarPoints.total).toBeGreaterThan(0);
+    expect(frSummary.grammarPoints.gained).toBe(0);
+
+    // watchRewardAwarded and graduatedUnitIds survive sanitization and merging
+    const merged = mergeStudyCalendarLogs(studyCalendar, undefined);
+    expect(merged["2026-12-01"]?.watchRewardAwarded).toBe(true);
+    expect(merged["2026-12-01"]?.graduatedUnitIds).toEqual(["mnn-1"]);
+  });
 });

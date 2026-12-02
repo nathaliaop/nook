@@ -1297,6 +1297,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cardsDelta: 1,
         language: item.language,
         dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
+        ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
       }),
     };
 
@@ -2155,12 +2156,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const prevState = stateRef.current;
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
+      const language = meta?.language;
       const entryId = `watch:${videoId}`;
-      const nextCalendar = completed
+      let nextCalendar = completed
         ? recordStudyCalendarActivity(prevState.settings.studyCalendar, today, {
             id: entryId,
             kind: "watch",
-            language: meta?.language ?? "JP",
+            language: language ?? "JP",
             title: meta?.title?.trim() || videoId,
           })
         : removeStudyCalendarActivity(
@@ -2168,16 +2170,80 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             today,
             entryId
           );
+
+      const alreadyAwardedToday = Boolean(
+        prevState.settings.studyCalendar?.[today]?.watchRewardAwarded
+      );
+      const canAwardDailyWatch = completed && Boolean(language) && !alreadyAwardedToday;
+
+      if (!canAwardDailyWatch || !language) {
+        const nextSettings: UserSettings = {
+          ...prevState.settings,
+          studyCalendar: nextCalendar,
+        };
+        const nextState: NookStoreState = {
+          ...prevState,
+          settings: nextSettings,
+        };
+        stateRef.current = nextState;
+        setState(nextState);
+
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_reading_progress",
+            progress: next,
+          },
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_settings",
+            settings: nextSettings,
+          },
+        ]);
+        return;
+      }
+
+      const effortRes = applyStudyEffort(
+        prevState.dailyEffort,
+        prevState.gardenActive,
+        "watch_video",
+        now,
+        {
+          language,
+          effortMultiplier: getActiveEffortMultiplier(now),
+        }
+      );
+      nextCalendar = recordStudyCalendarEffort(nextCalendar, today, {
+        effortPoints: effortRes.dailyEffort.effortPoints,
+        language,
+        dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
+        watchRewardAwarded: true,
+      });
       const nextSettings: UserSettings = {
         ...prevState.settings,
         studyCalendar: nextCalendar,
       };
       const nextState: NookStoreState = {
         ...prevState,
+        dailyEffort: effortRes.dailyEffort,
+        gardenActive: effortRes.gardenActive,
         settings: nextSettings,
       };
       stateRef.current = nextState;
       setState(nextState);
+      setClientNow(now);
+
+      if (effortRes.justBloomedActivePlant) {
+        setDayJustCompleted(true);
+        const bloomedLang = effortRes.bloomedLanguages[0];
+        const bloomedPlant = getActiveGardenPlants(
+          effortRes.gardenActive,
+          bloomedLang ? [bloomedLang] : [language]
+        )[0];
+        setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
+      }
 
       persistCloudMutations([
         {
@@ -2186,15 +2252,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_reading_progress",
           progress: next,
         },
-        {
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "upsert_settings",
-          settings: nextSettings,
-        },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
       ]);
     },
-    [persistCloudMutations]
+    [getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const saveReadingChapter = useCallback(

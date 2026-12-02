@@ -1,14 +1,25 @@
+import { LESSON_RECAPS } from "@/data/lesson-recaps";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
-import { resolveEffectiveStudyDate, todayIsoDate } from "@/lib/fsrs";
+import { isDefiUnitId } from "@/lib/defi-lessons";
+import {
+  MASTERED_INTERVAL_DAYS,
+  resolveEffectiveStudyDate,
+  todayIsoDate,
+} from "@/lib/fsrs";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import type {
+  CurriculumUnit,
+  GardenBloomEvent,
   Language,
   LanguageFilter,
   NookStoreState,
+  ReviewState,
   StudyCalendarActivityEntry,
   StudyCalendarDayRecord,
   StudyCalendarLog,
+  StudyItem,
   UiLocale,
+  UnitStatus,
 } from "@/types/nook";
 
 export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay";
@@ -32,6 +43,12 @@ export interface CalendarRangeSummary {
   activeDays: number;
   counts: Record<CalendarActivityType, number>;
   activitiesTotal: number;
+}
+
+export interface KnownSoFarSummary {
+  words: { total: number; gained: number };
+  kanji: { total: number; gained: number };
+  grammarPoints: { total: number; gained: number };
 }
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -97,6 +114,17 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       ? Array.from(new Set(obj.languages.filter(isLanguage)))
       : undefined;
     const dailyGoalReached = obj.dailyGoalReached === true ? true : undefined;
+    const watchRewardAwarded = obj.watchRewardAwarded === true ? true : undefined;
+    const graduatedUnitIds = Array.isArray(obj.graduatedUnitIds)
+      ? Array.from(
+          new Set(
+            obj.graduatedUnitIds
+              .filter((id): id is string => typeof id === "string")
+              .map((id) => id.trim())
+              .filter(Boolean)
+          )
+        )
+      : undefined;
 
     const activitiesMap = new Map<string, StudyCalendarActivityEntry>();
     if (Array.isArray(obj.activities)) {
@@ -112,6 +140,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       effortPoints > 0 ||
       cardsReviewed > 0 ||
       dailyGoalReached ||
+      watchRewardAwarded ||
+      (graduatedUnitIds && graduatedUnitIds.length > 0) ||
       (activities && activities.length > 0)
     ) {
       out[dateKey] = {
@@ -119,6 +149,10 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         cardsReviewed,
         ...(languages && languages.length > 0 ? { languages } : {}),
         ...(dailyGoalReached ? { dailyGoalReached: true } : {}),
+        ...(watchRewardAwarded ? { watchRewardAwarded: true } : {}),
+        ...(graduatedUnitIds && graduatedUnitIds.length > 0
+          ? { graduatedUnitIds }
+          : {}),
         ...(activities ? { activities } : {}),
       };
     }
@@ -152,6 +186,10 @@ export function mergeStudyCalendarLogs(
       ...(a.languages ?? []),
       ...(b.languages ?? []),
     ]);
+    const gradSet = new Set<string>([
+      ...(a.graduatedUnitIds ?? []),
+      ...(b.graduatedUnitIds ?? []),
+    ]);
     const actMap = new Map<string, StudyCalendarActivityEntry>();
     for (const entry of [...(b.activities ?? []), ...(a.activities ?? [])]) {
       const prev = actMap.get(entry.id);
@@ -167,6 +205,7 @@ export function mergeStudyCalendarLogs(
     }
 
     const languages = langSet.size > 0 ? Array.from(langSet) : undefined;
+    const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
     const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
 
     merged[dateKey] = {
@@ -174,6 +213,10 @@ export function mergeStudyCalendarLogs(
       cardsReviewed: Math.max(a.cardsReviewed, b.cardsReviewed),
       ...(languages ? { languages } : {}),
       ...(a.dailyGoalReached || b.dailyGoalReached ? { dailyGoalReached: true } : {}),
+      ...(a.watchRewardAwarded || b.watchRewardAwarded
+        ? { watchRewardAwarded: true }
+        : {}),
+      ...(graduatedUnitIds ? { graduatedUnitIds } : {}),
       ...(activities ? { activities } : {}),
     };
   }
@@ -189,12 +232,16 @@ export function recordStudyCalendarEffort(
     cardsDelta?: number;
     language?: Language;
     dailyGoalReached?: boolean;
+    watchRewardAwarded?: boolean;
+    graduatedUnitId?: string;
   }
 ): StudyCalendarLog {
   if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
   const prev = log?.[dateKey];
   const langSet = new Set<Language>(prev?.languages ?? []);
   if (params.language) langSet.add(params.language);
+  const gradSet = new Set<string>(prev?.graduatedUnitIds ?? []);
+  if (params.graduatedUnitId) gradSet.add(params.graduatedUnitId);
 
   const nextDay: StudyCalendarDayRecord = {
     effortPoints: Math.max(prev?.effortPoints ?? 0, Math.round(params.effortPoints)),
@@ -206,6 +253,10 @@ export function recordStudyCalendarEffort(
     ...(prev?.dailyGoalReached || params.dailyGoalReached
       ? { dailyGoalReached: true }
       : {}),
+    ...(prev?.watchRewardAwarded || params.watchRewardAwarded
+      ? { watchRewardAwarded: true }
+      : {}),
+    ...(gradSet.size > 0 ? { graduatedUnitIds: Array.from(gradSet) } : {}),
     ...(prev?.activities && prev.activities.length > 0
       ? { activities: prev.activities }
       : {}),
@@ -250,6 +301,10 @@ export function recordStudyCalendarActivity(
       cardsReviewed: prev?.cardsReviewed ?? 0,
       languages: Array.from(langSet),
       ...(prev?.dailyGoalReached ? { dailyGoalReached: true } : {}),
+      ...(prev?.watchRewardAwarded ? { watchRewardAwarded: true } : {}),
+      ...(prev?.graduatedUnitIds && prev.graduatedUnitIds.length > 0
+        ? { graduatedUnitIds: prev.graduatedUnitIds }
+        : {}),
       activities: nextActivities,
     },
   };
@@ -270,7 +325,9 @@ export function removeStudyCalendarActivity(
     filtered.length === 0 &&
     prev.effortPoints <= 0 &&
     prev.cardsReviewed <= 0 &&
-    !prev.dailyGoalReached
+    !prev.dailyGoalReached &&
+    !prev.watchRewardAwarded &&
+    (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0)
   ) {
     delete next[dateKey];
     return next;
@@ -662,4 +719,114 @@ export function formatShortWeekdayForKey(dateKey: string, locale: UiLocale): str
     .format(dt)
     .replace(/\.$/, "");
   return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+/**
+ * Compute cumulative Mastered counts (strictly 21+ days FSRS interval for Words and Kanji,
+ * and real textbook grammar points from completed Maintenance lessons) plus how many
+ * crossed into mastery during `periodDateKeys` (selected Month or Year).
+ */
+export function computeKnownSoFar(params: {
+  items: StudyItem[];
+  units: CurriculumUnit[];
+  unitStates: Record<string, UnitStatus>;
+  reviewStates: Record<string, ReviewState>;
+  gardenBlooms: GardenBloomEvent[];
+  studyCalendar?: StudyCalendarLog;
+  defiUnlockedLessons?: Record<string, number[]>;
+  langFilter: LanguageFilter;
+  periodDateKeys: string[];
+}): KnownSoFarSummary {
+  const {
+    items,
+    units,
+    unitStates,
+    reviewStates,
+    gardenBlooms,
+    studyCalendar,
+    defiUnlockedLessons,
+    langFilter,
+    periodDateKeys,
+  } = params;
+
+  const periodSet = new Set(periodDateKeys);
+  const words = { total: 0, gained: 0 };
+  const kanji = { total: 0, gained: 0 };
+  const grammarPoints = { total: 0, gained: 0 };
+
+  for (const item of items) {
+    if (langFilter !== "ALL" && item.language !== langFilter) continue;
+    if (item.exerciseType !== "vocab" && item.exerciseType !== "kanji") continue;
+    const rev = reviewStates[item.id];
+    const interval = rev?.fsrsCard?.scheduled_days ?? 0;
+    if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;
+
+    let masteredDateKey: string | null = rev.masteredAt ?? null;
+    if (!masteredDateKey && rev.fsrsCard?.last_review) {
+      const ts = new Date(rev.fsrsCard.last_review);
+      if (!Number.isNaN(ts.getTime())) {
+        masteredDateKey = todayIsoDate(ts);
+      }
+    }
+
+    const bucket = item.exerciseType === "kanji" ? kanji : words;
+    bucket.total += 1;
+    if (masteredDateKey && periodSet.has(masteredDateKey)) {
+      bucket.gained += 1;
+    }
+  }
+
+  // Map unitId -> graduation date from studyCalendar (authoritative going forward)
+  const unitGradDate = new Map<string, string>();
+  if (studyCalendar) {
+    for (const [dateKey, rec] of Object.entries(studyCalendar)) {
+      for (const uid of rec.graduatedUnitIds ?? []) {
+        if (!unitGradDate.has(uid)) {
+          unitGradDate.set(uid, dateKey);
+        }
+      }
+    }
+  }
+
+  // Fallback for previously graduated lessons via GardenBloomEvent reasons ("Graduated MNN L34", etc.)
+  const unitByCode = new Map<string, string>();
+  for (const unit of units) {
+    unitByCode.set(unit.code.toLowerCase(), unit.id);
+  }
+  for (const bloom of gardenBlooms) {
+    if (!bloom.reason.startsWith("Graduated ")) continue;
+    const ts = new Date(bloom.bloomedAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const dateKey = todayIsoDate(ts);
+    const rest = bloom.reason.slice("Graduated ".length).trim().toLowerCase();
+    const matchedId =
+      unitByCode.get(rest) ??
+      Array.from(unitByCode.entries()).find(([code]) => rest.startsWith(code))?.[1];
+    if (matchedId && !unitGradDate.has(matchedId)) {
+      unitGradDate.set(matchedId, dateKey);
+    }
+  }
+
+  for (const unit of units) {
+    if (langFilter !== "ALL" && unit.language !== langFilter) continue;
+    if (unitStates[unit.id] !== "maintenance") continue;
+    const recap = LESSON_RECAPS[unit.id];
+    const totalUnitPts = recap?.grammarPoints.length ?? 0;
+    if (totalUnitPts === 0) continue;
+
+    let countedPts = totalUnitPts;
+    if (isDefiUnitId(unit.id) && defiUnlockedLessons?.[unit.id]) {
+      const unlockedCount = Math.min(4, Math.max(0, defiUnlockedLessons[unit.id].length));
+      countedPts = Math.round(totalUnitPts * (unlockedCount / 4));
+    }
+    if (countedPts <= 0) continue;
+
+    grammarPoints.total += countedPts;
+    const gradDate = unitGradDate.get(unit.id);
+    if (gradDate && periodSet.has(gradDate)) {
+      grammarPoints.gained += countedPts;
+    }
+  }
+
+  return { words, kanji, grammarPoints };
 }

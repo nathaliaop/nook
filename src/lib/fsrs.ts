@@ -375,6 +375,8 @@ export function updateWeakSpotMemory(
   };
 }
 
+export const MASTERED_INTERVAL_DAYS = 21;
+
 /**
  * Pure binary FSRS grading: Wrong -> Again, Right -> Good.
  * - Backlog trickle items graded Right on first sight jump 30+ days immediately.
@@ -422,6 +424,11 @@ export function gradeBinaryReview(
         )
       : base.weakSpot;
 
+  const nextMasteredAt =
+    nextCard.scheduled_days >= MASTERED_INTERVAL_DAYS
+      ? base.masteredAt ?? todayIsoDate(now)
+      : undefined;
+
   return {
     ...base,
     fsrsCard: nextCard,
@@ -430,6 +437,7 @@ export function gradeBinaryReview(
     deferredUntil: null,
     lapseCount: isRight ? base.lapseCount : base.lapseCount + 1,
     lastMissedAt: isRight ? base.lastMissedAt : nowIso,
+    masteredAt: nextMasteredAt,
     ...(nextWeakSpot ? { weakSpot: nextWeakSpot } : {}),
   };
 }

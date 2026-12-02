@@ -17,6 +17,7 @@ import {
   type CondensedSpecimen,
 } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
+import { GardenRhythmCard } from "@/components/garden/GardenRhythmCard";
 import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
 
 export default function GardenPage() {
@@ -199,7 +200,10 @@ export default function GardenPage() {
         )}
       </section>
 
-      {/* 7-day Study Calendar preview strip (Middle placement) */}
+      {/* Read-only auto-checking Garden Rhythm checklist */}
+      <GardenRhythmCard />
+
+      {/* 7-day Study Calendar preview strip */}
       <GardenWeekStrip />
 
       {/* 4-Tier Condensing Botanical Collection */}
