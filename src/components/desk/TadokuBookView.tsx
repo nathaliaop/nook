@@ -88,7 +88,7 @@ export function TadokuBookView({
   return (
     <div className="space-y-4">
       {/* Top navigation bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex items-center text-xs">
         <button
           type="button"
           onClick={onBack}
@@ -96,10 +96,6 @@ export function TadokuBookView({
         >
           ← {t.desk.read}
         </button>
-
-        <span className="text-[var(--nook-ink-muted)]">
-          {isPt ? "Livro Tadoku" : "Tadoku book"}
-        </span>
       </div>
 
       {/* Main companion article card */}
