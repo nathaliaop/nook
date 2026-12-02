@@ -24,6 +24,7 @@ import {
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
+import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import {
   getReadingSourceBadgeClass,
@@ -128,6 +129,7 @@ export function ReadShelfPanel() {
   const [composerLang, setComposerLang] = useState<Language>(
     langFilter === "FR" ? "FR" : "JP"
   );
+  const [manualPasteLang, setManualPasteLang] = useState<Language | null>(null);
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteBody, setPasteBody] = useState("");
   const [genGenre, setGenGenre] = useState<string>(STORY_GENRES[0].id);
@@ -161,6 +163,26 @@ export function ReadShelfPanel() {
 
   const activeComposerLang: Language =
     langFilter === "ALL" ? composerLang : langFilter;
+
+  const hasPasteInput = pasteBody.trim().length > 0 || pasteTitle.trim().length > 0;
+
+  const inferredPasteLang = useMemo<Language | null>(
+    () =>
+      inferWatchVideoLanguage({
+        title: pasteTitle,
+        transcript: pasteBody,
+      }),
+    [pasteBody, pasteTitle]
+  );
+
+  const resolvedPasteLang: Language | null =
+    manualPasteLang ??
+    inferredPasteLang ??
+    (langFilter !== "ALL" ? langFilter : null);
+
+  const needsPasteLangPick = Boolean(
+    pasteBody.trim().length > 0 && resolvedPasteLang === null
+  );
 
   const allReadings = useMemo(
     () => [...customReadings, ...builtInReadings],
@@ -262,15 +284,16 @@ export function ReadShelfPanel() {
 
   const handleSavePasted = () => {
     const body = pasteBody.trim();
-    if (!body) return;
+    if (!body || !resolvedPasteLang) return;
     const created = buildPastedReadingItem({
-      language: activeComposerLang,
+      language: resolvedPasteLang,
       title: pasteTitle,
       rawText: body,
     });
     addCustomReading(created);
     setPasteTitle("");
     setPasteBody("");
+    setManualPasteLang(null);
     setComposerError(null);
     setAddOpen(false);
     setShelfTab("unread");
@@ -512,7 +535,7 @@ export function ReadShelfPanel() {
               </button>
             </div>
 
-            {langFilter === "ALL" && (
+            {addMode === "generate" && langFilter === "ALL" && (
               <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
                 {(["JP", "FR"] as const).map((l) => (
                   <button
@@ -546,22 +569,73 @@ export function ReadShelfPanel() {
               <textarea
                 rows={5}
                 value={pasteBody}
-                onChange={(e) => setPasteBody(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setPasteBody(next);
+                  if (!next.trim() && !pasteTitle.trim()) {
+                    setManualPasteLang(null);
+                  }
+                }}
                 placeholder={
-                  activeComposerLang === "JP"
+                  langFilter === "JP"
                     ? isPt
                       ? "Cole qualquer texto em japonês (NHK News Web Easy, artigo, conto)..."
                       : "Paste any Japanese article, story, or class text (blank lines split paragraphs)..."
-                    : isPt
-                      ? "Cole qualquer texto em francês (RFI Savoirs, artigo, crônica)..."
-                      : "Paste any French article, story, or class text (blank lines split paragraphs)..."
+                    : langFilter === "FR"
+                      ? isPt
+                        ? "Cole qualquer texto em francês (RFI Savoirs, artigo, crônica)..."
+                        : "Paste any French article, story, or class text (blank lines split paragraphs)..."
+                      : isPt
+                        ? "Cole qualquer texto em japonês ou francês (linhas em branco separam parágrafos)..."
+                        : "Paste any Japanese or French article, story, or class text (blank lines split paragraphs)..."
                 }
                 className="min-h-[120px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
               />
-              <div className="flex justify-end text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  {hasPasteInput && resolvedPasteLang ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setManualPasteLang(
+                          resolvedPasteLang === "JP" ? "FR" : "JP"
+                        )
+                      }
+                      title={
+                        isPt
+                          ? "Idioma detectado. Toque para trocar."
+                          : "Detected language. Tap to switch."
+                      }
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                        langFilter !== "ALL" && resolvedPasteLang !== langFilter
+                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                          : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                      }`}
+                    >
+                      {resolvedPasteLang}
+                    </button>
+                  ) : needsPasteLangPick ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="text-[var(--nook-ink-muted)]">
+                        {isPt ? "Idioma" : "Language"}
+                      </span>
+                      {(["JP", "FR"] as const).map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          onClick={() => setManualPasteLang(l)}
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                        >
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
                 <button
                   type="button"
-                  disabled={!pasteBody.trim()}
+                  disabled={!pasteBody.trim() || needsPasteLangPick}
                   onClick={handleSavePasted}
                   className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                 >

@@ -157,7 +157,7 @@ export function inferWatchVideoLanguage(signals: {
   if (cap === "fr" || cap.startsWith("fr-")) return "FR";
 
   const transcript = signals.transcript?.trim() ?? "";
-  if (transcript.length >= 10) {
+  if (transcript.length > 0) {
     const tScore = scoreTextLanguage(transcript);
     if (tScore.jp > tScore.fr) return "JP";
     if (tScore.fr > tScore.jp) return "FR";
