@@ -28,7 +28,9 @@ export function AskDrawer() {
     };
     window.addEventListener("keydown", onKeyDown);
     const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
+      if (window.matchMedia("(min-width: 640px)").matches) {
+        inputRef.current?.focus();
+      }
     }, 60);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
@@ -62,23 +64,28 @@ export function AskDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch"
       role="dialog"
       aria-modal="true"
       aria-label={t.study.askNookTitle}
     >
-      {/* Subtle backdrop (no blur so page stays crisp on desktop) */}
+      {/* Subtle backdrop (no blur so the Study card or article above stays crisp) */}
       <button
         type="button"
         aria-label={t.common.close}
         onClick={closeAsk}
-        className="fixed inset-0 bg-black/40 transition-opacity"
+        className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
       />
 
-      {/* Right slide-over panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl">
+      {/* Mobile half-screen bottom sheet / Desktop right slide-over panel */}
+      <aside className="relative z-10 flex h-[54dvh] max-h-[82dvh] w-full flex-col rounded-t-2xl border-t border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
+        {/* Mobile grab-bar cue */}
+        <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
+          <span className="h-1 w-9 rounded-full bg-[var(--nook-border-strong)]" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-5 py-2.5 sm:py-3.5">
           <span className="text-sm font-semibold text-[var(--nook-ink)]">
             {t.study.askNookTitle}
           </span>
@@ -106,7 +113,7 @@ export function AskDrawer() {
         </div>
 
         {/* Conversation thread */}
-        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-3.5 sm:py-4">
           {messages.length === 0 ? (
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
