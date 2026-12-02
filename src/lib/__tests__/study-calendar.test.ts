@@ -278,7 +278,7 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     ]);
   });
 
-  it("computes Mastered-only Known so far (21+ days for Words, Kanji, and proportional lesson Grammar points) with additive period gains", async () => {
+  it("computes Mastered-only Known so far (21+ days for Words, Kanji, and 100% mastered lesson Grammar points) with additive period gains", async () => {
     const { computeKnownSoFar } = await import("@/lib/study-calendar");
     const { createInitialReviewState } = await import("@/lib/fsrs");
     const { LESSON_RECAPS } = await import("@/data/lesson-recaps");
@@ -447,26 +447,20 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       periodDateKeys: novPeriod,
     });
 
-    const expectedDefiTotal = Math.floor((defi21GrammarPts * 3) / 4);
-    const expectedDefiNov = Math.floor((defi21GrammarPts * 2) / 4);
-    const expectedDefiDec = expectedDefiTotal - expectedDefiNov;
-    const expectedMnn1Nov = Math.floor((mnn1GrammarPts * 1) / 2);
-    const expectedMnn1Dec = mnn1GrammarPts - expectedMnn1Nov;
-
-    // Only 21+ day mastered cards counted (mnn-2 contributes 0)
+    // Only 100% mastered lessons count (mnn-1 completed in Dec; mnn-2 at 0/2 and defi-2-1 at 3/4 count 0)
     expect(decSummary.words).toEqual({ total: 3, gained: 2 });
     expect(decSummary.kanji).toEqual({ total: 1, gained: 1 });
     expect(decSummary.grammarPoints).toEqual({
-      total: mnn1GrammarPts + expectedDefiTotal,
-      gained: expectedMnn1Dec + expectedDefiDec,
+      total: mnn1GrammarPts,
+      gained: mnn1GrammarPts,
     });
-    // Additive across months: Nov + Dec equals total earned across both months
-    expect(novSummary.grammarPoints.gained).toBe(expectedMnn1Nov + expectedDefiNov);
+    // mnn-1 only had 1/2 cards mastered in Nov, so Nov gained is 0 and Dec gained gets full credit
+    expect(novSummary.grammarPoints.gained).toBe(0);
     expect(novSummary.grammarPoints.gained + decSummary.grammarPoints.gained).toBe(
       decSummary.grammarPoints.total
     );
 
-    // FR filter keeps only FR words and FR grammar points (kanji stays 0)
+    // FR filter: defi-2-1 is only 3/4 mastered so FR grammar points stays 0 until 4/4
     const frSummary = computeKnownSoFar({
       items,
       units,
@@ -476,9 +470,22 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     });
     expect(frSummary.words).toEqual({ total: 1, gained: 1 });
     expect(frSummary.kanji).toEqual({ total: 0, gained: 0 });
-    expect(frSummary.grammarPoints).toEqual({
-      total: expectedDefiTotal,
-      gained: expectedDefiDec,
+    expect(frSummary.grammarPoints).toEqual({ total: 0, gained: 0 });
+
+    // Once the 4th grammar card of defi-2-1 reaches 21+ days in Dec, all defi-2-1 grammar points count
+    const frCompleteSummary = computeKnownSoFar({
+      items,
+      units,
+      reviewStates: {
+        ...reviewStates,
+        "g-defi21-4": makeReview("g-defi21-4", 21, "2026-12-02"),
+      },
+      langFilter: "FR",
+      periodDateKeys: decPeriod,
+    });
+    expect(frCompleteSummary.grammarPoints).toEqual({
+      total: defi21GrammarPts,
+      gained: defi21GrammarPts,
     });
 
     // watchRewardAwarded and graduatedUnitIds survive sanitization and merging

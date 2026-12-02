@@ -749,9 +749,9 @@ function resolveMasteredDateKey(rev: ReviewState): string | null {
 
 /**
  * Compute cumulative Mastered counts (strictly 21+ days FSRS interval for Words, Kanji,
- * and proportional textbook Grammar points earned by mastering each lesson's grammar
- * cards: nuance, cloze, transform, produce) plus how many crossed into mastery during
- * `periodDateKeys` (selected Month or Year).
+ * and textbook Grammar points earned only once 100% of a lesson's grammar cards
+ * nuance, cloze, transform, produce are mastered at 21+ days) plus how many crossed
+ * into mastery during `periodDateKeys` (selected Month or Year).
  */
 export function computeKnownSoFar(params: {
   items: StudyItem[];
@@ -836,21 +836,19 @@ export function computeKnownSoFar(params: {
     if (totalUnitPts === 0) continue;
 
     const stats = unitGrammarStats.get(unit.id);
-    if (!stats || stats.totalCards === 0 || stats.masteredTotal === 0) continue;
+    if (!stats || stats.totalCards === 0 || stats.masteredTotal < stats.totalCards) {
+      continue;
+    }
 
-    const earnedTotal = Math.floor(
-      (totalUnitPts * stats.masteredTotal) / stats.totalCards
-    );
-    const earnedBefore = Math.floor(
-      (totalUnitPts * stats.masteredBeforeStart) / stats.totalCards
-    );
-    const earnedThrough = Math.floor(
-      (totalUnitPts * (stats.masteredBeforeStart + stats.masteredInPeriod)) /
-        stats.totalCards
-    );
+    const earnedBefore =
+      stats.masteredBeforeStart === stats.totalCards ? totalUnitPts : 0;
+    const earnedThrough =
+      stats.masteredBeforeStart + stats.masteredInPeriod === stats.totalCards
+        ? totalUnitPts
+        : 0;
     const gained = Math.max(0, earnedThrough - earnedBefore);
 
-    grammarPoints.total += earnedTotal;
+    grammarPoints.total += totalUnitPts;
     grammarPoints.gained += gained;
   }
 
