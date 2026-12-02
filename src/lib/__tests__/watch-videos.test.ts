@@ -181,6 +181,7 @@ describe("Desk Watch video helpers and curated catalog", () => {
         v.channel
       );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
+      expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
       expect(v.keyPhrases.length).toBeGreaterThanOrEqual(3);
       expect(v.startSeconds).toBeUndefined();
       expect(v.endSeconds).toBeUndefined();
