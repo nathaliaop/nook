@@ -82,6 +82,12 @@ import {
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import { readCustomReadings, writeCustomReadings } from "@/lib/custom-readings";
+import type { WatchVideoItem } from "@/data/watch-videos";
+import {
+  readCustomWatchVideos,
+  toWatchCompletedId,
+  writeCustomWatchVideos,
+} from "@/lib/custom-videos";
 import {
   DEFAULT_READING_PROGRESS,
   readReadingProgress,
@@ -249,8 +255,12 @@ interface NookContextValue {
   }) => void;
   readingProgress: ReadingProgressState;
   customReadings: GradedReadingItem[];
+  customVideos: WatchVideoItem[];
   addCustomReading: (item: GradedReadingItem) => void;
   deleteCustomReading: (readingId: string) => void;
+  addCustomVideo: (video: WatchVideoItem) => void;
+  deleteCustomVideo: (videoId: string) => void;
+  toggleWatchVideoCompleted: (videoId: string, completed: boolean) => void;
   saveReadingChapter: (readingId: string, chapterIndex: number) => void;
   completeGradedReading: (reading: {
     id: string;
@@ -316,11 +326,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     () => ({ ...DEFAULT_READING_PROGRESS })
   );
   const [customReadings, setCustomReadings] = useState<GradedReadingItem[]>([]);
+  const [customVideos, setCustomVideos] = useState<WatchVideoItem[]>([]);
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const stateRef = useRef<NookStoreState>(state);
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
+  const customVideosRef = useRef<WatchVideoItem[]>(customVideos);
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
   const cloudWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const localMutationEpochRef = useRef<number>(0);
@@ -530,6 +542,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             {
               readingProgress: readingProgressRef.current,
               customReadings: customReadingsRef.current,
+              customVideos: customVideosRef.current,
             }
           );
           if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
@@ -560,6 +573,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (res.customReadings) {
               customReadingsRef.current = res.customReadings;
               setCustomReadings(res.customReadings);
+            }
+            if (res.customVideos) {
+              customVideosRef.current = res.customVideos;
+              setCustomVideos(res.customVideos);
             }
           }
           lastVisibilitySyncRef.current = Date.now();
@@ -651,6 +668,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const savedCustom = readCustomReadings();
       customReadingsRef.current = savedCustom;
       setCustomReadings(savedCustom);
+      const savedVideos = readCustomWatchVideos();
+      customVideosRef.current = savedVideos;
+      setCustomVideos(savedVideos);
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
@@ -784,7 +804,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const timer = window.setTimeout(() => {
       void saveDailyBackupSnapshot(
         state,
-        { readingProgress, customReadings },
+        { readingProgress, customReadings, customVideos },
         new Date()
       ).catch(() => {
         // Ignore IndexedDB quota or private-browsing errors
@@ -793,7 +813,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [hydrated, state, readingProgress, customReadings]);
+  }, [hydrated, state, readingProgress, customReadings, customVideos]);
 
   // Persist Study session toggles (Quick only, Can speak, Can listen) across refreshes
   useEffect(() => {
@@ -814,6 +834,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return;
     writeCustomReadings(customReadings);
   }, [customReadings, hydrated]);
+
+  // Persist user-added custom YouTube videos locally
+  useEffect(() => {
+    customVideosRef.current = customVideos;
+    if (!hydrated) return;
+    writeCustomWatchVideos(customVideos);
+  }, [customVideos, hydrated]);
 
   const uiLocale: UiLocale = state.settings.uiLocale === "pt" ? "pt" : "en";
   const [ptItemsReady, setPtItemsReady] = useState(() => areStudyItemPtOverlaysLoaded());
@@ -1966,6 +1993,67 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [persistCloudMutations]
   );
 
+  const addCustomVideo = useCallback(
+    (video: WatchVideoItem) => {
+      const next = [video, ...customVideosRef.current.filter((v) => v.id !== video.id)];
+      customVideosRef.current = next;
+      writeCustomWatchVideos(next);
+      setCustomVideos(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_custom_video",
+          video,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const deleteCustomVideo = useCallback(
+    (videoId: string) => {
+      const next = customVideosRef.current.filter((v) => v.id !== videoId);
+      customVideosRef.current = next;
+      writeCustomWatchVideos(next);
+      setCustomVideos(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "delete_custom_video",
+          videoId,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const toggleWatchVideoCompleted = useCallback(
+    (videoId: string, completed: boolean) => {
+      const prev = readingProgressRef.current;
+      const key = toWatchCompletedId(videoId);
+      const set = new Set(prev.completedIds);
+      if (completed) set.add(key);
+      else set.delete(key);
+      const next: ReadingProgressState = {
+        ...prev,
+        completedIds: Array.from(set),
+      };
+      readingProgressRef.current = next;
+      setReadingProgress(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reading_progress",
+          progress: next,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
   const saveReadingChapter = useCallback(
     (readingId: string, chapterIndex: number) => {
       const prev = readingProgressRef.current;
@@ -2224,9 +2312,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
-      if (reading?.readingProgress || reading?.customReadings) {
+      if (reading?.readingProgress || reading?.customReadings || reading?.customVideos) {
         const nextProgress = reading.readingProgress ?? readingProgressRef.current;
         const nextCustom = reading.customReadings ?? customReadingsRef.current;
+        const nextVideos = reading.customVideos ?? customVideosRef.current;
         if (reading.readingProgress) {
           readingProgressRef.current = nextProgress;
           writeReadingProgress(nextProgress);
@@ -2237,9 +2326,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           writeCustomReadings(nextCustom);
           setCustomReadings(nextCustom);
         }
+        if (reading.customVideos) {
+          customVideosRef.current = nextVideos;
+          writeCustomWatchVideos(nextVideos);
+          setCustomVideos(nextVideos);
+        }
         restoredReadingSnapshot = {
           readingProgress: nextProgress,
           customReadings: nextCustom,
+          customVideos: nextVideos,
         };
       }
 
@@ -2324,8 +2419,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         saveComposition,
         readingProgress,
         customReadings,
+        customVideos,
         addCustomReading,
         deleteCustomReading,
+        addCustomVideo,
+        deleteCustomVideo,
+        toggleWatchVideoCompleted,
         saveReadingChapter,
         completeGradedReading,
         toggleReadingCompleted,

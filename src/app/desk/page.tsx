@@ -8,7 +8,9 @@ function DeskPageInner() {
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const initialTab: DeskTab =
-    rawTab === "essays" || rawTab === "chat" || rawTab === "read" ? rawTab : "read";
+    rawTab === "watch" || rawTab === "essays" || rawTab === "chat" || rawTab === "read"
+      ? rawTab
+      : "read";
 
   return <DeskWorkspace initialTab={initialTab} />;
 }

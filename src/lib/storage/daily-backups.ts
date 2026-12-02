@@ -1,4 +1,5 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { WatchVideoItem } from "@/data/watch-videos";
 import {
   createBackupPayload,
   type BackupSummary,
@@ -62,6 +63,7 @@ export async function saveDailyBackupSnapshot(
   reading?: {
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
+    customVideos?: WatchVideoItem[];
   },
   now: Date = new Date()
 ): Promise<DailyBackupRecord> {

@@ -23,6 +23,7 @@ import {
 } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState, StudyItem, UiLocale } from "@/types/nook";
 
@@ -35,6 +36,7 @@ export default function SettingsPage() {
     units,
     readingProgress,
     customReadings,
+    customVideos,
     setShowAllLang,
     setAutoGuidedKanji,
     setAutoPlayAudio,
@@ -67,6 +69,7 @@ export default function SettingsPage() {
     summary: BackupSummary;
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
+    customVideos?: WatchVideoItem[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export default function SettingsPage() {
     const payload = createBackupPayload(state, now, {
       readingProgress,
       customReadings,
+      customVideos,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -167,6 +171,7 @@ export default function SettingsPage() {
       summary: parsed.summary,
       readingProgress: parsed.readingProgress,
       customReadings: parsed.customReadings,
+      customVideos: parsed.customVideos,
     });
   };
 
@@ -190,6 +195,7 @@ export default function SettingsPage() {
         summary: parsed.summary,
         readingProgress: parsed.readingProgress,
         customReadings: parsed.customReadings,
+        customVideos: parsed.customVideos,
       });
     } catch {
       setBackupError("Could not read that file.");
@@ -205,6 +211,7 @@ export default function SettingsPage() {
       await restoreBackupState(pendingRestore.state, {
         readingProgress: pendingRestore.readingProgress,
         customReadings: pendingRestore.customReadings,
+        customVideos: pendingRestore.customVideos,
       });
       setBackupNotice(
         cloudUser

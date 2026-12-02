@@ -1,5 +1,7 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { WatchVideoItem } from "@/data/watch-videos";
 import { sanitizeCustomReadings } from "@/lib/custom-readings";
+import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
 import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
@@ -24,6 +26,7 @@ export interface NookBackupFile {
   state: NookStoreState;
   readingProgress?: ReadingProgressState;
   customReadings?: GradedReadingItem[];
+  customVideos?: WatchVideoItem[];
 }
 
 export interface BackupSummary {
@@ -41,6 +44,7 @@ export type ParseBackupResult =
       summary: BackupSummary;
       readingProgress?: ReadingProgressState;
       customReadings?: GradedReadingItem[];
+      customVideos?: WatchVideoItem[];
     }
   | { ok: false; error: string };
 
@@ -54,6 +58,7 @@ export function createBackupPayload(
   reading?: {
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
+    customVideos?: WatchVideoItem[];
   }
 ): NookBackupFile {
   return {
@@ -63,6 +68,7 @@ export function createBackupPayload(
     state,
     ...(reading?.readingProgress ? { readingProgress: reading.readingProgress } : {}),
     ...(reading?.customReadings ? { customReadings: reading.customReadings } : {}),
+    ...(reading?.customVideos ? { customVideos: reading.customVideos } : {}),
   };
 }
 
@@ -320,6 +326,9 @@ export function parseBackupPayload(
   const customReadings = Array.isArray(parsed.customReadings)
     ? sanitizeCustomReadings(parsed.customReadings)
     : undefined;
+  const customVideos = Array.isArray(parsed.customVideos)
+    ? sanitizeCustomWatchVideos(parsed.customVideos)
+    : undefined;
 
   const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
 
@@ -337,6 +346,7 @@ export function parseBackupPayload(
     },
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
+    ...(customVideos ? { customVideos } : {}),
     summary: {
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,

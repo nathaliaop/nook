@@ -12,6 +12,7 @@ interface ReadingComprehensionPanelProps {
   studiedKanji: Set<string>;
   showAllFurigana?: boolean;
   locale: UiLocale;
+  heading?: string;
   onJumpToClue?: (phrase: string, questionIdx: number) => void;
   onClearEvidence?: () => void;
   questionCardRefs?: React.MutableRefObject<Record<number, HTMLDivElement | null>>;
@@ -25,12 +26,15 @@ export function ReadingComprehensionPanel({
   studiedKanji,
   showAllFurigana = false,
   locale,
+  heading,
   onJumpToClue,
   onClearEvidence,
   questionCardRefs,
 }: ReadingComprehensionPanelProps) {
   const isPt = locale === "pt";
   const isJp = language === "JP";
+  const resolvedHeading =
+    heading ?? (isPt ? "Verificação de leitura" : "Comprehension check");
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
   if (questions.length === 0) return null;
@@ -54,13 +58,13 @@ export function ReadingComprehensionPanel({
 
   return (
     <section
-      aria-label={isPt ? "Verificação de leitura" : "Comprehension check"}
+      aria-label={resolvedHeading}
       className="border-t border-[var(--nook-border)] pt-4"
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--nook-ink)]">
-            <span>{isPt ? "Verificação de leitura" : "Comprehension check"}</span>
+            <span>{resolvedHeading}</span>
             <span className="font-mono text-[11px] font-medium text-[var(--nook-ink-subtle)]">
               {answeredCount > 0
                 ? `${correctCount}/${questions.length}`

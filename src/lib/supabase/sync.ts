@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
+import type { WatchVideoItem } from "@/data/watch-videos";
 import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
+import {
+  isCustomWatchRowPayload,
+  sanitizeCustomWatchVideo,
+  toCustomWatchRowPayload,
+} from "@/lib/custom-videos";
 import {
   decodeDefiLessonsFromDb,
   encodeDefiLessonsForDb,
@@ -255,6 +261,7 @@ export async function fetchAllPagedRows<T>(
 export interface LocalReadingSnapshot {
   readingProgress: ReadingProgressState;
   customReadings: GradedReadingItem[];
+  customVideos?: WatchVideoItem[];
 }
 
 export interface CloudLoadResult {
@@ -263,6 +270,7 @@ export interface CloudLoadResult {
   statePatch: Partial<NookStoreState>;
   readingProgress?: ReadingProgressState;
   customReadings?: GradedReadingItem[];
+  customVideos?: WatchVideoItem[];
   bootstrappedNewAccount: boolean;
 }
 
@@ -692,34 +700,45 @@ export async function loadOrBootstrapCloudState(
 
   let readingProgress: ReadingProgressState | undefined;
   let customReadings: GradedReadingItem[] | undefined;
+  let customVideos: WatchVideoItem[] | undefined;
 
   if (readingProgressOutcome.available || customReadingsOutcome.available) {
     const cloudHasReadingRow = Boolean(readingProgressOutcome.row);
     const cloudCustomReadings: GradedReadingItem[] = [];
+    const cloudCustomVideos: WatchVideoItem[] = [];
     for (const row of customReadingsOutcome.rows) {
-      const clean = sanitizeCustomReadingItem(row.payload);
-      if (clean) cloudCustomReadings.push(clean);
+      if (isCustomWatchRowPayload(row.payload)) {
+        const cleanVideo = sanitizeCustomWatchVideo(row.payload);
+        if (cleanVideo) cloudCustomVideos.push(cleanVideo);
+      } else {
+        const clean = sanitizeCustomReadingItem(row.payload);
+        if (clean) cloudCustomReadings.push(clean);
+      }
     }
 
     const firstReadingMigration =
       readingProgressOutcome.available &&
       !cloudHasReadingRow &&
       cloudCustomReadings.length === 0 &&
+      cloudCustomVideos.length === 0 &&
       Boolean(
         localReading &&
           (hasAnyReadingProgress(localReading.readingProgress) ||
-            localReading.customReadings.length > 0)
+            localReading.customReadings.length > 0 ||
+            (localReading.customVideos?.length ?? 0) > 0)
       );
 
     if (firstReadingMigration && localReading) {
       // First sync after running migration 0012: push existing device-local reading state
-      // up to Postgres so neither reading progress nor custom stories are lost.
+      // up to Postgres so neither reading progress nor custom stories/videos are lost.
       await Promise.all([
         upsertReadingProgress(supabase, userId, localReading.readingProgress),
         upsertCustomReadingsBatch(supabase, userId, localReading.customReadings),
+        upsertCustomVideosBatch(supabase, userId, localReading.customVideos ?? []),
       ]);
       readingProgress = localReading.readingProgress;
       customReadings = localReading.customReadings;
+      customVideos = localReading.customVideos ?? [];
     } else {
       if (readingProgressOutcome.available) {
         readingProgress = readingProgressOutcome.row
@@ -734,6 +753,7 @@ export async function loadOrBootstrapCloudState(
       }
       if (customReadingsOutcome.available) {
         customReadings = cloudCustomReadings;
+        customVideos = cloudCustomVideos;
       }
     }
   }
@@ -753,6 +773,7 @@ export async function loadOrBootstrapCloudState(
     },
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
+    ...(customVideos ? { customVideos } : {}),
     bootstrappedNewAccount: false,
   };
 }
@@ -827,6 +848,9 @@ async function bootstrapNewCloudUser(
       : Promise.resolve(),
     localReading && localReading.customReadings.length > 0
       ? upsertCustomReadingsBatch(supabase, userId, localReading.customReadings)
+      : Promise.resolve(),
+    localReading && (localReading.customVideos?.length ?? 0) > 0
+      ? upsertCustomVideosBatch(supabase, userId, localReading.customVideos ?? [])
       : Promise.resolve(),
   ]);
 }
@@ -917,6 +941,9 @@ export async function syncRestoredBackupToCloud(
     restoredReading
       ? upsertCustomReadingsBatch(supabase, userId, restoredReading.customReadings)
       : Promise.resolve(),
+    restoredReading
+      ? upsertCustomVideosBatch(supabase, userId, restoredReading.customVideos ?? [])
+      : Promise.resolve(),
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
@@ -991,7 +1018,10 @@ export async function syncRestoredBackupToCloud(
           "user_custom_readings",
           "id",
           userId,
-          new Set(restoredReading.customReadings.map((r) => r.id)),
+          new Set([
+            ...restoredReading.customReadings.map((r) => r.id),
+            ...(restoredReading.customVideos ?? []).map((v) => v.id),
+          ]),
           { ignoreMissingRelation: true }
         )
       : Promise.resolve(),
@@ -1330,6 +1360,70 @@ export async function deleteCustomReading(
   }
 }
 
+export async function upsertCustomVideo(
+  supabase: SupabaseClient,
+  userId: string,
+  video: WatchVideoItem
+) {
+  const clean = sanitizeCustomWatchVideo(video);
+  if (!clean) return;
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from("user_custom_readings").upsert(
+    {
+      id: clean.id,
+      user_id: userId,
+      language: clean.language,
+      payload: toCustomWatchRowPayload(clean),
+      updated_at: nowIso,
+    },
+    { onConflict: "user_id,id" }
+  );
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
+}
+
+export async function upsertCustomVideosBatch(
+  supabase: SupabaseClient,
+  userId: string,
+  videos: WatchVideoItem[]
+) {
+  const cleanItems = videos
+    .map((v) => sanitizeCustomWatchVideo(v))
+    .filter((v): v is WatchVideoItem => v !== null);
+  if (cleanItems.length === 0) return;
+
+  const baseMs = Date.now();
+  const rows = cleanItems.map((clean, idx) => ({
+    id: clean.id,
+    user_id: userId,
+    language: clean.language,
+    payload: toCustomWatchRowPayload(clean),
+    created_at: new Date(baseMs - idx * 1000).toISOString(),
+    updated_at: new Date(baseMs).toISOString(),
+  }));
+
+  for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error } = await supabase
+      .from("user_custom_readings")
+      .upsert(chunk, { onConflict: "user_id,id" });
+    if (error) {
+      if (isMissingRelationError(error)) return;
+      throw error;
+    }
+  }
+}
+
+export async function deleteCustomVideo(
+  supabase: SupabaseClient,
+  userId: string,
+  videoId: string
+) {
+  await deleteCustomReading(supabase, userId, videoId);
+}
+
 export async function replayOfflineMutation(
   supabase: SupabaseClient,
   userId: string,
@@ -1371,6 +1465,12 @@ export async function replayOfflineMutation(
       return;
     case "delete_custom_reading":
       await deleteCustomReading(supabase, userId, mutation.readingId);
+      return;
+    case "upsert_custom_video":
+      await upsertCustomVideo(supabase, userId, mutation.video);
+      return;
+    case "delete_custom_video":
+      await deleteCustomVideo(supabase, userId, mutation.videoId);
       return;
   }
 }

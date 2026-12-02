@@ -90,6 +90,7 @@ export interface Messages {
   };
   desk: {
     read: string;
+    watch: string;
     essays: string;
     chat: string;
     toRead: string;
@@ -331,6 +332,7 @@ export const EN_MESSAGES: Messages = {
   },
   desk: {
     read: "Read",
+    watch: "Watch",
     essays: "Essays",
     chat: "Chat",
     toRead: "Read",

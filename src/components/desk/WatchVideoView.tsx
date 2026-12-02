@@ -1,0 +1,258 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useAsk } from "@/context/AskProvider";
+import { useNook } from "@/context/NookProvider";
+import type { WatchVideoItem } from "@/data/watch-videos";
+import { useMessages } from "@/i18n/useMessages";
+import { getDeskVideoThreadKey } from "@/lib/ask-threads";
+import {
+  getYoutubeEmbedUrl,
+  getYoutubeWatchUrl,
+} from "@/lib/custom-videos";
+import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
+
+interface WatchVideoViewProps {
+  video: WatchVideoItem;
+  isWatched: boolean;
+  onBack: () => void;
+  onDeleteCustom?: () => void;
+}
+
+const EMPTY_KANJI_SET = new Set<string>();
+
+export function WatchVideoView({
+  video,
+  isWatched,
+  onBack,
+  onDeleteCustom,
+}: WatchVideoViewProps) {
+  const { toggleWatchVideoCompleted } = useNook();
+  const { setPageContext } = useAsk();
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+
+  const [phrasesOpen, setPhrasesOpen] = useState(false);
+
+  const subtitle = isPt
+    ? video.portugueseTitle ?? video.englishTitle
+    : video.englishTitle;
+  const showSubtitle =
+    Boolean(subtitle) &&
+    subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
+    subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
+
+  const embedUrl = useMemo(
+    () => getYoutubeEmbedUrl(video.youtubeId),
+    [video.youtubeId]
+  );
+  const watchUrl = useMemo(
+    () => getYoutubeWatchUrl(video.youtubeId),
+    [video.youtubeId]
+  );
+
+  // Register video-scoped Ask Nook context so the learner can ask about any phrase they heard
+  useEffect(() => {
+    const phraseSummary =
+      video.keyPhrases.length > 0
+        ? `\nKey phrases: ${video.keyPhrases
+            .map((kp) => `${kp.term} (${kp.meaning})`)
+            .join(", ")}`
+        : "";
+    setPageContext({
+      label: `${t.desk.watch}: ${video.title}`,
+      threadKey: getDeskVideoThreadKey(video.id),
+      contextText: [
+        `Desk -> Watch (${video.language}).`,
+        `Video: "${video.title}" (${video.englishTitle})`,
+        `Channel: ${video.channel}`,
+        `YouTube URL: ${watchUrl}`,
+        phraseSummary,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      language: video.language,
+      quickPrompts: isPt
+        ? [
+            "Explique uma expressão que ouvi no vídeo",
+            "Qual estrutura gramatical aparece no título?",
+            "Resuma a ideia principal em frases simples",
+          ]
+        : [
+            "Explain an expression I heard",
+            "Break down the grammar in the title",
+            "Give me a simple summary to review",
+          ],
+    });
+    return () => setPageContext(null);
+  }, [
+    isPt,
+    setPageContext,
+    t.desk.watch,
+    video.channel,
+    video.englishTitle,
+    video.id,
+    video.keyPhrases,
+    video.language,
+    video.title,
+    watchUrl,
+  ]);
+
+  const handleToggleWatched = () => {
+    toggleWatchVideoCompleted(video.id, !isWatched);
+    if (!isWatched) {
+      onBack();
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top navigation + quiet fallback link to YouTube */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <button
+          type="button"
+          onClick={onBack}
+          className="font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+        >
+          ← {t.desk.watch}
+        </button>
+
+        <div className="flex flex-wrap items-center gap-3 text-[var(--nook-ink-muted)]">
+          <span>
+            {video.channel}
+            {video.durationLabel ? `, ${video.durationLabel}` : ""}
+          </span>
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+          >
+            {isPt ? "Abrir no YouTube ↗" : "Open on YouTube ↗"}
+          </a>
+        </div>
+      </div>
+
+      {/* Main video + study surface */}
+      <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+        {/* Embedded 16:9 YouTube player (privacy-enhanced domain) */}
+        <div className="relative aspect-video w-full bg-black">
+          <iframe
+            src={embedUrl}
+            title={video.title}
+            className="h-full w-full border-0"
+            allow={[
+              "accelerometer",
+              "autoplay",
+              "clipboard-write",
+              "encrypted-media",
+              "gyroscope",
+              "picture-in-picture",
+              "web-share",
+            ].join("\u003b ")}
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        </div>
+
+        <div className="space-y-4 p-4 sm:p-5">
+          {/* Title + subtitle */}
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold leading-snug text-[var(--nook-ink)]">
+              {video.title}
+            </h2>
+            {showSubtitle && (
+              <p className="text-xs text-[var(--nook-ink-muted)]">{subtitle}</p>
+            )}
+          </div>
+
+          {/* Collapsible Key phrases list */}
+          {video.keyPhrases.length > 0 && (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+              <button
+                type="button"
+                onClick={() => setPhrasesOpen((v) => !v)}
+                aria-expanded={phrasesOpen}
+                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs transition-colors hover:text-[var(--nook-ink)]"
+              >
+                <span className="font-medium text-[var(--nook-ink)]">
+                  {isPt
+                    ? `Expressões-chave (${video.keyPhrases.length})`
+                    : `Key phrases (${video.keyPhrases.length})`}
+                </span>
+                <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
+                  {phrasesOpen ? "▴" : "▾"}
+                </span>
+              </button>
+
+              {phrasesOpen && (
+                <div className="space-y-2 border-t border-[var(--nook-border)] px-3.5 py-3 text-xs">
+                  {video.keyPhrases.map((kp) => (
+                    <div
+                      key={kp.term}
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                    >
+                      <span className="font-medium text-[var(--nook-ink)]">
+                        {kp.term}
+                      </span>
+                      <span className="text-[var(--nook-ink-muted)]">
+                        {isPt && kp.meaningPt ? kp.meaningPt : kp.meaning}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 3 DELF/JLPT-style comprehension questions */}
+          {video.comprehension && video.comprehension.length > 0 && (
+            <ReadingComprehensionPanel
+              key={video.id}
+              questions={video.comprehension}
+              language={video.language}
+              studiedKanji={EMPTY_KANJI_SET}
+              locale={locale}
+              heading={
+                isPt ? "Verificação de compreensão" : "Comprehension check"
+              }
+            />
+          )}
+
+          {/* Footer actions */}
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
+            <div>
+              {onDeleteCustom && (
+                <button
+                  type="button"
+                  onClick={onDeleteCustom}
+                  className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-danger)]"
+                >
+                  {isPt ? "Remover" : "Remove"}
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleWatched}
+              className={
+                isWatched
+                  ? "rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                  : "rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              }
+            >
+              {isWatched
+                ? isPt
+                  ? "Mover de volta para Assistir"
+                  : "Move back to Watch"
+                : isPt
+                  ? "Marcar como assistido"
+                  : "Mark as watched"}
+            </button>
+          </footer>
+        </div>
+      </div>
+    </div>
+  );
+}

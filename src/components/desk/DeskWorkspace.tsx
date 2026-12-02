@@ -14,12 +14,13 @@ import {
 import { ChatTabPanel } from "./ChatTabPanel";
 import { daysUntilCredit, EssaysPanel } from "./EssaysPanel";
 import { ReadShelfPanel } from "./ReadShelfPanel";
+import { WatchShelfPanel } from "./WatchShelfPanel";
 
-export type DeskTab = "read" | "essays" | "chat";
+export type DeskTab = "read" | "watch" | "essays" | "chat";
 
 function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
   const raw = new URLSearchParams(search).get("tab");
-  if (raw === "read" || raw === "essays" || raw === "chat") return raw;
+  if (raw === "read" || raw === "watch" || raw === "essays" || raw === "chat") return raw;
   return fallback;
 }
 
@@ -45,8 +46,8 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   }, []);
 
   useEffect(() => {
-    // ReadShelfPanel and GradedReaderView manage the Read tab's shelf/story Ask context directly
-    if (activeTab === "read") return;
+    // ReadShelfPanel / GradedReaderView and WatchShelfPanel / WatchVideoView manage their own Ask contexts
+    if (activeTab === "read" || activeTab === "watch") return;
     const tabLabel = activeTab === "essays" ? t.desk.essays : t.desk.chat;
     setPageContext({
       label: `${t.nav.desk}: ${tabLabel}`,
@@ -75,6 +76,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       const url = new URL(window.location.href);
       url.searchParams.set("tab", nextTab);
       url.searchParams.delete("story");
+      url.searchParams.delete("video");
       url.searchParams.delete("view");
       window.history.pushState(null, "", `${url.pathname}${url.search}`);
     } catch {
@@ -84,6 +86,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
 
   const deskTabs: Array<{ key: DeskTab; label: string }> = [
     { key: "read", label: t.desk.read },
+    { key: "watch", label: t.desk.watch },
     { key: "essays", label: t.desk.essays },
     { key: "chat", label: t.desk.chat },
   ];
@@ -102,12 +105,12 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
 
   return (
     <div className="space-y-4">
-      {/* Desk top switcher: full-width 3-column bar with icons + labels */}
+      {/* Desk top switcher: full-width 4-column bar with icons + labels */}
       <div className="space-y-2.5">
         <div
           role="tablist"
           aria-label="Desk"
-          className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium"
+          className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium"
         >
           {deskTabs.map((tab) => {
             const active = activeTab === tab.key;
@@ -118,7 +121,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                 aria-selected={active}
                 type="button"
                 onClick={() => handleSelectTab(tab.key)}
-                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 transition-colors ${
+                className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 transition-colors sm:gap-2 sm:px-3 ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                     : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -137,6 +140,21 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                   >
                     <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
                     <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                )}
+                {tab.key === "watch" && (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+                    <polygon points="10 9 15.5 12 10 15 10 9" fill="currentColor" stroke="none" />
                   </svg>
                 )}
                 {tab.key === "essays" && (
@@ -170,13 +188,13 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                   </svg>
                 )}
-                <span>{tab.label}</span>
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Quiet right status: blank on Read, credit status on Essays, 2-pip weekly cadence on Chat */}
+        {/* Quiet right status: blank on Read/Watch, credit status on Essays, 2-pip weekly cadence on Chat */}
         {activeTab === "essays" && (
           <div className="flex justify-end text-xs text-[var(--nook-ink-muted)]">
             {credits > 0 ? (
@@ -219,6 +237,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       </div>
 
       {activeTab === "read" && <ReadShelfPanel />}
+      {activeTab === "watch" && <WatchShelfPanel />}
       {activeTab === "essays" && <EssaysPanel />}
       {activeTab === "chat" && <ChatTabPanel />}
     </div>

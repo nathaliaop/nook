@@ -101,6 +101,7 @@ export const PT_MESSAGES: Messages = {
   },
   desk: {
     read: "Ler",
+    watch: "Assistir",
     essays: "Redações",
     chat: "Conversa",
     toRead: "Ler",

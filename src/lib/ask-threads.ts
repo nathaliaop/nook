@@ -18,12 +18,18 @@ export function getLessonPracticeThreadKey(unitId: string, itemId: string): stri
   return `practice:${unitId}:${itemId}`;
 }
 
-export function getDeskTabThreadKey(tab: "read" | "essays" | "chat"): string {
-  return tab === "read" ? "desk:read:shelf" : `desk:${tab}`;
+export function getDeskTabThreadKey(tab: "read" | "watch" | "essays" | "chat"): string {
+  if (tab === "read") return "desk:read:shelf";
+  if (tab === "watch") return "desk:watch:shelf";
+  return `desk:${tab}`;
 }
 
 export function getDeskStoryThreadKey(storyId: string): string {
   return `desk:read:story:${storyId}`;
+}
+
+export function getDeskVideoThreadKey(videoId: string): string {
+  return `desk:watch:video:${videoId}`;
 }
 
 export function appendMessageToThread(
