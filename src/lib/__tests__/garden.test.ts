@@ -62,11 +62,12 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("vocab")).toBe(5);
     expect(getExerciseEffortPoints("nuance")).toBe(5);
     expect(getExerciseEffortPoints("reading")).toBe(5);
-    expect(getExerciseEffortPoints("kanji")).toBe(10);
+    expect(getExerciseEffortPoints("kanji")).toBe(5);
+    expect(getExerciseEffortPoints("speak")).toBe(5);
+    expect(getExerciseEffortPoints("listen")).toBe(5);
     expect(getExerciseEffortPoints("cloze")).toBe(10);
     expect(getExerciseEffortPoints("transform")).toBe(10);
     expect(getExerciseEffortPoints("produce")).toBe(10);
-    expect(getExerciseEffortPoints("speak")).toBe(10);
     expect(getExerciseEffortPoints("essay")).toBe(DAILY_EFFORT_TARGET);
     expect(DAILY_EFFORT_TARGET).toBe(300);
   });
@@ -318,9 +319,9 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
 
     for (let day = 1; day <= 12; day++) {
       const date = new Date(`2026-11-${String(day).padStart(2, "0")}T14:00:00Z`);
-      // 15 JP kanji cards (150 pts) + 15 FR cloze cards (150 pts)
+      // 15 JP produce cards (150 pts) + 15 FR cloze cards (150 pts)
       for (let i = 0; i < 15; i++) {
-        const rJp = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
+        const rJp = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
         daily = rJp.dailyEffort;
         active = rJp.gardenActive;
       }
@@ -331,7 +332,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       }
 
       // Extra reps past 300 on the same day never double-water either plant
-      const extra = applyStudyEffort(daily, active, "kanji", date, { language: "JP" });
+      const extra = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
       expect(extra.gardenActive).toEqual(active);
     }
 
@@ -357,7 +358,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     for (let day = 1; day <= 6; day++) {
       const date = new Date(`2026-12-0${day}T14:00:00Z`);
       for (let i = 0; i < 30; i++) {
-        const res = applyStudyEffort(jpOnlyDaily, jpOnlyActive, "kanji", date, { language: "JP" });
+        const res = applyStudyEffort(jpOnlyDaily, jpOnlyActive, "produce", date, { language: "JP" });
         jpOnlyDaily = res.dailyEffort;
         jpOnlyActive = res.gardenActive;
       }
@@ -399,7 +400,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     let jpCap = DAILY_EFFORT_TARGET;
     let frCap = DAILY_EFFORT_TARGET;
     for (let i = 0; i < 24; i++) {
-      const r = applyStudyEffort(daily, active, "kanji", date, {
+      const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
         plantWateringMultiplier: jpMult,
         remainingLanguagePlantCap: jpCap,
