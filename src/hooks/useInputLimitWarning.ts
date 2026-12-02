@@ -111,20 +111,16 @@ export function useInputLimitWarning(
   };
 }
 
+export const INPUT_LIMIT_WARNING_CLASS = "text-xs text-[var(--nook-warn)]";
+
 export function formatInputLimitWarning(params: {
   reason: LimitWarningReason;
   maxChars: number;
   isPt: boolean;
-  variant?: "default" | "transcript";
 }): string {
   const formattedMax = params.maxChars.toLocaleString(
     params.isPt ? "pt-BR" : "en-US"
   );
-  if (params.variant === "transcript") {
-    return params.isPt
-      ? `Transcrição limitada a ${formattedMax} caracteres (suficiente para gerar o quiz).`
-      : `Transcript trimmed to ${formattedMax} characters (plenty for quiz generation).`;
-  }
   if (params.reason === "paste") {
     return params.isPt
       ? `Texto colado limitado a ${formattedMax} caracteres.`

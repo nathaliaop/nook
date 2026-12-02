@@ -51,7 +51,13 @@ export function isEmailAdmin(
 }
 
 export type AiAuthResult =
-  | { allowed: true; email: string; userId: string; isAdmin: boolean }
+  | {
+      allowed: true;
+      email: string;
+      userId: string;
+      isAdmin: boolean;
+      userMetadata?: Record<string, unknown>;
+    }
   | { allowed: false; response: NextResponse };
 
 /**
@@ -112,5 +118,8 @@ export async function requireAllowedAiUser(): Promise<AiAuthResult> {
     email: user.email,
     userId: user.id,
     isAdmin: isEmailAdmin(user.email, process.env.ADMIN_EMAILS),
+    userMetadata: (user.user_metadata ?? undefined) as
+      | Record<string, unknown>
+      | undefined,
   };
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
@@ -214,7 +215,7 @@ export function AskDrawer() {
             </button>
           </div>
           {limitWarning.reason && (
-            <p className="text-[11px] text-[var(--nook-warn)]">
+            <p className={INPUT_LIMIT_WARNING_CLASS}>
               {formatInputLimitWarning({
                 reason: limitWarning.reason,
                 maxChars: AI_INPUT_LIMITS.askQuestionChars,

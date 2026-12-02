@@ -284,7 +284,8 @@ export default function SettingsPage() {
     const { error } = await client.auth.signInWithOAuth({
       provider: "google",
       options: {
-        scopes: "https://www.googleapis.com/auth/documents.readonly",
+        scopes:
+          "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/user.birthday.read",
         redirectTo: `${window.location.origin}/auth/callback`,
       },
     });

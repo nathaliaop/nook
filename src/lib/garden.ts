@@ -536,6 +536,7 @@ export function applyStudyEffort(
     language?: Language;
     plantWateringMultiplier?: number;
     remainingLanguagePlantCap?: number;
+    effortMultiplier?: number;
   }
 ): EffortUpdateResult {
   const today = resolveEffectiveStudyDate(currentDaily, now);
@@ -545,7 +546,11 @@ export function applyStudyEffort(
       : { studyDate: today, effortPoints: 0, dailyStageAwarded: false };
 
   const prevEffort = daily.effortPoints;
-  const delta = getExerciseEffortPoints(exerciseType);
+  const effortBoost =
+    options?.effortMultiplier && options.effortMultiplier > 0
+      ? options.effortMultiplier
+      : 1;
+  const delta = Math.round(getExerciseEffortPoints(exerciseType) * effortBoost);
   const isSeparateShortReadBonus = exerciseType === "short_read";
   const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
   const effectiveDelta = isSeparateShortReadBonus ? delta : Math.min(delta, remainingToday);

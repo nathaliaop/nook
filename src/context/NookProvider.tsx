@@ -46,6 +46,11 @@ import {
   startOfIsoWeekMs,
   WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
+import {
+  isBirthdayToday,
+  sanitizeBirthdayMonthDay,
+  type BirthdayMonthDay,
+} from "@/lib/birthday";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
   clearOfflineMutations,
@@ -308,6 +313,7 @@ interface NookContextValue {
   cloudUser: CloudUserInfo | null;
   aiAllowed: boolean;
   isAdmin: boolean;
+  isBirthdayBoostActive: boolean;
   docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
   aiStatusLoaded: boolean;
@@ -331,6 +337,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
   const [aiAllowed, setAiAllowed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
@@ -411,9 +418,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = state;
   }, [state]);
 
+  const isAdminRef = useRef(isAdmin);
+  const adminBirthdayRef = useRef<BirthdayMonthDay | null>(adminBirthday);
+
   useEffect(() => {
     cloudUserRef.current = cloudUser;
   }, [cloudUser]);
+
+  useEffect(() => {
+    isAdminRef.current = isAdmin;
+    adminBirthdayRef.current = adminBirthday;
+  }, [isAdmin, adminBirthday]);
+
+  const getActiveEffortMultiplier = useCallback((now: Date): number => {
+    return isAdminRef.current && isBirthdayToday(adminBirthdayRef.current, now) ? 2 : 1;
+  }, []);
+
+  const isBirthdayBoostActive = useMemo(
+    () => hydrated && isAdmin && isBirthdayToday(adminBirthday, clientNow),
+    [adminBirthday, clientNow, hydrated, isAdmin]
+  );
 
   // Check whether the signed-in account is allowlisted for AI features (Transform, Produce, Ask, Essays).
   // Hydrate last-known status from localStorage immediately so the Ask button does not pop in late,
@@ -430,10 +454,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             isAdmin?: boolean;
             docsSyncAvailable?: boolean;
             weeklyDocSyncEligible?: boolean;
+            birthday?: { month?: unknown; day?: unknown } | null;
           };
           if (typeof cached.allowed === "boolean") {
             setAiAllowed(cached.allowed);
             setIsAdmin(Boolean(cached.isAdmin));
+            setAdminBirthday(
+              cached.isAdmin && cached.birthday
+                ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
+                : null
+            );
             setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
             setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
           }
@@ -452,6 +482,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               isAdmin: false,
               docsSyncAvailable: false,
               weeklyDocSyncEligible: false,
+              birthday: null,
             }
       )
       .then(
@@ -460,16 +491,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           isAdmin?: boolean;
           docsSyncAvailable?: boolean;
           weeklyDocSyncEligible?: boolean;
+          birthday?: { month?: unknown; day?: unknown } | null;
         }) => {
           if (cancelled) return;
+          const nextIsAdmin = Boolean(data.isAdmin);
+          const nextBirthday =
+            nextIsAdmin && data.birthday
+              ? sanitizeBirthdayMonthDay(data.birthday.month, data.birthday.day)
+              : null;
           const next = {
             allowed: Boolean(data.allowed),
-            isAdmin: Boolean(data.isAdmin),
+            isAdmin: nextIsAdmin,
             docsSyncAvailable: Boolean(data.docsSyncAvailable),
             weeklyDocSyncEligible: Boolean(data.weeklyDocSyncEligible),
+            birthday: nextBirthday,
           };
           setAiAllowed(next.allowed);
           setIsAdmin(next.isAdmin);
+          setAdminBirthday(next.birthday);
           setDocsSyncAvailable(next.docsSyncAvailable);
           setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
           setAiStatusLoaded(true);
@@ -1199,6 +1238,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         language: item.language,
         plantWateringMultiplier,
         remainingLanguagePlantCap,
+        effortMultiplier: getActiveEffortMultiplier(now),
       }
     );
 
@@ -2336,7 +2376,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         prevState.gardenActive,
         "short_read",
         now,
-        { language }
+        {
+          language,
+          effortMultiplier: getActiveEffortMultiplier(now),
+        }
       );
       nextCalendar = recordStudyCalendarEffort(nextCalendar, today, {
         effortPoints: effortRes.dailyEffort.effortPoints,
@@ -2379,7 +2422,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
       ]);
     },
-    [persistCloudMutations]
+    [getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const completeGradedReading = useCallback(
@@ -2470,7 +2513,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         prevState.gardenActive,
         "short_read",
         now,
-        { language: reading.language }
+        {
+          language: reading.language,
+          effortMultiplier: getActiveEffortMultiplier(now),
+        }
       );
       nextCalendar = recordStudyCalendarEffort(nextCalendar, today, {
         effortPoints: effortRes.dailyEffort.effortPoints,
@@ -2515,7 +2561,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       return { shortReadPipAwarded: true, bookBloomSpecies: null };
     },
-    [persistCloudMutations]
+    [getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
@@ -2677,6 +2723,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUser,
         aiAllowed,
         isAdmin,
+        isBirthdayBoostActive,
         docsSyncAvailable,
         weeklyDocSyncEligible,
         aiStatusLoaded,

@@ -28,6 +28,7 @@ import {
 } from "@/data/essay-prompts";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS, clampToCharLimit } from "@/lib/ai/input-limits";
@@ -561,7 +562,7 @@ export function EssaysPanel() {
           />
 
           {essayLimitWarning.reason && (
-            <p className="text-xs text-[var(--nook-warn)]">
+            <p className={INPUT_LIMIT_WARNING_CLASS}>
               {formatInputLimitWarning({
                 reason: essayLimitWarning.reason,
                 maxChars: AI_INPUT_LIMITS.essayChars,

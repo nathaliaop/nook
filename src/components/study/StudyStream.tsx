@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -116,6 +117,7 @@ export function StudyStream() {
   const {
     state,
     hydrated,
+    isBirthdayBoostActive,
     nowMs,
     units,
     allItems,
@@ -1057,6 +1059,18 @@ export function StudyStream() {
         </div>
       )}
 
+      {/* Quiet admin birthday boost banner */}
+      {isBirthdayBoostActive && (
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
+          <span aria-hidden="true">✦</span>
+          <span>
+            {locale === "pt"
+              ? "Feliz aniversário! Impulso 2× no jardim hoje."
+              : "Happy birthday! 2× garden boost today."}
+          </span>
+        </div>
+      )}
+
       {/* Quiet inline Speak snooze banner */}
       {speakSnoozeToastOpen && !canSpeak && !dayJustCompleted && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
@@ -1742,7 +1756,7 @@ export function StudyStream() {
                       className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {answerLimitWarning.reason && (
-                      <p className="text-xs text-[var(--nook-warn)]">
+                      <p className={INPUT_LIMIT_WARNING_CLASS}>
                         {formatInputLimitWarning({
                           reason: answerLimitWarning.reason,
                           maxChars: AI_INPUT_LIMITS.exerciseAnswerChars,

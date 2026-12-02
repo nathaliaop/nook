@@ -20,7 +20,7 @@ import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg
 import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
 
 export default function GardenPage() {
-  const { state, langFilter, studiedLanguages } = useNook();
+  const { state, langFilter, studiedLanguages, isBirthdayBoostActive } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
   const pushedSpecimenRef = useRef(false);
@@ -82,6 +82,17 @@ export default function GardenPage() {
 
   return (
     <div className="space-y-6">
+      {isBirthdayBoostActive && (
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
+          <span aria-hidden="true">✦</span>
+          <span>
+            {locale === "pt"
+              ? "Feliz aniversário! Impulso 2× no jardim hoje."
+              : "Happy birthday! 2× garden boost today."}
+          </span>
+        </div>
+      )}
+
       {/* Active Tending Plant(s): Card Footnote layout */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-[var(--nook-ink)]">

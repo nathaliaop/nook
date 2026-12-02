@@ -7,6 +7,7 @@ import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -1344,7 +1345,7 @@ export function ChatPracticePanel({
             </button>
           </div>
           {topicLimitWarning.reason && (
-            <p className="text-[11px] text-[var(--nook-warn)]">
+            <p className={INPUT_LIMIT_WARNING_CLASS}>
               {formatInputLimitWarning({
                 reason: topicLimitWarning.reason,
                 maxChars: AI_INPUT_LIMITS.chatTopicChars,
@@ -1796,7 +1797,7 @@ export function ChatPracticePanel({
                     </button>
                   </div>
                   {replyLimitWarning.reason && (
-                    <p className="text-[11px] text-[var(--nook-warn)]">
+                    <p className={INPUT_LIMIT_WARNING_CLASS}>
                       {formatInputLimitWarning({
                         reason: replyLimitWarning.reason,
                         maxChars: AI_INPUT_LIMITS.chatMessageChars,

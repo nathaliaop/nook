@@ -10,6 +10,7 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -778,12 +779,11 @@ export function WatchShelfPanel() {
                     className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                   />
                   {transcriptLimitWarning.reason && (
-                    <p className="text-[11px] text-[var(--nook-warn)]">
+                    <p className={INPUT_LIMIT_WARNING_CLASS}>
                       {formatInputLimitWarning({
                         reason: transcriptLimitWarning.reason,
                         maxChars: AI_INPUT_LIMITS.watchRawTranscriptChars,
                         isPt,
-                        variant: "transcript",
                       })}
                     </p>
                   )}

@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { extractBirthdayFromUserMetadata } from "@/lib/birthday";
 import {
   findWeeklyDocSyncTargetForEmail,
   getConfiguredDocIdsForUser,
@@ -16,6 +17,10 @@ export async function GET() {
   const weeklyDocSyncEligible = auth.allowed
     ? Boolean(findWeeklyDocSyncTargetForEmail(auth.email))
     : false;
+  const birthday =
+    auth.allowed && isAdmin
+      ? extractBirthdayFromUserMetadata(auth.userMetadata)
+      : null;
 
   return NextResponse.json(
     {
@@ -23,6 +28,7 @@ export async function GET() {
       isAdmin,
       docsSyncAvailable,
       weeklyDocSyncEligible,
+      birthday,
     },
     {
       status: 200,

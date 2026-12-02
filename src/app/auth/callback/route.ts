@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import {
+  extractBirthdayFromUserMetadata,
+  fetchGoogleAccountBirthday,
+} from "@/lib/birthday";
+import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -13,7 +18,37 @@ export async function GET(request: Request) {
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     if (code) {
-      await supabase.auth.exchangeCodeForSession(code);
+      const { data } = await supabase.auth.exchangeCodeForSession(code);
+      const session = data?.session;
+      const user = session?.user;
+      if (
+        user?.email &&
+        session?.provider_token &&
+        isEmailAdmin(user.email, process.env.ADMIN_EMAILS)
+      ) {
+        try {
+          const birthday = await fetchGoogleAccountBirthday(session.provider_token);
+          if (birthday) {
+            const existing = extractBirthdayFromUserMetadata(
+              (user.user_metadata ?? undefined) as Record<string, unknown> | undefined
+            );
+            if (
+              !existing ||
+              existing.month !== birthday.month ||
+              existing.day !== birthday.day
+            ) {
+              await supabase.auth.updateUser({
+                data: {
+                  birthday_month: birthday.month,
+                  birthday_day: birthday.day,
+                },
+              });
+            }
+          }
+        } catch {
+          // Never block sign-in if People API is not enabled yet or unreachable
+        }
+      }
     } else if (tokenHash && type) {
       await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     }

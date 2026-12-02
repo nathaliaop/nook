@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -874,7 +875,7 @@ export function LessonPracticeDeck({
                       className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
                     {answerLimitWarning.reason && (
-                      <p className="text-xs text-[var(--nook-warn)]">
+                      <p className={INPUT_LIMIT_WARNING_CLASS}>
                         {formatInputLimitWarning({
                           reason: answerLimitWarning.reason,
                           maxChars: AI_INPUT_LIMITS.exerciseAnswerChars,

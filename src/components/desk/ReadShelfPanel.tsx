@@ -18,6 +18,7 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
+  INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -609,7 +610,7 @@ export function ReadShelfPanel() {
                   className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                 />
                 {topicLimitWarning.reason && (
-                  <p className="text-[11px] text-[var(--nook-warn)]">
+                  <p className={INPUT_LIMIT_WARNING_CLASS}>
                     {formatInputLimitWarning({
                       reason: topicLimitWarning.reason,
                       maxChars: AI_INPUT_LIMITS.readingTopicChars,
