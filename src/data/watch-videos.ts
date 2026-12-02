@@ -1441,24 +1441,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Gírias em japonês",
     keyPhrases: [
       {
-        term: "サボる",
-        meaning: "to skip class or slack off (from sabotage)",
-        meaningPt: "matar aula ou enrolar",
+        term: "メモる",
+        meaning: "to jot down, take a note (メモする)",
+        meaningPt: "anotar, fazer uma anotação (メモする)",
       },
       {
-        term: "バグる",
-        meaning: "to glitch out or freeze up",
-        meaningPt: "bugar ou dar pane",
+        term: "ダブる",
+        meaning: "to get a duplicate or overlap",
+        meaningPt: "sair repetido ou duplicar",
       },
       {
-        term: "略（りゃく）",
-        meaning: "abbreviation, shortened form",
-        meaningPt: "abreviação",
+        term: "ググる",
+        meaning: "to Google, search online (検索する)",
+        meaningPt: "pesquisar no Google (検索する)",
       },
       {
-        term: "やばい",
-        meaning: "wild, amazing, or terrible depending on context",
-        meaningPt: "insano, incrível ou tenso (depende do contexto)",
+        term: "パクる",
+        meaning: "to copy or rip off someone else's thing",
+        meaningPt: "copiar ou plagiar algo de alguém",
+      },
+      {
+        term: "ミスる",
+        meaning: "to make a mistake, mess up (失敗する)",
+        meaningPt: "errar, cometer um erro (失敗する)",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "「メモる」を使[つか]った例文[れいぶん]として、インタビューされた人[ひと]は何[なに]と言[い]いましたか。",
+        options: [
+          "「明日[あした]の時間割[じかんわり]をメモる」。",
+          "「先生[せんせい]の電話番号[でんわばんごう]をメモる」。",
+          "「買[か]い物[もの]のリストをメモる」。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "When asked for an example sentence using メモる (to take notes), she says 明日の時間割をメモる (jot down tomorrow's class schedule).",
+        explanationPt:
+          "Quando pedem uma frase de exemplo com メモる (anotar), ela diz 明日の時間割をメモる (anotar a grade de horários de amanhã).",
+      },
+      {
+        question:
+          "「ダブる」は、どんな時[とき]に使[つか]う言葉[ことば]だと説明[せつめい]されていますか。",
+        options: [
+          "インターネットで言葉[ことば]の意味[いみ]を検索[けんさく]する時[とき]。",
+          "人[ひと]のアイデアや作品[さくひん]を真似[まね]する時[とき]。",
+          "ガチャガチャなどで同[おな]じものが出[で]てきた時[とき]。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "The speakers explain that you say ダブった when you get the same item twice, such as from a gachagacha capsule toy machine.",
+        explanationPt:
+          "Os entrevistados explicam que se diz ダブった quando sai o mesmo item repetido, como em uma máquina de gachagacha.",
+      },
+      {
+        question:
+          "「ミスる」を使[つか]う例[れい]として、どんな場面[ばめん]が挙[あ]げられましたか。",
+        options: [
+          "電車[でんしゃ]に乗[の]り遅[おく]れて学校[がっこう]に遅刻[ちこく]した時[とき]。",
+          "LINEなどで文字[もじ]を打[う]ち間違[まちが]えた時[とき]。",
+          "携帯[けいたい]電話[でんわ]を家[いえ]に忘[わす]れた時[とき]。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "After defining ミスる as making a mistake (失敗する), they give the example of making a typo while messaging on LINE.",
+        explanationPt:
+          "Depois de definir ミスる como errar (失敗する), eles citam o exemplo de digitar errado ao mandar mensagem no LINE.",
       },
     ],
   },
