@@ -30,9 +30,10 @@ export interface WatchVideoItem {
 
 /**
  * Curated Watch shelf catalog.
- * French features official "1 jour, 1 question" (@1jour1questionFR) explainers
- * plus "Easy French" (@EasyFrench) street interviews.
- * Japanese features "Easy Japanese" (@easylanguages) street interviews.
+ * French features official "1 jour, 1 question" (@1jour1questionFR) explainers,
+ * "Easy French" (@EasyFrench) street interviews, and "TED-Ed" French explainers.
+ * Japanese features "Easy Japanese" (@easylanguages) street interviews and
+ * "TED-Ed" Japanese explainers.
  */
 export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
   {
@@ -1152,6 +1153,327 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
       },
     ],
   },
+  // --- TED-Ed French explainers (Restons Curieux) ---
+  {
+    id: "fr-teded-langage",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "cvTYnNrp7hA",
+    channel: "TED-Ed",
+    durationLabel: "4 min 21",
+    levelBadge: "Stretch (B2)",
+    title: "Le grand mystère de l'évolution : le langage",
+    englishTitle: "Evolution's great mystery: Language",
+    portugueseTitle: "O grande mistério da evolução: a linguagem",
+    keyPhrases: [
+      {
+        term: "déclencher un débat",
+        meaning: "to spark a debate",
+        meaningPt: "desencadear um debate",
+      },
+      {
+        term: "la bipédie",
+        meaning: "bipedalism (walking upright on two legs)",
+        meaningPt: "bipedismo (andar sobre duas pernas)",
+      },
+      {
+        term: "le tractus vocal",
+        meaning: "the vocal tract",
+        meaningPt: "o trato vocal",
+      },
+      {
+        term: "préparer le terrain à",
+        meaning: "to pave the way for",
+        meaningPt: "preparar o terreno para",
+      },
+      {
+        term: "façonner l'humanité",
+        meaning: "to shape humanity",
+        meaningPt: "moldar a humanidade",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Comment le bonobo Kanzi a-t-il communiqué avec les chercheurs dans les années 1980 ?",
+        options: [
+          "En imitant des mots prononcés à voix haute par ses soigneurs.",
+          "En utilisant un clavier composé de symboles abstraits représentant des objets et des actions.",
+          "En dessinant des animaux et des objets sur un tableau noir.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "La vidéo explique que Kanzi a utilisé un clavier de symboles abstraits dans l'ordre pour formuler des demandes, répondre à des questions et désigner des objets absents.",
+        explanationPt:
+          "O vídeo explica que Kanzi usou um teclado com símbolos abstratos em sequência para fazer pedidos, responder a perguntas e se referir a objetos ausentes.",
+      },
+      {
+        question: "Qu'est-ce qui distingue le langage humain de la communication animale selon la vidéo ?",
+        options: [
+          "Le langage humain est fondamentalement infini et permet d'exprimer un nombre illimité d'idées.",
+          "Les animaux ne peuvent jamais s'avertir mutuellement de la présence d'un prédateur.",
+          "Seuls les humains possèdent des gestes corporels pour exprimer leurs émotions.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Alors que les cris et gestes animaux correspondent en général à un nombre limité de messages précis, le langage humain offre une infinité de façons de partager des histoires, des idées ou le futur.",
+        explanationPt:
+          "Enquanto os sons e gestos animais correspondem em geral a um número limitado de mensagens fixas, a linguagem humana é infinita e permite expressar ideias ilimitadas.",
+      },
+      {
+        question: "Quel avantage décisif l'émergence de la parole a-t-elle apporté à Homo sapiens ?",
+        options: [
+          "Elle a permis au cerveau de réduire sa taille pour économiser de l'énergie.",
+          "Elle a supprimé le besoin de vivre en groupe pour survivre.",
+          "Elle a libéré les mains pour utiliser des outils et transporter des objets tout en communiquant.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Grâce à un tractus vocal optimal, la parole a libéré les mains pour fabriquer et utiliser des outils ou transporter des choses, ce qui a pu favoriser la domination de notre espèce.",
+        explanationPt:
+          "Com um trato vocal ideal, a fala liberou as mãos para usar ferramentas e carregar objetos enquanto nos comunicamos, o que pode ter impulsionado o domínio da nossa espécie.",
+      },
+    ],
+  },
+  {
+    id: "fr-teded-obscurite",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "88SsGv5LdCY",
+    channel: "TED-Ed",
+    durationLabel: "4 min 07",
+    levelBadge: "Stretch (B2)",
+    title: "Comment les animaux voient-ils dans l'obscurité ?",
+    englishTitle: "How do animals see in the dark?",
+    portugueseTitle: "Como os animais enxergam no escuro?",
+    keyPhrases: [
+      {
+        term: "un animal nocturne",
+        meaning: "a nocturnal animal",
+        meaningPt: "um animal noturno",
+      },
+      {
+        term: "un photorécepteur",
+        meaning: "a photoreceptor (light-sensing cell)",
+        meaningPt: "um fotorreceptor",
+      },
+      {
+        term: "la rétine",
+        meaning: "the retina",
+        meaningPt: "a retina",
+      },
+      {
+        term: "compenser le manque de luminosité",
+        meaning: "to make up for the lack of light",
+        meaningPt: "compensar a falta de luminosidade",
+      },
+      {
+        term: "l'acuité visuelle",
+        meaning: "visual acuity (sharpness of vision)",
+        meaningPt: "a acuidade visual",
+      },
+    ],
+    comprehension: [
+      {
+        question: "À quoi sert le tapetum lucidum dans les yeux du chat ?",
+        options: [
+          "À réfléchir la lumière vers les photorécepteurs pour leur donner une seconde chance de capter les photons.",
+          "À bloquer la lumière du soleil afin d'éviter l'éblouissement en plein jour.",
+          "À agrandir la taille de la rétine pendant la nuit.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Le tapetum lucidum est une couche réfléchissante située derrière les photorécepteurs qui renvoie la lumière vers eux, créant l'effet brillant des yeux du chat dans le noir.",
+        explanationPt:
+          "O tapetum lucidum é uma camada refletora atrás dos fotorreceptores que devolve a luz para eles, dando uma segunda chance de captar fótons e causando o brilho nos olhos do gato.",
+      },
+      {
+        question: "Pourquoi les crapauds réagissent-ils très lentement dans l'obscurité ?",
+        options: [
+          "Parce que leurs yeux sont trop grands par rapport à leur cerveau.",
+          "Parce que leurs photorécepteurs accumulent les photons jusqu'à quatre secondes avant de former une nouvelle image.",
+          "Parce qu'ils ne possèdent aucun photorécepteur dans la rétine.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Les photorécepteurs des crapauds sont 25 fois plus lents que ceux des humains et accumulent la lumière jusqu'à quatre secondes, ce qui ralentit leur réaction visuelle mais convient à leurs proies lentes.",
+        explanationPt:
+          "Os fotorreceptores dos sapos são 25 vezes mais lentos que os humanos e acumulam fótons por até quatro segundos, o que atrasa a atualização da imagem, mas funciona para caçar presas lentas.",
+      },
+      {
+        question: "Quel compromis le sphinx (un phalène nocturne) fait-il pour voir les fleurs en couleurs la nuit ?",
+        options: [
+          "Il perd toute perception des couleurs et ne voit qu'en noir et blanc.",
+          "Il doit voler uniquement les nuits de pleine lune pour trouver du nectar.",
+          "Son cerveau regroupe les signaux de photorécepteurs voisins, ce qui capte plus de photons mais réduit la finesse des détails.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "En combinant les signaux des photorécepteurs adjacents, le sphinx recueille davantage de photons au prix d'une baisse de détails fins, un équilibre suffisant pour repérer les fleurs.",
+        explanationPt:
+          "Ao agrupar sinais de fotorreceptores vizinhos no cérebro, a mariposa capta mais fótons ao custo de perder detalhes finos, equilibrando sensibilidade à luz e nitidez para achar flores.",
+      },
+    ],
+  },
+  {
+    id: "fr-teded-mariage",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "gaqMb5-zM4I",
+    channel: "TED-Ed",
+    durationLabel: "4 min 29",
+    levelBadge: "Stretch (B2)",
+    title: "L'histoire du mariage",
+    englishTitle: "The history of marriage",
+    portugueseTitle: "A história do casamento",
+    keyPhrases: [
+      {
+        term: "un héritier légitime",
+        meaning: "a legitimate heir",
+        meaningPt: "um herdeiro legítimo",
+      },
+      {
+        term: "une société sédentaire",
+        meaning: "a settled (sedentary) society",
+        meaningPt: "uma sociedade sedentária",
+      },
+      {
+        term: "la lignée familiale",
+        meaning: "the family lineage",
+        meaningPt: "a linhagem familiar",
+      },
+      {
+        term: "le siècle des Lumières",
+        meaning: "the Age of Enlightenment",
+        meaningPt: "o Século das Luzes (Iluminismo)",
+      },
+      {
+        term: "l'assouplissement des restrictions",
+        meaning: "the easing of restrictions",
+        meaningPt: "a flexibilização das restrições",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Avec l'essor de l'agriculture il y a environ 10 000 ans, quelle fonction pratique le mariage a-t-il prise ?",
+        options: [
+          "Garantir les droits sur les terres et les biens en désignant des héritiers légitimes.",
+          "Assurer que chaque couple puisse voyager librement d'une région à une autre.",
+          "Permettre aux jeunes de se marier uniquement par amour romantique.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Dans les sociétés sédentaires agricoles, le mariage servait aussi à protéger la propriété des terres et des biens en définissant les enfants reconnus comme héritiers légitimes.",
+        explanationPt:
+          "Nas sociedades agrícolas sedentárias, o casamento passou a garantir direitos sobre terras e bens, definindo quais filhos seriam herdeiros legítimos.",
+      },
+      {
+        question: "Dans l'Himalaya, pourquoi tous les frères d'une même famille épousaient-ils parfois la même femme ?",
+        options: [
+          "Parce que les lois locales interdisaient aux hommes de posséder une maison.",
+          "Pour éviter que la petite parcelle de terre fertile ne soit constamment divisée entre plusieurs nouveaux foyers.",
+          "Parce que la religion locale imposait un mariage collectif dans chaque village.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "La vidéo explique que cette pratique de polyandrie fraternelle empêchait la terre arable limitée d'être morcelée à chaque génération entre plusieurs ménages.",
+        explanationPt:
+          "O vídeo explica que essa prática evitava que o pequeno pedaço de terra fértil fosse dividido repetidamente entre novos lares a cada geração.",
+      },
+      {
+        question: "Quand l'idée du mariage fondé avant tout sur l'amour et le bonheur individuel s'est-elle répandue ?",
+        options: [
+          "Dès la rédaction du Code d'Ur-Nammu vers 2100 avant notre ère.",
+          "Sous l'Empire romain au quatrième siècle après notre ère.",
+          "Au cours des deux derniers siècles, avec l'industrialisation, la classe moyenne et les idées des Lumières.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "C'est seulement au cours des deux derniers siècles que l'indépendance économique liée à l'industrialisation et les valeurs des Lumières ont placé l'amour et le bonheur personnel au centre du mariage.",
+        explanationPt:
+          "Foi apenas nos últimos dois séculos que a industrialização, o crescimento da classe média e as ideias do Iluminismo colocaram o amor e a felicidade individual no centro do casamento.",
+      },
+    ],
+  },
+  {
+    id: "fr-teded-attirance",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "ciAUol-FNQg",
+    channel: "TED-Ed",
+    durationLabel: "4 min 19",
+    levelBadge: "Stretch (B2)",
+    title: "La science de l'attirance",
+    englishTitle: "The science of attraction",
+    portugueseTitle: "A ciência da atração",
+    keyPhrases: [
+      {
+        term: "mettre son veto à",
+        meaning: "to veto, to say no to",
+        meaningPt: "vetar, rejeitar",
+      },
+      {
+        term: "mener l'enquête",
+        meaning: "to investigate",
+        meaningPt: "investigar",
+      },
+      {
+        term: "les phéromones",
+        meaning: "pheromones (natural chemical signals)",
+        meaningPt: "feromônios",
+      },
+      {
+        term: "les contraires s'attirent",
+        meaning: "opposites attract",
+        meaningPt: "os opostos se atraem",
+      },
+      {
+        term: "une vision en tunnel",
+        meaning: "tunnel vision (narrowed focus)",
+        meaningPt: "visão em túnel",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Dans l'expérience des t-shirts portés par des hommes, quelles odeurs les femmes ont-elles préférées ?",
+        options: [
+          "Celles des hommes portant le parfum le plus fort.",
+          "Celles des hommes dont les molécules CMH liées à l'immunité différaient des leurs.",
+          "Celles des hommes ayant exactement le même profil génétique qu'elles.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Les femmes ont préféré l'odeur des hommes aux molécules CMH différentes des leurs, car une plus grande diversité immunitaire offre un avantage de survie à la descendance.",
+        explanationPt:
+          "As mulheres preferiram o cheiro dos homens cujas moléculas CMH eram diferentes das delas, pois maior variedade imunológica representa vantagem evolutiva para os filhos.",
+      },
+      {
+        question: "Comment le fait de tenir une tasse de café chaud a-t-il influencé le jugement des participants ?",
+        options: [
+          "Ils ont jugé la personne fictive plus chaleureuse, sociable et généreuse que ceux qui tenaient un café glacé.",
+          "Ils ont trouvé le personnage plus distant et moins digne de confiance.",
+          "Cela n'a eu aucun effet mesurable sur leur évaluation de la personnalité.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Les participants ayant tenu un café chaud ont décrit le personnage comme plus heureux, sociable, généreux et aimable que ceux qui avaient tenu un café glacé.",
+        explanationPt:
+          "Quem segurou a xícara de café quente percebeu a pessoa fictícia como mais feliz, sociável, generosa e amável do que quem segurou o café gelado.",
+      },
+      {
+        question: "Quel rôle joue la noradrénaline une fois l'attirance confirmée ?",
+        options: [
+          "Elle ralentit le rythme cardiaque pour aider le corps à s'endormir.",
+          "Elle efface temporairement les souvenirs du premier rendez-vous.",
+          "Elle accélère le cœur, libère de l'énergie et renforce la concentration et la mémoire.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "La noradrénaline active le système combat-fuite, accélère le cœur, dilate les pupilles et améliore la mémoire, ce qui expliquerait pourquoi on n'oublie pas son premier baiser.",
+        explanationPt:
+          "A noradrenalina acelera o coração, libera energia, cria foco intenso e melhora a memória, ajudando a explicar por que as pessoas não esquecem o primeiro beijo.",
+      },
+    ],
+  },
   // --- Easy Japanese (street interviews on Easy Languages) ---
   {
     id: "jp-ej-happy",
@@ -1802,6 +2124,339 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
           "He points out that Japanese has around ten different ways to talk about snow (such as 細雪 and 淡雪), which shows how rich its expressions are.",
         explanationPt:
           "Ele comenta que o japonês tem cerca de dez jeitos diferentes de falar sobre neve (como 細雪 e 淡雪), o que mostra como suas expressões são ricas.",
+      },
+    ],
+  },
+  // --- TED-Ed Japanese explainers (好奇心を持ち続けよう) ---
+  {
+    id: "jp-teded-miscommunication",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "-2ntpAhMb3s",
+    channel: "TED-Ed",
+    durationLabel: "4 min 17",
+    levelBadge: "Stretch (N2)",
+    title: "ミスコミュニケーションが起こるしくみ（とそれを防ぐ方法）",
+    englishTitle: "How miscommunication happens (and how to avoid it)",
+    portugueseTitle: "Como acontecem falhas de comunicação (e como evitá-las)",
+    keyPhrases: [
+      {
+        term: "意思の疎通（いしのそつう）",
+        meaning: "mutual understanding, communication",
+        meaningPt: "entendimento mútuo, comunicação",
+      },
+      {
+        term: "行き違い（いきちがい）",
+        meaning: "misunderstanding, crossed wires",
+        meaningPt: "desencontro, mal-entendido",
+      },
+      {
+        term: "知覚フィルター（ちかくふぃるたー）",
+        meaning: "perceptual filter",
+        meaningPt: "filtro de percepção",
+      },
+      {
+        term: "積極的傾聴（せっきょくてきけいちょう）",
+        meaning: "active listening",
+        meaningPt: "escuta ativa",
+      },
+      {
+        term: "共通の理解（きょうつうのりかい）",
+        meaning: "shared understanding",
+        meaningPt: "compreensão compartilhada",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "動画[どうが]では、「交流[こうりゅう]モデル」のコミュニケーションを何[なに]に例[たと]えていますか。",
+        options: [
+          "相手[あいて]とやり取[と]りしながら意味[いみ]を作[つく]り上[あ]げるキャッチボール。",
+          "一方的[いっぽうてき]に手紙[てがみ]を箱[はこ]に入[い]れて送[おく]る作業[さぎょう]。",
+          "決[き]まった台本[だいほん]を順番[じゅんばん]に読[よ]み上[あ]げる演劇[えんげき]。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The video contrasts the simple transmission model with the transactional model (交流モデル), comparing communication to a game of catch (キャッチボール) where both people respond and build meaning together.",
+        explanationPt:
+          "O vídeo contrasta o modelo simples de transmissão com o modelo de troca (交流モデル), comparando a comunicação a um jogo de passar a bola (キャッチボール) em que os dois constroem o sentido juntos.",
+      },
+      {
+        question:
+          "キャッチボールのボールを「粘土[ねんど]の塊[かたまり]」に例[たと]えているのはなぜですか。",
+        options: [
+          "言葉[ことば]は重[おも]すぎて遠[とお]くまで届[とど]かないから。",
+          "それぞれが自分[じぶん]の知覚[ちかく]フィルターや経験[けいけん]でメッセージの形[かたち]を変[か]えて解釈[かいしゃく]するから。",
+          "一度[いちど]話[はな]した内容[ないよう]は二度[にど]と変[か]えられないから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Each time someone touches the lump of clay (粘土の塊), they reshape it according to their own perceptual filter (知覚フィルター), past experiences, relationship, and emotions.",
+        explanationPt:
+          "Cada vez que alguém toca o bloco de argila (粘土の塊), molda a mensagem segundo seu próprio filtro de percepção (知覚フィルター), experiências passadas e emoções.",
+      },
+      {
+        question:
+          "行[い]き違[ちが]いを防[ふせ]ぐための心得[こころえ]として紹介[しょうかい]されているのはどれですか。",
+        options: [
+          "自分[じぶん]の意見[いけん]をできるだけ早口[はやくち]で一度[いちど]に伝[つた]えること。",
+          "相手[あいて]の表情[ひょうじょう]は見[み]ずに言葉[ことば]だけをメモすること。",
+          "自分[じぶん]の見解[けんかい]を客観的[きゃっかんてき]な事実[じじつ]だと思[おも]い込[こ]まず、相手[あいて]の考[かんが]えも尋[たず]ねること。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "In the fourth tip, the narrator advises recognizing your own perceptual filter, not assuming your view is objective fact, and asking the other person how they see the issue.",
+        explanationPt:
+          "Na quarta dica, a narradora recomenda reconhecer o próprio filtro de percepção, não tratar sua visão como fato objetivo e perguntar como a outra pessoa enxerga a questão.",
+      },
+    ],
+  },
+  {
+    id: "jp-teded-bad-habit",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "cS8oEgJ9CXU",
+    channel: "TED-Ed",
+    durationLabel: "4 min 43",
+    levelBadge: "Stretch (N2)",
+    title: "悪い癖をやめるのが大変な理由",
+    englishTitle: "Why is it so hard to break a bad habit?",
+    portugueseTitle: "Por que é tão difícil abandonar um mau hábito?",
+    keyPhrases: [
+      {
+        term: "爪を噛む癖（つめをかむくせ）",
+        meaning: "a nail-biting habit",
+        meaningPt: "o hábito de roer unhas",
+      },
+      {
+        term: "無意識の反応（むいしきのはんのう）",
+        meaning: "an unconscious response",
+        meaningPt: "uma reação inconsciente",
+      },
+      {
+        term: "手がかりと報酬（てがかりとほうしゅう）",
+        meaning: "cues and rewards",
+        meaningPt: "gatilhos e recompensas",
+      },
+      {
+        term: "障害物を設ける（しょうがいぶつをもうける）",
+        meaning: "to put obstacles in place",
+        meaningPt: "criar obstáculos",
+      },
+      {
+        term: "習慣反転トレーニング（しゅうかんはんてんとれーにんぐ）",
+        meaning: "habit reversal training",
+        meaningPt: "treino de reversão de hábitos",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "「手[て]がかり・行動[こうどう]・報酬[ほうしゅう]」のループが一度[いちど]確立[かくりつ]されると、何[なに]が起[お]こりますか。",
+        options: [
+          "意思決定[いしけってい]のプロセスより速[はや]く作動[さどう]し、気[き]づく前[まえ]に癖[くせ]が出[で]てしまう。",
+          "必[かなら]ず意識的[いしきてき]に考[かんが]えてから行動[こうどう]するようになる。",
+          "ドーパミンが出[で]なくなり、その癖[くせ]は自然[しぜん]に消[き]える。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Once established, the cue-behavior-reward loop runs faster than conscious decision-making (意思決定のプロセスよりも早くなります), so you may already be acting on the habit before you can notice and stop.",
+        explanationPt:
+          "Depois de estabelecido, o ciclo gatilho-ação-recompensa age mais rápido que a tomada de decisão consciente, fazendo o hábito acontecer antes mesmo de você perceber.",
+      },
+      {
+        question:
+          "2005年[ねん]に転校[てんこう]した大学生[だいがくせい]を追跡[ついせき]した研究[けんきゅう]から、どんなことがわかりましたか。",
+        options: [
+          "どんなに環境[かんきょう]が変[か]わっても、学生[がくせい]の習慣[しゅうかん]は全[まった]く変[か]わらなかった。",
+          "昔[むかし]の環境[かんきょう]やルーティンから離[はな]れると、強[つよ]い癖[くせ]でも大[おお]きく変化[へんか]した。",
+          "運動[うんどう]の習慣[しゅうかん]だけは引[ひ]っ越[こ]しの影響[えいきょう]を受[う]けなかった。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "The 2005 study tracked students' exercise, reading, and TV habits before and after transferring schools and found that leaving old environments and routines changed even strong habits.",
+        explanationPt:
+          "O estudo de 2005 acompanhou universitários antes e depois de mudarem de universidade e mostrou que sair do ambiente e da rotina antigos transformou até hábitos fortes.",
+      },
+      {
+        question:
+          "「習慣反転[しゅうかんはんてん]トレーニング」では、どのように悪[わる]い癖[くせ]を直[なお]しますか。",
+        options: [
+          "強[つよ]い気持[きも]ちだけで絶対[ぜったい]にやらないと毎日[まいにち]我慢[がまん]する。",
+          "ストレスを感[かん]じる仕事[しごと]やメールを一切[いっさい]見[み]ないようにする。",
+          "癖[くせ]の手[て]がかりを理解[りかい]し、ストレス解消用[かいしょうよう]のおもちゃなど有害性[ゆうがいせい]の少[すく]ない行動[こうどう]に置[お]き換[か]える。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Habit reversal training (習慣反転トレーニング) analyzes your cues so you can substitute the habit with a less harmful action, such as using a fidget toy at your desk when a stressful email arrives.",
+        explanationPt:
+          "O treino de reversão de hábitos analisa os gatilhos para substituir o hábito por uma ação menos prejudicial, como usar um brinquedo antiestresse na mesa quando chega um e-mail estressante.",
+      },
+    ],
+  },
+  {
+    id: "jp-teded-airplane-mode",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "dFXh5mPVTTA",
+    channel: "TED-Ed",
+    durationLabel: "4 min 34",
+    levelBadge: "Stretch (N2)",
+    title: "スマートフォンを機内モードにしなかったらどうなる？",
+    englishTitle: "What happens if you don't put your phone in airplane mode?",
+    portugueseTitle: "O que acontece se você não colocar o celular no modo avião?",
+    keyPhrases: [
+      {
+        term: "機内モード（きないもーど）",
+        meaning: "airplane mode",
+        meaningPt: "modo avião",
+      },
+      {
+        term: "妨害電波（ぼうがいでんぱ）",
+        meaning: "interfering radio waves, jamming signals",
+        meaningPt: "ondas de interferência",
+      },
+      {
+        term: "基地局（きちきょく）",
+        meaning: "cell tower, base station",
+        meaningPt: "estação rádio-base (torre de celular)",
+      },
+      {
+        term: "波長（はちょう）",
+        meaning: "wavelength",
+        meaningPt: "comprimento de onda",
+      },
+      {
+        term: "電波望遠鏡（でんぱぼうえんきょう）",
+        meaning: "radio telescope",
+        meaningPt: "radiotelescópio",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "動画[どうが]によると、機内[きない]モードは主[おも]に何[なに]を保護[ほご]するための設定[せってい]ですか。",
+        options: [
+          "自分[じぶん]の飛行[ひこう]だけでなく、飛行経路[ひこうけいろ]上[じょう]の他[ほか]の人[ひと]たちの通信[つうしん]を保護[ほご]するため。",
+          "スマートフォンの画面[がめん]が気圧[きあつ]で割[わ]れないようにするため。",
+          "機内[きない]のWi-Fi料金[りょうきん]を無料[むりょう]にするため。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The narrator states that airplane mode is not just to protect your flight, but to protect everyone else along the flight path (飛行経路上の他の全員を保護するためのもの).",
+        explanationPt:
+          "A narradora explica que o modo avião não serve apenas para proteger o seu voo, mas para proteger todas as outras pessoas e redes ao longo da rota de voo.",
+      },
+      {
+        question:
+          "飛行機[ひこうき]の中[なか]で機内[きない]モードにしないと、なぜ強[つよ]い電波干渉[でんぱかんしょう]が起[お]こるのですか。",
+        options: [
+          "飛行機[ひこうき]のエンジンが携帯[けいたい]のバッテリーを充電[じゅうでん]してしまうから。",
+          "基地局[きちきょく]から遠[とお]い上空[じょうくう]で携帯[けいたい]が異常[いじょう]に出力[しゅつりょく]を上[あ]げ、高速[こうそく]移動[いどう]しながら地上[ちじょう]の信号[しんごう]を圧倒[あっとう]するから。",
+          "上空[じょうくう]では電波[でんぱ]が全[まった]く届[とど]かず、携帯[けいたい]が自動的[じどうてき]に電源[でんげん]を切[き]るから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "High above cell towers, a phone cranks up its signal power abnormally high to find service, and because the plane flies fast it can blast overpowering signals into nearby ground towers.",
+        explanationPt:
+          "Longe das torres no solo, o celular aumenta muito a potência do sinal para buscar rede e, como o avião voa rápido, acaba disparando sinais fortes demais que interferem nas torres abaixo.",
+      },
+      {
+        question:
+          "携帯電話[けいたいでんわ]などの電波[でんぱ]は、天文学[てんもんがく]にどのような影響[えいきょう]を与[あた]える可能性[かのうせい]がありますか。",
+        options: [
+          "望遠鏡[ぼうえんきょう]のレンズが曇[くも]って月[つき]が見[み]えなくなる。",
+          "人工衛星[じんこうえいせい]が宇宙[うちゅう]へ飛[と]べなくなる。",
+          "電波望遠鏡[でんぱぼうえんきょう]が宇宙[うちゅう]の奥深[おくぶか]くから微弱[びじゃく]な信号[しんごう]を探[さが]す観測[かんそく]を遮[さえぎ]ることがある。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Radio telescopes rely on specific wavelength bands to observe deep space, and masses of cell phones on 5G networks or in planes can drown out those faint cosmic signals.",
+        explanationPt:
+          "Os radiotelescópios dependem de faixas específicas de onda para observar o espaço profundo, e sinais de celulares podem encobrir esses sinais cósmicos fracos.",
+      },
+    ],
+  },
+  {
+    id: "jp-teded-banned-book",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "T7kqMtXg0t8",
+    channel: "TED-Ed",
+    durationLabel: "4 min 45",
+    levelBadge: "Stretch (N2)",
+    title: "史上最も物議を醸した本",
+    englishTitle: "One of the most banned books of all time",
+    portugueseTitle: "Um dos livros mais banidos de todos os tempos",
+    keyPhrases: [
+      {
+        term: "物議を醸す（ぶつぎをかもす）",
+        meaning: "to spark controversy",
+        meaningPt: "gerar polêmica",
+      },
+      {
+        term: "自伝（じでん）",
+        meaning: "autobiography, memoir",
+        meaningPt: "autobiografia, livro de memórias",
+      },
+      {
+        term: "検閲（けんえつ）",
+        meaning: "censorship",
+        meaningPt: "censura",
+      },
+      {
+        term: "沈黙（ちんもく）",
+        meaning: "silence",
+        meaningPt: "silêncio",
+      },
+      {
+        term: "声を取り戻す（こえをとりもどす）",
+        meaning: "to reclaim one's voice",
+        meaningPt: "recuperar a própria voz",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "マヤ・アンジェロウが子[こ]どもの頃[ころ]、約[やく]6年間[ねんかん]ほとんど話[はな]さなくなった理由[りゆう]は何[なん]ですか。",
+        options: [
+          "法廷[ほうてい]で加害者[かがいしゃ]を特定[とくてい]したあと相手[あいて]が殺害[さつがい]され、自分[じぶん]の声[こえ]が死[し]の原因[げんいん]だと思[おも]い込[こ]んだから。",
+          "学校[がっこう]で本[ほん]を読[よ]むことを禁止[きんし]されてしまったから。",
+          "病気[びょうき]で声[こえ]が出[で]なくなってしまったから。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "After she identified her abuser in court and he was killed by vigilantes, young Maya Angelou believed her voice had caused his death and stopped speaking almost entirely for six years.",
+        explanationPt:
+          "Depois de identificar o agressor no tribunal e ele ser morto, a jovem Maya Angelou acreditou que sua voz causou a morte dele e parou de falar quase por completo durante seis anos.",
+      },
+      {
+        question:
+          "学校[がっこう]や図書館[としょかん]がこの自伝[じでん]を禁止[きんし]しようとした最[もっと]も多[おお]い理由[りゆう]は何[なん]ですか。",
+        options: [
+          "文章[ぶんしょう]が難[むずか]しすぎて高校生[こうこうせい]には理解[りかい]できないから。",
+          "性的[せいてき]暴行[ぼうこう]や人種差別[じんしゅさべつ]の描写[びょうしゃ]が若[わか]い読者[どくしゃ]には不適切[ふてきせつ]だと主張[しゅちょう]されたから。",
+          "著者[ちょしゃ]がアメリカ国外[こくがい]の出身[しゅっしん]だったから。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Schools and libraries challenging the memoir most often argued that its candid accounts of sexual assault and US racism were inappropriate for young readers.",
+        explanationPt:
+          "As escolas e bibliotecas que contestaram o livro argumentavam sobretudo que os relatos de violência sexual e racismo eram inadequados para jovens leitores.",
+      },
+      {
+        question:
+          "マヤ・アンジェロウは、子[こ]どもたちがこうしたテーマを読[よ]むことについてどう考[かんが]えていましたか。",
+        options: [
+          "大人[おとな]になるまでつらい話題[わだい]には触[ふ]れない方[ほう]が安全[あんぜん]だと考[かんが]えていた。",
+          "学校[がっこう]の授業[じゅぎょう]ではなく図書館[としょかん]だけで読[よ]むべきだと述[の]べていた。",
+          "被害[ひがい]に遭[あ]う可能性[かのうせい]がある年齢[ねんれい]なら読[よ]んで学[まな]ぶべきであり、語[かた]らずに隠[かく]す方[ほう]が危険[きけん]だと信[しん]じていた。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Angelou believed that children old enough to face abuse and racism are old enough to read about them, because listening and learning are essential to overcoming and silence is more dangerous.",
+        explanationPt:
+          "Angelou acreditava que jovens com idade para sofrer esses riscos também têm idade para ler sobre eles, pois ouvir e aprender ajudam a superar e o silêncio é ainda mais perigoso.",
       },
     ],
   },

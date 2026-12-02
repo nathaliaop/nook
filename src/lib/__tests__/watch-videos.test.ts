@@ -160,12 +160,14 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
-  it("validates curated catalog across French (1 jour, 1 question and Easy French) and Japanese (Easy Languages)", () => {
+  it("validates curated catalog across French (1 jour, 1 question, Easy French, TED-Ed) and Japanese (Easy Languages, TED-Ed)", () => {
     const frVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "FR");
     const jpVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "JP");
 
-    expect(frVideos.length).toBeGreaterThanOrEqual(12);
-    expect(jpVideos.length).toBeGreaterThanOrEqual(8);
+    expect(frVideos.length).toBeGreaterThanOrEqual(18);
+    expect(jpVideos.length).toBeGreaterThanOrEqual(12);
+    expect(frVideos.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
+    expect(jpVideos.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
 
     const seenIds = new Set<string>();
     const seenYt = new Set<string>();
@@ -175,7 +177,7 @@ describe("Desk Watch video helpers and curated catalog", () => {
       seenIds.add(v.id);
       seenYt.add(v.youtubeId);
 
-      expect(["1 jour, 1 question", "Easy French", "Easy Languages"]).toContain(
+      expect(["1 jour, 1 question", "Easy French", "Easy Languages", "TED-Ed"]).toContain(
         v.channel
       );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
