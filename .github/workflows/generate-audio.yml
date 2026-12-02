@@ -1,16 +1,8 @@
-name: Generate & Upload Neural Audio
+name: Generate and Upload Neural Audio
 
 on:
   workflow_dispatch:
     inputs:
-      provider:
-        description: "TTS provider (edge is free; openai needs OPENAI_API_KEY; google needs GOOGLE_TTS_API_KEY)"
-        type: choice
-        default: edge
-        options:
-          - edge
-          - openai
-          - google
       only:
         description: "Which clips to generate"
         type: choice
@@ -52,8 +44,7 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install edge-tts (when provider is edge)
-        if: ${{ inputs.provider == 'edge' }}
+      - name: Install edge-tts
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install edge-tts
@@ -62,10 +53,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: |
-          ARGS="--provider ${{ inputs.provider }} --upload"
+          ARGS="--upload"
           if [ "${{ inputs.only }}" != "all" ]; then
             ARGS="$ARGS --only ${{ inputs.only }}"
           fi

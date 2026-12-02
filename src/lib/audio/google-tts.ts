@@ -19,33 +19,21 @@ const LANGUAGE_CODES: Record<"JP" | "FR", string> = {
 let cachedAccessToken: { token: string; expiresAtMs: number } | null = null;
 
 /**
- * Resolve the Google Cloud TTS voice name for JP or FR.
- * Accepts either a full voice ID (e.g. "ja-JP-Chirp3-HD-Orus", "ja-JP-Neural2-B")
- * or a short Chirp 3: HD style name (e.g. "Orus", "Aoede", "Leda").
+ * Resolve the Google Cloud TTS voice for JP or FR (plain code constants).
  */
 export function resolveGoogleTtsVoice(
-  language: "JP" | "FR",
-  env: Record<string, string | undefined> = process.env
+  language: "JP" | "FR"
 ): { languageCode: string; voiceName: string } {
-  const languageCode = LANGUAGE_CODES[language];
-  const raw =
-    language === "JP"
-      ? env.GOOGLE_TTS_VOICE_JP?.trim()
-      : env.GOOGLE_TTS_VOICE_FR?.trim();
-
-  if (!raw) {
-    return { languageCode, voiceName: DEFAULT_GOOGLE_TTS_VOICES[language] };
-  }
-  if (raw.includes("-")) {
-    return { languageCode, voiceName: raw };
-  }
-  return { languageCode, voiceName: `${languageCode}-Chirp3-HD-${raw}` };
+  return {
+    languageCode: LANGUAGE_CODES[language],
+    voiceName: DEFAULT_GOOGLE_TTS_VOICES[language],
+  };
 }
 
 export function isGoogleCloudTtsConfigured(
   env: Record<string, string | undefined> = process.env
 ): boolean {
-  return Boolean(env.GOOGLE_TTS_API_KEY?.trim()) || isGoogleServiceAccountConfigured(env);
+  return isGoogleServiceAccountConfigured(env);
 }
 
 async function getCachedCloudTtsToken(
@@ -65,35 +53,30 @@ export function resetGoogleTtsTokenCache(): void {
 }
 
 /**
- * Synthesize MP3 audio via Google Cloud Text-to-Speech (Chirp 3: HD / Neural2).
- * Authenticates via GOOGLE_TTS_API_KEY when set, or reuses GOOGLE_SERVICE_ACCOUNT_JSON.
+ * Synthesize MP3 audio via Google Cloud Text-to-Speech (Chirp 3: HD).
+ * Authenticates via GOOGLE_SERVICE_ACCOUNT_JSON.
  */
 export async function synthesizeWithGoogleCloudTts(params: {
   text: string;
   language: "JP" | "FR";
   env?: Record<string, string | undefined>;
   fetchImpl?: typeof fetch;
+  getAccessToken?: () => Promise<string>;
 }): Promise<{ audio: Buffer; voiceName: string }> {
   const env = params.env ?? process.env;
   const fetchFn = params.fetchImpl ?? fetch;
-  const { languageCode, voiceName } = resolveGoogleTtsVoice(params.language, env);
+  const { languageCode, voiceName } = resolveGoogleTtsVoice(params.language);
 
-  const apiKey = env.GOOGLE_TTS_API_KEY?.trim();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  let url = GOOGLE_TTS_ENDPOINT;
+  const token = params.getAccessToken
+    ? await params.getAccessToken()
+    : await getCachedCloudTtsToken(env);
 
-  if (apiKey) {
-    url = `${GOOGLE_TTS_ENDPOINT}?key=${encodeURIComponent(apiKey)}`;
-  } else {
-    const token = await getCachedCloudTtsToken(env);
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const res = await fetchFn(url, {
+  const res = await fetchFn(GOOGLE_TTS_ENDPOINT, {
     method: "POST",
-    headers,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({
       input: { text: params.text },
       voice: {

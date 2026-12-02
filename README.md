@@ -68,11 +68,9 @@ Run the SQL migrations in [`supabase/migrations/`](./supabase/migrations) (`0001
 #### B. Neural `.mp3` Audio Upload (Optional: One-Time Script or GitHub Action)
 | Variable | Required for | Where to get it |
 | --- | --- | --- |
-| `SUPABASE_SERVICE_ROLE_KEY` | Uploading `.mp3` clips to `nook-audio` (local CLI or GitHub Action only; **never** expose to client) | Supabase → **Project Settings → API Keys → Secret key** (or legacy `service_role`) |
-| `OPENAI_API_KEY` *(optional)* | Only if using `--provider openai` (`--provider edge` is 100% free via `pip install edge-tts`) | OpenAI API dashboard |
-| `GOOGLE_TTS_API_KEY` *(optional)* | Only if using `--provider google` | Google Cloud Text-to-Speech |
+| `SUPABASE_SERVICE_ROLE_KEY` | Uploading `.mp3` clips to `nook-audio` (local CLI or GitHub Action only, **never** expose to client) | Supabase → **Project Settings → API Keys → Secret key** (or legacy `service_role`) |
 
-You can generate and upload all **300 neural `.mp3` clips** either locally (`pnpm audio:generate --provider edge --upload`) or directly in GitHub via **Actions → Generate and Upload Neural Audio** after adding `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as **Repository secrets**.
+You can generate and upload all **300 neural `.mp3` clips** for free via Edge TTS either locally (`pnpm audio:generate --upload`) or directly in GitHub via **Actions → Generate and Upload Neural Audio** after adding `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as **Repository secrets**.
 
 #### C. AI Features: Ask Tutor, Essays, Spoken Chat, Speech, and Story Generator (Optional: OpenRouter)
 | Variable | Required for | Notes |

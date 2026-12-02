@@ -1,20 +1,16 @@
 /**
- * One-command generator & Supabase Storage uploader for nook's cached neural .mp3 audio.
+ * One-command generator and Supabase Storage uploader for nook's cached neural .mp3 audio.
  *
- * Generates static .mp3 clips for:
+ * Generates static .mp3 clips via Edge TTS (`pip install edge-tts`, 100% free) for:
  *   1. All curated Listening cards (listening/<lang>/<itemId>-v<idx>.mp3)
  *   2. All curated Graded Reading chapters (reading/<lang>/<readingId>/ch-<idx>.mp3)
  *
  * Usage examples:
  *   npx tsx scripts/generate-neural-audio.ts --dry-run
- *   npx tsx scripts/generate-neural-audio.ts --provider edge --only listening --upload
- *   npx tsx scripts/generate-neural-audio.ts --provider openai --upload
- *   npx tsx scripts/generate-neural-audio.ts --provider google --lang jp --upload
+ *   npx tsx scripts/generate-neural-audio.ts --only listening --upload
+ *   npx tsx scripts/generate-neural-audio.ts --lang jp --upload
  *
  * Env vars:
- *   - OPENAI_API_KEY (for --provider openai; uses gpt-4o-mini-tts / tts-1)
- *   - GOOGLE_TTS_API_KEY (for --provider google; uses ja-JP-Neural2-B / fr-FR-Neural2-A)
- *   - For --provider edge: requires `edge-tts` Python CLI (`pip install edge-tts`, 100% free!)
  *   - For --upload: NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
  */
 
@@ -30,6 +26,9 @@ import type { Language, ListenPayload } from "../src/types/nook";
 
 const execFileAsync = promisify(execFile);
 const BUCKET = "nook-audio";
+
+const EDGE_TTS_VOICE_JP = "ja-JP-NanamiNeural";
+const EDGE_TTS_VOICE_FR = "fr-FR-DeniseNeural";
 
 interface AudioJob {
   kind: "listening" | "reading";
@@ -100,79 +99,8 @@ function collectJobs(opts: {
   return typeof opts.limit === "number" && opts.limit > 0 ? jobs.slice(0, opts.limit) : jobs;
 }
 
-async function synthesizeOpenAi(job: AudioJob, outPath: string): Promise<void> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is required for --provider openai");
-
-  const model = process.env.OPENAI_TTS_MODEL ?? "gpt-4o-mini-tts";
-  const voice =
-    job.language === "JP"
-      ? (process.env.OPENAI_TTS_VOICE_JP ?? "shimmer")
-      : (process.env.OPENAI_TTS_VOICE_FR ?? "nova");
-
-  const res = await fetch("https://api.openai.com/v1/audio/speech", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      voice,
-      input: job.text,
-      response_format: "mp3",
-      speed: job.language === "JP" ? 0.94 : 0.96,
-    }),
-  });
-
-  if (!res.ok) {
-    throw new Error(`OpenAI TTS failed (${res.status}): ${await res.text()}`);
-  }
-  const buf = Buffer.from(await res.arrayBuffer());
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, buf);
-}
-
-async function synthesizeGoogle(job: AudioJob, outPath: string): Promise<void> {
-  const apiKey = process.env.GOOGLE_TTS_API_KEY;
-  if (!apiKey) throw new Error("GOOGLE_TTS_API_KEY is required for --provider google");
-
-  const voiceName =
-    job.language === "JP"
-      ? (process.env.GOOGLE_TTS_VOICE_JP ?? "ja-JP-Neural2-B")
-      : (process.env.GOOGLE_TTS_VOICE_FR ?? "fr-FR-Neural2-A");
-  const languageCode = job.language === "JP" ? "ja-JP" : "fr-FR";
-
-  const res = await fetch(
-    `https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        input: { text: job.text },
-        voice: { languageCode, name: voiceName },
-        audioConfig: {
-          audioEncoding: "MP3",
-          speakingRate: job.language === "JP" ? 0.94 : 0.96,
-        },
-      }),
-    }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Google Cloud TTS failed (${res.status}): ${await res.text()}`);
-  }
-  const data = (await res.json()) as { audioContent?: string };
-  if (!data.audioContent) throw new Error("Google Cloud TTS returned empty audioContent");
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, Buffer.from(data.audioContent, "base64"));
-}
-
 async function synthesizeEdge(job: AudioJob, outPath: string): Promise<void> {
-  const voice =
-    job.language === "JP"
-      ? (process.env.EDGE_TTS_VOICE_JP ?? "ja-JP-NanamiNeural")
-      : (process.env.EDGE_TTS_VOICE_FR ?? "fr-FR-DeniseNeural");
+  const voice = job.language === "JP" ? EDGE_TTS_VOICE_JP : EDGE_TTS_VOICE_FR;
   const rate = job.language === "JP" ? "-6%" : "-4%";
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -198,7 +126,6 @@ async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const upload = process.argv.includes("--upload");
   const force = process.argv.includes("--force");
-  const provider = (parseArg("--provider") ?? "openai") as "openai" | "google" | "edge";
   const onlyRaw = parseArg("--only");
   const only =
     onlyRaw === "listening" || onlyRaw === "reading" ? onlyRaw : undefined;
@@ -214,7 +141,7 @@ async function main() {
   const totalChars = jobs.reduce((acc, j) => acc + j.text.length, 0);
 
   console.log(
-    `[nook-audio] ${jobs.length} clips (${listeningCount} listening variants, ${readingCount} reading chapters) · ~${totalChars.toLocaleString()} chars · provider=${provider}`
+    `[nook-audio] ${jobs.length} clips (${listeningCount} listening variants, ${readingCount} reading chapters), ~${totalChars.toLocaleString()} chars, provider=edge`
   );
 
   if (dryRun) {
@@ -248,9 +175,7 @@ async function main() {
     if (!force && fs.existsSync(localPath) && fs.statSync(localPath).size > 0) {
       skipped += 1;
     } else {
-      if (provider === "openai") await synthesizeOpenAi(job, localPath);
-      else if (provider === "google") await synthesizeGoogle(job, localPath);
-      else await synthesizeEdge(job, localPath);
+      await synthesizeEdge(job, localPath);
       generated += 1;
     }
 

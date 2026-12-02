@@ -14,36 +14,19 @@ import {
 } from "@/lib/audio/google-tts";
 
 describe("Google Cloud TTS (Chirp 3: HD) voice synthesis", () => {
-  it("resolves default Chirp 3: HD voices, short style names, and full voice IDs", () => {
-    expect(resolveGoogleTtsVoice("JP", {})).toEqual({
+  it("resolves constant Chirp 3: HD voices for JP and FR", () => {
+    expect(resolveGoogleTtsVoice("JP")).toEqual({
       languageCode: "ja-JP",
       voiceName: DEFAULT_GOOGLE_TTS_VOICES.JP,
     });
-    expect(resolveGoogleTtsVoice("FR", {})).toEqual({
+    expect(resolveGoogleTtsVoice("FR")).toEqual({
       languageCode: "fr-FR",
       voiceName: DEFAULT_GOOGLE_TTS_VOICES.FR,
     });
-
-    // Short Chirp 3: HD style names auto-expand to locale-Chirp3-HD-<Name>
-    expect(resolveGoogleTtsVoice("JP", { GOOGLE_TTS_VOICE_JP: "Orus" })).toEqual({
-      languageCode: "ja-JP",
-      voiceName: "ja-JP-Chirp3-HD-Orus",
-    });
-    expect(resolveGoogleTtsVoice("FR", { GOOGLE_TTS_VOICE_FR: "Charon" })).toEqual({
-      languageCode: "fr-FR",
-      voiceName: "fr-FR-Chirp3-HD-Charon",
-    });
-
-    // Full explicit voice IDs are preserved verbatim (e.g. Neural2 or Chirp 3)
-    expect(resolveGoogleTtsVoice("JP", { GOOGLE_TTS_VOICE_JP: "ja-JP-Neural2-B" })).toEqual({
-      languageCode: "ja-JP",
-      voiceName: "ja-JP-Neural2-B",
-    });
   });
 
-  it("detects configuration from either GOOGLE_TTS_API_KEY or GOOGLE_SERVICE_ACCOUNT_JSON", () => {
+  it("detects configuration strictly from GOOGLE_SERVICE_ACCOUNT_JSON", () => {
     expect(isGoogleCloudTtsConfigured({})).toBe(false);
-    expect(isGoogleCloudTtsConfigured({ GOOGLE_TTS_API_KEY: "AIza-test-key" })).toBe(true);
     expect(
       isGoogleCloudTtsConfigured({
         GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify({
@@ -54,11 +37,12 @@ describe("Google Cloud TTS (Chirp 3: HD) voice synthesis", () => {
     ).toBe(true);
   });
 
-  it("calls texttospeech.googleapis.com with MP3 encoding and decodes base64 audio", async () => {
+  it("calls texttospeech.googleapis.com with Bearer token and MP3 encoding", async () => {
     const fakeMp3 = Buffer.from("ID3-mock-mp3-bytes");
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      expect(url).toContain("https://texttospeech.googleapis.com/v1/text:synthesize?key=test-key");
+      expect(String(input)).toBe("https://texttospeech.googleapis.com/v1/text:synthesize");
+      const headers = init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe("Bearer mock-sa-token");
       const payload = JSON.parse(String(init?.body)) as {
         input: { text: string };
         voice: { languageCode: string; name: string };
@@ -78,7 +62,7 @@ describe("Google Cloud TTS (Chirp 3: HD) voice synthesis", () => {
     const result = await synthesizeWithGoogleCloudTts({
       text: "こんにちは",
       language: "JP",
-      env: { GOOGLE_TTS_API_KEY: "test-key" },
+      getAccessToken: async () => "mock-sa-token",
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
 
