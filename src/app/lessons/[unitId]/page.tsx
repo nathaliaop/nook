@@ -26,11 +26,7 @@ import {
   getDefiSubLessonStatus,
   resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
-import {
-  getDefiSubLessonMasteryStats,
-  getUnitMasteryStats,
-  isAiOnlyExerciseType,
-} from "@/lib/fsrs";
+import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import {
   getStudiedBkbKanjiSet,
   hasUnstudiedKanji,
@@ -803,7 +799,6 @@ function LessonRecapContent() {
         )
       : unitStatus;
   const effectiveIsLocked = effectiveStatus === "locked";
-  const effectiveIsSprint = effectiveStatus === "sprint";
 
   const basePracticeItems =
     isDefi && activeDefiSub
@@ -838,19 +833,6 @@ function LessonRecapContent() {
     );
   }
 
-  const stats =
-    isDefi && activeDefiSub
-      ? getDefiSubLessonMasteryStats(
-          unit.id,
-          activeDefiSub.index,
-          allUnitItems,
-          state.reviewStates,
-          { aiEnabled: aiAllowed }
-        )
-      : getUnitMasteryStats(unit.id, allUnitItems, state.reviewStates, {
-          aiEnabled: aiAllowed,
-          defiUnlockedLessons: state.settings.defiUnlockedLessons,
-        });
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
 
@@ -864,9 +846,9 @@ function LessonRecapContent() {
 
   return (
     <div className="space-y-6">
-      {/* Top breadcrumb + quiet sprint progress */}
+      {/* Top breadcrumb */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="text-xs">
           <Link
             href={fromEssays ? "/desk?tab=essays" : "/lessons"}
             onClick={() => {
@@ -878,12 +860,6 @@ function LessonRecapContent() {
               ? `← ${t.lessons.backToEssays}`
               : `← ${t.lessons.backToLessons} (${BOOK_NAMES[unit.track] ?? unit.track})`}
           </Link>
-
-          {effectiveIsSprint && stats.total > 0 && (
-            <span className="font-medium text-[var(--nook-accent)]">
-              {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
-            </span>
-          )}
         </div>
 
         <div className="flex flex-wrap items-start justify-between gap-3">
