@@ -239,10 +239,12 @@ export interface SavedForLaterState {
 
 export interface WeeklyDocSyncSchedule {
   enabled: boolean;
-  /** Day of week in Brasília time: 0 = Sunday, 1 = Monday, ..., 3 = Wednesday, ..., 6 = Saturday. */
+  /** Day of week in the user's timezone: 0 = Sunday, 1 = Monday, ..., 3 = Wednesday, ..., 6 = Saturday. */
   dayOfWeek: number;
-  /** Hour of day (0..23) in Brasília time (America/Sao_Paulo). */
+  /** Hour of day (0..23) in the user's timezone (field name preserved for backward compatibility). */
   hourBrt: number;
+  /** Optional IANA timezone (e.g. "America/Sao_Paulo", "Asia/Tokyo"); defaults to America/Sao_Paulo when omitted. */
+  timezone?: string;
 }
 
 export interface UserSettings {

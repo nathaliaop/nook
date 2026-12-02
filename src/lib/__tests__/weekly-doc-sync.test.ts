@@ -177,6 +177,30 @@ describe("Google Service Account & weekly Docs sync config", () => {
     expect(
       shouldRunWeeklyDocSyncNow({ enabled: false, dayOfWeek: 3, hourBrt: 12 }, wedNoonBrt)
     ).toBe(false);
+
+    // Custom saved timezone (Asia/Tokyo, UTC+9): 2026-12-02T03:00:00Z === Wed 12:00 JST
+    const tokyoSchedule = sanitizeWeeklyDocSyncSchedule({
+      enabled: true,
+      dayOfWeek: 3,
+      hourBrt: 12,
+      timezone: "Asia/Tokyo",
+    });
+    expect(tokyoSchedule?.timezone).toBe("Asia/Tokyo");
+    expect(shouldRunWeeklyDocSyncNow(tokyoSchedule, new Date("2026-12-02T03:00:00Z"))).toBe(true);
+    expect(shouldRunWeeklyDocSyncNow(tokyoSchedule, new Date("2026-12-02T15:00:00Z"))).toBe(false);
+
+    // Travel catch-up: if crossing timezones skipped Wednesday and 7+ days passed since last sync,
+    // Thursday catches up automatically instead of skipping that week (still never double-syncing same day)
+    expect(
+      shouldRunWeeklyDocSyncNow(tokyoSchedule, new Date("2026-12-03T15:00:00Z"), {
+        lastSyncedAt: "2026-11-25T15:00:00Z", // 8 days earlier
+      })
+    ).toBe(true);
+    expect(
+      shouldRunWeeklyDocSyncNow(tokyoSchedule, new Date("2026-12-03T15:00:00Z"), {
+        lastSyncedAt: "2026-12-01T15:00:00Z", // only 2 days earlier -> wait for scheduled slot
+      })
+    ).toBe(false);
   });
 
   it("deduplicates extracted Google Docs cards against curriculum lessons and prior syncs while preserving homophones and reflexives", async () => {

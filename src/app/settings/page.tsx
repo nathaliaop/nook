@@ -11,6 +11,7 @@ import {
 } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
+import { getActiveTimezone, getTimezoneShortLabel } from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -528,6 +529,8 @@ export default function SettingsPage() {
 
             {weeklyDocSyncEligible && (() => {
               const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
+              const detectedTz = getActiveTimezone();
+              const tzShort = hydrated ? getTimezoneShortLabel(new Date(), detectedTz) : "BRT";
               const dayLabels = isPt
                 ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
                 : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -542,12 +545,13 @@ export default function SettingsPage() {
                       value={schedule.enabled ? String(schedule.dayOfWeek) : "off"}
                       onChange={(e) => {
                         if (e.target.value === "off") {
-                          setWeeklyDocSync({ ...schedule, enabled: false });
+                          setWeeklyDocSync({ ...schedule, enabled: false, timezone: detectedTz });
                         } else {
                           setWeeklyDocSync({
                             ...schedule,
                             enabled: true,
                             dayOfWeek: Number(e.target.value),
+                            timezone: detectedTz,
                           });
                         }
                       }}
@@ -564,7 +568,7 @@ export default function SettingsPage() {
                     {schedule.enabled && (
                       <select
                         aria-label={
-                          isPt ? "Horário da sincronização (Brasília)" : "Weekly sync time (Brasília)"
+                          isPt ? "Horário da sincronização semanal" : "Weekly sync time"
                         }
                         value={String(schedule.hourBrt)}
                         onChange={(e) =>
@@ -572,13 +576,14 @@ export default function SettingsPage() {
                             ...schedule,
                             enabled: true,
                             hourBrt: Number(e.target.value),
+                            timezone: detectedTz,
                           })
                         }
                         className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       >
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={String(h)}>
-                            {String(h).padStart(2, "0")}:00 BRT
+                            {String(h).padStart(2, "0")}:00 {tzShort}
                           </option>
                         ))}
                       </select>

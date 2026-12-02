@@ -25,22 +25,123 @@ const scheduler = fsrs({
 export const NOOK_TIMEZONE = "America/Sao_Paulo";
 export const DAY_GRACE_CUTOFF_HOUR_BRT = 4;
 
-const BRASILIA_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: NOOK_TIMEZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+const DATE_FMT_CACHE = new Map<string, Intl.DateTimeFormat>();
+const HOUR_FMT_CACHE = new Map<string, Intl.DateTimeFormat>();
 
-const BRASILIA_HOUR_FMT = new Intl.DateTimeFormat("en-US", {
-  timeZone: NOOK_TIMEZONE,
-  hour: "2-digit",
-  hourCycle: "h23",
-});
+export function isValidIanaTimezone(tz: unknown): tz is string {
+  if (typeof tz !== "string" || !tz.trim()) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-/** Format a Date as YYYY-MM-DD in Brasília time (America/Sao_Paulo — day rolls over at 00:00 BRT). */
-export function todayIsoDate(now: Date = new Date()): string {
-  const parts = BRASILIA_DATE_FMT.formatToParts(now);
+/**
+ * Resolve the active IANA timezone:
+ * - Explicit `overrideTz` when valid.
+ * - Device browser timezone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) on the client.
+ * - `NOOK_TIMEZONE` ("America/Sao_Paulo") on SSR/server when no override is supplied.
+ */
+export function getActiveTimezone(overrideTz?: string): string {
+  if (isValidIanaTimezone(overrideTz)) return overrideTz.trim();
+  if (typeof window !== "undefined") {
+    try {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (isValidIanaTimezone(detected)) return detected;
+    } catch {
+      // Fall through to default timezone
+    }
+  }
+  return NOOK_TIMEZONE;
+}
+
+function getDateFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = DATE_FMT_CACHE.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    DATE_FMT_CACHE.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
+function getHourFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = HOUR_FMT_CACHE.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+    HOUR_FMT_CACHE.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
+/** Short display label for a timezone (e.g. "BRT", "JST", "CET", "GMT-3"). */
+export function getTimezoneShortLabel(
+  now: Date = new Date(),
+  timeZone?: string
+): string {
+  const tz = getActiveTimezone(timeZone);
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      timeZoneName: "short",
+    }).formatToParts(now);
+    const label = parts.find((p) => p.type === "timeZoneName")?.value;
+    if (label) return label;
+  } catch {
+    // Ignore formatting errors
+  }
+  return tz;
+}
+
+/**
+ * Compute the UTC timestamp (ms) corresponding to 00:00:00 local midnight of `isoDate` (YYYY-MM-DD)
+ * in the active (or specified) IANA timezone, without hardcoding a fixed UTC offset.
+ */
+export function isoDateStartMs(isoDate: string, timeZone?: string): number {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return Date.now();
+  const tz = getActiveTimezone(timeZone);
+  const utcMidnightMs = Date.UTC(y, m - 1, d, 0, 0, 0);
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(utcMidnightMs));
+    const py = Number(parts.find((p) => p.type === "year")?.value ?? y);
+    const pm = Number(parts.find((p) => p.type === "month")?.value ?? m);
+    const pd = Number(parts.find((p) => p.type === "day")?.value ?? d);
+    const rawHour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+    const ph = rawHour === 24 ? 0 : rawHour;
+    const pmin = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    const psec = Number(parts.find((p) => p.type === "second")?.value ?? 0);
+    const wallAtUtcMidnightMs = Date.UTC(py, pm - 1, pd, ph, pmin, psec);
+    const offsetMs = wallAtUtcMidnightMs - utcMidnightMs;
+    return utcMidnightMs - offsetMs;
+  } catch {
+    return utcMidnightMs;
+  }
+}
+
+/** Format a Date as YYYY-MM-DD in the active device timezone (or explicit IANA timezone). */
+export function todayIsoDate(now: Date = new Date(), timeZone?: string): string {
+  const tz = getActiveTimezone(timeZone);
+  const parts = getDateFormatter(tz).formatToParts(now);
   const y = parts.find((p) => p.type === "year")?.value ?? String(now.getUTCFullYear());
   const m =
     parts.find((p) => p.type === "month")?.value ??
@@ -50,17 +151,21 @@ export function todayIsoDate(now: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Current hour (0–23) in Brasília time (America/Sao_Paulo). */
-export function getBrasiliaHour(now: Date = new Date()): number {
-  const raw = BRASILIA_HOUR_FMT.format(now);
+/** Current hour (0–23) in the active device timezone (or explicit IANA timezone). */
+export function getLocalHour(now: Date = new Date(), timeZone?: string): number {
+  const tz = getActiveTimezone(timeZone);
+  const raw = getHourFormatter(tz).format(now);
   const parsed = Number.parseInt(raw, 10);
   if (Number.isNaN(parsed)) return now.getUTCHours();
   return parsed === 24 ? 0 : parsed;
 }
 
-/** Yesterday's YYYY-MM-DD in Brasília time. */
-export function previousIsoDate(now: Date = new Date()): string {
-  const [y, m, d] = todayIsoDate(now).split("-").map(Number);
+/** Backward-compatible alias for getLocalHour. */
+export const getBrasiliaHour = getLocalHour;
+
+/** Yesterday's YYYY-MM-DD in the active device timezone (or explicit IANA timezone). */
+export function previousIsoDate(now: Date = new Date(), timeZone?: string): string {
+  const [y, m, d] = todayIsoDate(now, timeZone).split("-").map(Number);
   const prevUtc = new Date(Date.UTC(y, m - 1, d - 1));
   const py = prevUtc.getUTCFullYear();
   const pm = String(prevUtc.getUTCMonth() + 1).padStart(2, "0");
@@ -68,8 +173,8 @@ export function previousIsoDate(now: Date = new Date()): string {
   return `${py}-${pm}-${pd}`;
 }
 
-export function tomorrowIsoDate(now: Date = new Date()): string {
-  const [y, m, d] = todayIsoDate(now).split("-").map(Number);
+export function tomorrowIsoDate(now: Date = new Date(), timeZone?: string): string {
+  const [y, m, d] = todayIsoDate(now, timeZone).split("-").map(Number);
   const nextUtc = new Date(Date.UTC(y, m - 1, d + 1));
   const ny = nextUtc.getUTCFullYear();
   const nm = String(nextUtc.getUTCMonth() + 1).padStart(2, "0");
@@ -78,23 +183,24 @@ export function tomorrowIsoDate(now: Date = new Date()): string {
 }
 
 /**
- * Effective study date (YYYY-MM-DD in Brasília time) with a conditional 00:00–04:00 BRT grace window:
- * - 04:00–23:59 BRT: always the current calendar date.
- * - 00:00–03:59 BRT:
+ * Effective study date (YYYY-MM-DD in local time) with a conditional 00:00–04:00 grace window:
+ * - 04:00–23:59 local: always the current calendar date.
+ * - 00:00–03:59 local:
  *   - If the previous calendar day was already completed (`dailyStageAwarded`), or today has already started,
- *     the next day starts right at 00:00 midnight BRT.
- *   - Otherwise, the previous calendar day remains open until 04:00 BRT so late-night study still finishes yesterday.
+ *     the next day starts right at 00:00 local midnight.
+ *   - Otherwise, the previous calendar day remains open until 04:00 local so late-night study still finishes yesterday.
  */
 export function resolveEffectiveStudyDate(
   currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone?: string
 ): string {
-  const calendarToday = todayIsoDate(now);
-  if (getBrasiliaHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) {
+  const calendarToday = todayIsoDate(now, timeZone);
+  if (getLocalHour(now, timeZone) >= DAY_GRACE_CUTOFF_HOUR_BRT) {
     return calendarToday;
   }
 
-  const calendarYesterday = previousIsoDate(now);
+  const calendarYesterday = previousIsoDate(now, timeZone);
   if (currentDaily?.studyDate === calendarToday) {
     return calendarToday;
   }
@@ -673,7 +779,7 @@ export function getNextDueDate(params: {
     if (!rev) continue;
 
     if (rev.deferredUntil && rev.deferredUntil > today) {
-      const deferMs = new Date(`${rev.deferredUntil}T00:00:00-03:00`).getTime();
+      const deferMs = isoDateStartMs(rev.deferredUntil);
       if (deferMs > now.getTime() && deferMs < earliestMs) {
         earliestMs = deferMs;
       }

@@ -8,7 +8,7 @@ import type {
   LanguageFilter,
   PlantStage,
 } from "@/types/nook";
-import { resolveEffectiveStudyDate, todayIsoDate } from "./fsrs";
+import { isoDateStartMs, resolveEffectiveStudyDate, todayIsoDate } from "./fsrs";
 
 export const DAILY_EFFORT_TARGET = 300;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
@@ -788,15 +788,15 @@ export function isCompletedChatEntry(entry: {
   );
 }
 
-export function startOfIsoWeekMs(nowMs: number): number {
-  const [y, m, d] = todayIsoDate(new Date(nowMs)).split("-").map(Number);
+export function startOfIsoWeekMs(nowMs: number, timeZone?: string): number {
+  const [y, m, d] = todayIsoDate(new Date(nowMs), timeZone).split("-").map(Number);
   const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sun, 1 = Mon, ...
   const diffToMonday = utcDay === 0 ? 6 : utcDay - 1;
   const mondayUtc = new Date(Date.UTC(y, m - 1, d - diffToMonday));
   const my = mondayUtc.getUTCFullYear();
   const mm = String(mondayUtc.getUTCMonth() + 1).padStart(2, "0");
   const md = String(mondayUtc.getUTCDate()).padStart(2, "0");
-  return new Date(`${my}-${mm}-${md}T00:00:00-03:00`).getTime();
+  return isoDateStartMs(`${my}-${mm}-${md}`, timeZone);
 }
 
 export function getMilestoneSpecies(
