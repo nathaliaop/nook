@@ -35,12 +35,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         summary: "Entenda o sentido de uma frase natural em contexto, tocando em qualquer kanji para ver a leitura.",
       },
       {
-        type: "kanji",
-        label: "Kanji",
-        quickEligible: true,
-        summary: "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
-      },
-      {
         type: "speak",
         label: "Fala",
         quickEligible: true,
@@ -51,6 +45,12 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         label: "Escuta",
         quickEligible: true,
         summary: "Entenda o áudio falado e responda a uma pergunta de interpretação com nuances.",
+      },
+      {
+        type: "kanji",
+        label: "Kanji",
+        quickEligible: false,
+        summary: "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
       },
       {
         type: "cloze",
@@ -95,12 +95,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       summary: "Understand the meaning of a natural sentence in context, with tap-to-peek readings on any kanji.",
     },
     {
-      type: "kanji",
-      label: "Kanji",
-      quickEligible: true,
-      summary: "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
-    },
-    {
       type: "speak",
       label: "Speak",
       quickEligible: true,
@@ -111,6 +105,12 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       label: "Listen",
       quickEligible: true,
       summary: "Understand spoken audio and answer a nuanced interpretation question.",
+    },
+    {
+      type: "kanji",
+      label: "Kanji",
+      quickEligible: false,
+      summary: "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
     },
     {
       type: "cloze",

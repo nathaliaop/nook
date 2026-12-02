@@ -460,6 +460,14 @@ export function isStudyStreamExcludedType(type: StudyItem["exerciseType"]): bool
   return type === "reading";
 }
 
+export function isItemQuickEligible(
+  item: Pick<StudyItem, "exerciseType" | "isQuickEligible">
+): boolean {
+  // Kanji writing cards require drawing on the canvas, so they always stay in full sessions
+  // even when hydrated from legacy Supabase rows that still have is_quick_eligible = true.
+  return item.isQuickEligible && item.exerciseType !== "kanji";
+}
+
 export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
@@ -798,7 +806,7 @@ export function buildStudyQueue(params: {
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) {
       return false;
     }
-    if (params.quickOnly && !item.isQuickEligible) {
+    if (params.quickOnly && !isItemQuickEligible(item)) {
       return false;
     }
     if (params.canSpeak === false && item.exerciseType === "speak") {
@@ -916,7 +924,7 @@ export function getNextDueDate(params: {
   for (const item of params.items) {
     if (isStudyStreamExcludedType(item.exerciseType)) continue;
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
-    if (params.quickOnly && !item.isQuickEligible) continue;
+    if (params.quickOnly && !isItemQuickEligible(item)) continue;
     if (params.canSpeak === false && item.exerciseType === "speak") continue;
     if (params.canListen === false && item.exerciseType === "listen") continue;
     if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) continue;

@@ -136,6 +136,8 @@ describe("Full-lesson exercise coverage across all curriculum units", () => {
         expect(p.sourceSentence.trim().length).toBeGreaterThan(2);
         expect(p.sampleAnswer.trim().length).toBeGreaterThan(2);
         expect(p.requiredKeywords.length).toBeGreaterThan(0);
+      } else if (item.exerciseType === "kanji") {
+        expect(item.isQuickEligible).toBe(false);
       } else if (item.exerciseType === "produce") {
         const p = item.payload as ProducePayload;
         expect(item.isQuickEligible).toBe(false);

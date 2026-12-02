@@ -20,7 +20,7 @@ export const BKB_KANJI_STUDY_ITEMS: StudyItem[] = (rawKanji as BkbKanjiTuple[]).
     unitId,
     language: "JP",
     exerciseType: "kanji",
-    isQuickEligible: true,
+    isQuickEligible: false,
     sourceRef: `BKB Vol.1 ${unitId.replace("bkb-", "L")}`,
     payload: {
       promptKana,

@@ -316,7 +316,7 @@ export const EN_MESSAGES: Messages = {
       "Check off the lessons you’ve already studied in Lessons. Your daily Study stream and Garden start from there.",
     openLessons: "Choose your lessons",
     studyAllUnlocked: "Return to full stream",
-    emptyQuickBody: "No quick cards due right now. Toggle Quick only off for typed exercises.",
+    emptyQuickBody: "No quick cards due right now. Toggle Quick only off for typed and kanji writing exercises.",
     turnOffQuickOnly: "Turn off Quick only",
     celebration: {
       fullBloom: "Full Bloom",
@@ -478,7 +478,7 @@ export const EN_MESSAGES: Messages = {
       "300 pts/day from cards (5 pts quick, 10 pts active). First Short Read of the day adds +100 pts separately outside the daily cap.",
     togglesTitle: "Study filters",
     togglesBody:
-      "Quick only skips typed cards. Toggle Can speak or Can listen anytime.",
+      "Quick only skips typed and kanji writing cards. Toggle Can speak or Can listen anytime.",
     tripTitle: "Trip mode",
     tripBody:
       "Pause in Settings to shift all FSRS due dates cleanly forward.",

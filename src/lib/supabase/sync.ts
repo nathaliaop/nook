@@ -141,7 +141,7 @@ export function mapDbStudyItemRow(row: DbStudyItemRow): StudyItem {
     unitId: row.unit_id,
     language: row.language,
     exerciseType: row.exercise_type,
-    isQuickEligible: row.is_quick_eligible,
+    isQuickEligible: row.exercise_type === "kanji" ? false : row.is_quick_eligible,
     payload: row.payload,
     sourceRef: row.source_ref ?? undefined,
   };

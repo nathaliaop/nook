@@ -4,6 +4,7 @@ import {
   createUuid,
   isUuid,
   mapDbReviewRowToState,
+  mapDbStudyItemRow,
   mapStateToDbReviewRow,
   mergeCatalogItems,
   mergeCatalogUnits,
@@ -11,6 +12,43 @@ import {
 import type { CurriculumUnit, StudyItem } from "@/types/nook";
 
 describe("Supabase cloud sync mappers", () => {
+  it("normalizes legacy Supabase kanji rows to full-session only", () => {
+    const mappedKanji = mapDbStudyItemRow({
+      id: "bkb-1-kanji-日",
+      unit_id: "bkb-1",
+      language: "JP",
+      exercise_type: "kanji",
+      is_quick_eligible: true,
+      payload: {
+        promptKana: "ひ",
+        promptMeaning: "sun, day",
+        targetKanji: "日",
+        fullWord: "日",
+        strokeCount: 4,
+      },
+      source_ref: "BKB Vol.1 L1",
+    });
+    expect(mappedKanji.isQuickEligible).toBe(false);
+
+    const mappedVocab = mapDbStudyItemRow({
+      id: "bkb-1-v-sun-1",
+      unit_id: "bkb-1",
+      language: "JP",
+      exercise_type: "vocab",
+      is_quick_eligible: true,
+      payload: {
+        word: "日",
+        reading: "ひ",
+        meaning: "sun, day",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+      source_ref: "BKB Vol.1 L1",
+    });
+    expect(mappedVocab.isQuickEligible).toBe(true);
+  });
+
   it("validates and generates RFC 4122 UUIDs for blooms and compositions", () => {
     const id = createUuid();
     expect(isUuid(id)).toBe(true);

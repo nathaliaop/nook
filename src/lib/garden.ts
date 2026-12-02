@@ -469,10 +469,15 @@ export function getExerciseEffortPoints(
 ): number {
   if (type === "essay") return DAILY_EFFORT_TARGET;
   if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
-  if (type === "cloze" || type === "transform" || type === "produce") {
+  if (
+    type === "kanji" ||
+    type === "cloze" ||
+    type === "transform" ||
+    type === "produce"
+  ) {
     return 10; // full session cards
   }
-  return 5; // quick-only cards: vocab, nuance, reading, kanji, speak, listen
+  return 5; // quick-only cards: vocab, nuance, reading, speak, listen
 }
 
 export function getGentleDailyPhrase(effortPoints: number): string {

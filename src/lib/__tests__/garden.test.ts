@@ -62,9 +62,9 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("vocab")).toBe(5);
     expect(getExerciseEffortPoints("nuance")).toBe(5);
     expect(getExerciseEffortPoints("reading")).toBe(5);
-    expect(getExerciseEffortPoints("kanji")).toBe(5);
     expect(getExerciseEffortPoints("speak")).toBe(5);
     expect(getExerciseEffortPoints("listen")).toBe(5);
+    expect(getExerciseEffortPoints("kanji")).toBe(10);
     expect(getExerciseEffortPoints("cloze")).toBe(10);
     expect(getExerciseEffortPoints("transform")).toBe(10);
     expect(getExerciseEffortPoints("produce")).toBe(10);

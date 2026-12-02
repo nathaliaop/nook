@@ -183,7 +183,7 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
       unitId: "bkb-18",
       language: "JP" as const,
       exerciseType: "kanji" as const,
-      isQuickEligible: true,
+      isQuickEligible: false,
       payload: {
         targetKanji: "薬",
         promptKana: "[くすり]",

@@ -8,6 +8,7 @@ import {
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
+  isItemQuickEligible,
   previousIsoDate,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
@@ -178,6 +179,76 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(focusedQueue.map((i) => i.id)).toEqual(["item-fr-cloze"]);
+  });
+
+  it("keeps kanji writing cards in full sessions only even if a legacy row has isQuickEligible true", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const legacyKanjiItem: StudyItem = {
+      id: "bkb-1-kanji-日",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "kanji",
+      isQuickEligible: true,
+      payload: {
+        promptKana: "ひ",
+        promptMeaning: "sun, day",
+        targetKanji: "日",
+        fullWord: "日",
+        strokeCount: 4,
+      },
+    };
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "sprint",
+    };
+
+    expect(isItemQuickEligible(legacyKanjiItem)).toBe(false);
+
+    const quickQueue = buildStudyQueue({
+      units,
+      unitStates,
+      items: [...items, legacyKanjiItem],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: true,
+      now,
+    });
+    expect(quickQueue.map((i) => i.id)).not.toContain("bkb-1-kanji-日");
+
+    const fullQueue = buildStudyQueue({
+      units,
+      unitStates,
+      items: [...items, legacyKanjiItem],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(fullQueue.map((i) => i.id)).toContain("bkb-1-kanji-日");
+
+    const futureDue = new Date("2026-11-29T12:00:00Z");
+    const kanjiReview = createInitialReviewState(legacyKanjiItem.id, { now });
+    kanjiReview.fsrsCard.due = futureDue;
+
+    expect(
+      getNextDueDate({
+        unitStates,
+        items: [legacyKanjiItem],
+        reviewStates: { [legacyKanjiItem.id]: kanjiReview },
+        langFilter: "JP",
+        quickOnly: true,
+        now,
+      })
+    ).toBeNull();
+    expect(
+      getNextDueDate({
+        unitStates,
+        items: [legacyKanjiItem],
+        reviewStates: { [legacyKanjiItem.id]: kanjiReview },
+        langFilter: "JP",
+        quickOnly: false,
+        now,
+      })?.toISOString()
+    ).toBe(futureDue.toISOString());
   });
 
   it("shifts all due dates forward cleanly on Trip Mode resume", () => {

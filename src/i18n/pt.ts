@@ -83,7 +83,7 @@ export const PT_MESSAGES: Messages = {
       "Marque em Lições o que você já estudou. Seu fluxo diário de estudo e o Jardim começam a partir daí.",
     openLessons: "Escolher lições",
     studyAllUnlocked: "Voltar ao fluxo completo",
-    emptyQuickBody: "Nenhum cartão rápido pendente agora. Desmarque Só rápidos para praticar exercícios digitados.",
+    emptyQuickBody: "Nenhum cartão rápido pendente agora. Desmarque Só rápidos para praticar exercícios digitados e escrita de kanji.",
     turnOffQuickOnly: "Desativar Só rápidos",
     celebration: {
       fullBloom: "Em flor",
@@ -250,7 +250,7 @@ export const PT_MESSAGES: Messages = {
       "300 pts/dia com cartões (5 pts rápido, 10 pts ativo). A 1ª leitura curta do dia soma +100 pts à parte, fora do limite diário.",
     togglesTitle: "Filtros de estudo",
     togglesBody:
-      "Só rápidos pula digitados. Desative Posso falar ou Posso ouvir quando precisar.",
+      "Só rápidos pula exercícios digitados e escrita de kanji. Desative Posso falar ou Posso ouvir quando precisar.",
     tripTitle: "Modo viagem",
     tripBody:
       "Pause em Ajustes para empurrar todas as datas do FSRS para frente.",
