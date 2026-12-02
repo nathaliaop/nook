@@ -112,14 +112,9 @@ export function GardenRhythmCard() {
 
   return (
     <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Ritmo" : "Rhythm"}
-        </h2>
-        <span className="text-[var(--nook-ink-subtle)]">
-          {isPt ? "Toque para abrir" : "Tap any row to open"}
-        </span>
-      </div>
+      <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+        {isPt ? "Regas" : "Watering"}
+      </h2>
 
       <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
         {/* Today */}
