@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildPastedReadingItem } from "@/lib/custom-readings";
 
 const SRC_ROOT = path.resolve(process.cwd(), "src");
 
@@ -18,10 +19,41 @@ function collectSourceFiles(dir: string): string[] {
   return out;
 }
 
+/**
+ * Check whether every em dash or Japanese double-dash in a story text string is
+ * strictly a dialogue marker (French leading dialogue turn `— ...` or Japanese
+ * interrupted speech inside dialogue quotes `「...――」` / `『...――』`).
+ */
+function hasOnlyDialogueDashesInStoryLine(rel: string, line: string): boolean {
+  const isStoryDataFile = /^src\/data\/graded-readings.*\.(ts|json)$/.test(rel);
+  if (!isStoryDataFile) return false;
+
+  const strRe = /"((?:\\.|[^"\\])*)"/g;
+  let match: RegExpExecArray | null;
+  let sawDash = false;
+  while ((match = strRe.exec(line)) !== null) {
+    const val = match[1];
+    if (!val.includes("—") && !val.includes("――")) continue;
+    sawDash = true;
+
+    // Strip allowed Japanese dialogue double-dashes inside 「...」 or 『...』
+    let remaining = val.replace(/[「『][^」』]*[」』]/g, (quote) =>
+      quote.replaceAll("――", "")
+    );
+    // Strip allowed French dialogue-turn em dashes at start of string or after \n / «
+    remaining = remaining.replace(/(^|\\n|«\s*)—(?=\s)/g, "$1");
+
+    if (remaining.includes("—") || remaining.includes("――")) {
+      return false;
+    }
+  }
+  return sawDash;
+}
+
 describe("Typography style guard: avoid em dashes, semicolons, middle dots, and user-facing ampersands", () => {
   const files = collectSourceFiles(SRC_ROOT);
 
-  it("contains zero em dashes or Japanese double-dashes in user-facing source strings", () => {
+  it("contains zero prose em dashes or Japanese double-dashes (allowing genuine story dialogue dashes)", () => {
     const allowedRegexFiles = new Set([
       "src/lib/doc-sync.ts",
       "src/lib/reading-helpers.ts",
@@ -44,11 +76,57 @@ describe("Typography style guard: avoid em dashes, semicolons, middle dots, and 
         if (!line.includes("—") && !line.includes("――")) return;
         // Allow regex character classes that parse incoming user-pasted text
         if (allowedRegexFiles.has(rel) && /\/.*—.*\//.test(line)) return;
+        // Allow genuine spoken dialogue dashes inside reading story files
+        if (hasOnlyDialogueDashesInStoryLine(rel, line)) return;
         violations.push(`${rel}:${idx + 1} ${trimmed.slice(0, 120)}`);
       });
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it("allows genuine dialogue dashes in story files while still rejecting prose or UI em dashes", () => {
+    // Allowed: French dialogue turn and Japanese interrupted speech inside quotes
+    expect(
+      hasOnlyDialogueDashesInStoryLine(
+        "src/data/graded-readings-fr.ts",
+        'text: "— Bonjour, dit-elle doucement.",'
+      )
+    ).toBe(true);
+    expect(
+      hasOnlyDialogueDashesInStoryLine(
+        "src/data/graded-readings-jp.ts",
+        'text: "「待って――まだ行かないで」と彼は言った。",'
+      )
+    ).toBe(true);
+
+    // Rejected: mid-sentence prose em dash in a story, or any em dash in UI files
+    expect(
+      hasOnlyDialogueDashesInStoryLine(
+        "src/data/graded-readings-fr.ts",
+        'text: "Il hésita — puis ouvrit la porte.",'
+      )
+    ).toBe(false);
+    expect(
+      hasOnlyDialogueDashesInStoryLine(
+        "src/i18n/en.ts",
+        'label: "— Bonjour",'
+      )
+    ).toBe(false);
+  });
+
+  it("keeps external user-pasted texts in Desk Read completely untouched", () => {
+    const externalText =
+      "— Bonjour ; c'est un texte externe & authentique · intact.\n\n「待って――」と彼女は言った。";
+    const item = buildPastedReadingItem({
+      language: "FR",
+      title: "Extrait original",
+      rawText: externalText,
+    });
+    expect(item.chapters[0].paragraphs[0].text).toBe(
+      "— Bonjour ; c'est un texte externe & authentique · intact."
+    );
+    expect(item.chapters[0].paragraphs[1].text).toBe("「待って――」と彼女は言った。");
   });
 
   it("contains zero user-facing semicolons inside prose string literals", () => {
