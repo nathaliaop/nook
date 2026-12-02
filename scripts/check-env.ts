@@ -75,7 +75,7 @@ async function main() {
 
   const docs = [
     "GOOGLE_DOC_FR_TEACHER_ID",
-    "GOOGLE_DOC_JP_TEACHER_ACTIVE_ID",
+    "GOOGLE_DOC_JP_TEACHER_ID",
     "GOOGLE_DOC_JP_PERSONAL_ID",
     "GOOGLE_DOC_FR_PERSONAL_ID",
   ].filter((k) => Boolean(process.env[k]));

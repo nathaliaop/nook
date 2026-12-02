@@ -83,7 +83,7 @@ You can generate and upload all **300 neural `.mp3` clips** for free via Edge TT
 #### D. Google Docs Class-Notes Sync (Optional)
 | Variable | Required for |
 | --- | --- |
-| `GOOGLE_DOC_JP_TEACHER_ACTIVE_ID`, `GOOGLE_DOC_JP_PERSONAL_ID`, `GOOGLE_DOC_FR_TEACHER_ID`, `GOOGLE_DOC_FR_PERSONAL_ID` | Importing new vocabulary/notes from your own Google Docs (requires Google OAuth enabled in Supabase with `documents.readonly` scope + your email in `ALLOWED_AI_EMAILS`) |
+| `GOOGLE_DOC_JP_TEACHER_ID`, `GOOGLE_DOC_JP_PERSONAL_ID`, `GOOGLE_DOC_FR_TEACHER_ID`, `GOOGLE_DOC_FR_PERSONAL_ID` | Importing new vocabulary/notes from your own Google Docs (requires Google OAuth enabled in Supabase with `documents.readonly` scope + your email in `ALLOWED_AI_EMAILS`) |
 
 See [`SETUP.md`](./SETUP.md) for full step-by-step Supabase, Google OAuth, and Vercel deployment instructions.
 

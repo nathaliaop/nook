@@ -50,7 +50,7 @@ Add the Document IDs (the string between `/d/` and `/edit` in a Google Docs URL)
 
 ```env
 GOOGLE_DOC_FR_TEACHER_ID=
-GOOGLE_DOC_JP_TEACHER_ACTIVE_ID=
+GOOGLE_DOC_JP_TEACHER_ID=
 GOOGLE_DOC_JP_PERSONAL_ID=
 GOOGLE_DOC_FR_PERSONAL_ID=
 ```

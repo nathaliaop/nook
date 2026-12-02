@@ -74,7 +74,7 @@ describe("Google Service Account & weekly Docs sync config", () => {
       ALLOWED_AI_EMAILS: "owner@example.com, friend@example.com",
       ADMIN_EMAILS: "owner@example.com",
       GOOGLE_DOC_FR_TEACHER_ID: "doc-fr-owner",
-      GOOGLE_DOC_JP_TEACHER_ACTIVE_ID: "doc-jp-owner",
+      GOOGLE_DOC_JP_TEACHER_ID: "doc-jp-owner",
       GOOGLE_DOC_JP_PERSONAL_ID: "doc-jp-personal",
       GOOGLE_DOC_FR_PERSONAL_ID: "doc-fr-personal",
     };

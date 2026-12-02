@@ -75,8 +75,8 @@ export function getDefaultConfiguredDocIds(
 ): ConfiguredDocIds {
   const ids: ConfiguredDocIds = {};
   if (env.GOOGLE_DOC_FR_TEACHER_ID?.trim()) ids.fr_teacher = env.GOOGLE_DOC_FR_TEACHER_ID.trim();
-  if (env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID?.trim()) {
-    ids.jp_teacher = env.GOOGLE_DOC_JP_TEACHER_ACTIVE_ID.trim();
+  if (env.GOOGLE_DOC_JP_TEACHER_ID?.trim()) {
+    ids.jp_teacher = env.GOOGLE_DOC_JP_TEACHER_ID.trim();
   }
   if (env.GOOGLE_DOC_JP_PERSONAL_ID?.trim()) ids.jp_personal = env.GOOGLE_DOC_JP_PERSONAL_ID.trim();
   if (env.GOOGLE_DOC_FR_PERSONAL_ID?.trim()) ids.fr_personal = env.GOOGLE_DOC_FR_PERSONAL_ID.trim();
