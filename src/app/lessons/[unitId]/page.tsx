@@ -521,9 +521,7 @@ function LessonRecapContent() {
     canListen,
     aiAllowed,
     toggleUnitStudied,
-    setUnitMode,
     toggleDefiLessonStudied,
-    setDefiLessonMode,
     getLessonKaiwaAudioUrl,
   } = useNook();
   const { t, locale } = useMessages();
@@ -864,18 +862,9 @@ function LessonRecapContent() {
     }
   };
 
-  const handleToggleMode = () => {
-    const nextMode = effectiveIsSprint ? "maintenance" : "sprint";
-    if (isDefi && activeDefiSub) {
-      setDefiLessonMode(unit.id, activeDefiSub.index, nextMode);
-    } else {
-      setUnitMode(unit.id, nextMode);
-    }
-  };
-
   return (
     <div className="space-y-6">
-      {/* Top breadcrumb + status */}
+      {/* Top breadcrumb + quiet sprint progress */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link
@@ -890,32 +879,11 @@ function LessonRecapContent() {
               : `← ${t.lessons.backToLessons} (${BOOK_NAMES[unit.track] ?? unit.track})`}
           </Link>
 
-          {effectiveIsLocked ? (
-            <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-0.5 text-[var(--nook-ink-subtle)]">
-              {t.lessons.locked}
+          {effectiveIsSprint && stats.total > 0 && (
+            <span className="font-medium text-[var(--nook-accent)]">
+              {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
             </span>
-          ) : effectiveIsSprint ? (
-            <div className="flex items-center gap-2">
-              {stats.total > 0 && (
-                <span className="font-medium text-[var(--nook-accent)]">
-                  {stats.mastered}/{stats.total} {isPt ? "dominados" : "mastered"}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={handleToggleMode}
-                title={isPt ? "Mudar para Manutenção" : "Switch to Maintenance"}
-                aria-label={
-                  isPt
-                    ? `Mudar ${displayCode} para Manutenção`
-                    : `Switch ${displayCode} to Maintenance`
-                }
-                className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-bg)]"
-              >
-                {t.lessons.sprint}
-              </button>
-            </div>
-          ) : null}
+          )}
         </div>
 
         <div className="flex flex-wrap items-start justify-between gap-3">
