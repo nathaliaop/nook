@@ -71,10 +71,16 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
       return isPt ? "Quizzes de vídeo" : "Watch Quizzes";
     case "dictionary":
       return isPt ? "Dicionário" : "Dictionary";
+    case "transform":
+      return isPt ? "Exercício de transformação" : "Transform study exercise";
+    case "produce":
+      return isPt ? "Exercício de produção" : "Produce study exercise";
     case "evaluate":
-      return isPt ? "Correções escritas" : "Typed Checks";
+      return isPt
+        ? "Exercícios de transformação e produção"
+        : "Transform and Produce study exercises";
     case "speech":
-      return isPt ? "Fala" : "Speak";
+      return isPt ? "Exercício de fala" : "Speak study exercise";
     case "docs_sync":
       return isPt ? "Sincr. de Docs" : "Docs Sync";
     default:

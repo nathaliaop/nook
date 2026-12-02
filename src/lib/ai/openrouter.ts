@@ -79,6 +79,8 @@ export function parseAiJson<T>(raw: string): T {
 }
 
 export type AiFeatureSurface =
+  | "transform"
+  | "produce"
   | "evaluate"
   | "speech"
   | "essay"
@@ -125,6 +127,8 @@ export function formatOpenRouterErrorMessage(params: {
         return isPt
           ? "A verificação de fala por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
           : "AI speech check is unavailable. Check your OpenRouter credits and try again.";
+      case "transform":
+      case "produce":
       case "evaluate":
         return isPt
           ? "A verificação por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
@@ -157,6 +161,8 @@ export function formatOpenRouterErrorMessage(params: {
       return isPt
         ? "A verificação de fala por IA não conseguiu responder agora. Tente novamente em instantes."
         : "AI speech check could not respond right now. Please try again in a moment.";
+    case "transform":
+    case "produce":
     case "evaluate":
       return isPt
         ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
@@ -410,7 +416,12 @@ export async function evaluateProductionAnswer(params: {
       const raw = await callOpenRouter({
         model: getFastModel(),
         jsonMode: true,
-        surface: "evaluate",
+        surface:
+          params.exerciseType === "produce"
+            ? "produce"
+            : params.exerciseType === "transform"
+              ? "transform"
+              : "evaluate",
         uiLocale: params.uiLocale,
         system: systemPrompt,
         user: JSON.stringify(userPayload),

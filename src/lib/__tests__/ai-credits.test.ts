@@ -229,8 +229,10 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(afterRecharge.adjustedIsLow).toBe(false);
   });
 
-  it("maps watch, dictionary, and docs_sync surfaces to their own categories", () => {
+  it("maps watch, transform, produce, dictionary, and docs_sync surfaces to their own categories", () => {
     expect(normalizeCreditFeatureId("watch")).toBe("watch");
+    expect(normalizeCreditFeatureId("transform")).toBe("transform");
+    expect(normalizeCreditFeatureId("produce")).toBe("produce");
     expect(normalizeCreditFeatureId("dictionary")).toBe("dictionary");
     expect(normalizeCreditFeatureId("docs_sync")).toBe("docs_sync");
     expect(normalizeCreditFeatureId("ask")).toBe("ask");
