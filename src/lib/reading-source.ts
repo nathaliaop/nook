@@ -53,14 +53,6 @@ export function getReadingSourceLabel(
 }
 
 export function getReadingSourceBadgeClass(kind: ReadingSourceKind): string {
-  const normalized: Exclude<ReadingSourceKind, "user"> =
-    kind === "user" ? "original" : kind;
-  switch (normalized) {
-    case "original":
-      return "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]";
-    case "adapted":
-      return "border-[var(--nook-border-strong)] bg-[var(--nook-bg)] text-[var(--nook-ink)]";
-    case "ai":
-      return "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)]";
-  }
+  void kind;
+  return "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)]";
 }

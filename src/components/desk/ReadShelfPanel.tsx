@@ -714,7 +714,9 @@ export function ReadShelfPanel() {
                   <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
                     {subtitle}
                   </div>
-                  <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--nook-accent)]">
+                  <span
+                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
+                  >
                     Tadoku
                   </span>
                 </div>
