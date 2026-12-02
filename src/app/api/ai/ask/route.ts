@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { askNookTutor } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR", "ALL"]).default("ALL"),
   cardContext: z.string().min(1).max(2500),
-  question: z.string().max(1200).default(""),
+  question: z.string().max(AI_INPUT_LIMITS.askQuestionChars).default(""),
   history: z
     .array(
       z.object({

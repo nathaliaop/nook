@@ -9,6 +9,11 @@ import {
 } from "@/data/watch-videos";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
+import {
   getDeskTabThreadKey,
   getDeskVideoThreadKey,
 } from "@/lib/ask-threads";
@@ -66,6 +71,10 @@ export function WatchShelfPanel() {
   );
   const [previewMeta, setPreviewMeta] = useState<OembedPreviewMeta | null>(null);
   const [pastedTranscript, setPastedTranscript] = useState("");
+  const transcriptLimitWarning = useInputLimitWarning(
+    AI_INPUT_LIMITS.watchRawTranscriptChars,
+    { autoClearMs: 7_000 }
+  );
   const [savingCustom, setSavingCustom] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
 
@@ -725,7 +734,10 @@ export function WatchShelfPanel() {
                     {pastedTranscript.trim().length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setPastedTranscript("")}
+                        onClick={() => {
+                          setPastedTranscript("");
+                          transcriptLimitWarning.clear();
+                        }}
                         className="shrink-0 font-medium text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
                       >
                         {isPt ? "Limpar" : "Clear"}
@@ -735,8 +747,18 @@ export function WatchShelfPanel() {
 
                   <textarea
                     rows={3}
+                    maxLength={AI_INPUT_LIMITS.watchRawTranscriptChars}
                     value={pastedTranscript}
-                    onChange={(e) => setPastedTranscript(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value.slice(
+                        0,
+                        AI_INPUT_LIMITS.watchRawTranscriptChars
+                      );
+                      setPastedTranscript(next);
+                      transcriptLimitWarning.notifyValueLength(next.length);
+                    }}
+                    onPaste={transcriptLimitWarning.handlePaste}
+                    onKeyDown={transcriptLimitWarning.handleKeyDown}
                     placeholder={
                       isPt
                         ? "Opcional: cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
@@ -744,6 +766,16 @@ export function WatchShelfPanel() {
                     }
                     className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                   />
+                  {transcriptLimitWarning.reason && (
+                    <p className="text-[11px] text-[var(--nook-warn)]">
+                      {formatInputLimitWarning({
+                        reason: transcriptLimitWarning.reason,
+                        maxChars: AI_INPUT_LIMITS.watchRawTranscriptChars,
+                        isPt,
+                        variant: "transcript",
+                      })}
+                    </p>
+                  )}
                 </div>
               )}
             </>

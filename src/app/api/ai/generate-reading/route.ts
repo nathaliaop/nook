@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { generateCustomReading } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
   genre: z.string().min(2).max(80),
-  topic: z.string().max(180).optional(),
+  topic: z.string().max(AI_INPUT_LIMITS.readingTopicChars).optional(),
   unlockedBoundary: z.string().max(300).optional(),
   weakSpots: z.array(z.string().max(60)).max(6).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),

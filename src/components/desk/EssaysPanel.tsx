@@ -22,6 +22,11 @@ import {
   type StructuredJpEssayPrompt,
 } from "@/data/essay-prompts";
 import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
+import { AI_INPUT_LIMITS, clampToCharLimit } from "@/lib/ai/input-limits";
+import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
@@ -203,8 +208,14 @@ export function EssaysPanel() {
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        const jpDraft = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}JP`) ?? "";
-        const frDraft = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}FR`) ?? "";
+        const jpDraft = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}JP`) ?? "").slice(
+          0,
+          AI_INPUT_LIMITS.essayChars
+        );
+        const frDraft = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}FR`) ?? "").slice(
+          0,
+          AI_INPUT_LIMITS.essayChars
+        );
         setDrafts({ JP: jpDraft, FR: frDraft });
 
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
@@ -226,11 +237,14 @@ export function EssaysPanel() {
   const essayText = drafts[activeLang];
   const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isComposingRef = useRef(false);
+  const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
 
   const updateEssayText = (value: string) => {
-    setDrafts((prev) => ({ ...prev, [activeLang]: value }));
+    const clamped = clampToCharLimit(value, AI_INPUT_LIMITS.essayChars);
+    setDrafts((prev) => ({ ...prev, [activeLang]: clamped.text }));
+    essayLimitWarning.notifyValueLength(clamped.text.length);
     try {
-      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, value);
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, clamped.text);
     } catch {
       // Ignore quota errors
     }
@@ -441,8 +455,11 @@ export function EssaysPanel() {
 
           <textarea
             ref={essayTextareaRef}
+            maxLength={AI_INPUT_LIMITS.essayChars}
             value={essayText}
             onChange={handleEssayChange}
+            onPaste={essayLimitWarning.handlePaste}
+            onKeyDown={essayLimitWarning.handleKeyDown}
             onCompositionStart={() => {
               isComposingRef.current = true;
             }}
@@ -465,6 +482,16 @@ export function EssaysPanel() {
             className="min-h-[220px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />
 
+          {essayLimitWarning.reason && (
+            <p className="text-xs text-[var(--nook-warn)]">
+              {formatInputLimitWarning({
+                reason: essayLimitWarning.reason,
+                maxChars: AI_INPUT_LIMITS.essayChars,
+                isPt: locale === "pt",
+              })}
+            </p>
+          )}
+
           {aiStatusLoaded && !aiAllowed && (
             <AiInviteNotice
               featureName={locale === "pt" ? "Correção com IA" : "AI grading"}
@@ -477,6 +504,9 @@ export function EssaysPanel() {
               {activeLang === "JP"
                 ? `${essayText.trim().length} ${t.desk.characters}`
                 : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} ${t.desk.words}`}
+              {essayText.length >= Math.round(AI_INPUT_LIMITS.essayChars * 0.8)
+                ? ` (${essayText.length.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")} / ${AI_INPUT_LIMITS.essayChars.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")})`
+                : ""}
               {essayText.trim().length > 0 ? `, ${t.desk.draftSaved}` : ""}
             </span>
 

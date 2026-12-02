@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
+import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 
 export function AskDrawer() {
   const {
@@ -20,6 +25,7 @@ export function AskDrawer() {
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const limitWarning = useInputLimitWarning(AI_INPUT_LIMITS.askQuestionChars);
 
   useEffect(() => {
     if (!askOpen) return;
@@ -49,9 +55,10 @@ export function AskDrawer() {
   if (!askOpen) return null;
 
   const handleSubmit = () => {
-    const q = draft.trim();
+    const q = draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars);
     if (!q || loading) return;
     setDraft("");
+    limitWarning.clear();
     void sendQuestion(q);
   };
 
@@ -166,19 +173,27 @@ export function AskDrawer() {
         </div>
 
         {/* Footer input */}
-        <div className="border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
+        <div className="space-y-1.5 border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
               rows={2}
+              maxLength={AI_INPUT_LIMITS.askQuestionChars}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value.slice(0, AI_INPUT_LIMITS.askQuestionChars);
+                setDraft(next);
+                limitWarning.notifyValueLength(next.length);
+              }}
+              onPaste={limitWarning.handlePaste}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter" && !e.shiftKey && draft.trim()) {
                   e.preventDefault();
                   handleSubmit();
+                  return;
                 }
+                limitWarning.handleKeyDown(e);
               }}
               placeholder={
                 messages.length > 0
@@ -198,6 +213,15 @@ export function AskDrawer() {
               {loading ? t.common.asking : t.common.send}
             </button>
           </div>
+          {limitWarning.reason && (
+            <p className="text-[11px] text-[var(--nook-warn)]">
+              {formatInputLimitWarning({
+                reason: limitWarning.reason,
+                maxChars: AI_INPUT_LIMITS.askQuestionChars,
+                isPt,
+              })}
+            </p>
+          )}
         </div>
       </aside>
     </div>

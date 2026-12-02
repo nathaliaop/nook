@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import {
   defineWordInContext,
   runConversationTurn,
@@ -15,13 +16,13 @@ const turnMessageSchema = z.object({
 const turnSchema = z.object({
   action: z.literal("turn"),
   language: z.enum(["JP", "FR"]),
-  topic: z.string().min(1).max(200),
+  topic: z.string().min(1).max(AI_INPUT_LIMITS.chatTopicChars),
   targetGrammar: z.string().max(160).optional(),
   category: z.enum(["favorites", "grammar", "challenge", "custom"]).optional(),
   unlockedBoundary: z.string().max(300).optional(),
-  history: z.array(turnMessageSchema).max(60).default([]),
+  history: z.array(turnMessageSchema).max(AI_INPUT_LIMITS.chatMaxTurns).default([]),
   userAudioBase64: z.string().max(4_000_000).optional(),
-  userText: z.string().max(2000).optional(),
+  userText: z.string().max(AI_INPUT_LIMITS.chatMessageChars).optional(),
   turnNumber: z.number().int().min(0).max(40),
   maxTurns: z.number().int().min(3).max(40).default(4),
   uiLocale: z.enum(["en", "pt"]).optional(),
@@ -30,10 +31,10 @@ const turnSchema = z.object({
 const recapSchema = z.object({
   action: z.literal("recap"),
   language: z.enum(["JP", "FR"]),
-  topic: z.string().min(1).max(200),
+  topic: z.string().min(1).max(AI_INPUT_LIMITS.chatTopicChars),
   targetGrammar: z.string().max(160).optional(),
   unlockedBoundary: z.string().max(300).optional(),
-  turns: z.array(turnMessageSchema).min(2).max(60),
+  turns: z.array(turnMessageSchema).min(2).max(AI_INPUT_LIMITS.chatMaxTurns),
   pronunciationNotes: z.array(z.string().max(400)).max(40).default([]),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });

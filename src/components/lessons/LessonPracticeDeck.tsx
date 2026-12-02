@@ -2,6 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
+import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getLessonPracticeThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
@@ -150,6 +155,7 @@ export function LessonPracticeDeck({
   const [contextPeeked, setContextPeeked] = useState(false);
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
   const [textInput, setTextInput] = useState("");
+  const answerLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.exerciseAnswerChars);
   const [evalResult, setEvalResult] = useState<{
     passed: boolean;
     feedback: string;
@@ -282,18 +288,21 @@ export function LessonPracticeDeck({
   const handleTypedInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    const raw = e.target.value;
+    const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
     if (currentItem?.language !== "JP" || isComposing) {
       setTextInput(raw);
+      answerLimitWarning.notifyValueLength(raw.length);
       return;
     }
     const target = e.currentTarget;
     const caret = target.selectionStart ?? raw.length;
     const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
-    setTextInput(value);
-    if (value !== raw) {
+    const clamped = value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
+    setTextInput(clamped);
+    answerLimitWarning.notifyValueLength(clamped.length);
+    if (clamped !== raw) {
       requestAnimationFrame(() => {
         try {
           target.setSelectionRange(nextCaret, nextCaret);
@@ -760,6 +769,7 @@ export function LessonPracticeDeck({
                         </span>
                         <input
                           type="text"
+                          maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                           value={textInput}
                           onChange={handleTypedInputChange}
                           onKeyDown={(e) => {
@@ -855,11 +865,23 @@ export function LessonPracticeDeck({
                     )}
                     <textarea
                       rows={3}
+                      maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                       value={textInput}
                       onChange={handleTypedInputChange}
+                      onPaste={answerLimitWarning.handlePaste}
+                      onKeyDown={answerLimitWarning.handleKeyDown}
                       placeholder={isProduce ? producePlaceholder : p.placeholder}
                       className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                     />
+                    {answerLimitWarning.reason && (
+                      <p className="text-xs text-[var(--nook-warn)]">
+                        {formatInputLimitWarning({
+                          reason: answerLimitWarning.reason,
+                          maxChars: AI_INPUT_LIMITS.exerciseAnswerChars,
+                          isPt: locale === "pt",
+                        })}
+                      </p>
+                    )}
                     {evalError && (
                       <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
                         <span>{evalError}</span>

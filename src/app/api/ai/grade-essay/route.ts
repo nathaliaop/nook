@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { gradeWeeklyComposition } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
   prompt: z.string().min(1).max(2000),
-  essayText: z.string().min(1).max(12_000),
+  essayText: z.string().min(1).max(AI_INPUT_LIMITS.essayChars),
   studiedKanji: z.array(z.string().max(4)).max(1000).optional(),
   studiedKanjiUnitCodes: z.record(z.string().max(4), z.string().max(32)).optional(),
   unlockedBoundary: z.string().max(300).optional(),

@@ -5,6 +5,11 @@ import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getDeskVideoThreadKey } from "@/lib/ask-threads";
 import {
   getYoutubeEmbedUrl,
@@ -43,6 +48,10 @@ export function WatchVideoView({
   const [phrasesOpen, setPhrasesOpen] = useState(false);
   const [latePasteOpen, setLatePasteOpen] = useState(false);
   const [lateTranscript, setLateTranscript] = useState("");
+  const transcriptLimitWarning = useInputLimitWarning(
+    AI_INPUT_LIMITS.watchRawTranscriptChars,
+    { autoClearMs: 7_000 }
+  );
 
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
@@ -299,8 +308,18 @@ export function WatchVideoView({
                       </div>
                       <textarea
                         rows={3}
+                        maxLength={AI_INPUT_LIMITS.watchRawTranscriptChars}
                         value={lateTranscript}
-                        onChange={(e) => setLateTranscript(e.target.value)}
+                        onChange={(e) => {
+                          const next = e.target.value.slice(
+                            0,
+                            AI_INPUT_LIMITS.watchRawTranscriptChars
+                          );
+                          setLateTranscript(next);
+                          transcriptLimitWarning.notifyValueLength(next.length);
+                        }}
+                        onPaste={transcriptLimitWarning.handlePaste}
+                        onKeyDown={transcriptLimitWarning.handleKeyDown}
                         placeholder={
                           isPt
                             ? "Cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
@@ -308,6 +327,16 @@ export function WatchVideoView({
                         }
                         className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       />
+                      {transcriptLimitWarning.reason && (
+                        <p className="text-[11px] text-[var(--nook-warn)]">
+                          {formatInputLimitWarning({
+                            reason: transcriptLimitWarning.reason,
+                            maxChars: AI_INPUT_LIMITS.watchRawTranscriptChars,
+                            isPt,
+                            variant: "transcript",
+                          })}
+                        </p>
+                      )}
                       <div className="flex justify-end">
                         <button
                           type="button"
@@ -317,6 +346,7 @@ export function WatchVideoView({
                             if (cleaned.length < 40) return;
                             setLatePasteOpen(false);
                             setLateTranscript("");
+                            transcriptLimitWarning.clear();
                             onGenerateFromTranscript(cleaned);
                           }}
                           className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"

@@ -4,6 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  formatInputLimitWarning,
+  useInputLimitWarning,
+} from "@/hooks/useInputLimitWarning";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import {
   buildUnlockedChatGrammarTopics,
@@ -380,6 +385,8 @@ export function ChatPracticePanel({
   const [activeGloss, setActiveGloss] = useState<WordGloss | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
+  const topicLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
+  const replyLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatMessageChars);
   const [error, setError] = useState<string | null>(null);
   const [lastFailedTurn, setLastFailedTurn] = useState<{
     userAudioBase64?: string;
@@ -915,9 +922,9 @@ export function ChatPracticePanel({
           category: activeCategory,
           targetGrammar: activeGrammar,
           unlockedBoundary,
-          history: messages,
+          history: messages.slice(-AI_INPUT_LIMITS.chatMaxTurns),
           userAudioBase64: opts.userAudioBase64,
-          userText: opts.userText,
+          userText: opts.userText?.slice(0, AI_INPUT_LIMITS.chatMessageChars),
           turnNumber: nextTurn,
           maxTurns: turnLimit,
           uiLocale: locale,
@@ -1071,15 +1078,18 @@ export function ChatPracticePanel({
   };
 
   const handleTypedChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
+    const raw = e.target.value.slice(0, AI_INPUT_LIMITS.chatMessageChars);
     if (language !== "JP" || composingRef.current) {
       setTypedInput(raw);
+      replyLimitWarning.notifyValueLength(raw.length);
       return;
     }
     const caret = e.target.selectionStart ?? raw.length;
     const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
-    setTypedInput(value);
-    if (value !== raw) {
+    const clamped = value.slice(0, AI_INPUT_LIMITS.chatMessageChars);
+    setTypedInput(clamped);
+    replyLimitWarning.notifyValueLength(clamped.length);
+    if (clamped !== raw) {
       requestAnimationFrame(() => {
         inputRef.current?.setSelectionRange(nextCaret, nextCaret);
       });
@@ -1091,8 +1101,12 @@ export function ChatPracticePanel({
     if (!raw || sending) return;
     stopChatVoice();
     setSpeakingMsgIdx(null);
-    const text = language === "JP" ? finalizeJapaneseRomaji(raw) : raw;
+    const text = (language === "JP" ? finalizeJapaneseRomaji(raw) : raw).slice(
+      0,
+      AI_INPUT_LIMITS.chatMessageChars
+    );
     setTypedInput("");
+    replyLimitWarning.clear();
     await submitTurnPayload({ userText: text });
   };
 
@@ -1113,7 +1127,7 @@ export function ChatPracticePanel({
           topic: activeTopic,
           targetGrammar: activeGrammar,
           unlockedBoundary,
-          turns: messages,
+          turns: messages.slice(-AI_INPUT_LIMITS.chatMaxTurns),
           pronunciationNotes,
           uiLocale: locale,
         }),
@@ -1217,33 +1231,54 @@ export function ChatPracticePanel({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-[var(--nook-border)] pt-4 sm:flex-row">
-          <input
-            type="text"
-            value={customTopic}
-            onChange={(e) => setCustomTopic(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-              if (e.key === "Enter" && customTopic.trim()) {
-                e.preventDefault();
+        <div className="space-y-1.5 border-t border-[var(--nook-border)] pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              maxLength={AI_INPUT_LIMITS.chatTopicChars}
+              value={customTopic}
+              onChange={(e) => {
+                const next = e.target.value.slice(0, AI_INPUT_LIMITS.chatTopicChars);
+                setCustomTopic(next);
+                topicLimitWarning.notifyValueLength(next.length);
+              }}
+              onPaste={topicLimitWarning.handlePaste}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                if (e.key === "Enter" && customTopic.trim()) {
+                  e.preventDefault();
+                  void startConversation({ title: customTopic, category: "custom" });
+                  setCustomTopic("");
+                  topicLimitWarning.clear();
+                  return;
+                }
+                topicLimitWarning.handleKeyDown(e);
+              }}
+              placeholder={t.desk.customTopicPlaceholder}
+              className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={!customTopic.trim() || sending}
+              onClick={() => {
                 void startConversation({ title: customTopic, category: "custom" });
                 setCustomTopic("");
-              }
-            }}
-            placeholder={t.desk.customTopicPlaceholder}
-            className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-          />
-          <button
-            type="button"
-            disabled={!customTopic.trim() || sending}
-            onClick={() => {
-              void startConversation({ title: customTopic, category: "custom" });
-              setCustomTopic("");
-            }}
-            className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-          >
-            {t.desk.start}
-          </button>
+                topicLimitWarning.clear();
+              }}
+              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+            >
+              {t.desk.start}
+            </button>
+          </div>
+          {topicLimitWarning.reason && (
+            <p className="text-[11px] text-[var(--nook-warn)]">
+              {formatInputLimitWarning({
+                reason: topicLimitWarning.reason,
+                maxChars: AI_INPUT_LIMITS.chatTopicChars,
+                isPt,
+              })}
+            </p>
+          )}
         </div>
 
         {error && (
@@ -1635,47 +1670,67 @@ export function ChatPracticePanel({
 
               {/* Collapsible typing fallback (hidden by default) */}
               {showTypeFallback && (
-                <div className="flex w-full items-center gap-2 pt-1">
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={typedInput}
-                    onChange={handleTypedChange}
-                    onCompositionStart={() => {
-                      composingRef.current = true;
-                    }}
-                    onCompositionEnd={(e) => {
-                      composingRef.current = false;
-                      setTypedInput(e.currentTarget.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
-                      if (e.key === "Enter" && typedInput.trim()) {
-                        e.preventDefault();
-                        void handleSendTyped();
+                <div className="w-full space-y-1.5 pt-1">
+                  <div className="flex w-full items-center gap-2">
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      maxLength={AI_INPUT_LIMITS.chatMessageChars}
+                      value={typedInput}
+                      onChange={handleTypedChange}
+                      onPaste={replyLimitWarning.handlePaste}
+                      onCompositionStart={() => {
+                        composingRef.current = true;
+                      }}
+                      onCompositionEnd={(e) => {
+                        composingRef.current = false;
+                        const next = e.currentTarget.value.slice(
+                          0,
+                          AI_INPUT_LIMITS.chatMessageChars
+                        );
+                        setTypedInput(next);
+                        replyLimitWarning.notifyValueLength(next.length);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
+                        if (e.key === "Enter" && typedInput.trim()) {
+                          e.preventDefault();
+                          void handleSendTyped();
+                          return;
+                        }
+                        replyLimitWarning.handleKeyDown(e);
+                      }}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      placeholder={
+                        language === "JP"
+                          ? isPt
+                            ? "Digite em japonês (romaji → hiragana)..."
+                            : "Type in Japanese (romaji → hiragana)..."
+                          : isPt
+                            ? "Digite sua resposta em francês..."
+                            : "Type your reply in French..."
                       }
-                    }}
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    placeholder={
-                      language === "JP"
-                        ? isPt
-                          ? "Digite em japonês (romaji → hiragana)..."
-                          : "Type in Japanese (romaji → hiragana)..."
-                        : isPt
-                          ? "Digite sua resposta em francês..."
-                          : "Type your reply in French..."
-                    }
-                    className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={!typedInput.trim() || sending}
-                    onClick={() => void handleSendTyped()}
-                    className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-                  >
-                    {t.common.send}
-                  </button>
+                      className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={!typedInput.trim() || sending}
+                      onClick={() => void handleSendTyped()}
+                      className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                    >
+                      {t.common.send}
+                    </button>
+                  </div>
+                  {replyLimitWarning.reason && (
+                    <p className="text-[11px] text-[var(--nook-warn)]">
+                      {formatInputLimitWarning({
+                        reason: replyLimitWarning.reason,
+                        maxChars: AI_INPUT_LIMITS.chatMessageChars,
+                        isPt,
+                      })}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

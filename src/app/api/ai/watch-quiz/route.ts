@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { generateWatchVideoQuiz } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
@@ -13,7 +14,11 @@ const payloadSchema = z.object({
   language: z.enum(["JP", "FR"]),
   title: z.string().trim().max(300).optional(),
   trimToThreeMin: z.boolean().optional().default(false),
-  manualTranscript: z.string().max(30_000).optional(),
+  manualTranscript: z
+    .string()
+    .max(200_000)
+    .transform((s) => s.slice(0, AI_INPUT_LIMITS.watchRawTranscriptChars))
+    .optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
