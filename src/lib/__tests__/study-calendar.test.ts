@@ -278,9 +278,10 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     ]);
   });
 
-  it("computes Mastered-only Known so far (21+ days for Words and Kanji, real textbook Grammar points) with period gains", async () => {
+  it("computes Mastered-only Known so far (21+ days for Words, Kanji, and proportional lesson Grammar points) with additive period gains", async () => {
     const { computeKnownSoFar } = await import("@/lib/study-calendar");
     const { createInitialReviewState } = await import("@/lib/fsrs");
+    const { LESSON_RECAPS } = await import("@/data/lesson-recaps");
 
     const now = new Date("2026-12-02T15:00:00Z");
     const makeReview = (id: string, days: number, masteredAt?: string) => {
@@ -290,6 +291,11 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       if (masteredAt) r.masteredAt = masteredAt;
       return r;
     };
+
+    const mnn1GrammarPts = LESSON_RECAPS["mnn-1"]?.grammarPoints.length ?? 0;
+    const defi21GrammarPts = LESSON_RECAPS["defi-2-1"]?.grammarPoints.length ?? 0;
+    expect(mnn1GrammarPts).toBeGreaterThanOrEqual(2);
+    expect(defi21GrammarPts).toBeGreaterThanOrEqual(4);
 
     const items = [
       {
@@ -332,10 +338,78 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
         isQuickEligible: true,
         payload: { word: "prêter", reading: "", meaning: "to lend", contextSentence: "", exampleSentence: "", exampleEnglish: "" },
       },
+      // mnn-1: 2 grammar cards (1 mastered in Nov, 1 mastered in Dec -> full credit)
+      {
+        id: "g-mnn1-nuance",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "nuance" as const,
+        isQuickEligible: true,
+        payload: { prompt: "", options: [] },
+      },
+      {
+        id: "g-mnn1-cloze",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "cloze" as const,
+        isQuickEligible: true,
+        payload: { cue: "", before: "", baseVerb: "", after: "", acceptedAnswers: [], answerDisplay: "", explanation: "" },
+      },
+      // mnn-2: 2 grammar cards, neither mastered -> MUST count 0 even if lesson is in maintenance
+      {
+        id: "g-mnn2-transform",
+        unitId: "mnn-2",
+        language: "JP" as const,
+        exerciseType: "transform" as const,
+        isQuickEligible: false,
+        payload: { cue: "", sourceSentence: "", placeholder: "", sampleAnswer: "", requiredKeywords: [], explanation: "" },
+      },
+      {
+        id: "g-mnn2-produce",
+        unitId: "mnn-2",
+        language: "JP" as const,
+        exerciseType: "produce" as const,
+        isQuickEligible: false,
+        payload: { cue: "", patternHint: "", placeholder: "", sampleAnswer: "", requiredKeywords: [], explanation: "" },
+      },
+      // defi-2-1: 4 grammar cards (2 mastered in Nov, 1 mastered in Dec, 1 still learning)
+      {
+        id: "g-defi21-1",
+        unitId: "defi-2-1",
+        language: "FR" as const,
+        exerciseType: "nuance" as const,
+        isQuickEligible: true,
+        payload: { prompt: "", options: [] },
+      },
+      {
+        id: "g-defi21-2",
+        unitId: "defi-2-1",
+        language: "FR" as const,
+        exerciseType: "cloze" as const,
+        isQuickEligible: true,
+        payload: { cue: "", before: "", baseVerb: "", after: "", acceptedAnswers: [], answerDisplay: "", explanation: "" },
+      },
+      {
+        id: "g-defi21-3",
+        unitId: "defi-2-1",
+        language: "FR" as const,
+        exerciseType: "transform" as const,
+        isQuickEligible: false,
+        payload: { cue: "", sourceSentence: "", placeholder: "", sampleAnswer: "", requiredKeywords: [], explanation: "" },
+      },
+      {
+        id: "g-defi21-4",
+        unitId: "defi-2-1",
+        language: "FR" as const,
+        exerciseType: "produce" as const,
+        isQuickEligible: false,
+        payload: { cue: "", patternHint: "", placeholder: "", sampleAnswer: "", requiredKeywords: [], explanation: "" },
+      },
     ];
 
     const units = [
       { id: "mnn-1", track: "mnn" as const, language: "JP" as const, sortOrder: 1, code: "MNN L1", title: "Intro" },
+      { id: "mnn-2", track: "mnn" as const, language: "JP" as const, sortOrder: 2, code: "MNN L2", title: "Kore" },
       { id: "bkb-1", track: "bkb" as const, language: "JP" as const, sortOrder: 101, code: "BKB L1", title: "Basics" },
       { id: "defi-2-1", track: "defi" as const, language: "FR" as const, sortOrder: 201, code: "Défi 2 U1", title: "Objets" },
     ];
@@ -346,49 +420,74 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       "w-jp-learning": makeReview("w-jp-learning", 10),
       "k-jp-mastered-dec": makeReview("k-jp-mastered-dec", 21, "2026-12-02"),
       "w-fr-mastered-dec": makeReview("w-fr-mastered-dec", 25, "2026-12-02"),
+      "g-mnn1-nuance": makeReview("g-mnn1-nuance", 28, "2026-11-10"),
+      "g-mnn1-cloze": makeReview("g-mnn1-cloze", 21, "2026-12-01"),
+      "g-mnn2-transform": makeReview("g-mnn2-transform", 12),
+      "g-defi21-1": makeReview("g-defi21-1", 30, "2026-11-05"),
+      "g-defi21-2": makeReview("g-defi21-2", 24, "2026-11-20"),
+      "g-defi21-3": makeReview("g-defi21-3", 21, "2026-12-02"),
+      "g-defi21-4": makeReview("g-defi21-4", 7),
     };
 
+    const novPeriod = ["2026-11-05", "2026-11-10", "2026-11-15", "2026-11-20"];
+    const decPeriod = ["2026-12-01", "2026-12-02"];
+
+    const decSummary = computeKnownSoFar({
+      items,
+      units,
+      reviewStates,
+      langFilter: "ALL",
+      periodDateKeys: decPeriod,
+    });
+    const novSummary = computeKnownSoFar({
+      items,
+      units,
+      reviewStates,
+      langFilter: "ALL",
+      periodDateKeys: novPeriod,
+    });
+
+    const expectedDefiTotal = Math.floor((defi21GrammarPts * 3) / 4);
+    const expectedDefiNov = Math.floor((defi21GrammarPts * 2) / 4);
+    const expectedDefiDec = expectedDefiTotal - expectedDefiNov;
+    const expectedMnn1Nov = Math.floor((mnn1GrammarPts * 1) / 2);
+    const expectedMnn1Dec = mnn1GrammarPts - expectedMnn1Nov;
+
+    // Only 21+ day mastered cards counted (mnn-2 contributes 0)
+    expect(decSummary.words).toEqual({ total: 3, gained: 2 });
+    expect(decSummary.kanji).toEqual({ total: 1, gained: 1 });
+    expect(decSummary.grammarPoints).toEqual({
+      total: mnn1GrammarPts + expectedDefiTotal,
+      gained: expectedMnn1Dec + expectedDefiDec,
+    });
+    // Additive across months: Nov + Dec equals total earned across both months
+    expect(novSummary.grammarPoints.gained).toBe(expectedMnn1Nov + expectedDefiNov);
+    expect(novSummary.grammarPoints.gained + decSummary.grammarPoints.gained).toBe(
+      decSummary.grammarPoints.total
+    );
+
+    // FR filter keeps only FR words and FR grammar points (kanji stays 0)
+    const frSummary = computeKnownSoFar({
+      items,
+      units,
+      reviewStates,
+      langFilter: "FR",
+      periodDateKeys: decPeriod,
+    });
+    expect(frSummary.words).toEqual({ total: 1, gained: 1 });
+    expect(frSummary.kanji).toEqual({ total: 0, gained: 0 });
+    expect(frSummary.grammarPoints).toEqual({
+      total: expectedDefiTotal,
+      gained: expectedDefiDec,
+    });
+
+    // watchRewardAwarded and graduatedUnitIds survive sanitization and merging
     const studyCalendar = recordStudyCalendarEffort(undefined, "2026-12-01", {
       effortPoints: 300,
       language: "JP",
       graduatedUnitId: "mnn-1",
       watchRewardAwarded: true,
     });
-
-    const decSummary = computeKnownSoFar({
-      items,
-      units,
-      unitStates: { "mnn-1": "maintenance", "bkb-1": "sprint", "defi-2-1": "maintenance" },
-      reviewStates,
-      gardenBlooms: [],
-      studyCalendar,
-      langFilter: "ALL",
-      periodDateKeys: ["2026-12-01", "2026-12-02"],
-    });
-
-    // Only 21+ day mastered cards counted (w-jp-learning at 10 days is excluded)
-    expect(decSummary.words).toEqual({ total: 3, gained: 2 });
-    expect(decSummary.kanji).toEqual({ total: 1, gained: 1 });
-    expect(decSummary.grammarPoints.total).toBeGreaterThan(0);
-    expect(decSummary.grammarPoints.gained).toBeGreaterThan(0);
-
-    // FR filter keeps only FR words and FR grammar points (kanji stays 0)
-    const frSummary = computeKnownSoFar({
-      items,
-      units,
-      unitStates: { "mnn-1": "maintenance", "bkb-1": "sprint", "defi-2-1": "maintenance" },
-      reviewStates,
-      gardenBlooms: [],
-      studyCalendar,
-      langFilter: "FR",
-      periodDateKeys: ["2026-12-01", "2026-12-02"],
-    });
-    expect(frSummary.words).toEqual({ total: 1, gained: 1 });
-    expect(frSummary.kanji).toEqual({ total: 0, gained: 0 });
-    expect(frSummary.grammarPoints.total).toBeGreaterThan(0);
-    expect(frSummary.grammarPoints.gained).toBe(0);
-
-    // watchRewardAwarded and graduatedUnitIds survive sanitization and merging
     const merged = mergeStudyCalendarLogs(studyCalendar, undefined);
     expect(merged["2026-12-01"]?.watchRewardAwarded).toBe(true);
     expect(merged["2026-12-01"]?.graduatedUnitIds).toEqual(["mnn-1"]);

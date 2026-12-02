@@ -1,6 +1,5 @@
 import { LESSON_RECAPS } from "@/data/lesson-recaps";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
-import { isDefiUnitId } from "@/lib/defi-lessons";
 import {
   MASTERED_INTERVAL_DAYS,
   resolveEffectiveStudyDate,
@@ -9,7 +8,6 @@ import {
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import type {
   CurriculumUnit,
-  GardenBloomEvent,
   Language,
   LanguageFilter,
   NookStoreState,
@@ -19,7 +17,6 @@ import type {
   StudyCalendarLog,
   StudyItem,
   UiLocale,
-  UnitStatus,
 } from "@/types/nook";
 
 export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay";
@@ -721,111 +718,129 @@ export function formatShortWeekdayForKey(dateKey: string, locale: UiLocale): str
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
+const GRAMMAR_EXERCISE_TYPES = new Set<StudyItem["exerciseType"]>([
+  "nuance",
+  "cloze",
+  "transform",
+  "produce",
+]);
+
+function resolveMasteredDateKey(rev: ReviewState): string | null {
+  if (rev.masteredAt) return rev.masteredAt;
+  if (rev.fsrsCard?.last_review) {
+    const ts = new Date(rev.fsrsCard.last_review);
+    if (!Number.isNaN(ts.getTime())) {
+      return todayIsoDate(ts);
+    }
+  }
+  return null;
+}
+
 /**
- * Compute cumulative Mastered counts (strictly 21+ days FSRS interval for Words and Kanji,
- * and real textbook grammar points from completed Maintenance lessons) plus how many
- * crossed into mastery during `periodDateKeys` (selected Month or Year).
+ * Compute cumulative Mastered counts (strictly 21+ days FSRS interval for Words, Kanji,
+ * and proportional textbook Grammar points earned by mastering each lesson's grammar
+ * cards: nuance, cloze, transform, produce) plus how many crossed into mastery during
+ * `periodDateKeys` (selected Month or Year).
  */
 export function computeKnownSoFar(params: {
   items: StudyItem[];
   units: CurriculumUnit[];
-  unitStates: Record<string, UnitStatus>;
   reviewStates: Record<string, ReviewState>;
-  gardenBlooms: GardenBloomEvent[];
-  studyCalendar?: StudyCalendarLog;
-  defiUnlockedLessons?: Record<string, number[]>;
   langFilter: LanguageFilter;
   periodDateKeys: string[];
 }): KnownSoFarSummary {
-  const {
-    items,
-    units,
-    unitStates,
-    reviewStates,
-    gardenBlooms,
-    studyCalendar,
-    defiUnlockedLessons,
-    langFilter,
-    periodDateKeys,
-  } = params;
+  const { items, units, reviewStates, langFilter, periodDateKeys } = params;
 
   const periodSet = new Set(periodDateKeys);
+  const periodStart =
+    periodDateKeys.length > 0
+      ? periodDateKeys.reduce((min, key) => (key < min ? key : min))
+      : null;
+
   const words = { total: 0, gained: 0 };
   const kanji = { total: 0, gained: 0 };
   const grammarPoints = { total: 0, gained: 0 };
 
+  const unitGrammarStats = new Map<
+    string,
+    {
+      totalCards: number;
+      masteredTotal: number;
+      masteredBeforeStart: number;
+      masteredInPeriod: number;
+    }
+  >();
+
   for (const item of items) {
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
-    if (item.exerciseType !== "vocab" && item.exerciseType !== "kanji") continue;
-    const rev = reviewStates[item.id];
-    const interval = rev?.fsrsCard?.scheduled_days ?? 0;
-    if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;
 
-    let masteredDateKey: string | null = rev.masteredAt ?? null;
-    if (!masteredDateKey && rev.fsrsCard?.last_review) {
-      const ts = new Date(rev.fsrsCard.last_review);
-      if (!Number.isNaN(ts.getTime())) {
-        masteredDateKey = todayIsoDate(ts);
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji") {
+      const rev = reviewStates[item.id];
+      const interval = rev?.fsrsCard?.scheduled_days ?? 0;
+      if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;
+
+      const masteredDateKey = resolveMasteredDateKey(rev);
+      const bucket = item.exerciseType === "kanji" ? kanji : words;
+      bucket.total += 1;
+      if (masteredDateKey && periodSet.has(masteredDateKey)) {
+        bucket.gained += 1;
       }
+      continue;
     }
 
-    const bucket = item.exerciseType === "kanji" ? kanji : words;
-    bucket.total += 1;
-    if (masteredDateKey && periodSet.has(masteredDateKey)) {
-      bucket.gained += 1;
-    }
-  }
-
-  // Map unitId -> graduation date from studyCalendar (authoritative going forward)
-  const unitGradDate = new Map<string, string>();
-  if (studyCalendar) {
-    for (const [dateKey, rec] of Object.entries(studyCalendar)) {
-      for (const uid of rec.graduatedUnitIds ?? []) {
-        if (!unitGradDate.has(uid)) {
-          unitGradDate.set(uid, dateKey);
-        }
+    if (GRAMMAR_EXERCISE_TYPES.has(item.exerciseType)) {
+      let stats = unitGrammarStats.get(item.unitId);
+      if (!stats) {
+        stats = {
+          totalCards: 0,
+          masteredTotal: 0,
+          masteredBeforeStart: 0,
+          masteredInPeriod: 0,
+        };
+        unitGrammarStats.set(item.unitId, stats);
       }
-    }
-  }
+      stats.totalCards += 1;
 
-  // Fallback for previously graduated lessons via GardenBloomEvent reasons ("Graduated MNN L34", etc.)
-  const unitByCode = new Map<string, string>();
-  for (const unit of units) {
-    unitByCode.set(unit.code.toLowerCase(), unit.id);
-  }
-  for (const bloom of gardenBlooms) {
-    if (!bloom.reason.startsWith("Graduated ")) continue;
-    const ts = new Date(bloom.bloomedAt);
-    if (Number.isNaN(ts.getTime())) continue;
-    const dateKey = todayIsoDate(ts);
-    const rest = bloom.reason.slice("Graduated ".length).trim().toLowerCase();
-    const matchedId =
-      unitByCode.get(rest) ??
-      Array.from(unitByCode.entries()).find(([code]) => rest.startsWith(code))?.[1];
-    if (matchedId && !unitGradDate.has(matchedId)) {
-      unitGradDate.set(matchedId, dateKey);
+      const rev = reviewStates[item.id];
+      const interval = rev?.fsrsCard?.scheduled_days ?? 0;
+      if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;
+
+      stats.masteredTotal += 1;
+      const masteredDateKey = resolveMasteredDateKey(rev);
+      if (masteredDateKey && periodSet.has(masteredDateKey)) {
+        stats.masteredInPeriod += 1;
+      } else if (
+        !masteredDateKey ||
+        (periodStart !== null && masteredDateKey < periodStart)
+      ) {
+        stats.masteredBeforeStart += 1;
+      }
     }
   }
 
   for (const unit of units) {
     if (langFilter !== "ALL" && unit.language !== langFilter) continue;
-    if (unitStates[unit.id] !== "maintenance") continue;
     const recap = LESSON_RECAPS[unit.id];
     const totalUnitPts = recap?.grammarPoints.length ?? 0;
     if (totalUnitPts === 0) continue;
 
-    let countedPts = totalUnitPts;
-    if (isDefiUnitId(unit.id) && defiUnlockedLessons?.[unit.id]) {
-      const unlockedCount = Math.min(4, Math.max(0, defiUnlockedLessons[unit.id].length));
-      countedPts = Math.round(totalUnitPts * (unlockedCount / 4));
-    }
-    if (countedPts <= 0) continue;
+    const stats = unitGrammarStats.get(unit.id);
+    if (!stats || stats.totalCards === 0 || stats.masteredTotal === 0) continue;
 
-    grammarPoints.total += countedPts;
-    const gradDate = unitGradDate.get(unit.id);
-    if (gradDate && periodSet.has(gradDate)) {
-      grammarPoints.gained += countedPts;
-    }
+    const earnedTotal = Math.floor(
+      (totalUnitPts * stats.masteredTotal) / stats.totalCards
+    );
+    const earnedBefore = Math.floor(
+      (totalUnitPts * stats.masteredBeforeStart) / stats.totalCards
+    );
+    const earnedThrough = Math.floor(
+      (totalUnitPts * (stats.masteredBeforeStart + stats.masteredInPeriod)) /
+        stats.totalCards
+    );
+    const gained = Math.max(0, earnedThrough - earnedBefore);
+
+    grammarPoints.total += earnedTotal;
+    grammarPoints.gained += gained;
   }
 
   return { words, kanji, grammarPoints };

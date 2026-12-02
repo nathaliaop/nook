@@ -124,25 +124,11 @@ export function StudyCalendarView() {
       computeKnownSoFar({
         items: allItems,
         units,
-        unitStates: state.unitStates,
         reviewStates: state.reviewStates,
-        gardenBlooms: state.gardenBlooms,
-        studyCalendar: state.settings.studyCalendar,
-        defiUnlockedLessons: state.settings.defiUnlockedLessons,
         langFilter,
         periodDateKeys: activePeriodKeys,
       }),
-    [
-      allItems,
-      units,
-      state.unitStates,
-      state.reviewStates,
-      state.gardenBlooms,
-      state.settings.studyCalendar,
-      state.settings.defiUnlockedLessons,
-      langFilter,
-      activePeriodKeys,
-    ]
+    [allItems, units, state.reviewStates, langFilter, activePeriodKeys]
   );
 
   const isViewingCurrentPeriod =
