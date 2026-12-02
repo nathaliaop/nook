@@ -170,7 +170,7 @@ export function WatchShelfPanel() {
 
   const activeLookupKey =
     addOpen && parsedPreviewId && !duplicateVideo
-      ? `${parsedPreviewId}:${langFilter}:${aiAllowed ? 1 : 0}`
+      ? `${parsedPreviewId}:${aiAllowed ? 1 : 0}`
       : null;
 
   const activePreviewMeta =
@@ -185,30 +185,29 @@ export function WatchShelfPanel() {
       ? activePreviewMeta.captionState
       : "checking";
 
-  const inferredComposerLang = useMemo<Language | null>(() => {
-    if (langFilter !== "ALL") return langFilter;
-    return inferWatchVideoLanguage({
-      title: activePreviewMeta?.title,
-      authorName: activePreviewMeta?.authorName,
-      captionLanguage: activePreviewMeta?.captionLanguage,
-      transcript: pastedTranscript,
-    });
-  }, [
-    activePreviewMeta?.authorName,
-    activePreviewMeta?.captionLanguage,
-    activePreviewMeta?.title,
-    langFilter,
-    pastedTranscript,
-  ]);
+  const inferredComposerLang = useMemo<Language | null>(
+    () =>
+      inferWatchVideoLanguage({
+        title: activePreviewMeta?.title,
+        authorName: activePreviewMeta?.authorName,
+        captionLanguage: activePreviewMeta?.captionLanguage,
+        transcript: pastedTranscript,
+      }),
+    [
+      activePreviewMeta?.authorName,
+      activePreviewMeta?.captionLanguage,
+      activePreviewMeta?.title,
+      pastedTranscript,
+    ]
+  );
 
   const resolvedComposerLang: Language | null =
-    langFilter !== "ALL"
-      ? langFilter
-      : manualComposerLang ?? inferredComposerLang;
+    manualComposerLang ??
+    inferredComposerLang ??
+    (langFilter !== "ALL" ? langFilter : null);
 
   const needsLanguagePick = Boolean(
-    langFilter === "ALL" &&
-      parsedPreviewId &&
+    parsedPreviewId &&
       !duplicateVideo &&
       !loadingPreview &&
       resolvedComposerLang === null
@@ -224,9 +223,6 @@ export function WatchShelfPanel() {
     const params = new URLSearchParams({ videoId: parsedPreviewId });
     if (aiAllowed) {
       params.set("checkCaptions", "1");
-      if (langFilter !== "ALL") {
-        params.set("language", langFilter);
-      }
     }
 
     void (async () => {
@@ -285,7 +281,7 @@ export function WatchShelfPanel() {
     })();
 
     return () => controller.abort();
-  }, [activeLookupKey, aiAllowed, langFilter, parsedPreviewId]);
+  }, [activeLookupKey, aiAllowed, parsedPreviewId]);
 
   const openVideoItem = useMemo(
     () =>
@@ -482,15 +478,14 @@ export function WatchShelfPanel() {
     }
 
     const finalLanguage: Language | null =
-      langFilter !== "ALL"
-        ? langFilter
-        : manualComposerLang ??
-          inferWatchVideoLanguage({
-            title: resolvedTitle,
-            authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
-            captionLanguage: resolvedCaptionLanguage,
-            transcript: pastedTranscript,
-          });
+      manualComposerLang ??
+      inferWatchVideoLanguage({
+        title: resolvedTitle,
+        authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
+        captionLanguage: resolvedCaptionLanguage,
+        transcript: pastedTranscript,
+      }) ??
+      (langFilter !== "ALL" ? langFilter : null);
 
     setSavingMode(null);
 
@@ -719,27 +714,28 @@ export function WatchShelfPanel() {
                       : `youtube.com/watch?v=${parsedPreviewId}`}
                 </div>
               </div>
-              {langFilter === "ALL" &&
-                !duplicateVideo &&
-                !loadingPreview &&
-                resolvedComposerLang && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setManualComposerLang(
-                        resolvedComposerLang === "JP" ? "FR" : "JP"
-                      )
-                    }
-                    title={
-                      isPt
-                        ? "Idioma detectado. Toque para trocar."
-                        : "Detected language. Tap to switch."
-                    }
-                    className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                  >
-                    {resolvedComposerLang}
-                  </button>
-                )}
+              {!duplicateVideo && !loadingPreview && resolvedComposerLang && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setManualComposerLang(
+                      resolvedComposerLang === "JP" ? "FR" : "JP"
+                    )
+                  }
+                  title={
+                    isPt
+                      ? "Idioma detectado. Toque para trocar."
+                      : "Detected language. Tap to switch."
+                  }
+                  className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                    langFilter !== "ALL" && resolvedComposerLang !== langFilter
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {resolvedComposerLang}
+                </button>
+              )}
             </div>
           )}
 
