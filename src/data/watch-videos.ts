@@ -1261,24 +1261,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Dias de chuva no Japão",
     keyPhrases: [
       {
-        term: "梅雨（つゆ）",
-        meaning: "rainy season",
-        meaningPt: "estação das chuvas",
+        term: "心が落ち着く（こころがおちつく）",
+        meaning: "to feel calm and relaxed",
+        meaningPt: "sentir-se calmo e relaxado",
       },
       {
-        term: "傘をさす（かさをさす）",
-        meaning: "to hold up an umbrella",
-        meaningPt: "abrir e segurar o guarda-chuva",
+        term: "じめじめする",
+        meaning: "to feel damp and humid",
+        meaningPt: "ficar úmido e abafado",
       },
       {
-        term: "濡れる（ぬれる）",
-        meaning: "to get wet",
-        meaningPt: "ficar molhado",
+        term: "びしょ濡れ（びしょぬれ）",
+        meaning: "soaking wet, drenched",
+        meaningPt: "encharcado",
       },
       {
-        term: "気分が下がる（きぶんがさがる）",
-        meaning: "to feel down",
-        meaningPt: "ficar desanimado",
+        term: "滑って転ぶ（すべってころぶ）",
+        meaning: "to slip and fall",
+        meaningPt: "escorregar e cair",
+      },
+      {
+        term: "憂鬱（ゆううつ）",
+        meaning: "gloomy, downhearted",
+        meaningPt: "melancólico, desanimado",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "雨[あめ]の日[ひ]が大好[だいす]きだと言[い]った女性[じょせい]は、どうして雨[あめ]が好[す]きなのですか。",
+        options: [
+          "雨[あめ]の日[ひ]はお店[みせ]が空[す]いていて買[か]い物[もの]しやすいから。",
+          "雨[あめ]の日[ひ]は学校[がっこう]や仕事[しごと]が休[やす]みになるから。",
+          "心[こころ]が休[やす]まって、落[お]ち着[つ]くから。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "She says she loves the sound of rain on her umbrella and that rainy days make her feel relaxed and calm (心が休まる, 心が落ち着く).",
+        explanationPt:
+          "Ela diz que adora o som da chuva no guarda-chuva e que os dias de chuva fazem a mente descansar e se acalmar (心が休まる, 心が落ち着く).",
+      },
+      {
+        question:
+          "雨[あめ]の日[ひ]が嫌[きら]いな理由[りゆう]として、インタビューで挙[あ]げられたものはどれですか。",
+        options: [
+          "電車[でんしゃ]がいつも止[と]まって家[いえ]に帰[かえ]れないこと。",
+          "じめじめして、びしょ濡[ぬ]れになったり滑[すべ]って転[ころ]んだりすること。",
+          "雨[あめ]の音[おと]がうるさくて夜[よる]まったく眠[ねむ]れないこと。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Interviewees mention feeling damp and humid (じめじめする), getting soaking wet (びしょ濡れ), and even slipping and falling while walking.",
+        explanationPt:
+          "Os entrevistados citam o clima úmido e abafado (じめじめする), ficar encharcado (びしょ濡れ) e até escorregar e cair caminhando.",
+      },
+      {
+        question:
+          "雨[あめ]の今日[きょう]、二人[ふたり]連[づ]れの人[ひと]たちは何[なに]をしてきましたか。",
+        options: [
+          "映画[えいが]を見[み]てきた。",
+          "公園[こうえん]でピクニックをしてきた。",
+          "美術館[びじゅつかん]で絵[え]を見[み]てきた。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "When asked how they spend rainy days, the pair says that today they went to see a movie together (今日は映画を見てきた).",
+        explanationPt:
+          "Quando perguntados sobre como passam dias chuvosos, os dois contam que hoje foram assistir a um filme (今日は映画を見てきた).",
       },
     ],
   },
