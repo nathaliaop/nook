@@ -1771,24 +1771,73 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Hábitos tipicamente japoneses",
     keyPhrases: [
       {
-        term: "歩きスマホ（あるきスマホ）",
-        meaning: "looking at a phone while walking",
-        meaningPt: "mexer no celular andando",
+        term: "新鮮（しんせん）",
+        meaning: "fresh (e.g. fresh fish)",
+        meaningPt: "fresco (ex: peixe fresco)",
       },
       {
-        term: "変化する（へんかする）",
-        meaning: "to change over time",
-        meaningPt: "mudar com o tempo",
+        term: "和食（わしょく）",
+        meaning: "traditional Japanese cuisine",
+        meaningPt: "culinária tradicional japonesa",
       },
       {
-        term: "若い頃（わかいころ）",
-        meaning: "when one was young",
-        meaningPt: "quando era jovem",
+        term: "思いやり（おもいやり）",
+        meaning: "thoughtfulness, consideration for others",
+        meaningPt: "consideração, empatia pelos outros",
       },
       {
-        term: "完璧（かんぺき）",
-        meaning: "perfect",
-        meaningPt: "perfeito",
+        term: "気遣い（きづかい）",
+        meaning: "care, attentiveness to others",
+        meaningPt: "cuidado, atenção ao próximo",
+      },
+      {
+        term: "表現が豊か（ひょうげんがゆたか）",
+        meaning: "rich in expressions",
+        meaningPt: "rico em expressões",
+      },
+    ],
+    comprehension: [
+      {
+        question:
+          "最初[さいしょ]にインタビューされた人[ひと]は、日本[にほん]のどんなところが一番[いちばん]いいと言[い]っていますか。",
+        options: [
+          "電車[でんしゃ]やバスがとても安[やす]くて便利[べんり]なところ。",
+          "高[たか]い山[やま]がたくさんあってスキーができるところ。",
+          "周[まわ]りが海[うみ]なので、新鮮[しんせん]な魚[さかな]がいつでも手[て]に入[はい]るところ。",
+        ],
+        correctIndex: 2,
+        explanation:
+          "He says that because Japan is surrounded by the sea, being able to get fresh fish anytime (新鮮な魚がいつでも手に入る) is its best feature.",
+        explanationPt:
+          "Ele diz que, como o Japão é cercado pelo mar, o melhor ponto é poder encontrar peixe fresco a qualquer momento (新鮮な魚がいつでも手に入る).",
+      },
+      {
+        question:
+          "「思[おも]いやり」のひとつの例[れい]として、インタビューされた男性[だんせい]は何[なに]を挙[あ]げましたか。",
+        options: [
+          "食事[しょくじ]に行[い]った時[とき]、作[つく]った人[ひと]のために残[のこ]さず食[た]べること。",
+          "毎日[まいにち]朝早[あさはや]く起[お]きて近所[きんじょ]の道[みち]を掃除[そうじ]すること。",
+          "外国[がいこく]の友達[ともだち]に手紙[てがみ]をたくさん書[か]くこと。",
+        ],
+        correctIndex: 0,
+        explanation:
+          "He explains that eating out and finishing your meal without leaving leftovers (残さないで食べてくる) is one example of 思いやり toward the person who cooked it.",
+        explanationPt:
+          "Ele explica que, ao comer fora, terminar a refeição sem deixar sobras (残さないで食べてくる) é um exemplo de 思いやり por quem preparou a comida.",
+      },
+      {
+        question:
+          "日本語[にほんご]の表現[ひょうげん]が豊[ゆた]かだという例[れい]として、何[なに]について十種類[じゅっしゅるい]くらいの言[い]い方[かた]があると話[はな]していましたか。",
+        options: [
+          "雨[あめ]の降[ふ]り方[かた]。",
+          "雪[ゆき]の言[い]い方[かた]。",
+          "風[かぜ]の強[つよ]さ。",
+        ],
+        correctIndex: 1,
+        explanation:
+          "He points out that Japanese has around ten different ways to talk about snow (such as 細雪 and 淡雪), which shows how rich its expressions are.",
+        explanationPt:
+          "Ele comenta que o japonês tem cerca de dez jeitos diferentes de falar sobre neve (como 細雪 e 淡雪), o que mostra como suas expressões são ricas.",
       },
     ],
   },
