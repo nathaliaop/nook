@@ -4,8 +4,8 @@ export interface TadokuBookItem {
   id: string;
   language: "JP";
   levelNumber: 1 | 2;
-  levelLabel: "Level 1" | "Level 2";
-  levelLabelPt: "Nível 1" | "Nível 2";
+  levelLabel: "Level 1 (N5)" | "Level 2 (N4)";
+  levelLabelPt: "Nível 1 (N5)" | "Nível 2 (N4)";
   tadokuUrl: string;
   title: string;
   englishTitle: string;
@@ -23,8 +23,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-64041",
     language: "JP",
     levelNumber: 1,
-    levelLabel: "Level 1",
-    levelLabelPt: "Nível 1",
+    levelLabel: "Level 1 (N5)",
+    levelLabelPt: "Nível 1 (N5)",
     tadokuUrl: "https://tadoku.org/japanese/book/64041/",
     title: "京都のかえると大阪のかえる",
     englishTitle: "The Frog of Kyoto and the Frog of Osaka",
@@ -75,8 +75,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-8884",
     language: "JP",
     levelNumber: 1,
-    levelLabel: "Level 1",
-    levelLabelPt: "Nível 1",
+    levelLabel: "Level 1 (N5)",
+    levelLabelPt: "Nível 1 (N5)",
     tadokuUrl: "https://tadoku.org/japanese/book/8884/",
     title: "ディアさんの冬休み",
     englishTitle: "Dia's Winter Vacation",
@@ -127,8 +127,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-6873",
     language: "JP",
     levelNumber: 1,
-    levelLabel: "Level 1",
-    levelLabelPt: "Nível 1",
+    levelLabel: "Level 1 (N5)",
+    levelLabelPt: "Nível 1 (N5)",
     tadokuUrl: "https://tadoku.org/japanese/book/6873/",
     title: "日本の城",
     englishTitle: "Japanese Castles",
@@ -179,8 +179,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-44313",
     language: "JP",
     levelNumber: 2,
-    levelLabel: "Level 2",
-    levelLabelPt: "Nível 2",
+    levelLabel: "Level 2 (N4)",
+    levelLabelPt: "Nível 2 (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/44313/",
     title: "夜の図書館",
     englishTitle: "The Library at Night",
@@ -231,8 +231,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-6987",
     language: "JP",
     levelNumber: 2,
-    levelLabel: "Level 2",
-    levelLabelPt: "Nível 2",
+    levelLabel: "Level 2 (N4)",
+    levelLabelPt: "Nível 2 (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/6987/",
     title: "北海道",
     englishTitle: "Hokkaido",
@@ -283,8 +283,8 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     id: "tadoku-5494",
     language: "JP",
     levelNumber: 2,
-    levelLabel: "Level 2",
-    levelLabelPt: "Nível 2",
+    levelLabel: "Level 2 (N4)",
+    levelLabelPt: "Nível 2 (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/5494/",
     title: "ヴィトリアレジア ブラジル先住民のお話から",
     englishTitle: "Victoria Regia (An Indigenous Brazilian Legend)",
