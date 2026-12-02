@@ -43,12 +43,16 @@ export function WatchVideoView({
     subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
 
   const embedUrl = useMemo(
-    () => getYoutubeEmbedUrl(video.youtubeId),
-    [video.youtubeId]
+    () =>
+      getYoutubeEmbedUrl(video.youtubeId, {
+        startSeconds: video.startSeconds,
+        endSeconds: video.endSeconds,
+      }),
+    [video.youtubeId, video.startSeconds, video.endSeconds]
   );
   const watchUrl = useMemo(
-    () => getYoutubeWatchUrl(video.youtubeId),
-    [video.youtubeId]
+    () => getYoutubeWatchUrl(video.youtubeId, video.startSeconds),
+    [video.youtubeId, video.startSeconds]
   );
 
   // Register video-scoped Ask Nook context so the learner can ask about any phrase they heard
@@ -163,6 +167,13 @@ export function WatchVideoView({
             </h2>
             {showSubtitle && (
               <p className="text-xs text-[var(--nook-ink-muted)]">{subtitle}</p>
+            )}
+            {typeof video.endSeconds === "number" && (
+              <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+                {isPt
+                  ? "Trecho recortado para cerca de 3 minutos. Avance na barra se quiser ver o episódio inteiro."
+                  : "Trimmed to a concise 3-minute clip. Scrub forward anytime to keep watching."}
+              </p>
             )}
           </div>
 

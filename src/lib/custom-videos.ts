@@ -64,12 +64,51 @@ export function getYoutubeThumbnailUrl(youtubeId: string): string {
   return `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`;
 }
 
-export function getYoutubeEmbedUrl(youtubeId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1`;
+export function getYoutubeEmbedUrl(
+  youtubeId: string,
+  options?: { startSeconds?: number; endSeconds?: number }
+): string {
+  const url = new URL(`https://www.youtube-nocookie.com/embed/${youtubeId}`);
+  url.searchParams.set("rel", "0");
+  url.searchParams.set("modestbranding", "1");
+
+  const start =
+    typeof options?.startSeconds === "number" &&
+    Number.isFinite(options.startSeconds) &&
+    options.startSeconds > 0
+      ? Math.floor(options.startSeconds)
+      : null;
+  const end =
+    typeof options?.endSeconds === "number" &&
+    Number.isFinite(options.endSeconds) &&
+    options.endSeconds > 0
+      ? Math.floor(options.endSeconds)
+      : null;
+
+  if (start !== null) {
+    url.searchParams.set("start", String(start));
+  }
+  if (end !== null && (start === null || end > start)) {
+    url.searchParams.set("end", String(end));
+  }
+
+  return url.toString();
 }
 
-export function getYoutubeWatchUrl(youtubeId: string): string {
-  return `https://www.youtube.com/watch?v=${youtubeId}`;
+export function getYoutubeWatchUrl(
+  youtubeId: string,
+  startSeconds?: number
+): string {
+  const url = new URL("https://www.youtube.com/watch");
+  url.searchParams.set("v", youtubeId);
+  if (
+    typeof startSeconds === "number" &&
+    Number.isFinite(startSeconds) &&
+    startSeconds > 0
+  ) {
+    url.searchParams.set("t", `${Math.floor(startSeconds)}s`);
+  }
+  return url.toString();
 }
 
 export function toWatchCompletedId(videoId: string): string {

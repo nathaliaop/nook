@@ -42,15 +42,23 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(extractYoutubeVideoId("https://youtube.com/watch?v=short")).toBeNull();
   });
 
-  it("builds privacy-enhanced embed, 16:9 thumbnail, and fallback watch URLs", () => {
+  it("builds privacy-enhanced embed, 16:9 thumbnail, timestamp-trimmed, and fallback watch URLs", () => {
     expect(getYoutubeThumbnailUrl("4yggy1N3jQ8")).toBe(
       "https://i.ytimg.com/vi/4yggy1N3jQ8/mqdefault.jpg"
     );
     expect(getYoutubeEmbedUrl("4yggy1N3jQ8")).toBe(
       "https://www.youtube-nocookie.com/embed/4yggy1N3jQ8?rel=0&modestbranding=1"
     );
+    expect(
+      getYoutubeEmbedUrl("D8A2q3awnsU", { startSeconds: 8, endSeconds: 188 })
+    ).toBe(
+      "https://www.youtube-nocookie.com/embed/D8A2q3awnsU?rel=0&modestbranding=1&start=8&end=188"
+    );
     expect(getYoutubeWatchUrl("4yggy1N3jQ8")).toBe(
       "https://www.youtube.com/watch?v=4yggy1N3jQ8"
+    );
+    expect(getYoutubeWatchUrl("D8A2q3awnsU", 8)).toBe(
+      "https://www.youtube.com/watch?v=D8A2q3awnsU&t=8s"
     );
     expect(toWatchCompletedId("fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
     expect(toWatchCompletedId("watch:fr-1j1q-dormir")).toBe("watch:fr-1j1q-dormir");
@@ -74,12 +82,12 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(restored?.channel).toBe("朝日小学生新聞");
   });
 
-  it("validates curated catalog: FR has only official 1 jour, 1 question episodes with 3 questions each, JP is empty for now", () => {
+  it("validates curated catalog across French (1 jour, 1 question and Easy French) and Japanese (Easy Languages)", () => {
     const frVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "FR");
     const jpVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "JP");
 
-    expect(frVideos.length).toBeGreaterThanOrEqual(8);
-    expect(jpVideos).toHaveLength(0);
+    expect(frVideos.length).toBeGreaterThanOrEqual(12);
+    expect(jpVideos.length).toBeGreaterThanOrEqual(8);
 
     const seenIds = new Set<string>();
     const seenYt = new Set<string>();
@@ -89,10 +97,19 @@ describe("Desk Watch video helpers and curated catalog", () => {
       seenIds.add(v.id);
       seenYt.add(v.youtubeId);
 
-      expect(v.channel).toBe("1 jour, 1 question");
+      expect(["1 jour, 1 question", "Easy French", "Easy Languages"]).toContain(
+        v.channel
+      );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
       expect(v.keyPhrases.length).toBeGreaterThanOrEqual(3);
-      expect(v.comprehension).toHaveLength(3);
+
+      if (v.endSeconds !== undefined) {
+        expect(v.endSeconds).toBeGreaterThan(v.startSeconds ?? 0);
+      }
+
+      if (v.channel === "1 jour, 1 question") {
+        expect(v.comprehension).toHaveLength(3);
+      }
       for (const q of v.comprehension ?? []) {
         expect(q.options.length).toBe(3);
         expect(q.correctIndex).toBeGreaterThanOrEqual(0);

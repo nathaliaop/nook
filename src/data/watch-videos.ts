@@ -17,6 +17,8 @@ export interface WatchVideoItem {
   youtubeId: string;
   channel: string;
   durationLabel?: string;
+  startSeconds?: number;
+  endSeconds?: number;
   levelBadge?: ReadingLevelBadge;
   title: string;
   englishTitle: string;
@@ -28,8 +30,9 @@ export interface WatchVideoItem {
 
 /**
  * Curated Watch shelf catalog.
- * French currently features official "1 jour, 1 question" (@1jour1questionFR) episodes.
- * Japanese is intentionally empty for now while we curate the best native series.
+ * French features official "1 jour, 1 question" (@1jour1questionFR) explainers
+ * plus trimmed 3-minute "Easy French" (@EasyFrench) street interviews.
+ * Japanese features trimmed 3-minute "Easy Japanese" (@easylanguages) street interviews.
  */
 export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
   {
@@ -829,6 +832,440 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
           "Plus l'enfant grandit, plus ses parents lui demandent son avis et lui laissent de liberté pour l'aider à devenir un adulte indépendant et épanoui.",
         explanationPt:
           "Quanto mais a criança cresce, mais os pais pedem sua opinião e dão liberdade de escolha para ajudá-la a se tornar um adulto independente.",
+      },
+    ],
+  },
+  // --- Easy French (trimmed 3-minute Paris street interviews) ---
+  {
+    id: "fr-ef-paris-like-dislike",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "At3ZJO0VVI4",
+    channel: "Easy French",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (B1)",
+    title: "Ce que les Parisiens aiment et détestent à Paris",
+    englishTitle: "What Parisians like and dislike about Paris",
+    portugueseTitle: "O que os parisienses amam e detestam em Paris",
+    keyPhrases: [
+      {
+        term: "la circulation",
+        meaning: "traffic",
+        meaningPt: "o trânsito",
+      },
+      {
+        term: "être blindé de monde",
+        meaning: "to be packed with people (colloquial)",
+        meaningPt: "estar lotado de gente (coloquial)",
+      },
+      {
+        term: "la propreté",
+        meaning: "cleanliness",
+        meaningPt: "a limpeza",
+      },
+      {
+        term: "les travaux partout",
+        meaning: "roadwork and construction everywhere",
+        meaningPt: "obras por toda parte",
+      },
+    ],
+  },
+  {
+    id: "fr-ef-doing-today",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "Aw2YIpLOGHY",
+    channel: "Easy French",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (B1)",
+    title: "Paris, qu'est-ce que vous faites aujourd'hui ?",
+    englishTitle: "Paris, what are you doing today?",
+    portugueseTitle: "Paris, o que você vai fazer hoje?",
+    keyPhrases: [
+      {
+        term: "se balader",
+        meaning: "to stroll around (casual)",
+        meaningPt: "dar uma volta (informal)",
+      },
+      {
+        term: "reconversion professionnelle",
+        meaning: "career change",
+        meaningPt: "transição de carreira",
+      },
+      {
+        term: "se lever sans effort",
+        meaning: "to get up effortlessly",
+        meaningPt: "levantar sem esforço",
+      },
+      {
+        term: "mes points forts",
+        meaning: "my strengths",
+        meaningPt: "meus pontos fortes",
+      },
+    ],
+  },
+  {
+    id: "fr-ef-french-happy",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "cXssr8PPRp0",
+    channel: "Easy French",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (B1)",
+    title: "Qu'est-ce qui rend les Français heureux ?",
+    englishTitle: "What makes the French happy?",
+    portugueseTitle: "O que faz os franceses felizes?",
+    keyPhrases: [
+      {
+        term: "rendre quelqu'un heureux",
+        meaning: "to make someone happy",
+        meaningPt: "fazer alguém feliz",
+      },
+      {
+        term: "profiter du moment",
+        meaning: "to enjoy the moment",
+        meaningPt: "aproveitar o momento",
+      },
+      {
+        term: "retrouver la spontanéité",
+        meaning: "to rediscover spontaneity",
+        meaningPt: "reencontrar a espontaneidade",
+      },
+      {
+        term: "être entouré de ses proches",
+        meaning: "to be surrounded by loved ones",
+        meaningPt: "estar cercado por pessoas queridas",
+      },
+    ],
+  },
+  {
+    id: "fr-ef-paris-style",
+    language: "FR",
+    origin: "curated",
+    youtubeId: "C2nA_FSX97M",
+    channel: "Easy French",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Stretch (B1+)",
+    title: "Le style vestimentaire à Paris",
+    englishTitle: "Paris street style explained by locals",
+    portugueseTitle: "O estilo das ruas de Paris explicado por locais",
+    keyPhrases: [
+      {
+        term: "les codes vestimentaires",
+        meaning: "dress codes",
+        meaningPt: "os códigos de vestimenta",
+      },
+      {
+        term: "une braderie",
+        meaning: "a big street flea market or sale",
+        meaningPt: "uma grande feira de rua ou bazar",
+      },
+      {
+        term: "être à l'aise",
+        meaning: "to feel comfortable",
+        meaningPt: "sentir-se confortável",
+      },
+      {
+        term: "s'habiller simplement",
+        meaning: "to dress simply",
+        meaningPt: "vestir-se de forma simples",
+      },
+    ],
+  },
+  // --- Easy Japanese (trimmed 3-minute street interviews on Easy Languages) ---
+  {
+    id: "jp-ej-happy",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "D8A2q3awnsU",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (N4)",
+    title: "何があなたを幸せにしますか？",
+    englishTitle: "What makes you happy?",
+    portugueseTitle: "O que faz você feliz?",
+    keyPhrases: [
+      {
+        term: "幸せ（しあわせ）",
+        meaning: "happy, happiness",
+        meaningPt: "feliz, felicidade",
+      },
+      {
+        term: "元気の源（げんきのみなもと）",
+        meaning: "source of energy",
+        meaningPt: "fonte de energia",
+      },
+      {
+        term: "成長（せいちょう）",
+        meaning: "growth (e.g. a child growing up)",
+        meaningPt: "crescimento",
+      },
+      {
+        term: "普段（ふだん）",
+        meaning: "usually, in daily life",
+        meaningPt: "normalmente, no dia a dia",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-rain",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "XneUvKLO06o",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (N4)",
+    title: "日本の雨の日",
+    englishTitle: "Rain in Japan",
+    portugueseTitle: "Dias de chuva no Japão",
+    keyPhrases: [
+      {
+        term: "梅雨（つゆ）",
+        meaning: "rainy season",
+        meaningPt: "estação das chuvas",
+      },
+      {
+        term: "傘をさす（かさをさす）",
+        meaning: "to hold up an umbrella",
+        meaningPt: "abrir e segurar o guarda-chuva",
+      },
+      {
+        term: "濡れる（ぬれる）",
+        meaning: "to get wet",
+        meaningPt: "ficar molhado",
+      },
+      {
+        term: "気分が下がる（きぶんがさがる）",
+        meaning: "to feel down",
+        meaningPt: "ficar desanimado",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-christmas",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "7OAuokdCp8s",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (N4)",
+    title: "日本のクリスマス",
+    englishTitle: "Christmas in Japan",
+    portugueseTitle: "O Natal no Japão",
+    keyPhrases: [
+      {
+        term: "過ごす（すごす）",
+        meaning: "to spend time",
+        meaningPt: "passar o tempo",
+      },
+      {
+        term: "イルミネーション",
+        meaning: "winter holiday light displays",
+        meaningPt: "iluminação de Natal",
+      },
+      {
+        term: "恋人（こいびと）",
+        meaning: "partner, boyfriend or girlfriend",
+        meaningPt: "namorado ou namorada",
+      },
+      {
+        term: "プレゼント交換（こうかん）",
+        meaning: "gift exchange",
+        meaningPt: "troca de presentes",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-student-life",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "_p1hJg0D5QE",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Steady (N4)",
+    title: "日本の学生生活",
+    englishTitle: "Student life in Japan",
+    portugueseTitle: "Vida estudantil no Japão",
+    keyPhrases: [
+      {
+        term: "部活（ぶかつ）",
+        meaning: "school club activities",
+        meaningPt: "atividades de clube escolar",
+      },
+      {
+        term: "受験（じゅけん）",
+        meaning: "taking entrance exams",
+        meaningPt: "prestar vestibular ou exame de admissão",
+      },
+      {
+        term: "アルバイト",
+        meaning: "part-time job",
+        meaningPt: "trabalho de meio período",
+      },
+      {
+        term: "大学生（だいがくせい）",
+        meaning: "university student",
+        meaningPt: "estudante universitário",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-transport",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "1cncN37SLuI",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Stretch (N3)",
+    title: "日本の公共交通機関",
+    englishTitle: "Public transportation in Japan",
+    portugueseTitle: "Transporte público no Japão",
+    keyPhrases: [
+      {
+        term: "満員電車（まんいんでんしゃ）",
+        meaning: "packed commuter train",
+        meaningPt: "trem lotado",
+      },
+      {
+        term: "乗り換え（のりかえ）",
+        meaning: "train or bus transfer",
+        meaningPt: "baldeação",
+      },
+      {
+        term: "時間通り（じかんどおり）",
+        meaning: "right on time",
+        meaningPt: "pontualmente no horário",
+      },
+      {
+        term: "通勤（つうきん）",
+        meaning: "commuting to work",
+        meaningPt: "trajeto para o trabalho",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-onomatopoeia",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "63epkh7SR98",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Stretch (N3)",
+    title: "日本語のオノマトペ",
+    englishTitle: "Japanese onomatopoeia",
+    portugueseTitle: "Onomatopeias em japonês",
+    keyPhrases: [
+      {
+        term: "じろじろ見る",
+        meaning: "to stare intently at someone",
+        meaningPt: "encarar fixamente",
+      },
+      {
+        term: "ちらちら見る",
+        meaning: "to glance repeatedly",
+        meaningPt: "dar olhadinhas repetidas",
+      },
+      {
+        term: "ぎりぎり",
+        meaning: "just barely in time",
+        meaningPt: "por pouco, bem em cima da hora",
+      },
+      {
+        term: "わくわくする",
+        meaning: "to feel excited",
+        meaningPt: "ficar empolgado",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-slang",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "qK--SAlGD0Q",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Stretch (N3)",
+    title: "日本語のスラング",
+    englishTitle: "Japanese slang words",
+    portugueseTitle: "Gírias em japonês",
+    keyPhrases: [
+      {
+        term: "サボる",
+        meaning: "to skip class or slack off (from sabotage)",
+        meaningPt: "matar aula ou enrolar",
+      },
+      {
+        term: "バグる",
+        meaning: "to glitch out or freeze up",
+        meaningPt: "bugar ou dar pane",
+      },
+      {
+        term: "略（りゃく）",
+        meaning: "abbreviation, shortened form",
+        meaningPt: "abreviação",
+      },
+      {
+        term: "やばい",
+        meaning: "wild, amazing, or terrible depending on context",
+        meaningPt: "insano, incrível ou tenso (depende do contexto)",
+      },
+    ],
+  },
+  {
+    id: "jp-ej-typical",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "qzzweIQoIOU",
+    channel: "Easy Languages",
+    durationLabel: "3 min clip",
+    startSeconds: 8,
+    endSeconds: 188,
+    levelBadge: "Stretch (N3)",
+    title: "典型的な日本",
+    englishTitle: "Typical Japanese habits",
+    portugueseTitle: "Hábitos tipicamente japoneses",
+    keyPhrases: [
+      {
+        term: "歩きスマホ（あるきスマホ）",
+        meaning: "looking at a phone while walking",
+        meaningPt: "mexer no celular andando",
+      },
+      {
+        term: "変化する（へんかする）",
+        meaning: "to change over time",
+        meaningPt: "mudar com o tempo",
+      },
+      {
+        term: "若い頃（わかいころ）",
+        meaning: "when one was young",
+        meaningPt: "quando era jovem",
+      },
+      {
+        term: "完璧（かんぺき）",
+        meaning: "perfect",
+        meaningPt: "perfeito",
       },
     ],
   },
