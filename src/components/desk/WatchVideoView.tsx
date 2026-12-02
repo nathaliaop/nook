@@ -32,6 +32,7 @@ interface WatchVideoViewProps {
   onDeleteCustom?: () => void;
   quizGenStatus?: WatchQuizGenStatus;
   onRetryQuiz?: () => void;
+  onGenerateQuiz?: () => void;
   onGenerateFromTranscript?: (transcript: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function WatchVideoView({
   onDeleteCustom,
   quizGenStatus = "idle",
   onRetryQuiz,
+  onGenerateQuiz,
   onGenerateFromTranscript,
 }: WatchVideoViewProps) {
   const { toggleWatchVideoCompleted } = useNook();
@@ -295,19 +297,39 @@ export function WatchVideoView({
                 </div>
               )}
 
-              {onGenerateFromTranscript && (
+              {(onGenerateQuiz || onGenerateFromTranscript) && (
                 <div className="pt-0.5">
                   {!latePasteOpen ? (
-                    <button
-                      type="button"
-                      onClick={() => setLatePasteOverride(true)}
-                      className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-                    >
-                      {isPt
-                        ? "+ Colar transcrição para gerar quiz"
-                        : "+ Paste transcript to generate quiz"}
-                    </button>
-                  ) : (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {onGenerateQuiz && quizGenStatus === "idle" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLatePasteOverride(null);
+                            onGenerateQuiz();
+                          }}
+                          className="text-xs font-medium text-[var(--nook-accent)] underline decoration-dotted underline-offset-2 transition-opacity hover:opacity-85"
+                        >
+                          {isPt ? "Gerar quiz" : "Generate quiz"}
+                        </button>
+                      )}
+                      {onGenerateFromTranscript && (
+                        <button
+                          type="button"
+                          onClick={() => setLatePasteOverride(true)}
+                          className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
+                        >
+                          {onGenerateQuiz && quizGenStatus === "idle"
+                            ? isPt
+                              ? "+ Colar transcrição"
+                              : "+ Paste transcript"
+                            : isPt
+                              ? "+ Colar transcrição para gerar quiz"
+                              : "+ Paste transcript to generate quiz"}
+                        </button>
+                      )}
+                    </div>
+                  ) : onGenerateFromTranscript ? (
                     <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-[var(--nook-ink)]">
@@ -374,7 +396,7 @@ export function WatchVideoView({
                         </button>
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
             </>

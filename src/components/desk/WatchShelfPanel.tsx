@@ -77,7 +77,8 @@ export function WatchShelfPanel() {
     AI_INPUT_LIMITS.watchRawTranscriptChars,
     { autoClearMs: 7_000 }
   );
-  const [savingCustom, setSavingCustom] = useState(false);
+  const [savingMode, setSavingMode] = useState<"quiz" | "plain" | null>(null);
+  const savingCustom = savingMode !== null;
   const [composerError, setComposerError] = useState<string | null>(null);
 
   // Per-video background quiz generation tracking
@@ -389,7 +390,7 @@ export function WatchShelfPanel() {
     setAddOpen(false);
   }, []);
 
-  const handleSaveCustomVideo = async () => {
+  const handleSaveCustomVideo = async (options?: { skipQuiz?: boolean }) => {
     if (duplicateVideo) {
       resetComposer();
       openVideo(duplicateVideo.id);
@@ -406,7 +407,8 @@ export function WatchShelfPanel() {
       return;
     }
 
-    setSavingCustom(true);
+    const skipQuiz = Boolean(options?.skipQuiz);
+    setSavingMode(skipQuiz ? "plain" : "quiz");
     setComposerError(null);
 
     let resolvedTitle =
@@ -440,10 +442,11 @@ export function WatchShelfPanel() {
       }
     }
 
-    setSavingCustom(false);
+    setSavingMode(null);
 
     const manualTranscript = pastedTranscript.trim();
     const shouldGenerateQuiz =
+      !skipQuiz &&
       aiAllowed &&
       (manualTranscript.length >= 40 || captionCheckState !== "warning");
 
@@ -501,6 +504,13 @@ export function WatchShelfPanel() {
               }
             : undefined
         }
+        onGenerateQuiz={
+          aiAllowed && openVideoItem.origin === "custom"
+            ? () => {
+                void triggerBackgroundQuiz(openVideoItem);
+              }
+            : undefined
+        }
         onGenerateFromTranscript={
           aiAllowed && openVideoItem.origin === "custom"
             ? (transcript) => {
@@ -515,6 +525,12 @@ export function WatchShelfPanel() {
   }
 
   const hasManualTranscript = pastedTranscript.trim().length >= 40;
+  const canOfferSkipQuiz = Boolean(
+    aiAllowed &&
+      parsedPreviewId &&
+      !duplicateVideo &&
+      (captionCheckState !== "warning" || hasManualTranscript)
+  );
 
   const localizeLevelBadge = (
     badge: NonNullable<WatchVideoItem["levelBadge"]>
@@ -798,18 +814,34 @@ export function WatchShelfPanel() {
             </div>
           )}
 
-          <div className="flex justify-end text-xs">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 text-xs">
+            {canOfferSkipQuiz && (
+              <button
+                type="button"
+                disabled={!urlInput.trim() || savingCustom}
+                onClick={() => void handleSaveCustomVideo({ skipQuiz: true })}
+                className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-40"
+              >
+                {savingMode === "plain"
+                  ? isPt
+                    ? "Salvando..."
+                    : "Saving..."
+                  : isPt
+                    ? "Salvar sem quiz"
+                    : "Save without quiz"}
+              </button>
+            )}
             <button
               type="button"
               disabled={!urlInput.trim() || savingCustom}
               onClick={() => void handleSaveCustomVideo()}
-              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {duplicateVideo
                 ? isPt
                   ? "Abrir vídeo existente"
                   : "Open existing video"
-                : savingCustom
+                : savingMode === "quiz"
                   ? isPt
                     ? "Salvando..."
                     : "Saving..."
