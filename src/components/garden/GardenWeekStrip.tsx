@@ -64,14 +64,14 @@ export function GardenWeekStrip() {
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Últimos 7 dias" : "Last 7 days"}
+          {isPt ? "Almanaque" : "Almanac"}
         </h2>
 
         <Link
           href="/garden/calendar"
           className="font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-80"
         >
-          {isPt ? "Abrir calendário completo →" : "Open full calendar →"}
+          {isPt ? "Abrir diário completo →" : "Open full journal →"}
         </Link>
       </div>
 
