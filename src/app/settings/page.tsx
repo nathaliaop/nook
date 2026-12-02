@@ -9,11 +9,6 @@ import {
   parseBackupPayload,
   type BackupSummary,
 } from "@/lib/backup";
-import {
-  readChatTtsProvider,
-  writeChatTtsProvider,
-  type ChatTtsProvider,
-} from "@/lib/audio/tts-provider-pref";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
 import { getActiveTimezone, getTimezoneShortLabel } from "@/lib/fsrs";
@@ -45,10 +40,8 @@ export default function SettingsPage() {
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
-    isAdmin,
     docsSyncAvailable,
     weeklyDocSyncEligible,
-    elevenLabsConfigured,
     syncStatus,
     syncError,
     pendingOfflineCount,
@@ -76,26 +69,10 @@ export default function SettingsPage() {
   const [backupError, setBackupError] = useState<string | null>(null);
   const [dailySnapshots, setDailySnapshots] = useState<DailyBackupRecord[]>([]);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
-  const [chatTtsProvider, setChatTtsProvider] = useState<ChatTtsProvider>("google");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const tripActive = Boolean(state.settings.tripModeStartedAt);
   const supabaseReady = isSupabaseConfigured();
-
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) setChatTtsProvider(readChatTtsProvider());
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleSelectChatTtsProvider = (next: ChatTtsProvider) => {
-    setChatTtsProvider(next);
-    writeChatTtsProvider(next);
-  };
 
   useEffect(() => {
     if (!hydrated) return;
@@ -392,53 +369,6 @@ export default function SettingsPage() {
             onChange={(e) => setAutoPlayAudio(e.target.checked)}
           />
         </label>
-
-        {isAdmin && (
-          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-sm font-medium text-[var(--nook-ink)]">
-                {isPt ? "Voz do chat" : "Chat voice"}
-              </div>
-              {chatTtsProvider === "elevenlabs" && !elevenLabsConfigured && (
-                <p className="text-xs text-[var(--nook-warn)]">
-                  {isPt
-                    ? "Adicione ELEVENLABS_API_KEY na Vercel para ativar."
-                    : "Add ELEVENLABS_API_KEY in Vercel to activate."}
-                </p>
-              )}
-            </div>
-
-            <div
-              role="group"
-              aria-label={isPt ? "Voz do chat" : "Chat voice"}
-              className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
-            >
-              {(
-                [
-                  { key: "google" as ChatTtsProvider, label: "Google" },
-                  { key: "elevenlabs" as ChatTtsProvider, label: "ElevenLabs" },
-                ] as const
-              ).map((opt) => {
-                const active = chatTtsProvider === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => handleSelectChatTtsProvider(opt.key)}
-                    aria-pressed={active}
-                    className={`rounded-lg px-3 py-1 transition-colors ${
-                      active
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Pause / Trip Mode */}
         <div className="flex items-center justify-between gap-4 px-5 py-4">

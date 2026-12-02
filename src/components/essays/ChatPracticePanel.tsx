@@ -5,7 +5,6 @@ import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
-import { readChatTtsProvider } from "@/lib/audio/tts-provider-pref";
 import {
   buildUnlockedChatGrammarTopics,
   isUnitUnlocked,
@@ -563,8 +562,7 @@ export function ChatPracticePanel({
       });
     };
 
-    const provider = readChatTtsProvider();
-    const cacheKey = `${provider}:${language}:${trimmed}`;
+    const cacheKey = `${language}:${trimmed}`;
     const cachedUrl = ttsCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       playBlobUrl(cachedUrl);
@@ -582,7 +580,7 @@ export function ChatPracticePanel({
     void fetch("/api/ai/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: trimmed, language, provider }),
+      body: JSON.stringify({ text: trimmed, language }),
       signal: controller.signal,
     })
       .then(async (res) => {
