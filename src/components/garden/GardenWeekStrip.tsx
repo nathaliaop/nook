@@ -100,14 +100,14 @@ export function GardenWeekStrip() {
               className="flex min-h-[76px] flex-col justify-between rounded-xl p-2 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
               style={{
                 backgroundColor: palette.bg,
-                border: `1px solid ${isToday || hasBloom ? "var(--nook-accent)" : palette.border}`,
+                border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
               }}
             >
               <div className="flex items-baseline justify-between gap-1">
                 <span
                   className={`text-[11px] leading-none ${
                     isToday
-                      ? "font-semibold text-[var(--nook-accent)]"
+                      ? "font-semibold text-[var(--nook-ink)]"
                       : "text-[var(--nook-ink-muted)]"
                   }`}
                 >
@@ -116,7 +116,7 @@ export function GardenWeekStrip() {
                 <span
                   className={`font-mono text-[11px] leading-none tabular-nums ${
                     isToday
-                      ? "font-semibold text-[var(--nook-accent)]"
+                      ? "font-semibold text-[var(--nook-ink)]"
                       : "text-[var(--nook-ink-subtle)]"
                   }`}
                 >

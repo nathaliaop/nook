@@ -312,19 +312,21 @@ export function StudyCalendarView() {
                     style={{
                       backgroundColor: palette.bg,
                       border: `1px solid ${
-                        isSelected || isToday || hasBloom
+                        hasBloom
                           ? "var(--nook-accent)"
-                          : palette.border
+                          : isSelected
+                            ? "var(--nook-ink-muted)"
+                            : palette.border
                       }`,
                       boxShadow: isSelected
-                        ? "0 0 0 2px var(--nook-accent-soft)"
+                        ? "0 0 0 1px var(--nook-border-strong)"
                         : undefined,
                     }}
                   >
                     <span
                       className={`font-mono text-xs leading-none tabular-nums ${
                         isToday
-                          ? "font-semibold text-[var(--nook-accent)]"
+                          ? "font-semibold text-[var(--nook-ink)] underline decoration-[var(--nook-ink-subtle)] underline-offset-2"
                           : "text-[var(--nook-ink)]"
                       }`}
                     >
