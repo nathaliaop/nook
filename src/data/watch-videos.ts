@@ -851,24 +851,70 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "O que os parisienses amam e detestam em Paris",
     keyPhrases: [
       {
-        term: "la circulation",
-        meaning: "traffic",
-        meaningPt: "o trânsito",
+        term: "la vie de quartier",
+        meaning: "neighborhood life",
+        meaningPt: "a vida de bairro",
       },
       {
-        term: "être blindé de monde",
-        meaning: "to be packed with people (colloquial)",
-        meaningPt: "estar lotado de gente (coloquial)",
+        term: "faire la queue",
+        meaning: "to wait in line",
+        meaningPt: "pegar fila",
       },
       {
-        term: "la propreté",
-        meaning: "cleanliness",
-        meaningPt: "a limpeza",
+        term: "la liberté d'expression",
+        meaning: "freedom of expression",
+        meaningPt: "a liberdade de expressão",
       },
       {
-        term: "les travaux partout",
-        meaning: "roadwork and construction everywhere",
-        meaningPt: "obras por toda parte",
+        term: "être insupportable",
+        meaning: "to be unbearable",
+        meaningPt: "ser insuportável",
+      },
+      {
+        term: "des cultures qui se croisent",
+        meaning: "cultures crossing paths",
+        meaningPt: "culturas que se cruzam",
+      },
+    ],
+    comprehension: [
+      {
+        question: "Quel quartier la première personne interviewée cite-t-elle comme son préféré ?",
+        options: [
+          "Le Marais, qu'elle décrit comme magnifique et cosmopolite.",
+          "Montmartre, pour ses grands centres commerciaux.",
+          "La Défense, pour ses immeubles modernes.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Elle aime la vie de quartier et cite personnellement le Marais, un quartier coloré, cosmopolite et plein de vécu.",
+        explanationPt:
+          "Ela gosta da vida de bairro e cita especialmente o Marais, que descreve como colorido, cosmopolita e cheio de história.",
+      },
+      {
+        question: "Qu'est-ce que l'un des jeunes interviewés apprécie particulièrement à Paris ?",
+        options: [
+          "Le calme absolu dans les rues le soir.",
+          "La culture artistique et la liberté d'expression.",
+          "Les prix très bas des restaurants du centre.",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Il dit aimer la culture artistique, le mouvement et surtout la liberté d'expression, qu'on ne trouve pas autant dans d'autres pays.",
+        explanationPt:
+          "Ele destaca a cultura artística, o movimento e a liberdade de expressão, algo menos comum em outros países.",
+      },
+      {
+        question: "Qu'est-ce que la femme interviewée vers 2 minutes trouve insupportable à Paris ?",
+        options: [
+          "Le manque de boulangeries dans son quartier.",
+          "La fermeture des musées pendant le week-end.",
+          "Les pigeons et le fait de devoir faire la queue pour tout, même pour acheter du pain.",
+        ],
+        correctIndex: 2,
+        explanation:
+          "Elle cite les pigeons et les files d'attente pour tout et n'importe quoi, même pour acheter du pain, même si son quartier a de très bonnes boulangeries.",
+        explanationPt:
+          "Ela reclama dos pombos e de precisar pegar fila para tudo, até para comprar pão, embora elogie as padarias do bairro (incluindo uma padaria portuguesa).",
       },
     ],
   },
