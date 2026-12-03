@@ -23,7 +23,6 @@ import {
   findDefiSubLessonIndexByLabel,
   formatDefiLessonTitle,
   getDefiSubLessons,
-  getDefiSubLessonStatus,
   resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
 import { isAiOnlyExerciseType } from "@/lib/fsrs";
@@ -516,8 +515,6 @@ function LessonRecapContent() {
     weakSpots,
     canListen,
     aiAllowed,
-    toggleUnitStudied,
-    toggleDefiLessonStudied,
     getLessonKaiwaAudioUrl,
   } = useNook();
   const { t, locale } = useMessages();
@@ -788,18 +785,6 @@ function LessonRecapContent() {
     );
   }
 
-  const effectiveStatus =
-    isDefi && activeDefiSub
-      ? getDefiSubLessonStatus(
-          unit.id,
-          activeDefiSub.index,
-          unitStatus,
-          state.settings.defiUnlockedLessons,
-          state.settings.defiSprintLessons
-        )
-      : unitStatus;
-  const effectiveIsLocked = effectiveStatus === "locked";
-
   const basePracticeItems =
     isDefi && activeDefiSub
       ? (() => {
@@ -836,14 +821,6 @@ function LessonRecapContent() {
   const selectedKanji =
     bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
 
-  const handleMarkStudied = () => {
-    if (isDefi && activeDefiSub) {
-      toggleDefiLessonStudied(unit.id, activeDefiSub.index, true);
-    } else {
-      toggleUnitStudied(unit.id, true);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Top breadcrumb */}
@@ -862,25 +839,13 @@ function LessonRecapContent() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="font-mono text-xs text-[var(--nook-ink-muted)]">
-              {displayCode} {t.lessons.recap}
-            </div>
-            <h1 className="text-lg font-semibold leading-snug text-[var(--nook-ink)]">
-              {displayTitle}
-            </h1>
+        <div className="space-y-1">
+          <div className="font-mono text-xs text-[var(--nook-ink-muted)]">
+            {displayCode} {t.lessons.recap}
           </div>
-
-          {effectiveIsLocked && (
-            <button
-              type="button"
-              onClick={handleMarkStudied}
-              className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
-            >
-              {isPt ? "Marcar como estudada" : "Mark as studied"}
-            </button>
-          )}
+          <h1 className="text-lg font-semibold leading-snug text-[var(--nook-ink)]">
+            {displayTitle}
+          </h1>
         </div>
       </div>
 
