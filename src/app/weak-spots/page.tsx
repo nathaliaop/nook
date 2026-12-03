@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -10,6 +10,11 @@ import { getStudiedBkbKanjiSet } from "@/lib/furigana";
 import type { StudyItem } from "@/types/nook";
 
 type WeakSpotFilter = "all" | "recent" | "recurring";
+
+function parseWeakSpotFilter(raw: string | null): WeakSpotFilter {
+  if (raw === "recent" || raw === "recurring") return raw;
+  return "all";
+}
 
 function describeItem(item: StudyItem, t: Messages): { primary: string; secondary: string } {
   switch (item.exerciseType) {
@@ -63,6 +68,31 @@ export default function WeakSpotsPage() {
   const [filter, setFilter] = useState<WeakSpotFilter>("all");
   const [drillItems, setDrillItems] = useState<StudyItem[] | null>(null);
 
+  useEffect(() => {
+    const syncFilter = () => {
+      const raw = new URLSearchParams(window.location.search).get("filter");
+      setFilter(parseWeakSpotFilter(raw));
+    };
+    syncFilter();
+    window.addEventListener("popstate", syncFilter);
+    return () => window.removeEventListener("popstate", syncFilter);
+  }, []);
+
+  const handleSelectFilter = (nextFilter: WeakSpotFilter) => {
+    setFilter(nextFilter);
+    try {
+      const url = new URL(window.location.href);
+      if (nextFilter === "all") {
+        url.searchParams.delete("filter");
+      } else {
+        url.searchParams.set("filter", nextFilter);
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
+  };
+
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -84,6 +114,7 @@ export default function WeakSpotsPage() {
   const handleStartDrill = () => {
     if (filteredWeakSpots.length === 0) return;
     setDrillItems(filteredWeakSpots.map((w) => w.item));
+    window.scrollTo(0, 0);
   };
 
   if (drillItems) {
@@ -101,7 +132,10 @@ export default function WeakSpotsPage() {
           completeTitle={isPt ? "Treino concluído" : "Finished weak spots drill"}
           emptyTitle={isPt ? "Nenhum ponto de atenção para treinar" : "No weak spots to drill"}
           modeLabel="Weak spots drill"
-          onBackToRecap={() => setDrillItems(null)}
+          onBackToRecap={() => {
+            setDrillItems(null);
+            window.scrollTo(0, 0);
+          }}
         />
       </div>
     );
@@ -146,7 +180,7 @@ export default function WeakSpotsPage() {
                   <button
                     key={opt.key}
                     type="button"
-                    onClick={() => setFilter(opt.key)}
+                    onClick={() => handleSelectFilter(opt.key)}
                     className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                       active
                         ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"

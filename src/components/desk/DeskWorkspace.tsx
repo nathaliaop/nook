@@ -23,7 +23,7 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 }
 
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
-  const { state, nowMs, langFilter } = useNook();
+  const { state, nowMs } = useNook();
   const { t } = useMessages();
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
@@ -44,6 +44,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   const handleSelectTab = (nextTab: DeskTab) => {
     if (nextTab === activeTab) return;
     setActiveTab(nextTab);
+    window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", nextTab);

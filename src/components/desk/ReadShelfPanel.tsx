@@ -70,18 +70,36 @@ export function ReadShelfPanel() {
     areGradedReadingPtOverlaysLoaded()
   );
 
-  // Sync open story with URL ?story=<id> so mobile OS back / swipe-back closes the story cleanly
+  // Sync open story (?story=<id>) and shelf tab (?view=read) with URL so refresh and back work cleanly
   useEffect(() => {
     const syncFromUrl = () => {
-      const storyId = new URLSearchParams(window.location.search).get("story");
+      const params = new URLSearchParams(window.location.search);
+      const storyId = params.get("story");
       setOpenReadingId(storyId);
       if (!storyId) {
         pushedStoryRef.current = false;
       }
+      setShelfTab(params.get("view") === "read" ? "read" : "unread");
     };
     syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
+
+  const handleSelectShelfTab = useCallback((nextTab: "unread" | "read") => {
+    setShelfTab(nextTab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "read");
+      if (nextTab === "read") {
+        url.searchParams.set("view", "read");
+      } else {
+        url.searchParams.delete("view");
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
   }, []);
 
   const openStory = useCallback((id: string) => {
@@ -472,7 +490,7 @@ export function ReadShelfPanel() {
             <button
               key={tab}
               type="button"
-              onClick={() => setShelfTab(tab)}
+              onClick={() => handleSelectShelfTab(tab)}
               className={`transition-colors ${
                 shelfTab === tab
                   ? "font-semibold text-[var(--nook-ink)]"

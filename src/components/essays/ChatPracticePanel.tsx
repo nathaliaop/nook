@@ -899,6 +899,7 @@ export function ChatPracticePanel({
     setError(null);
     setLastFailedTurn(null);
     setRecap(null);
+    window.scrollTo(0, 0);
   };
 
   const startConversation = async (opts: {
@@ -924,6 +925,7 @@ export function ChatPracticePanel({
     setError(null);
     setLastFailedTurn(null);
     setSending(true);
+    window.scrollTo(0, 0);
 
     try {
       const res = await fetch("/api/ai/chat", {

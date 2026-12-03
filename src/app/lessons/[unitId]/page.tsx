@@ -536,8 +536,13 @@ function LessonRecapContent() {
     return () => window.removeEventListener("popstate", syncPractice);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [practicing]);
+
   const enterPractice = () => {
     setPracticing(true);
+    window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("practice", "1");
@@ -549,6 +554,7 @@ function LessonRecapContent() {
   };
 
   const exitPractice = () => {
+    window.scrollTo(0, 0);
     try {
       const hasParam = new URLSearchParams(window.location.search).has("practice");
       if (pushedPracticeRef.current && hasParam) {

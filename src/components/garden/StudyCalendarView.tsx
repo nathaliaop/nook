@@ -128,36 +128,77 @@ export function StudyCalendarView() {
       ? cursorYear === todayParsed.year && cursorMonth === todayParsed.monthIndex
       : cursorYear === todayParsed.year;
 
+  const syncCalendarUrl = (nextView: CalendarViewMode, nextDateKey: string | null) => {
+    try {
+      const url = new URL(window.location.href);
+      if (nextView === "year") {
+        url.searchParams.set("view", "year");
+      } else {
+        url.searchParams.delete("view");
+      }
+      if (nextDateKey && nextDateKey !== todayKey) {
+        url.searchParams.set("date", nextDateKey);
+      } else {
+        url.searchParams.delete("date");
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
+  };
+
   const stepPrev = () => {
     setHovered(null);
     if (viewMode === "year") {
-      setManualCursor({ year: cursorYear - 1, monthIndex: cursorMonth });
+      const nextYear = cursorYear - 1;
+      setManualCursor({ year: nextYear, monthIndex: cursorMonth });
+      const nextDate =
+        nextYear === todayParsed.year ? null : formatDateKey(nextYear, cursorMonth, 1);
+      syncCalendarUrl("year", nextDate);
       return;
     }
-    if (cursorMonth === 0) {
-      setManualCursor({ year: cursorYear - 1, monthIndex: 11 });
-    } else {
-      setManualCursor({ year: cursorYear, monthIndex: cursorMonth - 1 });
-    }
+    const nextYear = cursorMonth === 0 ? cursorYear - 1 : cursorYear;
+    const nextMonth = cursorMonth === 0 ? 11 : cursorMonth - 1;
+    setManualCursor({ year: nextYear, monthIndex: nextMonth });
+    const isCurrentMonth =
+      nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
+    syncCalendarUrl(
+      "month",
+      isCurrentMonth ? null : formatDateKey(nextYear, nextMonth, 1)
+    );
   };
 
   const stepNext = () => {
     setHovered(null);
     if (viewMode === "year") {
-      setManualCursor({ year: cursorYear + 1, monthIndex: cursorMonth });
+      const nextYear = cursorYear + 1;
+      setManualCursor({ year: nextYear, monthIndex: cursorMonth });
+      const nextDate =
+        nextYear === todayParsed.year ? null : formatDateKey(nextYear, cursorMonth, 1);
+      syncCalendarUrl("year", nextDate);
       return;
     }
-    if (cursorMonth === 11) {
-      setManualCursor({ year: cursorYear + 1, monthIndex: 0 });
-    } else {
-      setManualCursor({ year: cursorYear, monthIndex: cursorMonth + 1 });
-    }
+    const nextYear = cursorMonth === 11 ? cursorYear + 1 : cursorYear;
+    const nextMonth = cursorMonth === 11 ? 0 : cursorMonth + 1;
+    setManualCursor({ year: nextYear, monthIndex: nextMonth });
+    const isCurrentMonth =
+      nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
+    syncCalendarUrl(
+      "month",
+      isCurrentMonth ? null : formatDateKey(nextYear, nextMonth, 1)
+    );
   };
 
   const jumpToToday = () => {
     setHovered(null);
     setManualCursor({ year: todayParsed.year, monthIndex: todayParsed.monthIndex });
     setManualSelectedDateKey(todayKey);
+    syncCalendarUrl(viewMode, null);
+  };
+
+  const handleSelectDay = (dateKey: string) => {
+    setManualSelectedDateKey(dateKey);
+    syncCalendarUrl(viewMode, dateKey);
   };
 
   const updateHover = (dateKey: string, clientX: number, clientY: number) => {
@@ -174,11 +215,10 @@ export function StudyCalendarView() {
     setHovered(null);
     setManualCursor({ year: cursorYear, monthIndex });
     setManualViewMode("month");
-    if (focusDateKey) {
-      setManualSelectedDateKey(focusDateKey);
-    } else {
-      setManualSelectedDateKey(formatDateKey(cursorYear, monthIndex, 1));
-    }
+    const targetDate = focusDateKey ?? formatDateKey(cursorYear, monthIndex, 1);
+    setManualSelectedDateKey(targetDate);
+    syncCalendarUrl("month", targetDate);
+    window.scrollTo(0, 0);
   };
 
   const dowHeaders = isPt ? DOW_PT : DOW_EN;
@@ -208,6 +248,13 @@ export function StudyCalendarView() {
                 onClick={() => {
                   setHovered(null);
                   setManualViewMode(mode);
+                  const dateForUrl =
+                    mode === "year"
+                      ? cursorYear === todayParsed.year
+                        ? null
+                        : formatDateKey(cursorYear, cursorMonth, 1)
+                      : selectedDateKey;
+                  syncCalendarUrl(mode, dateForUrl);
                 }}
                 className={`rounded-lg px-3 py-1 font-medium transition-colors ${
                   active
@@ -303,7 +350,7 @@ export function StudyCalendarView() {
                   <button
                     key={dateKey}
                     type="button"
-                    onClick={() => setManualSelectedDateKey(dateKey)}
+                    onClick={() => handleSelectDay(dateKey)}
                     onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                     onMouseLeave={() => setHovered(null)}
                     className={`flex min-h-[50px] min-w-0 flex-col justify-between overflow-hidden rounded-lg px-[3px] py-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:rounded-xl sm:p-2 ${

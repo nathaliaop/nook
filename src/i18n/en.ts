@@ -409,7 +409,7 @@ export const EN_MESSAGES: Messages = {
     practiceAgain: "Practice again",
   },
   garden: {
-    tendingNow: "Tending now",
+    tendingNow: "Potting bench",
     didYouKnow: "Did you know?",
     greenhouseTitle: "Greenhouse",
     greenhouseEmpty: "Your first bloom will settle in here once your plant reaches full bloom or you complete a lesson, essay, chat week, or mini-book.",

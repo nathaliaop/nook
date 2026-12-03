@@ -180,7 +180,7 @@ export const PT_MESSAGES: Messages = {
     practiceAgain: "Praticar de novo",
   },
   garden: {
-    tendingNow: "Cultivando agora",
+    tendingNow: "Bancada",
     didYouKnow: "Você sabia?",
     greenhouseTitle: "Estufa",
     greenhouseEmpty:

@@ -314,7 +314,9 @@ export function removeStudyCalendarActivity(
 ): StudyCalendarLog {
   if (!log || !log[dateKey]) return log ?? {};
   const prev = log[dateKey];
-  const filtered = (prev.activities ?? []).filter((a) => a.id !== entryId);
+  const filtered = (prev.activities ?? []).filter(
+    (a) => a.id !== entryId && !a.id.startsWith(`${entryId}:ch:`)
+  );
   if (filtered.length === (prev.activities ?? []).length) return log;
 
   const next = { ...log };

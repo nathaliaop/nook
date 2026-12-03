@@ -92,18 +92,36 @@ export function WatchShelfPanel() {
     [urlInput]
   );
 
-  // Sync open video with URL ?video=<id> so mobile back / swipe-back closes the player cleanly
+  // Sync open video (?video=<id>) and shelf tab (?view=watched) with URL so refresh and back work cleanly
   useEffect(() => {
     const syncFromUrl = () => {
-      const vid = new URLSearchParams(window.location.search).get("video");
+      const params = new URLSearchParams(window.location.search);
+      const vid = params.get("video");
       setOpenVideoId(vid);
       if (!vid) {
         pushedVideoRef.current = false;
       }
+      setShelfTab(params.get("view") === "watched" ? "watched" : "unwatched");
     };
     syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
+
+  const handleSelectShelfTab = useCallback((nextTab: "unwatched" | "watched") => {
+    setShelfTab(nextTab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "watch");
+      if (nextTab === "watched") {
+        url.searchParams.set("view", "watched");
+      } else {
+        url.searchParams.delete("view");
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore history API errors
+    }
   }, []);
 
   const openVideo = useCallback((id: string) => {
@@ -616,7 +634,7 @@ export function WatchShelfPanel() {
             <button
               key={tab}
               type="button"
-              onClick={() => setShelfTab(tab)}
+              onClick={() => handleSelectShelfTab(tab)}
               className={`transition-colors ${
                 shelfTab === tab
                   ? "font-semibold text-[var(--nook-ink)]"

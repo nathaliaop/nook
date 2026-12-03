@@ -1394,11 +1394,15 @@ export function GradedReaderView({
                 type="button"
                 onClick={() => {
                   setActiveEvidence(null);
+                  const nextChapters = new Set(completedChapterSet);
+                  nextChapters.add(chapterIdx);
+                  const allChaptersDone =
+                    !isCurrentChapterRead && nextChapters.size >= reading.chapters.length;
                   toggleReadingChapterCompleted(
                     reading.id,
                     chapterIdx,
                     reading.language,
-                    { title: reading.title, bookFinished: isLastChapter }
+                    { title: reading.title, bookFinished: allChaptersDone }
                   );
                 }}
                 className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${

@@ -66,7 +66,7 @@ function RhythmRow({ href, label, sublabel, done, meta }: RhythmRowProps) {
  * Never allows manual toggling; each row jumps straight to its study surface.
  */
 export function GardenRhythmCard() {
-  const { state, readingProgress, nowMs } = useNook();
+  const { state, nowMs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -83,12 +83,8 @@ export function GardenRhythmCard() {
     todayEffort >= DAILY_EFFORT_TARGET;
 
   const todayCal = state.settings.studyCalendar?.[todayKey];
-  const readDone =
-    readingProgress.lastShortReadRewardDate === todayKey ||
-    Boolean(todayCal?.activities?.some((a) => a.kind === "read"));
-  const watchDone =
-    Boolean(todayCal?.watchRewardAwarded) ||
-    Boolean(todayCal?.activities?.some((a) => a.kind === "watch"));
+  const readDone = Boolean(todayCal?.activities?.some((a) => a.kind === "read"));
+  const watchDone = Boolean(todayCal?.activities?.some((a) => a.kind === "watch"));
 
   const weekStartMs = useMemo(() => startOfIsoWeekMs(nowMs), [nowMs]);
 
