@@ -117,7 +117,7 @@ export function GardenRhythmCard() {
   return (
     <section className="space-y-3">
       <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-        {isPt ? "Cuidados do jardim" : "Garden care"}
+        {isPt ? "Cultivo" : "Cultivation"}
       </h2>
 
       <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
