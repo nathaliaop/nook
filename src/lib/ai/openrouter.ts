@@ -961,7 +961,7 @@ export async function gradeWeeklyComposition(params: {
       const aspectSchema =
         params.language === "FR"
           ? `{"grammar": number (0-100), "naturalness": number (0-100), "spelling": number (0-100), "accents": number (0-100)}`
-          : `{"grammar": number (0-100), "naturalness": number (0-100), "spelling": number (0-100), "kanji": number (0-100)}`;
+          : `{"grammar": number (0-100), "naturalness": number (0-100), "kanji": number (0-100)}`;
       const categoryUnion =
         params.language === "FR"
           ? `"accent" | "spelling" | "grammar" | "naturalness"`
@@ -975,7 +975,7 @@ export async function gradeWeeklyComposition(params: {
         jsonMode: true,
         surface: "essay",
         uiLocale: params.uiLocale,
-        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) Every "original" MUST be an exact, verbatim substring copied from essayText (a specific word or short phrase, never a full paragraph) so the UI can underline it inline with a popover. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (conjugation, agreement, particle, tense, mood, article, or structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) For "accent" and "spelling", ALWAYS set "note" to "" (empty string) because original -> suggestion is self-explanatory. Write a concise, helpful "note" ONLY for "grammar", "naturalness", and "kanji". (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, kanji, or grammar fixes.${jpKanjiInstruction}`,
+        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) Every "original" MUST be an exact, verbatim substring copied from essayText (a specific word or short phrase, never a full paragraph) so the UI can show the edit inline. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (conjugation, agreement, particle, tense, mood, article, or structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) For "accent", "spelling", and "kanji", ALWAYS set "note" to "" (empty string) because the inline strikethrough and green replacement is self-explanatory. Write a concise, helpful "note" ONLY for "grammar" and "naturalness". (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, kanji, or grammar fixes.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
           prompt: params.prompt,
@@ -1071,7 +1071,7 @@ export async function gradeWeeklyComposition(params: {
 
     return {
       accuracyScore: 92,
-      aspectScores: { grammar: 92, naturalness: 92, spelling: 95, kanji: 90 },
+      aspectScores: { grammar: 92, naturalness: 92, kanji: 90 },
       naturalnessSummary:
         "Natural polite register and clear flow (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
       corrections: [],

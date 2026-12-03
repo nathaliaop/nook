@@ -18,6 +18,7 @@ import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { ListenCard } from "@/components/study/ListenCard";
 import {
   ClozeFeedbackCard,
+  ClozeSlippedInline,
   ProductionFeedbackCard,
   SlippedAnswerPreview,
 } from "@/components/study/ProductionFeedbackCard";
@@ -778,18 +779,25 @@ export function LessonPracticeDeck({
                         <span className="text-xs text-[var(--nook-ink-muted)]">
                           {p.baseVerb} →
                         </span>
-                        <input
-                          type="text"
-                          maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
-                          value={textInput}
-                          onChange={handleTypedInputChange}
-                          onKeyDown={(e) => {
-                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                            if (e.key === "Enter" && !revealed) void checkTypedCard();
-                          }}
-                          placeholder="type..."
-                          className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
-                        />
+                        {evalResult?.passed && evalResult.accentHint ? (
+                          <ClozeSlippedInline
+                            typedAnswer={textInput}
+                            corrected={evalResult.accentHint}
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                            value={textInput}
+                            onChange={handleTypedInputChange}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                              if (e.key === "Enter" && !revealed) void checkTypedCard();
+                            }}
+                            placeholder="type..."
+                            className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
+                          />
+                        )}
                       </span>
                       <span>
                         {currentItem.language === "JP" ? (
@@ -807,6 +815,7 @@ export function LessonPracticeDeck({
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
                         exactLabel={t.study.correct}
+                        inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
                       />
                     )}
                   </div>

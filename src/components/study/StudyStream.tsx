@@ -35,6 +35,7 @@ import { DayCompleteCard } from "./DayCompleteCard";
 import { ListenCard } from "./ListenCard";
 import {
   ClozeFeedbackCard,
+  ClozeSlippedInline,
   ProductionFeedbackCard,
   SlippedAnswerPreview,
 } from "./ProductionFeedbackCard";
@@ -1674,23 +1675,30 @@ export function StudyStream() {
                           )}{" "}
                           →
                         </span>
-                        <input
-                          type="text"
-                          maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
-                          value={textInput}
-                          onChange={handleTypedInputChange}
-                          onKeyDown={(e) => {
-                            if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
-                            e.preventDefault();
-                            if (!revealed) {
-                              void checkClozeOrProduction();
-                            } else {
-                              handleContinueAutoGraded();
-                            }
-                          }}
-                          placeholder={t.study.typePlaceholder}
-                          className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
-                        />
+                        {evalResult?.passed && evalResult.accentHint ? (
+                          <ClozeSlippedInline
+                            typedAnswer={textInput}
+                            corrected={evalResult.accentHint}
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                            value={textInput}
+                            onChange={handleTypedInputChange}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
+                              e.preventDefault();
+                              if (!revealed) {
+                                void checkClozeOrProduction();
+                              } else {
+                                handleContinueAutoGraded();
+                              }
+                            }}
+                            placeholder={t.study.typePlaceholder}
+                            className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
+                          />
+                        )}
                       </span>
                       <span>
                         {currentItem.language === "JP" ? (
@@ -1707,6 +1715,7 @@ export function StudyStream() {
                         expectedDisplay={p.answerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
+                        inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
                       />
                     )}
                   </div>

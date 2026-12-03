@@ -53,12 +53,12 @@ describe("resolveEssayCorrectionCategory", () => {
 });
 
 describe("correctionNeedsNote", () => {
-  it("suppresses redundant explanations on accent and spelling only", () => {
+  it("suppresses redundant explanations on accent, spelling, and kanji", () => {
     expect(correctionNeedsNote("accent")).toBe(false);
     expect(correctionNeedsNote("spelling")).toBe(false);
+    expect(correctionNeedsNote("kanji")).toBe(false);
     expect(correctionNeedsNote("grammar")).toBe(true);
     expect(correctionNeedsNote("naturalness")).toBe(true);
-    expect(correctionNeedsNote("kanji")).toBe(true);
   });
 });
 
@@ -83,7 +83,7 @@ describe("labels", () => {
 });
 
 describe("sanitizeEssayAspectScores", () => {
-  it("returns FR aspects without kanji and JP aspects without accents", () => {
+  it("returns 4 FR aspects (grammar, naturalness, spelling, accents) and 3 JP aspects (grammar, naturalness, kanji)", () => {
     expect(
       sanitizeEssayAspectScores(
         { grammar: 84.4, naturalness: 82, spelling: 105, accents: 88, kanji: 70 },
@@ -106,7 +106,6 @@ describe("sanitizeEssayAspectScores", () => {
     ).toEqual({
       grammar: 90,
       naturalness: 84,
-      spelling: 94,
       kanji: 80,
     });
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMessages } from "@/i18n/useMessages";
 import {
   correctionNeedsNote,
@@ -44,9 +44,14 @@ export function AnnotatedEssayText({
     [essayText, corrections]
   );
 
-  const hasAnnotations = useMemo(
-    () => segments.some((seg) => seg.correctionIndex !== undefined),
-    [segments]
+  const hasPopoverNotes = useMemo(
+    () =>
+      segments.some((seg) => {
+        if (seg.correctionIndex === undefined) return false;
+        const corr = corrections[seg.correctionIndex];
+        return Boolean(corr && correctionNeedsNote(corr.category) && corr.note);
+      }),
+    [segments, corrections]
   );
 
   const clearHideTimer = useCallback(() => {
@@ -114,13 +119,10 @@ export function AnnotatedEssayText({
         return;
       }
 
-      const showNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
       const containerRect = containerEl.getBoundingClientRect();
       const btnRect = buttonEl.getBoundingClientRect();
 
-      const maxWidth = showNote ? 312 : 232;
-      const minWidth = showNote ? 220 : 168;
-      const width = Math.min(maxWidth, Math.max(minWidth, containerRect.width - 8));
+      const width = Math.min(300, Math.max(210, containerRect.width - 8));
       const centerX = btnRect.left - containerRect.left + btnRect.width / 2;
       const left = Math.max(
         4,
@@ -129,8 +131,7 @@ export function AnnotatedEssayText({
       const arrowLeft = Math.max(16, Math.min(width - 16, centerX - left));
 
       const spaceBelow = window.innerHeight - btnRect.bottom;
-      const neededHeight = showNote ? 185 : 115;
-      const placeAbove = spaceBelow < neededHeight && btnRect.top > neededHeight + 10;
+      const placeAbove = spaceBelow < 165 && btnRect.top > 175;
       const top = placeAbove
         ? btnRect.top - containerRect.top - 10
         : btnRect.bottom - containerRect.top + 10;
@@ -189,11 +190,6 @@ export function AnnotatedEssayText({
       ? corrections[activeIndex]
       : null;
 
-  const showActiveNote =
-    activeCorrection !== null &&
-    correctionNeedsNote(activeCorrection.category) &&
-    Boolean(activeCorrection.note);
-
   return (
     <div
       ref={containerRef}
@@ -203,7 +199,7 @@ export function AnnotatedEssayText({
           : "relative space-y-2"
       }
     >
-      {(heading || hasAnnotations) && (
+      {(heading || hasPopoverNotes) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {heading ? (
             <div className="text-xs font-semibold text-[var(--nook-ink)]">
@@ -212,11 +208,11 @@ export function AnnotatedEssayText({
           ) : (
             <span />
           )}
-          {hasAnnotations && (
+          {hasPopoverNotes && (
             <span className="text-[11px] text-[var(--nook-ink-subtle)]">
               {isPt
-                ? "Passe o mouse ou toque em um trecho sublinhado"
-                : "Hover or tap an underlined passage"}
+                ? "Passe o mouse ou toque nos trechos verdes pontilhados para ver o comentário"
+                : "Hover or tap a dotted green edit for its note"}
             </span>
           )}
         </div>
@@ -228,27 +224,42 @@ export function AnnotatedEssayText({
             return <span key={idx}>{seg.text}</span>;
           }
           const corrIdx = seg.correctionIndex;
+          const corr = corrections[corrIdx];
+          if (!corr) {
+            return <span key={idx}>{seg.text}</span>;
+          }
+          const hasNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
           const isOpen = activeIndex === corrIdx;
           return (
-            <button
-              key={idx}
-              type="button"
-              data-essay-annotation="true"
-              aria-expanded={isOpen}
-              onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
-              onMouseLeave={scheduleHoverClose}
-              onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
-              className={`inline cursor-pointer rounded-sm text-left text-inherit underline decoration-dotted decoration-[var(--nook-accent)] decoration-2 underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
-                isOpen ? "bg-[var(--nook-accent-soft)]" : ""
-              }`}
-            >
-              {seg.text}
-            </button>
+            <Fragment key={idx}>
+              <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
+                {seg.text}
+              </span>{" "}
+              {hasNote ? (
+                <button
+                  type="button"
+                  data-essay-annotation="true"
+                  aria-expanded={isOpen}
+                  onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+                  onMouseLeave={scheduleHoverClose}
+                  onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
+                  className={`inline cursor-pointer rounded-sm text-left font-semibold text-[var(--nook-accent)] underline decoration-dotted decoration-[var(--nook-accent)]/75 decoration-[1.5px] underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
+                    isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+                  }`}
+                >
+                  {corr.suggestion}
+                </button>
+              ) : (
+                <span className="font-semibold text-[var(--nook-accent)]">
+                  {corr.suggestion}
+                </span>
+              )}
+            </Fragment>
           );
         })}
       </p>
 
-      {activeCorrection && popoverPos && (
+      {activeCorrection && activeCorrection.note && popoverPos && (
         <div
           ref={popoverRef}
           role="dialog"
@@ -296,20 +307,9 @@ export function AnnotatedEssayText({
               </svg>
             </button>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className="text-[var(--nook-ink-muted)] line-through">
-              {activeCorrection.original}
-            </span>
-            <span className="text-[var(--nook-ink-subtle)]">→</span>
-            <span className="font-medium text-[var(--nook-accent)]">
-              {activeCorrection.suggestion}
-            </span>
-          </div>
-          {showActiveNote && (
-            <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
-              {activeCorrection.note}
-            </p>
-          )}
+          <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
+            {activeCorrection.note}
+          </p>
         </div>
       )}
     </div>

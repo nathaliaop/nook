@@ -240,7 +240,8 @@ export interface EssayCorrection {
 export interface EssayAspectScores {
   grammar: number;
   naturalness: number;
-  spelling: number;
+  /** French essays only (0-100). */
+  spelling?: number;
   /** French essays only (0-100). */
   accents?: number;
   /** Japanese essays only (0-100). */

@@ -46,11 +46,11 @@ const SPELLING_NOTE_RE =
   /\b(spell|spelling|typo|misspell|orthograph|ortograf|grafia|escrita|digitaç|digitac)\b/i;
 
 /**
- * Only grammar, naturalness, and kanji corrections need an explanatory note.
- * Accent and spelling slips are self-explanatory from `original → suggestion`.
+ * Only grammar and naturalness corrections need an explanatory note popover.
+ * Accent, spelling, and kanji slips are self-explanatory inline (`original` -> `suggestion`).
  */
 export function correctionNeedsNote(category: EssayCorrectionCategory): boolean {
-  return category !== "accent" && category !== "spelling";
+  return category === "grammar" || category === "naturalness";
 }
 
 /**
@@ -165,17 +165,19 @@ export function sanitizeEssayAspectScores(
   fallbackOverall: number
 ): EssayAspectScores {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const base: EssayAspectScores = {
+  if (language === "FR") {
+    return {
+      grammar: clampScore(obj.grammar, fallbackOverall),
+      naturalness: clampScore(obj.naturalness, fallbackOverall),
+      spelling: clampScore(obj.spelling, fallbackOverall),
+      accents: clampScore(obj.accents ?? obj.accent, fallbackOverall),
+    };
+  }
+  return {
     grammar: clampScore(obj.grammar, fallbackOverall),
     naturalness: clampScore(obj.naturalness, fallbackOverall),
-    spelling: clampScore(obj.spelling, fallbackOverall),
+    kanji: clampScore(obj.kanji, fallbackOverall),
   };
-  if (language === "FR") {
-    base.accents = clampScore(obj.accents ?? obj.accent, fallbackOverall);
-  } else {
-    base.kanji = clampScore(obj.kanji, fallbackOverall);
-  }
-  return base;
 }
 
 export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
