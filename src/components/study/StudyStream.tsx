@@ -117,8 +117,40 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
   return locale === "pt" ? dayStr : `on ${dayStr}`;
 }
 
-// Client-only in-memory skipped card IDs: stays skipped across tab switches, resets cleanly on page reload
-let sessionSkippedIds: string[] = [];
+const SKIP_SNOOZE_STORAGE_KEY = "nook_skipped_until_v1";
+const SKIP_SNOOZE_MS = 60 * 60 * 1000;
+
+function readActiveSkippedMap(now: number): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(SKIP_SNOOZE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const active: Record<string, number> = {};
+    for (const [id, until] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof until === "number" && Number.isFinite(until) && until > now) {
+        active[id] = until;
+      }
+    }
+    return active;
+  } catch {
+    return {};
+  }
+}
+
+function writeSkippedMap(map: Record<string, number>): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (Object.keys(map).length === 0) {
+      window.localStorage.removeItem(SKIP_SNOOZE_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(SKIP_SNOOZE_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
 
 export function StudyStream() {
   const { t, locale } = useMessages();
@@ -169,8 +201,15 @@ export function StudyStream() {
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
-  const [skippedIds, setSkippedIds] = useState<string[]>(() =>
-    typeof window !== "undefined" ? sessionSkippedIds : []
+  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, number>>(() =>
+    readActiveSkippedMap(nowMs)
+  );
+  const skippedIds = useMemo(
+    () =>
+      Object.entries(skippedUntilMap)
+        .filter(([, until]) => until > nowMs)
+        .map(([id]) => id),
+    [skippedUntilMap, nowMs]
   );
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
@@ -178,8 +217,12 @@ export function StudyStream() {
   } | null>(null);
 
   useEffect(() => {
-    sessionSkippedIds = skippedIds;
-  }, [skippedIds]);
+    const active: Record<string, number> = {};
+    for (const [id, until] of Object.entries(skippedUntilMap)) {
+      if (until > nowMs) active[id] = until;
+    }
+    writeSkippedMap(active);
+  }, [skippedUntilMap, nowMs]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -483,7 +526,8 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const skippedId = currentItem.id;
-    setSkippedIds((prev) => (prev.includes(skippedId) ? prev : [...prev, skippedId]));
+    const expiresAt = Date.now() + SKIP_SNOOZE_MS;
+    setSkippedUntilMap((prev) => ({ ...prev, [skippedId]: expiresAt }));
     setLastSkippedUndo({ itemId: skippedId, wasSavedMode: effectiveSavedMode });
     advance(false);
   }, [advance, clearThread, currentItem, effectiveSavedMode]);
@@ -496,7 +540,11 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastSkippedUndo.itemId;
-    setSkippedIds((prev) => prev.filter((id) => id !== restoreId));
+    setSkippedUntilMap((prev) => {
+      const next = { ...prev };
+      delete next[restoreId];
+      return next;
+    });
     const targetSlot = lastSkippedUndo.wasSavedMode
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
@@ -1232,14 +1280,14 @@ export function StudyStream() {
               </div>
               <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {locale === "pt"
-                  ? `Você pulou ${skippedIds.length} ${skippedIds.length === 1 ? "cartão" : "cartões"} nesta sessão.`
-                  : `You skipped ${skippedIds.length} ${skippedIds.length === 1 ? "card" : "cards"} for this session.`}
+                  ? `Você pulou ${skippedIds.length} ${skippedIds.length === 1 ? "cartão" : "cartões"} por 1 hora.`
+                  : `You skipped ${skippedIds.length} ${skippedIds.length === 1 ? "card" : "cards"} for 1 hour.`}
               </p>
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => {
-                    setSkippedIds([]);
+                    setSkippedUntilMap({});
                     setLastSkippedUndo(null);
                     setCursor(0);
                     resetLocalCard();
@@ -1578,11 +1626,7 @@ export function StudyStream() {
                           type="button"
                           onClick={() => setContextPeeked((v) => !v)}
                           aria-expanded={contextPeeked}
-                          className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                            contextPeeked
-                              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-                          }`}
+                          className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                         >
                           {contextPeeked
                             ? t.common.hide
