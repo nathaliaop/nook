@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeWeightedEssayScore,
   correctionNeedsNote,
   getEssayAspectLabel,
   getEssayCategoryLabel,
@@ -108,6 +109,28 @@ describe("sanitizeEssayAspectScores", () => {
       naturalness: 84,
       kanji: 80,
     });
+  });
+});
+
+describe("computeWeightedEssayScore", () => {
+  it("computes FR overall score as 35% grammar, 35% naturalness, 15% spelling, 15% accents", () => {
+    // 80*0.35 + 100*0.35 + 60*0.15 + 80*0.15 = 28 + 35 + 9 + 12 = 84
+    expect(
+      computeWeightedEssayScore(
+        { grammar: 80, naturalness: 100, spelling: 60, accents: 80 },
+        "FR"
+      )
+    ).toBe(84);
+  });
+
+  it("computes JP overall score as 40% grammar, 40% kanji, 20% naturalness", () => {
+    // 90*0.4 + 70*0.4 + 100*0.2 = 36 + 28 + 20 = 84
+    expect(
+      computeWeightedEssayScore(
+        { grammar: 90, kanji: 70, naturalness: 100 },
+        "JP"
+      )
+    ).toBe(84);
   });
 });
 

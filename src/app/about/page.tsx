@@ -266,6 +266,78 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Essay scoring weights */}
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+            {locale === "pt" ? "Pontuação das redações" : "Essay scoring"}
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt"
+              ? "A nota geral é calculada com pesos por idioma"
+              : "Overall score is weighted by language"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {t.common.japanese}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Gramática" : "Grammar"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">Kanji</span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Naturalidade" : "Naturalness"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">20%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {t.common.french}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Gramática" : "Grammar"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">35%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Naturalidade" : "Naturalness"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">35%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Grafia" : "Spelling"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">15%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Acentos" : "Accents"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">15%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Keyboard shortcuts */}
       <section className="space-y-2.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <h3 className="text-sm font-medium text-[var(--nook-ink)]">

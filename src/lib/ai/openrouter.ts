@@ -5,6 +5,7 @@ import {
   lookupCurriculumSyllabus,
 } from "@/lib/ai/curriculum-syllabus";
 import {
+  computeWeightedEssayScore,
   sanitizeEssayAspectScores,
   sanitizeEssayCorrections,
 } from "@/lib/essay-annotations";
@@ -1015,17 +1016,18 @@ export async function gradeWeeklyComposition(params: {
           : [];
 
       const rawOverall = Number(parsed.accuracyScore);
-      const overallScore = Number.isFinite(rawOverall)
+      const fallbackOverall = Number.isFinite(rawOverall)
         ? Math.max(0, Math.min(100, Math.round(rawOverall)))
         : 90;
+      const aspectScores = sanitizeEssayAspectScores(
+        parsed.aspectScores,
+        params.language,
+        fallbackOverall
+      );
 
       return {
-        accuracyScore: overallScore,
-        aspectScores: sanitizeEssayAspectScores(
-          parsed.aspectScores,
-          params.language,
-          overallScore
-        ),
+        accuracyScore: computeWeightedEssayScore(aspectScores, params.language),
+        aspectScores,
         naturalnessSummary:
           parsed.naturalnessSummary ??
           (isPt ? "Texto claro e natural." : "Clear, natural writing."),

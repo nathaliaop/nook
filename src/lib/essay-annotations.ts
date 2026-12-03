@@ -179,6 +179,46 @@ export function sanitizeEssayAspectScores(
   };
 }
 
+export const ESSAY_SCORE_WEIGHTS = {
+  FR: {
+    grammar: 0.35,
+    naturalness: 0.35,
+    spelling: 0.15,
+    accents: 0.15,
+  },
+  JP: {
+    grammar: 0.4,
+    kanji: 0.4,
+    naturalness: 0.2,
+  },
+} as const;
+
+/**
+ * Compute the overall 0-100 essay score deterministically from per-aspect scores.
+ * - FR: Grammar 35%, Naturalness 35%, Spelling 15%, Accents 15%
+ * - JP: Grammar 40%, Kanji 40%, Naturalness 20%
+ */
+export function computeWeightedEssayScore(
+  aspectScores: EssayAspectScores,
+  language: Language
+): number {
+  if (language === "FR") {
+    const w = ESSAY_SCORE_WEIGHTS.FR;
+    const total =
+      aspectScores.grammar * w.grammar +
+      aspectScores.naturalness * w.naturalness +
+      (aspectScores.spelling ?? aspectScores.grammar) * w.spelling +
+      (aspectScores.accents ?? aspectScores.grammar) * w.accents;
+    return clampScore(total, 90);
+  }
+  const w = ESSAY_SCORE_WEIGHTS.JP;
+  const total =
+    aspectScores.grammar * w.grammar +
+    (aspectScores.kanji ?? aspectScores.grammar) * w.kanji +
+    aspectScores.naturalness * w.naturalness;
+  return clampScore(total, 90);
+}
+
 export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
   if (!Array.isArray(raw)) return [];
   const out: EssayCorrection[] = [];
