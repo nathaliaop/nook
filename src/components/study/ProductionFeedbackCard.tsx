@@ -271,21 +271,19 @@ export function ProductionFeedbackCard({
       {unmatchedSlips.length > 0 && <SlipInlineFallback slips={unmatchedSlips} />}
 
       {!passed && showModelBox && (
-        <div className="space-y-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
-          <div className={`text-xs font-semibold ${labelTone}`}>
-            {t.study.naturalPhrasing}
-          </div>
-          <div
-            className={`text-sm text-[var(--nook-ink)] ${
-              isJp ? "leading-loose" : "leading-relaxed"
-            }`}
-          >
-            {isJp ? (
-              <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
-            ) : (
-              modelAnswer
-            )}
-          </div>
+        <div
+          className={`text-sm text-[var(--nook-ink)] ${
+            isJp ? "leading-loose" : "leading-relaxed"
+          }`}
+        >
+          <span className="text-xs font-semibold text-[var(--nook-ink)]">
+            {t.study.naturalPhrasing}:
+          </span>{" "}
+          {isJp ? (
+            <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
+          ) : (
+            modelAnswer
+          )}
         </div>
       )}
     </div>

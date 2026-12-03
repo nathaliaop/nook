@@ -310,7 +310,7 @@ export const EN_MESSAGES: Messages = {
     anotherWay: "Alternative",
     smallFix: "Small fix",
     accentLabel: "Accent",
-    naturalPhrasing: "Natural phrasing",
+    naturalPhrasing: "Correct version",
     typePlaceholder: "type...",
     correct: "Correct",
     wrong: "Wrong",

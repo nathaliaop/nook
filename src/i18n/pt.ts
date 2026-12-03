@@ -72,7 +72,7 @@ export const PT_MESSAGES: Messages = {
     anotherWay: "Alternativa",
     smallFix: "Pequeno ajuste",
     accentLabel: "Acento",
-    naturalPhrasing: "Forma natural",
+    naturalPhrasing: "Versão correta",
     typePlaceholder: "digite...",
     correct: "Correto",
     wrong: "Incorreto",
