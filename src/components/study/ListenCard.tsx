@@ -184,7 +184,7 @@ export function ListenCard({
       {/* Question cleanly above the 3 shuffled choices */}
       <div className="space-y-2.5">
         <div
-          className={`text-xs font-medium text-[var(--nook-ink)] sm:text-sm ${
+          className={`text-sm font-medium text-[var(--nook-ink)] ${
             language === "JP" ? "leading-[2.1]" : ""
           }`}
         >
@@ -206,7 +206,7 @@ export function ListenCard({
                   "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]";
               } else if (isPicked) {
                 btnStyle =
-                  "border-[var(--nook-danger-border)] bg-[var(--nook-danger-soft)] text-[var(--nook-ink)]";
+                  "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-ink)]";
               } else {
                 btnStyle =
                   "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-55";
@@ -219,7 +219,7 @@ export function ListenCard({
                 type="button"
                 disabled={revealed}
                 onClick={() => handlePick(idx)}
-                className={`w-full rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors sm:text-sm ${
+                className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
                   language === "JP" ? "leading-[2]" : ""
                 } ${btnStyle}`}
               >
@@ -234,26 +234,45 @@ export function ListenCard({
         </div>
       </div>
 
-      {/* Calm single post-answer transcript + meaning reveal */}
-      {revealed && (
-        <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-xs">
-          <div className="text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
-            {language === "JP" ? (
-              <RubyText text={variant.transcript} studiedKanji={studiedKanji} />
-            ) : (
-              variant.transcript
+      {/* Unified sage Correct / amber Wrong post-answer transcript reveal */}
+      {revealed && pickedIdx !== null && (() => {
+        const passed = Boolean(options[pickedIdx]?.correct);
+        return (
+          <div
+            className={`space-y-1.5 rounded-xl border p-3.5 ${
+              passed
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
+            }`}
+          >
+            <div
+              className={`text-xs font-semibold ${
+                passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
+              }`}
+            >
+              {passed ? t.study.correct : t.study.wrong}
+            </div>
+            <div className="text-base font-medium leading-relaxed text-[var(--nook-ink)]">
+              {language === "JP" ? (
+                <RubyText text={variant.transcript} studiedKanji={studiedKanji} />
+              ) : (
+                variant.transcript
+              )}
+            </div>
+            <div className="text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+              {variant.english}
+            </div>
+            {variant.note && (
+              <div className="pt-0.5 text-sm leading-relaxed text-[var(--nook-ink)]">
+                <span className="font-semibold">
+                  {locale === "pt" ? "Nota:" : "Note:"}
+                </span>{" "}
+                {variant.note}
+              </div>
             )}
           </div>
-          <div className="leading-relaxed text-[var(--nook-ink-muted)]">
-            {variant.english}
-          </div>
-          {variant.note && (
-            <div className="pt-0.5 font-medium text-[var(--nook-accent)]">
-              {variant.note}
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

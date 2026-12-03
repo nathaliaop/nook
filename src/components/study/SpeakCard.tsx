@@ -511,21 +511,21 @@ export function SpeakCard({
           const showTip = result.passed && Boolean(tipText);
           return (
             <div
-              className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-xs ${
+              className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-left ${
                 result.passed
                   ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
                   : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
               }`}
             >
               <div
-                className={`font-semibold ${
+                className={`text-xs font-semibold ${
                   result.passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
                 }`}
               >
                 {result.passed ? t.study.correct : t.study.wrong}
               </div>
               {showTip ? (
-                <div className="leading-relaxed text-[var(--nook-ink)]">
+                <div className="text-sm leading-relaxed text-[var(--nook-ink)]">
                   <span className="font-semibold">
                     {locale === "pt" ? "Dica:" : "Tip:"}
                   </span>{" "}
@@ -533,7 +533,7 @@ export function SpeakCard({
                 </div>
               ) : (
                 feedbackText && (
-                  <div className="leading-relaxed text-[var(--nook-ink)]">
+                  <div className="text-sm leading-relaxed text-[var(--nook-ink)]">
                     {feedbackText}
                   </div>
                 )

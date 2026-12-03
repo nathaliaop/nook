@@ -1505,8 +1505,8 @@ export function StudyStream() {
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {overrides?.meaning || p.meaning}
                         </div>
-                        <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                          <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
+                        <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+                          <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                             <span>
                               {currentItem.language === "JP" ? (
                                 <RubyText text={p.exampleSentence} studiedKanji={studiedBkbKanji} />
@@ -1547,6 +1547,16 @@ export function StudyStream() {
                 const p = currentItem.payload as NuancePayload;
                 const pickedOpt = selectedNuance !== null ? p.options[selectedNuance] : null;
                 const correctOpt = p.options.find((o) => o.correct) ?? null;
+                const combinedWrongExplanation = pickedOpt
+                  ? [
+                      pickedOpt.explanation.trim(),
+                      correctOpt && correctOpt.explanation.trim() !== pickedOpt.explanation.trim()
+                        ? correctOpt.explanation.trim()
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  : "";
                 return (
                   <div className="space-y-4">
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
@@ -1566,7 +1576,7 @@ export function StudyStream() {
                               "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]";
                           } else if (idx === selectedNuance) {
                             cls =
-                              "border-[var(--nook-danger)] bg-[var(--nook-danger-soft)] text-[var(--nook-ink)]";
+                              "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-ink)]";
                           } else {
                             cls =
                               "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-55";
@@ -1595,22 +1605,27 @@ export function StudyStream() {
                       })}
                     </div>
                     {pickedOpt && (
-                      <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                        {pickedOpt.correct ? (
-                          <p className="text-[var(--nook-ink)]">{pickedOpt.explanation}</p>
-                        ) : (
-                          <>
-                            <p>{pickedOpt.explanation}</p>
-                            {correctOpt && (
-                              <p className="text-[var(--nook-ink)]">
-                                <span className="font-medium text-[var(--nook-accent)]">
-                                  {locale === "pt" ? "Por quê:" : "Why:"}
-                                </span>{" "}
-                                {correctOpt.explanation}
-                              </p>
-                            )}
-                          </>
-                        )}
+                      <div
+                        className={`space-y-1 rounded-xl border p-3.5 ${
+                          pickedOpt.correct
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                            : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
+                        }`}
+                      >
+                        <div
+                          className={`text-xs font-semibold ${
+                            pickedOpt.correct
+                              ? "text-[var(--nook-accent)]"
+                              : "text-[var(--nook-warn)]"
+                          }`}
+                        >
+                          {pickedOpt.correct ? t.study.correct : t.study.wrong}
+                        </div>
+                        <p className="text-sm leading-relaxed text-[var(--nook-ink)]">
+                          {pickedOpt.correct
+                            ? pickedOpt.explanation
+                            : combinedWrongExplanation}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -1648,7 +1663,7 @@ export function StudyStream() {
                       })}
                     </p>
                     {revealed && (
-                      <div className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                      <div className="border-t border-[var(--nook-border)] pt-3 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
                         {p.translation}
                       </div>
                     )}

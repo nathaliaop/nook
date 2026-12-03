@@ -175,7 +175,7 @@ export function ClozeFeedbackCard({
 
   return (
     <div
-      className={`space-y-2 rounded-xl border p-3.5 text-xs ${
+      className={`space-y-2 rounded-xl border p-3.5 ${
         passed
           ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
           : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
@@ -183,7 +183,7 @@ export function ClozeFeedbackCard({
     >
       <div className="space-y-1">
         <div
-          className={`font-semibold ${
+          className={`text-xs font-semibold ${
             passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
           }`}
         >
@@ -194,7 +194,7 @@ export function ClozeFeedbackCard({
               : `${t.study.expected}: ${expectedDisplay}`}
         </div>
         {feedback && (
-          <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
+          <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
         )}
       </div>
 
@@ -207,12 +207,10 @@ export function ClozeFeedbackCard({
 
 /**
  * Shared Produce and Transform feedback card:
- * - Passed (clean or with inline slips): calm sage card with "Natural".
- *   Minor slips are shown directly inline in SlippedAnswerPreview
- *   (`~~typed~~ corrected`), so no extra inset or footnote is needed unless a
- *   slip failed to match inline. "Another way" renders only when modelAnswer
- *   is genuinely a different phrasing beyond the typo fix.
- * - Missed: warm amber outer card + recessed "Natural phrasing" inset
+ * - Passed (clean or with inline slips): calm sage card with "Correct" and
+ *   inline bold "Alternative:" when modelAnswer is a distinct phrasing.
+ * - Missed: warm amber card with "Wrong", explanation, and inline bold
+ *   "Correct version:".
  */
 export function ProductionFeedbackCard({
   passed,
@@ -256,9 +254,9 @@ export function ProductionFeedbackCard({
     : "text-[var(--nook-warn)]";
 
   return (
-    <div className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${outerTone}`}>
+    <div className={`space-y-1.5 rounded-xl border p-3.5 ${outerTone}`}>
       <div className="space-y-1">
-        <div className={`font-semibold ${labelTone}`}>
+        <div className={`text-xs font-semibold ${labelTone}`}>
           {passed ? t.study.correct : t.study.wrong}
         </div>
         {passed && showModelBox ? (
@@ -267,7 +265,7 @@ export function ProductionFeedbackCard({
               isJp ? "leading-loose" : "leading-relaxed"
             }`}
           >
-            <span className="text-xs font-semibold text-[var(--nook-ink)]">
+            <span className="font-semibold text-[var(--nook-ink)]">
               {t.study.anotherWay}:
             </span>{" "}
             {isJp ? (
@@ -278,7 +276,7 @@ export function ProductionFeedbackCard({
           </div>
         ) : (
           feedback && (
-            <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
+            <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
           )
         )}
       </div>
@@ -291,7 +289,7 @@ export function ProductionFeedbackCard({
             isJp ? "leading-loose" : "leading-relaxed"
           }`}
         >
-          <span className="text-xs font-semibold text-[var(--nook-ink)]">
+          <span className="font-semibold text-[var(--nook-ink)]">
             {t.study.naturalPhrasing}:
           </span>{" "}
           {isJp ? (
