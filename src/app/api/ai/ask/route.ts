@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { askNookTutor } from "@/lib/ai/openrouter";
+import { askNookTutor, askNookTutorWithAudio } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+
+// 30s of 16 kHz mono 16-bit PCM WAV is ~1.28 MB base64; allow small tail grace buffer.
+const MAX_ASK_AUDIO_BASE64_CHARS = 1_800_000;
 
 const schema = z.object({
   language: z.enum(["JP", "FR", "ALL"]).default("ALL"),
   cardContext: z.string().min(1).max(2500),
   question: z.string().max(AI_INPUT_LIMITS.askQuestionChars).default(""),
+  audioBase64Wav: z.string().min(100).max(MAX_ASK_AUDIO_BASE64_CHARS).optional(),
   history: z
     .array(
       z.object({
@@ -30,6 +34,13 @@ export async function POST(req: Request) {
 
   try {
     const body = schema.parse(await req.json());
+    if (body.audioBase64Wav) {
+      const result = await askNookTutorWithAudio({
+        ...body,
+        audioBase64Wav: body.audioBase64Wav,
+      });
+      return NextResponse.json(result);
+    }
     const answer = await askNookTutor(body);
     return NextResponse.json({ answer });
   } catch (err) {

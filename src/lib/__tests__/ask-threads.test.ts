@@ -12,6 +12,8 @@ import {
   getLessonPracticeThreadKey,
   getLessonRecapThreadKey,
   getStudyThreadKey,
+  removeMessageFromThread,
+  updateMessageInThread,
   type AskMessage,
   type AskThreadStore,
 } from "@/lib/ask-threads";
@@ -111,5 +113,32 @@ describe("Ask Nook item-scoped thread persistence (Option 1)", () => {
     };
     const next = clearThreadFromStore(store, getStudyThreadKey("nonexistent"));
     expect(next).toBe(store);
+  });
+
+  it("updates a transcribing voice placeholder in place and removes it cleanly on failure", () => {
+    const key = getStudyThreadKey("defi35-transform-1");
+    let store: AskThreadStore = {};
+    store = appendMessageToThread(store, key, {
+      id: "voice-1",
+      role: "user",
+      text: "Transcribing...",
+      transcribing: true,
+    });
+
+    const updated = updateMessageInThread(store, key, "voice-1", {
+      text: "Why bien que + subjunctive instead of même si?",
+      transcribing: false,
+    });
+    expect(updated[key]).toEqual([
+      {
+        id: "voice-1",
+        role: "user",
+        text: "Why bien que + subjunctive instead of même si?",
+        transcribing: false,
+      },
+    ]);
+
+    const cleaned = removeMessageFromThread(store, key, "voice-1");
+    expect(cleaned[key]).toEqual([]);
   });
 });

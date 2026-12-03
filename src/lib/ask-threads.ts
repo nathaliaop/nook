@@ -2,6 +2,7 @@ export interface AskMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  transcribing?: boolean;
 }
 
 export type AskThreadStore = Record<string, AskMessage[]>;
@@ -88,6 +89,38 @@ export function appendMessageToThread(
   return {
     ...store,
     [key]: [...existing, message],
+  };
+}
+
+export function updateMessageInThread(
+  store: AskThreadStore,
+  key: string,
+  messageId: string,
+  patch: Partial<Pick<AskMessage, "text" | "transcribing">>
+): AskThreadStore {
+  const existing = store[key];
+  if (!existing || existing.length === 0) return store;
+  let changed = false;
+  const next = existing.map((msg) => {
+    if (msg.id !== messageId) return msg;
+    changed = true;
+    return { ...msg, ...patch };
+  });
+  return changed ? { ...store, [key]: next } : store;
+}
+
+export function removeMessageFromThread(
+  store: AskThreadStore,
+  key: string,
+  messageId: string
+): AskThreadStore {
+  const existing = store[key];
+  if (!existing || existing.length === 0) return store;
+  const filtered = existing.filter((msg) => msg.id !== messageId);
+  if (filtered.length === existing.length) return store;
+  return {
+    ...store,
+    [key]: filtered,
   };
 }
 

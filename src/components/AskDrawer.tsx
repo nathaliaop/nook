@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import {
   formatInputLimitWarning,
@@ -9,6 +9,18 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
+import {
+  isVoiceRecordingSupported,
+  startVoiceRecording,
+  type VoiceRecordingHandle,
+} from "@/lib/audio/recorder";
+
+const MAX_ASK_VOICE_SECONDS = 30;
+
+function formatTimer(seconds: number): string {
+  const clamped = Math.max(0, Math.min(MAX_ASK_VOICE_SECONDS, Math.floor(seconds)));
+  return `0:${String(clamped).padStart(2, "0")}`;
+}
 
 export function AskDrawer() {
   const {
@@ -19,19 +31,130 @@ export function AskDrawer() {
     loading,
     error,
     sendQuestion,
+    sendVoiceQuestion,
   } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
   const [draft, setDraft] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [encodingAudio, setEncodingAudio] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const recorderRef = useRef<VoiceRecordingHandle | null>(null);
+  const recordStartRef = useRef<number>(0);
+  const autoStoppingRef = useRef(false);
   const limitWarning = useInputLimitWarning(AI_INPUT_LIMITS.askQuestionChars);
+
+  const cancelActiveRecording = useCallback(() => {
+    if (recorderRef.current) {
+      recorderRef.current.cancel();
+      recorderRef.current = null;
+    }
+    autoStoppingRef.current = false;
+    setRecording(false);
+    setRecordingSec(0);
+    setEncodingAudio(false);
+  }, []);
+
+  const stopAndSendRecording = useCallback(async () => {
+    const handle = recorderRef.current;
+    if (!handle || autoStoppingRef.current) return;
+    autoStoppingRef.current = true;
+    recorderRef.current = null;
+    setRecording(false);
+    setRecordingSec(0);
+    setEncodingAudio(true);
+    setMicError(null);
+    try {
+      const { base64Wav } = await handle.stop();
+      setEncodingAudio(false);
+      autoStoppingRef.current = false;
+      await sendVoiceQuestion(base64Wav);
+    } catch (err) {
+      setEncodingAudio(false);
+      autoStoppingRef.current = false;
+      setMicError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível gravar o áudio. Tente novamente."
+            : "Could not capture audio. Please try again."
+      );
+    }
+  }, [isPt, sendVoiceQuestion]);
+
+  const startRecording = useCallback(async () => {
+    if (loading || recording || encodingAudio) return;
+    setMicError(null);
+    if (!isVoiceRecordingSupported()) {
+      setMicError(
+        isPt
+          ? "Gravação pelo microfone não é suportada neste navegador."
+          : "Microphone recording is not supported in this browser."
+      );
+      return;
+    }
+    try {
+      const handle = await startVoiceRecording();
+      recorderRef.current = handle;
+      recordStartRef.current = Date.now();
+      autoStoppingRef.current = false;
+      setRecordingSec(0);
+      setRecording(true);
+    } catch (err) {
+      setMicError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível acessar o microfone. Verifique a permissão do navegador."
+            : "Could not access microphone. Please check browser permissions."
+      );
+    }
+  }, [encodingAudio, isPt, loading, recording]);
+
+  // Live timer + automatic stop at the 30-second cap
+  useEffect(() => {
+    if (!recording) return;
+    const id = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - recordStartRef.current) / 1000);
+      setRecordingSec(Math.min(MAX_ASK_VOICE_SECONDS, elapsed));
+      if (elapsed >= MAX_ASK_VOICE_SECONDS) {
+        window.clearInterval(id);
+        void stopAndSendRecording();
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [recording, stopAndSendRecording]);
+
+  // Ensure mic is released if the drawer closes or unmounts while recording
+  useEffect(() => {
+    if (!askOpen && recorderRef.current) {
+      recorderRef.current.cancel();
+      recorderRef.current = null;
+      autoStoppingRef.current = false;
+    }
+    return () => {
+      if (recorderRef.current) {
+        recorderRef.current.cancel();
+        recorderRef.current = null;
+      }
+    };
+  }, [askOpen]);
+
+  const handleClose = useCallback(() => {
+    cancelActiveRecording();
+    setMicError(null);
+    closeAsk();
+  }, [cancelActiveRecording, closeAsk]);
 
   useEffect(() => {
     if (!askOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeAsk();
+      if (e.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", onKeyDown);
     const timer = window.setTimeout(() => {
@@ -43,7 +166,7 @@ export function AskDrawer() {
       window.removeEventListener("keydown", onKeyDown);
       window.clearTimeout(timer);
     };
-  }, [askOpen, closeAsk]);
+  }, [askOpen, handleClose]);
 
   useEffect(() => {
     if (!askOpen) return;
@@ -57,8 +180,9 @@ export function AskDrawer() {
 
   const handleSubmit = () => {
     const q = draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars);
-    if (!q || loading) return;
+    if (!q || loading || recording || encodingAudio) return;
     setDraft("");
+    setMicError(null);
     limitWarning.clear();
     void sendQuestion(q);
   };
@@ -69,6 +193,10 @@ export function AskDrawer() {
       : isPt
         ? ["Explique este ponto", "Dê outro exemplo", "Qual erro comum evitar?"]
         : ["Explain this", "Give another example", "Common mistake to avoid?"];
+
+  const isNearCap = recordingSec >= MAX_ASK_VOICE_SECONDS - 5;
+  const recordingPct = Math.min(100, (recordingSec / MAX_ASK_VOICE_SECONDS) * 100);
+  const busy = loading || encodingAudio;
 
   return (
     <div
@@ -81,7 +209,7 @@ export function AskDrawer() {
       <button
         type="button"
         aria-label={t.common.close}
-        onClick={closeAsk}
+        onClick={handleClose}
         className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
       />
 
@@ -95,7 +223,7 @@ export function AskDrawer() {
 
           <button
             type="button"
-            onClick={closeAsk}
+            onClick={handleClose}
             aria-label={t.common.close}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
           >
@@ -130,7 +258,7 @@ export function AskDrawer() {
                   <button
                     key={prompt}
                     type="button"
-                    disabled={loading}
+                    disabled={busy || recording}
                     onClick={() => void sendQuestion(prompt)}
                     className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)] disabled:opacity-50"
                   >
@@ -152,7 +280,14 @@ export function AskDrawer() {
                       : "border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
                   }`}
                 >
-                  {msg.text}
+                  {msg.transcribing ? (
+                    <span className="inline-flex items-center gap-2 text-[var(--nook-ink-muted)]">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--nook-accent)]" />
+                      <span>{msg.text}</span>
+                    </span>
+                  ) : (
+                    msg.text
+                  )}
                 </div>
               </div>
             ))
@@ -166,54 +301,131 @@ export function AskDrawer() {
             </div>
           )}
 
-          {error && (
+          {(error || micError) && (
             <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-              {error}
+              {micError ?? error}
             </div>
           )}
         </div>
 
         {/* Footer input */}
         <div className="space-y-1.5 border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
-          <div className="flex items-end gap-2">
-            <textarea
-              ref={inputRef}
-              rows={2}
-              maxLength={AI_INPUT_LIMITS.askQuestionChars}
-              value={draft}
-              onChange={(e) => {
-                const next = e.target.value.slice(0, AI_INPUT_LIMITS.askQuestionChars);
-                setDraft(next);
-                limitWarning.notifyValueLength(next.length);
-              }}
-              onPaste={limitWarning.handlePaste}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                if (e.key === "Enter" && !e.shiftKey && draft.trim()) {
-                  e.preventDefault();
-                  handleSubmit();
-                  return;
+          {recording ? (
+            <div className="overflow-hidden rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)]">
+              <div className="h-0.5 w-full bg-[var(--nook-border)]">
+                <div
+                  className={`h-full transition-all duration-200 ${
+                    isNearCap ? "bg-[var(--nook-warn)]" : "bg-[var(--nook-accent)]"
+                  }`}
+                  style={{ width: `${recordingPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--nook-danger)]" />
+                  <span className="font-medium text-[var(--nook-ink)]">
+                    {isPt ? "Gravando" : "Recording"}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums ${
+                      isNearCap
+                        ? "font-semibold text-[var(--nook-warn)]"
+                        : "text-[var(--nook-ink-muted)]"
+                    }`}
+                  >
+                    {formatTimer(recordingSec)} / 0:30
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={cancelActiveRecording}
+                    className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                  >
+                    {isPt ? "Cancelar" : "Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void stopAndSendRecording()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                  >
+                    <svg
+                      className="h-2.5 w-2.5 fill-current"
+                      viewBox="0 0 12 12"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="2" width="8" height="8" rx="1.5" />
+                    </svg>
+                    <span>{isPt ? "Enviar" : "Send"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-end gap-2">
+              <textarea
+                ref={inputRef}
+                rows={2}
+                maxLength={AI_INPUT_LIMITS.askQuestionChars}
+                value={draft}
+                disabled={busy}
+                onChange={(e) => {
+                  const next = e.target.value.slice(0, AI_INPUT_LIMITS.askQuestionChars);
+                  setDraft(next);
+                  limitWarning.notifyValueLength(next.length);
+                }}
+                onPaste={limitWarning.handlePaste}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.key === "Enter" && !e.shiftKey && draft.trim()) {
+                    e.preventDefault();
+                    handleSubmit();
+                    return;
+                  }
+                  limitWarning.handleKeyDown(e);
+                }}
+                placeholder={
+                  messages.length > 0
+                    ? isPt
+                      ? "Faça uma pergunta de acompanhamento…"
+                      : "Ask a follow-up question…"
+                    : t.study.askPlaceholder
                 }
-                limitWarning.handleKeyDown(e);
-              }}
-              placeholder={
-                messages.length > 0
-                  ? isPt
-                    ? "Faça uma pergunta de acompanhamento…"
-                    : "Ask a follow-up question…"
-                  : t.study.askPlaceholder
-              }
-              className="max-h-32 min-h-[48px] flex-1 resize-none rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={loading || !draft.trim()}
-              onClick={handleSubmit}
-              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
-            >
-              {loading ? t.common.asking : t.common.send}
-            </button>
-          </div>
+                className="max-h-32 min-h-[48px] flex-1 resize-none rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-50"
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void startRecording()}
+                aria-label={isPt ? "Perguntar por voz (máx. 30s)" : "Ask by voice (30s max)"}
+                title={isPt ? "Perguntar por voz (máx. 30s)" : "Ask by voice (30s max)"}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)] disabled:opacity-40"
+              >
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                disabled={busy || !draft.trim()}
+                onClick={handleSubmit}
+                className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                {busy ? t.common.asking : t.common.send}
+              </button>
+            </div>
+          )}
           {limitWarning.reason && (
             <p className={INPUT_LIMIT_WARNING_CLASS}>
               {formatInputLimitWarning({

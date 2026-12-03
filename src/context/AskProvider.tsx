@@ -14,6 +14,8 @@ import { useMessages } from "@/i18n/useMessages";
 import {
   appendMessageToThread,
   clearThreadFromStore,
+  removeMessageFromThread,
+  updateMessageInThread,
   type AskMessage,
   type AskThreadStore,
 } from "@/lib/ask-threads";
@@ -48,6 +50,7 @@ interface AskContextValue {
   loading: boolean;
   error: string | null;
   sendQuestion: (question: string) => Promise<void>;
+  sendVoiceQuestion: (audioBase64Wav: string) => Promise<void>;
 }
 
 const AskContext = createContext<AskContextValue | null>(null);
@@ -69,7 +72,7 @@ function getDefaultRouteContext(
   }
   if (pathname.startsWith("/desk") || pathname.startsWith("/essays") || pathname.startsWith("/chat")) {
     return {
-      label: isPt ? "Escrivaninha" : "Desk",
+      label: isPt ? "Mesa" : "Desk",
       contextText: "Desk page (Graded Reading, Weekly Essays, and Voice/Text Chat).",
       language: langFilter,
       quickPrompts: isPt
@@ -207,10 +210,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const requestKey = activeThreadKey;
       const requestGen = threadGenRef.current[requestKey] ?? 0;
       const currentMessages = threadsByKey[requestKey] ?? EMPTY_MESSAGES;
-      const historyPayload = currentMessages.slice(-14).map((m) => ({
-        role: m.role,
-        text: m.text,
-      }));
+      const historyPayload = currentMessages
+        .filter((m) => !m.transcribing)
+        .slice(-14)
+        .map((m) => ({
+          role: m.role,
+          text: m.text,
+        }));
       const userMsg: AskMessage = {
         id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         role: "user",
@@ -229,7 +235,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
         const unlockedBoundary =
           effectiveLang === "ALL"
-            ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}; ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
+            ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
             : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
 
         const res = await fetch("/api/ai/ask", {
@@ -307,6 +313,132 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const sendVoiceQuestion = useCallback(
+    async (audioBase64Wav: string) => {
+      if (!audioBase64Wav || loading || !aiAllowed) return;
+
+      const requestKey = activeThreadKey;
+      const requestGen = threadGenRef.current[requestKey] ?? 0;
+      const currentMessages = threadsByKey[requestKey] ?? EMPTY_MESSAGES;
+      const historyPayload = currentMessages
+        .filter((m) => !m.transcribing)
+        .slice(-14)
+        .map((m) => ({
+          role: m.role,
+          text: m.text,
+        }));
+      const placeholderId = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const placeholderMsg: AskMessage = {
+        id: placeholderId,
+        role: "user",
+        text: isPt ? "Transcrevendo..." : "Transcribing...",
+        transcribing: true,
+      };
+
+      setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+      setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, placeholderMsg));
+      setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
+
+      try {
+        const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
+        const weakList = weakSpots
+          .filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang)
+          .slice(0, 6)
+          .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
+        const unlockedBoundary =
+          effectiveLang === "ALL"
+            ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
+            : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+
+        const res = await fetch("/api/ai/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language: effectiveLang,
+            cardContext: pageContext.contextText,
+            question: "",
+            audioBase64Wav,
+            history: historyPayload,
+            weakSpots: weakList,
+            defaultHint: pageContext.defaultHint,
+            unlockedBoundary,
+            source: requestKey,
+            uiLocale: locale,
+          }),
+        });
+        const data = (await res.json()) as {
+          transcript?: string;
+          answer?: string;
+          error?: string;
+        };
+        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        if (!res.ok) {
+          throw new Error(
+            data.error ??
+              (isPt
+                ? "O tutor IA está temporariamente indisponível. Tente novamente em instantes."
+                : "AI tutor is temporarily unavailable. Please try again in a moment.")
+          );
+        }
+
+        const resolvedTranscript =
+          data.transcript?.trim() || (isPt ? "Pergunta por voz" : "Voice question");
+        const assistantMsg: AskMessage = {
+          id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: "assistant",
+          text:
+            data.answer?.trim() ||
+            (isPt
+              ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
+              : "I couldn’t put together a reply just now. Try asking another way."),
+        };
+
+        setThreadsByKey((prev) => {
+          if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
+          const withTranscript = updateMessageInThread(prev, requestKey, placeholderId, {
+            text: resolvedTranscript,
+            transcribing: false,
+          });
+          return appendMessageToThread(withTranscript, requestKey, assistantMsg);
+        });
+      } catch (err) {
+        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        setThreadsByKey((prev) => removeMessageFromThread(prev, requestKey, placeholderId));
+        setErrorByKey((prev) => ({
+          ...prev,
+          [requestKey]:
+            err instanceof Error
+              ? err.message
+              : isPt
+                ? "O tutor IA está temporariamente indisponível."
+                : "AI tutor is temporarily unavailable.",
+        }));
+      } finally {
+        if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+          setLoadingByKey((prev) => {
+            if (!prev[requestKey]) return prev;
+            const next = { ...prev };
+            delete next[requestKey];
+            return next;
+          });
+        }
+      }
+    },
+    [
+      activeThreadKey,
+      aiAllowed,
+      isPt,
+      langFilter,
+      loading,
+      locale,
+      pageContext,
+      state.unitStates,
+      threadsByKey,
+      units,
+      weakSpots,
+    ]
+  );
+
   const value = useMemo<AskContextValue>(
     () => ({
       askOpen,
@@ -320,6 +452,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       sendQuestion,
+      sendVoiceQuestion,
     }),
     [
       askOpen,
@@ -333,6 +466,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       sendQuestion,
+      sendVoiceQuestion,
     ]
   );
 

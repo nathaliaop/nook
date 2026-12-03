@@ -553,6 +553,69 @@ export async function askNookTutor(params: {
   }${weakNote}`;
 }
 
+export async function askNookTutorWithAudio(params: {
+  language: Language | "ALL";
+  cardContext: string;
+  audioBase64Wav: string;
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
+  weakSpots: string[];
+  defaultHint?: string;
+  unlockedBoundary?: string;
+  source?: string;
+  uiLocale?: UiLocale;
+}): Promise<{ transcript: string; answer: string }> {
+  const isPt = params.uiLocale === "pt";
+  if (!isOpenRouterConfigured()) {
+    throw new AiUpstreamError(
+      isPt
+        ? "As perguntas por voz precisam da IA configurada no servidor."
+        : "Voice questions require AI to be configured on this server."
+    );
+  }
+
+  const boundary =
+    params.unlockedBoundary?.trim() ||
+    (params.language === "JP"
+      ? "the learner's unlocked Minna no Nihongo and Basic Kanji Book lessons"
+      : params.language === "FR"
+        ? "the learner's unlocked Défi lessons"
+        : "the learner's unlocked Minna no Nihongo, Basic Kanji Book, and Défi lessons");
+
+  const langRule =
+    params.language === "ALL"
+      ? isPt
+        ? "Write your explanations in natural Brazilian Portuguese (PT-BR), keeping Japanese/French examples in the target language."
+        : "Write your explanations in clear, concise English, keeping Japanese/French examples in the target language."
+      : feedbackLanguageRule(params.uiLocale, params.language);
+
+  const history = (params.history ?? []).slice(-16);
+  const syllabusIndex = buildCurriculumSyllabusIndex(params.language);
+  const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
+
+  const raw = await callOpenRouterWithAudio({
+    model: getFastModel(),
+    surface: "ask",
+    uiLocale: params.uiLocale,
+    jsonMode: true,
+    history,
+    audioBase64Wav: params.audioBase64Wav,
+    system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. When citing a Minna no Nihongo or Défi lesson number or level, ONLY cite lessons verified in the Curriculum Syllabus Index below. Never guess a lesson number from the current card. If a grammar point is not in the index, say so honestly. The learner asked their question by voice and may mix English or Portuguese with Japanese or French words. Transcribe what they said accurately in \`transcript\` (using natural script for any Japanese or French words they spoke) and write your text reply in \`answer\`. Return strict JSON: {"transcript": string, "answer": string}.\n${contextHeader}\n\nCurriculum Syllabus Index:\n${syllabusIndex}`,
+    userText: isPt
+      ? "Transcreva fielmente a pergunta falada no áudio anexado (incluindo palavras em japonês ou francês) e responda de forma clara e objetiva em JSON."
+      : "Accurately transcribe the spoken question in the attached audio (including any Japanese or French words) and answer it clearly and concisely in JSON.",
+  });
+
+  const parsed = parseAiJson<{ transcript?: string; answer?: string }>(raw);
+  const transcript =
+    parsed.transcript?.trim() || (isPt ? "Pergunta por voz" : "Voice question");
+  const answer =
+    parsed.answer?.trim() ||
+    (isPt
+      ? "Não consegui entender o áudio com clareza. Tente gravar novamente."
+      : "I couldn’t catch that clearly. Please try recording again.");
+  return { transcript, answer };
+}
+
 export function extractUniqueKanji(text: string): string[] {
   const matches = text.match(/[\u4E00-\u9FFF]/g) ?? [];
   return Array.from(new Set(matches));
