@@ -188,7 +188,7 @@ export function StudyCalendarView() {
   const selectedActive = isCalendarDayActive(selectedDay);
 
   return (
-    <div className="-mt-2 space-y-2.5 sm:mt-0 sm:space-y-5">
+    <div className="-mt-3 space-y-2 sm:mt-0 sm:space-y-5">
       {/* Top navigation + view switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
@@ -229,7 +229,7 @@ export function StudyCalendarView() {
       </div>
 
       {/* Main calendar card */}
-      <section className="space-y-2.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3 sm:space-y-5 sm:p-6">
+      <section className="space-y-2.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 sm:space-y-5 sm:p-6">
         {/* Period header + arrows */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
