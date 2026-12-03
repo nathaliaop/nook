@@ -54,7 +54,7 @@ export function isSameProductionAnswer(
 }
 
 const SLIP_STRIKE_CLASS =
-  "text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85";
+  "text-[var(--nook-ink-muted)] line-through decoration-[1px] decoration-[var(--nook-ink-muted)]/45";
 
 /**
  * Displays the learner's typed Transform/Produce answer after checking when
