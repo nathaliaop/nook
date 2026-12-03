@@ -94,6 +94,12 @@ export default function GardenPage() {
         </div>
       )}
 
+      {/* 7-day Study Calendar preview strip */}
+      <GardenWeekStrip />
+
+      {/* Read-only auto-checking Garden Rhythm checklist */}
+      <GardenRhythmCard />
+
       {/* Active Tending Plant(s): Card Footnote layout */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
@@ -199,12 +205,6 @@ export default function GardenPage() {
           </div>
         )}
       </section>
-
-      {/* Read-only auto-checking Garden Rhythm checklist */}
-      <GardenRhythmCard />
-
-      {/* 7-day Study Calendar preview strip */}
-      <GardenWeekStrip />
 
       {/* 4-Tier Condensing Botanical Collection */}
       <section className="space-y-3">
