@@ -302,7 +302,7 @@ export const EN_MESSAGES: Messages = {
     peekContext: "Show context",
     hideContext: "Hide context",
     askNookTitle: "Ask nook",
-    askPlaceholder: "Ask anything about this card (e.g. nuance, grammar, particles)...",
+    askPlaceholder: "Ask nook anything...",
     thinking: "Thinking...",
     natural: "Natural",
     almostThere: "Almost there",

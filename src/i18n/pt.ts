@@ -64,7 +64,7 @@ export const PT_MESSAGES: Messages = {
     peekContext: "Ver contexto",
     hideContext: "Ocultar contexto",
     askNookTitle: "Perguntar ao nook",
-    askPlaceholder: "Pergunte qualquer coisa sobre este cartão (ex.: nuance, gramática, partículas)...",
+    askPlaceholder: "Pergunte algo ao nook...",
     thinking: "Pensando...",
     natural: "Natural",
     almostThere: "Quase lá",
