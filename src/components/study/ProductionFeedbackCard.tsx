@@ -261,13 +261,17 @@ export function ProductionFeedbackCard({
 
       {showModelBox && (
         <div
-          className={`text-sm text-[var(--nook-ink)] ${
-            isJp ? "leading-loose" : "leading-relaxed"
-          }`}
+          className={`text-[var(--nook-ink)] ${
+            passed ? "text-sm" : "text-base font-medium"
+          } ${isJp ? "leading-loose" : "leading-relaxed"}`}
         >
-          <span className="font-semibold text-[var(--nook-ink)]">
-            {passed ? t.study.anotherWay : t.study.naturalPhrasing}:
-          </span>{" "}
+          {passed && (
+            <>
+              <span className="font-semibold text-[var(--nook-ink)]">
+                {t.study.anotherWay}:
+              </span>{" "}
+            </>
+          )}
           {isJp ? (
             <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
           ) : (
@@ -277,7 +281,15 @@ export function ProductionFeedbackCard({
       )}
 
       {(!passed || !showModelBox) && feedback && (
-        <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
+        <div
+          className={`text-sm leading-relaxed ${
+            !passed && showModelBox
+              ? "text-[var(--nook-ink-muted)]"
+              : "text-[var(--nook-ink)]"
+          }`}
+        >
+          {feedback}
+        </div>
       )}
 
       {unmatchedSlips.length > 0 && <SlipInlineFallback slips={unmatchedSlips} />}
