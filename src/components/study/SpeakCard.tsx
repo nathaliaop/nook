@@ -505,29 +505,31 @@ export function SpeakCard({
           </div>
         )}
 
-        {result && (
-          <div
-            className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-xs ${
-              result.passed
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
-            }`}
-          >
+        {result && (() => {
+          const bodyText = result.passed
+            ? result.pronunciationTip?.trim() || ""
+            : result.feedback?.trim() || result.pronunciationTip?.trim() || "";
+          return (
             <div
-              className={`font-semibold ${
-                result.passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
+              className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-xs ${
+                result.passed
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                  : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
               }`}
             >
-              {result.passed ? t.study.correct : t.study.wrong}
-            </div>
-            <div className="leading-relaxed text-[var(--nook-ink)]">{result.feedback}</div>
-            {result.pronunciationTip && (
-              <div className="pt-0.5 text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
-                {locale === "pt" ? "Dica:" : "Tip:"} {result.pronunciationTip}
+              <div
+                className={`font-semibold ${
+                  result.passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
+                }`}
+              >
+                {result.passed ? t.study.correct : t.study.wrong}
               </div>
-            )}
-          </div>
-        )}
+              {bodyText && (
+                <div className="leading-relaxed text-[var(--nook-ink)]">{bodyText}</div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Footer actions (only when graded or Ask button provided; zero Wrong/Right self-grade fallback) */}
