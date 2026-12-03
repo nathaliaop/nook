@@ -69,7 +69,7 @@ export const PT_MESSAGES: Messages = {
     natural: "Natural",
     almostThere: "Quase lá",
     reviewPattern: "Precisa de ajuste",
-    anotherWay: "Outra forma",
+    anotherWay: "Alternativa",
     smallFix: "Pequeno ajuste",
     accentLabel: "Acento",
     naturalPhrasing: "Forma natural",

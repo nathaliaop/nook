@@ -307,7 +307,7 @@ export const EN_MESSAGES: Messages = {
     natural: "Natural",
     almostThere: "Almost there",
     reviewPattern: "Needs adjustment",
-    anotherWay: "Another way",
+    anotherWay: "Alternative",
     smallFix: "Small fix",
     accentLabel: "Accent",
     naturalPhrasing: "Natural phrasing",
