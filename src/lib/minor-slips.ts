@@ -227,3 +227,15 @@ export function segmentSentenceWithSlips(
 
   return out;
 }
+
+/**
+ * Return the learner's sentence with reported minor spelling or accent slips
+ * replaced by their corrected forms, so the UI can tell whether `modelAnswer`
+ * is genuinely another phrasing or merely the same sentence with the typo fixed.
+ */
+export function applyMinorSlipsToSentence(sentence: string, slips: MinorSlip[]): string {
+  if (!sentence || slips.length === 0) return sentence;
+  return segmentSentenceWithSlips(sentence, slips, "typed")
+    .map((seg) => (seg.slip ? seg.slip.corrected : seg.text))
+    .join("");
+}

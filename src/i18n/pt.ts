@@ -77,6 +77,7 @@ export const PT_MESSAGES: Messages = {
     correct: "Correto",
     notQuite: "Quase lá",
     watchAccent: "Atenção ao acento",
+    watchSpelling: "Atenção à grafia",
     expected: "Esperado",
     allCaughtUpTitle: "Tudo em dia por agora",
     allCaughtUpSub: "Nada pendente neste momento. Descanse um pouco ou abra a Mesa para uma leitura tranquila.",

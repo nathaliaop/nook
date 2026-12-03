@@ -67,6 +67,7 @@ export interface Messages {
     correct: string;
     notQuite: string;
     watchAccent: string;
+    watchSpelling: string;
     expected: string;
     allCaughtUpTitle: string;
     allCaughtUpSub: string;
@@ -313,6 +314,7 @@ export const EN_MESSAGES: Messages = {
     correct: "Correct",
     notQuite: "Not quite",
     watchAccent: "Watch the accent",
+    watchSpelling: "Watch the spelling",
     expected: "Expected",
     allCaughtUpTitle: "You’re all caught up",
     allCaughtUpSub: "Nothing due right now. Rest your eyes, or visit Desk for a quiet read.",

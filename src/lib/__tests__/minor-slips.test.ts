@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isSameProductionAnswer } from "@/components/study/ProductionFeedbackCard";
 import { buildCurriculumSyllabusIndex } from "@/lib/ai/curriculum-syllabus";
 import {
+  applyMinorSlipsToSentence,
   diffWordChars,
   sanitizeMinorSlips,
   segmentSentenceWithSlips,
@@ -75,6 +77,23 @@ describe("Minor spelling and accent slip helpers", () => {
       { text: "plusieurs", slip: slips[0] },
       { text: " langues." },
     ]);
+  });
+
+  it("applies minor slips to distinguish typo-only matches from genuinely different phrasings", () => {
+    const slips = [{ typed: "plusiers", corrected: "plusieurs" }];
+    const typedSamePhrasing =
+      "Bien que l'anglais soit la langue la plus utile, on trouve du contenu dans plusiers langues.";
+    const reference =
+      "Bien que l'anglais soit la langue la plus utile, on trouve du contenu dans plusieurs langues.";
+
+    const fixedSame = applyMinorSlipsToSentence(typedSamePhrasing, slips);
+    expect(fixedSame).toBe(reference);
+    expect(isSameProductionAnswer(fixedSame, reference, "FR")).toBe(true);
+
+    const typedDifferentPhrasing =
+      "Bien que l'anglais soit très utile, il y a du contenu dans plusiers langues.";
+    const fixedDifferent = applyMinorSlipsToSentence(typedDifferentPhrasing, slips);
+    expect(isSameProductionAnswer(fixedDifferent, reference, "FR")).toBe(false);
   });
 });
 
