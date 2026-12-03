@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
+import { isSameProductionAnswer } from "@/components/study/ProductionFeedbackCard";
 import { buildLockedDefiItemIdSet } from "@/lib/defi-lessons";
 import {
   addSavedForLaterForDate,
   addSavedForLaterId,
+  decodeSavedForLaterFromDb,
+  encodeSavedForLaterForDb,
   filterUnlockedSavedItems,
   getActiveSavedForLaterIds,
   parseSavedForLaterIds,
   removeSavedForLaterForDate,
   removeSavedForLaterId,
+  sanitizePinnedStudyCards,
   sanitizeSavedForLaterState,
 } from "@/lib/saved-for-later";
 
@@ -65,6 +69,66 @@ describe("Saved for later queue helpers", () => {
     expect(
       sanitizeSavedForLaterState({ date: "2026-11-30", ids: ["a", "b", "a", 123] })
     ).toEqual({ date: "2026-11-30", ids: ["a", "b"] });
+  });
+
+  it("encodes and decodes savedForLater and pinnedStudyCards together without losing backward compatibility", () => {
+    const both = encodeSavedForLaterForDb(
+      { date: "2026-12-02", ids: ["jp-1"] },
+      { "ALL:all:stream": "fr-42", "JP:all:stream": "jp-99" }
+    );
+    expect(decodeSavedForLaterFromDb(both)).toEqual({
+      savedForLater: { date: "2026-12-02", ids: ["jp-1"] },
+      pinnedStudyCards: { "ALL:all:stream": "fr-42", "JP:all:stream": "jp-99" },
+    });
+
+    const pinnedOnly = encodeSavedForLaterForDb(undefined, {
+      "ALL:all:stream": "mnn-33-transform-1",
+    });
+    expect(decodeSavedForLaterFromDb(pinnedOnly)).toEqual({
+      savedForLater: undefined,
+      pinnedStudyCards: { "ALL:all:stream": "mnn-33-transform-1" },
+    });
+
+    // Legacy { date, ids } rows still decode cleanly
+    expect(decodeSavedForLaterFromDb({ date: "2026-12-02", ids: ["a"] })).toEqual({
+      savedForLater: { date: "2026-12-02", ids: ["a"] },
+      pinnedStudyCards: undefined,
+    });
+
+    expect(sanitizePinnedStudyCards({ "": "x", ok: "card-1", bad: 123 })).toEqual({
+      ok: "card-1",
+    });
+  });
+
+  it("detects identical production answers to hide redundant Another way inset boxes", () => {
+    expect(
+      isSameProductionAnswer(
+        "田中さんはあした少し遅れると言っていました。",
+        "田中さんはあした少し遅れると言っていました。",
+        "JP"
+      )
+    ).toBe(true);
+    expect(
+      isSameProductionAnswer(
+        "田中さんはあした少し遅れると言っていました",
+        "田中さんはあした少し遅れると言っていました。",
+        "JP"
+      )
+    ).toBe(true);
+    expect(
+      isSameProductionAnswer(
+        "Bien que l'anglais soit utile, on trouve du contenu dans plusiers langues.",
+        "Bien que l'anglais soit utile, on trouve du contenu dans plusieurs langues.",
+        "FR"
+      )
+    ).toBe(false);
+    expect(
+      isSameProductionAnswer(
+        "Bien que l’anglais soit utile, on trouve du contenu dans plusieurs langues",
+        "Bien que l'anglais soit utile, on trouve du contenu dans plusieurs langues.",
+        "FR"
+      )
+    ).toBe(true);
   });
 
   it("hides saved cards from unchecked lessons and unchecked Défi sub-lessons", () => {

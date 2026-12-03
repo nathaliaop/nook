@@ -204,14 +204,16 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => speakText("伝える", "JP")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-              >
-                <SpeakerIcon />
-                <span>{t.common.listen}</span>
-              </button>
+              {revealed && (
+                <button
+                  type="button"
+                  onClick={() => speakText("伝える", "JP")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                >
+                  <SpeakerIcon />
+                  <span>{t.common.listen}</span>
+                </button>
+              )}
 
               {!revealed && (
                 <button

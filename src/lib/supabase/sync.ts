@@ -12,7 +12,10 @@ import {
   encodeDefiLessonsForDb,
 } from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
-import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
+import {
+  decodeSavedForLaterFromDb,
+  encodeSavedForLaterForDb,
+} from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
   getBrasiliaHour,
@@ -676,6 +679,11 @@ export async function loadOrBootstrapCloudState(
       ? decodeDefiLessonsFromDb(settingsRes.data.defi_unlocked_lessons)
       : null;
 
+  const decodedSaved =
+    settingsRes.data && "saved_for_later" in settingsRes.data
+      ? decodeSavedForLaterFromDb(settingsRes.data.saved_for_later)
+      : null;
+
   const settings: UserSettings = settingsRes.data
     ? {
         theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
@@ -701,10 +709,11 @@ export async function loadOrBootstrapCloudState(
         defiSprintLessons: decodedDefi
           ? decodedDefi.defiSprintLessons
           : localState.settings.defiSprintLessons,
-        savedForLater:
-          "saved_for_later" in settingsRes.data
-            ? sanitizeSavedForLaterState(settingsRes.data.saved_for_later)
-            : localState.settings.savedForLater,
+        savedForLater: decodedSaved
+          ? decodedSaved.savedForLater
+          : localState.settings.savedForLater,
+        pinnedStudyCards:
+          decodedSaved?.pinnedStudyCards ?? localState.settings.pinnedStudyCards,
         weeklyDocSync:
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
@@ -1071,7 +1080,10 @@ export async function upsertUserSettings(
       settings.defiUnlockedLessons,
       settings.defiSprintLessons
     ),
-    saved_for_later: settings.savedForLater ?? {},
+    saved_for_later: encodeSavedForLaterForDb(
+      settings.savedForLater,
+      settings.pinnedStudyCards
+    ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
   };

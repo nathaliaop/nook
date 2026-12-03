@@ -297,6 +297,8 @@ export interface UserSettings {
   defiSprintLessons?: Record<string, number[]>;
   /** Cards stashed for later during the current study day (synced across devices; auto-resets on the next study day). */
   savedForLater?: SavedForLaterState;
+  /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */
+  pinnedStudyCards?: Record<string, string>;
   /** Personal weekly Google Docs auto-sync schedule (day and hour in Brasília time). */
   weeklyDocSync?: WeeklyDocSyncSchedule;
   /** Dated study calendar history (daily effort, cards reviewed, dated reads and watched videos). */

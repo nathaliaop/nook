@@ -580,7 +580,9 @@ export function LessonPracticeDeck({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      <ListenChip text={p.word} language={currentItem.language} />
+                      {revealed && (
+                        <ListenChip text={p.word} language={currentItem.language} />
+                      )}
                       {!revealed && (
                         <button
                           type="button"
@@ -901,6 +903,7 @@ export function LessonPracticeDeck({
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
                         modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        userAnswer={textInput}
                         language={currentItem.language}
                         studiedKanji={studiedKanji}
                       />

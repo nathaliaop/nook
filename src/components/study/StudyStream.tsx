@@ -144,8 +144,10 @@ export function StudyStream() {
     savedForLaterIds,
     saveForLater,
     removeFromSavedForLater,
+    setPinnedStudyCard,
     getLessonKaiwaAudioUrl,
     cloudUser,
+    cloudSyncReady,
     aiAllowed,
   } = useNook();
 
@@ -170,8 +172,8 @@ export function StudyStream() {
     sessionSkippedIds = skippedIds;
   }, [skippedIds]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
-  const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
-  const pinnedHydratedKeyRef = useRef<string | null>(null);
+  const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
+  const [hasNavigated, setHasNavigated] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
@@ -264,28 +266,18 @@ export function StudyStream() {
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
-  const streamCardStorageKey = `nook_study_card_${langFilter}_${focusUnitId ?? "all"}_stream`;
+  const streamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
   const studyCardStorageKey = effectiveSavedMode
-    ? `nook_study_card_${langFilter}_${focusUnitId ?? "all"}_saved`
+    ? `${langFilter}:${focusUnitId ?? "all"}:saved`
     : streamCardStorageKey;
 
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const saved = window.sessionStorage.getItem(studyCardStorageKey);
-        setPinnedItemId(saved || null);
-      } catch {
-        setPinnedItemId(null);
-      } finally {
-        pinnedHydratedKeyRef.current = studyCardStorageKey;
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [studyCardStorageKey]);
+  const persistedPinnedId = state.settings.pinnedStudyCards?.[studyCardStorageKey] ?? null;
+  const effectivePinnedId =
+    dismissedPin &&
+    dismissedPin.slot === studyCardStorageKey &&
+    dismissedPin.id === persistedPinnedId
+      ? null
+      : persistedPinnedId;
 
   const activeIndex = useMemo(() => {
     if (activeQueue.length === 0) return 0;
@@ -293,24 +285,30 @@ export function StudyStream() {
       const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
       if (idx >= 0) return idx;
     }
-    if (pinnedItemId) {
-      const idx = activeQueue.findIndex((item) => item.id === pinnedItemId);
+    if (effectivePinnedId) {
+      const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
       if (idx >= 0) return idx;
     }
     return cursor % activeQueue.length;
-  }, [activeQueue, pendingUndoItemId, pinnedItemId, cursor]);
+  }, [activeQueue, pendingUndoItemId, effectivePinnedId, cursor]);
   const currentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   useEffect(() => {
-    if (pinnedHydratedKeyRef.current !== studyCardStorageKey) return;
-    if (!currentItem) return;
-    try {
-      window.sessionStorage.setItem(studyCardStorageKey, currentItem.id);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [currentItem, studyCardStorageKey]);
+    if (!hydrated || !currentItem || dayJustCompleted) return;
+    if (!cloudSyncReady && !hasNavigated) return;
+    if (persistedPinnedId === currentItem.id) return;
+    setPinnedStudyCard(studyCardStorageKey, currentItem.id);
+  }, [
+    cloudSyncReady,
+    currentItem,
+    dayJustCompleted,
+    hasNavigated,
+    hydrated,
+    persistedPinnedId,
+    setPinnedStudyCard,
+    studyCardStorageKey,
+  ]);
 
   // Fetch optional private Supabase Storage Kaiwa MP3 when focusing an MNN lesson
   useEffect(() => {
@@ -380,9 +378,12 @@ export function StudyStream() {
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
+      setHasNavigated(true);
       setCardStep((s) => s + 1);
       setPendingUndoItemId(null);
-      setPinnedItemId(null);
+      if (currentItem) {
+        setDismissedPin({ slot: studyCardStorageKey, id: currentItem.id });
+      }
       resetLocalCard();
       if (incrementCursor) {
         setCursor(activeQueue.length > 0 ? (activeIndex + 1) % activeQueue.length : 0);
@@ -390,7 +391,7 @@ export function StudyStream() {
         setCursor(activeIndex);
       }
     },
-    [activeIndex, resetLocalCard, activeQueue.length]
+    [activeIndex, currentItem, resetLocalCard, studyCardStorageKey, activeQueue.length]
   );
 
   useEffect(() => {
@@ -479,38 +480,47 @@ export function StudyStream() {
 
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
+    setHasNavigated(true);
     stopAllAudio();
     setCardStep((s) => s + 1);
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastSkippedUndo.itemId;
     setSkippedIds((prev) => prev.filter((id) => id !== restoreId));
+    const targetSlot = lastSkippedUndo.wasSavedMode
+      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+      : streamCardStorageKey;
     if (lastSkippedUndo.wasSavedMode) {
       setSavedMode(true);
     }
     resetLocalCard();
+    setDismissedPin(null);
     setPendingUndoItemId(restoreId);
-    setPinnedItemId(restoreId);
+    setPinnedStudyCard(targetSlot, restoreId);
     setLastSkippedUndo(null);
-  }, [lastSkippedUndo, resetLocalCard]);
+  }, [
+    focusUnitId,
+    langFilter,
+    lastSkippedUndo,
+    resetLocalCard,
+    setPinnedStudyCard,
+    streamCardStorageKey,
+  ]);
 
   const handleUnsaveCurrent = useCallback(() => {
     if (!currentItem) return;
+    setHasNavigated(true);
     stopAllAudio();
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
     const unsavedId = currentItem.id;
-    try {
-      window.sessionStorage.setItem(streamCardStorageKey, unsavedId);
-    } catch {
-      // Ignore storage errors
-    }
+    setPinnedStudyCard(streamCardStorageKey, unsavedId);
     removeFromSavedForLater(unsavedId);
     if (visibleSavedItems.length <= 1) {
       setCardStep((s) => s + 1);
       setSavedMode(false);
       resetLocalCard();
-      setPinnedItemId(unsavedId);
+      setDismissedPin(null);
       setPendingUndoItemId(unsavedId);
     } else {
       clearThread(getStudyThreadKey(unsavedId));
@@ -522,6 +532,7 @@ export function StudyStream() {
     currentItem,
     removeFromSavedForLater,
     resetLocalCard,
+    setPinnedStudyCard,
     streamCardStorageKey,
     visibleSavedItems.length,
   ]);
@@ -543,25 +554,36 @@ export function StudyStream() {
       handleUndoSkip();
       return;
     }
+    setHasNavigated(true);
     stopAllAudio();
     setCardStep((s) => s + 1);
     setPendingAdvance(null);
     setToastMsg(null);
     const undoneId = undoLastRep();
     if (!undoneId) return;
-    if (lastSavedUndoId === undoneId) {
+    const restoredToSaved = lastSavedUndoId === undoneId;
+    if (restoredToSaved) {
       saveForLater(undoneId);
       setSavedMode(true);
       setLastSavedUndoId(null);
     }
+    const targetSlot = restoredToSaved
+      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+      : streamCardStorageKey;
     resetLocalCard();
+    setDismissedPin(null);
     setPendingUndoItemId(undoneId);
+    setPinnedStudyCard(targetSlot, undoneId);
   }, [
+    focusUnitId,
     handleUndoSkip,
+    langFilter,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
     saveForLater,
+    setPinnedStudyCard,
+    streamCardStorageKey,
     undoLastRep,
   ]);
 
@@ -1425,11 +1447,13 @@ export function StudyStream() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      <ListenButton
-                        text={displayWord}
-                        language={currentItem.language}
-                        label={t.common.listen}
-                      />
+                      {revealed && (
+                        <ListenButton
+                          text={displayWord}
+                          language={currentItem.language}
+                          label={t.common.listen}
+                        />
+                      )}
                       {!revealed && (
                         <button
                           type="button"
@@ -1782,6 +1806,7 @@ export function StudyStream() {
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
                         modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        userAnswer={textInput}
                         language={currentItem.language}
                         studiedKanji={studiedBkbKanji}
                       />
@@ -1825,9 +1850,6 @@ export function StudyStream() {
                         className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
                       >
                         <span>{t.common.wrong}</span>
-                        <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                          ←
-                        </kbd>
                       </button>
                       <button
                         type="button"
@@ -1835,9 +1857,6 @@ export function StudyStream() {
                         className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                       >
                         <span>{t.common.right}</span>
-                        <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">
-                          →
-                        </kbd>
                       </button>
                     </div>
                   ) : (

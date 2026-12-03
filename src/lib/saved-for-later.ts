@@ -36,6 +36,65 @@ export function sanitizeSavedForLaterState(raw: unknown): SavedForLaterState | u
   return { date: obj.date, ids };
 }
 
+const MAX_PINNED_STUDY_SLOTS = 24;
+
+export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  const entries = Object.entries(raw as Record<string, unknown>);
+  for (const [slot, itemId] of entries) {
+    const cleanSlot = slot.trim();
+    if (!cleanSlot || cleanSlot.length > 120) continue;
+    if (typeof itemId !== "string") continue;
+    const cleanId = itemId.trim();
+    if (!cleanId || cleanId.length > 120) continue;
+    out[cleanSlot] = cleanId;
+  }
+  const keys = Object.keys(out);
+  if (keys.length === 0) return undefined;
+  if (keys.length > MAX_PINNED_STUDY_SLOTS) {
+    const trimmed: Record<string, string> = {};
+    for (const key of keys.slice(keys.length - MAX_PINNED_STUDY_SLOTS)) {
+      trimmed[key] = out[key];
+    }
+    return trimmed;
+  }
+  return out;
+}
+
+/**
+ * Encode both `savedForLater` and `pinnedStudyCards` inside the existing
+ * `user_settings.saved_for_later` JSONB column without requiring a DB migration.
+ * Remains 100% backward compatible with `{ date, ids }` payloads.
+ */
+export function encodeSavedForLaterForDb(
+  savedForLater?: SavedForLaterState,
+  pinnedStudyCards?: Record<string, string>
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  if (savedForLater && savedForLater.ids.length > 0) {
+    payload.date = savedForLater.date;
+    payload.ids = savedForLater.ids;
+  }
+  const cleanPinned = sanitizePinnedStudyCards(pinnedStudyCards);
+  if (cleanPinned) {
+    payload.pinnedCards = cleanPinned;
+  }
+  return payload;
+}
+
+export function decodeSavedForLaterFromDb(raw: unknown): {
+  savedForLater?: SavedForLaterState;
+  pinnedStudyCards?: Record<string, string>;
+} {
+  const savedForLater = sanitizeSavedForLaterState(raw);
+  const pinnedStudyCards =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizePinnedStudyCards((raw as { pinnedCards?: unknown }).pinnedCards)
+      : undefined;
+  return { savedForLater, pinnedStudyCards };
+}
+
 /**
  * Return the active saved-for-later item IDs for the current effective study day.
  * Any cards saved on an earlier study day automatically fold back into the regular stream.

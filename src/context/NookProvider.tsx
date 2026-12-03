@@ -86,6 +86,7 @@ import {
   getActiveSavedForLaterIds,
   readLegacySavedForLaterIds,
   removeSavedForLaterForDate,
+  sanitizePinnedStudyCards,
 } from "@/lib/saved-for-later";
 import {
   buildLockedDefiItemIdSet,
@@ -252,6 +253,7 @@ interface NookContextValue {
   savedForLaterIds: string[];
   saveForLater: (itemId: string) => void;
   removeFromSavedForLater: (itemId: string) => void;
+  setPinnedStudyCard: (slotKey: string, itemId: string) => void;
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (unitId: string, studied: boolean) => void;
@@ -317,6 +319,7 @@ interface NookContextValue {
   docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
   aiStatusLoaded: boolean;
+  cloudSyncReady: boolean;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
   pendingOfflineCount: number;
@@ -341,6 +344,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
+  const [cloudSyncReady, setCloudSyncReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
@@ -795,7 +799,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const client = createSupabaseBrowserClient();
-    if (!client) return;
+    if (!client) {
+      queueMicrotask(() => setCloudSyncReady(true));
+      return;
+    }
     supabaseRef.current = client;
 
     let active = true;
@@ -808,15 +815,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
           setCloudUser(info);
           cloudUserRef.current = info;
-          void syncDownForUser(client, info);
+          void syncDownForUser(client, info).finally(() => {
+            if (active) setCloudSyncReady(true);
+          });
         } else {
           setCloudUser(null);
           cloudUserRef.current = null;
           setSyncStatus("local");
+          setCloudSyncReady(true);
         }
       })
       .catch(() => {
-        if (active) setSyncStatus("local");
+        if (active) {
+          setSyncStatus("local");
+          setCloudSyncReady(true);
+        }
       });
 
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
@@ -1587,6 +1600,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       setClientNow(now);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: now.toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const setPinnedStudyCard = useCallback(
+    (slotKey: string, itemId: string) => {
+      const cleanSlot = slotKey.trim();
+      const cleanId = itemId.trim();
+      if (!cleanSlot || !cleanId) return;
+      const prev = stateRef.current;
+      if (prev.settings.pinnedStudyCards?.[cleanSlot] === cleanId) return;
+      const now = new Date();
+      const nextPinned = sanitizePinnedStudyCards({
+        ...(prev.settings.pinnedStudyCards ?? {}),
+        [cleanSlot]: cleanId,
+      });
+      const nextSettings: UserSettings = {
+        ...prev.settings,
+        ...(nextPinned ? { pinnedStudyCards: nextPinned } : {}),
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
       persistCloudMutations([
         {
           id: createUuid(),
@@ -2761,6 +2805,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         savedForLaterIds,
         saveForLater,
         removeFromSavedForLater,
+        setPinnedStudyCard,
         deferItem,
         editItem,
         toggleUnitStudied,
@@ -2795,6 +2840,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         docsSyncAvailable,
         weeklyDocSyncEligible,
         aiStatusLoaded,
+        cloudSyncReady,
         syncStatus,
         syncError,
         pendingOfflineCount,

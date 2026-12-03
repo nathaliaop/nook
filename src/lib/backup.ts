@@ -4,7 +4,7 @@ import { sanitizeCustomReadings } from "@/lib/custom-readings";
 import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
 import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
-import { sanitizeSavedForLaterState } from "@/lib/saved-for-later";
+import { sanitizePinnedStudyCards, sanitizeSavedForLaterState } from "@/lib/saved-for-later";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
@@ -266,6 +266,7 @@ export function parseBackupPayload(
   }
 
   const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
+  const pinnedStudyCards = sanitizePinnedStudyCards(rawSettings.pinnedStudyCards);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
 
   const settings: UserSettings = {
@@ -308,6 +309,7 @@ export function parseBackupPayload(
     ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
     ...(defiSprintLessons ? { defiSprintLessons } : {}),
     ...(savedForLater ? { savedForLater } : {}),
+    ...(pinnedStudyCards ? { pinnedStudyCards } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),
     ...(isRecord(rawSettings.studyCalendar)
       ? { studyCalendar: sanitizeStudyCalendarLog(rawSettings.studyCalendar) }
