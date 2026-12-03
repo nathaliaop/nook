@@ -32,7 +32,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Indica objetos pela distância: こ (perto de quem fala), そ (perto de quem ouve) e あ (longe de ambos). これ・それ・あれ funcionam sozinhos. この・その・あの vêm sempre ligados a um substantivo.",
         exampleTranslations: [
           "Isto é um dicionário. Este livro é meu.",
-          "O que é isso? / Isto é uma caneta esferográfica.",
+          "O que é isso? / Isto é uma caneta.",
         ],
       },
       {
@@ -484,7 +484,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Modifica substantivos abstratos como 時間 (tempo), 約束 (compromisso) e 用事 (pendência/assunto) com um verbo na forma de dicionário.",
         exampleTranslations: [
           "Não tive tempo para tomar café da manhã.",
-          "Hoje tenho combinado de ver um filme com um amigo.",
+          "Hoje combinei de ver um filme com um amigo.",
         ],
       },
     ],
@@ -834,7 +834,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Transforma uma oração verbal em substantivo com naturalidade: のは + adjetivo (avaliação), のが + 好き・上手・速い, のを + 忘れました・知っています e 〜のは N です para dar ênfase.",
         formation:
-          "Acopla の à forma simples (troque だ por な em な-adj e substantivos antes de のは): Avaliação/Ênfase: V-辞書形 + のは + おもしろい / 大変です, Forma simples + のは N です | Gostos/Habilidades: V-辞書形 + のが + 好き / 上手 / 速いです | Esquecer/Saber: V-辞書形 + のを忘れました, V-simples + のを知っています.",
+          "Acopla の à forma simples (troque だ por な em な-adj e substantivos antes de のは): Avaliação/Ênfase: V-辞書形 + のは + おもしろい / 大変です / Forma simples + のは N です | Gostos/Habilidades: V-辞書形 + のが + 好き / 上手 / 速いです | Esquecer/Saber: V-辞書形 + のを忘れました / V-simples + のを知っています.",
         exampleTranslations: [
           "Cultivar flores é muito prazeroso. Esqueci de comprar leite.",
           "Onde eu moro é uma cidade tranquila.",

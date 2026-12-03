@@ -22,7 +22,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "vocabulário de e-commerce: livreur, colis, point relais",
       },
       {
-        question: "Como mudaram os hábitos de compra do falante no último ano?",
+        question: "Como mudaram os hábitos de compra de quem fala no último ano?",
         correctAnswer: "Compra bem menos roupas novas e revende livros antigos e blusas num app de segunda mão",
         distractors: [
           "Encomenda roupas novas todo domingo por um aplicativo de entrega rápida",
@@ -63,7 +63,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "COI (lui = à Thomas): envoyer à / dire à",
       },
       {
-        question: "Como o falante resolveu o problema do barulho com a vizinha de cima?",
+        question: "Como a pessoa resolveu o problema do barulho com a vizinha de cima?",
         correctAnswer: "Conversou com ela com calma na escada e ela prometeu abaixar o som",
         distractors: [
           "Deixou um bilhete irritado na porta dela e ligou para o síndico",
@@ -104,7 +104,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "comparativos: beaucoup plus ... que / un peu plus petit",
       },
       {
-        question: "O que o falante diz sobre morar em Toulouse?",
+        question: "O que quem fala diz sobre morar em Toulouse?",
         correctAnswer: "O aluguel custa quase metade e a beira do canal é o bairro mais agradável",
         distractors: [
           "O aluguel é quase o dobro do de Paris, sobretudo perto do canal",
@@ -112,7 +112,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "O aluguel é igual, mas o deslocamento demora muito mais em Toulouse",
         ],
         translation:
-          "Desde que saí de Paris para Toulouse, meu aluguel custa quase duas vezes menos. Para mim, a beira do canal é realmente o bairro mais agradável da cidade.",
+          "Desde que saí de Paris para Toulouse, meu aluguel custa quase a metade. Para mim, a beira do canal é realmente o bairro mais agradável da cidade.",
         note: "moins cher (comparativo), le plus agréable (superlativo)",
       },
       {
@@ -145,7 +145,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "passé composé com être: sommes partis, s’est perdus, est redescendus",
       },
       {
-        question: "O que aconteceu depois que a falante saiu correndo de casa?",
+        question: "O que aconteceu depois que a pessoa saiu correndo de casa?",
         correctAnswer: "Percebeu que esqueceu as chaves, voltou ao 4º andar e ainda assim pegou o traslado",
         distractors: [
           "Perdeu o traslado porque ficou trancada para fora do prédio",
@@ -194,7 +194,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "No prédio A na próxima segunda-feira",
         ],
         translation:
-          "Lembrete aos estudantes: as empresas que recrutam estagiários bilíngues estarão presentes amanhã no hall B. Lembre-se de levar um currículo que valorize seus projetos.",
+          "Lembrete aos estudantes: as empresas que recrutam estagiários bilíngues estarão presentes amanhã no saguão B. Lembre-se de levar um currículo que valorize seus projetos.",
         note: "pronome relativo sujeito (qui), futur simple (seront)",
       },
       {
@@ -321,7 +321,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "advérbios em -ment: calmement, directement",
       },
       {
-        question: "Como a falante encontrou a padaria de bagels em Montreal?",
+        question: "Como a pessoa encontrou a padaria de bagels em Montreal?",
         correctAnswer: "Enquanto passeava com calma pelo bairro Mile End hoje de manhã",
         distractors: [
           "Seguindo um passeio guiado de ônibus pelo centro de Montreal",
@@ -352,7 +352,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "imparfait (estado contínuo: me sentais) vs. passé composé (virada: j’ai lancé)",
       },
       {
-        question: "Como o bairro mudou depois que o bonde para pedestres foi inaugurado?",
+        question: "Como o bairro mudou depois que o bonde na área de pedestres foi inaugurado?",
         correctAnswer: "Ficou mais vivo, enquanto antes os carros passavam sem parar sob as janelas",
         distractors: [
           "O trânsito piorou porque os carros foram desviados para ruas laterais",
@@ -364,7 +364,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "imparfait (passaient) vs. passé composé (a inauguré, est devenu)",
       },
       {
-        question: "Como mudaram os sentimentos da falante no início do intercâmbio em Genebra?",
+        question: "Como mudaram os sentimentos de quem fala no início do intercâmbio em Genebra?",
         correctAnswer: "Ficou bem preocupada no começo, mas se sentiu logo aliviada ao conhecer os colegas de apartamento",
         distractors: [
           "Estava animada no início, mas se sentiu sozinha depois de conhecer os colegas",
@@ -504,7 +504,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
     askHint: "Repare na concessão (bien que), na finalidade (pour que / afin que + subjuntivo) e no subjonctif passé (ait planté, aie coupé).",
     variants: [
       {
-        question: "Por que o falante comprou um despertador mecânico antigo?",
+        question: "Por que a pessoa comprou um despertador mecânico antigo?",
         correctAnswer: "Para que o celular fique fora do quarto durante a noite",
         distractors: [
           "Porque a bateria do celular parou de aguentar a noite inteira",
@@ -569,7 +569,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "passiva no presente (sont cultivées), discurso indireto + mais-que-perfeito passivo",
       },
       {
-        question: "O que o voluntário disse ao falante no café de reparos?",
+        question: "O que o voluntário disse a quem fala na oficina de consertos (repair café)?",
         correctAnswer: "Que bastava trocar um cabo pequeno, e a torradeira foi consertada em 15 minutos",
         distractors: [
           "Que a torradeira não tinha conserto e precisava ir para a reciclagem",
@@ -577,7 +577,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
           "Que trocar o cabo sairia mais caro do que comprar uma torradeira nova",
         ],
         translation:
-          "Estou voltando do café de reparos! Minha torradeira foi consertada em quinze minutos: o voluntário me disse que bastava substituir um pequeno cabo.",
+          "Estou voltando da oficina de consertos (repair café)! Minha torradeira foi consertada em quinze minutos: o voluntário me disse que bastava substituir um pequeno cabo.",
         note: "passiva no passé composé (a été réparé), discurso indireto (m’a dit qu’il suffisait)",
       },
     ],
@@ -651,7 +651,7 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         note: "ce dont ... c’est de (avoir besoin DE), tenir à ce que + subjuntivo",
       },
       {
-        question: "O que acontece agora que a falante conseguiu o empréstimo bancário?",
+        question: "O que acontece agora que a pessoa conseguiu o empréstimo bancário?",
         correctAnswer: "As obras começam na segunda e o maior desejo dela é abrir a padaria antes do Natal",
         distractors: [
           "Ela vai esperar passar o Natal para iniciar a reforma",
@@ -677,10 +677,10 @@ export const PT_DEFI_EXTRA_LISTENING_OVERLAYS: Record<string, StudyItemPtOverlay
         ],
         translation:
           "Se os arquitetos tivessem pensado na acessibilidade desde o começo, qualquer pessoa teria podido entrar neste prédio sem pedir ajuda. Hoje, é indispensável corrigir isso.",
-        note: "si + mais-que-perfeito → conditionnel passé (aurait pu), n’importe qui",
+        note: "si + plus-que-parfait → conditionnel passé (aurait pu), n’importe qui",
       },
       {
-        question: "Por que o falante não foi voluntário no festival do mês passado?",
+        question: "Por que quem fala não foi voluntário no festival do mês passado?",
         correctAnswer: "Porque estava em viagem a trabalho no exterior",
         distractors: [
           "Porque só ficou sabendo do festival depois que acabou",

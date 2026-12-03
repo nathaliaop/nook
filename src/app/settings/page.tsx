@@ -23,6 +23,20 @@ import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState, StudyItem, UiLocale } from "@/types/nook";
 
+function localizeSyncError(message: string | null, isPt: boolean): string | null {
+  if (!message || !isPt) return message;
+  switch (message) {
+    case "Queued offline for retry":
+      return "Salvo na fila offline para tentar novamente";
+    case "Unable to sync with cloud":
+      return "Não foi possível sincronizar com a nuvem";
+    case "Unable to sync restored backup":
+      return "Não foi possível sincronizar o backup restaurado";
+    default:
+      return message;
+  }
+}
+
 export default function SettingsPage() {
   const {
     state,
@@ -95,6 +109,7 @@ export default function SettingsPage() {
     setBackupError(null);
     setBackupNotice(null);
     const now = new Date();
+    const filename = formatBackupFilename(now);
     const payload = createBackupPayload(state, now, {
       readingProgress,
       customReadings,
@@ -106,12 +121,14 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = formatBackupFilename(now);
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setBackupNotice(`Saved ${formatBackupFilename(now)} to your device.`);
+    setBackupNotice(
+      isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
+    );
   };
 
   const handleDownloadDailySnapshot = (snap: DailyBackupRecord) => {
@@ -139,7 +156,8 @@ export default function SettingsPage() {
     setBackupNotice(null);
     const parsed = parseBackupPayload(
       JSON.stringify(snap.payload),
-      buildDefaultState(new Date())
+      buildDefaultState(new Date()),
+      uiLocale
     );
     if (!parsed.ok) {
       setBackupError(parsed.error);
@@ -164,7 +182,7 @@ export default function SettingsPage() {
 
     try {
       const text = await file.text();
-      const parsed = parseBackupPayload(text, buildDefaultState(new Date()));
+      const parsed = parseBackupPayload(text, buildDefaultState(new Date()), uiLocale);
       if (!parsed.ok) {
         setBackupError(parsed.error);
         return;
@@ -177,7 +195,7 @@ export default function SettingsPage() {
         customVideos: parsed.customVideos,
       });
     } catch {
-      setBackupError("Could not read that file.");
+      setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
     }
   };
 
@@ -194,15 +212,23 @@ export default function SettingsPage() {
       });
       setBackupNotice(
         cloudUser
-          ? "Backup restored locally and synced to your cloud account."
-          : "Backup restored on this device."
+          ? isPt
+            ? "Backup restaurado localmente e sincronizado na nuvem."
+            : "Backup restored locally and synced to your cloud account."
+          : isPt
+            ? "Backup restaurado neste dispositivo."
+            : "Backup restored on this device."
       );
       setPendingRestore(null);
     } catch (err) {
       setBackupError(
         err instanceof Error
-          ? `Restored locally, but cloud sync hit an error: ${err.message}`
-          : "Restored locally, but cloud sync could not complete."
+          ? isPt
+            ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${err.message}`
+            : `Restored locally, but cloud sync hit an error: ${err.message}`
+          : isPt
+            ? "Restaurado localmente, mas não foi possível concluir a sincronização na nuvem."
+            : "Restored locally, but cloud sync could not complete."
       );
       setPendingRestore(null);
     } finally {
@@ -232,16 +258,24 @@ export default function SettingsPage() {
         needsReconnect?: boolean;
       };
       if (!res.ok) {
-        setSyncMessage(data.error ?? "Google Docs sync failed.");
+        setSyncMessage(
+          data.error ?? (isPt ? "Falha ao sincronizar com o Google Docs." : "Google Docs sync failed.")
+        );
         if (data.needsReconnect || res.status === 401) {
           setNeedsGoogleReconnect(true);
         }
       } else {
         mergeSyncedDocItems(data.newItems ?? [], data.syncedAt ?? new Date().toISOString());
-        setSyncMessage(data.message ?? "Google Docs checked.");
+        setSyncMessage(
+          data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
+        );
       }
     } catch {
-      setSyncMessage("Network error while checking Google Docs.");
+      setSyncMessage(
+        isPt
+          ? "Erro de rede ao verificar o Google Docs."
+          : "Network error while checking Google Docs."
+      );
     } finally {
       setSyncingDocs(false);
     }
@@ -267,7 +301,9 @@ export default function SettingsPage() {
         setAuthError(error.message);
       } else {
         setAuthNotice(
-          `Magic sign-in link sent to ${email}. Open it on this device to connect cloud sync.`
+          isPt
+            ? `Link de acesso enviado para ${email}. Abra neste dispositivo para conectar a sincronização na nuvem.`
+            : `Magic sign-in link sent to ${email}. Open it on this device to connect cloud sync.`
         );
         setEmailInput("");
       }
@@ -381,10 +417,15 @@ export default function SettingsPage() {
             </div>
             {tripActive && state.settings.tripModeStartedAt && (
               <p className="text-xs font-medium text-[var(--nook-warn)]">
-                {t.settings.tripActive} ({new Date(state.settings.tripModeStartedAt).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })})
+                {t.settings.tripActive} (
+                {new Date(state.settings.tripModeStartedAt).toLocaleDateString(
+                  isPt ? "pt-BR" : "en-US",
+                  {
+                    month: "short",
+                    day: "numeric",
+                  }
+                )}
+                )
               </p>
             )}
           </div>
@@ -460,7 +501,7 @@ export default function SettingsPage() {
                 required
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={isPt ? "voce@exemplo.com" : "you@example.com"}
                 className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
               />
               <button
@@ -468,7 +509,7 @@ export default function SettingsPage() {
                 disabled={magicLinkSending || !emailInput.trim()}
                 className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:opacity-50"
               >
-                {magicLinkSending ? "..." : "Magic link"}
+                {magicLinkSending ? "..." : isPt ? "Enviar link" : "Magic link"}
               </button>
             </form>
 
@@ -507,7 +548,9 @@ export default function SettingsPage() {
         )}
 
         {(authError || syncError) && (
-          <p className="text-xs text-[var(--nook-danger)]">{authError ?? syncError}</p>
+          <p className="text-xs text-[var(--nook-danger)]">
+            {authError ?? localizeSyncError(syncError, isPt)}
+          </p>
         )}
       </section>
 
@@ -524,7 +567,9 @@ export default function SettingsPage() {
                 </div>
                 {state.settings.lastDocsSyncedAt && (
                   <p className="text-xs text-[var(--nook-ink-subtle)]">
-                    {new Date(state.settings.lastDocsSyncedAt).toLocaleString()}
+                    {new Date(state.settings.lastDocsSyncedAt).toLocaleString(
+                      isPt ? "pt-BR" : "en-US"
+                    )}
                   </p>
                 )}
               </div>
@@ -637,8 +682,8 @@ export default function SettingsPage() {
               <p className="text-xs text-[var(--nook-ink-subtle)]">
                 {dailySnapshots.length > 0
                   ? isPt
-                    ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
-                    : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString()}`
+                    ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString("pt-BR")}`
+                    : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString("en-US")}`
                   : isPt
                     ? "Backup diário automático (últimos 7 dias)"
                     : "Auto-saved daily (last 7 days)"}
@@ -718,9 +763,29 @@ export default function SettingsPage() {
                       </div>
                       <div className="text-[11px] text-[var(--nook-ink-subtle)]">
                         {snap.summary.studiedUnitCount}{" "}
-                        {isPt ? "lições" : "lessons"}, {snap.summary.reviewCount}{" "}
-                        {isPt ? "revisões" : "reviews"}, {snap.summary.bloomCount}{" "}
-                        {isPt ? "flores" : "blooms"}
+                        {isPt
+                          ? snap.summary.studiedUnitCount === 1
+                            ? "lição"
+                            : "lições"
+                          : snap.summary.studiedUnitCount === 1
+                            ? "lesson"
+                            : "lessons"}
+                        , {snap.summary.reviewCount}{" "}
+                        {isPt
+                          ? snap.summary.reviewCount === 1
+                            ? "revisão"
+                            : "revisões"
+                          : snap.summary.reviewCount === 1
+                            ? "review"
+                            : "reviews"}
+                        , {snap.summary.bloomCount}{" "}
+                        {isPt
+                          ? snap.summary.bloomCount === 1
+                            ? "flor"
+                            : "flores"
+                          : snap.summary.bloomCount === 1
+                            ? "bloom"
+                            : "blooms"}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -753,19 +818,50 @@ export default function SettingsPage() {
           <div className="space-y-3 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] p-3.5 text-xs">
             <div className="space-y-0.5">
               <div className="font-semibold text-[var(--nook-ink)]">
-                Restore snapshot from{" "}
-                {new Date(pendingRestore.summary.exportedAt).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                {isPt ? "Restaurar cópia de " : "Restore snapshot from "}
+                {new Date(pendingRestore.summary.exportedAt).toLocaleDateString(
+                  isPt ? "pt-BR" : "en-US",
+                  {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  }
+                )}
                 ?
               </div>
               <div className="text-[var(--nook-ink-muted)]">
-                {pendingRestore.summary.studiedUnitCount} studied lessons,{" "}
-                {pendingRestore.summary.reviewCount} reviews,{" "}
-                {pendingRestore.summary.bloomCount} garden blooms,{" "}
-                {pendingRestore.summary.essayCount} essays
+                {pendingRestore.summary.studiedUnitCount}{" "}
+                {isPt
+                  ? pendingRestore.summary.studiedUnitCount === 1
+                    ? "lição estudada"
+                    : "lições estudadas"
+                  : pendingRestore.summary.studiedUnitCount === 1
+                    ? "studied lesson"
+                    : "studied lessons"}
+                , {pendingRestore.summary.reviewCount}{" "}
+                {isPt
+                  ? pendingRestore.summary.reviewCount === 1
+                    ? "revisão"
+                    : "revisões"
+                  : pendingRestore.summary.reviewCount === 1
+                    ? "review"
+                    : "reviews"}
+                , {pendingRestore.summary.bloomCount}{" "}
+                {isPt
+                  ? pendingRestore.summary.bloomCount === 1
+                    ? "flor no jardim"
+                    : "flores no jardim"
+                  : pendingRestore.summary.bloomCount === 1
+                    ? "garden bloom"
+                    : "garden blooms"}
+                , {pendingRestore.summary.essayCount}{" "}
+                {isPt
+                  ? pendingRestore.summary.essayCount === 1
+                    ? "redação"
+                    : "redações"
+                  : pendingRestore.summary.essayCount === 1
+                    ? "essay"
+                    : "essays"}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -775,7 +871,13 @@ export default function SettingsPage() {
                 onClick={() => void handleConfirmRestore()}
                 className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
               >
-                {restoringBackup ? "Restoring..." : "Confirm restore"}
+                {restoringBackup
+                  ? isPt
+                    ? "Restaurando..."
+                    : "Restoring..."
+                  : isPt
+                    ? "Confirmar restauração"
+                    : "Confirm restore"}
               </button>
               <button
                 type="button"
@@ -783,7 +885,7 @@ export default function SettingsPage() {
                 onClick={() => setPendingRestore(null)}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               >
-                Cancel
+                {isPt ? "Cancelar" : "Cancel"}
               </button>
             </div>
           </div>

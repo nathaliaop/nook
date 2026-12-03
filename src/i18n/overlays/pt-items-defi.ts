@@ -61,7 +61,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preste atenção aos conectores de contraste e consequência: pourtant, alors que, donc, c’est pourquoi.",
     variants: [
       {
-        question: "O que surpreendeu o falante sobre o tempo?",
+        question: "O que surpreendeu quem fala sobre o tempo?",
         correctAnswer:
           "A previsão era de chuva o dia todo, mas o sol acabou de sair",
         distractors: [
@@ -74,12 +74,12 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "pourtant: no entanto / contudo (contraste inesperado)",
       },
       {
-        question: "Como o falante e o irmão dele diferem?",
+        question: "Como quem fala e o irmão diferem?",
         correctAnswer:
-          "O irmão adora cidades grandes e agitadas, enquanto o falante prefere vilarejos pequenos e tranquilos",
+          "O irmão adora cidades grandes e agitadas, enquanto quem fala prefere vilarejos pequenos e tranquilos",
         distractors: [
           "Os dois se mudaram recentemente de um vilarejo para uma cidade grande",
-          "O falante prefere cidades agitadas, enquanto o irmão gosta de vilarejos calmos",
+          "Quem fala prefere cidades agitadas, enquanto o irmão gosta de vilarejos calmos",
           "Nenhum dos dois gosta de morar em bairros movimentados",
         ],
         translation:
@@ -103,7 +103,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Esse queijo ainda é fabricado à mão por uma pequena cooperativa nas montanhas.",
-        note: "voix passive: être + particípio passado (+ par)",
+        note: "voz passiva: être + particípio passado (+ par)",
       },
       {
         question: "Por que Claire vai chegar mais tarde?",
@@ -149,7 +149,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "bien que + subjonctif (soit)",
       },
       {
-        question: "Como o falante descreve o café?",
+        question: "Como quem fala descreve o café?",
         correctAnswer: "Bem pequeno, mas com um ambiente bem calmo para ler",
         distractors: [
           "Espaçoso, porém barulhento demais para se concentrar",
@@ -161,7 +161,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "bien que + subjonctif (concessão)",
       },
       {
-        question: "O que o falante conseguiu fazer?",
+        question: "O que a pessoa conseguiu fazer?",
         correctAnswer:
           "Terminar o livro antes de domingo à noite apesar do cansaço da semana",
         distractors: [
@@ -180,7 +180,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preste atenção a en + gérondif (meio ou simultaneidade), plus-que-parfait (ação anterior a outro passado) e ao pronome dont.",
     variants: [
       {
-        question: "Como o falante evoluiu bastante?",
+        question: "Como a pessoa evoluiu bastante?",
         correctAnswer: "Ouvindo podcasts durante seus trajetos matinais",
         distractors: [
           "Gravando o próprio podcast todas as noites",
@@ -204,7 +204,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "plus-que-parfait: ação concluída antes de outro fato no passado",
       },
       {
-        question: "O que o falante está mostrando?",
+        question: "O que a pessoa está mostrando?",
         correctAnswer:
           "O romance japonês de que tinha falado na semana passada",
         distractors: [
@@ -223,7 +223,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça a estrutura si + imparfait → conditionnel présent para hipóteses no presente/futuro.",
     variants: [
       {
-        question: "O que o falante faria se tivesse um mês livre?",
+        question: "O que a pessoa faria se tivesse um mês livre?",
         correctAnswer:
           "Viajaria de trem para visitar pequenas livrarias na Europa",
         distractors: [
@@ -237,7 +237,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       },
       {
         question:
-          "Segundo o falante, o que aconteceria se houvesse mais ciclovias?",
+          "Segundo quem fala, o que aconteceria se houvesse mais ciclovias?",
         correctAnswer: "Muito mais gente deixaria o carro na garagem",
         distractors: [
           "O trânsito pioraria porque as ruas são estreitas",
@@ -252,10 +252,10 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "defi32-listen-1": {
     askHint:
-      "Identifique a mise en relief (ce que j’apprécie, c’est... / c’est ... qui) para perceber o que o falante destaca.",
+      "Identifique a mise en relief (ce que j’apprécie, c’est... / c’est ... qui) para perceber o que quem fala destaca.",
     variants: [
       {
-        question: "O que o falante mais aprecia no parque?",
+        question: "O que quem fala mais aprecia no parque?",
         correctAnswer: "O fato de quase não se ouvir o barulho dos carros",
         distractors: [
           "Ter um parquinho enorme e quadras esportivas",
@@ -267,7 +267,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "mise en relief: ce que ..., c’est ...",
       },
       {
-        question: "Segundo o falante, o que deixa o dia tão difícil?",
+        question: "Segundo quem fala, o que deixa o dia tão difícil?",
         correctAnswer:
           "Sobretudo a falta de sono, e não o trabalho em si",
         distractors: [
@@ -287,7 +287,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     variants: [
       {
         question:
-          "O que aconteceu enquanto o falante caminhava até a estação?",
+          "O que aconteceu enquanto a pessoa caminhava até a estação?",
         correctAnswer: "Encontrou uma ex-colega por acaso",
         distractors: [
           "Encontrou uma ex-colega com quem tinha marcado lá",
@@ -299,7 +299,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "imparfait (cenário) + quand + passé composé (fato pontual)",
       },
       {
-        question: "O que mudou na rotina do falante?",
+        question: "O que mudou na rotina de quem fala?",
         correctAnswer:
           "Antes tomava três cafés por dia e no mês passado decidiu trocar pelo chá verde",
         distractors: [
@@ -349,7 +349,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preste atenção a y (lugares / preposição à), en (quantidades / preposição de) e aos pronomes diretos/indiretos.",
     variants: [
       {
-        question: "O que o falante diz sobre Lyon?",
+        question: "O que quem fala diz sobre Lyon?",
         correctAnswer:
           "Já foi lá duas vezes e guarda uma ótima lembrança da cidade",
         distractors: [
@@ -392,7 +392,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "plus ... que / beaucoup moins cher",
       },
       {
-        question: "O que o falante achou do filme?",
+        question: "O que quem fala achou do filme?",
         correctAnswer:
           "Foi o que mais o emocionou entre todos os filmes vistos este ano",
         distractors: [
@@ -594,7 +594,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preste atenção aos advérbios de frequência (souvent, parfois, rarement, jamais) e aos verbos com mudança de acento no radical (acheter, préférer, payer).",
     variants: [
       {
-        question: "Por que o falante raramente compra roupas pela internet?",
+        question: "Por que a pessoa raramente compra roupas pela internet?",
         correctAnswer:
           "Ele prefere sentir os tecidos e apoiar as pequenas lojas do bairro",
         distractors: [
@@ -669,10 +669,10 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       {
         question: "O que aconteceu com o romance policial?",
         correctAnswer:
-          "O falante emprestou o livro à irmã na semana passada, e ela o lê toda noite",
+          "Quem fala emprestou o livro à irmã na semana passada, e ela o lê toda noite",
         distractors: [
-          "A irmã emprestou o livro ao falante, que ainda não começou a ler",
-          "O falante perdeu o livro no trem na semana passada",
+          "A irmã emprestou o livro a quem fala, que ainda não começou a ler",
+          "Quem fala perdeu o livro no trem na semana passada",
           "A irmã terminou de ler o livro em uma única tarde",
         ],
         translation:
@@ -680,7 +680,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "je l’ai prêté (COD antes do auxiliar), elle le lit (COD antes do verbo)",
       },
       {
-        question: "Como o falante mantém contato com os avós?",
+        question: "Como a pessoa mantém contato com os avós?",
         correctAnswer:
           "Ligando para eles todo domingo e enviando fotos do jardim",
         distractors: [
@@ -751,7 +751,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "moins grand que, plus lumineux, mieux isolé (bien → mieux)",
       },
       {
-        question: "Por que o falante gosta do bairro da Croix-Rousse?",
+        question: "Por que quem fala gosta do bairro da Croix-Rousse?",
         correctAnswer:
           "Tem menos trânsito do que o centro e a mesma quantidade de pequenos cafés",
         distractors: [
@@ -848,7 +848,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Repare nos pronomes relativos (qui, que, où) e nos verbos no futur simple (radicais regulares e irregulares).",
     variants: [
       {
-        question: "Quais são os planos do falante para junho do ano que vem?",
+        question: "Quais são os planos de quem fala para junho do ano que vem?",
         correctAnswer:
           "Terminar o mestrado e procurar uma vaga em uma associação de transição ecológica",
         distractors: [
@@ -861,7 +861,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "terminerai, chercherai (futur simple), qui + verbo",
       },
       {
-        question: "O que o falante diz sobre o estágio?",
+        question: "O que quem fala diz sobre o estágio?",
         correctAnswer:
           "O ateliê é muito iluminado e os projetos confiados pela equipe vão ajudá-lo a aprender rápido",
         distractors: [
@@ -906,7 +906,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Substitua « dans cette université » por où, e forme o futur simple de étudier: infinitivo + -ai → j’étudierai.",
     askHint:
-      "Lembre-se: où substitui todo o sintagma de lugar « dans cette université ».",
+      "Lembre-se: où substitui toda a expressão de lugar « dans cette université ».",
   },
   "defi25-produce-1": {
     cue: "Daqui a dois anos, vou trabalhar em uma área que une línguas e design.",
@@ -928,7 +928,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     englishGloss:
       "Você parece cansado: deveria descansar um pouco, e não vá dormir tarde demais.",
     askHint:
-      "Repare na inversão do pronome: afirmativo = Repose-toi !, negativo = Ne te couche pas !",
+      "Repare na inversão do pronome: afirmativo = Repose-toi ! / negativo = Ne te couche pas !",
   },
   "defi26-nuance-1": {
     prompt:
@@ -939,7 +939,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "No imperativo negativo, nunca coloque -toi depois do verbo. Volte à ordem padrão antes do verbo: ne t’inquiète pas.",
     ],
     askHint:
-      "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la!, Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
+      "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la! / Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
   },
   "defi26-transform-1": {
     cue: "Suavize esta ordem direta transformando-a em conselho com “tu devrais” (conditionnel présent)",
@@ -962,7 +962,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça os hábitos no imparfait (-ais/-ait/-ions/-aient) e as negações compostas (ne...plus, ne...jamais, ne...que).",
     variants: [
       {
-        question: "Quais eram os hábitos culturais da infância do falante?",
+        question: "Quais eram os hábitos culturais da infância de quem fala?",
         correctAnswer:
           "Ir ao teatro todo inverno e ouvir a avó tocar piano nas tardes de domingo",
         distractors: [
@@ -975,7 +975,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "imparfait para hábitos repetidos no passado: étais, allions, jouait",
       },
       {
-        question: "Como o falante acompanha cultura hoje em dia?",
+        question: "Como quem fala acompanha cultura hoje em dia?",
         correctAnswer:
           "Não compra mais revistas culturais e só ouve programas de rádio sobre cinema",
         distractors: [
@@ -1220,14 +1220,14 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi35-reading-1": {
     instruction: READING_INSTRUCTION_PT,
     translation:
-      "Embora o meu smartphone me preste muitos serviços no dia a dia, decidi desativar as notificações depois das vinte horas para recuperar um pouco de calma. Apesar das minhas dúvidas no começo, esse hábito melhorou muito o meu sono. Fico muito feliz que meus colegas tenham respeitado essa regra sem dificuldade.",
+      "Embora o meu smartphone seja muito útil no dia a dia, decidi desativar as notificações depois das vinte horas para recuperar um pouco de calma. Apesar das minhas dúvidas no começo, esse hábito melhorou muito o meu sono. Fico muito feliz que meus colegas tenham respeitado essa regra sem dificuldade.",
     askHint:
       "Repare em bien que + subjonctif présent (rende), pour + infinitif (mesmo sujeito), malgré + substantivo e subjonctif passé (aient respecté = “tenham respeitado”).",
   },
   "defi36-reading-1": {
     instruction: READING_INSTRUCTION_PT,
     translation:
-      "Nesta pequena livraria de bairro, os livros usados são cuidadosamente selecionados por dois apaixonados. A gerente me explicou que tinha lançado uma oficina de conserto de objetos para incentivar um consumo mais consciente. Ela me garantiu que cada vez mais clientes preferiam consertar em vez de jogar fora.",
+      "Nesta pequena livraria de bairro, os livros usados são cuidadosamente selecionados por dois apaixonados por livros. A gerente me explicou que tinha lançado uma oficina de conserto de objetos para incentivar um consumo mais consciente. Ela me garantiu que cada vez mais clientes preferiam consertar em vez de jogar fora.",
     askHint:
       "Observe a voz passiva (sont triés par) e a concordância dos tempos no discurso indireto no passado (avait lancé = plus-que-parfait, préféraient = imparfait).",
   },
@@ -1288,7 +1288,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "alors que + indicatif: oposição direta entre dois fatos",
       },
       {
-        question: "Qual é a ressalva do falante sobre a oferta de emprego?",
+        question: "Qual é a ressalva de quem fala sobre a oferta de emprego?",
         correctAnswer:
           "Acha a vaga muito interessante, mas não acredita que o salário esteja à altura do cargo",
         distractors: [
@@ -1301,7 +1301,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "je trouve que + indicatif (est) vs. je ne pense pas que + subjonctif (soit)",
       },
       {
-        question: "Qual vantagem o falante destaca no novo emprego?",
+        question: "Qual vantagem quem fala destaca no novo emprego?",
         correctAnswer:
           "Tem muito mais autonomia nos projetos, compensando a jornada um pouco mais longa",
         distractors: [
@@ -1380,7 +1380,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "dès que + futur antérieur (aura réuni) → futur simple (lancerons)",
       },
       {
-        question: "Qual é a visão do falante sobre o trabalho voluntário?",
+        question: "Qual é a visão de quem fala sobre o trabalho voluntário?",
         correctAnswer:
           "Exige um pouco de tempo toda semana, mas traz um verdadeiro senso de utilidade",
         distractors: [
@@ -1393,7 +1393,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "certes ..., mais ... concessão equilibrada na argumentação",
       },
       {
-        question: "Como o falante resume essa iniciativa?",
+        question: "Como quem fala resume essa iniciativa?",
         correctAnswer:
           "Reduz o desperdício de alimentos e ajuda estudantes a se alimentarem bem, então todo mundo sai ganhando",
         distractors: [
@@ -1479,7 +1479,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "notes-fr-nuance-concession": {
     prompt:
-      "Qual estrutura de concessão está gramaticalmente correta antes de um sintagma nominal?",
+      "Qual estrutura de concessão está gramaticalmente correta antes de um substantivo?",
     optionExplanations: [
       "Correto! malgré (“apesar de”) é sempre seguido diretamente de substantivo (nunca de que + oração).",
       "Evite malgré que: antes de uma oração com verbo conjugado, use bien que + subjonctif ou même si + indicatif.",

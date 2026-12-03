@@ -20,7 +20,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "vocab",
         label: "Vocabulário",
         quickEligible: true,
-        summary: "Lembre o significado de uma palavra de memória, com frase de contexto opcional.",
+        summary: "Lembre o significado de uma palavra, com frase de contexto opcional.",
       },
       {
         type: "nuance",
@@ -38,7 +38,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "listen",
         label: "Escuta",
         quickEligible: true,
-        summary: "Entenda o áudio falado e responda a uma pergunta de interpretação com nuances.",
+        summary: "Ouça o áudio e responda a uma pergunta de interpretação mais sutil.",
       },
       {
         type: "kanji",
@@ -57,7 +57,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         label: "Reescrita",
         quickEligible: false,
         aiOnly: true,
-        summary: "Reescreva uma frase dada usando uma nova forma ou estrutura gramatical.",
+        summary: "Reescreva uma frase usando uma nova forma ou estrutura gramatical.",
       },
       {
         type: "produce",
@@ -191,7 +191,7 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "1 estágio = 600 pts, 6 estágios até florir, nunca murcham"
+              ? "1 estágio = 600 pts, 6 estágios até florir, as plantas nunca murcham"
               : "1 stage = 600 pts, 6 stages to bloom, never wilts"}
           </span>
         </div>
@@ -274,7 +274,7 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs text-[var(--nook-ink-muted)] sm:grid-cols-2">
           <div className="flex items-center gap-2">
             <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
-              Space
+              {locale === "pt" ? "Espaço" : "Space"}
             </kbd>
             <span>{locale === "pt" ? "Revelar cartão" : "Reveal card"}</span>
           </div>

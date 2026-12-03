@@ -23,7 +23,7 @@ export function getLocalizedDailyPhrase(effortPoints: number, locale: UiLocale):
   const ratio = effortPoints / DAILY_EFFORT_TARGET;
   if (locale === "pt") {
     if (ratio >= 1) return "Concluído hoje";
-    if (ratio >= 0.75) return "Quase lá hoje";
+    if (ratio >= 0.75) return "Falta pouco hoje";
     if (ratio >= 0.35) return "Crescendo bem";
     if (effortPoints > 0) return "Começando";
     return "Tranquilo hoje";
@@ -80,7 +80,7 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
       "O conto japonês mais antigo preservado, Taketori Monogatari (O Conto do Cortador de Bambu), começa com um colmo iluminado.",
       "Os brotos tenros de bambu (takenoko, 筍) são uma iguaria típica de primavera, muito preparados no arroz takenoko-gohan.",
       "Os batedores tradicionais de matcha (chasen) são esculpidos em uma única peça de bambu seco dividida em até 120 cerdas finíssimas.",
-      "No Tanabata, todo mês de julho, escrevem-se desejos em tiras de papel colorido (tanzaku) penduradas em galhos de bambu.",
+      "No Tanabata, todo mês de julho, as pessoas escrevem desejos em tiras de papel colorido (tanzaku) penduradas em galhos de bambu.",
     ],
   },
   moss: {
@@ -114,10 +114,10 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     unitNoun: ["ramo", "ramos"],
     facts: [
       "Toda primavera, o Japão acompanha a sakura-zensen (桜前線), a frente de floração que sobe de Okinawa até Hokkaido.",
-      "Em japonês, uma nevasca de pétalas de cerejeira caindo ao vento chama-se sakura-fubuki (桜吹雪).",
+      "Em japonês, uma nevasca de pétalas de cerejeira caindo ao vento se chama sakura-fubuki (桜吹雪).",
       "Folhas e pétalas de sakura levemente salgadas envolvem o sakura-mochi, um doce clássico de primavera.",
       "Grande parte das cerejeiras ornamentais do Japão são Somei Yoshino, clones enxertados desde o fim do período Edo.",
-      "Contemplar cerejeiras iluminadas à noite chama-se yozakura (夜桜), um ritual silencioso nos jardins de templos.",
+      "Contemplar cerejeiras iluminadas à noite se chama yozakura (夜桜), um ritual silencioso nos jardins de templos.",
       "Quando as pétalas deslizam sobre um rio formando fitas rosadas, a poesia japonesa chama isso de hana-ikada (“jangada de flores”).",
       "A moeda de 100 ienes traz flores de sakura gravadas, refletindo o início do ano letivo e profissional na primavera.",
       "Pétalas de cerejeira em conserva preparadas em água quente formam o sakura-yu, um chá perfumado servido em casamentos.",
@@ -168,7 +168,7 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     tierNames: [
       "Hortênsia",
       "Buquê de hortênsias",
-      "Cerca de chuva",
+      "Cerca viva de hortênsias",
       "Caminho das hortênsias",
     ],
     unitNoun: ["haste", "hastes"],
@@ -296,11 +296,11 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
       "Nos vinhedos franceses, les vendanges (a vindima de outono) são um ritual comunitário festivo há séculos.",
       "Viticultores costumam plantar roseiras na ponta de cada fileira: além da beleza, elas funcionam como alerta precoce para fungos.",
       "O conceito francês de terroir celebra como solo, inclinação, chuva e sol dão personalidade própria às uvas de cada encosta.",
-      "A seiva de primavera que escorre dos ramos recém-podados chama-se poeticamente les pleurs de la vigne (“as lágrimas da videira”).",
+      "A seiva de primavera que escorre dos ramos recém-podados se chama poeticamente les pleurs de la vigne (“as lágrimas da videira”).",
       "Na Borgonha, os vinhedos murados centenários chamados climats tornaram-se Patrimônio Mundial da UNESCO em 2015.",
       "Videiras preferem encostas pedregosas e ensolaradas. Um leve esforço estimula raízes mais fundas e frutos mais concentrados.",
       "Todo outono após a colheita, as colinas da Borgonha e de Champagne viram faixas de ouro, cobre e carmesim.",
-      "As gavinhas enroladas com que a videira se agarra à parreira chamam-se vrilles em francês.",
+      "As gavinhas enroladas com que a videira se agarra à parreira se chamam vrilles em francês.",
     ],
   },
   sunflower: {
@@ -308,7 +308,7 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     tierNames: [
       "Girassol",
       "Trio de girassóis",
-      "Bordadura de girassóis",
+      "Canteiro de girassóis",
       "Campo ensolarado",
     ],
     unitNoun: ["haste", "hastes"],
@@ -329,13 +329,13 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
       "Rosa",
       "Buquê de rosas",
       "Canteiro de rosas",
-      "Roseral",
+      "Roseiral",
     ],
     unitNoun: ["haste", "hastes"],
     facts: [
       "Em Grasse, capital francesa da perfumaria, as pétalas da Rose de Mai são colhidas à mão ao amanhecer antes de o sol dissipar o aroma.",
       "São necessários cerca de 350 quilos de pétalas frescas de Rose de Grasse para obter um único quilo de concreto de rosa.",
-      "A imperatriz Josefina criou um dos primeiros grandes roserais do mundo no Château de Malmaison, reunindo mais de 250 variedades.",
+      "A imperatriz Josefina criou um dos primeiros grandes roseirais do mundo no Château de Malmaison, reunindo mais de 250 variedades.",
       "O savoir-faire centenário de Grasse no cultivo de jasmim e rosas para perfumaria é Patrimônio Imaterial da UNESCO.",
       "A expressão francesa « voir la vie en rose » (“ver a vida cor-de-rosa”) ficou eterna na voz de Édith Piaf.",
       "A Rose de Mai também é chamada Rosa centifolia, literalmente “rosa de cem pétalas”, por suas camadas densas e macias.",
@@ -353,7 +353,7 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
     unitNoun: ["ramo", "ramos"],
     facts: [
-      "Entre janeiro e março, a Route du Mimosa, de 130 km, cobre de ouro de inverno as colinas da Riviera Francesa.",
+      "Entre janeiro e março, a Route du Mimosa, de 130 km, cobre de dourado as colinas de inverno da Riviera Francesa.",
       "A mimosa chegou à Côte d’Azur vinda da Austrália no século XIX e se adaptou tão bem ao inverno ameno que ficou de vez.",
       "Seu aroma adocicado e atalcado é celebrado todo fevereiro em cidades como Mandelieu-la-Napoule, na Fête du Mimosa.",
       "Na França, um buquê de mimosa de inverno é apelidado de « le soleil d’hiver » (“o sol de inverno”) por iluminar fevereiro.",

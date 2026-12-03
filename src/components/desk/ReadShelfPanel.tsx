@@ -37,9 +37,9 @@ import { TadokuBookView } from "./TadokuBookView";
 
 const STORY_GENRES = [
   { id: "cozy mystery", en: "Cozy mystery", pt: "Mistério leve" },
-  { id: "fantasy and gentle sci-fi", en: "Fantasy and Sci-fi", pt: "Fantasia e Sci-fi" },
+  { id: "fantasy and gentle sci-fi", en: "Fantasy and Sci-fi", pt: "Fantasia e ficção científica" },
   { id: "slice of life", en: "Slice of life", pt: "Cotidiano" },
-  { id: "culture, tech, and AI essay", en: "Culture and Tech", pt: "Cultura e Tecnologia" },
+  { id: "culture, tech, and AI essay", en: "Culture and Tech", pt: "Cultura e tecnologia" },
 ] as const;
 
 export function ReadShelfPanel() {
@@ -458,7 +458,7 @@ export function ReadShelfPanel() {
     if (locale !== "pt") return badge;
     return badge
       .replace("Easy", "Leve")
-      .replace("Steady", "Fluente")
+      .replace("Steady", "Intermediário")
       .replace("Stretch", "Desafio");
   };
 
@@ -549,7 +549,7 @@ export function ReadShelfPanel() {
                     : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                 }
               >
-                {isPt ? "Gerar para meu nível (IA)" : "Write for my level (AI)"}
+                {isPt ? "Criar leitura para meu nível (IA)" : "Write for my level (AI)"}
               </button>
             </div>
 
@@ -663,7 +663,7 @@ export function ReadShelfPanel() {
             </div>
           ) : aiStatusLoaded && !aiAllowed ? (
             <AiInviteNotice
-              featureName={isPt ? "Gerar leitura (IA)" : "AI story generator"}
+              featureName={isPt ? "Geração de leituras com IA" : "AI story generator"}
               isSignedIn={Boolean(cloudUser)}
             />
           ) : (

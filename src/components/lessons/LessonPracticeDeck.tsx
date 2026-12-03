@@ -377,7 +377,7 @@ export function LessonPracticeDeck({
           setEvalError(
             data.error ??
               (isPt
-                ? "A verificação por IA não conseguiu alcançar o servidor agora. Toque em Tentar novamente."
+                ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
                 : "AI check couldn’t reach the server right now. Tap Retry.")
           );
           return;
@@ -483,7 +483,7 @@ export function LessonPracticeDeck({
                 ? "Revise as notas gramaticais no resumo acima ou desbloqueie mais cartões quando quiser."
                 : "Review the grammar notes in the recap above, or unlock more cards anytime."
               : isPt
-                ? "Você passou por todos os cartões deste baralho."
+                ? "Você concluiu todos os cartões desta prática."
                 : "You went through every card in this deck."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -590,7 +590,11 @@ export function LessonPracticeDeck({
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                       {revealed && (
-                        <ListenChip text={p.word} language={currentItem.language} />
+                        <ListenChip
+                          text={p.word}
+                          language={currentItem.language}
+                          label={t.common.listen}
+                        />
                       )}
                       {!revealed && (
                         <button
@@ -603,7 +607,7 @@ export function LessonPracticeDeck({
                               : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                           }`}
                         >
-                          {contextPeeked ? "Hide" : "Context"}
+                          {contextPeeked ? t.common.hide : isPt ? "Contexto" : "Context"}
                         </button>
                       )}
                     </div>
@@ -637,8 +641,12 @@ export function LessonPracticeDeck({
                             <button
                               type="button"
                               onClick={() => speakText(p.exampleSentence, currentItem.language)}
-                              title="Listen to example sentence"
-                              aria-label="Listen to example sentence"
+                              title={
+                                isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
+                              }
+                              aria-label={
+                                isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
+                              }
                               className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
                             >
                               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -715,7 +723,9 @@ export function LessonPracticeDeck({
                             <p>{pickedOpt.explanation}</p>
                             {correctOpt && (
                               <p className="text-[var(--nook-ink)]">
-                                <span className="font-medium text-[var(--nook-accent)]">Why:</span>{" "}
+                                <span className="font-medium text-[var(--nook-accent)]">
+                                  {isPt ? "Por quê:" : "Why:"}
+                                </span>{" "}
                                 {correctOpt.explanation}
                               </p>
                             )}
@@ -733,7 +743,11 @@ export function LessonPracticeDeck({
                 return (
                   <div className="space-y-4">
                     <div className="flex justify-end">
-                      <ListenChip text={fullPassage} language={currentItem.language} />
+                      <ListenChip
+                        text={fullPassage}
+                        language={currentItem.language}
+                        label={t.common.listen}
+                      />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       {p.segments.map((seg, i) => {
@@ -794,7 +808,7 @@ export function LessonPracticeDeck({
                               if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                               if (e.key === "Enter" && !revealed) void checkTypedCard();
                             }}
-                            placeholder="type..."
+                            placeholder={t.study.typePlaceholder}
                             className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
                           />
                         )}
@@ -829,10 +843,10 @@ export function LessonPracticeDeck({
                 const produceLabel =
                   currentItem.language === "JP"
                     ? locale === "pt"
-                      ? "Expresse em japonês"
+                      ? "Como dizer em japonês"
                       : "Express in Japanese"
                     : locale === "pt"
-                      ? "Expresse em francês"
+                      ? "Como dizer em francês"
                       : "Express in French";
                 const producePlaceholder =
                   currentItem.language === "JP"

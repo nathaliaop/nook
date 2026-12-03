@@ -78,7 +78,7 @@ function formatResetDate(iso: string, isPt: boolean): string {
 function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
   switch (id) {
     case "ask":
-      return isPt ? "Perguntar ao Nook" : "Ask Nook";
+      return isPt ? "Perguntar ao nook" : "Ask nook";
     case "essay":
       return isPt ? "Redações" : "Weekly Essays";
     case "chat":
@@ -86,17 +86,17 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
     case "reading":
       return isPt ? "Histórias personalizadas com IA" : "Custom AI Stories";
     case "watch":
-      return isPt ? "Quizzes de vídeo" : "Watch Quizzes";
+      return isPt ? "Quiz de vídeo" : "Watch Quizzes";
     case "dictionary":
       return isPt ? "Dicionário" : "Dictionary";
     case "transform":
-      return isPt ? "Exercício de transformação" : "Transform study exercise";
+      return isPt ? "Exercício de reescrita" : "Transform study exercise";
     case "produce":
       return isPt ? "Exercício de produção" : "Produce study exercise";
     case "speech":
       return isPt ? "Exercício de fala" : "Speak study exercise";
     case "docs_sync":
-      return isPt ? "Sincr. do Google Docs" : "Google Docs Sync";
+      return isPt ? "Google Docs" : "Google Docs Sync";
     default:
       return isPt ? "Outros" : "Other";
   }
@@ -592,13 +592,13 @@ export function AiCreditsCard() {
               {hasCap
                 ? elevenLabs.capReached
                   ? isPt
-                    ? `Limite mensal do Nook atingido (reinicia em ${resetDateLabel})`
-                    : `Monthly Nook cap reached (resets ${resetDateLabel})`
+                    ? `Limite mensal do nook atingido (renova em ${resetDateLabel})`
+                    : `Monthly nook cap reached (resets ${resetDateLabel})`
                   : isPt
-                    ? `${formatCount(elevenLabs.remainingCredits ?? 0, true)} restantes neste mês (reinicia em ${resetDateLabel})`
+                    ? `${formatCount(elevenLabs.remainingCredits ?? 0, true)} créditos restantes neste mês (renova em ${resetDateLabel})`
                     : `${formatCount(elevenLabs.remainingCredits ?? 0, false)} left this month (resets ${resetDateLabel})`
                 : isPt
-                  ? `Neste mês (${formatCount(elevenLabs.charsSynthesized, true)} caracteres sintetizados, reinicia em ${resetDateLabel})`
+                  ? `Neste mês (${formatCount(elevenLabs.charsSynthesized, true)} caracteres sintetizados, renova em ${resetDateLabel})`
                   : `This month (${formatCount(elevenLabs.charsSynthesized, false)} chars synthesized, resets ${resetDateLabel})`}
             </p>
           </div>

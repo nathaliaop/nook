@@ -574,7 +574,7 @@ export function StudyCalendarView() {
                   ? "Meta diária de estudo concluída."
                   : "Daily study goal reached."
                 : isPt
-                  ? "Sessão de cartões de estudo registrada."
+                  ? "Sessão de cartões registrada."
                   : "Study card session logged."}
             </p>
           )}

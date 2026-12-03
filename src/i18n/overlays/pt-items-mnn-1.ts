@@ -387,7 +387,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn13-reading-1": {
     instruction: "Leia para compreender: toque em qualquer palavra sublinhada para ver a leitura.",
     translation: "Amanhã vou à loja de departamentos com um amigo para comprar sapatos. Também quero uma bolsa nova.",
-    askHint: "Ligue に à raiz de ます (買います → 買いに行きます) para indicar finalidade, e use ほしいです para querer um objeto.",
+    askHint: "Ligue に ao radical de ます (買います → 買いに行きます) para indicar finalidade, e use ほしいです para querer um objeto.",
   },
   "mnn14-reading-1": {
     instruction: "Leia para compreender: toque em qualquer palavra sublinhada para ver a leitura.",
@@ -421,7 +421,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "mnn20-reading-1": {
     instruction: "Leia para compreender: toque em qualquer palavra sublinhada para ver a leitura.",
-    translation: "Ontem fui a um restaurante de ramen novo com um amigo. Era um pouco longe, mas estava muito gostoso.",
+    translation: "Ontem fui a um restaurante de lámen novo com um amigo. Era um pouco longe, mas estava muito gostoso.",
     askHint: "Repare no passado informal em todo o texto: 行った (行きました), 遠かった (遠かったです), おいしかった (おいしかったです).",
   },
   "mnn21-reading-1": {
@@ -470,7 +470,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "V-ませんか é um convite caloroso e delicado.",
   },
   "mnn12-speak-comparison": {
-    cue: "Diga em voz alta: Diga que, entre as estações do ano, o outono é a que você mais gosta.",
+    cue: "Diga em voz alta: Conte que, entre as estações do ano, o outono é a que você mais gosta.",
     englishGloss: "Entre as estações do ano, eu gosto mais do outono.",
     askHint: "Estrutura de superlativo: [Grupo] の中で [Vencedor] がいちばん Adj です.",
   },
@@ -515,7 +515,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "7 horas se lê しちじ (não ななじ) e leva に antes do verbo.",
   },
   "mnn05-speak-1": {
-    cue: "Diga em voz alta: Diga que você foi a Quioto de trem com um amigo.",
+    cue: "Diga em voz alta: Conte que você foi a Quioto de trem com um amigo.",
     englishGloss: "Fui a Quioto de trem com um amigo.",
     askHint: "Lembre-se de que a partícula de direção へ se pronuncia “e”.",
   },
@@ -525,12 +525,12 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "V-ませんか é mais delicado e atencioso que V-ましょう na hora de convidar alguém.",
   },
   "mnn07-speak-1": {
-    cue: "Diga em voz alta: Diga que você ganhou um relógio do seu pai no seu aniversário.",
+    cue: "Diga em voz alta: Conte que você ganhou um relógio do seu pai no seu aniversário.",
     englishGloss: "No meu aniversário, ganhei um relógio do meu pai.",
     askHint: "Com もらいました, quem deu o presente recebe に (ou から).",
   },
   "mnn08-speak-1": {
-    cue: "Diga em voz alta: Diga que este trabalho é corrido, mas muito interessante.",
+    cue: "Diga em voz alta: Fale que este trabalho é corrido, mas muito interessante.",
     englishGloss: "Este trabalho é corrido, mas é muito interessante.",
     askHint: "Ligue orações polidas com contraste usando 〜ですが、〜.",
   },
@@ -545,17 +545,17 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Estrutura para “entre A e B”: A と B の 間 (あいだ) に.",
   },
   "mnn11-speak-1": {
-    cue: "Diga em voz alta: Diga que você estuda japonês duas vezes por semana.",
+    cue: "Diga em voz alta: Conte que você estuda japonês duas vezes por semana.",
     englishGloss: "Estudo japonês duas vezes por semana.",
     askHint: "Padrão de frequência: [Período] に [Número] 回 (ex.: 一週間に二回).",
   },
   "mnn12-speak-1": {
-    cue: "Diga em voz alta: Diga que você gosta mais do inverno do que do verão.",
+    cue: "Diga em voz alta: Fale que você gosta mais do inverno do que do verão.",
     englishGloss: "Gosto mais do inverno do que do verão.",
     askHint: "Coloque o termo de referência antes de より e a opção preferida antes de のほうが.",
   },
   "mnn13-speak-1": {
-    cue: "Diga em voz alta: Diga que você quer ir a Quioto ver templos.",
+    cue: "Diga em voz alta: Conte que você quer ir a Quioto ver templos.",
     englishGloss: "Quero ir a Quioto para ver templos.",
     askHint: "Combine os dois padrões da L13: 見に行きます + たい → 見に行きたいです.",
   },
@@ -846,7 +846,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Acrescente ぐらい após uma duração para indicar “aproximadamente” (ex.: 三十分ぐらい).",
   },
   "mnn12-produce-1": {
-    cue: "Entre os pratos japoneses, ramen é o que eu mais gosto.",
+    cue: "Entre os pratos japoneses, lámen é o que eu mais gosto.",
     placeholder: "Escreva sua própria frase em japonês...",
     explanation: "Use より/のほうが para dois itens e の中で + がいちばん para três ou mais.",
     askHint: "Palavras interrogativas para superlativos: 何 / どこ / いつ / だれ がいちばん〜ですか.",
@@ -854,13 +854,13 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn13-produce-1": {
     cue: "Quero ir ao parque no fim de semana para ver as cerejeiras.",
     placeholder: "Escreva sua própria frase em japonês...",
-    explanation: "Use ほしいです para substantivos, 〜たいです para ações e raiz de ます + に + 行きます para finalidade.",
+    explanation: "Use ほしいです para substantivos, 〜たいです para ações e radical de ます + に + 行きます para finalidade.",
     askHint: "Lembre-se de que tanto ほしい quanto 〜たい expressam seus próprios desejos (ou perguntam os do ouvinte).",
   },
   "mnn14-produce-1": {
     cue: "Está calor, não é? Quer que eu abra a janela?",
     placeholder: "Escreva sua própria frase em japonês...",
-    explanation: "Use forma て + ください para pedidos e raiz de ます + ましょうか para oferecer ajuda.",
+    explanation: "Use forma て + ください para pedidos e radical de ます + ましょうか para oferecer ajuda.",
     askHint: "Confira o grupo do verbo antes de montar a forma て!",
   },
   "mnn15-produce-1": {
@@ -975,7 +975,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "O passado negativo perde い e acrescenta くなかったです (おもしろくなかったです).",
   },
   "mnn13-cloze-tai": {
-    cue: "Diga “Quero viajar para o Japão” usando raiz de V-ます + たいです",
+    cue: "Diga “Quero viajar para o Japão” usando radical de V-ます + たいです",
     explanation: "Retire ます e anexe たいです (行きます → 行きたいです).",
     askHint: "〜たい conjuga-se exatamente como um adjetivo い (行きたくないです, 行きたかったです).",
   },
@@ -1015,7 +1015,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Compare: 友達が送ってくれました vs. 友達に送ってもらいました.",
   },
   "mnn01-cloze-1": {
-    cue: "Complete a cópula negativa polida (“Não sou médico”)",
+    cue: "Complete a forma negativa polida de です (“Não sou médico”)",
     explanation: "A negativa polida de です é じゃありません (ou, mais formalmente, ではありません).",
     askHint: "Na fala do dia a dia, じゃありません é o padrão. ではありません é mais formal.",
   },
@@ -1062,7 +1062,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn10-cloze-1": {
     cue: "Insira a partícula para uma lista parcial de exemplos (“carteira, chaves e outras coisas”)",
     explanation: "や conecta exemplos representativos (muitas vezes com など), enquanto と lista todos os itens de forma completa.",
-    askHint: "A と B = A e B (lista completa), A や B など = A, B e outras coisas.",
+    askHint: "A と B = A e B (lista completa) / A や B など = A, B e outras coisas.",
   },
   "mnn11-cloze-1": {
     cue: "Escreva o contador para “quatro pessoas” (atenção à leitura!)",
@@ -1190,7 +1190,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "いいえ、まだです significa “Não, ainda não” (indica que você ainda pretende almoçar).",
       "食べませんでした dá a ideia de que você pulou a refeição de vez, em vez de “ainda não”.",
     ],
-    askHint: "もう V-ましたか → Sim: はい、もう V-ました, Ainda não: いいえ、まだです.",
+    askHint: "もう V-ましたか → Sim: はい、もう V-ました / Ainda não: いいえ、まだです.",
   },
   "mnn8-nuance-kirei-neg": {
     prompt: "Qual frase usa corretamente きれい (“limpo / bonito”) antes de um substantivo e na negativa?",
@@ -1219,10 +1219,10 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn13-nuance-purpose-ni": {
     prompt: "Qual frase significa “Vou a Quioto para ver templos”?",
     optionExplanations: [
-      "Use a raiz de V-ます (見) + に + 行きます para expressar a finalidade de ir a algum lugar.",
-      "Anexe に à raiz de ます (見に行きます), nunca à forma de dicionário.",
+      "Use o radical de V-ます (見) + に + 行きます para expressar a finalidade de ir a algum lugar.",
+      "Anexe に ao radical de ます (見に行きます), nunca à forma de dicionário.",
     ],
-    askHint: "Finalidade de deslocamento: Local へ [raiz de V-ます / Substantivo de ação] に 行きます・来ます・帰ります.",
+    askHint: "Finalidade de deslocamento: Local へ [radical de V-ます / Substantivo de ação] に 行きます・来ます・帰ります.",
   },
   "mnn15-nuance-shirimasen": {
     prompt: "Alguém pergunta 「田中さんの電話番号を知っていますか。」 Como você responde “Não, não sei”?",
@@ -1254,7 +1254,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Quando あります significa que um evento/show/reunião vai ACONTECER, o local leva で (não に).",
       "に serve para objetos físicos estáticos (京都にお寺があります). Eventos que acontecem levam で.",
     ],
-    askHint: "Objeto estático existe → Local に あります, Evento acontece → Local で あります.",
+    askHint: "Objeto estático existe → Local に あります / Evento acontece → Local で あります.",
   },
   "mnn22-nuance-modifier-ga": {
     prompt: "Qual frase usa corretamente o sujeito DENTRO de uma oração modificadora de substantivo (“o bolo que minha mãe fez”)?",
@@ -1358,10 +1358,10 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt: "Está uma tarde quente e você quer dizer “Quero beber água gelada”. Qual frase é natural?",
     optionExplanations: [
       "ほしい exige が (não を) e expressa querer um substantivo, não realizar uma ação.",
-      "〜たい liga-se à raiz de ます (飲み), nunca à forma de dicionário (飲む).",
-      "Use raiz de V-ます + たいです (飲みたいです). O objeto pode levar が ou を.",
+      "〜たい liga-se ao radical de ます (飲み), nunca à forma de dicionário (飲む).",
+      "Use radical de V-ます + たいです (飲みたいです). O objeto pode levar が ou を.",
     ],
-    askHint: "Querer um objeto → N が ほしいです. Querer fazer uma ação → raiz de V-ます + たいです.",
+    askHint: "Querer um objeto → N が ほしいです. Querer fazer uma ação → radical de V-ます + たいです.",
   },
   "mnn14-nuance-1": {
     prompt: "Você vê um colega sofrendo com uma bagagem pesada e quer se oferecer para carregá-la. O que você deve dizer?",
@@ -1388,7 +1388,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜なければなりません significa “você tem que tirar os sapatos” (obrigação).",
       "〜なくてもいいです remove a obrigação (“não precisa”).",
     ],
-    askHint: "Ter que: 〜なければなりません, Não precisar: 〜なくてもいいです, Ser proibido: 〜てはいけません.",
+    askHint: "Ter que: 〜なければなりません / Não precisar: 〜なくてもいいです / Ser proibido: 〜てはいけません.",
   },
   "mnn18-nuance-1": {
     prompt: "Você quer dizer “Antes de ir para o Japão, estudei kanji”. Qual frase usa 〜まえに corretamente?",
@@ -1465,7 +1465,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜てもいいです concede permissão (“tudo bem mesmo se você…”).",
       "〜てはいけません indica proibição (“não é permitido / você não deve…”).",
     ],
-    askHint: "Permissão = 〜てもいいです, Proibição = 〜てはいけません.",
+    askHint: "Permissão = 〜てもいいです / Proibição = 〜てはいけません.",
   },
   "mnn10-nuance-arimasu-imasu": {
     prompt: "“Há um gato embaixo da mesa.” Qual verbo de existência é o correto?",
@@ -1851,7 +1851,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Foi cancelada por causa do tempo",
         ],
         translation: "Como foi a festa de ontem? Foi muito animada. A comida também estava deliciosa.",
-        note: "Passado de adj. な: 〜でした, Passado de adj. い: 〜かったです",
+        note: "Passado de adj. な: 〜でした / Passado de adj. い: 〜かったです",
       },
       {
         question: "Qual esporte a pessoa acha mais interessante?",
@@ -1867,7 +1867,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     ],
   },
   "mnn13-listen-1": {
-    askHint: "Preste atenção em Local へ raiz de V-ます に 行きます (finalidade), N が ほしいです e V-たいです.",
+    askHint: "Preste atenção em Local へ radical de V-ます に 行きます (finalidade), N が ほしいです e V-たいです.",
     variants: [
       {
         question: "Por que a pessoa vai a Kobe neste fim de semana?",
@@ -1878,7 +1878,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Para fazer uma aula de culinária em Kobe",
         ],
         translation: "Aonde você vai neste fim de semana? Vou a Kobe comer comida indiana.",
-        note: "Local へ raiz de V-ます に 行きます: indica o objetivo da ida",
+        note: "Local へ radical de V-ます に 行きます: indica o objetivo da ida",
       },
       {
         question: "O que a pessoa mais quer agora?",
@@ -1889,7 +1889,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Um celular novo para mandar fotos aos amigos em Quioto",
         ],
         translation: "O que você mais quer agora? Quero uma câmera nova. E quero tirar muitas fotos em Quioto.",
-        note: "N が ほしいです (querer algo), raiz de V-ます + たいです (querer fazer)",
+        note: "N が ほしいです (querer algo), radical de V-ます + たいです (querer fazer)",
       },
     ],
   },

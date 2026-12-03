@@ -19,6 +19,20 @@ import {
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { GardenRhythmCard } from "@/components/garden/GardenRhythmCard";
 import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
+import type { UiLocale } from "@/types/nook";
+
+function localizeBloomReason(reason: string, locale: UiLocale): string {
+  if (locale !== "pt") return reason;
+  if (reason === "Bloomed from daily study") return "Floriu com o estudo diário";
+  if (reason === "Garden bloom") return "Floração do jardim";
+  const graduatedMatch = /^Graduated (.+)$/.exec(reason);
+  if (graduatedMatch) return `Lição concluída: ${graduatedMatch[1]}`;
+  const chatMatch = /^Weekly Chat \((.+)\)$/.exec(reason);
+  if (chatMatch) return `Conversas da semana (${chatMatch[1]})`;
+  const essayMatch = /^Weekly Essay \((.+)\)$/.exec(reason);
+  if (essayMatch) return `Redação semanal (${essayMatch[1]})`;
+  return reason;
+}
 
 export default function GardenPage() {
   const { state, langFilter, studiedLanguages, isBirthdayBoostActive } = useNook();
@@ -310,7 +324,9 @@ export default function GardenPage() {
                   key={ev.id}
                   className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
                 >
-                  <span className="font-medium text-[var(--nook-ink)]">{ev.reason}</span>
+                  <span className="font-medium text-[var(--nook-ink)]">
+                    {localizeBloomReason(ev.reason, locale)}
+                  </span>
                   <span className="shrink-0 text-[var(--nook-ink-subtle)]">
                     {new Date(ev.bloomedAt).toLocaleDateString(
                       locale === "pt" ? "pt-BR" : undefined,

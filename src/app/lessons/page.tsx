@@ -22,11 +22,17 @@ import type { CurriculumUnit, StudyItem, Track, UiLocale, UnitStatus } from "@/t
 interface TextbookSection {
   track: Track;
   title: string;
+  titlePt?: string;
   language: "JP" | "FR";
 }
 
 const TEXTBOOKS: TextbookSection[] = [
-  { track: "mnn", title: "Minna no Nihongo 1 and 2", language: "JP" },
+  {
+    track: "mnn",
+    title: "Minna no Nihongo 1 and 2",
+    titlePt: "Minna no Nihongo 1 e 2",
+    language: "JP",
+  },
   { track: "bkb", title: "Basic Kanji Book Vol. 1", language: "JP" },
   { track: "defi", title: "Défi 1–3", language: "FR" },
 ];
@@ -46,14 +52,14 @@ function LessonStatusCheckbox({
   const stateTitle =
     status === "sprint"
       ? isPt
-        ? "Sprint (clique para Manutenção)"
+        ? "Sprint (clique para mudar para Manutenção)"
         : "Sprint (click for Maintenance)"
       : status === "maintenance"
         ? isPt
           ? "Manutenção (clique para desmarcar)"
           : "Maintenance (click to uncheck)"
         : isPt
-          ? "Não estudada (clique para Sprint)"
+          ? "Não estudada (clique para marcar em Sprint)"
           : "Not studied (click for Sprint)";
 
   const ariaLabel =
@@ -305,7 +311,7 @@ export default function LessonsPage() {
             >
               <div className="border-b border-[var(--nook-border)] px-5 py-3.5">
                 <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {book.title}
+                  {locale === "pt" && book.titlePt ? book.titlePt : book.title}
                 </h2>
               </div>
 

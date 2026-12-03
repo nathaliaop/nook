@@ -111,7 +111,7 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
     nextDue.getDate() === tomorrow.getDate();
   if (isTomorrow) return locale === "pt" ? "amanhã" : "tomorrow";
   const dayStr = nextDue.toLocaleDateString(dateLocale, { weekday: "short", month: "short", day: "numeric" });
-  return locale === "pt" ? `em ${dayStr}` : `on ${dayStr}`;
+  return locale === "pt" ? dayStr : `on ${dayStr}`;
 }
 
 // Client-only in-memory skipped card IDs: stays skipped across tab switches, resets cleanly on page reload
@@ -437,7 +437,7 @@ export function StudyStream() {
         customMsg ??
         (unitGraduated
           ? locale === "pt"
-            ? `${unitGraduated} passou para Manutenção e floresceu uma espécie.`
+            ? `${unitGraduated} passou para a Manutenção e uma nova espécie floresceu.`
             : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
           : null);
 
@@ -930,7 +930,7 @@ export function StudyStream() {
           {canListen
             ? t.study.canListen
             : locale === "pt"
-              ? "Sem escuta"
+              ? "Áudio pausado"
               : "Can’t listen"}
         </span>
       </label>
@@ -1096,7 +1096,7 @@ export function StudyStream() {
           <span aria-hidden="true">✦</span>
           <span>
             {locale === "pt"
-              ? "Feliz aniversário! Impulso 2× no jardim hoje."
+              ? "Feliz aniversário! Progresso 2× no jardim hoje."
               : "Happy birthday! 2× garden boost today."}
           </span>
         </div>
@@ -1229,7 +1229,7 @@ export function StudyStream() {
               </div>
               <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {locale === "pt"
-                  ? "Os outros cartões estão em dia. Quando estiver pronto, revise os cartões que você salvou."
+                  ? "Os outros cartões estão em dia. Quando quiser, revise os que você salvou."
                   : "All other cards are caught up. Whenever you’re ready, knock out the cards you saved for later."}
               </p>
               <div className="pt-1">
@@ -1255,9 +1255,12 @@ export function StudyStream() {
               </div>
               <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {nextDueDate
-                  ? locale === "pt"
-                    ? `Todos os cartões ativos de Sprint e Manutenção estão em dia. Próxima revisão ${formatNextDue(nextDueDate, nowMs, locale)}.`
-                    : `Every active Sprint and due Maintenance card is done. Your next review is due ${formatNextDue(nextDueDate, nowMs, locale)}.`
+                  ? (() => {
+                      const nextDueStr = formatNextDue(nextDueDate, nowMs, locale);
+                      return locale === "pt"
+                        ? `Todos os cartões ativos de Sprint e Manutenção estão em dia. Próxima revisão: ${nextDueStr}${nextDueStr.endsWith(".") ? "" : "."}`
+                        : `Every active Sprint and due Maintenance card is done. Your next review is due ${nextDueStr}.`;
+                    })()
                   : locale === "pt"
                     ? "Todos os cartões ativos neste filtro já foram dominados ou agendados para depois."
                     : "Every active card in this filter is mastered or scheduled ahead."}
@@ -1268,7 +1271,7 @@ export function StudyStream() {
                   className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
                 >
                   {locale === "pt"
-                    ? "Abrir Lições para liberar ou revisar antes"
+                    ? "Abrir Lições para liberar ou adiantar revisões"
                     : "Open Lessons to unlock or review early"}
                 </Link>
               </div>
@@ -1729,10 +1732,10 @@ export function StudyStream() {
                 const produceLabel =
                   currentItem.language === "JP"
                     ? locale === "pt"
-                      ? "Expresse em japonês"
+                      ? "Como dizer em japonês"
                       : "Express in Japanese"
                     : locale === "pt"
-                      ? "Expresse em francês"
+                      ? "Como dizer em francês"
                       : "Express in French";
                 const producePlaceholder =
                   currentItem.language === "JP"

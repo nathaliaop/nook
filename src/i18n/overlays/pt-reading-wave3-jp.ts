@@ -78,7 +78,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
         paragraphTranslations: [
           "Dois jovens cavalheiros, trajando vistosas roupas de caça à moda inglesa, carregando espingardas brilhantes nos ombros e conduzindo dois cães do tamanho de ursos-polares, embrenharam-se nas montanhas para caçar. “Sinceramente, estas montanhas são um absurdo, não aparece nem um passarinho, nem um bicho sequer!”, riam os dois, aborrecidos.",
           "Só que, além de se perderem do caçador que lhes servia de guia e errarem a trilha, até os dois cães ficaram tontos de repente e caíram no chão. O vento uivava forte, o capim farfalhava e as folhas das árvores tremulavam. Mortos de fome e tremendo de frio, os dois queriam voltar, mas não faziam ideia do caminho.",
-          "Nesse instante, ao olharem para trás por acaso, avistaram uma bela casa em estilo ocidental bem ali. Na entrada pendia uma placa onde se lia: “Restaurante Ocidental, Casa do Gato-do-Mato”. “Que maravilha! Vamos comer alguma coisa aqui”, disseram os dois, animados, subindo a escadaria de pedra.",
+          "Nesse instante, ao olharem para trás por acaso, avistaram uma bela casa em estilo ocidental bem ali. Na entrada pendia uma placa onde se lia: “Restaurante Ocidental: Casa do Gato-do-Mato”. “Que maravilha! Vamos comer alguma coisa aqui”, disseram os dois, animados, subindo a escadaria de pedra.",
           "Na porta de vidro estava escrito em letras douradas: “Por favor, entre quem quiser. Não faça cerimônia alguma.” E, do lado de dentro da porta, lia-se ainda: “Em especial, hóspedes rechonchudos e jovens são muitíssimo bem-vindos.” Cheios de bom humor, os dois cavalheiros entraram.",
         ],
         glossaryMeanings: [
@@ -93,7 +93,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Capítulo 2: Os pedidos estranhos nas portas",
         paragraphTranslations: [
-          "Seguindo pelo corredor, encontraram outra porta com o seguinte aviso: “Este estabelecimento é um restaurante de muitos pedidos. Por favor, esteja ciente disso.” “Com certeza é um restaurante famoso e movimentado demais”, comentaram os dois, impressionados, enquanto abriam a porta.",
+          "Seguindo pelo corredor, encontraram outra porta com o seguinte aviso: “Este estabelecimento é um restaurante de muitos pedidos. Pedimos a sua compreensão.” “Com certeza é um restaurante famoso e movimentado demais”, comentaram os dois, impressionados, enquanto abriam a porta.",
           "A partir da porta seguinte, porém, começaram a surgir exigências cada vez mais esquisitas. Mandavam pentear os cabelos e limpar a lama das botas, deixar as espingardas e munições de lado, tirar chapéu, sobretudo e sapatos, e até colocar sobre uma prateleira todos os objetos de metal, incluindo óculos e carteiras.",
           "Na sala seguinte, foram instruídos a passar bastante creme de um pote no rosto, nas mãos e nos pés. Na outra, a borrifar perfume de um frasco sobre a cabeça. Só que o perfume tinha um cheiro fortíssimo de vinagre. “Tem alguma coisa meio esquisita aqui”, murmuraram os dois, inclinando a cabeça.",
           "Diante da última porta havia um grande pote de sal e um aviso final: “Estes são todos os nossos pedidos. Esfregue bem o sal deste pote pelo corpo inteiro.” Na mesma hora, o sangue fugiu do rosto dos dois. “Ei! ‘Muitos pedidos’ quer dizer que o restaurante é quem dá ordens aos clientes! Somos nós que vamos ser cozinhados e devorados!”",
@@ -272,7 +272,7 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Capítulo 2: O número sumido do livro de registros",
         paragraphTranslations: [
-          "Tirando a poeira e abrindo um livro de registros de quarenta anos atrás, encontrei o mesmo nome anotado nas páginas de outono por três anos seguidos: “Akari Shiraishi, Pintora, Quarto 304”. E, em todas as vezes, ela havia se hospedado durante uma semana no final de outubro.",
+          "Tirando a poeira e abrindo um livro de registros de quarenta anos atrás, encontrei o mesmo nome anotado nas páginas de outono por três anos seguidos: “Akari Shiraishi, pintora, Quarto 304”. E, em todas as vezes, ela havia se hospedado durante uma semana no final de outubro.",
           "“Vó, onde ficava esse Quarto 304?”, perguntei. Ela apontou para o bambuzal atrás do banho termal ao ar livre. “Antigamente, havia um pequeno pavilhão de cedro logo atrás daquelas árvores. O seu avô gostava de brincar e chamava o anexo de ‘304’.”",
           "Akari era uma jovem pintora recém-formada em belas-artes que se hospedava naquele anexo todos os outonos para pintar em aquarela o jardim de ginkgo e o vapor subindo das fontes termais. No quarto outono, porém, um tufão forte danificou a trilha e o pavilhão acabou ficando fechado.",
           "“Pensando bem, no último ano, antes de viajar para estudar fora, tenho a impressão de que a Akari pediu para guardarmos uma coisa preciosa para ela”, comentou minha avó. Ao ouvir aquilo, meu coração se encheu de empolgação. “Vó, posso ir abrir o anexo para dar uma olhada?”",
@@ -422,12 +422,12 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
   "jp-short-kyoto-books": {
     portugueseTitle: "A Carta Encontrada no Sebo",
     blurb:
-      "Dentro de um livro antigo de crônicas comprado em Kyoto, uma folha seca de bordo e um bilhete de trinta anos atrás revelam uma ligação inesperada bem no balcão.",
+      "Dentro de um livro antigo de crônicas comprado em Quioto, uma folha seca de bordo e um bilhete de trinta anos atrás revelam uma ligação inesperada bem no balcão.",
     chapters: [
       {
         subtitle: "A Carta Encontrada no Sebo",
         paragraphTranslations: [
-          "Numa tarde de outono em que passeava por Demachiyanagi, em Kyoto, entrei em um sebo com uma placa antiga de madeira. Em meio ao cheiro tranquilo de papel envelhecido e tinta, comprei uma coletânea de ensaios de lombada levemente desbotada pelo sol e a levei para casa.",
+          "Numa tarde de outono em que passeava por Demachiyanagi, em Quioto, entrei em um sebo com uma placa antiga de madeira. Em meio ao cheiro tranquilo de papel envelhecido e tinta, comprei uma coletânea de ensaios de lombada levemente desbotada pelo sol e a levei para casa.",
           "Enquanto folheava o livro no meu quarto, deslizaram da página oitenta e quatro uma folha seca de bordo e uma folha de papel de carta dobrada. Trazia uma data de trinta anos atrás, escrita em tinta azul de caneta-tinteiro: “O livro que você me emprestou era ótimo! Mesmo depois de formados, vamos conversar de novo algum dia no encontro dos rios no Kamo. Kenta.”",
           "Olhando bem para a contracapa interna do livro, notei as iniciais “S.M.” anotadas bem de leve a lápis. Curiosa, voltei ao sebo na semana seguinte e mostrei com cuidado a carta ao dono de cabelos brancos e expressão bondosa.",
           "No instante em que leu o bilhete, o livreiro tirou os óculos surpreso e deu uma risada serena. “Este livro era meu, emprestei ao meu melhor amigo na época da faculdade. Ele foi transferido de repente e perdemos contato, mas, depois de tantas voltas, o livro acabou voltando para a minha loja.” Lá fora, na janela, o vento de outono carregava justamente mais folhas de bordo.",
@@ -447,12 +447,12 @@ export const PT_GRADED_READING_WAVE3_JP_OVERLAYS: Record<string, GradedReadingPt
   "jp-short-matcha-craft": {
     portugueseTitle: "Manhã nos Campos de Chá de Uji",
     blurb:
-      "Entre na névoa de uma madrugada de maio em Uji, Kyoto, onde folhas de chá cultivadas à sombra são colhidas à mão e moídas devagar em moinhos de pedra até virar matcha verde-esmeralda.",
+      "Entre na névoa de uma madrugada de maio em Uji, Quioto, onde folhas de chá cultivadas à sombra são colhidas à mão e moídas devagar em moinhos de pedra até virar matcha verde-esmeralda.",
     chapters: [
       {
         subtitle: "Manhã nos Campos de Chá de Uji",
         paragraphTranslations: [
-          "Nas primeiras horas de maio, a névoa branca que sobe do rio Uji envolve suavemente os campos de chá pelas colinas onduladas de Kyoto. Essa umidade delicada e a diferença de temperatura entre o dia e a noite são justamente a dádiva natural que cultiva o chá de Uji, macio e intensamente aromático.",
+          "Nas primeiras horas de maio, a névoa branca que sobe do rio Uji envolve suavemente os campos de chá pelas colinas onduladas de Quioto. Essa umidade delicada e a diferença de temperatura entre o dia e a noite são justamente a dádiva natural que cultiva o chá de Uji, macio e intensamente aromático.",
           "As folhas destinadas ao matcha são protegidas da luz direta do sol por duas ou três semanas antes da colheita, sob esteiras de junco ou coberturas escuras. Dizem que, ao suavizar a luz solar, reduz-se o amargor e surgem um umami profundo e um verde vivo inconfundível.",
           "Quando começa a colheita, os artesãos colhem com a ponta dos dedos, folha por folha e em ritmo constante, cuidando para não machucar os brotos novos. As folhas colhidas são cozidas no vapor imediatamente, secas e separadas com esmero de talos e nervuras.",
           "Por fim, ao serem moídas lentamente nos tradicionais moinhos de pedra, nasce enfim o matcha de textura finíssima, em uma hora, um moinho produz apenas algumas dezenas de gramas. Por trás do perfume fresco que sobe de uma tigela de chá vivem em silêncio a névoa da manhã e o cuidado paciente das mãos humanas.",

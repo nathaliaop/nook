@@ -27,7 +27,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "je m’appelle, j’ai vingt-huit ans (avoir para idade), je suis architecte (sem artigo)",
       },
       {
-        question: "O que o falante diz para a mulher?",
+        question: "O que quem fala diz para a mulher?",
         correctAnswer:
           "Que ela é a segunda pessoa da lista e pergunta se ela está com o crachá e as chaves do escritório",
         distractors: [
@@ -76,15 +76,15 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi1u1-cloze-2": {
     cue: "Escreva a forma feminina da profissão “musicien”",
     explanation:
-      "Profissões terminadas em -ien dobram o n e ganham -e no feminino: musicien -> musicienne, pharmacien -> pharmacienne.",
+      "Profissões terminadas em -ien dobram o n e ganham -e no feminino: musicien → musicienne, pharmacien → pharmacienne.",
     askHint:
-      "Padrão das profissões no feminino: -er -> -ère (boulanger/boulangère), -ien -> -ienne, -eur -> -euse ou -rice.",
+      "Padrão das profissões no feminino: -er → -ère (boulanger/boulangère), -ien → -ienne, -eur → -euse ou -rice.",
   },
   "defi1u1-transform-1": {
     cue: "Reescreva estas perguntas informais com “tu” de forma polida usando “vous”",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "Passe tu t’appelles -> vous vous appelez (ou vous appelez-vous) e tu as -> vous avez (ou avez-vous).",
+      "Passe tu t’appelles → vous vous appelez (ou vous appelez-vous) e tu as → vous avez (ou avez-vous).",
     askHint:
       "Na forma com vous, s’appeler usa apenas um l: vous vous appelez.",
   },
@@ -103,7 +103,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça as preposições de países (du, au, en, à), os verbos venir/aller, a negação ne... pas e moi non plus.",
     variants: [
       {
-        question: "Onde o falante mora agora e para onde vai neste verão?",
+        question: "Onde quem fala mora agora e para onde vai neste verão?",
         correctAnswer: "Mora em Lyon e vai para o Japão e a Itália neste verão",
         distractors: [
           "Mora no Brasil e vai visitar Lyon neste verão",
@@ -115,7 +115,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "du Brésil (origem masc.), à Lyon (cidade), au Japon (masc.), en Italie (fem./vogal)",
       },
       {
-        question: "Em que os dois falantes concordam?",
+        question: "Em que as duas pessoas concordam?",
         correctAnswer: "Nenhum dos dois gosta de chá",
         distractors: [
           "Os dois adoram chá verde de manhã",
@@ -190,13 +190,13 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preste atenção aos possessivos (mon, ma, mes), à concordância dos adjetivos, a c’est vs. il/elle est e às nacionalidades no feminino.",
     variants: [
       {
-        question: "Como o falante descreve a irmã e o irmão?",
+        question: "Como quem fala descreve a irmã e o irmão?",
         correctAnswer:
           "A irmã é alta, sorridente e generosa, enquanto o irmão é um pouco tímido",
         distractors: [
           "A irmã é tímida e quieta, enquanto o irmão é muito falante",
           "Tanto a irmã quanto o irmão são tímidos e sérios",
-          "Os pais são altos e o falante não tem irmãos",
+          "Os pais são altos e quem fala não tem irmãos",
         ],
         translation:
           "Aqui estão minha irmã e meus pais na foto. Minha irmã é alta, sorridente e muito generosa, mas meu irmão é um pouco tímido.",
@@ -206,7 +206,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         question: "O que ficamos sabendo sobre Sofia?",
         correctAnswer: "Ela é espanhola, médica e uma amiga maravilhosa",
         distractors: [
-          "Ela é italiana, professora e prima do falante",
+          "Ela é italiana, professora e prima de quem fala",
           "Ela é espanhola e trabalha como enfermeira na França",
           "Ela é francesa e quer se tornar médica",
         ],
@@ -251,15 +251,15 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi1u3-cloze-2": {
     cue: "Escreva a forma feminina do adjetivo “sportif”",
     explanation:
-      "Adjetivos terminados em -f mudam para -ve no feminino: sportif -> sportive, actif -> active, créatif -> créative.",
+      "Adjetivos terminados em -f mudam para -ve no feminino: sportif → sportive, actif → active, créatif → créative.",
     askHint:
-      "Outros padrões importantes de feminino: -ien -> -ienne (canadienne), -eux -> -euse (généreuse), -f -> -ve (sportive).",
+      "Outros padrões importantes de feminino: -ien → -ienne (canadienne), -eux → -euse (généreuse), -f → -ve (sportive).",
   },
   "defi1u3-transform-1": {
-    cue: "Reescreva toda a frase no feminino (cousin -> cousine)",
+    cue: "Reescreva toda a frase no feminino (cousin → cousine)",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "Atualize o possessivo (mon -> ma), o substantivo (cousin -> cousine) e os adjetivos (italien -> italienne, gentil -> gentille). Calme já termina em -e.",
+      "Atualize o possessivo (mon → ma), o substantivo (cousin → cousine) e os adjetivos (italien → italienne, gentil → gentille). Calme já termina em -e.",
     askHint:
       "Atenção às consoantes dobradas em italienne (-ienne) e gentille (-ille).",
   },
@@ -278,7 +278,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça il y a / il n’y a pas de, cores, preposições de lugar (sur, à côté de) e devoir / il faut.",
     variants: [
       {
-        question: "O que não existe na sala do falante?",
+        question: "O que não existe na sala de quem fala?",
         correctAnswer: "Não há televisão na sala",
         distractors: [
           "Não há sofá na sala",
@@ -322,7 +322,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Escolha a frase gramaticalmente correta (“Neste apartamento há uma varanda, mas não há garagem”):",
     optionExplanations: [
       "Depois da negação (il n’y a pas), o artigo indefinido un/une/des transforma-se em de (ou d’).",
-      "Correto! O afirmativo il y a un balcon vira o negativo il n’y a pas de garage (un/une/des -> de).",
+      "Correto! O afirmativo il y a un balcon vira o negativo il n’y a pas de garage (un/une/des → de).",
       "Não se usa du depois de il n’y a pas: use apenas de (ou d’ antes de vogal, como em il n’y a pas d’ascenseur).",
     ],
     askHint:
@@ -346,7 +346,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Passe a primeira oração para a negativa (il n’y a pas de) e troque “tu dois” por “il faut”",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "Troque il y a une -> il n’y a pas de, e substitua tu dois + infinitivo pela estrutura impessoal il faut + infinitivo.",
+      "Troque il y a une → il n’y a pas de, e substitua tu dois + infinitivo pela estrutura impessoal il faut + infinitivo.",
     askHint:
       "Lembre-se: il faut é invariável e vem sempre seguido diretamente de um infinitivo (il faut fermer).",
   },
@@ -365,7 +365,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça os verbos pronominais (se réveiller, se lever, se coucher), as horas, prendre, sortir, dormir e os advérbios de frequência.",
     variants: [
       {
-        question: "A que horas o falante acorda e pega o metrô durante a semana?",
+        question: "A que horas quem fala acorda e pega o metrô durante a semana?",
         correctAnswer: "Acorda às 6h45 e pega o metrô às 8h00",
         distractors: [
           "Acorda às 7h15 e pega o metrô às 8h30",
@@ -377,7 +377,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "je me réveille, je me lève, sept heures moins le quart (6h45), je prends",
       },
       {
-        question: "O que o falante faz às sextas à noite e aos sábados de manhã?",
+        question: "O que quem fala faz às sextas à noite e aos sábados de manhã?",
         correctAnswer:
           "Costuma sair com amigos na sexta e dorme até as dez no sábado",
         distractors: [
@@ -394,7 +394,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi1u5-reading-1": {
     instruction: READING_INSTRUCTION_PT,
     translation:
-      "Meu dia começa cedo: eu sempre acordo às seis e meia, tomo um banho e bebo um café. Saio de casa às sete e quarenta e cinco para pegar o ônibus. Trabalho das nove às dezoito horas. Às vezes saio para jantar com colegas, mas em geral volto para casa, vou dormir às vinte e três horas e durmo sete horas.",
+      "Meu dia começa cedo: eu sempre acordo às seis e meia, tomo banho e tomo um café. Saio de casa às sete e quarenta e cinco para pegar o ônibus. Trabalho das nove às dezoito horas. Às vezes saio para jantar com colegas, mas em geral volto para casa, vou dormir às vinte e três horas e durmo sete horas.",
     askHint:
       "Repare nos verbos pronominais (je me réveille, je me couche), nos intervalos de tempo (de ... à ...), em prendre, sortir (je sors) e dormir (je dors).",
   },
@@ -436,7 +436,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Com nous: se lever perde o acento grave (nous nous levons), e sortir/dormir recuperam as consoantes t e m do radical (sortons, dormons).",
     askHint:
-      "Observe o retorno da consoante no plural: je sors -> nous sortons, je dors -> nous dormons.",
+      "Observe o retorno da consoante no plural: je sors → nous sortons, je dors → nous dormons.",
   },
   "defi1u5-produce-1": {
     cue: "Eu sempre acordo às sete horas e depois tomo café. À noite, às vezes vou dormir tarde.",
@@ -444,7 +444,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Combine verbos pronominais, à + hora e advérbios de frequência logo depois do verbo para narrar hábitos diários.",
     askHint:
-      "Expressões de hora úteis: et quart (e quinze), et demie (e meia), moins le quart (menos quinze), midi, minuit.",
+      "Expressões de hora úteis: et quart (e quinze), et demie (e meia), moins le quart (quinze para as...), midi, minuit.",
   },
 
   // ==================== Défi 1 U6: Échappées belles ====================
@@ -465,7 +465,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "faire du vélo, jouer de la guitare (instrumento), jouer aux cartes (jogo)",
       },
       {
-        question: "Por que o falante recusa o convite para o cinema hoje à noite?",
+        question: "Por que a pessoa recusa o convite para o cinema hoje à noite?",
         correctAnswer:
           "Porque trabalha cedo amanhã, mas vai no sábado para comemorar o aniversário",
         distractors: [
@@ -522,9 +522,9 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Reescreva esta frase em francês coloquial trocando “nous” por “on”",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "On equivale a “a gente / nós” na fala cotidiana, mas conjuga sempre como il/elle: nous faisons -> on fait, nous allons -> on va.",
+      "On equivale a “a gente / nós” na fala cotidiana, mas conjuga sempre como il/elle: nous faisons → on fait, nous allons → on va.",
     askHint:
-      "Confira os dois verbos irregulares na 3ª pessoa do singular: faire -> fait, aller -> va.",
+      "Confira os dois verbos irregulares na 3ª pessoa do singular: faire → fait, aller → va.",
   },
   "defi1u6-produce-1": {
     cue: "Topa ir ao parque no domingo? Vamos fazer ioga para relaxar porque a semana foi longa.",
@@ -595,14 +595,14 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "defi1u7-cloze-1": {
     cue: "Substitua “à la bibliothèque” pelo pronome de lugar",
     explanation:
-      "O pronome y substitui um lugar introduzido por à, en, dans, sur ou chez (à la bibliothèque -> j’y vais).",
+      "O pronome y substitui um lugar introduzido por à, en, dans, sur ou chez (à la bibliothèque → j’y vais).",
     askHint:
       "Coloque y logo antes do verbo conjugado (j’y vais) ou antes do infinitivo (je vais y aller).",
   },
   "defi1u7-cloze-2": {
     cue: "Conjugue tourner no imperativo com tu (atenção à regra do -s final)",
     explanation:
-      "Verbos regulares em -er (e aller -> va) perdem o -s final no imperativo de tu: Tu tournes -> Tourne !",
+      "Verbos regulares em -er (e aller → va) perdem o -s final no imperativo de tu: Tu tournes → Tourne !",
     askHint:
       "Compare: Tourne à gauche ! (sem -s para verbo em -er) vs. Prends cette rue ! (mantém o -s para verbo em -re).",
   },
@@ -629,7 +629,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Ouça os partitivos (du, de la, pas de), os advérbios de quantidade (un peu de, trop de) e o passé composé com avoir e être.",
     variants: [
       {
-        question: "O que o falante NÃO come ou não compra em excesso?",
+        question: "O que quem fala NÃO come ou não compra em excesso?",
         correctAnswer: "Não come manteiga e não compra açúcar demais",
         distractors: [
           "Não come pão e não compra geleia",
@@ -643,14 +643,14 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       {
         question: "O que eles consumiram no bistrô do bairro ontem à noite?",
         correctAnswer:
-          "O falante pediu sopa, a irmã bebeu suco de maçã e eles não pediram sobremesa",
+          "Quem fala pediu sopa, a irmã tomou suco de maçã e eles não pediram sobremesa",
         distractors: [
           "Dividiram duas sobremesas e pularam o prato principal",
-          "O falante bebeu suco de maçã e a irmã comeu sopa e bolo",
+          "Quem fala tomou suco de maçã e a irmã comeu sopa e bolo",
           "O bistrô estava fechado, então fizeram sopa em casa",
         ],
         translation:
-          "Ontem à noite, fomos ao bistrô do bairro. Eu pedi uma sopa, minha irmã bebeu suco de maçã, mas não pedimos sobremesa.",
+          "Ontem à noite, fomos ao bistrô do bairro. Eu pedi uma sopa, minha irmã tomou suco de maçã, mas não pedimos sobremesa.",
         note: "nous sommes allés (être + -s), j’ai pris, a bu (particípios irregulares), n’avons pas pris de",
       },
     ],
@@ -692,7 +692,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     explanation:
       "Boire tem o particípio irregular bu. No passé composé negativo, ne ... pas envolve o auxiliar ai: je n’ai pas bu.",
     askHint:
-      "Particípios irregulares muito frequentes: boire -> bu, faire -> fait, prendre -> pris, voir -> vu, lire -> lu, avoir -> eu, être -> été.",
+      "Particípios irregulares muito frequentes: boire → bu, faire → fait, prendre → pris, voir → vu, lire → lu, avoir → eu, être → été.",
   },
   "defi1u8-transform-1": {
     cue: "Reescreva esta história no presente passando-a para o passé composé (comece com “Hier”)",
@@ -752,7 +752,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Eu venho da Bélgica, mas este ano moro no Marrocos. Adoro viajar e descobrir as especialidades locais.",
       },
       {
-        question: "Em que os dois falantes concordam?",
+        question: "Em que as duas pessoas concordam?",
         correctAnswer: "Nenhum dos dois gosta de frio, e eles preferem a praia e o sol.",
         distractors: [
           "Os dois adoram esquiar nas montanhas no inverno.",
@@ -769,17 +769,17 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     variants: [
       {
         question: "O que ficamos sabendo sobre Sofia?",
-        correctAnswer: "Ela é meia-irmã do falante, espanhola, casada e tem dois meninos pequenos.",
+        correctAnswer: "Ela é meia-irmã de quem fala, espanhola, casada e tem dois meninos pequenos.",
         distractors: [
-          "Ela é prima do falante, italiana e solteira.",
-          "Ela é cunhada do falante e tem duas filhas.",
-          "Ela é avó do falante e mora em Madri.",
+          "Ela é prima de quem fala, italiana e solteira.",
+          "Ela é cunhada de quem fala e tem duas filhas.",
+          "Ela é avó de quem fala e mora em Madri.",
         ],
         translation:
           "Nesta foto é a minha meia-irmã Sofia. Ela é espanhola, é casada e tem dois meninos pequenos.",
       },
       {
-        question: "Com quem mora o irmão mais velho do falante?",
+        question: "Com quem mora o irmão mais velho de quem fala?",
         correctAnswer: "Com a esposa quebequense em Montreal.",
         distractors: [
           "Sozinho em um estúdio em Bruxelas.",
@@ -795,7 +795,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Preste atenção aos cômodos, móveis, cores e il y a / il n’y a pas de.",
     variants: [
       {
-        question: "O que é verdade sobre o apartamento do falante?",
+        question: "O que é verdade sobre o apartamento de quem fala?",
         correctAnswer: "Fica no 5º andar sem elevador, é iluminado e tem uma varanda grande.",
         distractors: [
           "Fica no térreo com elevador e um jardim pequeno.",
@@ -822,7 +822,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Preste atenção aos horários, aos verbos pronominais e aos advérbios de frequência.",
     variants: [
       {
-        question: "A que horas o falante sai de casa durante a semana?",
+        question: "A que horas quem fala sai de casa durante a semana?",
         correctAnswer: "Às 7h15.",
         distractors: [
           "Às 6h30.",
@@ -833,7 +833,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Durante a semana, eu me levanto às seis e meia, tomo um café rápido e saio de casa às sete e quinze para pegar o metrô.",
       },
       {
-        question: "O que o falante às vezes faz no domingo à tarde?",
+        question: "O que quem fala às vezes faz no domingo à tarde?",
         correctAnswer: "Tira um cochilo curto.",
         distractors: [
           "Vai trabalhar no escritório.",
@@ -849,7 +849,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Preste atenção em faire du / de la, jouer au / de la e nos convites.",
     variants: [
       {
-        question: "O que o falante e os amigos fazem no sábado?",
+        question: "O que quem fala e os amigos fazem no sábado?",
         correctAnswer: "Fazem trilha de manhã e tocam violão à noite.",
         distractors: [
           "Jogam tênis de manhã e visitam um museu à noite.",
@@ -903,7 +903,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Preste atenção nos partitivos (du, de la, pas de), nos passos de receita e no passé composé.",
     variants: [
       {
-        question: "Qual ingrediente o falante não coloca na massa de crepe?",
+        question: "Qual ingrediente a pessoa não coloca na massa de crepe?",
         correctAnswer: "Açúcar.",
         distractors: [
           "Manteiga.",

@@ -203,7 +203,7 @@ export function KanjiCanvas({
       setFreestylePassed(true);
       setFeedback(
         locale === "pt"
-          ? "Traçado limpo: ordem e direção verificadas."
+          ? "Ótimo traçado: ordem e direção certinhas."
           : "Clean match: stroke order and direction verified."
       );
     } else {

@@ -49,7 +49,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
       {
         subtitle: "Capítulo 3: O cartão-postal da Ame-chan",
         paragraphTranslations: [
-          "A partir daí, toda vez que chovia, a gata tricolor passou a aparecer na loja para fazer visita. No meu íntimo, decidi chamá-la de “Ame-chan”.",
+          "A partir daí, toda vez que chovia, a gata tricolor passou a aparecer na loja para fazer visita. Em segredo, decidi chamá-la de “Ame-chan”.",
           "Quando chegavam clientes em dias de chuva, a Ame-chan os cumprimentava quietinha lá de cima da caixa de madeira. Tanto as crianças da escola quanto as senhoras da vizinhança abriam um sorriso assim que a viam.",
           "Numa tarde chuvosa, fiz um desenho da Ame-chan com lápis de cor, ela toda enroladinha em cima da toalha. Quando deixei o cartão-postal exposto perto da janela, a Ame-chan aproximou o focinho, toda curiosa.",
           "Mas, sempre que davam cinco da tarde, a Ame-chan saía sem falta para a rua. “Para onde será que ela volta?”, eu começava a me perguntar, com uma pontinha de curiosidade.",
@@ -92,7 +92,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Fui passar uma única noite de viagem numa cidadezinha tranquila nas colinas, cheia de cedros. No domingo de manhã, acabei dormindo demais um pouquinho e perdi o ônibus das seis e quinze.",
           "O próximo ônibus só passaria dali a duas horas. O ar da manhã estava fresquinho e uma névoa branca cobria a estrada. Sem ter muito o que fazer, peguei minha mochila e resolvi caminhar por uma ruazinha estreita perto da floresta.",
           "Depois de andar um pouco, um cheiro muito doce e quentinho veio trazido pelo vento: era cheiro de pão de canela recém-saído do forno. Meu estômago roncou baixinho e fui subindo a ladeira seguindo aquele aroma.",
-          "Entre os cedros, avistei uma casinha de madeira. Na entrada havia uma placa pintada à mão onde estava escrito: “Padaria da Floresta, Do nascer do sol até acabar”. Uma luz alaranjada e acolhedora escapava pelas janelas.",
+          "Entre os cedros, avistei uma casinha de madeira. Na entrada havia uma placa pintada à mão onde estava escrito: “Padaria da Floresta: do nascer do sol até acabar”. Uma luz alaranjada e acolhedora escapava pelas janelas.",
         ],
         glossaryMeanings: [
           "cedro (árvore)",
@@ -162,7 +162,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "Capítulo 2: O caderno desenhado à mão",
         paragraphTranslations: [
           "Na tarde seguinte, como o sol estava forte demais, fui à biblioteca da cidade para me refrescar um pouco. Era um prédio acolhedor cujo assoalho de madeira rangia devagar. Enquanto procurava algo na estante de acervo histórico local lá nos fundos, um caderno desbotado chamou minha atenção.",
-          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar, Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo, tudo feito à mão.",
+          "Na capa, estava escrito em letra caprichada: “Torre do Relógio à Beira-Mar: Registros”. Ao folhear as páginas, encontrei desenhos minúsculos das engrenagens, anotações sobre as marés de cada estação e até os pontos exatos onde passar óleo, tudo feito à mão.",
           "No meio do caderno, havia também este trecho: “Nas tardes de neblina densa, os barcos pesqueiros em alto-mar têm dificuldade para enxergar as luzes do porto. O sino das cinco horas é o guia para que voltem sem se perder.” A torre não servia apenas para marcar as horas.",
           "Na última página, ao lado de um pequeno carimbo, estava anotado o nome: “Relojoaria Morita, Kenichi Morita”. Perguntei à bibliotecária, e ela me contou que o senhor Morita ainda morava na rua comercial em frente à estação.",
         ],
@@ -441,7 +441,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         subtitle: "A chuva forte de outubro",
         paragraphTranslations: [
           "Naquela quinta-feira de outubro, o céu de Paris desaba sem avisar bem quando Léo sai do escritório perto dos Grands Boulevards. Sem guarda-chuva e já encharcado até os ombros, ele aperta o passo e se enfia sob o arco discreto de uma galeria coberta que nunca havia notado antes. Lá no alto, a chuva crepita contra o teto de vidro, transformando o barulho da rua num murmúrio relaxante.",
-          "No meio da galeria, entre um encadernador e uma pequena casa de chá, uma vitrine iluminada por uma luz âmbar chama sua atenção. A placa pintada à mão anuncia apenas: “L’Encre Grise, Livros usados”. Léo empurra a porta, fazendo soar uma sineta de latão, e logo se deixa envolver pelo cheiro reconfortante de papel antigo e madeira encerada.",
+          "No meio da galeria, entre um encadernador e uma pequena casa de chá, uma vitrine iluminada por uma luz âmbar chama sua atenção. A placa pintada à mão anuncia apenas: “L’Encre Grise: Livros usados”. Léo empurra a porta, fazendo soar uma sineta de latão, e logo se deixa envolver pelo cheiro reconfortante de papel antigo e madeira encerada.",
           "A loja é tão estreita que dois visitantes precisariam se espremer para passar um pelo outro. Mesmo assim, as estantes sobem até o teto, abarrotadas de romances, relatos de viagem e livros de poesia. Atrás de um balcão tomado por pilhas instáveis, um livreiro de óculos redondos levanta os olhos por um instante e lhe faz um aceno acolhedor antes de voltar à sua organização.",
           "Ao se aproximar das prateleiras, Léo repara num detalhe curioso: de quase todos os volumes desponta uma tira fina de papel creme, como um marcador esquecido. Ele puxa uma com cuidado e descobre uma única frase manuscrita em tinta azul: “Para quem ama trens noturnos e partidas sem mala.” Intrigado, confere uma segunda, depois uma terceira, esquecendo por completo a tempestade que ruge lá fora.",
         ],
@@ -598,7 +598,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "Todo sábado de manhã, a pracinha do bairro se transforma por completo. Já às oito horas, os feirantes montam seus toldos listrados de vermelho e branco, alinham caixotes de madeira e escrevem os preços do dia a giz em pequenas lousas. A gente chega com uma grande cesta de vime, uma lista curtinha, e a certeza quase absoluta de comprar o dobro do que planejou.",
           "As cores e os aromas se misturam a cada passo. Na primeira banca, tomates carnudos brilham ao lado de maços de manjericão fresco e bandejinhas de morangos que perfumam o corredor inteiro. Um pouco mais adiante, o produtor chama quem passa com voz animada: “Provem meus pêssegos, estão doces como mel!”",
           "Minha parada preferida é sempre o caminhão do queijeiro. Antes mesmo de eu escolher, ele corta uma lasca fina de queijo comté maturado e me oferece na ponta da faca. “Este aqui tem dezoito meses, tem um fundinho de avelã”, comenta sorrindo. Impossível ir embora sem levar um pedaço, acompanhado de um queijinho de cabra fresco embrulhado em papel encerado.",
-          "Por volta das onze horas, a cesta já está pesada e um buquê de girassóis desponta alegremente de lado. Antes de voltar para casa para cozinhar, me dou de presente quinze minutos na calçada do café em frente. Com um cafezinho expresso na mão, observo os vizinhos que se cruzam, param para bater papo e seguem embora com os braços cheios das promessas do fim de semana.",
+          "Por volta das onze horas, a cesta já está pesada e um buquê de girassóis desponta alegremente de lado. Antes de voltar para casa para cozinhar, tiro para mim quinze minutos na calçada do café em frente. Com um cafezinho expresso na mão, observo os vizinhos que se cruzam, param para bater papo e seguem embora com os braços cheios das promessas do fim de semana.",
         ],
         glossaryMeanings: [
           "uma banca de feira",
@@ -672,7 +672,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
           "A duas ruas do metrô, espremida entre uma farmácia e uma floricultura, resiste uma pequena sala de cinema de arte que parece ter escapado do tempo. Sua fachada não pisca com letreiros luminosos. Tem apenas três vitrines de madeira onde os cartazes são trocados à mão toda quarta-feira de manhã. Quando chove numa terça-feira à noite, não existe, aos meus olhos, refúgio mais acolhedor.",
           "Na bilheteria, uma mulher de óculos coloridos ainda destaca ingressos de papel grosso e às vezes solta um comentário cúmplice sobre o filme da noite: “Você vai ver, a trilha sonora é linda.” Aqui não há baldes gigantes de pipoca barulhenta nem vinte minutos de propagandas ensurdecedoras. Descemos cinco degraus até uma sala modesta de poltronas de veludo vermelho que rangem suavemente quando a gente se acomoda.",
           "Na plateia, reconhecem-se rostos familiares: um casal de aposentados sempre fiel à terceira fileira, dois estudantes que cochicham folheando a programação do mês e alguns espectadores que vieram sozinhos, como eu. Quando as arandelas das paredes vão se apagando devagar, um silêncio atento desce sobre a sala. Dividir o escuro com trinta desconhecidos cria uma camaradagem curiosa e muito bonita: rimos no mesmo segundo, prendemos a respiração juntos.",
-          "Ao fim da sessão, quase ninguém sai correndo antes da última nota dos créditos. Quando as luzes enfim se acendem, piscamos um pouco ao voltar para a realidade, ainda meio habitados pelas imagens que acabaram de passar na tela. Lá fora, as calçadas brilham sob os postes, e a cidade comum de repente parece um pouco mais cinematográfica.",
+          "Ao fim da sessão, quase ninguém sai correndo antes da última nota dos créditos. Quando as luzes enfim se acendem, piscamos um pouco ao voltar para a realidade, com as imagens que acabaram de passar na tela ainda vivas na cabeça. Lá fora, as calçadas brilham sob os postes, e a cidade comum de repente parece um pouco mais cinematográfica.",
         ],
         glossaryMeanings: [
           "cinema de arte, cinema independente",

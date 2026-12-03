@@ -96,7 +96,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
           "4 de julho. O pesadelo que me assombra tomou contornos mais nítidos esta noite. Antes de me deitar, eu havia enchido de água fresca minha jarra de cristal e a deixara sobre o criado-mudo. Pois bem, por volta das três da manhã, despertado por uma sede ardente, acendi uma vela: a jarra estava completamente vazia, sem que uma única gota tivesse escorrido sobre a toalha.",
           "Terei me tornado sonâmbulo? Para tirar a dúvida de vez, na noite seguinte dispus água, leite, pão e morangos sobre a mesa, tranquei a porta à chave e esfreguei as mãos com grafite preto a fim de deixar alguma marca caso tocasse em qualquer coisa durante o sono.",
           "Pela manhã, meu coração parou de bater. O pão e os morangos estavam intactos, os lençóis não tinham nenhuma mancha preta, mas toda a água e todo o leite haviam desaparecido! Alguém bebera dentro do meu quarto fechado, sem abrir porta nem janela, e esse alguém não era eu.",
-          "14 de agosto., Estou perdido! Alguém possui a minha alma e a governa. Ontem à noite, no jardim, eu vi, sim, vi com meus próprios olhos, o caule de uma rosa envergar-se bruscamente, partir-se como sob dedos invisíveis e, em seguida, a flor erguer-se sozinha no vazio antes de sumir. Fugi para dentro de casa, gelado de pavor.",
+          "14 de agosto. Estou perdido! Alguém possui a minha alma e a governa. Ontem à noite, no jardim, eu vi, sim, vi com meus próprios olhos, o caule de uma rosa envergar-se bruscamente, partir-se como sob dedos invisíveis e, em seguida, a flor erguer-se sozinha no vazio antes de sumir. Fugi para dentro de casa, gelado de pavor.",
         ],
         glossaryMeanings: [
           "assombrar, perseguir obsessivamente",
@@ -110,7 +110,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
       {
         subtitle: "Diante do espelho vazio",
         paragraphTranslations: [
-          "17 de agosto. Uma revista científica me caiu sob os olhos hoje. Relata-se nela que uma estranha epidemia de loucura acaba de atingir uma província do Brasil: moradores abandonam suas casas, convencidos de estarem sendo perseguidos por seres invisíveis que se alimentam de água e leite. De repente, revi o grande três-mastros branco que subia o Sena em maio! Ele estava a bordo. Viu-me e desembarcou em minha casa.",
+          "17 de agosto. Uma revista científica chamou minha atenção hoje. Relata-se nela que uma estranha epidemia de loucura acaba de atingir uma província do Brasil: moradores abandonam suas casas, convencidos de estarem sendo perseguidos por seres invisíveis que se alimentam de água e leite. De repente, revi o grande três-mastros branco que subia o Sena em maio! Ele estava a bordo. Viu-me e desembarcou em minha casa.",
           "19 de agosto. Ele tem um nome, um nome que ouvi ecoar dentro da minha cabeça como um grito: o Horla! Sei agora que ele está aqui, sentado na minha poltrona, lendo por cima do meu ombro. Esta noite, as páginas do meu livro aberto sobre a mesa viraram-se sozinhas, uma por uma, embora não passasse nenhum sopro de vento no cômodo.",
           "Para surpreendê-lo, fingi escrever e depois me virei de súbito em direção ao grande guarda-roupa espelhado. Havia claridade como em pleno dia e, no entanto, não me vi no espelho! O vidro estava vazio, límpido, cheio de luz, como se um corpo ao mesmo tempo opaco e transparente tivesse se interposto entre o meu reflexo e eu.",
           "Pouco a pouco, minha imagem reapareceu numa espécie de névoa, como através de água turva: ele acabara de se afastar. Compreendi então que o reinado do homem talvez esteja chegando ao fim, que um ser novo, mais forte e inapreensível, chegou à terra. Como fugir de um inimigo que não se pode segurar nem ver? O Horla permanece, silencioso, na sombra da minha morada.",
@@ -187,7 +187,7 @@ export const PT_GRADED_READING_WAVE3_FR_OVERLAYS: Record<string, GradedReadingPt
   },
 
   "fr-classic-tour-du-monde": {
-    portugueseTitle: "A Volta ao Mundo em 80 Dias, A Aposta",
+    portugueseTitle: "A Volta ao Mundo em 80 Dias: A Aposta",
     blurb:
       "Do clássico de aventura de Jules Verne (1872): a rotina cronometrada de Phileas Fogg, uma aposta audaciosa de vinte mil libras e uma partida fulminante de Londres.",
     chapters: [

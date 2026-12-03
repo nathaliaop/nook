@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { generateWatchVideoQuiz } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
-import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import {
   cleanPastedTranscript,
   fetchYoutubeCaptions,
@@ -23,14 +23,33 @@ const payloadSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const auth = await requireAllowedAiUser();
+  let rawBody: unknown;
+  let syntaxError = false;
+  try {
+    rawBody = await req.json();
+  } catch {
+    syntaxError = true;
+  }
+  const uiLocale = extractUiLocale(rawBody);
+  const isPt = uiLocale === "pt";
+
+  const auth = await requireAllowedAiUser(uiLocale);
   if (!auth.allowed) return auth.response;
 
   try {
-    const body = payloadSchema.parse(await req.json());
+    if (syntaxError) {
+      return NextResponse.json(
+        { error: isPt ? "Pedido de quiz inválido." : "Invalid video quiz request." },
+        { status: 400 }
+      );
+    }
+    const body = payloadSchema.parse(rawBody);
     const videoId = extractYoutubeVideoId(body.youtubeId);
     if (!videoId) {
-      return NextResponse.json({ error: "Invalid YouTube video ID." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "ID de vídeo do YouTube inválido." : "Invalid YouTube video ID." },
+        { status: 400 }
+      );
     }
 
     let transcript = "";
@@ -87,14 +106,19 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     if (err instanceof z.ZodError || err instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid video quiz request." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "Pedido de quiz inválido." : "Invalid video quiz request." },
+        { status: 400 }
+      );
     }
     return NextResponse.json(
       {
         error:
           err instanceof Error
             ? err.message
-            : "Could not generate comprehension questions right now.",
+            : isPt
+              ? "Não foi possível gerar perguntas de compreensão agora."
+              : "Could not generate comprehension questions right now.",
       },
       { status: 503 }
     );

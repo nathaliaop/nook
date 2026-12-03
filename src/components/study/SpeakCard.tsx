@@ -152,7 +152,7 @@ export function SpeakCard({
         throw new Error(
           data.error ??
             (locale === "pt"
-              ? "A verificação de fala por IA está indisponível. Tente novamente."
+              ? "Não foi possível avaliar sua fala agora. Tente novamente."
               : "AI speech check is unavailable. Please try again.")
         );
       }
@@ -215,7 +215,7 @@ export function SpeakCard({
         err instanceof Error
           ? err.message
           : locale === "pt"
-            ? "Não foi possível ler sua gravação. Tente gravar novamente."
+            ? "Não foi possível processar sua gravação. Tente gravar novamente."
             : "Could not read your recording. Please try recording again."
       );
       setChecking(false);
@@ -335,6 +335,7 @@ export function SpeakCard({
           targetText: payload.targetText,
           acceptedKeywords: payload.acceptedKeywords,
           language,
+          locale,
         });
         setTranscript(best.transcript);
         setResult(best.result);
@@ -477,7 +478,7 @@ export function SpeakCard({
         {micUnsupported && (
           <p className="text-xs text-[var(--nook-ink-muted)]">
             {locale === "pt"
-              ? "A gravação de microfone não está disponível aqui. Você pode pular este cartão no menu acima."
+              ? "A gravação por microfone não está disponível aqui. Você pode pular este cartão no menu acima."
               : "Microphone recording isn’t available here. You can skip this card from the menu above."}
           </p>
         )}

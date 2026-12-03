@@ -621,7 +621,7 @@ export function WatchShelfPanel() {
     if (locale !== "pt") return badge;
     return badge
       .replace("Easy", "Leve")
-      .replace("Steady", "Fluente")
+      .replace("Steady", "Intermediário")
       .replace("Stretch", "Desafio");
   };
 
@@ -826,10 +826,10 @@ export function WatchShelfPanel() {
                   <span>
                     {activePreviewMeta?.captionSource === "supadata"
                       ? isPt
-                        ? "Transcrição automática pronta. Ao salvar, o Nook busca as legendas e gera 3 perguntas e expressões-chave enquanto você assiste."
-                        : "Auto-transcript ready. On save, Nook fetches captions automatically and generates 3 questions and key phrases while you watch."
+                        ? "Transcrição automática pronta. Ao salvar, o nook busca as legendas e gera 3 perguntas e expressões-chave enquanto você assiste."
+                        : "Auto-transcript ready. On save, nook fetches captions automatically and generates 3 questions and key phrases while you watch."
                       : isPt
-                        ? "Legendas encontradas. 3 perguntas de compreensão serão geradas enquanto você assiste."
+                        ? "Legendas encontradas. Vamos gerar 3 perguntas de compreensão enquanto você assiste."
                         : "Captions found. 3 comprehension questions will generate while you watch."}
                   </span>
                 </div>
@@ -863,10 +863,10 @@ export function WatchShelfPanel() {
                       <p className="leading-relaxed text-[var(--nook-ink-muted)]">
                         {hasManualTranscript
                           ? isPt
-                            ? "Sua transcrição colada será usada para gerar 3 perguntas verificadas."
+                            ? "A transcrição que você colou será usada para gerar 3 perguntas sobre o vídeo."
                             : "Your pasted transcript will be used to generate 3 verified questions."
                           : isPt
-                            ? "Salve sem quiz, ou cole a transcrição do YouTube abaixo para gerar 3 perguntas."
+                            ? "Salve sem quiz ou cole a transcrição do YouTube abaixo para gerar 3 perguntas."
                             : "Save without a quiz, or paste the YouTube transcript below for 3 verified questions."}
                       </p>
                     </div>
@@ -900,7 +900,7 @@ export function WatchShelfPanel() {
                     onKeyDown={transcriptLimitWarning.handleKeyDown}
                     placeholder={
                       isPt
-                        ? "Opcional: cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
+                        ? "Opcional: cole a transcrição do YouTube aqui (no YouTube, clique em ...mais e depois em Mostrar transcrição)"
                         : "Optional: paste YouTube transcript here (On YouTube: ...more, then Show transcript)"
                     }
                     className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
@@ -988,7 +988,7 @@ export function WatchShelfPanel() {
                 ? "Ainda não há vídeos selecionados de japonês aqui. Você já pode colar qualquer link do YouTube em “+ Adicionar link do YouTube”."
                 : "No curated Japanese videos here yet. You can paste any YouTube link with “+ Add YouTube link” right away."
               : isPt
-                ? "Você já assistiu tudo desta estante. Reveja qualquer vídeo em Arquivo ou adicione um novo link do YouTube."
+                ? "Você já assistiu a todos os vídeos desta estante. Reveja qualquer vídeo em Arquivo ou adicione um novo link do YouTube."
                 : "You’ve watched everything on this shelf. Revisit any favorite under Archive or add a new YouTube link."}
         </div>
       ) : (

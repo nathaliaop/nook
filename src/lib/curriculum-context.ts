@@ -4,7 +4,13 @@ import {
   getStudiedBkbKanjiSet,
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
-import type { CurriculumUnit, Language, StudyItem, UnitStatus } from "@/types/nook";
+import type {
+  CurriculumUnit,
+  Language,
+  StudyItem,
+  UiLocale,
+  UnitStatus,
+} from "@/types/nook";
 
 const TRACK_LABELS: Record<string, string> = {
   mnn: "MNN",
@@ -14,6 +20,7 @@ const TRACK_LABELS: Record<string, string> = {
 
 export interface GrammarNudgeLink {
   label: string;
+  labelPt?: string;
   unitId: string;
   unitCode: string;
 }
@@ -145,6 +152,7 @@ export function buildUnlockedChatGrammarTopics(params: {
   language: Language;
   excludeUnitIds?: Set<string>;
   maxCount?: number;
+  locale?: UiLocale;
 }): Array<{
   title: string;
   subtitle: string;
@@ -187,7 +195,9 @@ export function buildUnlockedChatGrammarTopics(params: {
       title: unit.title,
       subtitle:
         params.language === "JP"
-          ? `Everyday chat using your ${displayCode} patterns`
+          ? params.locale === "pt"
+            ? `Conversa do dia a dia usando os padrões de ${displayCode}`
+            : `Everyday chat using your ${displayCode} patterns`
           : `Échange naturel autour de ${displayCode}`,
       targetGrammar: `${displayCode}: ${patterns}`,
       unitIds: [unit.id],

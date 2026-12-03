@@ -47,6 +47,8 @@ type TopicCategory = "favorites" | "grammar" | "challenge";
 interface ChatTopic {
   title: string;
   subtitle: string;
+  titlePt?: string;
+  subtitlePt?: string;
   category: TopicCategory;
   targetGrammar?: string;
   unitIds?: string[];
@@ -64,31 +66,43 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "favorites",
     title: "Books and stories that stayed with you",
     subtitle: "Favorite genres or a memorable recent read",
+    titlePt: "Livros e histórias que marcaram você",
+    subtitlePt: "Gêneros favoritos ou uma leitura recente marcante",
   },
   {
     category: "favorites",
     title: "Video games you love playing",
     subtitle: "Cozy games, story worlds, or current favorites",
+    titlePt: "Videogames que você adora jogar",
+    subtitlePt: "Jogos relaxantes, mundos de história ou favoritos do momento",
   },
   {
     category: "favorites",
     title: "Anime and manga recommendations",
     subtitle: "Series or characters you’d rewatch anytime",
+    titlePt: "Recomendações de anime e mangá",
+    subtitlePt: "Séries ou personagens que você reveria sem pensar",
   },
   {
     category: "favorites",
     title: "Technology and AI in daily life",
     subtitle: "Useful tools, screen habits, and new tech",
+    titlePt: "Tecnologia e IA no dia a dia",
+    subtitlePt: "Ferramentas úteis, hábitos de tela e novidades",
   },
   {
     category: "favorites",
     title: "Healthy lifestyle and small routines",
     subtitle: "Food, movement, sleep, and feeling good",
+    titlePt: "Vida saudável e pequenas rotinas",
+    subtitlePt: "Alimentação, movimento, sono e bem-estar",
   },
   {
     category: "favorites",
     title: "Cats and cozy life with pets",
     subtitle: "Cat personalities, cute habits, and home life",
+    titlePt: "Gatos e a vida aconchegante com pets",
+    subtitlePt: "Personalidades felinas, manias fofas e rotina em casa",
   },
 
   // Lesson grammar
@@ -96,6 +110,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Planning a weekend or trip",
     subtitle: "Share upcoming plans and intentions",
+    titlePt: "Planejando um fim de semana ou uma viagem",
+    subtitlePt: "Compartilhe seus próximos planos e intenções",
     targetGrammar: "MNN L31: 〜ようと思っています / 〜つもりです",
     unitIds: ["mnn-31"],
   },
@@ -103,6 +119,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Giving gentle advice to a tired friend",
     subtitle: "Suggest ways to rest and recharge",
+    titlePt: "Dando conselhos carinhosos a alguém cansado",
+    subtitlePt: "Sugira jeitos de descansar e recarregar as energias",
     targetGrammar: "MNN L32: 〜たほうがいいです / 〜かもしれません",
     unitIds: ["mnn-32"],
   },
@@ -110,6 +128,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Explaining signs and passing on messages",
     subtitle: "Japanese signs and relaying information",
+    titlePt: "Explicando placas e passando recados",
+    subtitlePt: "Placas em japonês e como repassar informações",
     targetGrammar: "MNN L33: 〜という意味です / 〜と伝えていただけませんか",
     unitIds: ["mnn-33"],
   },
@@ -117,6 +137,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Habits you’re building little by little",
     subtitle: "Routines you keep up and what got easier",
+    titlePt: "Hábitos que você está construindo aos poucos",
+    subtitlePt: "Rotinas que você mantém e o que ficou mais fácil",
     targetGrammar: "MNN L36: 〜ようにしています / 〜ようになりました",
     unitIds: ["mnn-36"],
   },
@@ -124,6 +146,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "Small everyday mishaps and surprises",
     subtitle: "A lighthearted story that went sideways",
+    titlePt: "Pequenos imprevistos e surpresas do dia a dia",
+    subtitlePt: "Uma história leve de algo que saiu do planejado",
     targetGrammar: "MNN L29, L37: 〜てしまいました / 受け身形",
     unitIds: ["mnn-29", "mnn-37"],
   },
@@ -131,6 +155,8 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "grammar",
     title: "If you had a completely free month",
     subtitle: "Hypotheticals and trade-offs",
+    titlePt: "Se você tivesse um mês inteiro livre",
+    subtitlePt: "Hipóteses, desejos e escolhas",
     targetGrammar: "MNN L35: 〜ば / 〜なら",
     unitIds: ["mnn-35"],
   },
@@ -140,31 +166,43 @@ const JP_CHAT_TOPICS: ChatTopic[] = [
     category: "challenge",
     title: "Living conditions of small family farmers",
     subtitle: "Rural work, food systems, and fair support",
+    titlePt: "Condições de vida de pequenos agricultores familiares",
+    subtitlePt: "Trabalho no campo, alimentação e apoio justo",
   },
   {
     category: "challenge",
     title: "Public transit vs. car-centered cities",
     subtitle: "Urban mobility and daily quality of life",
+    titlePt: "Transporte público ou cidades focadas em carros",
+    subtitlePt: "Mobilidade urbana e qualidade de vida no dia a dia",
   },
   {
     category: "challenge",
     title: "Housing affordability for young adults",
     subtitle: "Rising rents, cities, and remote work",
+    titlePt: "Acesso à moradia para jovens adultos",
+    subtitlePt: "Aluguéis altos, grandes cidades e trabalho remoto",
   },
   {
     category: "challenge",
     title: "Fast fashion and environmental responsibility",
     subtitle: "Consumer choices vs. industry accountability",
+    titlePt: "Fast fashion e responsabilidade ambiental",
+    subtitlePt: "Escolhas de consumo e responsabilidade da indústria",
   },
   {
     category: "challenge",
     title: "Preserving regional languages and traditions",
     subtitle: "Globalization and local cultural identity",
+    titlePt: "Preservar línguas regionais e tradições",
+    subtitlePt: "Globalização e identidade cultural local",
   },
   {
     category: "challenge",
     title: "Algorithms, news, and our attention",
     subtitle: "How feeds shape public debate and focus",
+    titlePt: "Algoritmos, notícias e nossa atenção",
+    subtitlePt: "Como os feeds moldam o debate público e nosso foco",
   },
 ];
 
@@ -413,7 +451,7 @@ export function ChatPracticePanel({
           ? [
               "Sugira um tema simples para hoje",
               "Como começar uma conversa natural?",
-              "Quais expressões úteis lembrar antes de falar?",
+              "Que expressões úteis posso usar nesta conversa?",
             ]
           : [
               "Suggest a fun topic for today",
@@ -446,7 +484,7 @@ export function ChatPracticePanel({
       quickPrompts: isPt
         ? [
             "Como responder à última mensagem?",
-            "Explique o que o parceiro acabou de dizer",
+            "Explique o que o nook acabou de dizer",
             "Qual forma mais casual de dizer isso?",
           ]
         : [
@@ -661,7 +699,7 @@ export function ChatPracticePanel({
     void fetch("/api/ai/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: trimmed, language }),
+      body: JSON.stringify({ text: trimmed, language, uiLocale: locale }),
       signal: controller.signal,
     })
       .then(async (res) => {
@@ -816,6 +854,7 @@ export function ChatPracticePanel({
       language,
       excludeUnitIds: coveredUnitIds,
       maxCount: 4,
+      locale,
     }).map((t) => ({
       ...t,
       category: "grammar" as const,
@@ -840,7 +879,7 @@ export function ChatPracticePanel({
     if (fav2 && fav2.title !== fav1?.title) out.push({ ...fav2, tag: null });
     if (stretch1) out.push({ ...stretch1, tag: "Stretch" });
     return out;
-  }, [allTopics, language, topicBatch, unitStates, units]);
+  }, [allTopics, language, locale, topicBatch, unitStates, units]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1078,7 +1117,7 @@ export function ChatPracticePanel({
         err instanceof Error
           ? err.message
           : isPt
-            ? "Não foi possível ler sua gravação."
+            ? "Não foi possível processar sua gravação."
             : "Could not read your recording."
       );
     } finally {
@@ -1102,7 +1141,7 @@ export function ChatPracticePanel({
       setShowTypeFallback(true);
       setError(
         isPt
-          ? "A gravação de microfone não está disponível neste navegador. Você pode digitar abaixo."
+          ? "A gravação por microfone não está disponível neste navegador. Você pode digitar abaixo."
           : "Microphone recording isn’t available in this browser. You can type below."
       );
       return;
@@ -1222,7 +1261,7 @@ export function ChatPracticePanel({
       clearSavedDraft();
       if (userTurnCount >= MAX_TURNS) {
         const formattedTranscript = messages
-          .map((m) => `${m.role === "assistant" ? "nook" : "You"}: ${m.text}`)
+          .map((m) => `${m.role === "assistant" ? "nook" : isPt ? "Você" : "You"}: ${m.text}`)
           .join("\n");
         onSaveCompletedChat({
           language,
@@ -1275,38 +1314,42 @@ export function ChatPracticePanel({
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {visibleTopics.map((topic) => (
-            <button
-              key={topic.title}
-              type="button"
-              disabled={sending}
-              onClick={() =>
-                void startConversation({
-                  title: topic.title,
-                  category: topic.category,
-                  targetGrammar: topic.targetGrammar,
-                })
-              }
-              className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-[var(--nook-ink)]">{topic.title}</div>
-                {topic.tag && (
-                  <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
-                    {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
-                  </span>
-                )}
-              </div>
-              <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
-                {topic.subtitle}
-              </div>
-              {topic.targetGrammar && (
-                <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
-                  {topic.targetGrammar}
+          {visibleTopics.map((topic) => {
+            const displayTitle = isPt && topic.titlePt ? topic.titlePt : topic.title;
+            const displaySubtitle = isPt && topic.subtitlePt ? topic.subtitlePt : topic.subtitle;
+            return (
+              <button
+                key={topic.title}
+                type="button"
+                disabled={sending}
+                onClick={() =>
+                  void startConversation({
+                    title: displayTitle,
+                    category: topic.category,
+                    targetGrammar: topic.targetGrammar,
+                  })
+                }
+                className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[var(--nook-ink)]">{displayTitle}</div>
+                  {topic.tag && (
+                    <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
+                      {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
+                    </span>
+                  )}
                 </div>
-              )}
-            </button>
-          ))}
+                <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
+                  {displaySubtitle}
+                </div>
+                {topic.targetGrammar && (
+                  <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
+                    {topic.targetGrammar}
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="space-y-1.5 border-t border-[var(--nook-border)] pt-4">
@@ -1419,19 +1462,19 @@ export function ChatPracticePanel({
             title={
               autoPlayVoice
                 ? isPt
-                  ? "Leitura automática: ativada"
+                  ? "Áudio automático: ativado"
                   : "Auto-read replies: on"
                 : isPt
-                  ? "Leitura automática: desativada"
+                  ? "Áudio automático: desativado"
                   : "Auto-read replies: off"
             }
             aria-label={
               autoPlayVoice
                 ? isPt
-                  ? "Leitura automática ativada"
+                  ? "Áudio automático ativado"
                   : "Auto-read replies on"
                 : isPt
-                  ? "Leitura automática desativada"
+                  ? "Áudio automático desativado"
                   : "Auto-read replies off"
             }
             aria-pressed={autoPlayVoice}
@@ -1453,7 +1496,7 @@ export function ChatPracticePanel({
                 <line x1="16" y1="9" x2="22" y2="15" />
               </svg>
             )}
-            <span className="hidden sm:inline">{isPt ? "Ler auto" : "Auto-read"}</span>
+            <span className="hidden sm:inline">{isPt ? "Áudio automático" : "Auto-read"}</span>
           </button>
           {!recap && !recording && !shouldWrapUp && userTurnCount >= MAX_TURNS && (
             <button
@@ -1630,7 +1673,7 @@ export function ChatPracticePanel({
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <p className="text-xs text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Ótima conversa! Pronta para ver seu resumo de feedback?"
+                  ? "Ótima conversa! Quer ver o resumo e as sugestões?"
                   : "Nice exchange! Ready to view your feedback recap?"}
               </p>
               <button
@@ -1641,10 +1684,10 @@ export function ChatPracticePanel({
               >
                 {wrapping
                   ? isPt
-                    ? "Preparando feedback..."
+                    ? "Preparando o resumo..."
                     : "Preparing feedback..."
                   : isPt
-                    ? "Ver feedback e salvar"
+                    ? "Ver resumo e salvar"
                     : "View feedback and save"}
               </button>
               <button
@@ -1715,7 +1758,7 @@ export function ChatPracticePanel({
                     : "Listening and replying..."
                   : recording
                     ? isPt
-                      ? `Gravando (${formatSeconds(recordSeconds)}), toque no mic para enviar`
+                      ? `Gravando (${formatSeconds(recordSeconds)}), toque no microfone para enviar`
                       : `Listening (${formatSeconds(recordSeconds)}), tap mic to send`
                     : isPt
                       ? "Toque para falar"

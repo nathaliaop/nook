@@ -16,6 +16,7 @@ import type {
   NookStoreState,
   ReviewState,
   StudyItem,
+  UiLocale,
   UnitStatus,
   UserSettings,
 } from "@/types/nook";
@@ -81,17 +82,27 @@ const VALID_UNIT_STATUSES = new Set<UnitStatus>(["locked", "sprint", "maintenanc
 
 export function parseBackupPayload(
   rawJson: string,
-  fallbackDefaults: NookStoreState
+  fallbackDefaults: NookStoreState,
+  locale: UiLocale = "en"
 ): ParseBackupResult {
+  const isPt = locale === "pt";
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    return { ok: false, error: "This file is not valid JSON." };
+    return {
+      ok: false,
+      error: isPt ? "Este arquivo não é um JSON válido." : "This file is not valid JSON.",
+    };
   }
 
   if (!isRecord(parsed)) {
-    return { ok: false, error: "This file does not look like a nook backup." };
+    return {
+      ok: false,
+      error: isPt
+        ? "Este arquivo não parece ser um backup do nook."
+        : "This file does not look like a nook backup.",
+    };
   }
 
   const rawState = isRecord(parsed.state) ? parsed.state : parsed;
@@ -107,7 +118,9 @@ export function parseBackupPayload(
   ) {
     return {
       ok: false,
-      error: "Missing nook progress data (unitStates, reviewStates, or gardenBlooms).",
+      error: isPt
+        ? "Faltam dados de progresso do nook neste arquivo."
+        : "Missing nook progress data (unitStates, reviewStates, or gardenBlooms).",
     };
   }
 

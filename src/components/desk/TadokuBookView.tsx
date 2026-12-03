@@ -135,7 +135,7 @@ export function TadokuBookView({
               </div>
               <div className="text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? `Leitor gratuito Nível ${book.levelNumber} da NPO多言語多読. Abre em uma nova aba.`
+                  ? `Livro gratuito de nível ${book.levelNumber} da NPO多言語多読. Abre em uma nova aba.`
                   : `Free Level ${book.levelNumber} reader by NPO多言語多読. Opens in a new tab.`}
               </div>
             </div>
@@ -194,7 +194,7 @@ export function TadokuBookView({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={isPt ? "Saindo do Nook" : "Leaving Nook"}
+          aria-label={isPt ? "Saindo do nook" : "Leaving nook"}
           onClick={() => setLeavingModalOpen(false)}
         >
           <div
@@ -204,7 +204,7 @@ export function TadokuBookView({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {isPt ? "Saindo do Nook" : "Leaving Nook"}
+                  {isPt ? "Saindo do nook" : "Leaving nook"}
                 </span>
                 <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--nook-ink-muted)]">
                   tadoku.org

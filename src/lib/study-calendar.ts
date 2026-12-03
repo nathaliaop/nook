@@ -459,7 +459,7 @@ export function buildStudyCalendarMap(params: {
       type: "bloom",
       language: bloom.language,
       text: isPt
-        ? `${speciesName} chegou à Floração Plena`
+        ? `${speciesName} floresceu`
         : `${speciesName} reached Full Bloom`,
     });
   }

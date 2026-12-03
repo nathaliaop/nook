@@ -308,7 +308,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
           <div className="space-y-4">
             <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
               {isPt
-                ? "Qual forma soa mais polida e natural para pedir a um colega que passe um recado?"
+                ? "Qual forma soa mais educada e natural para pedir a um colega que passe um recado?"
                 : "Which phrasing sounds polite and natural when asking a colleague to pass along a message?"}
             </p>
             <div className="space-y-2.5">
@@ -477,7 +477,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 onClick={() =>
                   setSpeakDemoMsg(
                     isPt
-                      ? "No estudo real, o microfone ouve sua pronúncia e dá feedback instantâneo."
+                      ? "No estudo real, o microfone ouve sua pronúncia e avalia na hora."
                       : "In real Study, the mic listens to your voice and gives instant feedback."
                   )
                 }
@@ -630,7 +630,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 ? "Correto! 行く → 行こう（いこう）antes de と思っています."
                 : "Exact match! 行く → 行こう（いこう）before と思っています."
               : isPt
-                ? "Esperado: 行こう（いこう）. O verbo grupo I 行く muda く → こう na forma volitiva."
+                ? "Esperado: 行こう（いこう）. O verbo do grupo I 行く muda く → こう na forma volitiva."
                 : "Expected: 行こう（いこう）. Group I verb 行く changes く → こう for the volitional form.",
           });
         };
@@ -729,7 +729,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
         <div className="space-y-3.5">
           <div className="text-sm font-medium text-[var(--nook-ink)]">
             {isPt
-              ? "Transforme em um conselho gentil usando 〜たほうがいいですよ:"
+              ? "Reescreva como um conselho amigável usando 〜たほうがいいですよ:"
               : "Rewrite as gentle advice using 〜たほうがいいですよ:"}
           </div>
           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
@@ -761,7 +761,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
               }
             }}
             placeholder={
-              isPt ? "Escreva a frase reescrita..." : "Write the rewritten sentence..."
+              isPt ? "Digite a frase reescrita..." : "Write the rewritten sentence..."
             }
             className="min-h-[96px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
           />

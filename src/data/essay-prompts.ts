@@ -277,7 +277,7 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
       { text: "のと、" },
       { word: "会社", reading: "かいしゃ", meaning: "company, office", meaningPt: "empresa, escritório" },
       { text: "へ" },
-      { word: "通って", reading: "かよって", meaning: "commuting (て-form of 通う)", meaningPt: "indo regularmente, deslocando-se (de 通う)" },
+      { word: "通って", reading: "かよって", meaning: "commuting (て-form of 通う)", meaningPt: "indo regularmente, se deslocando (de 通う)" },
       { word: "働く", reading: "はたらく", meaning: "to work", meaningPt: "trabalhar" },
       { text: "のと、どちらがいいと" },
       { word: "思います", reading: "おもいます", meaning: "think (from 思う)", meaningPt: "acha, pensa (de 思う)" },
@@ -320,7 +320,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
     ],
     nudges: [
       { label: "〜てくれました", unitId: "mnn-24", unitCode: "MNN L24" },
-      { label: "名詞修飾 (noun-modifying clauses)", unitId: "mnn-22", unitCode: "MNN L22" },
+      {
+        label: "名詞修飾 (noun-modifying clauses)",
+        labelPt: "名詞修飾 (orações que modificam substantivos)",
+        unitId: "mnn-22",
+        unitCode: "MNN L22",
+      },
     ],
   },
   // 14. Morning vs night person & daily rhythm
@@ -371,7 +376,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
     ],
     nudges: [
       { label: "〜たり〜たりする", unitId: "mnn-19", unitCode: "MNN L19" },
-      { label: "〜と (automatic result)", unitId: "mnn-23", unitCode: "MNN L23" },
+      {
+        label: "〜と (automatic result)",
+        labelPt: "〜と (resultado automático)",
+        unitId: "mnn-23",
+        unitCode: "MNN L23",
+      },
     ],
   },
   // 16. Kindness received & gratitude
@@ -384,7 +394,7 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
       { text: "の" },
       { word: "親切", reading: "しんせつ", meaning: "kindness, thoughtfulness", meaningPt: "gentileza, carinho" },
       { text: "に" },
-      { word: "感動", reading: "かんどう", meaning: "deeply moved (〜する: to be moved)", meaningPt: "emoção, comoção (〜する: emocionar-se)" },
+      { word: "感動", reading: "かんどう", meaning: "deeply moved (〜する: to be moved)", meaningPt: "emoção, comoção (〜する: se emocionar)" },
       { text: "したことはありますか。そのとき" },
       { word: "何", reading: "なに", meaning: "what", meaningPt: "o quê" },
       { text: "があったか、どう" },
@@ -395,7 +405,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
     ],
     nudges: [
       { label: "〜てもらいました", unitId: "mnn-24", unitCode: "MNN L24" },
-      { label: "〜て (cause and emotion)", unitId: "mnn-39", unitCode: "MNN L39" },
+      {
+        label: "〜て (cause and emotion)",
+        labelPt: "〜て (causa e emoção)",
+        unitId: "mnn-39",
+        unitCode: "MNN L39",
+      },
     ],
   },
   // 17. Cultural differences & discoveries
@@ -428,7 +443,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
     ],
     nudges: [
       { label: "〜ても", unitId: "mnn-25", unitCode: "MNN L25" },
-      { label: "〜そうです (hearsay)", unitId: "mnn-47", unitCode: "MNN L47" },
+      {
+        label: "〜そうです (hearsay)",
+        labelPt: "〜そうです (ouvir dizer)",
+        unitId: "mnn-47",
+        unitCode: "MNN L47",
+      },
     ],
   },
   // 18. Dilemma: time vs money (JLPT N3 opinion)
@@ -517,7 +537,7 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
       { text: "くれますが、" },
       { word: "疲れて", reading: "つかれて", meaning: "getting tired (from 疲れる)", meaningPt: "ficando cansado(a) (de 疲れる)" },
       { text: "しまうこともあります。SNSとどう" },
-      { word: "付き合う", reading: "つきあう", meaning: "to interact with, to deal with", meaningPt: "lidar com, relacionar-se com" },
+      { word: "付き合う", reading: "つきあう", meaning: "to interact with, to deal with", meaningPt: "lidar com, conviver com" },
       { text: "のがいいと" },
       { word: "思います", reading: "おもいます", meaning: "think (from 思う)", meaningPt: "acha, pensa (de 思う)" },
       { text: "か。" },
@@ -639,7 +659,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
       { text: "ください。" },
     ],
     nudges: [
-      { label: "可能形 (potential form)", unitId: "mnn-27", unitCode: "MNN L27" },
+      {
+        label: "可能形 (potential form)",
+        labelPt: "可能形 (forma potencial)",
+        unitId: "mnn-27",
+        unitCode: "MNN L27",
+      },
       { label: "〜てもいいです", unitId: "mnn-15", unitCode: "MNN L15" },
     ],
   },
@@ -667,7 +692,12 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
       { text: "ください。" },
     ],
     nudges: [
-      { label: "〜のに (unexpected contrast)", unitId: "mnn-45", unitCode: "MNN L45" },
+      {
+        label: "〜のに (unexpected contrast)",
+        labelPt: "〜のに (contraste inesperado)",
+        unitId: "mnn-45",
+        unitCode: "MNN L45",
+      },
       { label: "〜てあります", unitId: "mnn-30", unitCode: "MNN L30" },
     ],
   },

@@ -17,7 +17,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn26-listen-1": {
     variants: [
       {
-        question: "Com o que o falante precisa de ajuda?",
+        question: "Com o que quem fala precisa de ajuda?",
         correctAnswer:
           "Ele não sabe ler um kanji e pede com educação que lhe ensinem",
         distractors: [
@@ -30,7 +30,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "〜んですが、〜ていただけませんか: introdução suave + pedido educado",
       },
       {
-        question: "Por que o falante está com sono hoje?",
+        question: "Por que a pessoa está com sono hoje?",
         correctAnswer: "Porque trabalhou até tarde ontem à noite",
         distractors: [
           "Porque ficou acordado vendo filmes com amigos",
@@ -117,7 +117,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "N が 見えます: entra naturalmente no campo de visão (diferente de 見られます)",
       },
       {
-        question: "Por que o falante não pode pegar um táxi?",
+        question: "Por que a pessoa não pode pegar um táxi?",
         correctAnswer: "Porque só tem 500 ienes na carteira",
         distractors: [
           "Porque não há táxis esperando do lado de fora da estação",
@@ -140,7 +140,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Combina 見えます (visível naturalmente) e 〜しか + negativa (五分しかかかりません = leva só 5 minutos).",
   },
   "mnn27-speak-1": {
-    cue: "Diga em voz alta: Diga que você consegue ler um pouco de jornal em japonês.",
+    cue: "Diga em voz alta: Conte que você consegue ler um pouco de jornal em japonês.",
     englishGloss: "Eu consigo ler um pouco de jornal em japonês.",
     askHint:
       "Verbos na forma potencial costumam marcar o objeto com が (新聞が読めます).",
@@ -192,7 +192,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn28-listen-1": {
     variants: [
       {
-        question: "Por que o falante costuma ir a essa cafeteria?",
+        question: "Por que a pessoa costuma ir a essa cafeteria?",
         correctAnswer: "Porque o café é gostoso e o lugar é tranquilo para ler",
         distractors: [
           "Porque fica bem ao lado do trabalho e funciona a noite toda",
@@ -204,7 +204,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "〜し、〜し: enumera vários motivos",
       },
       {
-        question: "Qual é a rotina matinal do falante?",
+        question: "Qual é a rotina matinal de quem fala?",
         correctAnswer: "Preparar o café da manhã enquanto ouve rádio japonês",
         distractors: [
           "Ouvir rádio só depois de terminar o café da manhã",
@@ -227,7 +227,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Reúne os três padrões da Lição 28: V-ながら (enquanto), 〜ています (hábito) e 〜し、〜し (lista de motivos).",
   },
   "mnn28-speak-1": {
-    cue: "Diga em voz alta: Diga que você estuda japonês tomando café todas as manhãs.",
+    cue: "Diga em voz alta: Conte que você estuda japonês tomando café todas as manhãs.",
     englishGloss: "Toda manhã eu estudo japonês tomando café.",
     askHint:
       "Junte ながら ao radical de ます da ação secundária (飲みながら) e deixe a ação principal por último.",
@@ -268,7 +268,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn29-listen-1": {
     variants: [
       {
-        question: "O que aconteceu com o falante?",
+        question: "O que aconteceu com quem fala?",
         correctAnswer: "Ele acabou esquecendo o guarda-chuva no trem sem querer",
         distractors: [
           "Ele quebrou o guarda-chuva correndo para a estação",
@@ -280,7 +280,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-てしまいました: ação acidental ou lamentável (“acabar fazendo”)",
       },
       {
-        question: "Por que o falante está avisando o ouvinte?",
+        question: "Por que quem fala está avisando a outra pessoa?",
         correctAnswer:
           "O bolso da bolsa está aberto, então é melhor tomar cuidado para não deixar a carteira cair",
         distractors: [
@@ -346,7 +346,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn30-listen-1": {
     variants: [
       {
-        question: "O que o falante fez antes de o amigo chegar?",
+        question: "O que a pessoa fez antes de o amigo chegar?",
         correctAnswer: "Deixou bebidas geladas na geladeira com antecedência",
         distractors: [
           "Pediu ao amigo para trazer bebidas geladas",
@@ -382,7 +382,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Contrasta o transitivo 〜てあります (estado arrumado intencionalmente) com 〜ておきました (preparado com antecedência).",
   },
   "mnn30-speak-1": {
-    cue: "Diga em voz alta: Diga que vai reservar o hotel com antecedência antes da viagem.",
+    cue: "Diga em voz alta: Fale que vai reservar o hotel com antecedência antes da viagem.",
     englishGloss: "Vou deixar o hotel reservado antes da viagem.",
     askHint: "V-ておきます expressa fazer algo antecipadamente como preparação.",
   },
@@ -422,7 +422,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn31-listen-1": {
     variants: [
       {
-        question: "O que o falante está pensando em fazer no feriado prolongado?",
+        question: "O que a pessoa está pensando em fazer no feriado prolongado?",
         correctAnswer: "Ir a Quioto com amigos para visitar templos antigos",
         distractors: [
           "Visitar um amigo que acabou de se mudar para Tóquio",
@@ -434,7 +434,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "Forma volitiva (意向形) + と思っています: estar pensando em / planejando fazer",
       },
       {
-        question: "O que é verdade sobre a mudança do falante?",
+        question: "O que é verdade sobre a mudança de quem fala?",
         correctAnswer:
           "Está prevista para o fim do mês que vem, mas ele ainda não começou a empacotar nada",
         distractors: [
@@ -443,7 +443,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
           "Ele se mudou no mês passado e ainda não desfez as malas",
         ],
         translation:
-          "Está previsto para eu me mudar no fim do mês que vem, mas ainda não comecei a arrumar a mudança.",
+          "Minha mudança está prevista para o fim do mês que vem, mas ainda não comecei a arrumar as coisas.",
         note: "V-辞書形 + 予定です: estar previsto/marcado para",
       },
     ],
@@ -505,12 +505,12 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     translation:
       "Ontem no fim da tarde estava prevista a chegada de uma encomenda, mas o trânsito estava congestionado e ela acabou atrasando. Fiquei preocupado se chegaria no horário combinado, mas me avisaram logo e fiquei aliviado.",
     askHint:
-      "Combina 予定です (L31), 〜てしまいました (L29), 心配 (L32) e 伝える (L33) usando apenas os kanjis já estudados.",
+      "Combina 予定です (L31), 〜てしまいました (L29), 心配 (L32) e 伝える (L33) usando apenas os kanji já estudados.",
   },
   "mnn32-listen-1": {
     variants: [
       {
-        question: "O que o falante está sugerindo?",
+        question: "O que quem fala está sugerindo?",
         correctAnswer: "Levar um guarda-chuva, pois pode ser que chova à tarde",
         distractors: [
           "Cancelar os planos da tarde porque já está caindo um temporal",
@@ -522,7 +522,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "〜かもしれません (talvez / pode ser que), 〜たほうがいい (conselho)",
       },
       {
-        question: "O que o falante aconselha?",
+        question: "O que quem fala aconselha?",
         correctAnswer: "Não se esforçar demais e ir dormir cedo hoje",
         distractors: [
           "Dar uma corridinha leve para espantar a febre",
@@ -534,7 +534,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "〜かもしれません, 〜たほうがいいですよ",
       },
       {
-        question: "Com o que o falante está preocupado?",
+        question: "Com o que a pessoa está preocupada?",
         correctAnswer: "De não chegar a tempo porque o trânsito está parado",
         distractors: [
           "De chegar cedo demais antes de o restaurante abrir",
@@ -586,7 +586,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma simples + そうです relata algo ouvido de terceiros (“ouvi na previsão que vai chover”).",
     ],
     askHint:
-      "Radical + そうです (おいしい → おいしそうです) = parece, Forma simples + そうです (おいしいそうです) = ouvi dizer que.",
+      "Radical + そうです (おいしい → おいしそうです) = parece / Forma simples + そうです (おいしいそうです) = ouvi dizer que.",
   },
 
   // =========================================================================
@@ -619,7 +619,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn33-listen-1": {
     variants: [
       {
-        question: "O que o falante está pedindo?",
+        question: "O que quem fala está pedindo?",
         correctAnswer: "Para avisar Tanaka que a reunião de amanhã começa às 15h",
         distractors: [
           "Para cancelar a reunião de amanhã porque Tanaka vai faltar",
@@ -692,7 +692,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn34-listen-1": {
     variants: [
       {
-        question: "Como o falante conseguiu terminar a montagem?",
+        question: "Como a pessoa conseguiu terminar a montagem?",
         correctAnswer: "Seguindo o manual de instruções, em cerca de 30 minutos",
         distractors: [
           "Sem ler o manual, levando mais de três horas",
@@ -704,7 +704,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "N のとおりに: exatamente conforme / seguindo N",
       },
       {
-        question: "O que o falante fez hoje de manhã?",
+        question: "O que a pessoa fez hoje de manhã?",
         correctAnswer: "Saiu de casa sem tomar café da manhã porque estava com pressa",
         distractors: [
           "Tomou um café da manhã rápido em casa antes de sair cedo",
@@ -809,7 +809,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-ば: condição geral (“se você clicar...”)",
       },
       {
-        question: "O que o falante recomenda para uma viagem a Quioto?",
+        question: "O que quem fala recomenda para uma viagem a Quioto?",
         correctAnswer: "Ir em novembro, quando as folhas de outono estão lindas",
         distractors: [
           "Visitar em abril para ver as cerejeiras antes das multidões",
@@ -852,7 +852,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Conjugue na condicional ば (“se você ler com atenção”)",
     explanation:
       "Verbos do Grupo I trocam o som final u pela fileira e + ば: 読む → 読めば.",
-    askHint: "Grupo I: u → e + ば, Grupo II: る → れば, 来る → 来れば, する → すれば.",
+    askHint: "Grupo I: u → e + ば / Grupo II: る → れば / 来る → 来れば / する → すれば.",
   },
   "mnn35-transform-1": {
     cue: "Reescreva usando 〜ば〜ほど (“Quanto mais se pratica japonês, melhor se fica”)",
@@ -873,7 +873,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // mnn-36 (11 items)
   // =========================================================================
   "mnn36-cloze-youninaru": {
-    cue: "Expresse uma nova habilidade conquistada com o tempo (“passei a conseguir ler os kanjis”)",
+    cue: "Expresse uma nova habilidade conquistada com o tempo (“passei a conseguir ler os kanji”)",
     explanation:
       "Verbo potencial + ようになりました descreve uma mudança gradual de capacidade.",
     askHint: "Estrutura: V-potencial + ようになりました = passou a conseguir fazer V.",
@@ -902,7 +902,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn36-listen-1": {
     variants: [
       {
-        question: "Como mudou a leitura em japonês do falante?",
+        question: "Como mudou a leitura em japonês de quem fala?",
         correctAnswer:
           "Agora ele consegue ler jornais aos poucos, embora no começo não conseguisse nada",
         distractors: [
@@ -915,7 +915,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-potencial + ようになりました: ganho gradual de habilidade",
       },
       {
-        question: "Qual hábito diário o falante procura manter?",
+        question: "Qual hábito diário a pessoa procura manter?",
         correctAnswer: "Subir de escada em vez de usar o elevador sempre que possível",
         distractors: [
           "Pegar o elevador todas as manhãs para economizar energia",
@@ -1011,7 +1011,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn37-listen-1": {
     variants: [
       {
-        question: "O que aconteceu com o falante no trem hoje de manhã?",
+        question: "O que aconteceu com quem fala no trem hoje de manhã?",
         correctAnswer: "Um desconhecido pisou no pé dele no trem lotado",
         distractors: [
           "Ele pisou sem querer na bolsa de um desconhecido ao embarcar",
@@ -1118,7 +1118,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn38-listen-1": {
     variants: [
       {
-        question: "O que o falante esqueceu de fazer?",
+        question: "O que a pessoa esqueceu de fazer?",
         correctAnswer: "Desligar o ar-condicionado ao sair de casa",
         distractors: [
           "Trancar a porta da frente antes de pegar o trem",
@@ -1130,7 +1130,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-dicionário + のを忘れる: esquecer de fazer V",
       },
       {
-        question: "Quando o falante veio ao Japão pela primeira vez?",
+        question: "Quando a pessoa veio ao Japão pela primeira vez?",
         correctAnswer: "No Ano-Novo, há cinco anos",
         distractors: [
           "No verão passado, durante umas férias de cinco semanas",
@@ -1224,7 +1224,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn39-listen-1": {
     variants: [
       {
-        question: "Por que o falante vai se atrasar para a reunião de hoje?",
+        question: "Por que quem fala vai se atrasar para a reunião de hoje?",
         correctAnswer: "Porque os trens pararam de circular por causa de um tufão",
         distractors: [
           "Porque perdeu a hora e perdeu o trem expresso",
@@ -1236,7 +1236,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "N で (causa natural) + 〜ので (motivo objetivo e educado)",
       },
       {
-        question: "Como o falante se sentiu ao saber da notícia?",
+        question: "Como a pessoa se sentiu ao saber da notícia?",
         correctAnswer:
           "Verdadeiramente aliviado por a cirurgia ter corrido bem",
         distractors: [
@@ -1341,7 +1341,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "〜かどうか (se... ou não) + V-てみます (experimentar fazer)",
       },
       {
-        question: "O que os falantes vão conferir no painel eletrônico?",
+        question: "O que as pessoas vão conferir no painel eletrônico?",
         correctAnswer: "De qual plataforma parte o próximo trem-bala",
         distractors: [
           "Se ainda há assentos livres no trem-bala",
@@ -1364,7 +1364,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Contraste a pergunta subordinada com interrogativo (何キロあるか) com a de sim/não (送れるかどうか).",
   },
   "mnn40-speak-1": {
-    cue: "Diga em voz alta: Diga que não sabe se o Sr. Tanaka vem à festa amanhã.",
+    cue: "Diga em voz alta: Fale que não sabe se o Sr. Tanaka vem à festa amanhã.",
     englishGloss: "Não sei se o Sr. Tanaka vem à festa amanhã.",
     askHint:
       "Forma simples + かどうか incorpora uma pergunta de sim/não sem pronome interrogativo.",
@@ -1416,10 +1416,10 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     prompt:
       "Qual frase expressa corretamente “Recebi um dicionário do meu professor”?",
     optionExplanations: [
-      "Quando o falante é o sujeito (私は) recebendo de um superior (先生に), usa-se o verbo humilde いただきました.",
+      "Quando quem fala é o sujeito (私は) recebendo de um superior (先生に), usa-se o verbo humilde いただきました.",
       "くださいます exige o superior como sujeito (先生が私にくださいました).",
     ],
-    askHint: "Sujeito = 私 → いただきます, Sujeito = 先生/部長 → くださいます.",
+    askHint: "Sujeito = 私 → いただきます / Sujeito = 先生/部長 → くださいます.",
   },
   "mnn41-transform-polite-favor": {
     cue: "Eleve para japonês respeitoso/honorífico (部長 como sujeito)",
@@ -1438,18 +1438,18 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       {
         question: "Quem ajudou quem na mudança?",
         correctAnswer:
-          "O chefe de seção teve a gentileza de levar as coisas do falante de carro",
+          "O chefe de seção teve a gentileza de levar as coisas de quem fala de carro",
         distractors: [
-          "O falante levou os móveis do chefe de seção para uma casa nova",
-          "O chefe de seção emprestou um caminhão de mudança para o irmão do falante",
-          "O falante contratou uma transportadora indicada pelo chefe",
+          "Quem fala levou os móveis do chefe de seção para uma casa nova",
+          "O chefe de seção emprestou um caminhão de mudança para o irmão de quem fala",
+          "Quem fala contratou uma transportadora indicada pelo chefe",
         ],
         translation:
           "Na minha mudança, o chefe de seção fez questão de transportar minhas coisas de carro para mim.",
         note: "Superior が + V-てくださいました: forma honorífica de 〜てくれました",
       },
       {
-        question: "O que o falante recebeu do professor?",
+        question: "O que a pessoa recebeu do professor?",
         correctAnswer:
           "Um livro sobre história do Japão e orientação sobre como escrever o relatório",
         distractors: [
@@ -1536,15 +1536,15 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Exemplos: 旅行のために貯金しています / 合格するために練習しています.",
   },
   "mnn42-speak-noni": {
-    cue: "Diga em voz alta: Explique que este dicionário é prático para pesquisar kanjis.",
-    englishGloss: "Este dicionário é ótimo para pesquisar kanjis.",
+    cue: "Diga em voz alta: Explique que este dicionário é prático para pesquisar kanji.",
+    englishGloss: "Este dicionário é ótimo para pesquisar kanji.",
     askHint: "V-辞書形 (調べる) + のに + 便利です.",
   },
   "mnn42-listen-1": {
     variants: [
       {
         question:
-          "Por que o falante está trabalhando e estudando em um restaurante agora?",
+          "Por que a pessoa está trabalhando e estudando em um restaurante agora?",
         correctAnswer: "Para abrir o próprio negócio no futuro",
         distractors: [
           "Para quitar o financiamento de um carro que comprou no ano passado",
@@ -1633,7 +1633,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Forma de dicionário (降る) + そうです indica boato/relato (“ouvi dizer que vai chover”), o que conflita com 今にも.",
     ],
     askHint:
-      "Radical + そうです = parece (impressão visual), Forma simples + そうです = ouvi dizer que (relato, L47).",
+      "Radical + そうです = parece (impressão visual) / Forma simples + そうです = ouvi dizer que (relato, L47).",
   },
   "mnn43-transform-tekuru": {
     cue: "Diga que você vai dar uma saidinha para comprar café e já volta usando 〜てきます",
@@ -1649,7 +1649,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn43-listen-1": {
     variants: [
       {
-        question: "Por que o falante sugere levar guarda-chuva?",
+        question: "Por que quem fala sugere levar guarda-chuva?",
         correctAnswer:
           "Porque o céu escureceu de repente e parece que vai chover a qualquer momento",
         distractors: [
@@ -1662,7 +1662,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "今にも + radical de V-ます + そうです: parece prestes a acontecer agora mesmo",
       },
       {
-        question: "O que o falante vai fazer antes da reunião?",
+        question: "O que quem fala vai fazer antes da reunião?",
         correctAnswer:
           "Dar uma passada rápida na loja de conveniência/quiosque para comprar café e voltar",
         distractors: [
@@ -1770,7 +1770,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "Radical de V-ます + やすい, radical de adj + すぎます, N にします (decisão)",
       },
       {
-        question: "O que o falante está pedindo?",
+        question: "O que quem fala está pedindo?",
         correctAnswer: "Para abaixar um pouco o volume da TV",
         distractors: [
           "Para desligar completamente a TV durante o jantar",
@@ -1879,7 +1879,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-simples + 場合は: contingência formal (“em caso de...”)",
       },
       {
-        question: "Por que o falante está insatisfeito?",
+        question: "Por que a pessoa está insatisfeita?",
         correctAnswer:
           "Precisa ir trabalhar no domingo mesmo devendo ser dia de folga",
         distractors: [
@@ -1977,7 +1977,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn46-listen-1": {
     variants: [
       {
-        question: "Onde o falante está neste momento?",
+        question: "Onde a pessoa está neste momento?",
         correctAnswer:
           "Acabou de chegar à estação e deve alcançar o local do encontro em cinco minutos",
         distractors: [
@@ -1990,7 +1990,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-たところです (acabou de acontecer neste instante) + 〜はずです (expectativa lógica)",
       },
       {
-        question: "O que aconteceu com o computador do falante?",
+        question: "O que aconteceu com o computador de quem fala?",
         correctAnswer:
           "Parou de funcionar de repente mesmo tendo sido comprado no mês passado",
         distractors: [
@@ -2015,7 +2015,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "mnn46-speak-1": {
     cue: "Diga em voz alta: Avise quem ligou que você está bem no meio da conferência dos documentos agora.",
-    englishGloss: "Estou justamente conferindo os documentos agora.",
+    englishGloss: "Estou conferindo os documentos agora mesmo.",
     askHint:
       "V-ている + ところです destaca que a ação está acontecendo exatamente neste instante.",
   },
@@ -2024,14 +2024,14 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Você se mudou para Tóquio há três meses e tudo ainda parece novíssimo. Qual frase expressa naturalmente “Acabei de vir para Tóquio há três meses”?",
     optionExplanations: [
       "〜たところです restringe-se literalmente a segundos ou minutos atrás (たった今).",
-      "〜たばかり expressa a sensação subjetiva do falante de que algo aconteceu há pouco tempo, mesmo há meses.",
+      "〜たばかり expressa a sensação subjetiva de quem fala de que algo aconteceu há pouco tempo, mesmo há meses.",
       "〜はずです expressa expectativa lógica (“deve / espera-se que”), não uma ação recém-concluída.",
     ],
     askHint:
       "〜たところです = objetivamente há instantes. 〜たばかり = parece que foi ontem (dias, meses ou até um ano atrás!).",
   },
   "mnn46-cloze-1": {
-    cue: "Expresse “estou justamente de saída agora” usando V-dicionário + ところです",
+    cue: "Expresse “estou saindo agora mesmo” usando V-dicionário + ところです",
     explanation:
       "Forma de dicionário + ところ (muitas vezes com これから / ちょうど) significa “estar prestes a fazer V”.",
     askHint:
@@ -2098,7 +2098,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "Fonte によると + Forma simples + そうです: relato de terceiros",
       },
       {
-        question: "Por que o falante acha que alguém está passando café?",
+        question: "Por que quem fala acha que alguém está passando café?",
         correctAnswer: "Porque está vindo um cheiro gostoso do corredor",
         distractors: [
           "Porque um colega avisou que o café estava pronto na copa",
@@ -2178,7 +2178,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Evite dois を na mesma oração: use に para o agente da ação em verbos transitivos.",
     ],
     askHint:
-      "Verbo intransitivo → Pessoa を (娘を留学させる), Verbo transitivo → Pessoa に + Objeto を.",
+      "Verbo intransitivo → Pessoa を (娘を留学させる) / Verbo transitivo → Pessoa に + Objeto を.",
   },
   "mnn48-transform-causative": {
     cue: "Reescreva usando a forma causativa (“O professor deixou os alunos expressarem suas opiniões livremente”)",
@@ -2195,7 +2195,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn48-listen-1": {
     variants: [
       {
-        question: "O que o falante está pedindo educadamente?",
+        question: "O que quem fala está pedindo educadamente?",
         correctAnswer:
           "Permissão para ir para casa mais cedo hoje porque não está se sentindo bem",
         distractors: [
@@ -2208,7 +2208,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         note: "V-causativo て + いただけませんか: pedido muito educado de permissão (“poderia me deixar...?”)",
       },
       {
-        question: "Qual regra a mãe do falante impunha na infância?",
+        question: "Qual regra a mãe de quem fala impunha na infância?",
         correctAnswer:
           "Não deixá-lo ver TV até terminar a lição de casa",
         distractors: [
@@ -2265,7 +2265,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     cue: "Meus pais me deixaram escolher livremente o que eu gosto.",
     placeholder: PRODUCE_PLACEHOLDER,
     explanation:
-      "Lembre-se: Grupo I u→a + せる (行く→行かせる, 買う→買わせる), Grupo II る→させる, 来る→来させる, する→させる.",
+      "Lembre-se: Grupo I u→a + せる (行く→行かせる, 買う→買わせる) / Grupo II る→させる / 来る→来させる / する→させる.",
     askHint: "Exemplos: 子供に野菜を食べさせます / 少し考えさせていただけませんか.",
   },
 
@@ -2419,7 +2419,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   "mnn50-listen-1": {
     variants: [
       {
-        question: "O que o falante está fazendo?",
+        question: "O que a pessoa está fazendo?",
         correctAnswer:
           "Apresentando-se em linguagem humilde como Tanaka, da Sakura Trading, e agradecendo ao anfitrião pelo tempo",
         distractors: [
@@ -2429,10 +2429,10 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
         ],
         translation:
           "Muito prazer, sou Tanaka, da Sakura Trading. Agradeço por nos receber hoje em meio à sua agenda tão corrida.",
-        note: "〜と申します: apresentação pessoal padrão em linguagem humilde (“chamo-me...”)",
+        note: "〜と申します: apresentação pessoal padrão em linguagem humilde (“eu me chamo...”)",
       },
       {
-        question: "O que o falante fará amanhã?",
+        question: "O que a pessoa fará amanhã?",
         correctAnswer:
           "Ligar novamente para perguntar sobre detalhes dos documentos que leu",
         distractors: [

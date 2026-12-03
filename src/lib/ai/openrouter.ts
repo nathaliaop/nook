@@ -136,24 +136,24 @@ export function formatOpenRouterErrorMessage(params: {
     switch (surface) {
       case "speech":
         return isPt
-          ? "A verificação de fala por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          ? "Não foi possível avaliar sua fala. Confira seus créditos no OpenRouter e tente novamente."
           : "AI speech check is unavailable. Check your OpenRouter credits and try again.";
       case "transform":
       case "produce":
         return isPt
-          ? "A verificação por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          ? "Não foi possível corrigir sua resposta. Confira seus créditos no OpenRouter e tente novamente."
           : "AI check is unavailable. Check your OpenRouter credits and try again.";
       case "essay":
         return isPt
-          ? "A correção por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente. Seu rascunho está salvo e seu crédito semanal não foi usado."
+          ? "Não foi possível corrigir a redação. Confira seus créditos no OpenRouter e tente novamente. Seu rascunho está salvo e seu crédito semanal não foi usado."
           : "AI grading is unavailable. Check your OpenRouter credits and try again. Your draft is saved and your weekly credit was not used.";
       case "ask":
         return isPt
-          ? "O Perguntar ao nook está indisponível. Confira seus créditos no OpenRouter e tente novamente."
+          ? "O Perguntar ao nook está indisponível agora. Confira seus créditos no OpenRouter e tente novamente."
           : "Ask Nook is unavailable. Check your OpenRouter credits and try again.";
       case "chat":
         return isPt
-          ? "A conversa por IA está indisponível. Confira seus créditos no OpenRouter e tente novamente. Sua transcrição continua intacta."
+          ? "A conversa está indisponível no momento. Confira seus créditos no OpenRouter e tente novamente. Suas mensagens continuam salvas."
           : "Chat is unavailable. Check your OpenRouter credits and try again. Your transcript stays intact.";
       case "reading":
         return isPt
@@ -169,24 +169,24 @@ export function formatOpenRouterErrorMessage(params: {
   switch (surface) {
     case "speech":
       return isPt
-        ? "A verificação de fala por IA não conseguiu responder agora. Tente novamente em instantes."
+        ? "Não foi possível avaliar sua fala agora. Tente novamente em instantes."
         : "AI speech check could not respond right now. Please try again in a moment.";
     case "transform":
     case "produce":
       return isPt
-        ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
+        ? "Não foi possível verificar sua resposta agora. Toque em Tentar novamente."
         : "AI check could not respond right now. Please tap Retry.";
     case "essay":
       return isPt
-        ? "A correção por IA não pôde ser concluída agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
+        ? "Não foi possível concluir a correção agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
         : "AI grading could not complete right now. Your draft is saved and your weekly credit was not used.";
     case "ask":
       return isPt
-        ? "O Perguntar ao nook está temporariamente indisponível. Tente novamente em instantes."
+        ? "O Perguntar ao nook não conseguiu responder agora. Tente novamente em instantes."
         : "Ask Nook is temporarily unavailable. Please try again in a moment.";
     case "chat":
       return isPt
-        ? "A conversa por IA está temporariamente indisponível. Sua transcrição continua intacta. Tente novamente."
+        ? "A conversa não conseguiu responder agora. Suas mensagens continuam salvas. Tente novamente."
         : "Chat is temporarily unavailable. Your transcript stays intact. Please try again.";
     case "reading":
       return isPt
@@ -194,7 +194,7 @@ export function formatOpenRouterErrorMessage(params: {
         : "Could not generate a story right now. Please try again in a moment.";
     default:
       return isPt
-        ? "O serviço de IA está temporariamente ocupado. Tente novamente em instantes."
+        ? "O serviço de IA está ocupado no momento. Tente novamente em instantes."
         : `AI service is temporarily busy${params.status ? ` (${params.status})` : ""}. Please try again in a moment.`;
   }
 }
@@ -264,7 +264,11 @@ async function callOpenRouter(params: {
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    throw new AiUpstreamError("AI service is not configured on this server.");
+    throw new AiUpstreamError(
+      params.uiLocale === "pt"
+        ? "O serviço de IA não está configurado neste servidor."
+        : "AI service is not configured on this server."
+    );
   }
 
   let res: Response;
@@ -456,7 +460,7 @@ export async function evaluateProductionAnswer(params: {
       if (err instanceof AiUpstreamError) throw err;
       throw new Error(
         isPt
-          ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
+          ? "Não foi possível verificar sua resposta agora. Toque em Tentar novamente."
           : "AI check could not respond right now. Tap Retry to check your answer."
       );
     }
@@ -572,7 +576,11 @@ async function callOpenRouterAskWithTools(params: {
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    throw new AiUpstreamError("AI service is not configured on this server.");
+    throw new AiUpstreamError(
+      params.uiLocale === "pt"
+        ? "O serviço de IA não está configurado neste servidor."
+        : "AI service is not configured on this server."
+    );
   }
 
   const baseMessages: Array<Record<string, unknown>> = [
@@ -824,12 +832,12 @@ export async function askNookTutor(params: {
   return `${
     params.defaultHint ??
     (isPt
-      ? "Concentre-se no padrão principal mostrado neste cartão."
+      ? "Foque no padrão principal mostrado neste cartão."
       : "Focus on the core pattern shown on this card.")
   }${
     params.question.trim()
       ? isPt
-        ? ` Sobre "${params.question.trim()}": mantenha o registro alinhado às suas lições desbloqueadas.`
+        ? ` Sobre "${params.question.trim()}": use estruturas dentro das lições que você já liberou.`
         : ` Regarding "${params.question.trim()}": keep the register aligned with your unlocked lessons.`
       : ""
   }${weakNote}`;
@@ -1033,7 +1041,7 @@ export async function gradeWeeklyComposition(params: {
       if (err instanceof AiUpstreamError) throw err;
       throw new Error(
         isPt
-          ? "A correção por IA não pôde ser concluída agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
+          ? "Não foi possível concluir a correção agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
           : "AI grading could not complete right now. Your draft is saved and your weekly credit was not used."
       );
     }
@@ -1067,13 +1075,16 @@ export async function gradeWeeklyComposition(params: {
     for (const [re, label] of jpChecks) {
       if (re.test(params.essayText)) patterns.push(label);
     }
-    if (patterns.length === 0) patterns.push("Polite ます/です register");
+    if (patterns.length === 0) {
+      patterns.push(isPt ? "Registro polido ます/です" : "Polite ます/です register");
+    }
 
     return {
       accuracyScore: 92,
       aspectScores: { grammar: 92, naturalness: 92, kanji: 90 },
-      naturalnessSummary:
-        "Natural polite register and clear flow (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
+      naturalnessSummary: isPt
+        ? "Registro polido natural e boa fluidez (modo local de contingência: confira seus créditos no OpenRouter para a correção completa linha por linha)."
+        : "Natural polite register and clear flow (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
       corrections: [],
       patternsUsed: patterns,
       kanjiUsed: deterministicKanji,
@@ -1094,13 +1105,16 @@ export async function gradeWeeklyComposition(params: {
   for (const [re, label] of frChecks) {
     if (re.test(params.essayText)) frPatterns.push(label);
   }
-  if (frPatterns.length === 0) frPatterns.push("B1 opinion structure");
+  if (frPatterns.length === 0) {
+    frPatterns.push(isPt ? "Estrutura de opinião B1" : "B1 opinion structure");
+  }
 
   return {
     accuracyScore: 93,
     aspectScores: { grammar: 93, naturalness: 92, spelling: 95, accents: 92 },
-    naturalnessSummary:
-      "Clean B1 cohesion and natural phrasing (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
+    naturalnessSummary: isPt
+      ? "Boa coesão em nível B1 e formulação natural (modo local de contingência: confira seus créditos no OpenRouter para a correção completa linha por linha)."
+      : "Clean B1 cohesion and natural phrasing (local fallback mode: verify OpenRouter credits for full line-by-line LLM grading).",
     corrections: [],
     patternsUsed: frPatterns,
     kanjiUsed: [],
@@ -1200,7 +1214,11 @@ async function callOpenRouterWithAudio(params: {
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    throw new AiUpstreamError("AI service is not configured on this server.");
+    throw new AiUpstreamError(
+      params.uiLocale === "pt"
+        ? "O serviço de IA não está configurado neste servidor."
+        : "AI service is not configured on this server."
+    );
   }
 
   const userContent = params.audioBase64Wav
@@ -1384,7 +1402,11 @@ export async function runConversationTurn(params: {
       : (params.userText?.trim() ?? "");
 
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI conversation is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "A conversa por voz não está configurada neste servidor."
+        : "AI conversation is not configured on this server."
+    );
   }
 
   const boundaryNote = params.unlockedBoundary?.trim();
@@ -1516,7 +1538,11 @@ export async function summarizeConversationFeedback(params: {
 }): Promise<EssayGradingResult> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI feedback is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "O resumo de conversa por IA não está configurado neste servidor."
+        : "AI feedback is not configured on this server."
+    );
   }
 
   const transcriptText = params.turns
@@ -1580,7 +1606,11 @@ export async function defineWordInContext(params: {
 }): Promise<{ baseWord: string; reading: string; meaning: string }> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI dictionary is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "O dicionário por IA não está configurado neste servidor."
+        : "AI dictionary is not configured on this server."
+    );
   }
 
   const targetLang = params.language === "JP" ? "Japanese" : "French";
@@ -1646,7 +1676,11 @@ export async function evaluateSpokenAudio(params: {
 }): Promise<SpokenAudioEvaluation> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI speech evaluation is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "A avaliação de fala por IA não está configurada neste servidor."
+        : "AI speech evaluation is not configured on this server."
+    );
   }
 
   const langLabel = params.language === "JP" ? "Japanese" : "French";
@@ -1693,7 +1727,7 @@ export async function evaluateSpokenAudio(params: {
           : "Clear and natural pronunciation!"
         : transcript
           ? isPt
-            ? "Quase lá. Ouça a frase uma vez e tente falar de forma fluida."
+            ? "Quase lá. Ouça a frase uma vez e tente falar com calma."
             : "Close. Listen once to the target phrase and try speaking it smoothly."
           : isPt
             ? "Nenhuma fala detectada. Toque no microfone e tente novamente."
@@ -1746,12 +1780,19 @@ export async function generateCustomReading(params: {
   weakSpots?: string[];
   uiLocale?: UiLocale;
 }): Promise<GeneratedReadingOutput> {
+  const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI story generation is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "A geração de leituras com IA não está configurada neste servidor."
+        : "AI story generation is not configured on this server."
+    );
   }
 
-  const isPt = params.uiLocale === "pt";
   const translationLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "natural English";
+  const ptBridgeRule = isPt
+    ? "Write all Brazilian Portuguese titles, blurbs, translations, glossary meanings, and comprehension explanations bridging directly from the target language (never translating literally from English)."
+    : "";
   const boundaryNote = params.unlockedBoundary?.trim();
   const weakList = (params.weakSpots ?? []).filter(Boolean).slice(0, 4);
 
@@ -1767,6 +1808,7 @@ export async function generateCustomReading(params: {
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
           "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 雨[あめ]の日[ひ]に古[ふる]い喫茶店[きっさてん]へ入[はい]りました. Never leave any kanji unannotated.",
+          ptBridgeRule,
           CLEAN_TYPOGRAPHY_RULE,
           `Write title (plain Japanese without brackets), titleRuby (same Japanese with kanji[furigana]), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, reading, meaning } where meaning is in ${translationLang} and word matches the text without brackets), and 3 JLPT-style reading comprehension questions ({ question (in natural level-matched Japanese with kanji[furigana] on every kanji), options (4 plausible paraphrased Japanese choices with kanji[furigana] on every kanji), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief plain-Japanese clue without ruby brackets) }).`,
           'Return strict JSON: {"title": string, "titleRuby": string, "englishTitle": string, "levelBadge": "Easy (N5)" | "Steady (N4)" | "Stretch (N3)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "reading": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
@@ -1782,6 +1824,7 @@ export async function generateCustomReading(params: {
           weakList.length > 0
             ? `Naturally weave in 2-3 of these weak-spot words/patterns if they fit smoothly: ${weakList.join(", ")}.`
             : "",
+          ptBridgeRule,
           CLEAN_TYPOGRAPHY_RULE,
           `Write title (French), englishTitle (in ${translationLang}), blurb (1 calm sentence in ${translationLang}), 4 rich paragraphs (3-4 sentences each) with ${translationLang} translations in the "english" field, 6 useful glossary entries ({ word, meaning } where meaning is in ${translationLang} and word appears in the story), and 3 DELF-style reading comprehension questions ({ question (in natural level-matched French), options (4 plausible paraphrased French choices), correctIndex (0-3 varied), explanation (1 crisp sentence in ${translationLang} citing a brief French clue) }).`,
           'Return strict JSON: {"title": string, "englishTitle": string, "levelBadge": "Easy (A2)" | "Steady (B1)" | "Stretch (B1+)", "readTimeLabel": "3 min" | "4 min", "blurb": string, "paragraphs": [{"text": string, "english": string}], "glossary": [{"word": string, "meaning": string}], "comprehension": [{"question": string, "options": [string, string, string, string], "correctIndex": number, "explanation": string}]}.',
@@ -1818,7 +1861,11 @@ export async function generateCustomReading(params: {
     : [];
 
   if (!title || paragraphs.length === 0) {
-    throw new Error("AI could not produce a valid story right now. Please try again.");
+    throw new Error(
+      isPt
+        ? "Não foi possível gerar uma história válida agora. Tente novamente."
+        : "AI could not produce a valid story right now. Please try again."
+    );
   }
 
   const glossary = Array.isArray(parsed.glossary)
@@ -1933,8 +1980,13 @@ export async function generateWatchVideoQuiz(params: {
   trimmedToThreeMin?: boolean;
   uiLocale?: UiLocale;
 }): Promise<GeneratedWatchQuizOutput> {
+  const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error("AI quiz generation is not configured on this server.");
+    throw new Error(
+      isPt
+        ? "A geração de quiz por IA não está configurada neste servidor."
+        : "AI quiz generation is not configured on this server."
+    );
   }
 
   const targetLang = params.language === "JP" ? "Japanese" : "French";
@@ -1953,8 +2005,8 @@ export async function generateWatchVideoQuiz(params: {
       `You are nook, a calm ${targetLang} listening teacher.`,
       `Using ONLY the provided video transcript (NEVER invent facts not clearly stated in the transcript), write:`,
       `1) Exactly 3 comprehension questions in ${targetLang} with 3 answer options each (vary correctIndex across 0, 1, 2).`,
-      `2) A concise explanation in English ("explanation") and natural Brazilian Portuguese ("explanationPt") for each question.`,
-      `3) 4 to 6 useful spoken expressions or key words actually heard in the transcript ("keyPhrases": term, meaning in English, meaningPt in Brazilian Portuguese).`,
+      `2) A concise explanation in English ("explanation") and natural Brazilian Portuguese ("explanationPt") for each question, bridging directly from the target language (never translating literally from English) for all Portuguese fields.`,
+      `3) 4 to 6 useful spoken expressions or key words actually heard in the transcript ("keyPhrases": term, meaning in English, meaningPt in natural Brazilian Portuguese bridging directly from the target language (never translating literally from English)).`,
       furiganaRule,
       CLEAN_TYPOGRAPHY_RULE,
       'Return strict JSON: {"comprehension": [{"question": string, "options": [string, string, string], "correctIndex": 0|1|2, "explanation": string, "explanationPt": string}], "keyPhrases": [{"term": string, "meaning": string, "meaningPt": string}]}.',

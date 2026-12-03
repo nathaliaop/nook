@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { evaluateSpokenAudio } from "@/lib/ai/openrouter";
-import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const payloadSchema = z.object({
   language: z.enum(["JP", "FR"]),
@@ -13,11 +13,27 @@ const payloadSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const auth = await requireAllowedAiUser();
+  let rawBody: unknown;
+  let syntaxError = false;
+  try {
+    rawBody = await req.json();
+  } catch {
+    syntaxError = true;
+  }
+  const uiLocale = extractUiLocale(rawBody);
+  const isPt = uiLocale === "pt";
+
+  const auth = await requireAllowedAiUser(uiLocale);
   if (!auth.allowed) return auth.response;
 
   try {
-    const body = payloadSchema.parse(await req.json());
+    if (syntaxError) {
+      return NextResponse.json(
+        { error: isPt ? "Dados de áudio inválidos." : "Invalid audio payload." },
+        { status: 400 }
+      );
+    }
+    const body = payloadSchema.parse(rawBody);
     const result = await evaluateSpokenAudio({
       language: body.language,
       targetText: body.targetText,
@@ -29,14 +45,19 @@ export async function POST(req: Request) {
     return NextResponse.json(result);
   } catch (err) {
     if (err instanceof z.ZodError || err instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid audio payload." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "Dados de áudio inválidos." : "Invalid audio payload." },
+        { status: 400 }
+      );
     }
     return NextResponse.json(
       {
         error:
           err instanceof Error
             ? err.message
-            : "Unable to evaluate spoken audio right now. Please try again.",
+            : isPt
+              ? "Não foi possível avaliar sua fala agora. Tente novamente."
+              : "Unable to evaluate spoken audio right now. Please try again.",
       },
       { status: 503 }
     );

@@ -377,7 +377,7 @@ export function AskDrawer() {
                 placeholder={
                   messages.length > 0
                     ? isPt
-                      ? "Faça uma pergunta de acompanhamento…"
+                      ? "Faça outra pergunta..."
                       : "Ask a follow-up question…"
                     : t.study.askPlaceholder
                 }

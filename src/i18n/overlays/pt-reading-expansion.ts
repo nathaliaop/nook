@@ -254,12 +254,12 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
   "jp-book-kyoto-mystery": {
     portugueseTitle: "O Relógio Antigo do Beco e o Envelope Azul",
     blurb:
-      "Em uma tranquila loja de antiguidades em Kyoto, um relógio de parede parado há quarenta anos esconde um envelope azul desbotado, e um delicado mistério do passado.",
+      "Em uma tranquila loja de antiguidades em Quioto, um relógio de parede parado há quarenta anos esconde um envelope azul desbotado, e um delicado mistério do passado.",
     chapters: [
       {
         subtitle: "Capítulo 1: O pêndulo parado",
         paragraphTranslations: [
-          "Num beco tranquilo de Kyoto fica a pequena loja de antiguidades tocada pelo meu avô. Lá dentro, onde se alinham tigelas antigas de chá, caixas de madeira e garrafas de vidro, paira sempre um cheiro levemente adocicado de madeira envelhecida. Nos sábados em que não tenho aula na faculdade, adoro ajudar a cuidar do balcão.",
+          "Num beco tranquilo de Quioto fica a pequena loja de antiguidades tocada pelo meu avô. Lá dentro, onde se alinham tigelas antigas de chá, caixas de madeira e garrafas de vidro, paira sempre um cheiro levemente adocicado de madeira envelhecida. Nos sábados em que não tenho aula na faculdade, adoro ajudar a cuidar do balcão.",
           "Numa tarde de outono, uma mulher de modos delicados entrou na loja carregando com todo cuidado um velho relógio de parede. “Encontrei isto quando estava arrumando o quarto do meu tio. Ficou parado por quarenta anos, mas será que tem conserto?”, perguntou ela em voz baixa.",
           "Meu avô ajeitou os óculos e passou os dedos com carinho pelo pêndulo de latão do relógio. Os ponteiros no mostrador estavam parados exatamente nas cinco horas. “É um relógio muito bem-feito. Vamos dar uma olhada por dentro”, disse ele.",
           "Depois que a cliente foi embora, meu avô abriu devagarinho a tampa traseira do relógio e, de uma fresta entre as engrenagens, deslizou um envelope fininho azul-claro. As bordas do papel estavam um pouco desbotadas, mas o lacre parecia nunca ter sido aberto.",
@@ -292,9 +292,9 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       {
         subtitle: "Capítulo 3: A cafeteria da ponte dos salgueiros",
         paragraphTranslations: [
-          "Na tarde seguinte, levando o bilhete como pista, caminhei pela ruazinha estreita à beira do canal Takase. Assim que atravessei uma ponte pequena onde galhos de salgueiro balançavam sobre a água, avistei bem na esquina uma antiga cafeteria de madeira. Na porta de vidro estava escrito “Café, Tsubaki”.",
+          "Na tarde seguinte, levando o bilhete como pista, caminhei pela ruazinha estreita à beira do canal Takase. Assim que atravessei uma ponte pequena onde galhos de salgueiro balançavam sobre a água, avistei bem na esquina uma antiga cafeteria de madeira. Na porta de vidro estava escrito “Café Tsubaki”.",
           "Um sininho tilintou, e de trás do balcão veio me receber um dono de cabelos brancos e ar acolhedor. O salão estava tomado pelo cheiro de grãos torrados, e várias fotografias antigas em preto e branco enfeitavam a parede.",
-          "Depois de pedir um café coado quentinho, mostrei com delicadeza o envelope azul e uma foto do relógio. O dono arregalou os olhos e abriu um sorriso cheio de saudade. “Ah, esta é a letra do Ken’ichi, um rapaz que estava fazendo aprendizado de relojoeiro”, disse ele.",
+          "Depois de pedir um café coado quentinho, mostrei com delicadeza o envelope azul e uma foto do relógio. O dono arregalou os olhos e abriu um sorriso cheio de saudade. “Ah, esta é a letra do Ken’ichi, um rapaz que era aprendiz de relojoeiro”, disse ele.",
           "Segundo o dono, Ken’ichi passava ali todo dia depois do trabalho para tomar café. No dia em que precisou se mudar às pressas para Osaka, pretendia presentear a cafeteria com aquele relógio em agradecimento, mas um tufão adiantou o horário do trem e ele acabou indo embora sem conseguir entregá-lo.",
         ],
         glossaryMeanings: [
@@ -311,7 +311,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         paragraphTranslations: [
           "No fim daquela semana, meu avô removeu com paciência toda a ferrugem do relógio, passou óleo nas engrenagens miúdas e enfim concluiu o conserto. Quando ele deu um leve toque no pêndulo, um tique-taque sereno começou a ecoar pela loja.",
           "No domingo no fim da tarde, a sobrinha que trouxera o relógio e eu fomos até o “Tsubaki” levando o relógio consertado e o envelope azul. O dono pendurou o relógio com todo zelo num prego vazio que havia deixado reservado na parede ao lado do balcão.",
-          "“Em vida, meu tio vivia dizendo que o café de uma cafeteria de Kyoto era o mais gostoso que já tinha tomado”, sorriu ela. O dono leu em silêncio a carta do envelope azul e enxugou discretamente o canto dos olhos.",
+          "“Em vida, meu tio vivia dizendo que o café de uma cafeteria de Quioto era o mais gostoso que já tinha tomado”, sorriu ela. O dono leu em silêncio a carta do envelope azul e enxugou discretamente o canto dos olhos.",
           "Bem naquele instante, os ponteiros do velho relógio apontaram para as cinco horas. Soaram cinco badaladas graves e calorosas, blém, blém. Diante de uma promessa que chegava atravessando quarenta anos, a cafeteria ao entardecer se encheu de aplausos suaves.",
         ],
         glossaryMeanings: [
@@ -368,7 +368,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
       {
         subtitle: "Capítulo 3: A estação esquecida do farol",
         paragraphTranslations: [
-          "Logo o trem diminuiu a velocidade e parou à beira de uma pequena enseada onde se erguia um farol branco de pedra. Na estação de madeira balançava uma placa onde se lia “Cabo Hoshimi, Parada de 20 minutos”. Ao descer para a plataforma, uma brisa marinha fria e límpida roçou meu rosto.",
+          "Logo o trem diminuiu a velocidade e parou à beira de uma pequena enseada onde se erguia um farol branco de pedra. Na estação de madeira balançava uma placa onde se lia “Cabo Hoshimi: parada de 20 minutos”. Ao descer para a plataforma, uma brisa marinha fria e límpida roçou meu rosto.",
           "Perto do píer, cerca de dez moradores esperavam segurando lanternas de mão. O padeiro do trem entregou biscoitos recém-assados e recebeu em troca feixes de algas secas, ervas silvestres e cartas escritas à mão.",
           "Enquanto eu caminhava perto da arrebentação, um velho faroleiro me estendeu um copo de papel com chá quente de gengibre. “Dizem que este lugar sumiu dos mapas, mas enquanto houver quem cuide da luz, ele continua bem aqui”, disse o senhor, erguendo os olhos para o céu.",
           "Na areia aos meus pés, cacos de vidro do mar polidos pelas ondas espalhavam-se como grãos de estrela. Ao longe, o sino suave do trem tocou duas vezes, e os moradores acenaram prometendo se reencontrar na próxima lua nova.",
@@ -696,7 +696,7 @@ export const PT_GRADED_READING_EXPANSION_OVERLAYS: Record<string, GradedReadingP
         paragraphTranslations: [
           "Agora que as plataformas de streaming permitem assistir a milhares de filmes sem sair do sofá, seria natural temer o desaparecimento dos pequenos cinemas independentes. Na França, porém, centenas de salas de bairro continuam com ingressos esgotados várias noites por semana, das grandes cidades até pequenos municípios do interior.",
           "Esse sucesso deve-se, em primeiro lugar, a um modelo cultural singular. Graças ao selo “art et essai” e a um sistema de apoio financiado por cada ingresso vendido no país, as salas pequenas podem assumir riscos. Exibem filmes estrangeiros no idioma original, documentários e obras restauradas que um algoritmo talvez nunca nos sugerisse.",
-          "Mas o segredo também está no calor humano desses espaços. As pessoas vão ali para conversar com um diretor depois da sessão, assistir a um filme com trilha tocada ao vivo ou simplesmente confiar nas indicações do programador que conhece bem o seu público. Ao contrário da escolha infinita e às vezes cansativa de um catálogo on-line, uma curadoria feita à mão tranquiliza e desperta a curiosidade.",
+          "Mas o segredo também está no calor humano desses espaços. As pessoas vão ali para conversar com um diretor depois da sessão, assistir a um filme com trilha tocada ao vivo ou simplesmente confiar nas indicações do programador que conhece bem o seu público. Ao contrário da escolha infinita e às vezes cansativa de um catálogo online, uma curadoria feita à mão tranquiliza e desperta a curiosidade.",
           "Por fim, sentar-se no escuro longe do celular oferece um prazer que se tornou raro: viver uma emoção coletiva. Seja numa risada compartilhada ou num silêncio comovido durante os créditos finais, o cinema de bairro nos lembra que a cultura continua sendo, acima de tudo, uma história de encontros.",
         ],
         glossaryMeanings: [

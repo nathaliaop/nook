@@ -36,7 +36,7 @@ export function ReadingComprehensionPanel({
   const isPt = locale === "pt";
   const isJp = language === "JP";
   const resolvedHeading =
-    heading ?? (isPt ? "Verificação de leitura" : "Comprehension check");
+    heading ?? (isPt ? "Perguntas de compreensão" : "Comprehension check");
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
   if (questions.length === 0) return null;

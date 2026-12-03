@@ -96,7 +96,7 @@ export function ChatTabPanel() {
       language: langFilter,
       quickPrompts: isPt
         ? [
-            "Explique o feedback de uma conversa passada",
+            "Explique os comentários de uma conversa anterior",
             "Como dizer isso de forma mais natural?",
             "Qual padrão devo praticar na próxima conversa?",
           ]

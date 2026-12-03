@@ -301,7 +301,7 @@ export function CalendarStatsCards({
             {summary.counts.bloom}
           </div>
           <div className="truncate text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs">
-            {isPt ? "Florações plenas" : "Full blooms"}
+            {isPt ? "Florações" : "Full blooms"}
           </div>
         </div>
       </div>
@@ -394,7 +394,7 @@ export function CalendarTooltipCard({
                   ? "Meta diária de estudo concluída."
                   : "Daily study goal reached."
                 : isPt
-                  ? "Sessão de cartões de estudo."
+                  ? "Cartões revisados."
                   : "Study cards reviewed."}
             </p>
           )}

@@ -1,5 +1,5 @@
 import { toHiragana } from "wanakana";
-import type { Language } from "@/types/nook";
+import type { Language, UiLocale } from "@/types/nook";
 
 const KANJI_DIGITS: Record<string, number> = {
   "〇": 0,
@@ -128,14 +128,18 @@ export function evaluateSpokenTranscript(params: {
   targetText: string;
   acceptedKeywords: string[];
   language: Language;
+  locale?: UiLocale;
 }): SpokenCheckResult {
+  const isPt = params.locale === "pt";
   const normTranscript = normalizeSpokenText(params.transcript, params.language);
   if (!normTranscript) {
     return {
       passed: false,
       matchedKeywords: [],
       similarity: 0,
-      feedback: "No speech detected. Tap the microphone and try again.",
+      feedback: isPt
+        ? "Nenhuma fala detectada. Toque no microfone e tente novamente."
+        : "No speech detected. Tap the microphone and try again.",
     };
   }
 
@@ -147,7 +151,9 @@ export function evaluateSpokenTranscript(params: {
       passed: true,
       matchedKeywords: params.acceptedKeywords,
       similarity: Math.max(similarity, 0.95),
-      feedback: "Clear and accurate pronunciation!",
+      feedback: isPt
+        ? "Pronúncia clara e certinha!"
+        : "Clear and accurate pronunciation!",
     };
   }
 
@@ -168,8 +174,12 @@ export function evaluateSpokenTranscript(params: {
     matchedKeywords: matched,
     similarity,
     feedback: passed
-      ? "Sounds natural: key pattern came through cleanly."
-      : "Almost there. Listen once and try speaking the full phrase smoothly.",
+      ? isPt
+        ? "Soou natural: o padrão principal saiu direitinho."
+        : "Sounds natural: key pattern came through cleanly."
+      : isPt
+        ? "Quase lá. Ouça uma vez e tente falar a frase toda com calma."
+        : "Almost there. Listen once and try speaking the full phrase smoothly.",
   };
 }
 
@@ -182,6 +192,7 @@ export function pickBestSpokenAlternative(params: {
   targetText: string;
   acceptedKeywords: string[];
   language: Language;
+  locale?: UiLocale;
 }): { transcript: string; result: SpokenCheckResult } {
   const cleaned = params.alternatives.map((s) => s.trim()).filter(Boolean);
   if (cleaned.length === 0) {
@@ -192,6 +203,7 @@ export function pickBestSpokenAlternative(params: {
         targetText: params.targetText,
         acceptedKeywords: params.acceptedKeywords,
         language: params.language,
+        locale: params.locale,
       }),
     };
   }
@@ -202,6 +214,7 @@ export function pickBestSpokenAlternative(params: {
     targetText: params.targetText,
     acceptedKeywords: params.acceptedKeywords,
     language: params.language,
+    locale: params.locale,
   });
 
   for (let i = 1; i < cleaned.length; i++) {
@@ -211,6 +224,7 @@ export function pickBestSpokenAlternative(params: {
       targetText: params.targetText,
       acceptedKeywords: params.acceptedKeywords,
       language: params.language,
+      locale: params.locale,
     });
     const betterPass = candidateResult.passed && !bestResult.passed;
     const samePassHigherSim =

@@ -51,6 +51,11 @@ const BOOK_NAMES: Record<string, string> = {
   docs: "Class Notes",
 };
 
+function getBookName(track: string, locale: UiLocale): string {
+  if (track === "docs") return locale === "pt" ? "Notas de aula" : "Class Notes";
+  return BOOK_NAMES[track] ?? track;
+}
+
 function AnnotatedRuby({
   text,
   studiedKanji,
@@ -198,7 +203,7 @@ function FormationQuickDrill({
           >
             {drills.length > roundSize
               ? isPt
-                ? `Tentar ${roundSize} novas`
+                ? `Fazer mais ${roundSize}`
                 : `Try ${roundSize} new ones`
               : isPt
                 ? "Tentar de novo"
@@ -464,8 +469,8 @@ function GrammarPointCard({
               <button
                 type="button"
                 onClick={() => speakText(ex.text, language)}
-                aria-label="Listen to example"
-                title="Listen"
+                aria-label={isPt ? "Ouvir exemplo" : "Listen to example"}
+                title={isPt ? "Ouvir" : "Listen"}
                 className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
               >
                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -481,7 +486,9 @@ function GrammarPointCard({
       {/* Subtle clickable prerequisite / related lesson links (no arrow icon, no blue text hover) */}
       {point.relatedLessons && point.relatedLessons.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--nook-border)] pt-3 text-xs">
-          <span className="text-[var(--nook-ink-subtle)]">Built on:</span>
+          <span className="text-[var(--nook-ink-subtle)]">
+            {isPt ? "Baseado em:" : "Built on:"}
+          </span>
           {point.relatedLessons.map((rel) => {
             const defiLessonIdx = findDefiSubLessonIndexByLabel(rel.unitId, rel.label);
             const relHref = buildDefiLessonHref(
@@ -848,7 +855,7 @@ function LessonRecapContent() {
           >
             {fromEssays
               ? `← ${t.lessons.backToEssays}`
-              : `← ${t.lessons.backToLessons} (${BOOK_NAMES[unit.track] ?? unit.track})`}
+              : `← ${t.lessons.backToLessons} (${getBookName(unit.track, locale)})`}
           </Link>
         </div>
 
@@ -866,7 +873,7 @@ function LessonRecapContent() {
       {kaiwaAudioUrl && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3">
           <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
-            {unit.code}: {isPt ? "Áudio do diálogo Kaiwa" : "Kaiwa dialogue audio"}
+            {unit.code}: {isPt ? "Áudio do Kaiwa" : "Kaiwa dialogue audio"}
           </span>
           <audio
             controls
@@ -888,7 +895,7 @@ function LessonRecapContent() {
                 : `Kanji in ${unit.code} (${bkbKanjiEntries.length})`}
             </h2>
             <span className="text-[var(--nook-ink-subtle)]">
-              {isPt ? "Toque em um kanji para ver suas palavras" : "Tap a kanji to see its words"}
+              {isPt ? "Toque em um kanji para ver palavras com ele" : "Tap a kanji to see its words"}
             </span>
           </div>
 
@@ -934,7 +941,14 @@ function LessonRecapContent() {
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
-                  {selectedKanji.strokeCount} {isPt ? "traços" : "strokes"}
+                  {selectedKanji.strokeCount}{" "}
+                  {isPt
+                    ? selectedKanji.strokeCount === 1
+                      ? "traço"
+                      : "traços"
+                    : selectedKanji.strokeCount === 1
+                      ? "stroke"
+                      : "strokes"}
                 </span>
               </div>
 

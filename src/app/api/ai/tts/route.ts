@@ -12,11 +12,12 @@ import {
   resolveElevenLabsCapConfig,
   synthesizeWithElevenLabsTts,
 } from "@/lib/audio/elevenlabs-tts";
-import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const ttsRequestSchema = z.object({
   text: z.string().trim().min(1).max(1000),
   language: z.enum(["JP", "FR"]),
+  uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
 const EDGE_VOICES: Record<"JP" | "FR", string> = {
@@ -77,14 +78,33 @@ async function synthesizeWithEdgeTts(
 }
 
 export async function POST(req: Request) {
-  const auth = await requireAllowedAiUser();
+  let rawBody: unknown;
+  let syntaxError = false;
+  try {
+    rawBody = await req.json();
+  } catch {
+    syntaxError = true;
+  }
+  const uiLocale = extractUiLocale(rawBody);
+  const isPt = uiLocale === "pt";
+
+  const auth = await requireAllowedAiUser(uiLocale);
   if (!auth.allowed) return auth.response;
 
   try {
-    const body = ttsRequestSchema.parse(await req.json());
+    if (syntaxError) {
+      return NextResponse.json(
+        { error: isPt ? "Pedido de áudio inválido." : "Invalid TTS payload." },
+        { status: 400 }
+      );
+    }
+    const body = ttsRequestSchema.parse(rawBody);
     const spokenText = cleanTextForSpeech(body.text);
     if (!spokenText) {
-      return NextResponse.json({ error: "Empty text." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "Texto vazio." : "Empty text." },
+        { status: 400 }
+      );
     }
 
     let audioBuffer: Buffer | null = null;
@@ -147,14 +167,19 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     if (err instanceof z.ZodError || err instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid TTS payload." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "Pedido de áudio inválido." : "Invalid TTS payload." },
+        { status: 400 }
+      );
     }
     return NextResponse.json(
       {
         error:
           err instanceof Error
             ? err.message
-            : "Neural voice synthesis unavailable right now.",
+            : isPt
+              ? "A síntese de voz está indisponível no momento."
+              : "Neural voice synthesis unavailable right now.",
       },
       { status: 503 }
     );

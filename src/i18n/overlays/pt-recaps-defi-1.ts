@@ -8,7 +8,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Apresente-se com je m’appelle, domine os pronomes sujeito (je, tu, il, elle, on, nous, vous, ils, elles) e escolha tu para amigos ou colegas e vous para tratamento formal ou plural.",
+          "Apresente-se com je m’appelle, domine os pronomes pessoais sujeito (je, tu, il, elle, on, nous, vous, ils, elles) e escolha tu para amigos ou colegas e vous para tratamento formal ou plural.",
         exampleTranslations: [
           "Olá, eu me chamo Clara. E o senhor / a senhora, como se chama?",
           "Oi! Como você se chama? Eu sou o Lucas.",
@@ -338,7 +338,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Especifique quantidades com un peu de, beaucoup de, assez de, trop de, un kilo de, une bouteille de (sempre de / d’ SEM artigo!) e mantenha o e em nous mangeons para conservar o som suave do g.",
         exampleTranslations: [
-          "Nós comemos muitas frutas, um pouco de chocolate e não muito sal.",
+          "Nós comemos muitas frutas, um pouco de chocolate e pouco sal.",
           "Comprei um quilo de tomates e uma garrafa de azeite de oliva na feira.",
         ],
         tip: "Erro muito comum para brasileiros: dizer beaucoup des fruits. Após advérbios de quantidade, usa-se sempre de / d’ puro (beaucoup de fruits, un peu d’eau).",
@@ -349,7 +349,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Combine avoir ou être no presente + particípio passado (regulares -er → -é, -ir → -i e irregulares essenciais):",
         exampleTranslations: [
-          "Ontem à noite, eu preparei um gratinado e bebemos um bom suco de maçã.",
+          "Ontem à noite, eu preparei um gratinado e tomamos um bom suco de maçã.",
           "No sábado, fui ao restaurante e pedi uma sobremesa deliciosa.",
         ],
         tip: "O passé composé equivale ao nosso pretérito perfeito (“comi, fui, fiz”). Com verbos como aller e venir, lembre que o auxiliar é être (je suis allé), e não avoir.",

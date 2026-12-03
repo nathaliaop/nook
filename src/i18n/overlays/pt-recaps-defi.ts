@@ -21,7 +21,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Memorize os dois comparativos irregulares essenciais: bon → meilleur(e)(s) (nunca plus bon) e bien → mieux (nunca plus bien).",
         exampleTranslations: [
-          "Consertar custa menos caro do que comprar novo. Não jogo mais fora meus aparelhos antigos.",
+          "Consertar custa mais barato do que comprar novo. Não jogo mais fora meus aparelhos antigos.",
         ],
         tip: "Igual ao português (melhor / mieux), nunca diga plus bon nem plus bien.",
       },
@@ -32,7 +32,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
           "Você prefere este caderno ou aquele que é apagável?",
           "Essas invenções são úteis, sobretudo as do cotidiano.",
         ],
-        tip: "Equivale a “o que / a que / os de / aquele que” em português, nunca aparecem sozinhos sem complemento.",
+        tip: "Equivale a “o que / a que / os de / aquele que” em português. Nunca aparecem sozinhos sem complemento.",
       },
       {
         summary:
@@ -97,7 +97,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Use en para substituir de + substantivo ou quantidades, e de plus en plus / de moins en moins para descrever tendências culinárias em evolução.",
         exampleTranslations: [
-          "Pratos caseiros? Eu os preparo cada vez mais frequentemente.",
+          "Pratos caseiros? Eu os preparo cada vez com mais frequência.",
         ],
         tip: "Mesmo quando o português omite o pronome (“eu preparo mais”), o francês exige en antes do verbo (j’en prépare).",
       },
@@ -175,7 +175,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
 
   "defi-2-5": {
     overview:
-      "Conversar sobre estudos, formação online e projetos de carreira com desejos, quand + futuro, condição com si, momentos de uma ação e expressões de duração.",
+      "Conversar sobre estudos, formação online e projetos de carreira com desejos, quand + futur simple, condição com si, momentos de uma ação e expressões de duração.",
     grammarPoints: [
       {
         summary:
@@ -183,11 +183,11 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "Espero concluir meu mestrado. Quando eu terminar meus estudos, trabalharei no exterior.",
         ],
-        tip: "Cuidado com a interferência do português: depois de quand no futuro, o francês usa futur simple (quand je finirai), e não subjuntivo.",
+        tip: "Cuidado com a interferência do português: depois de quand no futuro, o francês usa futur simple (quand je finirai), e não o subjuntivo como em português.",
       },
       {
         summary:
-          "Expresse condições realistas sobre estudos ou carreira: use o presente logo após si (nunca futur simple após si!), combinado com futuro, presente ou imperativo.",
+          "Expresse condições realistas sobre estudos ou carreira: use o presente logo após si (nunca futur simple após si!), combinado com futur simple, presente ou imperativo.",
         exampleTranslations: [
           "Se você fizer um MOOC neste verão, vai melhorar rapidamente seu currículo.",
         ],
@@ -308,7 +308,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Combine imparfait (paisagem, clima, clima emocional) com passé composé (acontecimentos pontuais que fizeram a viagem avançar).",
+          "Combine imparfait (paisagem, clima, estado emocional) com passé composé (acontecimentos pontuais que fizeram a viagem avançar).",
         exampleTranslations: [
           "Fazia um sol magnífico quando descobrimos este pequeno vilarejo.",
         ],
@@ -385,9 +385,9 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         formation:
           "Pegue a forma de ils/elles no presente e tire -ent para o radical de je/tu/il/elle/ils/elles. Use o radical do imparfait para nous/vous. Irregulares-chave: sois, aie, aille, fasse, puisse, sache, veuille.",
         exampleTranslations: [
-          "É preciso que tiremos tempo para ouvir os mais velhos.",
+          "É preciso reservar um tempo para ouvir os mais velhos.",
         ],
-        tip: "Muito próximo do presente do subjuntivo em português, mas lembre-se de que après il faut que o subjuntivo é sempre obrigatório.",
+        tip: "Muito próximo do presente do subjuntivo em português, mas lembre-se de que após il faut que o subjonctif é sempre obrigatório.",
       },
       {
         summary:
@@ -418,7 +418,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
 
   "defi-3-3": {
     overview:
-      "Explorar a riqueza das línguas com pronomes relativos compostos (lequel/duquel/auquel), verbos de opinião (indicativo vs subjuntivo), indefinidos e hipóteses com si + imparfait.",
+      "Explorar a riqueza das línguas com pronomes relativos compostos (lequel/duquel/auquel), verbos de opinião (indicativo vs. subjonctif), indefinidos e hipóteses com si + imparfait.",
     grammarPoints: [
       {
         summary:
@@ -467,7 +467,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         exampleTranslations: [
           "É a peça de teatro de que todo mundo está falando nesta temporada.",
         ],
-        tip: "Um único pronome (dont) cobre “de que”, “do qual” e “cujo/a”, nunca repita de depois dele.",
+        tip: "Um único pronome (dont) cobre “de que”, “do qual” e “cujo/a”. Nunca repita de depois dele.",
       },
       {
         summary:
@@ -644,7 +644,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Gradue pedidos do educado (j’aimerais, je souhaite) ao firme (je réclame, j’exige, j’ordonne). Mesmo sujeito → infinitivo. Sujeitos diferentes → que + subjonctif.",
         formation:
-          "Mesmo sujeito → infinitivo (Je souhaite participer), Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
+          "Mesmo sujeito → infinitivo (Je souhaite participer). Sujeitos diferentes → que + subjonctif (Nous exigeons qu’ils agissent).",
         exampleTranslations: [
           "Exigimos que as empresas alcancem a paridade.",
           "Os moradores exigem que a prefeitura aja contra o barulho.",
@@ -680,11 +680,11 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expresse arrependimentos (j’aurais adoré), críticas/reproches (tu aurais dû) ou fatos passados não confirmados no jornalismo.",
+          "Expresse arrependimentos (j’aurais adoré), críticas ou cobranças (tu aurais dû) ou fatos passados não confirmados no jornalismo.",
         formation:
           "Auxiliar (avoir ou être no conditionnel présent: j’aurais / je serais) + participe passé.",
         exampleTranslations: [
-          "Eu teria adorado demais fazer essa reportagem!",
+          "Eu teria adorado fazer essa reportagem!",
           "Você deveria ter dado o alarme mais cedo.",
         ],
         tip: "Tu aurais dû equivale exatamente a “você deveria ter...”.",
@@ -704,7 +704,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Defenda causas e direitos combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable) com de + infinitivo (geral) ou que + subjonctif (sujeito específico).",
         formation:
-          "Verdade geral → il est essentiel de + infinitivo, Sujeito nomeado → il est primordial que + subjonctif.",
+          "Verdade geral → il est essentiel de + infinitivo. Sujeito nomeado → il est primordial que + subjonctif.",
         exampleTranslations: [
           "É indispensável ser autônomo e solidário.",
           "É primordial que os deputados cumpram suas promessas sobre a paridade.",

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { askNookTutor, askNookTutorWithAudio } from "@/lib/ai/openrouter";
-import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 // 30s of 16 kHz mono 16-bit PCM WAV is ~1.28 MB base64; allow small tail grace buffer.
 const MAX_ASK_AUDIO_BASE64_CHARS = 1_800_000;
@@ -29,11 +29,27 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  const auth = await requireAllowedAiUser();
+  let rawBody: unknown;
+  let syntaxError = false;
+  try {
+    rawBody = await req.json();
+  } catch {
+    syntaxError = true;
+  }
+  const uiLocale = extractUiLocale(rawBody);
+  const isPt = uiLocale === "pt";
+
+  const auth = await requireAllowedAiUser(uiLocale);
   if (!auth.allowed) return auth.response;
 
   try {
-    const body = schema.parse(await req.json());
+    if (syntaxError) {
+      return NextResponse.json(
+        { error: isPt ? "Dados da pergunta inválidos." : "Invalid question payload." },
+        { status: 400 }
+      );
+    }
+    const body = schema.parse(rawBody);
     if (body.audioBase64Wav) {
       const result = await askNookTutorWithAudio({
         ...body,
@@ -45,14 +61,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ answer });
   } catch (err) {
     if (err instanceof z.ZodError || err instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid question payload." }, { status: 400 });
+      return NextResponse.json(
+        { error: isPt ? "Dados da pergunta inválidos." : "Invalid question payload." },
+        { status: 400 }
+      );
     }
     return NextResponse.json(
       {
         error:
           err instanceof Error
             ? err.message
-            : "AI tutor is temporarily unavailable. Please try again in a moment.",
+            : isPt
+              ? "O tutor de IA não conseguiu responder agora. Tente novamente em instantes."
+              : "AI tutor is temporarily unavailable. Please try again in a moment.",
       },
       { status: 503 }
     );

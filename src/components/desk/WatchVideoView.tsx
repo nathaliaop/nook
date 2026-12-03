@@ -245,7 +245,7 @@ export function WatchVideoView({
               studiedKanji={EMPTY_KANJI_SET}
               locale={locale}
               heading={
-                isPt ? "Verificação de compreensão" : "Comprehension check"
+                isPt ? "Perguntas de compreensão" : "Comprehension check"
               }
             />
           ) : quizGenStatus === "loading" ? (
@@ -265,7 +265,7 @@ export function WatchVideoView({
               {quizGenStatus === "no_captions" && (
                 <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-subtle)]">
                   {isPt
-                    ? "Nenhuma legenda automática foi encontrada para este vídeo. Cole a transcrição do YouTube abaixo se quiser gerar 3 perguntas."
+                    ? "Este vídeo não tem legendas automáticas. Cole a transcrição do YouTube abaixo se quiser gerar 3 perguntas."
                     : "No automatic captions were found for this video. Paste the YouTube transcript below if you want 3 questions."}
                 </div>
               )}
@@ -364,7 +364,7 @@ export function WatchVideoView({
                         onKeyDown={transcriptLimitWarning.handleKeyDown}
                         placeholder={
                           isPt
-                            ? "Cole a transcrição do YouTube aqui (No YouTube: ...mais, depois Mostrar transcrição)"
+                            ? "Cole a transcrição do YouTube aqui (no YouTube, clique em ...mais e depois em Mostrar transcrição)"
                             : "Paste YouTube transcript here (On YouTube: ...more, then Show transcript)"
                         }
                         className="w-full resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
@@ -427,7 +427,7 @@ export function WatchVideoView({
             >
               {isWatched
                 ? isPt
-                  ? "Mover de volta para Assistir"
+                  ? "Mover para Assistir"
                   : "Move back to Watch"
                 : isPt
                   ? "Marcar como assistido"

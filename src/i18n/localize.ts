@@ -247,6 +247,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
       const p = item.payload as ClozePayload;
       const next: ClozePayload = {
         ...p,
+        cue: overlay.cue ?? p.cue,
         explanation: overlay.explanation ?? p.explanation,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };

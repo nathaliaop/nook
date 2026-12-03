@@ -66,7 +66,7 @@ function getDefaultRouteContext(
       contextText: "Main Study stream (Japanese and French spaced repetition).",
       language: langFilter,
       quickPrompts: isPt
-        ? ["Explique uma diferença de gramática", "Dê um exemplo natural", "Como evitar esse erro?"]
+        ? ["Explique uma nuance de gramática", "Dê um exemplo natural", "Como evitar esse erro?"]
         : ["Explain a grammar nuance", "Give a natural example", "How do I avoid this mistake?"],
     };
   }
@@ -259,7 +259,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new Error(
             data.error ??
               (isPt
-                ? "O tutor IA está temporariamente indisponível. Tente novamente em instantes."
+                ? "O tutor de IA está temporariamente indisponível. Tente novamente em instantes."
                 : "AI tutor is temporarily unavailable. Please try again in a moment.")
           );
         }
@@ -284,7 +284,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             err instanceof Error
               ? err.message
               : isPt
-                ? "O tutor IA está temporariamente indisponível."
+                ? "O tutor de IA está temporariamente indisponível."
                 : "AI tutor is temporarily unavailable.",
         }));
       } finally {
@@ -376,7 +376,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new Error(
             data.error ??
               (isPt
-                ? "O tutor IA está temporariamente indisponível. Tente novamente em instantes."
+                ? "O tutor de IA está temporariamente indisponível. Tente novamente em instantes."
                 : "AI tutor is temporarily unavailable. Please try again in a moment.")
           );
         }
@@ -410,7 +410,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             err instanceof Error
               ? err.message
               : isPt
-                ? "O tutor IA está temporariamente indisponível."
+                ? "O tutor de IA está temporariamente indisponível."
                 : "AI tutor is temporarily unavailable.",
         }));
       } finally {

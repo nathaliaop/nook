@@ -931,7 +931,7 @@ export function GradedReaderView({
                     {locale === "pt"
                       ? reading.levelBadge
                           .replace("Easy", "Leve")
-                          .replace("Steady", "Fluente")
+                          .replace("Steady", "Intermediário")
                           .replace("Stretch", "Desafio")
                       : reading.levelBadge}
                   </span>
@@ -1133,14 +1133,14 @@ export function GradedReaderView({
                 title={
                   speedMode === "slow"
                     ? locale === "pt"
-                      ? "Velocidade lenta (0.8×)"
+                      ? "Velocidade lenta (0,8×)"
                       : "Slow speed (0.8×)"
                     : locale === "pt"
                       ? "Velocidade normal (1×)"
                       : "Normal speed (1×)"
                 }
               >
-                {speedMode === "slow" ? "0.8×" : "1×"}
+                {speedMode === "slow" ? (locale === "pt" ? "0,8×" : "0.8×") : "1×"}
               </button>
             </div>
           )}
@@ -1416,7 +1416,7 @@ export function GradedReaderView({
                     ? "Capítulo lido ✓"
                     : "Chapter read ✓"
                   : locale === "pt"
-                    ? "Marcar capítulo lido"
+                    ? "Marcar capítulo como lido"
                     : "Mark chapter read"}
               </button>
             )}

@@ -320,7 +320,9 @@ export function EssaysPanel() {
       !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
       (langFilter === "ALL" || c.language === langFilter)
   );
-  const nudgeSummary = currentNudges.map((n) => `${n.label} (${n.unitCode})`).join(", ");
+  const nudgeSummary = currentNudges
+    .map((n) => `${isPt && n.labelPt ? n.labelPt : n.label} (${n.unitCode})`)
+    .join(", ");
   const latestArchivedPrompt = visibleArchive[0]?.prompt.trim() ?? "";
 
   useEffect(() => {
@@ -334,7 +336,7 @@ export function EssaysPanel() {
         language: langFilter,
         quickPrompts: isPt
           ? [
-              "Explique uma correção de um texto passado",
+              "Explique uma correção de uma redação anterior",
               "Como deixar essa frase mais natural?",
               "Qual ponto devo observar na próxima redação?",
             ]
@@ -363,7 +365,7 @@ export function EssaysPanel() {
       quickPrompts: isPt
         ? [
             "Como começar a responder esse tema?",
-            "Sugira um vocabulário útil para essa redação",
+            "Sugira vocabulário útil para essa redação",
             "Como encaixar uma das estruturas sugeridas?",
           ]
         : [
@@ -506,7 +508,9 @@ export function EssaysPanel() {
                     href={buildDefiLessonHref(nudge.unitId, defiLessonIdx, { from: "essays" })}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                   >
-                    <span className="font-medium text-[var(--nook-ink)]">{nudge.label}</span>
+                    <span className="font-medium text-[var(--nook-ink)]">
+                      {isPt && nudge.labelPt ? nudge.labelPt : nudge.label}
+                    </span>
                     <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
                       {nudge.unitCode}
                     </span>
@@ -587,12 +591,20 @@ export function EssaysPanel() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[var(--nook-ink-subtle)]">
               {activeLang === "JP"
-                ? `${essayText.trim().length} ${t.desk.characters}`
-                : `${essayText.trim() ? essayText.trim().split(/\s+/).length : 0} ${t.desk.words}`}
+                ? (() => {
+                    const count = essayText.trim().length;
+                    return `${count} ${count === 1 ? (isPt ? "caractere" : "character") : t.desk.characters}`;
+                  })()
+                : (() => {
+                    const count = essayText.trim() ? essayText.trim().split(/\s+/).length : 0;
+                    return `${count} ${count === 1 ? (isPt ? "palavra" : "word") : t.desk.words}`;
+                  })()}
               {essayText.length >= Math.round(AI_INPUT_LIMITS.essayChars * 0.8)
                 ? ` (${essayText.length.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")} / ${AI_INPUT_LIMITS.essayChars.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")})`
                 : ""}
-              {essayText.trim().length > 0 ? `, ${t.desk.draftSaved}` : ""}
+              {essayText.trim().length > 0
+                ? `, ${isPt ? t.desk.draftSaved.toLowerCase() : t.desk.draftSaved}`
+                : ""}
             </span>
 
             <button
