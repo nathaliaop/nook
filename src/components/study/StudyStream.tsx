@@ -1367,13 +1367,6 @@ export function StudyStream() {
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
-              {effectiveSavedMode && (
-                <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                  {locale === "pt"
-                    ? `Salvo (${savedItems.length})`
-                    : `Saved (${savedItems.length})`}
-                </span>
-              )}
               <Link
                 href={
                   defiSubLesson
