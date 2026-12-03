@@ -281,10 +281,7 @@ export function AskDrawer() {
                   }`}
                 >
                   {msg.transcribing ? (
-                    <span className="inline-flex items-center gap-2 text-[var(--nook-ink-muted)]">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--nook-accent)]" />
-                      <span>{msg.text}</span>
-                    </span>
+                    <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
                   ) : (
                     msg.text
                   )}
@@ -322,7 +319,7 @@ export function AskDrawer() {
               </div>
               <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--nook-danger)]" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--nook-danger)]" />
                   <span className="font-medium text-[var(--nook-ink)]">
                     {isPt ? "Gravando" : "Recording"}
                   </span>
@@ -347,16 +344,9 @@ export function AskDrawer() {
                   <button
                     type="button"
                     onClick={() => void stopAndSendRecording()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                   >
-                    <svg
-                      className="h-2.5 w-2.5 fill-current"
-                      viewBox="0 0 12 12"
-                      aria-hidden="true"
-                    >
-                      <rect x="2" y="2" width="8" height="8" rx="1.5" />
-                    </svg>
-                    <span>{isPt ? "Enviar" : "Send"}</span>
+                    {isPt ? "Enviar" : "Send"}
                   </button>
                 </div>
               </div>
