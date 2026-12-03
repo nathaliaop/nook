@@ -44,14 +44,9 @@ export function AnnotatedEssayText({
     [essayText, corrections]
   );
 
-  const hasPopoverNotes = useMemo(
-    () =>
-      segments.some((seg) => {
-        if (seg.correctionIndex === undefined) return false;
-        const corr = corrections[seg.correctionIndex];
-        return Boolean(corr && correctionNeedsNote(corr.category) && corr.note);
-      }),
-    [segments, corrections]
+  const hasAnnotations = useMemo(
+    () => segments.some((seg) => seg.correctionIndex !== undefined),
+    [segments]
   );
 
   const clearHideTimer = useCallback(() => {
@@ -119,19 +114,23 @@ export function AnnotatedEssayText({
         return;
       }
 
+      const showNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
       const containerRect = containerEl.getBoundingClientRect();
       const btnRect = buttonEl.getBoundingClientRect();
 
-      const width = Math.min(300, Math.max(210, containerRect.width - 8));
+      const width = showNote
+        ? Math.min(300, Math.max(210, containerRect.width - 8))
+        : Math.min(132, Math.max(96, containerRect.width - 8));
       const centerX = btnRect.left - containerRect.left + btnRect.width / 2;
       const left = Math.max(
         4,
         Math.min(containerRect.width - width - 4, centerX - width / 2)
       );
-      const arrowLeft = Math.max(16, Math.min(width - 16, centerX - left));
+      const arrowLeft = Math.max(14, Math.min(width - 14, centerX - left));
 
       const spaceBelow = window.innerHeight - btnRect.bottom;
-      const placeAbove = spaceBelow < 165 && btnRect.top > 175;
+      const neededHeight = showNote ? 165 : 64;
+      const placeAbove = spaceBelow < neededHeight && btnRect.top > neededHeight + 10;
       const top = placeAbove
         ? btnRect.top - containerRect.top - 10
         : btnRect.bottom - containerRect.top + 10;
@@ -190,6 +189,11 @@ export function AnnotatedEssayText({
       ? corrections[activeIndex]
       : null;
 
+  const activeHasNote =
+    activeCorrection !== null &&
+    correctionNeedsNote(activeCorrection.category) &&
+    Boolean(activeCorrection.note);
+
   return (
     <div
       ref={containerRef}
@@ -199,7 +203,7 @@ export function AnnotatedEssayText({
           : "relative space-y-2"
       }
     >
-      {(heading || hasPopoverNotes) && (
+      {(heading || hasAnnotations) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {heading ? (
             <div className="text-xs font-semibold text-[var(--nook-ink)]">
@@ -208,11 +212,11 @@ export function AnnotatedEssayText({
           ) : (
             <span />
           )}
-          {hasPopoverNotes && (
+          {hasAnnotations && (
             <span className="text-[11px] text-[var(--nook-ink-subtle)]">
               {isPt
-                ? "Passe o mouse ou toque nos trechos verdes pontilhados para ver o comentário"
-                : "Hover or tap a dotted green edit for its note"}
+                ? "Passe o mouse ou toque nos trechos verdes para ver detalhes"
+                : "Hover or tap any green edit for details"}
             </span>
           )}
         </div>
@@ -228,38 +232,31 @@ export function AnnotatedEssayText({
           if (!corr) {
             return <span key={idx}>{seg.text}</span>;
           }
-          const hasNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
           const isOpen = activeIndex === corrIdx;
           return (
             <Fragment key={idx}>
               <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
                 {seg.text}
               </span>{" "}
-              {hasNote ? (
-                <button
-                  type="button"
-                  data-essay-annotation="true"
-                  aria-expanded={isOpen}
-                  onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
-                  onMouseLeave={scheduleHoverClose}
-                  onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
-                  className={`inline cursor-pointer rounded-sm text-left font-semibold text-[var(--nook-accent)] underline decoration-dotted decoration-[var(--nook-accent)]/75 decoration-[1.5px] underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
-                    isOpen ? "bg-[var(--nook-accent-soft)]" : ""
-                  }`}
-                >
-                  {corr.suggestion}
-                </button>
-              ) : (
-                <span className="font-semibold text-[var(--nook-accent)]">
-                  {corr.suggestion}
-                </span>
-              )}
+              <button
+                type="button"
+                data-essay-annotation="true"
+                aria-expanded={isOpen}
+                onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+                onMouseLeave={scheduleHoverClose}
+                onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
+                className={`inline cursor-pointer rounded-sm text-left font-semibold text-[var(--nook-accent)] underline decoration-dotted decoration-[var(--nook-accent)]/75 decoration-[1.5px] underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
+                  isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+                }`}
+              >
+                {corr.suggestion}
+              </button>
             </Fragment>
           );
         })}
       </p>
 
-      {activeCorrection && activeCorrection.note && popoverPos && (
+      {activeCorrection && popoverPos && (
         <div
           ref={popoverRef}
           role="dialog"
@@ -273,7 +270,9 @@ export function AnnotatedEssayText({
             transform:
               popoverPos.placement === "above" ? "translateY(-100%)" : undefined,
           }}
-          className="absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3 text-xs shadow-lg"
+          className={`absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-xs shadow-lg ${
+            activeHasNote ? "p-3" : "px-2.5 py-2 text-center"
+          }`}
         >
           <span
             aria-hidden="true"
@@ -284,32 +283,40 @@ export function AnnotatedEssayText({
                 : "-top-[6px] border-l border-t"
             }`}
           />
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
+          {activeHasNote ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
+                  {getEssayCategoryLabel(activeCorrection.category, locale)}
+                </span>
+                <button
+                  type="button"
+                  onClick={closePopover}
+                  aria-label={isPt ? "Fechar comentário" : "Close note"}
+                  className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                </button>
+              </div>
+              <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
+                {activeCorrection.note}
+              </p>
+            </>
+          ) : (
+            <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
               {getEssayCategoryLabel(activeCorrection.category, locale)}
             </span>
-            <button
-              type="button"
-              onClick={closePopover}
-              aria-label={isPt ? "Fechar comentário" : "Close note"}
-              className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-            >
-              <svg
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                className="h-3.5 w-3.5"
-                aria-hidden="true"
-              >
-                <path d="M4 4l8 8M12 4l-8 8" />
-              </svg>
-            </button>
-          </div>
-          <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
-            {activeCorrection.note}
-          </p>
+          )}
         </div>
       )}
     </div>
