@@ -627,11 +627,11 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             passed: res.passed,
             feedback: res.passed
               ? isPt
-                ? "Correto! 行く → 行こう（いこう）antes de と思っています."
-                : "Exact match! 行く → 行こう（いこう）before と思っています."
+                ? "行く → 行こう（いこう）antes de と思っています."
+                : "行く → 行こう（いこう）before と思っています."
               : isPt
-                ? "Esperado: 行こう（いこう）. O verbo do grupo I 行く muda く → こう na forma volitiva."
-                : "Expected: 行こう（いこう）. Group I verb 行く changes く → こう for the volitional form.",
+                ? "O verbo do grupo I 行く muda く → こう na forma volitiva."
+                : "Group I verb 行く changes く → こう for the volitional form.",
           });
         };
 
@@ -694,13 +694,26 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
 
             {clozeChecked && (
               <div
-                className={`rounded-xl border p-3.5 text-xs ${
+                className={`space-y-1 rounded-xl border p-3.5 text-xs ${
                   clozeChecked.passed
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
                 }`}
               >
-                {clozeChecked.feedback}
+                <div
+                  className={`font-semibold ${
+                    clozeChecked.passed
+                      ? "text-[var(--nook-accent)]"
+                      : "text-[var(--nook-warn)]"
+                  }`}
+                >
+                  {clozeChecked.passed
+                    ? t.study.correct
+                    : `${t.study.expected}: 行こう（いこう）`}
+                </div>
+                <div className="leading-relaxed text-[var(--nook-ink)]">
+                  {clozeChecked.feedback}
+                </div>
               </div>
             )}
 

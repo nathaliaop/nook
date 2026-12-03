@@ -507,15 +507,22 @@ export function SpeakCard({
 
         {result && (
           <div
-            className={`w-full space-y-1 rounded-xl px-3.5 py-2.5 text-xs ${
+            className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-xs ${
               result.passed
-                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
             }`}
           >
-            <div className="font-medium">{result.feedback}</div>
+            <div
+              className={`font-semibold ${
+                result.passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
+              }`}
+            >
+              {result.passed ? t.study.natural : t.study.reviewPattern}
+            </div>
+            <div className="leading-relaxed text-[var(--nook-ink)]">{result.feedback}</div>
             {result.pronunciationTip && (
-              <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
+              <div className="pt-0.5 text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
                 {locale === "pt" ? "Dica:" : "Tip:"} {result.pronunciationTip}
               </div>
             )}
