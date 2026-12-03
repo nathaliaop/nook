@@ -4,6 +4,7 @@ import {
   buildCurriculumSyllabusIndex,
   lookupCurriculumSyllabus,
 } from "@/lib/ai/curriculum-syllabus";
+import { sanitizeEssayCorrections } from "@/lib/essay-annotations";
 import {
   filterKanaFlagsToStudiedKanji,
   getBkbKanjiUnitCodeMap,
@@ -963,7 +964,7 @@ export async function gradeWeeklyComposition(params: {
         jsonMode: true,
         surface: "essay",
         uiLocale: params.uiLocale,
-        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}.${jpKanjiInstruction}`,
+        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "accent" | "spelling" | "grammar" | "naturalness"}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) Every "original" MUST be an exact, verbatim substring copied from essayText (a specific word or short phrase, never a full paragraph) so the UI can underline it inline. (2) Always classify each item with the best-fitting "category": "accent" (missing or wrong diacritic only), "spelling" (typo, misspelled word, wrong kana/long vowel, or wrong kanji), "grammar" (conjugation, agreement, particle, tense, mood, article, or structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, or grammar fixes.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
           prompt: params.prompt,
@@ -999,7 +1000,7 @@ export async function gradeWeeklyComposition(params: {
         naturalnessSummary:
           parsed.naturalnessSummary ??
           (isPt ? "Texto claro e natural." : "Clear, natural writing."),
-        corrections: parsed.corrections ?? [],
+        corrections: sanitizeEssayCorrections(parsed.corrections),
         patternsUsed: parsed.patternsUsed ?? [],
         kanjiUsed:
           params.language === "JP"
@@ -1467,9 +1468,9 @@ function normalizeSpokenForDiff(text: string): string {
  * Filter out spoken-chat corrections that only differ in capitalization, punctuation,
  * spacing, or diacritics (transcription artifacts rather than spoken errors).
  */
-export function filterSpokenChatCorrections(
-  corrections: Array<{ original: string; suggestion: string; note: string }>
-): Array<{ original: string; suggestion: string; note: string }> {
+export function filterSpokenChatCorrections<
+  T extends { original: string; suggestion: string; note: string },
+>(corrections: T[]): T[] {
   const capitalizationOnlyRe = /\b(capitaliz|majuscul|mai[úu]scul|punctuat|pontua[çc][ãa]o)\b/i;
   return corrections.filter((c) => {
     if (!c || typeof c.original !== "string" || typeof c.suggestion !== "string") return false;
@@ -1504,7 +1505,7 @@ export async function summarizeConversationFeedback(params: {
     jsonMode: true,
     surface: "chat",
     uiLocale: params.uiLocale,
-    system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string}], "patternsUsed": [string]}.`,
+    system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note, category}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), where category is "grammar" or "naturalness", and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "grammar" | "naturalness"}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
@@ -1518,7 +1519,14 @@ export async function summarizeConversationFeedback(params: {
   const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
   const rawScore = Number(parsed.accuracyScore);
   const cleanedCorrections = Array.isArray(parsed.corrections)
-    ? filterSpokenChatCorrections(parsed.corrections).slice(0, 4)
+    ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections).slice(0, 4)).map(
+        (c) => ({
+          ...c,
+          category: (c.category === "naturalness" ? "naturalness" : "grammar") as
+            | "naturalness"
+            | "grammar",
+        })
+      )
     : [];
   return {
     accuracyScore: Math.max(

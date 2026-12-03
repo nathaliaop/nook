@@ -223,10 +223,23 @@ export interface GardenBloomEvent {
   bloomedAt: string; // ISO date
 }
 
+export type EssayCorrectionCategory =
+  | "accent"
+  | "spelling"
+  | "grammar"
+  | "naturalness";
+
+export interface EssayCorrection {
+  original: string;
+  suggestion: string;
+  note: string;
+  category?: EssayCorrectionCategory;
+}
+
 export interface EssayGradingResult {
   accuracyScore: number;
   naturalnessSummary: string;
-  corrections: Array<{ original: string; suggestion: string; note: string }>;
+  corrections: EssayCorrection[];
   patternsUsed: string[];
   kanjiUsed: string[];
   kanaForLearnedKanji: Array<{ kana: string; kanji: string; unitCode: string }>;

@@ -10,6 +10,7 @@ import {
   getDeskEssaysArchiveThreadKey,
 } from "@/lib/ask-threads";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
+import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import {
@@ -208,6 +209,7 @@ export function EssaysPanel() {
   const [error, setError] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<{
     language: Language;
+    essayText: string;
     grading: EssayGradingResult;
   } | null>(null);
 
@@ -432,7 +434,11 @@ export function EssaysPanel() {
         essayText: submittedText,
         grading,
       });
-      setLatestResult({ language: activeLang, grading });
+      setLatestResult({
+        language: activeLang,
+        essayText: submittedText,
+        grading,
+      });
       updateEssayText("");
     } catch (err) {
       setError(
@@ -612,10 +618,18 @@ export function EssaysPanel() {
           )}
 
           {latestResult && (
-            <GradingFeedback
-              language={latestResult.language}
-              grading={latestResult.grading}
-            />
+            <div className="space-y-4">
+              <AnnotatedEssayText
+                essayText={latestResult.essayText}
+                corrections={latestResult.grading.corrections}
+                heading={locale === "pt" ? "Sua redação" : "Your essay"}
+                framed
+              />
+              <GradingFeedback
+                language={latestResult.language}
+                grading={latestResult.grading}
+              />
+            </div>
           )}
         </div>
       ) : (
@@ -649,9 +663,10 @@ export function EssaysPanel() {
                 <div className="text-xs italic text-[var(--nook-ink-subtle)]">
                   {entry.prompt}
                 </div>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--nook-ink)]">
-                  {entry.essayText}
-                </p>
+                <AnnotatedEssayText
+                  essayText={entry.essayText}
+                  corrections={entry.grading.corrections}
+                />
                 <GradingFeedback language={entry.language} grading={entry.grading} />
               </article>
             ))
