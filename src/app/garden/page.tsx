@@ -94,11 +94,11 @@ export default function GardenPage() {
         </div>
       )}
 
-      {/* 7-day Study Calendar preview strip */}
-      <GardenWeekStrip />
-
       {/* Read-only auto-checking Garden Rhythm checklist */}
       <GardenRhythmCard />
+
+      {/* 7-day Study Calendar preview strip */}
+      <GardenWeekStrip />
 
       {/* Active Tending Plant(s): Card Footnote layout */}
       <section className="space-y-3">
