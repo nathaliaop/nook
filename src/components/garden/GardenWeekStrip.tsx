@@ -127,12 +127,11 @@ export function GardenWeekStrip() {
                       </span>
                     </div>
 
-                    <div className="flex justify-center pt-1 sm:justify-end">
+                    <div className="flex justify-end pt-1">
                       <CalendarDayIconStack
                         day={day}
                         iconColor={palette.icon}
                         size={12}
-                        mobileAlign="center"
                       />
                     </div>
                   </Link>

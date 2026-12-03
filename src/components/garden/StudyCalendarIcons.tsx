@@ -202,38 +202,34 @@ export function CalendarGlyph({
 
 /**
  * Responsive day icon stack:
- * - Mobile (< sm): 9px icons in a compact 2-row bottom-anchored stack (up to 3 on bottom, 1 to 2 above) so 5 icons fit inside 50px tiles without clipping.
+ * - Mobile (< sm): 9px icons in a compact 2-row bottom-right stack (up to 3 on bottom, 1 to 2 above) so 5 icons fit inside 50px tiles without clipping.
  * - Desktop (sm+): 1 to 3 icons sit on the bottom row, with 4 to 5 placing 1 to 2 right-aligned above.
  */
 export function CalendarDayIconStack({
   day,
   iconColor,
   size = 13,
-  mobileAlign = "center",
 }: {
   day: ResolvedCalendarDay | undefined;
   iconColor: string;
   size?: number;
-  mobileAlign?: "center" | "end";
 }) {
   const icons = getOrderedDayIcons(day);
   if (icons.length === 0) return null;
   const { topRow, bottomRow } = splitBottomAnchoredIcons(icons);
-  const mobileColAlign = mobileAlign === "end" ? "items-end" : "items-center";
-  const mobileRowAlign = mobileAlign === "end" ? "justify-end" : "justify-center";
 
   return (
     <div style={{ color: iconColor }}>
-      {/* Mobile: 9px icons in a 2-row stack (up to 3 across = 30px wide, 20px tall) */}
-      <div className={`flex flex-col ${mobileColAlign} gap-[2px] sm:hidden`}>
+      {/* Mobile: 9px icons in a 2-row bottom-right stack (up to 3 across = 30px wide, 20px tall) */}
+      <div className="flex flex-col items-end gap-[2px] sm:hidden">
         {topRow.length > 0 && (
-          <div className={`flex items-center ${mobileRowAlign} gap-[1.5px]`}>
+          <div className="flex items-center justify-end gap-[1.5px]">
             {topRow.map((type) => (
               <CalendarGlyph key={type} type={type} size={9} />
             ))}
           </div>
         )}
-        <div className={`flex items-center ${mobileRowAlign} gap-[1.5px]`}>
+        <div className="flex items-center justify-end gap-[1.5px]">
           {bottomRow.map((type) => (
             <CalendarGlyph key={type} type={type} size={9} />
           ))}

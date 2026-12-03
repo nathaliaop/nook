@@ -338,7 +338,6 @@ export function StudyCalendarView() {
                         day={day}
                         iconColor={palette.icon}
                         size={12}
-                        mobileAlign="end"
                       />
                     </div>
                   </button>
