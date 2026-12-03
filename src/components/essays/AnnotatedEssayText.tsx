@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  correctionNeedsNote,
   getEssayCategoryLabel,
-  resolveEssayCorrectionCategory,
   segmentEssayWithCorrections,
 } from "@/lib/essay-annotations";
 import type { EssayCorrection } from "@/types/nook";
@@ -33,8 +33,10 @@ export function AnnotatedEssayText({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
   const [popoverPos, setPopoverPos] = useState<PopoverPosition | null>(null);
 
   const segments = useMemo(
@@ -46,6 +48,24 @@ export function AnnotatedEssayText({
     () => segments.some((seg) => seg.correctionIndex !== undefined),
     [segments]
   );
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const closePopover = useCallback(() => {
+    clearHideTimer();
+    setActiveIndex(null);
+    setPinnedIndex(null);
+    setPopoverPos(null);
+  }, [clearHideTimer]);
+
+  useEffect(() => {
+    return () => clearHideTimer();
+  }, [clearHideTimer]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -61,20 +81,17 @@ export function AnnotatedEssayText({
       ) {
         return;
       }
-      setActiveIndex(null);
-      setPopoverPos(null);
+      closePopover();
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setActiveIndex(null);
-        setPopoverPos(null);
+        closePopover();
       }
     };
 
     const handleResize = () => {
-      setActiveIndex(null);
-      setPopoverPos(null);
+      closePopover();
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -85,49 +102,86 @@ export function AnnotatedEssayText({
       document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
     };
-  }, [activeIndex]);
+  }, [activeIndex, closePopover]);
+
+  const openPopoverForButton = useCallback(
+    (correctionIndex: number, buttonEl: HTMLButtonElement) => {
+      clearHideTimer();
+      const containerEl = containerRef.current;
+      const corr = corrections[correctionIndex];
+      if (!containerEl || !corr) {
+        setActiveIndex(correctionIndex);
+        return;
+      }
+
+      const showNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
+      const containerRect = containerEl.getBoundingClientRect();
+      const btnRect = buttonEl.getBoundingClientRect();
+
+      const maxWidth = showNote ? 312 : 232;
+      const minWidth = showNote ? 220 : 168;
+      const width = Math.min(maxWidth, Math.max(minWidth, containerRect.width - 8));
+      const centerX = btnRect.left - containerRect.left + btnRect.width / 2;
+      const left = Math.max(
+        4,
+        Math.min(containerRect.width - width - 4, centerX - width / 2)
+      );
+      const arrowLeft = Math.max(16, Math.min(width - 16, centerX - left));
+
+      const spaceBelow = window.innerHeight - btnRect.bottom;
+      const neededHeight = showNote ? 185 : 115;
+      const placeAbove = spaceBelow < neededHeight && btnRect.top > neededHeight + 10;
+      const top = placeAbove
+        ? btnRect.top - containerRect.top - 10
+        : btnRect.bottom - containerRect.top + 10;
+
+      setActiveIndex(correctionIndex);
+      setPopoverPos({
+        left,
+        top,
+        width,
+        placement: placeAbove ? "above" : "below",
+        arrowLeft,
+      });
+    },
+    [clearHideTimer, corrections]
+  );
+
+  const scheduleHoverClose = useCallback(() => {
+    if (pinnedIndex !== null) return;
+    clearHideTimer();
+    hideTimerRef.current = setTimeout(() => {
+      setActiveIndex(null);
+      setPopoverPos(null);
+    }, 140);
+  }, [clearHideTimer, pinnedIndex]);
+
+  const handleSpanMouseEnter = (
+    correctionIndex: number,
+    buttonEl: HTMLButtonElement
+  ) => {
+    if (
+      typeof window === "undefined" ||
+      !window.matchMedia("(hover: hover)").matches
+    ) {
+      return;
+    }
+    if (pinnedIndex !== null && pinnedIndex !== correctionIndex) {
+      setPinnedIndex(null);
+    }
+    openPopoverForButton(correctionIndex, buttonEl);
+  };
 
   const handleSpanClick = (
     correctionIndex: number,
     buttonEl: HTMLButtonElement
   ) => {
-    if (activeIndex === correctionIndex) {
-      setActiveIndex(null);
-      setPopoverPos(null);
+    if (pinnedIndex === correctionIndex) {
+      closePopover();
       return;
     }
-
-    const containerEl = containerRef.current;
-    if (!containerEl) {
-      setActiveIndex(correctionIndex);
-      return;
-    }
-
-    const containerRect = containerEl.getBoundingClientRect();
-    const btnRect = buttonEl.getBoundingClientRect();
-
-    const width = Math.min(312, Math.max(220, containerRect.width - 8));
-    const centerX = btnRect.left - containerRect.left + btnRect.width / 2;
-    const left = Math.max(
-      4,
-      Math.min(containerRect.width - width - 4, centerX - width / 2)
-    );
-    const arrowLeft = Math.max(16, Math.min(width - 16, centerX - left));
-
-    const spaceBelow = window.innerHeight - btnRect.bottom;
-    const placeAbove = spaceBelow < 185 && btnRect.top > 190;
-    const top = placeAbove
-      ? btnRect.top - containerRect.top - 10
-      : btnRect.bottom - containerRect.top + 10;
-
-    setActiveIndex(correctionIndex);
-    setPopoverPos({
-      left,
-      top,
-      width,
-      placement: placeAbove ? "above" : "below",
-      arrowLeft,
-    });
+    setPinnedIndex(correctionIndex);
+    openPopoverForButton(correctionIndex, buttonEl);
   };
 
   const activeCorrection =
@@ -135,9 +189,10 @@ export function AnnotatedEssayText({
       ? corrections[activeIndex]
       : null;
 
-  const activeCategory = activeCorrection
-    ? resolveEssayCorrectionCategory(activeCorrection)
-    : null;
+  const showActiveNote =
+    activeCorrection !== null &&
+    correctionNeedsNote(activeCorrection.category) &&
+    Boolean(activeCorrection.note);
 
   return (
     <div
@@ -160,8 +215,8 @@ export function AnnotatedEssayText({
           {hasAnnotations && (
             <span className="text-[11px] text-[var(--nook-ink-subtle)]">
               {isPt
-                ? "Toque em um trecho sublinhado para ver a nota"
-                : "Tap an underlined passage to see its note"}
+                ? "Passe o mouse ou toque em um trecho sublinhado"
+                : "Hover or tap an underlined passage"}
             </span>
           )}
         </div>
@@ -180,6 +235,8 @@ export function AnnotatedEssayText({
               type="button"
               data-essay-annotation="true"
               aria-expanded={isOpen}
+              onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+              onMouseLeave={scheduleHoverClose}
               onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
               className={`inline cursor-pointer rounded-sm text-left text-inherit underline decoration-dotted decoration-[var(--nook-accent)] decoration-2 underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
                 isOpen ? "bg-[var(--nook-accent-soft)]" : ""
@@ -191,11 +248,13 @@ export function AnnotatedEssayText({
         })}
       </p>
 
-      {activeCorrection && activeCategory && popoverPos && (
+      {activeCorrection && popoverPos && (
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label={getEssayCategoryLabel(activeCategory, locale)}
+          aria-label={getEssayCategoryLabel(activeCorrection.category, locale)}
+          onMouseEnter={clearHideTimer}
+          onMouseLeave={scheduleHoverClose}
           style={{
             left: `${popoverPos.left}px`,
             top: `${popoverPos.top}px`,
@@ -203,7 +262,7 @@ export function AnnotatedEssayText({
             transform:
               popoverPos.placement === "above" ? "translateY(-100%)" : undefined,
           }}
-          className="absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3.5 text-xs shadow-lg"
+          className="absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3 text-xs shadow-lg"
         >
           <span
             aria-hidden="true"
@@ -216,15 +275,12 @@ export function AnnotatedEssayText({
           />
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
-              {getEssayCategoryLabel(activeCategory, locale)}
+              {getEssayCategoryLabel(activeCorrection.category, locale)}
             </span>
             <button
               type="button"
-              onClick={() => {
-                setActiveIndex(null);
-                setPopoverPos(null);
-              }}
-              aria-label={isPt ? "Fechar nota" : "Close note"}
+              onClick={closePopover}
+              aria-label={isPt ? "Fechar comentário" : "Close note"}
               className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
             >
               <svg
@@ -240,13 +296,16 @@ export function AnnotatedEssayText({
               </svg>
             </button>
           </div>
-          <div className="mt-2 text-[var(--nook-ink-muted)] line-through">
-            {activeCorrection.original}
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="text-[var(--nook-ink-muted)] line-through">
+              {activeCorrection.original}
+            </span>
+            <span className="text-[var(--nook-ink-subtle)]">→</span>
+            <span className="font-medium text-[var(--nook-accent)]">
+              {activeCorrection.suggestion}
+            </span>
           </div>
-          <div className="mt-0.5 font-medium text-[var(--nook-accent)]">
-            → {activeCorrection.suggestion}
-          </div>
-          {activeCorrection.note && (
+          {showActiveNote && (
             <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
               {activeCorrection.note}
             </p>

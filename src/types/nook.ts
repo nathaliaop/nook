@@ -227,17 +227,29 @@ export type EssayCorrectionCategory =
   | "accent"
   | "spelling"
   | "grammar"
-  | "naturalness";
+  | "naturalness"
+  | "kanji";
 
 export interface EssayCorrection {
   original: string;
   suggestion: string;
   note: string;
-  category?: EssayCorrectionCategory;
+  category: EssayCorrectionCategory;
+}
+
+export interface EssayAspectScores {
+  grammar: number;
+  naturalness: number;
+  spelling: number;
+  /** French essays only (0-100). */
+  accents?: number;
+  /** Japanese essays only (0-100). */
+  kanji?: number;
 }
 
 export interface EssayGradingResult {
   accuracyScore: number;
+  aspectScores?: EssayAspectScores;
   naturalnessSummary: string;
   corrections: EssayCorrection[];
   patternsUsed: string[];

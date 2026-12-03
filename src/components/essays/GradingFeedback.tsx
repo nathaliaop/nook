@@ -1,50 +1,106 @@
 "use client";
 
+import { useMemo } from "react";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  correctionNeedsNote,
+  getEssayAspectLabel,
   getEssayCategoryLabel,
-  resolveEssayCorrectionCategory,
+  getUnmatchedEssayCorrections,
 } from "@/lib/essay-annotations";
-import type { EssayGradingResult, Language } from "@/types/nook";
+import type { EssayAspectScores, EssayGradingResult, Language } from "@/types/nook";
 
 export function GradingFeedback({
   language,
   grading,
+  essayText,
   isSpokenChat = false,
 }: {
   language: Language;
   grading: EssayGradingResult;
+  essayText?: string;
   isSpokenChat?: boolean;
 }) {
   const { locale } = useMessages();
   const isPt = locale === "pt";
 
+  const visibleCorrections = useMemo(() => {
+    if (essayText !== undefined) {
+      return getUnmatchedEssayCorrections(essayText, grading.corrections);
+    }
+    return grading.corrections;
+  }, [essayText, grading.corrections]);
+
+  const aspectItems = useMemo(() => {
+    if (isSpokenChat || !grading.aspectScores) return [];
+    const scores = grading.aspectScores;
+    const keys: Array<keyof EssayAspectScores> =
+      language === "FR"
+        ? ["grammar", "naturalness", "spelling", "accents"]
+        : ["grammar", "naturalness", "spelling", "kanji"];
+    return keys
+      .filter((k) => typeof scores[k] === "number")
+      .map((k) => ({
+        key: k,
+        label: getEssayAspectLabel(k, locale),
+        score: scores[k] as number,
+      }));
+  }, [grading.aspectScores, isSpokenChat, language, locale]);
+
   return (
     <div className="space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] p-5 text-sm">
       <div className="flex items-center justify-between gap-4">
-        <div className="font-semibold text-[var(--nook-ink)]">Feedback</div>
-        <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--nook-accent)]">
-          {isPt ? "Naturalidade" : "Naturalness"} {grading.accuracyScore}/100
+        <div className="font-semibold text-[var(--nook-ink)]">
+          {isPt ? (isSpokenChat ? "Resumo da conversa" : "Comentários") : "Feedback"}
+        </div>
+        <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--nook-accent)]">
+          {isSpokenChat
+            ? `${isPt ? "Naturalidade" : "Naturalness"} ${grading.accuracyScore}/100`
+            : `${grading.accuracyScore}/100`}
         </div>
       </div>
+
+      {aspectItems.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {aspectItems.map((item) => (
+            <div
+              key={item.key}
+              className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-2 text-xs"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[var(--nook-ink-muted)]">{item.label}</span>
+                <span className="font-semibold tabular-nums text-[var(--nook-ink)]">
+                  {item.score}
+                </span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--nook-border)]">
+                <div
+                  className="h-full rounded-full bg-[var(--nook-accent)]"
+                  style={{ width: `${item.score}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
         {grading.naturalnessSummary}
       </p>
 
-      {grading.corrections.length > 0 && (
+      {visibleCorrections.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium text-[var(--nook-ink)]">
-            {isPt ? "Sugestões suaves" : "Gentle suggestions"}
+            {isPt ? "Sugestões de ajuste" : "Gentle suggestions"}
           </div>
           <div className="space-y-2">
-            {grading.corrections.map((c, idx) => {
-              const rawCategory = resolveEssayCorrectionCategory(c);
+            {visibleCorrections.map((c, idx) => {
               const category =
                 isSpokenChat &&
-                (rawCategory === "accent" || rawCategory === "spelling")
+                (c.category === "accent" || c.category === "spelling")
                   ? "grammar"
-                  : rawCategory;
+                  : c.category;
+              const showNote = correctionNeedsNote(category) && Boolean(c.note);
               return (
                 <div
                   key={idx}
@@ -61,7 +117,9 @@ export function GradingFeedback({
                   <div className="mt-0.5 font-medium text-[var(--nook-accent)]">
                     → {c.suggestion}
                   </div>
-                  <div className="mt-1 text-[var(--nook-ink-muted)]">{c.note}</div>
+                  {showNote && (
+                    <div className="mt-1 text-[var(--nook-ink-muted)]">{c.note}</div>
+                  )}
                 </div>
               );
             })}
@@ -87,7 +145,7 @@ export function GradingFeedback({
         ) : (
           <p className="text-xs text-[var(--nook-ink-subtle)]">
             {isPt
-              ? "Nenhuma estrutura marcada especificamente. Tente incluir um padrão-alvo da próxima vez."
+              ? "Nenhuma estrutura identificada desta vez. Tente incluir uma das estruturas sugeridas na próxima."
               : "None tagged specifically. Try weaving in a target pattern next time."}
           </p>
         )}
@@ -112,7 +170,7 @@ export function GradingFeedback({
               </div>
             ) : (
               <p className="text-xs text-[var(--nook-ink-subtle)]">
-                {isPt ? "Nenhum kanji detectado." : "No kanji detected."}
+                {isPt ? "Nenhum kanji usado." : "No kanji detected."}
               </p>
             )}
           </div>

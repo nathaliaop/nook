@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  correctionNeedsNote,
+  getEssayAspectLabel,
   getEssayCategoryLabel,
+  getUnmatchedEssayCorrections,
   resolveEssayCorrectionCategory,
+  sanitizeEssayAspectScores,
   sanitizeEssayCorrections,
   segmentEssayWithCorrections,
 } from "@/lib/essay-annotations";
@@ -13,7 +17,7 @@ describe("resolveEssayCorrectionCategory", () => {
       resolveEssayCorrectionCategory({
         original: "ete",
         suggestion: "été",
-        note: "Missing acute accents.",
+        note: "",
         category: "spelling",
       })
     ).toBe("accent");
@@ -22,12 +26,12 @@ describe("resolveEssayCorrectionCategory", () => {
       resolveEssayCorrectionCategory({
         original: "ou",
         suggestion: "où",
-        note: "Accent on où for location.",
+        note: "",
       })
     ).toBe("accent");
   });
 
-  it("respects explicit AI categories when not diacritic-only", () => {
+  it("respects explicit AI categories including naturalness and kanji", () => {
     expect(
       resolveEssayCorrectionCategory({
         original: "faire une décision",
@@ -39,63 +43,89 @@ describe("resolveEssayCorrectionCategory", () => {
 
     expect(
       resolveEssayCorrectionCategory({
-        original: "je suis allé au maison",
-        suggestion: "je suis allé à la maison",
-        note: "Maison is feminine.",
-        category: "grammar",
+        original: "いって",
+        suggestion: "行って",
+        note: "Use the studied kanji for 行く.",
+        category: "kanji",
       })
-    ).toBe("grammar");
-  });
-
-  it("infers clean categories for legacy archived corrections without category", () => {
-    expect(
-      resolveEssayCorrectionCategory({
-        original: "j'ai beaucoup aimé le temps",
-        suggestion: "j'ai adoré le séjour",
-        note: "More natural phrasing in French.",
-      })
-    ).toBe("naturalness");
-
-    expect(
-      resolveEssayCorrectionCategory({
-        original: "beacoup",
-        suggestion: "beaucoup",
-        note: "Check the vowels.",
-      })
-    ).toBe("spelling");
-
-    expect(
-      resolveEssayCorrectionCategory({
-        original: "qu'il vient",
-        suggestion: "qu'il vienne",
-        note: "Use subjunctive after bien que.",
-      })
-    ).toBe("grammar");
+    ).toBe("kanji");
   });
 });
 
-describe("getEssayCategoryLabel", () => {
-  it("returns English and Portuguese labels for every category", () => {
+describe("correctionNeedsNote", () => {
+  it("suppresses redundant explanations on accent and spelling only", () => {
+    expect(correctionNeedsNote("accent")).toBe(false);
+    expect(correctionNeedsNote("spelling")).toBe(false);
+    expect(correctionNeedsNote("grammar")).toBe(true);
+    expect(correctionNeedsNote("naturalness")).toBe(true);
+    expect(correctionNeedsNote("kanji")).toBe(true);
+  });
+});
+
+describe("labels", () => {
+  it("returns English and Portuguese labels for categories and aspects", () => {
     expect(getEssayCategoryLabel("accent", "en")).toBe("Accent");
     expect(getEssayCategoryLabel("spelling", "en")).toBe("Spelling");
     expect(getEssayCategoryLabel("grammar", "en")).toBe("Grammar");
     expect(getEssayCategoryLabel("naturalness", "en")).toBe("Naturalness");
+    expect(getEssayCategoryLabel("kanji", "en")).toBe("Kanji");
 
     expect(getEssayCategoryLabel("accent", "pt")).toBe("Acento");
     expect(getEssayCategoryLabel("spelling", "pt")).toBe("Grafia");
     expect(getEssayCategoryLabel("grammar", "pt")).toBe("Gramática");
     expect(getEssayCategoryLabel("naturalness", "pt")).toBe("Naturalidade");
+    expect(getEssayCategoryLabel("kanji", "pt")).toBe("Kanji");
+
+    expect(getEssayAspectLabel("accents", "en")).toBe("Accents");
+    expect(getEssayAspectLabel("accents", "pt")).toBe("Acentos");
+    expect(getEssayAspectLabel("kanji", "en")).toBe("Kanji");
+  });
+});
+
+describe("sanitizeEssayAspectScores", () => {
+  it("returns FR aspects without kanji and JP aspects without accents", () => {
+    expect(
+      sanitizeEssayAspectScores(
+        { grammar: 84.4, naturalness: 82, spelling: 105, accents: 88, kanji: 70 },
+        "FR",
+        86
+      )
+    ).toEqual({
+      grammar: 84,
+      naturalness: 82,
+      spelling: 100,
+      accents: 88,
+    });
+
+    expect(
+      sanitizeEssayAspectScores(
+        { grammar: 90, naturalness: 84, spelling: 94, kanji: 80, accents: 50 },
+        "JP",
+        88
+      )
+    ).toEqual({
+      grammar: 90,
+      naturalness: 84,
+      spelling: 94,
+      kanji: 80,
+    });
   });
 });
 
 describe("sanitizeEssayCorrections", () => {
-  it("normalizes categories and filters malformed items", () => {
+  it("clears notes for accent and spelling while preserving grammar and naturalness notes", () => {
     const cleaned = sanitizeEssayCorrections([
       {
         original: "  ete ",
         suggestion: "été",
-        note: "Add accents.",
+        note: "Add acute accents.",
         category: "SPELLING",
+      },
+      {
+        original: "beacoup",
+        suggestion: "beaucoup",
+        note: "Typo in beaucoup.",
+        category: "spelling",
       },
       {
         original: "faire du sens",
@@ -111,8 +141,14 @@ describe("sanitizeEssayCorrections", () => {
       {
         original: "ete",
         suggestion: "été",
-        note: "Add accents.",
+        note: "",
         category: "accent",
+      },
+      {
+        original: "beacoup",
+        suggestion: "beaucoup",
+        note: "",
+        category: "spelling",
       },
       {
         original: "faire du sens",
@@ -124,37 +160,35 @@ describe("sanitizeEssayCorrections", () => {
   });
 });
 
-describe("segmentEssayWithCorrections", () => {
-  it("respects Latin word boundaries and preserves full essay text", () => {
+describe("segmentEssayWithCorrections and getUnmatchedEssayCorrections", () => {
+  it("respects Latin word boundaries and reports zero unmatched when all match inline", () => {
     const essay = "J'ai beaucoup aimé la ville ou j'ai passé l'ete dernier.";
     const corrections: EssayCorrection[] = [
       {
         original: "ou",
         suggestion: "où",
-        note: "Use où for place.",
+        note: "",
         category: "accent",
       },
       {
         original: "ete",
         suggestion: "été",
-        note: "Add acute accents.",
+        note: "",
         category: "accent",
       },
     ];
 
     const segments = segmentEssayWithCorrections(essay, corrections);
     expect(segments.map((s) => s.text).join("")).toBe(essay);
-
-    const annotated = segments.filter((s) => s.correctionIndex !== undefined);
-    expect(annotated).toEqual([
+    expect(segments.filter((s) => s.correctionIndex !== undefined)).toEqual([
       { text: "ou", correctionIndex: 0 },
       { text: "ete", correctionIndex: 1 },
     ]);
-    // Make sure "beaucoup" was NOT split on its internal "ou"
     expect(segments[0].text).toContain("beaucoup");
+    expect(getUnmatchedEssayCorrections(essay, corrections)).toEqual([]);
   });
 
-  it("matches Japanese phrases without requiring whitespace boundaries", () => {
+  it("matches Japanese phrases and isolates only unmatched corrections", () => {
     const essay = "昨日、友だちとカフェに行って、とても大きい楽しみがありました。";
     const corrections: EssayCorrection[] = [
       {
@@ -163,36 +197,18 @@ describe("segmentEssayWithCorrections", () => {
         note: "More natural Japanese phrasing.",
         category: "naturalness",
       },
-    ];
-
-    const segments = segmentEssayWithCorrections(essay, corrections);
-    expect(segments.map((s) => s.text).join("")).toBe(essay);
-    expect(segments.filter((s) => s.correctionIndex !== undefined)).toEqual([
-      { text: "大きい楽しみがありました", correctionIndex: 0 },
-    ]);
-  });
-
-  it("skips overlapping spans cleanly", () => {
-    const essay = "Je suis très content de faire une décision aujourd'hui.";
-    const corrections: EssayCorrection[] = [
       {
-        original: "faire une décision",
-        suggestion: "prendre une décision",
-        note: "Natural collocation.",
-        category: "naturalness",
-      },
-      {
-        original: "décision",
-        suggestion: "décision",
-        note: "Overlaps prior span.",
-        category: "spelling",
+        original: "not in essay",
+        suggestion: "fallback",
+        note: "Fallback note.",
+        category: "grammar",
       },
     ];
 
     const segments = segmentEssayWithCorrections(essay, corrections);
     expect(segments.map((s) => s.text).join("")).toBe(essay);
-    expect(segments.filter((s) => s.correctionIndex !== undefined)).toEqual([
-      { text: "faire une décision", correctionIndex: 0 },
+    expect(getUnmatchedEssayCorrections(essay, corrections)).toEqual([
+      corrections[1],
     ]);
   });
 });

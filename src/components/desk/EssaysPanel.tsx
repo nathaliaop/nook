@@ -628,6 +628,7 @@ export function EssaysPanel() {
               <GradingFeedback
                 language={latestResult.language}
                 grading={latestResult.grading}
+                essayText={latestResult.essayText}
               />
             </div>
           )}
@@ -667,7 +668,11 @@ export function EssaysPanel() {
                   essayText={entry.essayText}
                   corrections={entry.grading.corrections}
                 />
-                <GradingFeedback language={entry.language} grading={entry.grading} />
+                <GradingFeedback
+                  language={entry.language}
+                  grading={entry.grading}
+                  essayText={entry.essayText}
+                />
               </article>
             ))
           )}

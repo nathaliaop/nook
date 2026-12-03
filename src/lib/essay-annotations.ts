@@ -1,10 +1,17 @@
-import type { EssayCorrection, EssayCorrectionCategory, UiLocale } from "@/types/nook";
+import type {
+  EssayAspectScores,
+  EssayCorrection,
+  EssayCorrectionCategory,
+  Language,
+  UiLocale,
+} from "@/types/nook";
 
 const VALID_CATEGORIES = new Set<EssayCorrectionCategory>([
   "accent",
   "spelling",
   "grammar",
   "naturalness",
+  "kanji",
 ]);
 
 function stripDiacriticsLower(text: string): string {
@@ -39,13 +46,23 @@ const SPELLING_NOTE_RE =
   /\b(spell|spelling|typo|misspell|orthograph|ortograf|grafia|escrita|digitaç|digitac)\b/i;
 
 /**
- * Determine the correction category for display on essay popovers and suggestion cards.
- * Respects valid AI-provided categories while accurately classifying legacy archived
- * essays and enforcing "accent" whenever only diacritics differ.
+ * Only grammar, naturalness, and kanji corrections need an explanatory note.
+ * Accent and spelling slips are self-explanatory from `original → suggestion`.
  */
-export function resolveEssayCorrectionCategory(
-  correction: Pick<EssayCorrection, "original" | "suggestion" | "note" | "category">
-): EssayCorrectionCategory {
+export function correctionNeedsNote(category: EssayCorrectionCategory): boolean {
+  return category !== "accent" && category !== "spelling";
+}
+
+/**
+ * Normalize an incoming AI correction category while enforcing "accent"
+ * whenever only diacritics differ between `original` and `suggestion`.
+ */
+export function resolveEssayCorrectionCategory(correction: {
+  original: string;
+  suggestion: string;
+  note: string;
+  category?: EssayCorrectionCategory;
+}): EssayCorrectionCategory {
   const orig = correction.original.normalize("NFC").trim();
   const sugg = correction.suggestion.normalize("NFC").trim();
   if (orig && sugg && orig !== sugg && stripDiacriticsLower(orig) === stripDiacriticsLower(sugg)) {
@@ -61,7 +78,11 @@ export function resolveEssayCorrectionCategory(
   if (SPELLING_NOTE_RE.test(note)) return "spelling";
 
   const singleWord = !/\s/.test(orig) && !/\s/.test(sugg);
-  if (singleWord && orig.length >= 3 && smallLevenshtein(stripDiacriticsLower(orig), stripDiacriticsLower(sugg)) <= 2) {
+  if (
+    singleWord &&
+    orig.length >= 3 &&
+    smallLevenshtein(stripDiacriticsLower(orig), stripDiacriticsLower(sugg)) <= 2
+  ) {
     return "spelling";
   }
 
@@ -82,6 +103,8 @@ export function getEssayCategoryLabel(
         return "Gramática";
       case "naturalness":
         return "Naturalidade";
+      case "kanji":
+        return "Kanji";
     }
   }
   switch (category) {
@@ -93,7 +116,66 @@ export function getEssayCategoryLabel(
       return "Grammar";
     case "naturalness":
       return "Naturalness";
+    case "kanji":
+      return "Kanji";
   }
+}
+
+export function getEssayAspectLabel(
+  key: keyof EssayAspectScores,
+  locale: UiLocale
+): string {
+  if (locale === "pt") {
+    switch (key) {
+      case "grammar":
+        return "Gramática";
+      case "naturalness":
+        return "Naturalidade";
+      case "spelling":
+        return "Grafia";
+      case "accents":
+        return "Acentos";
+      case "kanji":
+        return "Kanji";
+    }
+  }
+  switch (key) {
+    case "grammar":
+      return "Grammar";
+    case "naturalness":
+      return "Naturalness";
+    case "spelling":
+      return "Spelling";
+    case "accents":
+      return "Accents";
+    case "kanji":
+      return "Kanji";
+  }
+}
+
+function clampScore(value: unknown, fallback: number): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return Math.max(0, Math.min(100, Math.round(fallback)));
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export function sanitizeEssayAspectScores(
+  raw: unknown,
+  language: Language,
+  fallbackOverall: number
+): EssayAspectScores {
+  const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const base: EssayAspectScores = {
+    grammar: clampScore(obj.grammar, fallbackOverall),
+    naturalness: clampScore(obj.naturalness, fallbackOverall),
+    spelling: clampScore(obj.spelling, fallbackOverall),
+  };
+  if (language === "FR") {
+    base.accents = clampScore(obj.accents ?? obj.accent, fallbackOverall);
+  } else {
+    base.kanji = clampScore(obj.kanji, fallbackOverall);
+  }
+  return base;
 }
 
 export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
@@ -110,17 +192,24 @@ export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
     const original = typeof obj.original === "string" ? obj.original.normalize("NFC").trim() : "";
     const suggestion =
       typeof obj.suggestion === "string" ? obj.suggestion.normalize("NFC").trim() : "";
-    const note = typeof obj.note === "string" ? obj.note.trim() : "";
+    const rawNote = typeof obj.note === "string" ? obj.note.trim() : "";
     if (!original || !suggestion) continue;
     const rawCat =
-      typeof obj.category === "string" ? (obj.category.trim().toLowerCase() as EssayCorrectionCategory) : undefined;
+      typeof obj.category === "string"
+        ? (obj.category.trim().toLowerCase() as EssayCorrectionCategory)
+        : undefined;
     const category = resolveEssayCorrectionCategory({
       original,
       suggestion,
-      note,
+      note: rawNote,
       category: rawCat && VALID_CATEGORIES.has(rawCat) ? rawCat : undefined,
     });
-    out.push({ original, suggestion, note, category });
+    out.push({
+      original,
+      suggestion,
+      note: correctionNeedsNote(category) ? rawNote : "",
+      category,
+    });
   }
   return out;
 }
@@ -157,7 +246,10 @@ export function segmentEssayWithCorrections(
   const overlaps = (start: number, end: number) =>
     occupied.some((r) => start < r.end && end > r.start);
 
-  const findMatch = (needle: string, caseInsensitive: boolean): { start: number; end: number } | null => {
+  const findMatch = (
+    needle: string,
+    caseInsensitive: boolean
+  ): { start: number; end: number } | null => {
     const cleanNeedle = needle.normalize("NFC").trim();
     if (!cleanNeedle) return null;
     const singleLatinWord = !/\s/.test(cleanNeedle) && !CJK_CHAR_RE.test(cleanNeedle);
@@ -212,4 +304,23 @@ export function segmentEssayWithCorrections(
   }
 
   return out;
+}
+
+/**
+ * Returns only corrections that failed to match a verbatim span inside `essayText`.
+ * Normally empty when the AI quotes `original` verbatim.
+ */
+export function getUnmatchedEssayCorrections(
+  essayText: string,
+  corrections: EssayCorrection[]
+): EssayCorrection[] {
+  if (corrections.length === 0) return [];
+  const segments = segmentEssayWithCorrections(essayText, corrections);
+  const matched = new Set<number>();
+  for (const seg of segments) {
+    if (seg.correctionIndex !== undefined) {
+      matched.add(seg.correctionIndex);
+    }
+  }
+  return corrections.filter((_, idx) => !matched.has(idx));
 }
