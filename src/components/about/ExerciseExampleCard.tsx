@@ -856,7 +856,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
           {revealed && (
             <div className="space-y-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-3.5 text-xs">
               <div className="font-semibold text-[var(--nook-accent)]">
-                {t.study.natural}
+                {t.study.correct}
               </div>
               <div className="text-sm leading-loose text-[var(--nook-ink)]">
                 <RubyText

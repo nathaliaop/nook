@@ -518,7 +518,7 @@ export function SpeakCard({
                 result.passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
               }`}
             >
-              {result.passed ? t.study.natural : t.study.reviewPattern}
+              {result.passed ? t.study.correct : t.study.wrong}
             </div>
             <div className="leading-relaxed text-[var(--nook-ink)]">{result.feedback}</div>
             {result.pronunciationTip && (

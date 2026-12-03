@@ -75,6 +75,7 @@ export const PT_MESSAGES: Messages = {
     naturalPhrasing: "Forma natural",
     typePlaceholder: "digite...",
     correct: "Correto",
+    wrong: "Incorreto",
     notQuite: "Quase lá",
     watchAccent: "Atenção ao acento",
     watchSpelling: "Atenção à grafia",

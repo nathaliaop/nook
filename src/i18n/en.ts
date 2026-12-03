@@ -65,6 +65,7 @@ export interface Messages {
     naturalPhrasing: string;
     typePlaceholder: string;
     correct: string;
+    wrong: string;
     notQuite: string;
     watchAccent: string;
     watchSpelling: string;
@@ -312,6 +313,7 @@ export const EN_MESSAGES: Messages = {
     naturalPhrasing: "Natural phrasing",
     typePlaceholder: "type...",
     correct: "Correct",
+    wrong: "Wrong",
     notQuite: "Not quite",
     watchAccent: "Watch the accent",
     watchSpelling: "Watch the spelling",

@@ -244,7 +244,7 @@ export function ProductionFeedbackCard({
     <div className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${outerTone}`}>
       <div className="space-y-1">
         <div className={`font-semibold ${labelTone}`}>
-          {passed ? t.study.natural : t.study.reviewPattern}
+          {passed ? t.study.correct : t.study.wrong}
         </div>
         {feedback && (
           <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
