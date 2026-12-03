@@ -16,7 +16,13 @@ import { speakText } from "@/lib/audio/tts";
 import { hasUnstudiedKanji } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { ListenCard } from "@/components/study/ListenCard";
-import { ProductionFeedbackCard } from "@/components/study/ProductionFeedbackCard";
+import {
+  ClozeFeedbackCard,
+  ClozeSlipBlank,
+  ProductionFeedbackCard,
+  SlippedAnswerPreview,
+} from "@/components/study/ProductionFeedbackCard";
+import type { MinorSlip } from "@/lib/minor-slips";
 import { RubyText } from "@/components/study/RubyText";
 import { SpeakCard } from "@/components/study/SpeakCard";
 import { useMessages } from "@/i18n/useMessages";
@@ -162,6 +168,7 @@ export function LessonPracticeDeck({
     feedback: string;
     modelAnswer?: string;
     accentHint?: string;
+    minorSlips?: MinorSlip[];
   } | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
@@ -363,6 +370,7 @@ export function LessonPracticeDeck({
           passed?: boolean;
           feedback?: string;
           modelAnswer?: string;
+          minorSlips?: MinorSlip[];
           error?: string;
         };
         if (!res.ok) {
@@ -378,6 +386,7 @@ export function LessonPracticeDeck({
           passed: Boolean(data.passed),
           feedback: data.feedback ?? p.explanation,
           modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+          minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
         });
         setRevealed(true);
       } catch {
@@ -770,18 +779,22 @@ export function LessonPracticeDeck({
                         <span className="text-xs text-[var(--nook-ink-muted)]">
                           {p.baseVerb} →
                         </span>
-                        <input
-                          type="text"
-                          maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
-                          value={textInput}
-                          onChange={handleTypedInputChange}
-                          onKeyDown={(e) => {
-                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                            if (e.key === "Enter" && !revealed) void checkTypedCard();
-                          }}
-                          placeholder="type..."
-                          className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
-                        />
+                        {revealed && evalResult?.passed && evalResult.accentHint ? (
+                          <ClozeSlipBlank typed={textInput} corrected={evalResult.accentHint} />
+                        ) : (
+                          <input
+                            type="text"
+                            maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                            value={textInput}
+                            onChange={handleTypedInputChange}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                              if (e.key === "Enter" && !revealed) void checkTypedCard();
+                            }}
+                            placeholder="type..."
+                            className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
+                          />
+                        )}
                       </span>
                       <span>
                         {currentItem.language === "JP" ? (
@@ -792,28 +805,14 @@ export function LessonPracticeDeck({
                       </span>
                     </div>
                     {evalResult && (
-                      <div
-                        className={`space-y-1 rounded-xl border p-3.5 text-xs ${
-                          evalResult.passed
-                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                            : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
-                        }`}
-                      >
-                        <div
-                          className={`font-semibold ${
-                            evalResult.passed
-                              ? "text-[var(--nook-accent)]"
-                              : "text-[var(--nook-warn)]"
-                          }`}
-                        >
-                          {evalResult.passed
-                            ? evalResult.accentHint
-                              ? `${t.study.correct}. ${t.study.watchAccent}: ${evalResult.accentHint}`
-                              : t.study.correct
-                            : `${t.study.expected}: ${p.answerDisplay}`}
-                        </div>
-                        <div className="text-[var(--nook-ink)]">{evalResult.feedback}</div>
-                      </div>
+                      <ClozeFeedbackCard
+                        passed={evalResult.passed}
+                        feedback={evalResult.feedback}
+                        expectedDisplay={p.answerDisplay}
+                        typedAnswer={textInput}
+                        accentHint={evalResult.accentHint}
+                        exactLabel={t.study.correct}
+                      />
                     )}
                   </div>
                 );
@@ -839,6 +838,10 @@ export function LessonPracticeDeck({
                     : locale === "pt"
                       ? "Escreva em francês..."
                       : "Write in French...";
+                const activeMinorSlips =
+                  revealed && evalResult?.passed && evalResult.minorSlips?.length
+                    ? evalResult.minorSlips
+                    : null;
                 return (
                   <div className="space-y-3.5">
                     {isProduce ? (
@@ -866,16 +869,24 @@ export function LessonPracticeDeck({
                         )}
                       </>
                     )}
-                    <textarea
-                      rows={3}
-                      maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
-                      value={textInput}
-                      onChange={handleTypedInputChange}
-                      onPaste={answerLimitWarning.handlePaste}
-                      onKeyDown={answerLimitWarning.handleKeyDown}
-                      placeholder={isProduce ? producePlaceholder : p.placeholder}
-                      className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                    />
+                    {activeMinorSlips ? (
+                      <SlippedAnswerPreview
+                        answer={textInput}
+                        minorSlips={activeMinorSlips}
+                        minHeightClass="min-h-[100px]"
+                      />
+                    ) : (
+                      <textarea
+                        rows={3}
+                        maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                        value={textInput}
+                        onChange={handleTypedInputChange}
+                        onPaste={answerLimitWarning.handlePaste}
+                        onKeyDown={answerLimitWarning.handleKeyDown}
+                        placeholder={isProduce ? producePlaceholder : p.placeholder}
+                        className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      />
+                    )}
                     {answerLimitWarning.reason && (
                       <p className={INPUT_LIMIT_WARNING_CLASS}>
                         {formatInputLimitWarning({
@@ -904,6 +915,7 @@ export function LessonPracticeDeck({
                         feedback={evalResult.feedback}
                         modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
                         userAnswer={textInput}
+                        minorSlips={evalResult.minorSlips}
                         language={currentItem.language}
                         studiedKanji={studiedKanji}
                       />

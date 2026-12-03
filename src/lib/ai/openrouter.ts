@@ -1,9 +1,11 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
 import { recordAiUsageEvent } from "@/lib/ai/credits";
+import { buildCurriculumSyllabusIndex } from "@/lib/ai/curriculum-syllabus";
 import {
   filterKanaFlagsToStudiedKanji,
   getBkbKanjiUnitCodeMap,
 } from "@/lib/furigana";
+import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
@@ -368,7 +370,12 @@ export async function evaluateProductionAnswer(params: {
   requiredKeywords: string[];
   explanation: string;
   uiLocale?: UiLocale;
-}): Promise<{ passed: boolean; feedback: string; modelAnswer: string }> {
+}): Promise<{
+  passed: boolean;
+  feedback: string;
+  modelAnswer: string;
+  minorSlips?: MinorSlip[];
+}> {
   const isPt = params.uiLocale === "pt";
   const isProduce = params.exerciseType === "produce";
   const cleaned = params.userAnswer.trim();
@@ -387,9 +394,10 @@ export async function evaluateProductionAnswer(params: {
 
   if (isOpenRouterConfigured()) {
     try {
+      const minorSlipRule = `If \`passed\` is true and the learner got the grammar and meaning right, but made a minor spelling, typo, or accent slip (for example "plusiers" instead of "plusieurs", or "verifiees" instead of "vérifiées"), list only those exact word pairs in \`minorSlips\` as [{"typed": "plusiers", "corrected": "plusieurs"}] and set \`modelAnswer\` to the learner's sentence with only those slips fixed. Leave \`minorSlips\` as [] when there are no spelling or accent slips (never put valid alternative phrasing or word choices into \`minorSlips\`).`;
       const systemPrompt = isProduce
-        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string} where \`modelAnswer\` is \`referenceAnswer\` (so the learner also sees the lesson phrasing).`
-        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string}.`;
+        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${minorSlipRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, "minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when there are no slips (so the learner also sees the lesson phrasing).`
+        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${minorSlipRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, "minorSlips": [{"typed": string, "corrected": string}]}.`;
 
       const userPayload = isProduce
         ? {
@@ -427,11 +435,15 @@ export async function evaluateProductionAnswer(params: {
         passed?: boolean;
         feedback?: string;
         modelAnswer?: string;
+        minorSlips?: unknown;
       }>(raw);
+      const passed = Boolean(parsed.passed);
+      const minorSlips = passed ? sanitizeMinorSlips(parsed.minorSlips, cleaned) : [];
       return {
-        passed: Boolean(parsed.passed),
+        passed,
         feedback: parsed.feedback?.trim() || params.explanation,
         modelAnswer: parsed.modelAnswer?.trim() || params.sampleAnswer,
+        ...(minorSlips.length > 0 ? { minorSlips } : {}),
       };
     } catch (err) {
       if (err instanceof AiUpstreamError) throw err;
@@ -496,6 +508,7 @@ export async function askNookTutor(params: {
 
   if (isOpenRouterConfigured()) {
     try {
+      const syllabusIndex = buildCurriculumSyllabusIndex(params.language);
       const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
       const userPrompt =
         history.length > 0
@@ -507,7 +520,7 @@ export async function askNookTutor(params: {
         surface: "ask",
         source: params.source,
         uiLocale: params.uiLocale,
-        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card.\n${contextHeader}`,
+        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. When citing a Minna no Nihongo or Défi lesson number or level, ONLY cite lessons verified in the Curriculum Syllabus Index below. Never guess a lesson number from the current card. If a grammar point is not in the index, say so honestly.\n${contextHeader}\n\nCurriculum Syllabus Index:\n${syllabusIndex}`,
         history,
         user: userPrompt,
       });

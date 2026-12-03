@@ -57,8 +57,11 @@ export interface Messages {
     askPlaceholder: string;
     thinking: string;
     natural: string;
+    almostThere: string;
     reviewPattern: string;
     anotherWay: string;
+    smallFix: string;
+    accentLabel: string;
     naturalPhrasing: string;
     typePlaceholder: string;
     correct: string;
@@ -300,8 +303,11 @@ export const EN_MESSAGES: Messages = {
     askPlaceholder: "Ask anything about this card (e.g. nuance, grammar, particles)...",
     thinking: "Thinking...",
     natural: "Natural",
+    almostThere: "Almost there",
     reviewPattern: "Needs adjustment",
     anotherWay: "Another way",
+    smallFix: "Small fix",
+    accentLabel: "Accent",
     naturalPhrasing: "Natural phrasing",
     typePlaceholder: "type...",
     correct: "Correct",

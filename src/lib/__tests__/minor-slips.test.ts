@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { buildCurriculumSyllabusIndex } from "@/lib/ai/curriculum-syllabus";
+import {
+  diffWordChars,
+  sanitizeMinorSlips,
+  segmentSentenceWithSlips,
+} from "@/lib/minor-slips";
+
+describe("Minor spelling and accent slip helpers", () => {
+  it("sanitizes AI minorSlips to only real changed words present in the learner answer", () => {
+    const answer =
+      "Bien que l'anglais soit la langue la plus utile, on trouve du contenu dans plusiers langues.";
+
+    expect(
+      sanitizeMinorSlips(
+        [
+          { typed: "plusiers", corrected: "plusieurs" },
+          { typed: "plusiers", corrected: "plusieurs" }, // duplicate
+          { typed: "langues", corrected: "langues" }, // identical
+          { typed: "notpresent", corrected: "present" }, // absent from answer
+          { typed: 123, corrected: "bad" }, // invalid shape
+        ],
+        answer
+      )
+    ).toEqual([{ typed: "plusiers", corrected: "plusieurs" }]);
+  });
+
+  it("highlights only changed characters across accent slips and missing letters", () => {
+    const accentDiff = diffWordChars("verifiées", "vérifiées");
+    expect(accentDiff.typedSegments).toEqual([
+      { text: "v", changed: false },
+      { text: "e", changed: true },
+      { text: "rifiées", changed: false },
+    ]);
+    expect(accentDiff.correctedSegments).toEqual([
+      { text: "v", changed: false },
+      { text: "é", changed: true },
+      { text: "rifiées", changed: false },
+    ]);
+
+    const doubleAccent = diffWordChars("verifiee", "vérifiée");
+    expect(doubleAccent.correctedSegments.filter((s) => s.changed).map((s) => s.text)).toEqual([
+      "é",
+      "é",
+    ]);
+
+    const typoDiff = diffWordChars("plusiers", "plusieurs");
+    expect(typoDiff.correctedSegments).toEqual([
+      { text: "plusie", changed: false },
+      { text: "u", changed: true },
+      { text: "rs", changed: false },
+    ]);
+  });
+
+  it("segments full sentences without matching partial words", () => {
+    const slips = [{ typed: "plusiers", corrected: "plusieurs" }];
+    const typedSegs = segmentSentenceWithSlips(
+      "On trouve du contenu dans plusiers langues.",
+      slips,
+      "typed"
+    );
+    expect(typedSegs).toEqual([
+      { text: "On trouve du contenu dans " },
+      { text: "plusiers", slip: slips[0] },
+      { text: " langues." },
+    ]);
+
+    const fixedSegs = segmentSentenceWithSlips(
+      "On trouve du contenu dans plusieurs langues.",
+      slips,
+      "corrected"
+    );
+    expect(fixedSegs).toEqual([
+      { text: "On trouve du contenu dans " },
+      { text: "plusieurs", slip: slips[0] },
+      { text: " langues." },
+    ]);
+  });
+});
+
+describe("Ask nook curriculum syllabus index", () => {
+  it("grounds MNN and Défi lesson numbers in nook's real lesson recaps", () => {
+    const jpIndex = buildCurriculumSyllabusIndex("JP");
+    expect(jpIndex).toContain("MNN L18:");
+    expect(jpIndex).toContain("ことができます");
+    expect(jpIndex).toContain("MNN L38:");
+    expect(jpIndex).toContain("Nominalizer の");
+
+    const frIndex = buildCurriculumSyllabusIndex("FR");
+    expect(frIndex).toContain("Défi 3 U5:");
+  });
+});

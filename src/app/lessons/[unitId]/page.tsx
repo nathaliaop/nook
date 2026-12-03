@@ -32,6 +32,7 @@ import {
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
+import { ClozeFeedbackCard } from "@/components/study/ProductionFeedbackCard";
 import { RubyText } from "@/components/study/RubyText";
 import {
   areLessonRecapPtOverlaysLoaded,
@@ -302,30 +303,36 @@ function FormationQuickDrill({
             </div>
 
             {checked && (
-              <div
-                className={`rounded-lg border px-3 py-2 text-xs ${
-                  checked.correct
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                }`}
-              >
-                {checked.correct ? (
-                  <span className="font-medium">
-                    {checked.accentHint
-                      ? isPt
-                        ? `Correto. Atenção ao acento: ${checked.accentHint}`
-                        : `Correct. Watch the accent: ${checked.accentHint}`
-                      : `${isPt ? "Correto" : "Correct"}: ${current.displayAnswer}`}
-                  </span>
-                ) : (
-                  <span>
-                    {isPt ? "Esperado: " : "Expected: "}
-                    <strong className="font-semibold text-[var(--nook-ink)]">
-                      {current.displayAnswer}
-                    </strong>
-                  </span>
-                )}
-              </div>
+              checked.correct && checked.accentHint ? (
+                <ClozeFeedbackCard
+                  passed
+                  feedback=""
+                  expectedDisplay={current.displayAnswer}
+                  typedAnswer={input}
+                  accentHint={checked.accentHint}
+                />
+              ) : (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-xs ${
+                    checked.correct
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                  }`}
+                >
+                  {checked.correct ? (
+                    <span className="font-medium">
+                      {`${isPt ? "Correto" : "Correct"}: ${current.displayAnswer}`}
+                    </span>
+                  ) : (
+                    <span>
+                      {isPt ? "Esperado: " : "Expected: "}
+                      <strong className="font-semibold text-[var(--nook-ink)]">
+                        {current.displayAnswer}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              )
             )}
           </div>
         )
