@@ -232,7 +232,7 @@ export function AnnotatedEssayText({
           const isOpen = activeIndex === corrIdx;
           return (
             <Fragment key={idx}>
-              <span className="text-[var(--nook-ink-muted)] line-through decoration-[1px] decoration-[var(--nook-ink-muted)]/45">
+              <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
                 {seg.text}
               </span>{" "}
               {hasNote ? (
