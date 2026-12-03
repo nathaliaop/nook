@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { isSameProductionAnswer } from "@/components/study/ProductionFeedbackCard";
-import { buildCurriculumSyllabusIndex } from "@/lib/ai/curriculum-syllabus";
+import {
+  buildCurriculumSyllabusIndex,
+  lookupCurriculumSyllabus,
+} from "@/lib/ai/curriculum-syllabus";
 import {
   applyMinorSlipsToSentence,
   diffWordChars,
@@ -97,7 +100,7 @@ describe("Minor spelling and accent slip helpers", () => {
   });
 });
 
-describe("Ask nook curriculum syllabus index", () => {
+describe("Ask nook curriculum syllabus tool lookup", () => {
   it("grounds MNN and Défi lesson numbers in nook's real lesson recaps", () => {
     const jpIndex = buildCurriculumSyllabusIndex("JP");
     expect(jpIndex).toContain("MNN L18:");
@@ -107,5 +110,17 @@ describe("Ask nook curriculum syllabus index", () => {
 
     const frIndex = buildCurriculumSyllabusIndex("FR");
     expect(frIndex).toContain("Défi 3 U5:");
+  });
+
+  it("searches by romaji, kana, lessonCode, and French grammar patterns cleanly", () => {
+    const romajiKoto = lookupCurriculumSyllabus({ language: "JP", query: "koto" });
+    expect(romajiKoto).toContain("MNN L18 (Shokyū I / N5)");
+    expect(romajiKoto).toContain("ことができます");
+
+    const byLessonCode = lookupCurriculumSyllabus({ language: "JP", lessonCode: "L32" });
+    expect(byLessonCode).toContain("MNN L32 (Shokyū II / N4)");
+
+    const frConcession = lookupCurriculumSyllabus({ language: "FR", query: "bien que" });
+    expect(frConcession).toContain("Défi 3 U5");
   });
 });

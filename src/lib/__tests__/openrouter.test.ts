@@ -337,4 +337,110 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       "https://preview.example.com"
     );
   });
+
+  it("executes lookup_curriculum_syllabus via tool calling only when Ask nook needs syllabus verification", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-123456";
+    const { askNookTutor, askNookTutorWithAudio } = await import("@/lib/ai/openrouter");
+
+    const bodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        bodies.push(body);
+        const callIndex = bodies.length;
+        // Call 1 (typed): model invokes lookup_curriculum_syllabus
+        if (callIndex === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    role: "assistant",
+                    content: null,
+                    tool_calls: [
+                      {
+                        id: "call_1",
+                        type: "function",
+                        function: {
+                          name: "lookup_curriculum_syllabus",
+                          arguments: JSON.stringify({ language: "JP", query: "koto" }),
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Call 2 (typed final): model replies using tool output
+        if (callIndex === 2) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    role: "assistant",
+                    content: "A nominalização com こと entra na Lição 18 do Minna no Nihongo.",
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Call 3 (voice direct): no tool call needed, single round-trip JSON
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: JSON.stringify({
+                    transcript: "Why use bien que here?",
+                    answer: "Because bien que always takes the subjunctive.",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const typedAnswer = await askNookTutor({
+      language: "JP",
+      cardContext: "MNN L33 card",
+      question: "Qual lição ensina o koto?",
+      weakSpots: [],
+      uiLocale: "pt",
+    });
+
+    expect(typedAnswer).toContain("Lição 18");
+    expect(bodies).toHaveLength(2);
+    // Turn 1 includes tool definition without dumping the entire syllabus into the system prompt
+    expect(Array.isArray(bodies[0].tools)).toBe(true);
+    const turn1Messages = bodies[0].messages as Array<{ role: string; content: string }>;
+    expect(turn1Messages[0].content).not.toContain("MNN L18:");
+    // Turn 2 sends back the local tool lookup containing MNN L18
+    const turn2Messages = bodies[1].messages as Array<{ role: string; content: string }>;
+    const toolMsg = turn2Messages.find((m) => m.role === "tool");
+    expect(toolMsg?.content).toContain("MNN L18 (Shokyū I / N5)");
+
+    const voiceResult = await askNookTutorWithAudio({
+      language: "FR",
+      cardContext: "Défi 3 U5 card",
+      audioBase64Wav: "UklGRiQAAABXQVZFZm10IBAAAAABAAEA",
+      weakSpots: [],
+      uiLocale: "en",
+    });
+    expect(voiceResult).toEqual({
+      transcript: "Why use bien que here?",
+      answer: "Because bien que always takes the subjunctive.",
+    });
+    expect(bodies).toHaveLength(3);
+  });
 });

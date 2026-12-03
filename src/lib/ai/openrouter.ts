@@ -1,6 +1,9 @@
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
 import { recordAiUsageEvent } from "@/lib/ai/credits";
-import { buildCurriculumSyllabusIndex } from "@/lib/ai/curriculum-syllabus";
+import {
+  buildCurriculumSyllabusIndex,
+  lookupCurriculumSyllabus,
+} from "@/lib/ai/curriculum-syllabus";
 import {
   filterKanaFlagsToStudiedKanji,
   getBkbKanjiUnitCodeMap,
@@ -477,6 +480,282 @@ export async function evaluateProductionAnswer(params: {
   };
 }
 
+const CURRICULUM_SYLLABUS_TOOL = {
+  type: "function" as const,
+  function: {
+    name: "lookup_curriculum_syllabus",
+    description:
+      "Look up which Minna no Nihongo (L1-L50) or Défi (1-3) lesson teaches a grammar point, or check what a specific lesson number covers. Call this before citing any textbook lesson number or level.",
+    parameters: {
+      type: "object",
+      properties: {
+        language: {
+          type: "string",
+          enum: ["JP", "FR", "ALL"],
+          description: "JP for Minna no Nihongo, FR for Défi, or ALL for both.",
+        },
+        query: {
+          type: "string",
+          description:
+            "Optional grammar point, particle, or keyword to search (e.g. 'こと', 'koto', 'bien que', 'passive', 'nominalizer').",
+        },
+        lessonCode: {
+          type: "string",
+          description:
+            "Optional specific lesson to inspect (e.g. 'MNN L18', 'L32', 'Défi 3 U5').",
+        },
+      },
+      required: ["language"],
+    },
+  },
+};
+
+interface OpenRouterToolCall {
+  id: string;
+  type?: string;
+  function?: {
+    name?: string;
+    arguments?: string;
+  };
+}
+
+interface OpenRouterAskResponse {
+  model?: string;
+  usage?: unknown;
+  choices?: Array<{
+    message?: {
+      role?: string;
+      content?: string | null;
+      tool_calls?: OpenRouterToolCall[];
+    };
+  }>;
+}
+
+function executeSyllabusToolCall(
+  rawArgs: string | undefined,
+  defaultLanguage: Language | "ALL"
+): string {
+  try {
+    const parsed = rawArgs ? (JSON.parse(rawArgs) as Record<string, unknown>) : {};
+    const lang =
+      parsed.language === "JP" || parsed.language === "FR" || parsed.language === "ALL"
+        ? parsed.language
+        : defaultLanguage;
+    return lookupCurriculumSyllabus({
+      language: lang,
+      query: typeof parsed.query === "string" ? parsed.query : undefined,
+      lessonCode: typeof parsed.lessonCode === "string" ? parsed.lessonCode : undefined,
+    });
+  } catch {
+    return lookupCurriculumSyllabus({ language: defaultLanguage });
+  }
+}
+
+async function callOpenRouterAskWithTools(params: {
+  model: string;
+  system: string;
+  history: Array<{ role: "user" | "assistant"; text: string }>;
+  userContent:
+    | string
+    | Array<
+        | { type: "text"; text: string }
+        | { type: "input_audio"; input_audio: { data: string; format: "wav" } }
+      >;
+  defaultLanguage: Language | "ALL";
+  expectJsonFinal?: boolean;
+  source?: string;
+  uiLocale?: UiLocale;
+}): Promise<string> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey) {
+    throw new AiUpstreamError("AI service is not configured on this server.");
+  }
+
+  const baseMessages: Array<Record<string, unknown>> = [
+    { role: "system", content: params.system },
+    ...params.history.map((m) => ({ role: m.role, content: m.text })),
+    { role: "user", content: params.userContent },
+  ];
+
+  const sendRequest = async (
+    messages: Array<Record<string, unknown>>,
+    opts: { withTools: boolean; jsonFormat?: boolean }
+  ): Promise<{ res: Response; model: string }> => {
+    const sendSingle = (model: string, withTools: boolean, jsonFormat: boolean) => {
+      const useJson = jsonFormat && !withTools && !model.startsWith("anthropic/");
+      return fetch(OPENROUTER_URL, {
+        method: "POST",
+        headers: buildOpenRouterHeaders(apiKey),
+        body: JSON.stringify({
+          model,
+          messages,
+          ...(withTools
+            ? { tools: [CURRICULUM_SYLLABUS_TOOL], tool_choice: "auto" }
+            : {}),
+          ...(useJson ? { response_format: { type: "json_object" } } : {}),
+          temperature: 0.25,
+        }),
+        signal: AbortSignal.timeout(35_000),
+      });
+    };
+
+    let activeModel = params.model;
+    let res: Response;
+    try {
+      res = await sendSingle(activeModel, opts.withTools, Boolean(opts.jsonFormat));
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.name === "TimeoutError";
+      throw new AiUpstreamError(
+        isTimeout
+          ? params.uiLocale === "pt"
+            ? "A IA demorou demais para responder. Tente novamente em instantes."
+            : "AI took too long to respond. Please try again in a moment."
+          : formatOpenRouterErrorMessage({
+              surface: "ask",
+              isCreditsError: false,
+              uiLocale: params.uiLocale,
+            })
+      );
+    }
+
+    let errorBody = "";
+    if (!res.ok) {
+      errorBody = await res.text().catch(() => "");
+      const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+      console.error("[openrouter] upstream error", {
+        surface: "ask",
+        model: activeModel,
+        status: res.status,
+        body: errorBody.slice(0, 300),
+      });
+
+      if (!creditsIssue && res.status !== 401) {
+        // If a provider rejects tool calling on multimodal audio (HTTP 400),
+        // retry cleanly once without tools and with the compact syllabus appended.
+        if (res.status === 400 && opts.withTools) {
+          const fallbackMessages = messages.map((m, idx) =>
+            idx === 0 && typeof m.content === "string"
+              ? {
+                  ...m,
+                  content: `${m.content}\n\nCurriculum Syllabus Index:\n${buildCurriculumSyllabusIndex(params.defaultLanguage)}`,
+                }
+              : m
+          );
+          try {
+            const retryNoTools = await fetch(OPENROUTER_URL, {
+              method: "POST",
+              headers: buildOpenRouterHeaders(apiKey),
+              body: JSON.stringify({
+                model: activeModel,
+                messages: fallbackMessages,
+                temperature: 0.25,
+              }),
+              signal: AbortSignal.timeout(35_000),
+            });
+            if (retryNoTools.ok) {
+              return { res: retryNoTools, model: activeModel };
+            }
+          } catch {
+            // Continue to fallback models below
+          }
+        }
+
+        const fallbacks = Array.from(
+          new Set([getFastModel(), DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+        ).filter((candidate) => candidate !== activeModel);
+
+        for (const fallbackModel of fallbacks) {
+          try {
+            const retryRes = await sendSingle(
+              fallbackModel,
+              opts.withTools,
+              Boolean(opts.jsonFormat)
+            );
+            activeModel = fallbackModel;
+            res = retryRes;
+            if (res.ok) {
+              errorBody = "";
+              break;
+            }
+            errorBody = await res.text().catch(() => "");
+            if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+              break;
+            }
+          } catch {
+            // Try next fallback model
+          }
+        }
+      }
+    }
+
+    if (!res.ok) {
+      const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+      throw new AiUpstreamError(
+        formatOpenRouterErrorMessage({
+          surface: "ask",
+          isCreditsError: creditsIssue,
+          uiLocale: params.uiLocale,
+          status: res.status,
+        }),
+        { status: res.status, isCreditsError: creditsIssue }
+      );
+    }
+
+    return { res, model: activeModel };
+  };
+
+  // Turn 1: let the model answer directly (~90% of questions) or call lookup_curriculum_syllabus
+  const turn1 = await sendRequest(baseMessages, { withTools: true });
+  const data1 = (await turn1.res.json()) as OpenRouterAskResponse;
+  void recordAiUsageEvent({
+    surface: "ask",
+    source: params.source,
+    model: data1.model ?? turn1.model,
+    usage: data1.usage,
+  });
+
+  const msg1 = data1.choices?.[0]?.message;
+  const toolCalls = (msg1?.tool_calls ?? []).slice(0, 3);
+
+  if (toolCalls.length === 0) {
+    return (msg1?.content ?? "").trim();
+  }
+
+  // Execute tool call(s) locally in 0ms and send Turn 2 without tools (guaranteed final answer)
+  const toolMessages: Array<Record<string, unknown>> = toolCalls.map((tc) => ({
+    role: "tool",
+    tool_call_id: tc.id,
+    content:
+      tc.function?.name === "lookup_curriculum_syllabus"
+        ? executeSyllabusToolCall(tc.function.arguments, params.defaultLanguage)
+        : "Unknown tool.",
+  }));
+
+  const turn2Messages: Array<Record<string, unknown>> = [
+    ...baseMessages,
+    {
+      role: "assistant",
+      content: msg1?.content ?? null,
+      tool_calls: toolCalls,
+    },
+    ...toolMessages,
+  ];
+
+  const turn2 = await sendRequest(turn2Messages, {
+    withTools: false,
+    jsonFormat: Boolean(params.expectJsonFinal),
+  });
+  const data2 = (await turn2.res.json()) as OpenRouterAskResponse;
+  void recordAiUsageEvent({
+    surface: "ask",
+    source: params.source,
+    model: data2.model ?? turn2.model,
+    usage: data2.usage,
+  });
+
+  return (data2.choices?.[0]?.message?.content ?? "").trim();
+}
+
 export async function askNookTutor(params: {
   language: Language | "ALL";
   cardContext: string;
@@ -508,21 +787,20 @@ export async function askNookTutor(params: {
 
   if (isOpenRouterConfigured()) {
     try {
-      const syllabusIndex = buildCurriculumSyllabusIndex(params.language);
       const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
       const userPrompt =
         history.length > 0
           ? params.question.trim() || (isPt ? "Pode continuar explicando?" : "Could you elaborate?")
           : `${contextHeader}\nQuestion: ${params.question.trim() || (isPt ? "Explique este ponto brevemente." : "Explain this briefly.")}`;
 
-      return await callOpenRouter({
+      return await callOpenRouterAskWithTools({
         model: getFastModel(),
-        surface: "ask",
+        defaultLanguage: params.language,
         source: params.source,
         uiLocale: params.uiLocale,
-        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. When citing a Minna no Nihongo or Défi lesson number or level, ONLY cite lessons verified in the Curriculum Syllabus Index below. Never guess a lesson number from the current card. If a grammar point is not in the index, say so honestly.\n${contextHeader}\n\nCurriculum Syllabus Index:\n${syllabusIndex}`,
+        system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. NEVER guess or invent Minna no Nihongo or Défi lesson numbers or levels from memory or from the current card. Whenever the learner asks which lesson teaches something, what a lesson covers, or whenever you want to cite a textbook lesson number, call the \`lookup_curriculum_syllabus\` tool first and cite ONLY lessons returned by it.\n${contextHeader}`,
         history,
-        user: userPrompt,
+        userContent: userPrompt,
       });
     } catch (err) {
       if (err instanceof AiUpstreamError) throw err;
@@ -589,20 +867,31 @@ export async function askNookTutorWithAudio(params: {
       : feedbackLanguageRule(params.uiLocale, params.language);
 
   const history = (params.history ?? []).slice(-16);
-  const syllabusIndex = buildCurriculumSyllabusIndex(params.language);
   const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
 
-  const raw = await callOpenRouterWithAudio({
+  const raw = await callOpenRouterAskWithTools({
     model: getFastModel(),
-    surface: "ask",
+    defaultLanguage: params.language,
+    expectJsonFinal: true,
+    source: params.source,
     uiLocale: params.uiLocale,
-    jsonMode: true,
     history,
-    audioBase64Wav: params.audioBase64Wav,
-    system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. When citing a Minna no Nihongo or Défi lesson number or level, ONLY cite lessons verified in the Curriculum Syllabus Index below. Never guess a lesson number from the current card. If a grammar point is not in the index, say so honestly. The learner asked their question by voice and may mix English or Portuguese with Japanese or French words. Transcribe what they said accurately in \`transcript\` (using natural script for any Japanese or French words they spoke) and write your text reply in \`answer\`. Return strict JSON: {"transcript": string, "answer": string}.\n${contextHeader}\n\nCurriculum Syllabus Index:\n${syllabusIndex}`,
-    userText: isPt
-      ? "Transcreva fielmente a pergunta falada no áudio anexado (incluindo palavras em japonês ou francês) e responda de forma clara e objetiva em JSON."
-      : "Accurately transcribe the spoken question in the attached audio (including any Japanese or French words) and answer it clearly and concisely in JSON.",
+    system: `You are nook, a calm, concise Japanese and French study tutor inside a side-panel chat. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Keep each reply to 2-5 crisp sentences (or short bullets when the learner asks for examples or comparisons). Respect the learner's unlocked curriculum (${boundary}) and avoid jumping far beyond their level unless they ask directly. Reference their Weak Spots only when directly relevant. Ground your answers in this current page/card context when applicable. If the learner asks a general or unrelated question (even in the other language), answer it directly without forcing a connection to the current card. NEVER guess or invent Minna no Nihongo or Défi lesson numbers or levels from memory or from the current card. Whenever the learner asks which lesson teaches something, what a lesson covers, or whenever you want to cite a textbook lesson number, call the \`lookup_curriculum_syllabus\` tool first and cite ONLY lessons returned by it. The learner asked their question by voice and may mix English or Portuguese with Japanese or French words. Once you are ready to answer (either directly or after calling the tool), transcribe what they said accurately in \`transcript\` (using natural script for any Japanese or French words they spoke) and write your text reply in \`answer\`. Return strict JSON: {"transcript": string, "answer": string}.\n${contextHeader}`,
+    userContent: [
+      {
+        type: "text",
+        text: isPt
+          ? "Transcreva fielmente a pergunta falada no áudio anexado (incluindo palavras em japonês ou francês) e responda de forma clara e objetiva em JSON."
+          : "Accurately transcribe the spoken question in the attached audio (including any Japanese or French words) and answer it clearly and concisely in JSON.",
+      },
+      {
+        type: "input_audio",
+        input_audio: {
+          data: params.audioBase64Wav,
+          format: "wav",
+        },
+      },
+    ],
   });
 
   const parsed = parseAiJson<{ transcript?: string; answer?: string }>(raw);

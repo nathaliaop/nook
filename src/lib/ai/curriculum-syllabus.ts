@@ -2,6 +2,7 @@ import { DEFI_1_LESSON_RECAPS } from "@/data/lesson-recaps-defi-1";
 import { DEFI_LESSON_RECAPS } from "@/data/lesson-recaps-defi";
 import { MNN_LESSON_RECAPS } from "@/data/lesson-recaps-mnn";
 import type { LessonRecap } from "@/data/lesson-recaps";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
 function formatUnitCode(unitId: string): string {
@@ -17,6 +18,19 @@ function formatUnitCode(unitId: string): string {
   return unitId;
 }
 
+function formatUnitLevel(unitId: string): string {
+  if (unitId.startsWith("mnn-")) {
+    const num = Number(unitId.slice(4));
+    if (Number.isFinite(num)) {
+      return num <= 25 ? "Shokyū I / N5" : "Shokyū II / N4";
+    }
+  }
+  if (unitId.startsWith("defi-1-")) return "Défi 1 / A1";
+  if (unitId.startsWith("defi-2-")) return "Défi 2 / A2";
+  if (unitId.startsWith("defi-3-")) return "Défi 3 / B1";
+  return "";
+}
+
 function buildSectionIndex(recaps: Record<string, LessonRecap>): string {
   return Object.values(recaps)
     .map((recap) => {
@@ -25,6 +39,16 @@ function buildSectionIndex(recaps: Record<string, LessonRecap>): string {
       return `${code}: ${patterns}`;
     })
     .join("\n");
+}
+
+function formatDetailedRecap(recap: LessonRecap): string {
+  const code = formatUnitCode(recap.unitId);
+  const level = formatUnitLevel(recap.unitId);
+  const header = level ? `${code} (${level})` : code;
+  const points = recap.grammarPoints
+    .map((gp) => `- ${gp.pattern}: ${gp.summary}`)
+    .join("\n");
+  return `${header}\n${points}`;
 }
 
 let cachedJpIndex: string | null = null;
@@ -55,4 +79,119 @@ export function buildCurriculumSyllabusIndex(language: Language | "ALL"): string
     `Minna no Nihongo syllabus (L1-L25 = Shokyū I / N5, L26-L50 = Shokyū II / N4):\n${cachedJpIndex}`,
     `Défi syllabus (Défi 1 = A1, Défi 2 = A2, Défi 3 = B1):\n${cachedFrIndex}`,
   ].join("\n\n");
+}
+
+function stripAccentsLower(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): string | null {
+  const clean = stripAccentsLower(lessonCode).trim();
+  if (!clean) return null;
+
+  const mnnMatch = clean.match(/(?:mnn|minna)?\s*(?:l|lesson|licao|lição)?\s*(\d{1,2})\b/);
+  const defiMatch = clean.match(/defi\s*([1-3])\s*(?:u|unit|unidade)?\s*(\d{1,2})\b/);
+  if (defiMatch) {
+    return `defi-${defiMatch[1]}-${defiMatch[2]}`;
+  }
+  if (mnnMatch && (language === "JP" || clean.includes("mnn") || clean.includes("minna") || clean.includes("l"))) {
+    const candidate = `mnn-${Number(mnnMatch[1])}`;
+    if (candidate in MNN_LESSON_RECAPS) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Local 0ms syllabus search executed by Ask nook's `lookup_curriculum_syllabus` tool.
+ * Returns only matching lessons (keeping token cost tiny) or falls back to the compact
+ * index when no specific match is found.
+ */
+export function lookupCurriculumSyllabus(params: {
+  language?: Language | "ALL";
+  query?: string;
+  lessonCode?: string;
+}): string {
+  const language: Language | "ALL" =
+    params.language === "JP" || params.language === "FR" ? params.language : "ALL";
+  const allRecaps: Record<string, LessonRecap> =
+    language === "JP"
+      ? MNN_LESSON_RECAPS
+      : language === "FR"
+        ? { ...DEFI_1_LESSON_RECAPS, ...DEFI_LESSON_RECAPS }
+        : { ...MNN_LESSON_RECAPS, ...DEFI_1_LESSON_RECAPS, ...DEFI_LESSON_RECAPS };
+
+  const lessonCode = params.lessonCode?.trim();
+  if (lessonCode) {
+    const unitId = resolveUnitIdFromCode(lessonCode, language);
+    if (unitId && allRecaps[unitId]) {
+      return formatDetailedRecap(allRecaps[unitId]);
+    }
+  }
+
+  const rawQuery = params.query?.trim();
+  if (!rawQuery) {
+    return buildCurriculumSyllabusIndex(language);
+  }
+
+  const needles = new Set<string>();
+  const normalizedQuery = stripAccentsLower(rawQuery);
+  if (normalizedQuery) needles.add(normalizedQuery);
+
+  // Convert romaji terms (e.g. "koto", "tsumori", "hou ga ii") to hiragana for JP lookups
+  if (language !== "FR" && /^[a-zA-Z\s'-]+$/.test(rawQuery)) {
+    const kana = finalizeJapaneseRomaji(rawQuery).replace(/\s+/g, "").trim();
+    if (kana && kana !== normalizedQuery) {
+      needles.add(kana);
+    }
+  }
+
+  const tokens = normalizedQuery
+    .split(/[\s,/]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+
+  const scored: Array<{ recap: LessonRecap; score: number }> = [];
+  for (const recap of Object.values(allRecaps)) {
+    const patternHaystack = stripAccentsLower(
+      recap.grammarPoints.map((gp) => gp.pattern).join(" ")
+    );
+    const fullHaystack = stripAccentsLower(
+      [
+        formatUnitCode(recap.unitId),
+        ...recap.grammarPoints.flatMap((gp) => [
+          gp.pattern,
+          gp.summary,
+          ...gp.examples.flatMap((ex) => [ex.text, ex.translation]),
+        ]),
+      ].join(" ")
+    );
+
+    let score = 0;
+    for (const needle of needles) {
+      if (patternHaystack.includes(needle)) score += 6;
+      else if (fullHaystack.includes(needle)) score += 3;
+    }
+    if (score === 0 && tokens.length > 1) {
+      for (const tok of tokens) {
+        if (patternHaystack.includes(tok)) score += 2;
+        else if (fullHaystack.includes(tok)) score += 1;
+      }
+    }
+    if (score > 0) {
+      scored.push({ recap, score });
+    }
+  }
+
+  if (scored.length > 0) {
+    scored.sort((a, b) => b.score - a.score);
+    return scored
+      .slice(0, 8)
+      .map((entry) => formatDetailedRecap(entry.recap))
+      .join("\n\n");
+  }
+
+  return `No exact match found for "${rawQuery}". Full syllabus index:\n${buildCurriculumSyllabusIndex(language)}`;
 }
