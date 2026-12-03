@@ -255,42 +255,18 @@ export function ProductionFeedbackCard({
 
   return (
     <div className={`space-y-1.5 rounded-xl border p-3.5 ${outerTone}`}>
-      <div className="space-y-1">
-        <div className={`text-xs font-semibold ${labelTone}`}>
-          {passed ? t.study.correct : t.study.wrong}
-        </div>
-        {passed && showModelBox ? (
-          <div
-            className={`text-sm text-[var(--nook-ink)] ${
-              isJp ? "leading-loose" : "leading-relaxed"
-            }`}
-          >
-            <span className="font-semibold text-[var(--nook-ink)]">
-              {t.study.anotherWay}:
-            </span>{" "}
-            {isJp ? (
-              <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
-            ) : (
-              modelAnswer
-            )}
-          </div>
-        ) : (
-          feedback && (
-            <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
-          )
-        )}
+      <div className={`text-xs font-semibold ${labelTone}`}>
+        {passed ? t.study.correct : t.study.wrong}
       </div>
 
-      {unmatchedSlips.length > 0 && <SlipInlineFallback slips={unmatchedSlips} />}
-
-      {!passed && showModelBox && (
+      {showModelBox && (
         <div
           className={`text-sm text-[var(--nook-ink)] ${
             isJp ? "leading-loose" : "leading-relaxed"
           }`}
         >
           <span className="font-semibold text-[var(--nook-ink)]">
-            {t.study.naturalPhrasing}:
+            {passed ? t.study.anotherWay : t.study.naturalPhrasing}:
           </span>{" "}
           {isJp ? (
             <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
@@ -299,6 +275,12 @@ export function ProductionFeedbackCard({
           )}
         </div>
       )}
+
+      {(!passed || !showModelBox) && feedback && (
+        <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
+      )}
+
+      {unmatchedSlips.length > 0 && <SlipInlineFallback slips={unmatchedSlips} />}
     </div>
   );
 }
