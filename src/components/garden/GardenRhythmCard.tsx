@@ -129,7 +129,7 @@ export function GardenRhythmCard() {
           <RhythmRow
             href="/"
             label={isPt ? "Água" : "Water"}
-            sublabel={isPt ? "Estudo diário" : "Daily study"}
+            sublabel={isPt ? "Meta diária" : "Daily goal"}
             done={studyDone}
           />
           <RhythmRow
