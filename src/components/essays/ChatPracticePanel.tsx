@@ -1185,7 +1185,7 @@ export function ChatPracticePanel({
   };
 
   const handleWrapUp = async () => {
-    if (!activeTopic || messages.length < 2 || wrapping) return;
+    if (!activeTopic || userTurnCount < MAX_TURNS || messages.length < 2 || wrapping) return;
     const gen = sessionGenRef.current;
     stopChatVoice();
     setSpeakingMsgIdx(null);
@@ -1453,7 +1453,7 @@ export function ChatPracticePanel({
             )}
             <span className="hidden sm:inline">{isPt ? "Ler auto" : "Auto-read"}</span>
           </button>
-          {!recap && !recording && userTurnCount >= 1 && (
+          {!recap && !recording && !shouldWrapUp && userTurnCount >= MAX_TURNS && (
             <button
               type="button"
               disabled={sending || wrapping}
@@ -1461,13 +1461,9 @@ export function ChatPracticePanel({
               className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-40"
             >
               {wrapping
-                ? userTurnCount >= MAX_TURNS
-                  ? isPt
-                    ? "Salvando..."
-                    : "Saving..."
-                  : isPt
-                    ? "Encerrando..."
-                    : "Ending..."
+                ? isPt
+                  ? "Salvando..."
+                  : "Saving..."
                 : isPt
                   ? "Encerrar"
                   : "Wrap up"}
@@ -1615,13 +1611,6 @@ export function ChatPracticePanel({
       {/* Post-chat Recap OR Voice Controls */}
       {recap ? (
         <div className="space-y-4 pt-2">
-          {userTurnCount < MAX_TURNS && (
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Encerrada antes do fim. Esta conversa não foi arquivada e não conta na sua meta semanal."
-                : "Ended early. Not archived and does not count toward your weekly goal."}
-            </p>
-          )}
           {renderFeedback(language, recap)}
           <div className="flex justify-end">
             <button
