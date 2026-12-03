@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMessages } from "@/i18n/useMessages";
 import {
-  correctionNeedsNote,
   getEssayCategoryLabel,
   segmentEssayWithCorrections,
 } from "@/lib/essay-annotations";
@@ -114,23 +113,19 @@ export function AnnotatedEssayText({
         return;
       }
 
-      const showNote = correctionNeedsNote(corr.category) && Boolean(corr.note);
       const containerRect = containerEl.getBoundingClientRect();
       const btnRect = buttonEl.getBoundingClientRect();
 
-      const width = showNote
-        ? Math.min(300, Math.max(210, containerRect.width - 8))
-        : Math.min(132, Math.max(96, containerRect.width - 8));
+      const width = Math.min(300, Math.max(210, containerRect.width - 8));
       const centerX = btnRect.left - containerRect.left + btnRect.width / 2;
       const left = Math.max(
         4,
         Math.min(containerRect.width - width - 4, centerX - width / 2)
       );
-      const arrowLeft = Math.max(14, Math.min(width - 14, centerX - left));
+      const arrowLeft = Math.max(16, Math.min(width - 16, centerX - left));
 
       const spaceBelow = window.innerHeight - btnRect.bottom;
-      const neededHeight = showNote ? 165 : 64;
-      const placeAbove = spaceBelow < neededHeight && btnRect.top > neededHeight + 10;
+      const placeAbove = spaceBelow < 165 && btnRect.top > 175;
       const top = placeAbove
         ? btnRect.top - containerRect.top - 10
         : btnRect.bottom - containerRect.top + 10;
@@ -189,11 +184,6 @@ export function AnnotatedEssayText({
       ? corrections[activeIndex]
       : null;
 
-  const activeHasNote =
-    activeCorrection !== null &&
-    correctionNeedsNote(activeCorrection.category) &&
-    Boolean(activeCorrection.note);
-
   return (
     <div
       ref={containerRef}
@@ -215,8 +205,8 @@ export function AnnotatedEssayText({
           {hasAnnotations && (
             <span className="text-[11px] text-[var(--nook-ink-subtle)]">
               {isPt
-                ? "Passe o mouse ou toque nos trechos verdes para ver detalhes"
-                : "Hover or tap any green edit for details"}
+                ? "Passe o mouse ou toque nos trechos verdes para ver o comentário"
+                : "Hover or tap any green edit for its note"}
             </span>
           )}
         </div>
@@ -270,9 +260,7 @@ export function AnnotatedEssayText({
             transform:
               popoverPos.placement === "above" ? "translateY(-100%)" : undefined,
           }}
-          className={`absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-xs shadow-lg ${
-            activeHasNote ? "p-3" : "px-2.5 py-2 text-center"
-          }`}
+          className="absolute z-30 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3 text-xs shadow-lg"
         >
           <span
             aria-hidden="true"
@@ -283,39 +271,43 @@ export function AnnotatedEssayText({
                 : "-top-[6px] border-l border-t"
             }`}
           />
-          {activeHasNote ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
-                  {getEssayCategoryLabel(activeCorrection.category, locale)}
-                </span>
-                <button
-                  type="button"
-                  onClick={closePopover}
-                  aria-label={isPt ? "Fechar comentário" : "Close note"}
-                  className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    className="h-3.5 w-3.5"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 4l8 8M12 4l-8 8" />
-                  </svg>
-                </button>
-              </div>
-              <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
-                {activeCorrection.note}
-              </p>
-            </>
-          ) : (
-            <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
               {getEssayCategoryLabel(activeCorrection.category, locale)}
             </span>
+            <button
+              type="button"
+              onClick={closePopover}
+              aria-label={isPt ? "Fechar comentário" : "Close note"}
+              className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                className="h-3.5 w-3.5"
+                aria-hidden="true"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+          {activeCorrection.note ? (
+            <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
+              {activeCorrection.note}
+            </p>
+          ) : (
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="text-[var(--nook-ink-muted)] line-through">
+                {activeCorrection.original}
+              </span>
+              <span className="text-[var(--nook-ink-subtle)]">→</span>
+              <span className="font-medium text-[var(--nook-accent)]">
+                {activeCorrection.suggestion}
+              </span>
+            </div>
           )}
         </div>
       )}

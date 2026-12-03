@@ -53,10 +53,10 @@ describe("resolveEssayCorrectionCategory", () => {
 });
 
 describe("correctionNeedsNote", () => {
-  it("suppresses redundant explanations on accent, spelling, and kanji", () => {
-    expect(correctionNeedsNote("accent")).toBe(false);
-    expect(correctionNeedsNote("spelling")).toBe(false);
-    expect(correctionNeedsNote("kanji")).toBe(false);
+  it("enables notes across all essay correction categories", () => {
+    expect(correctionNeedsNote("accent")).toBe(true);
+    expect(correctionNeedsNote("spelling")).toBe(true);
+    expect(correctionNeedsNote("kanji")).toBe(true);
     expect(correctionNeedsNote("grammar")).toBe(true);
     expect(correctionNeedsNote("naturalness")).toBe(true);
   });
@@ -112,7 +112,7 @@ describe("sanitizeEssayAspectScores", () => {
 });
 
 describe("sanitizeEssayCorrections", () => {
-  it("clears notes for accent and spelling while preserving grammar and naturalness notes", () => {
+  it("normalizes categories and preserves notes across all categories", () => {
     const cleaned = sanitizeEssayCorrections([
       {
         original: "  ete ",
@@ -140,13 +140,13 @@ describe("sanitizeEssayCorrections", () => {
       {
         original: "ete",
         suggestion: "été",
-        note: "",
+        note: "Add acute accents.",
         category: "accent",
       },
       {
         original: "beacoup",
         suggestion: "beaucoup",
-        note: "",
+        note: "Typo in beaucoup.",
         category: "spelling",
       },
       {

@@ -46,11 +46,10 @@ const SPELLING_NOTE_RE =
   /\b(spell|spelling|typo|misspell|orthograph|ortograf|grafia|escrita|digitaç|digitac)\b/i;
 
 /**
- * Only grammar and naturalness corrections need an explanatory note popover.
- * Accent, spelling, and kanji slips are self-explanatory inline (`original` -> `suggestion`).
+ * Every essay correction category includes a concise explanatory note in its popover.
  */
-export function correctionNeedsNote(category: EssayCorrectionCategory): boolean {
-  return category === "grammar" || category === "naturalness";
+export function correctionNeedsNote(_category: EssayCorrectionCategory): boolean {
+  return true;
 }
 
 /**
