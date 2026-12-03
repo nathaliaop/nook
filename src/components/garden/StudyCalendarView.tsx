@@ -346,8 +346,8 @@ export function StudyCalendarView() {
             </div>
           </div>
         ) : (
-          /* Year view: 3x4 borderless on mobile, 3x4 boxed on sm, 4x3 boxed on desktop (md+) so all 12 months fit on one screen */
-          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:gap-3 md:grid-cols-4 md:gap-2.5">
+          /* Year view: 4x3 borderless on mobile so all 12 months + Perennials fit on one screen, 3x4 boxed on sm, 4x3 boxed on desktop (md+) */
+          <div className="grid grid-cols-4 gap-x-2 gap-y-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 md:gap-2.5">
             {Array.from({ length: 12 }, (_, monthIndex) => {
               const mFirstDow = getFirstWeekdayOfMonth(cursorYear, monthIndex);
               const mDays = getDaysInMonth(cursorYear, monthIndex);
@@ -357,12 +357,12 @@ export function StudyCalendarView() {
               return (
                 <div
                   key={monthIndex}
-                  className="min-w-0 space-y-1.5 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3 md:space-y-1.5 md:p-2.5"
+                  className="min-w-0 space-y-1 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3 md:space-y-1.5 md:p-2.5"
                 >
                   <button
                     type="button"
                     onClick={() => openMonthFromYear(monthIndex)}
-                    className="flex w-full items-center justify-between text-left text-xs font-semibold text-[var(--nook-ink)] transition-colors hover:text-[var(--nook-accent)]"
+                    className="flex w-full items-center justify-between text-left text-[11px] font-semibold leading-none text-[var(--nook-ink)] transition-colors hover:text-[var(--nook-accent)] sm:text-xs sm:leading-normal"
                   >
                     <span className="sm:hidden">{mAbbrev}</span>
                     <span className="hidden sm:inline">{mName}</span>
@@ -371,7 +371,7 @@ export function StudyCalendarView() {
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-7 gap-[2px] sm:gap-1 md:gap-[3px]">
+                  <div className="grid grid-cols-7 gap-[1.5px] sm:gap-1 md:gap-[3px]">
                     {Array.from({ length: mFirstDow }, (_, padIdx) => (
                       <div key={`ypad-${monthIndex}-${padIdx}`} aria-hidden="true" />
                     ))}
