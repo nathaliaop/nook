@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
@@ -39,6 +40,7 @@ const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export function StudyCalendarView() {
   const { state, units, allItems, langFilter, nowMs } = useNook();
   const { locale } = useMessages();
+  const searchParams = useSearchParams();
   const isPt = locale === "pt";
   const isLight = useIsLightTheme();
 
@@ -57,44 +59,33 @@ export function StudyCalendarView() {
     [todayKey, now]
   );
 
-  const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
-  const [cursorYear, setCursorYear] = useState<number>(todayParsed.year);
-  const [cursorMonth, setCursorMonth] = useState<number>(todayParsed.monthIndex);
-  const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
+  const urlViewParam = searchParams.get("view");
+  const urlDateParam = searchParams.get("date");
+  const urlDateParsed = useMemo(
+    () => (urlDateParam ? parseDateKey(urlDateParam) : null),
+    [urlDateParam]
+  );
+
+  const [manualViewMode, setManualViewMode] = useState<CalendarViewMode | null>(null);
+  const [manualCursor, setManualCursor] = useState<{
+    year: number;
+    monthIndex: number;
+  } | null>(null);
+  const [manualSelectedDateKey, setManualSelectedDateKey] = useState<string | null>(null);
   const [hovered, setHovered] = useState<{
     dateKey: string;
     x: number;
     y: number;
   } | null>(null);
 
-  // Sync optional ?date=YYYY-MM-DD and ?view=year|month from URL on mount
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlView = params.get("view");
-        if (urlView === "year" || urlView === "month") {
-          setViewMode(urlView);
-        }
-        const urlDate = params.get("date");
-        if (urlDate) {
-          const parsed = parseDateKey(urlDate);
-          if (parsed) {
-            setCursorYear(parsed.year);
-            setCursorMonth(parsed.monthIndex);
-            setSelectedDateKey(urlDate);
-          }
-        }
-      } catch {
-        // Ignore URL parse issues
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const viewMode: CalendarViewMode =
+    manualViewMode ??
+    (urlViewParam === "year" || urlViewParam === "month" ? urlViewParam : "month");
+  const cursorYear = manualCursor?.year ?? urlDateParsed?.year ?? todayParsed.year;
+  const cursorMonth =
+    manualCursor?.monthIndex ?? urlDateParsed?.monthIndex ?? todayParsed.monthIndex;
+  const selectedDateKey =
+    manualSelectedDateKey ?? (urlDateParsed && urlDateParam ? urlDateParam : todayKey);
 
   const daysMap = useMemo(
     () =>
@@ -140,36 +131,33 @@ export function StudyCalendarView() {
   const stepPrev = () => {
     setHovered(null);
     if (viewMode === "year") {
-      setCursorYear((y) => y - 1);
+      setManualCursor({ year: cursorYear - 1, monthIndex: cursorMonth });
       return;
     }
     if (cursorMonth === 0) {
-      setCursorYear((y) => y - 1);
-      setCursorMonth(11);
+      setManualCursor({ year: cursorYear - 1, monthIndex: 11 });
     } else {
-      setCursorMonth((m) => m - 1);
+      setManualCursor({ year: cursorYear, monthIndex: cursorMonth - 1 });
     }
   };
 
   const stepNext = () => {
     setHovered(null);
     if (viewMode === "year") {
-      setCursorYear((y) => y + 1);
+      setManualCursor({ year: cursorYear + 1, monthIndex: cursorMonth });
       return;
     }
     if (cursorMonth === 11) {
-      setCursorYear((y) => y + 1);
-      setCursorMonth(0);
+      setManualCursor({ year: cursorYear + 1, monthIndex: 0 });
     } else {
-      setCursorMonth((m) => m + 1);
+      setManualCursor({ year: cursorYear, monthIndex: cursorMonth + 1 });
     }
   };
 
   const jumpToToday = () => {
     setHovered(null);
-    setCursorYear(todayParsed.year);
-    setCursorMonth(todayParsed.monthIndex);
-    setSelectedDateKey(todayKey);
+    setManualCursor({ year: todayParsed.year, monthIndex: todayParsed.monthIndex });
+    setManualSelectedDateKey(todayKey);
   };
 
   const updateHover = (dateKey: string, clientX: number, clientY: number) => {
@@ -184,12 +172,12 @@ export function StudyCalendarView() {
 
   const openMonthFromYear = (monthIndex: number, focusDateKey?: string) => {
     setHovered(null);
-    setCursorMonth(monthIndex);
-    setViewMode("month");
+    setManualCursor({ year: cursorYear, monthIndex });
+    setManualViewMode("month");
     if (focusDateKey) {
-      setSelectedDateKey(focusDateKey);
+      setManualSelectedDateKey(focusDateKey);
     } else {
-      setSelectedDateKey(formatDateKey(cursorYear, monthIndex, 1));
+      setManualSelectedDateKey(formatDateKey(cursorYear, monthIndex, 1));
     }
   };
 
@@ -219,7 +207,7 @@ export function StudyCalendarView() {
                 type="button"
                 onClick={() => {
                   setHovered(null);
-                  setViewMode(mode);
+                  setManualViewMode(mode);
                 }}
                 className={`rounded-lg px-3 py-1 font-medium transition-colors ${
                   active
@@ -315,7 +303,7 @@ export function StudyCalendarView() {
                   <button
                     key={dateKey}
                     type="button"
-                    onClick={() => setSelectedDateKey(dateKey)}
+                    onClick={() => setManualSelectedDateKey(dateKey)}
                     onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                     onMouseLeave={() => setHovered(null)}
                     className={`flex min-h-[50px] min-w-0 flex-col justify-between overflow-hidden rounded-lg px-[3px] py-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:rounded-xl sm:p-2 ${

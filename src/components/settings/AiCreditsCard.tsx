@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type {
   AiCreditFeatureId,
@@ -102,14 +103,15 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
 }
 
 export function AiCreditsCard() {
+  const { state } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
+  const isLightTheme = state.settings.theme === "light";
 
   const [snapshot, setSnapshot] = useState<AiCreditsSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<CreditPeriod>("month");
-  const [isLightTheme, setIsLightTheme] = useState(false);
 
   const mainBarWrapRef = useRef<HTMLDivElement | null>(null);
   const [mainPop, setMainPop] = useState<{
@@ -132,20 +134,6 @@ export function AiCreditsCard() {
     hex: string;
     x: number;
   } | null>(null);
-
-  // Sync adaptive solid palette live with Nook's html.nook-light theme class
-  useEffect(() => {
-    const syncTheme = () => {
-      setIsLightTheme(document.documentElement.classList.contains("nook-light"));
-    };
-    syncTheme();
-    const observer = new MutationObserver(syncTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   const fetchCreditsData = useCallback(async (): Promise<AiCreditsSnapshot> => {
     const res = await fetch("/api/ai/credits", { cache: "no-store" });

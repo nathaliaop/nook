@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useNook } from "@/context/NookProvider";
 import {
   formatReadableDateKey,
   getOrderedDayIcons,
@@ -13,22 +13,8 @@ import {
 import type { UiLocale } from "@/types/nook";
 
 export function useIsLightTheme(): boolean {
-  const [isLight, setIsLight] = useState(false);
-
-  useEffect(() => {
-    const sync = () => {
-      setIsLight(document.documentElement.classList.contains("nook-light"));
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  return isLight;
+  const { state } = useNook();
+  return state.settings.theme === "light";
 }
 
 export function getCalendarTilePalette(
