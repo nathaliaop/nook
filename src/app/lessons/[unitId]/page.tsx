@@ -237,6 +237,10 @@ function FormationQuickDrill({
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={input}
                 disabled={checked !== null}
                 onChange={(e) => {

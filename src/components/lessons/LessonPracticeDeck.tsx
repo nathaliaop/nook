@@ -823,6 +823,10 @@ export function LessonPracticeDeck({
                           <input
                             type="text"
                             maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
                             value={textInput}
                             onChange={handleTypedInputChange}
                             onKeyDown={(e) => {
@@ -919,6 +923,10 @@ export function LessonPracticeDeck({
                       <textarea
                         rows={3}
                         maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
                         value={textInput}
                         onChange={handleTypedInputChange}
                         onPaste={answerLimitWarning.handlePaste}
