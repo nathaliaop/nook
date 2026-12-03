@@ -24,7 +24,7 @@
     "oru",
     "折る",
     "おる",
-    "to fold, bend, break (a stick)",
+    "to fold, bend, break",
     "赤い紙を半分に折って鶴を作りました。",
     "I folded the red paper in half and made a crane.",
     "Group I verb (折ります)."
@@ -294,7 +294,7 @@
     "keep-follow-obey-a-r-5",
     "守る",
     "まもる",
-    "keep, follow, obey (a rule/promise)",
+    "keep, follow, obey, protect",
     "交通規則を守って安全に運転してください。",
     "Please follow traffic rules and drive safely.",
     "Group I verb."
@@ -304,7 +304,7 @@
     "begin-start-e-g-a-ce-6",
     "始まる",
     "はじまる",
-    "begin, start (e.g., a ceremony)",
+    "begin, start",
     "あと十分で入学式が始まります。",
     "The entrance ceremony will begin in ten minutes.",
     "Group I intransitive verb. Used as 式が始まる."
@@ -314,7 +314,7 @@
     "attend-a-meeting-7",
     "出席する",
     "しゅっせきする",
-    "attend (a meeting)",
+    "attend, participate in",
     "午後の大事な会議に必ず出席してください。",
     "Please be sure to attend this afternoon's important meeting.",
     "Group III verb. Used as 会議に出席する."
@@ -324,7 +324,7 @@
     "convey-a-message-tel-8",
     "伝える",
     "つたえる",
-    "convey (a message), tell",
+    "convey, tell, pass on",
     "山田さんが戻ったら、電話するように伝えていただけますか。",
     "When Yamada returns, could you tell him to call me?",
     "Group II verb."
@@ -334,7 +334,7 @@
     "be-careful-of-e-g-ca-9",
     "注意する",
     "ちゅういする",
-    "be careful of (e.g., cars), watch out for",
+    "be careful, watch out",
     "道を渡るときは、左右から来る車に注意してください。",
     "When crossing the street, please watch out for cars coming from left and right.",
     "Group III verb. Used as 車に注意する."
@@ -364,7 +364,7 @@
     "there-is-a-phone-cal-12",
     "ある",
     "ある",
-    "there is (a phone call)",
+    "there is",
     "先ほど田中さんから電話がありましたよ。",
     "There was a phone call from Tanaka a moment ago.",
     "Group I verb. Used as 電話がある."
@@ -774,7 +774,7 @@
     "fail-an-exam-3",
     "失敗する",
     "しっぱいする",
-    "fail (an exam)",
+    "fail",
     "もっと勉強しないと、試験に失敗するかもしれません。",
     "If I don't study more, I might fail the exam.",
     "Group III verb. Used as 試験に失敗する."
@@ -824,7 +824,7 @@
     "continue-e-g-a-fever-8",
     "続く",
     "つづく",
-    "continue (e.g., a fever)",
+    "continue, last",
     "熱が三日も続くなら、病院へ行ったほうがいいです。",
     "If your fever continues for three days, you should go to the hospital.",
     "Group I intransitive verb. Used as 熱が続く."
@@ -854,7 +854,7 @@
     "get-crowded-be-conge-11",
     "込む",
     "こむ",
-    "get crowded, be congested (e.g., a road)",
+    "get crowded, be congested",
     "連休の最終日は高速道路がとても込みます。",
     "The expressway gets very congested on the last day of a long weekend.",
     "Group I verb. Used as 道が込む."
@@ -864,7 +864,7 @@
     "get-empty-be-less-cr-12",
     "すく",
     "すく",
-    "get empty, be less crowded (e.g., a road)",
+    "get empty, be less crowded",
     "夜九時を過ぎると、この道はずいぶんすきます。",
     "After 9 p.m., this road becomes much less crowded.",
     "Group I verb. Used as 道がすく."
@@ -874,7 +874,7 @@
     "participate-in-a-mat-13",
     "出る",
     "でる",
-    "participate in (a match), attend (a party)",
+    "participate in, attend",
     "来月のテニスの試合に出る予定です。",
     "I plan to participate in next month's tennis match.",
     "Group II verb. Used as 試合に出る / パーティーに出る."
@@ -1334,7 +1334,7 @@
     "take-a-holiday-day-o-3",
     "取る",
     "とる",
-    "take (a holiday/day off)",
+    "take, get",
     "来月、一週間くらい休みを取って旅行しようと思っています。",
     "Next month I'm thinking of taking about a week off to travel.",
     "Group I verb. Used as 休みを取る."
@@ -2154,7 +2154,7 @@
     "open-intransitive-e--1",
     "開く",
     "あく",
-    "open (intransitive, e.g., a door)",
+    "open (intransitive)",
     "電車が止まって、ドアが開きました。",
     "The train stopped and the doors opened.",
     "Group I intransitive verb. Used as ドアが開く."
@@ -2164,7 +2164,7 @@
     "close-shut-intransit-2",
     "閉まる",
     "しまる",
-    "close, shut (intransitive, e.g., a door)",
+    "close, shut (intransitive)",
     "この店は夜九時に閉まります。",
     "This shop closes at 9 p.m.",
     "Group I intransitive verb. Used as ドアが閉まる."
@@ -2194,7 +2194,7 @@
     "break-be-broken-e-g--5",
     "壊れる",
     "こわれる",
-    "break, be broken (e.g., a chair)",
+    "break, be broken",
     "古いいすが壊れてしまいました。",
     "The old chair broke.",
     "Group II intransitive verb. Used as いすが壊れる."
@@ -2204,7 +2204,7 @@
     "break-shatter-e-g-a--6",
     "割れる",
     "われる",
-    "break, shatter (e.g., a glass)",
+    "break, shatter, crack",
     "落としてしまって、ガラスのコップが割れました。",
     "I dropped it and the glass cup shattered.",
     "Group II intransitive verb. Used as コップが割れる."
@@ -2214,7 +2214,7 @@
     "break-snap-e-g-a-tre-7",
     "折れる",
     "おれる",
-    "break, snap (e.g., a tree branch)",
+    "break, snap",
     "昨日の強い風で木の枝が折れました。",
     "A tree branch snapped in yesterday's strong wind.",
     "Group II intransitive verb. Used as 木が折れる."
@@ -2224,7 +2224,7 @@
     "tear-rip-e-g-paper-8",
     "破れる",
     "やぶれる",
-    "tear, rip (e.g., paper)",
+    "tear, rip",
     "かばんの中で大切な紙が破れてしまいました。",
     "An important paper tore inside my bag.",
     "Group II intransitive verb. Used as 紙が破れる."
@@ -2234,7 +2234,7 @@
     "get-dirty-e-g-clothe-9",
     "汚れる",
     "よごれる",
-    "get dirty (e.g., clothes)",
+    "get dirty",
     "雨の日に外を歩いて、白い服が汚れました。",
     "My white clothes got dirty from walking outside on a rainy day.",
     "Group II intransitive verb. Used as 服が汚れる."
@@ -2244,7 +2244,7 @@
     "be-attached-have-e-g-10",
     "付く",
     "つく",
-    "be attached, have (e.g., a pocket)",
+    "be attached, come with",
     "このコートには大きなポケットが付いています。",
     "This coat has big pockets attached.",
     "Group I intransitive verb. Used as ポケットが付く."
@@ -2254,7 +2254,7 @@
     "come-off-come-undone-11",
     "外れる",
     "はずれる",
-    "come off, come undone (e.g., a button)",
+    "come off, come undone",
     "シャツの一番上のボタンが外れていますよ。",
     "The top button on your shirt is undone.",
     "Group II intransitive verb. Used as ボタンが外れる."
@@ -2264,7 +2264,7 @@
     "stop-park-e-g-a-car-12",
     "止まる",
     "とまる",
-    "stop, park (e.g., a car)",
+    "stop, come to a halt",
     "店の前に赤い車が止まっています。",
     "A red car is parked in front of the shop.",
     "Group I intransitive verb. Used as 車が止まる."
@@ -2654,7 +2654,7 @@
     "sell-be-sold-e-g-bre-1",
     "売れる",
     "うれる",
-    "sell, be sold (e.g., bread)",
+    "sell, be sold",
     "この店のクリームパンは毎日よく売れます。",
     "This shop's cream buns sell well every day.",
     "Group II intransitive verb. Used as パンが売れる."
@@ -2694,7 +2694,7 @@
     "commute-to-attend-re-5",
     "通う",
     "かよう",
-    "commute to, attend regularly (e.g., university)",
+    "commute to, attend regularly",
     "姉は毎日電車で大学に通っています。",
     "My older sister commutes to university by train every day.",
     "Group I verb. Used as 大学に通う."
@@ -3204,7 +3204,7 @@
     "run-drive-along-a-ro-2",
     "走る",
     "はしる",
-    "run, drive (along a road)",
+    "run, drive",
     "毎朝、川沿いの道を三十分走ります。",
     "Every morning I run along the riverside road for thirty minutes.",
     "Group I verb. Used with を for the path (道を走る)."
@@ -3214,7 +3214,7 @@
     "be-visible-can-be-se-3",
     "見える",
     "みえる",
-    "be visible, can be seen (a mountain)",
+    "be visible, can be seen",
     "晴れた日には窓から富士山が見えます。",
     "On clear days, Mount Fuji can be seen from the window.",
     "Group II verb. Takes が (山が見える)."
@@ -3224,7 +3224,7 @@
     "be-audible-can-be-he-4",
     "聞こえる",
     "きこえる",
-    "be audible, can be heard (a sound)",
+    "be audible, can be heard",
     "隣の部屋からピアノの音が聞こえます。",
     "I can hear the sound of a piano from the next room.",
     "Group II verb. Takes が (音が聞こえる)."
@@ -3234,7 +3234,7 @@
     "be-made-be-built-be--5",
     "できる",
     "できる",
-    "be made, be built, be completed (a road)",
+    "be made, be built, be completed",
     "駅の前に新しいスーパーができました。",
     "A new supermarket was built in front of the station.",
     "Group II verb. Used as 道ができる."
@@ -3644,7 +3644,7 @@
     "be-late-for-an-appoi-3",
     "遅れる",
     "おくれる",
-    "be late (for an appointment/time)",
+    "be late",
     "電車が止まって、会議の時間に遅れました。",
     "The train stopped, so I was late for the meeting.",
     "Group II verb. Often used as 時間に遅れる."
@@ -3654,7 +3654,7 @@
     "be-in-time-for-an-ap-4",
     "間に合う",
     "まにあう",
-    "be in time (for an appointment/time)",
+    "be in time",
     "急げば終電の時間に間に合いますよ。",
     "If we hurry, we'll make it in time for the last train.",
     "Group I verb. Often used as 時間に間に合う."
@@ -3924,7 +3924,7 @@
     "put-out-take-out-the-31",
     "出す",
     "だす",
-    "put out, take out (the trash)",
+    "put out, take out",
     "火曜日の朝にごみを出してください。",
     "Please take out the garbage on Tuesday morning.",
     "Group I verb. Used as ごみを出す."
@@ -4424,7 +4424,7 @@
     "to-ask-e-g-a-teacher-1",
     "聞く",
     "きく",
-    "to ask (e.g. a teacher)",
+    "to ask",
     "わからないときは先生に聞きます。",
     "When I don't understand, I ask the teacher.",
     "Group 1 verb. Takes に for the person asked (先生に聞く)."
@@ -4464,7 +4464,7 @@
     "to-touch-e-g-a-door-5",
     "触る",
     "さわる",
-    "to touch (e.g. a door)",
+    "to touch",
     "このドアに触ると、自動で開きます。",
     "When you touch this door, it opens automatically.",
     "Group 1 verb. Takes に (ドアに触る)."
@@ -4474,7 +4474,7 @@
     "to-come-out-e-g-chan-6",
     "出る",
     "でる",
-    "to come out (e.g. change from a machine)",
+    "to come out",
     "ボタンを押しても、お釣りが出ません。",
     "Even when I press the button, the change doesn't come out.",
     "Group 2 verb. Takes が (お釣りが出る)."
@@ -4504,7 +4504,7 @@
     "to-turn-e-g-to-the-r-9",
     "曲がる",
     "まがる",
-    "to turn (e.g. to the right)",
+    "to turn",
     "次の角を右へ曲がります。",
     "Turn right at the next corner.",
     "Group 1 verb. Takes へ or に (右へ曲がる)."
@@ -5014,7 +5014,7 @@
     "to-be-held-to-take-p-5",
     "ある",
     "ある",
-    "to be held, to take place (e.g. a festival)",
+    "to be held, to take place",
     "来月、この町でお祭りがあります。",
     "A festival will be held in this town next month.",
     "Group 1 verb. Used for scheduled events taking place (お祭りがある)."
@@ -5474,7 +5474,7 @@
     "to-need-to-require-e-1",
     "要る",
     "いる",
-    "to need, to require (e.g. a visa)",
+    "to need, to require",
     "アメリカへ行くとき、ビザが要りますか。",
     "Do you need a visa when going to the United States?",
     "Group 1 verb (not Group 2 like 居る 'to exist'). Takes が (ビザが要る)."
@@ -5704,7 +5704,7 @@
     "to-stay-at-a-hotel-2",
     "泊まる",
     "とまる",
-    "to stay (at a hotel)",
+    "to stay overnight",
     "京都のホテルに二日泊まりました。",
     "I stayed at a hotel in Kyoto for two days.",
     "Group 1 verb. Takes に for the place you stay (ホテルに泊まる)."
@@ -5714,7 +5714,7 @@
     "to-clean-a-room-3",
     "掃除する",
     "そうじする",
-    "to clean (a room)",
+    "to clean",
     "週末に部屋を掃除します。",
     "I clean my room on the weekend.",
     "Group 3 (する) verb."
@@ -7544,7 +7544,7 @@
     "to-tell-inform-e-g-a-15",
     "教える",
     "おしえる",
-    "to tell, inform (e.g., an address)",
+    "to tell, inform",
     "住所と電話番号を教えてください。",
     "Please tell me your address and phone number.",
     "Group II verb. Takes を (住所を教える)."
@@ -7574,7 +7574,7 @@
     "to-enter-a-place-18",
     "入る",
     "はいる",
-    "to enter (a place)",
+    "to enter",
     "あの喫茶店に入りましょう。",
     "Let's go into that coffee shop.",
     "Group I verb. Takes に (喫茶店に入る)."
@@ -7584,7 +7584,7 @@
     "to-go-out-of-leave-a-19",
     "出る",
     "でる",
-    "to go out of, leave (a place)",
+    "to go out of, leave",
     "毎朝8時に家を出ます。",
     "I leave home at 8 o'clock every morning.",
     "Group II verb. Takes を (喫茶店を出る)."
@@ -14764,7 +14764,7 @@
     "to-participate-in-atte-2",
     "出る",
     "でる",
-    "to participate in, attend (a game/event)",
+    "to participate in, attend",
     "来月のテニスの試合に出る予定です。",
     "I plan to participate in next month's tennis match.",
     "Group II verb (出ます). Used as 試合に出る."
@@ -16014,7 +16014,7 @@
     "to-answer-a-question-1",
     "答える",
     "こたえる",
-    "to answer (a question)",
+    "to answer",
     "先生の質問にはっきり答えました。",
     "I answered the teacher's question clearly.",
     "Group II verb (答えます). Takes に: 質問に答える."
@@ -16024,7 +16024,7 @@
     "to-fall-down-collapse-2",
     "倒れる",
     "たおれる",
-    "to fall down, collapse (a building/tree)",
+    "to fall down, collapse",
     "強い地震で古いビルが倒れました。",
     "An old building collapsed in the strong earthquake.",
     "Group II intransitive verb (倒れます)."
@@ -16044,7 +16044,7 @@
     "to-pass-along-a-street-4",
     "通る",
     "とおる",
-    "to pass along (a street)",
+    "to pass through, pass along",
     "いつもこの静かな道を通って帰ります。",
     "I always go home passing along this quiet street.",
     "Group I verb (通ります). Takes を: 道を通る."
@@ -18064,7 +18064,7 @@
     "to-happen-occur-an-acc-6",
     "起きる",
     "おきる",
-    "to happen, occur (an accident)",
+    "to happen, occur",
     "雨の日は交通事故が起きやすいです。",
     "Traffic accidents happen easily on rainy days.",
     "Group II intransitive verb (起きます). Used as 事故が起きる."
@@ -18674,7 +18674,7 @@
     "to-set-an-alarm-timer-31",
     "セットする",
     "セットする",
-    "to set (an alarm/timer)",
+    "to set",
     "毎晩寝る前にアラームを七時にセットします。",
     "Every night before bed I set the alarm for seven.",
     "Group III verb (セットします)."
@@ -18724,7 +18724,7 @@
     "to-leave-depart-a-bus-4",
     "出る",
     "でる",
-    "to leave, depart (a bus/train)",
+    "to leave, depart",
     "バスはたった今出たところです。",
     "The bus just left this very second.",
     "Group II verb (出ます). Used as バスが出る."
@@ -19624,7 +19624,7 @@
     "to-work-for-a-company-1",
     "勤める",
     "つとめる",
-    "to work for (a company)",
+    "to work for",
     "先生は以前、日本の銀行に勤めていらっしゃいました。",
     "The teacher previously worked at a Japanese bank.",
     "Group II verb (勤めます). Takes に: 会社に勤める."
@@ -20324,7 +20324,7 @@
     "to-come-true-be-realiz-32",
     "かなう",
     "かなう",
-    "to come true, be realized (a dream)",
+    "to come true, be realized",
     "長年の夢がついにかないました。",
     "My long-held dream has finally come true.",
     "Group I verb (かないます). Used as 夢がかなう."
