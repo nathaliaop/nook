@@ -184,7 +184,7 @@ export const PT_MESSAGES: Messages = {
     didYouKnow: "Você sabia?",
     greenhouseTitle: "Estufa",
     greenhouseEmpty:
-      "Sua primeira flor aparecerá aqui assim que sua planta atingir Em flor ou você concluir uma lição, redação, semana de conversas ou minilivro.",
+      "Sua primeira flor aparecerá aqui assim que sua planta atingir o estágio em flor ou você concluir uma lição, redação, semana de conversas ou minilivro.",
     recentBlooms: "Florações recentes",
     wateringLabel: "Regando o próximo estágio",
     fullBloomLabel: "Pronta para florescer",

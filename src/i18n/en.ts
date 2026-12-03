@@ -412,7 +412,7 @@ export const EN_MESSAGES: Messages = {
     tendingNow: "Tending now",
     didYouKnow: "Did you know?",
     greenhouseTitle: "Greenhouse",
-    greenhouseEmpty: "Your first bloom will settle in here once your plant reaches Full Bloom or you complete a lesson, essay, chat week, or mini-book.",
+    greenhouseEmpty: "Your first bloom will settle in here once your plant reaches full bloom or you complete a lesson, essay, chat week, or mini-book.",
     recentBlooms: "Recent blooms",
     wateringLabel: "Watering next stage",
     fullBloomLabel: "Ready to bloom",
