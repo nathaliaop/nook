@@ -16,6 +16,10 @@ import {
 } from "@/lib/audio/recorder";
 
 const MAX_ASK_VOICE_SECONDS = 30;
+const DEFAULT_MOBILE_HEIGHT_DVH = 56;
+const MIN_MOBILE_HEIGHT_DVH = 30;
+const MAX_MOBILE_HEIGHT_DVH = 88;
+const DISMISS_MOBILE_HEIGHT_DVH = 22;
 
 function formatTimer(seconds: number): string {
   const clamped = Math.max(0, Math.min(MAX_ASK_VOICE_SECONDS, Math.floor(seconds)));
@@ -41,12 +45,25 @@ export function AskDrawer() {
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [mobileHeightDvh, setMobileHeightDvh] = useState(DEFAULT_MOBILE_HEIGHT_DVH);
+  const [draggingSheet, setDraggingSheet] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const recordStartRef = useRef<number>(0);
   const autoStoppingRef = useRef(false);
+  const mobileHeightRef = useRef(DEFAULT_MOBILE_HEIGHT_DVH);
+  const sheetDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeightPx: number;
+    viewportH: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+    startedOnHandle: boolean;
+  } | null>(null);
   const limitWarning = useInputLimitWarning(AI_INPUT_LIMITS.askQuestionChars);
 
   const cancelActiveRecording = useCallback(() => {
@@ -148,8 +165,96 @@ export function AskDrawer() {
   const handleClose = useCallback(() => {
     cancelActiveRecording();
     setMicError(null);
+    sheetDragRef.current = null;
+    setDraggingSheet(false);
+    mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
+    setMobileHeightDvh(DEFAULT_MOBILE_HEIGHT_DVH);
     closeAsk();
   }, [cancelActiveRecording, closeAsk]);
+
+  const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(min-width: 640px)").matches) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button")) return;
+    const viewportH = window.visualViewport?.height || window.innerHeight || 700;
+    const startedOnHandle = Boolean(target?.closest("[data-ask-handle]"));
+    sheetDragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startHeightPx: (mobileHeightRef.current / 100) * viewportH,
+      viewportH,
+      lastY: e.clientY,
+      lastTime: performance.now(),
+      velocityY: 0,
+      startedOnHandle,
+    };
+    setDraggingSheet(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without pointer capture
+    }
+  };
+
+  const handleSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = sheetDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastTime);
+    drag.velocityY = (e.clientY - drag.lastY) / dt;
+    drag.lastY = e.clientY;
+    drag.lastTime = now;
+
+    const deltaY = e.clientY - drag.startY;
+    const nextPx = drag.startHeightPx - deltaY;
+    const nextDvh = Math.max(
+      14,
+      Math.min(MAX_MOBILE_HEIGHT_DVH, (nextPx / drag.viewportH) * 100)
+    );
+    mobileHeightRef.current = nextDvh;
+    setMobileHeightDvh(nextDvh);
+  };
+
+  const handleSheetPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = sheetDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    sheetDragRef.current = null;
+    setDraggingSheet(false);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
+
+    const deltaY = e.clientY - drag.startY;
+    const currentDvh = mobileHeightRef.current;
+
+    if (
+      currentDvh < DISMISS_MOBILE_HEIGHT_DVH ||
+      (drag.velocityY > 0.65 && deltaY > 48)
+    ) {
+      handleClose();
+      return;
+    }
+
+    if (Math.abs(deltaY) < 6 && drag.startedOnHandle) {
+      const toggled =
+        currentDvh >= 72 ? DEFAULT_MOBILE_HEIGHT_DVH : MAX_MOBILE_HEIGHT_DVH - 4;
+      mobileHeightRef.current = toggled;
+      setMobileHeightDvh(toggled);
+      return;
+    }
+
+    const clamped = Math.max(
+      MIN_MOBILE_HEIGHT_DVH,
+      Math.min(MAX_MOBILE_HEIGHT_DVH, currentDvh)
+    );
+    mobileHeightRef.current = clamped;
+    setMobileHeightDvh(clamped);
+  };
 
   useEffect(() => {
     if (!askOpen) return;
@@ -213,34 +318,54 @@ export function AskDrawer() {
         className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
       />
 
-      {/* Mobile floating card / Desktop right slide-over panel */}
-      <aside className="relative z-10 flex h-[56dvh] max-h-[82dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-0 sm:border-l">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--nook-border)] px-4 py-3 sm:px-5 sm:py-3.5">
-          <span className="text-sm font-semibold text-[var(--nook-ink)]">
-            {t.study.askNookTitle}
-          </span>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label={t.common.close}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+      {/* Mobile draggable floating card / Desktop right slide-over panel */}
+      <aside
+        style={{ ["--ask-mobile-h" as string]: `${mobileHeightDvh}dvh` }}
+        className={`relative z-10 flex h-[var(--ask-mobile-h,56dvh)] max-h-[88dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-0 sm:border-l ${
+          draggingSheet ? "" : "transition-[height] duration-150 ease-out"
+        }`}
+      >
+        {/* Draggable mobile grab handle + header */}
+        <div
+          onPointerDown={handleSheetPointerDown}
+          onPointerMove={handleSheetPointerMove}
+          onPointerUp={handleSheetPointerEnd}
+          onPointerCancel={handleSheetPointerEnd}
+          className="touch-none select-none border-b border-[var(--nook-border)] sm:touch-auto"
+        >
+          <div
+            data-ask-handle
+            className="flex cursor-grab justify-center pt-2 pb-1 active:cursor-grabbing sm:hidden"
           >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+            <span className="h-1 w-9 rounded-full bg-[var(--nook-border-strong)]" />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5">
+            <span className="text-sm font-semibold text-[var(--nook-ink)]">
+              {t.study.askNookTitle}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label={t.common.close}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
             >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Conversation thread */}
