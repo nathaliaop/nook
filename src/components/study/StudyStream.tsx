@@ -11,7 +11,10 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
-import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import {
+  resolveEffectiveStudyDate,
+  SPRINT_MASTERY_THRESHOLD,
+} from "@/lib/fsrs";
 import {
   findDefiSubLessonForItem,
   getDefiSubLessonStatus,
@@ -846,12 +849,18 @@ export function StudyStream() {
   const todayEffort =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
-  const solidPips = Math.floor(dailyRatio * 5);
-  const hasGrowingPip = todayEffort > 0 && solidPips < 5;
+  const dailyRingCircumference = 2 * Math.PI * 11.5;
+  const dailyRingOffset = dailyRingCircumference * (1 - dailyRatio);
   const dailyDone = dailyRatio >= 1;
   const dailyPhrase = dailyDone
     ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
     : getLocalizedDailyPhrase(todayEffort, locale);
+  const sprintRightCount = currentItem
+    ? Math.min(
+        SPRINT_MASTERY_THRESHOLD,
+        state.reviewStates[currentItem.id]?.sprintRightCount ?? 0
+      )
+    : 0;
 
   const customOptionCount =
     (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
@@ -1035,31 +1044,60 @@ export function StudyStream() {
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
             className="inline-flex items-center gap-2 text-xs transition-opacity hover:opacity-85"
           >
-            <span className="inline-flex items-center gap-1.5" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, idx) => {
-                if (idx < solidPips) {
-                  return (
-                    <span
-                      key={idx}
-                      className="inline-block h-2 w-2 rounded-full bg-[var(--nook-accent)] transition-all"
-                    />
-                  );
-                }
-                if (idx === solidPips && hasGrowingPip) {
-                  return (
-                    <span
-                      key={idx}
-                      className="nook-pip-growing inline-block h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
-                    />
-                  );
-                }
-                return (
-                  <span
-                    key={idx}
-                    className="inline-block h-2 w-2 rounded-full border border-[var(--nook-border-strong)] bg-transparent transition-all"
-                  />
-                );
-              })}
+            <span
+              className="relative inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center"
+              aria-hidden="true"
+            >
+              <svg width="26" height="26" viewBox="0 0 28 28" className="-rotate-90">
+                <circle
+                  cx="14"
+                  cy="14"
+                  r="11.5"
+                  fill="none"
+                  stroke="var(--nook-border-strong)"
+                  strokeWidth="2"
+                />
+                <circle
+                  cx="14"
+                  cy="14"
+                  r="11.5"
+                  fill="none"
+                  stroke="var(--nook-accent)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeDasharray={dailyRingCircumference}
+                  strokeDashoffset={dailyRingOffset}
+                  className="transition-[stroke-dashoffset] duration-300"
+                />
+              </svg>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 64 64"
+                fill="none"
+                className="absolute inset-0 m-auto"
+              >
+                <path
+                  d="M32 50V25"
+                  stroke="var(--nook-ink)"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M32 39c-8-1.2-13-6-13-12 7.2 0 12 4.8 13 12z"
+                  stroke="var(--nook-accent)"
+                  strokeWidth="3"
+                  fill="var(--nook-accent-soft)"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M32 32c8-1.2 13-6 13-12-7.2 0-12 4.8-13 12z"
+                  stroke="var(--nook-accent)"
+                  strokeWidth="3"
+                  fill="var(--nook-accent-soft)"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
             <span
               className={
@@ -1316,8 +1354,40 @@ export function StudyStream() {
               </Link>
             </div>
 
-            {/* Universal overflow menu (all card types including Speak and Listen) */}
-            <div ref={cardMenuRef} className="relative shrink-0">
+            {/* Sprint mastery pips (4x Right to master) + universal overflow menu */}
+            <div className="flex shrink-0 items-center gap-2">
+              {unitStatus === "sprint" && (
+                <div
+                  className="inline-flex items-center gap-1"
+                  title={
+                    locale === "pt"
+                      ? `Domínio no Sprint: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                      : `Sprint mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                  }
+                  aria-label={
+                    locale === "pt"
+                      ? `Domínio no Sprint: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
+                      : `Sprint mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
+                  }
+                >
+                  {Array.from({ length: SPRINT_MASTERY_THRESHOLD }, (_, idx) => {
+                    const filled = idx < sprintRightCount;
+                    return (
+                      <span
+                        key={idx}
+                        aria-hidden="true"
+                        className={`inline-block h-[7px] w-[7px] rounded-full border-[1.5px] transition-colors ${
+                          filled
+                            ? "border-[var(--nook-accent)] bg-[var(--nook-accent)]"
+                            : "border-[var(--nook-border-strong)] bg-transparent"
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              <div ref={cardMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setCardMenuOpen((o) => !o)}
@@ -1401,6 +1471,7 @@ export function StudyStream() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
 
