@@ -793,10 +793,16 @@ export function LessonPracticeDeck({
                         <span className="text-xs text-[var(--nook-ink-muted)]">
                           {p.baseVerb} →
                         </span>
-                        {evalResult?.passed && evalResult.accentHint ? (
+                        {(evalResult?.passed && evalResult.accentHint) ||
+                        (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
                             typedAnswer={textInput}
-                            corrected={evalResult.accentHint}
+                            corrected={
+                              evalResult.passed && evalResult.accentHint
+                                ? evalResult.accentHint
+                                : p.answerDisplay
+                            }
+                            tone={evalResult.passed ? "accent" : "warn"}
                           />
                         ) : (
                           <input
@@ -830,6 +836,7 @@ export function LessonPracticeDeck({
                         accentHint={evalResult.accentHint}
                         exactLabel={t.study.correct}
                         inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
+                        inlineWrongShown={!evalResult.passed}
                       />
                     )}
                   </div>

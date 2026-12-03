@@ -1678,10 +1678,16 @@ export function StudyStream() {
                           )}{" "}
                           →
                         </span>
-                        {evalResult?.passed && evalResult.accentHint ? (
+                        {(evalResult?.passed && evalResult.accentHint) ||
+                        (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
                             typedAnswer={textInput}
-                            corrected={evalResult.accentHint}
+                            corrected={
+                              evalResult.passed && evalResult.accentHint
+                                ? evalResult.accentHint
+                                : p.answerDisplay
+                            }
+                            tone={evalResult.passed ? "accent" : "warn"}
                           />
                         ) : (
                           <input
@@ -1719,6 +1725,7 @@ export function StudyStream() {
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
                         inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
+                        inlineWrongShown={!evalResult.passed}
                       />
                     )}
                   </div>

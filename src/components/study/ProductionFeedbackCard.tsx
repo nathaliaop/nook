@@ -96,21 +96,29 @@ export function SlippedAnswerPreview({
 }
 
 /**
- * Displays an inline Cloze accent or spelling fix directly inside the checked
- * blank: struck-through typed word followed by the sage green correction.
+ * Displays an inline Cloze fix directly inside the checked blank:
+ * struck-through typed word followed by the corrected answer in sage (minor
+ * slip on a passing card) or amber (wrong answer).
  */
 export function ClozeSlippedInline({
   typedAnswer,
   corrected,
+  tone = "accent",
 }: {
   typedAnswer: string;
   corrected: string;
+  tone?: "accent" | "warn";
 }) {
-  const typedWord = resolveClozeAccentTypedWord(typedAnswer, corrected) || typedAnswer.trim();
+  const typedWord =
+    tone === "warn"
+      ? typedAnswer.trim()
+      : resolveClozeAccentTypedWord(typedAnswer, corrected) || typedAnswer.trim();
+  const correctedTone =
+    tone === "warn" ? "text-[var(--nook-warn)]" : "text-[var(--nook-accent)]";
   return (
     <span className="inline-flex flex-wrap items-baseline gap-1.5 text-base font-medium">
       {typedWord && <span className={SLIP_STRIKE_CLASS}>{typedWord}</span>}
-      <span className="font-semibold text-[var(--nook-accent)]">{corrected}</span>
+      <span className={`font-semibold ${correctedTone}`}>{corrected}</span>
     </span>
   );
 }
@@ -133,7 +141,8 @@ function SlipInlineFallback({ slips }: { slips: MinorSlip[] }) {
  * - Passed (clean or with inline slip): calm sage card with "Correct" / "Correto"
  *   (any slip is shown inline right inside the Cloze blank via ClozeSlippedInline,
  *   or falls back cleanly here when inlineSlipShown is false)
- * - Missed: amber card with Expected answer
+ * - Missed: amber card with "Wrong" / "Incorreto" when the correction is already
+ *   shown inline in the blank, or Expected answer fallback otherwise.
  */
 export function ClozeFeedbackCard({
   passed,
@@ -143,6 +152,7 @@ export function ClozeFeedbackCard({
   accentHint,
   exactLabel,
   inlineSlipShown = false,
+  inlineWrongShown = false,
 }: {
   passed: boolean;
   feedback: string;
@@ -151,6 +161,7 @@ export function ClozeFeedbackCard({
   accentHint?: string;
   exactLabel?: string;
   inlineSlipShown?: boolean;
+  inlineWrongShown?: boolean;
 }) {
   const { t } = useMessages();
   const hasSlip = passed && Boolean(accentHint);
@@ -176,7 +187,11 @@ export function ClozeFeedbackCard({
             passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
           }`}
         >
-          {passed ? resolvedExact : `${t.study.expected}: ${expectedDisplay}`}
+          {passed
+            ? resolvedExact
+            : inlineWrongShown
+              ? t.study.wrong
+              : `${t.study.expected}: ${expectedDisplay}`}
         </div>
         {feedback && (
           <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
