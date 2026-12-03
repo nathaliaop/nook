@@ -4,6 +4,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import {
   applyMinorSlipsToSentence,
+  classifyMinorSlips,
   resolveClozeAccentTypedWord,
   segmentSentenceWithSlips,
   type MinorSlip,
@@ -87,59 +88,36 @@ export function SlippedAnswerPreview({
   );
 }
 
-/**
- * Displays the learner's typed Cloze blank after checking when an accent slip
- * occurred, underlining the slipped word with a clean monochrome sage dotted underline.
- */
-export function ClozeSlipBlank({
-  typed,
-  corrected,
-}: {
-  typed: string;
-  corrected: string;
-}) {
-  const matchedWord = resolveClozeAccentTypedWord(typed, corrected);
-  const isFullSentence = matchedWord !== typed.trim();
-
-  if (isFullSentence) {
-    const segments = segmentSentenceWithSlips(
-      typed,
-      [{ typed: matchedWord, corrected }],
-      "typed"
-    );
-    return (
-      <span className="inline-block min-w-[9rem] text-base font-medium text-[var(--nook-ink)] sm:min-w-[11rem]">
-        {segments.map((seg, i) =>
-          seg.slip ? (
-            <span key={i} className={SLIP_WORD_UNDERLINE_CLASS}>
-              {seg.text}
-            </span>
-          ) : (
-            <span key={i}>{seg.text}</span>
-          )
-        )}
-      </span>
-    );
-  }
-
+function SlipFootnote({ slips }: { slips: MinorSlip[] }) {
   return (
-    <span className="inline-block min-w-[9rem] text-base font-medium text-[var(--nook-ink)] sm:min-w-[11rem]">
-      <span className={SLIP_WORD_UNDERLINE_CLASS}>{matchedWord}</span>
-    </span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--nook-accent-border)]/70 pt-2 text-xs">
+      {slips.map((slip) => (
+        <span key={slip.typed.toLowerCase()} className="inline-flex items-center gap-1.5">
+          {slip.typed && (
+            <>
+              <span className="text-[var(--nook-ink-muted)]">{slip.typed}</span>
+              <span className="text-[var(--nook-ink-subtle)]">→</span>
+            </>
+          )}
+          <span className="font-semibold text-[var(--nook-ink)]">{slip.corrected}</span>
+        </span>
+      ))}
+    </div>
   );
 }
 
 /**
  * Shared Cloze feedback card:
  * - Passed cleanly: sage green card with "Exact match" / "Correto!"
- * - Passed with accent slip: monochrome sage card with "Watch the accent" +
- *   compact inline pill showing the accented spelling (no nested box)
+ * - Passed with accent or minor spelling slip: monochrome sage card with
+ *   "Watch the accent" / "Watch the spelling" + calm hairline footnote
  * - Missed: amber card with Expected answer
  */
 export function ClozeFeedbackCard({
   passed,
   feedback,
   expectedDisplay,
+  typedAnswer,
   accentHint,
   exactLabel,
 }: {
@@ -151,47 +129,57 @@ export function ClozeFeedbackCard({
   exactLabel?: string;
 }) {
   const { t, locale } = useMessages();
-  const hasAccentSlip = passed && Boolean(accentHint);
+  const hasSlip = passed && Boolean(accentHint);
   const resolvedExact = exactLabel ?? (locale === "pt" ? "Correto!" : "Exact match");
+  const slippedTypedWord =
+    hasSlip && accentHint && typedAnswer
+      ? resolveClozeAccentTypedWord(typedAnswer, accentHint)
+      : "";
+  const clozeSlip: MinorSlip[] =
+    hasSlip && accentHint ? [{ typed: slippedTypedWord, corrected: accentHint }] : [];
+  const slipCategory =
+    clozeSlip.length > 0 && slippedTypedWord
+      ? classifyMinorSlips(clozeSlip)
+      : "accent";
 
   return (
     <div
-      className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${
+      className={`space-y-2 rounded-xl border p-3.5 text-xs ${
         passed
           ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
           : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-1">
         <div
           className={`font-semibold ${
             passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
           }`}
         >
           {passed
-            ? hasAccentSlip
-              ? t.study.watchAccent
+            ? hasSlip
+              ? slipCategory === "accent"
+                ? t.study.watchAccent
+                : t.study.watchSpelling
               : resolvedExact
             : `${t.study.expected}: ${expectedDisplay}`}
         </div>
-        {hasAccentSlip && accentHint && (
-          <span className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--nook-ink)]">
-            {accentHint}
-          </span>
+        {feedback && (
+          <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
         )}
       </div>
-      {feedback && (
-        <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
-      )}
+
+      {hasSlip && clozeSlip.length > 0 && <SlipFootnote slips={clozeSlip} />}
     </div>
   );
 }
 
 /**
  * Shared Produce and Transform feedback card:
- * - Passed with minor spelling/accent slip: monochrome sage card with "Watch the spelling"
- *   + compact corrected-word pill(s) on the header row, and only shows "Another way" if
- *   modelAnswer is genuinely a different phrasing beyond the typo fix.
+ * - Passed with minor slip(s): monochrome sage card with "Watch the accent" or
+ *   "Watch the spelling" (auto-classified), hairline footnote listing each
+ *   `typed → corrected` pair, and "Another way" only when modelAnswer is
+ *   genuinely a different phrasing beyond the typo fix.
  * - Passed cleanly (different phrasing): sage green outer card with "Natural"
  *   + recessed "Another way" inset
  * - Passed cleanly (identical phrasing): sage green outer card with "Natural" only
@@ -210,6 +198,7 @@ export function ProductionFeedbackCard({
   const isJp = language === "JP";
   const slips = passed && minorSlips && minorSlips.length > 0 ? minorSlips : [];
   const hasMinorSlips = slips.length > 0;
+  const slipCategory = hasMinorSlips ? classifyMinorSlips(slips) : "spelling";
 
   const comparableUserAnswer =
     hasMinorSlips && userAnswer ? applyMinorSlipsToSentence(userAnswer, slips) : userAnswer;
@@ -226,32 +215,22 @@ export function ProductionFeedbackCard({
 
   return (
     <div className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${outerTone}`}>
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className={`font-semibold ${labelTone}`}>
-            {passed
-              ? hasMinorSlips
-                ? t.study.watchSpelling
-                : t.study.natural
-              : t.study.reviewPattern}
-          </div>
-          {hasMinorSlips && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {slips.map((slip) => (
-                <span
-                  key={slip.typed.toLowerCase()}
-                  className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--nook-ink)]"
-                >
-                  {slip.corrected}
-                </span>
-              ))}
-            </div>
-          )}
+      <div className="space-y-1">
+        <div className={`font-semibold ${labelTone}`}>
+          {passed
+            ? hasMinorSlips
+              ? slipCategory === "accent"
+                ? t.study.watchAccent
+                : t.study.watchSpelling
+              : t.study.natural
+            : t.study.reviewPattern}
         </div>
         {feedback && (
           <div className="leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
         )}
       </div>
+
+      {hasMinorSlips && <SlipFootnote slips={slips} />}
 
       {showModelBox && (
         <div className="space-y-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">

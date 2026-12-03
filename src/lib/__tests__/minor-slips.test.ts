@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/curriculum-syllabus";
 import {
   applyMinorSlipsToSentence,
+  classifyMinorSlips,
   diffWordChars,
   sanitizeMinorSlips,
   segmentSentenceWithSlips,
@@ -97,6 +98,23 @@ describe("Minor spelling and accent slip helpers", () => {
       "Bien que l'anglais soit très utile, il y a du contenu dans plusiers langues.";
     const fixedDifferent = applyMinorSlipsToSentence(typedDifferentPhrasing, slips);
     expect(isSameProductionAnswer(fixedDifferent, reference, "FR")).toBe(false);
+  });
+
+  it("classifies accent-only slips separately from misspellings", () => {
+    expect(classifyMinorSlips([{ typed: "verifiées", corrected: "vérifiées" }])).toBe("accent");
+    expect(
+      classifyMinorSlips([
+        { typed: "tres", corrected: "très" },
+        { typed: "ecole", corrected: "école" },
+      ])
+    ).toBe("accent");
+    expect(classifyMinorSlips([{ typed: "plusiers", corrected: "plusieurs" }])).toBe("spelling");
+    expect(
+      classifyMinorSlips([
+        { typed: "tres", corrected: "très" },
+        { typed: "plusiers", corrected: "plusieurs" },
+      ])
+    ).toBe("spelling");
   });
 });
 
