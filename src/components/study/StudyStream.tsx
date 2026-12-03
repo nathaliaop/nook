@@ -1071,32 +1071,75 @@ export function StudyStream() {
                 />
               </svg>
               <svg
-                width="14"
-                height="14"
+                width="15"
+                height="15"
                 viewBox="0 0 64 64"
                 fill="none"
                 className="absolute inset-0 m-auto"
               >
-                <path
-                  d="M32 50V25"
-                  stroke="var(--nook-ink)"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M32 39c-8-1.2-13-6-13-12 7.2 0 12 4.8 13 12z"
-                  stroke="var(--nook-accent)"
-                  strokeWidth="3"
-                  fill="var(--nook-accent-soft)"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M32 32c8-1.2 13-6 13-12-7.2 0-12 4.8-13 12z"
-                  stroke="var(--nook-accent)"
-                  strokeWidth="3"
-                  fill="var(--nook-accent-soft)"
-                  strokeLinejoin="round"
-                />
+                {dailyRatio < 0.35 ? (
+                  <>
+                    <path
+                      d="M20 46c4-2 8-3 12-3s8 1 12 3"
+                      stroke="var(--nook-border-strong)"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 24c6 5 8 11 6 16-2 4-10 4-12 0-2-5 0-11 6-16z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                  </>
+                ) : dailyRatio < 0.75 ? (
+                  <>
+                    <path
+                      d="M32 50V25"
+                      stroke="var(--nook-ink)"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 39c-8-1.2-13-6-13-12 7.2 0 12 4.8 13 12z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M32 32c8-1.2 13-6 13-12-7.2 0-12 4.8-13 12z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <path
+                      d="M32 51V35"
+                      stroke="var(--nook-ink)"
+                      strokeWidth="3.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 16c-9 0-15 6-15 13 0 6 5 10 15 10s15-4 15-10c0-7-6-13-15-13z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                    {dailyDone && (
+                      <>
+                        <circle cx="25" cy="27" r="2.6" fill="var(--nook-warn)" />
+                        <circle cx="38" cy="24" r="2.6" fill="var(--nook-warn)" />
+                        <circle cx="33" cy="33" r="2.6" fill="var(--nook-warn)" />
+                      </>
+                    )}
+                  </>
+                )}
               </svg>
             </span>
             <span

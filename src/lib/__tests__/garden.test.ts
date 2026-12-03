@@ -193,7 +193,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getGentleDailyPhrase(0)).toBe("Quiet today");
     expect(getGentleDailyPhrase(15)).toBe("Just started");
     expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.4))).toBe("Growing nicely");
-    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.8))).toBe("Almost there for today");
+    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.8))).toBe("Almost there");
     expect(getGentleDailyPhrase(DAILY_EFFORT_TARGET)).toBe("Done for today");
   });
 

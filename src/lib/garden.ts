@@ -487,7 +487,7 @@ export function getExerciseEffortPoints(
 export function getGentleDailyPhrase(effortPoints: number): string {
   const ratio = effortPoints / DAILY_EFFORT_TARGET;
   if (ratio >= 1) return "Done for today";
-  if (ratio >= 0.75) return "Almost there for today";
+  if (ratio >= 0.75) return "Almost there";
   if (ratio >= 0.35) return "Growing nicely";
   if (effortPoints > 0) return "Just started";
   return "Quiet today";
