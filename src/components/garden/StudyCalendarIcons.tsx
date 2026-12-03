@@ -286,7 +286,7 @@ export function CalendarStatsCards({
           <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.activeDays}
           </div>
-          <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
+          <div className="truncate text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs">
             {isPt ? "Dias ativos" : "Active days"}
           </div>
         </div>
@@ -300,7 +300,7 @@ export function CalendarStatsCards({
           <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.counts.bloom}
           </div>
-          <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
+          <div className="truncate text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs">
             {isPt ? "Florações plenas" : "Full blooms"}
           </div>
         </div>
@@ -311,7 +311,7 @@ export function CalendarStatsCards({
           <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.activitiesTotal}
           </span>
-          <span className="text-xs text-[var(--nook-ink-muted)]">
+          <span className="text-[11px] text-[var(--nook-ink-muted)] sm:text-xs">
             {isPt ? "Atividades" : "Activities"}
           </span>
         </div>
