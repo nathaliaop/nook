@@ -16,11 +16,12 @@ import {
 interface RhythmRowProps {
   href: string;
   label: string;
+  sublabel: string;
   done: boolean;
   meta?: string | null;
 }
 
-function RhythmRow({ href, label, done, meta }: RhythmRowProps) {
+function RhythmRow({ href, label, sublabel, done, meta }: RhythmRowProps) {
   return (
     <Link
       href={href}
@@ -37,14 +38,17 @@ function RhythmRow({ href, label, done, meta }: RhythmRowProps) {
         >
           ✓
         </span>
-        <span
-          className={`truncate transition-colors ${
-            done
-              ? "text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-border-strong)]"
-              : "text-[var(--nook-ink)] group-hover:text-[var(--nook-accent)]"
-          }`}
-        >
-          {label}
+        <span className="truncate">
+          <span
+            className={`font-medium transition-colors ${
+              done
+                ? "text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-border-strong)]"
+                : "text-[var(--nook-ink)] group-hover:text-[var(--nook-accent)]"
+            }`}
+          >
+            {label}
+          </span>{" "}
+          <span className="text-[var(--nook-ink-muted)]">{sublabel}</span>
         </span>
       </span>
 
@@ -124,17 +128,20 @@ export function GardenRhythmCard() {
           </div>
           <RhythmRow
             href="/"
-            label={isPt ? "Meta diária de estudo" : "Daily study goal"}
+            label={isPt ? "Água" : "Water"}
+            sublabel={isPt ? "Estudo diário" : "Daily study"}
             done={studyDone}
           />
           <RhythmRow
             href="/desk?tab=read"
-            label={isPt ? "Ler uma história" : "Read a story"}
+            label={isPt ? "Luz do sol" : "Sunlight"}
+            sublabel={isPt ? "Ler uma história" : "Read a story"}
             done={readDone}
           />
           <RhythmRow
             href="/desk?tab=watch"
-            label={isPt ? "Assistir a um vídeo" : "Watch a video"}
+            label={isPt ? "Ar fresco" : "Fresh air"}
+            sublabel={isPt ? "Assistir a um vídeo" : "Watch a video"}
             done={watchDone}
           />
         </div>
@@ -146,13 +153,15 @@ export function GardenRhythmCard() {
           </div>
           <RhythmRow
             href="/desk?tab=chat"
-            label={isPt ? "Conversas por voz" : "Voice chats"}
+            label={isPt ? "Poda" : "Pruning"}
+            sublabel={isPt ? "Conversas" : "Voice chats"}
             done={chatsDone}
             meta={chatsDone ? null : `${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
           />
           <RhythmRow
             href="/desk?tab=essays"
-            label={isPt ? "Redação semanal" : "Weekly essay"}
+            label={isPt ? "Adubo" : "Compost"}
+            sublabel={isPt ? "Redação semanal" : "Weekly essay"}
             done={essayDone}
             meta={essayDone ? null : "0/1"}
           />
