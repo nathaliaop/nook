@@ -5,7 +5,7 @@ import {
   resolveEffectiveStudyDate,
   todayIsoDate,
 } from "@/lib/fsrs";
-import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import { DAILY_EFFORT_TARGET, isCompletedChatEntry } from "@/lib/garden";
 import type {
   CurriculumUnit,
   Language,
@@ -468,9 +468,10 @@ export function buildStudyCalendarMap(params: {
     const ts = new Date(comp.createdAt);
     if (Number.isNaN(ts.getTime())) continue;
     const dateKey = todayIsoDate(ts);
-    const day = ensureDay(dateKey);
     const isChat = comp.prompt.startsWith(CHAT_PREFIX);
     if (isChat) {
+      if (!isCompletedChatEntry(comp)) continue;
+      const day = ensureDay(dateKey);
       const topic = trimLabel(comp.prompt.slice(CHAT_PREFIX.length), 64);
       day.items.push({
         id: `chat:${comp.id}`,
@@ -485,6 +486,7 @@ export function buildStudyCalendarMap(params: {
             : "Voice Chat completed",
       });
     } else {
+      const day = ensureDay(dateKey);
       const snippet = trimLabel(comp.prompt, 64);
       day.items.push({
         id: `essay:${comp.id}`,

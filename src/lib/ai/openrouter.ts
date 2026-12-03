@@ -1082,7 +1082,7 @@ export async function runConversationTurn(params: {
         ? "なるほど、面白いですね。もう少し教えていただけますか？"
         : "C’est très intéressant ! Tu peux m’en dire un peu plus ?"),
     pronunciationNote: parsed.pronunciationNote?.trim() || undefined,
-    shouldWrapUp: Boolean(parsed.shouldWrapUp || isFinalTurn),
+    shouldWrapUp: Boolean(isFinalTurn),
   };
 }
 

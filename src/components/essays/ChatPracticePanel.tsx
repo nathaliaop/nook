@@ -1032,7 +1032,7 @@ export function ChatPracticePanel({
       if (data.pronunciationNote) {
         setPronunciationNotes((prev) => [...prev, data.pronunciationNote!]);
       }
-      if (data.shouldWrapUp || nextTurn >= turnLimit) {
+      if (nextTurn >= turnLimit) {
         setShouldWrapUp(true);
       }
       if (autoPlayVoice) {
@@ -1218,15 +1218,17 @@ export function ChatPracticePanel({
       }
       setRecap(data);
       clearSavedDraft();
-      const formattedTranscript = messages
-        .map((m) => `${m.role === "assistant" ? "nook" : "You"}: ${m.text}`)
-        .join("\n");
-      onSaveCompletedChat({
-        language,
-        prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
-        essayText: formattedTranscript,
-        grading: data,
-      });
+      if (userTurnCount >= MAX_TURNS) {
+        const formattedTranscript = messages
+          .map((m) => `${m.role === "assistant" ? "nook" : "You"}: ${m.text}`)
+          .join("\n");
+        onSaveCompletedChat({
+          language,
+          prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
+          essayText: formattedTranscript,
+          grading: data,
+        });
+      }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
       setError(
@@ -1459,9 +1461,13 @@ export function ChatPracticePanel({
               className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-40"
             >
               {wrapping
-                ? isPt
-                  ? "Salvando..."
-                  : "Wrapping..."
+                ? userTurnCount >= MAX_TURNS
+                  ? isPt
+                    ? "Salvando..."
+                    : "Saving..."
+                  : isPt
+                    ? "Encerrando..."
+                    : "Ending..."
                 : isPt
                   ? "Encerrar"
                   : "Wrap up"}
@@ -1612,8 +1618,8 @@ export function ChatPracticePanel({
           {userTurnCount < MAX_TURNS && (
             <p className="text-xs text-[var(--nook-ink-muted)]">
               {isPt
-                ? "Encerrada antes do fim. Conclua uma conversa completa para contar na sua meta semanal."
-                : "Ended early. Complete a full chat to count toward your weekly goal."}
+                ? "Encerrada antes do fim. Esta conversa não foi arquivada e não conta na sua meta semanal."
+                : "Ended early. Not archived and does not count toward your weekly goal."}
             </p>
           )}
           {renderFeedback(language, recap)}

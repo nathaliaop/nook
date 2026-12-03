@@ -14,6 +14,7 @@ import {
   getStudiedBkbKanjiSet,
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
+import { isCompletedChatEntry } from "@/lib/garden";
 import type { Language } from "@/types/nook";
 
 export function ChatTabPanel() {
@@ -73,7 +74,7 @@ export function ChatTabPanel() {
   );
 
   const allChats = useMemo(
-    () => state.compositions.filter((c) => c.prompt.startsWith(CHAT_PROMPT_PREFIX)),
+    () => state.compositions.filter((c) => isCompletedChatEntry(c)),
     [state.compositions]
   );
 

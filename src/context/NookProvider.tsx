@@ -1988,6 +1988,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       createdAt: nowIso,
     };
 
+    // Only archive and count voice chats that were spoken through to the end (all required turns).
+    if (isChat && !isCompletedChatEntry(comp)) {
+      return;
+    }
+
     // Essays and Chat stay separate from the daily Study Garden goal (Study = cards only).
     // Essays award 1 bonus bloom; Chat awards 1 bonus bloom once per week upon hitting 2 of 2.
     let bloom: GardenBloomEvent | null = null;
