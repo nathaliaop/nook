@@ -411,10 +411,10 @@ export function StudyCalendarView() {
           </div>
         )}
 
-        {/* Known so far shelf below grid (Mastered 21+ days only, zero denominators) */}
+        {/* Perennials shelf below grid (Mastered 21+ days only, zero denominators) */}
         <div className="space-y-1.5 border-t border-[var(--nook-border)] pt-2.5 sm:space-y-2.5 sm:pt-4">
           <h2 className="text-xs font-semibold text-[var(--nook-ink)]">
-            {isPt ? "Conhecido até agora" : "Known so far"}
+            {isPt ? "Perenes" : "Perennials"}
           </h2>
 
           <div
