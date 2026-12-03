@@ -506,9 +506,9 @@ export function SpeakCard({
         )}
 
         {result && (() => {
-          const bodyText = result.passed
-            ? result.pronunciationTip?.trim() || ""
-            : result.feedback?.trim() || result.pronunciationTip?.trim() || "";
+          const tipText = result.pronunciationTip?.trim() || "";
+          const feedbackText = result.feedback?.trim() || "";
+          const showTip = result.passed && Boolean(tipText);
           return (
             <div
               className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-xs ${
@@ -524,8 +524,19 @@ export function SpeakCard({
               >
                 {result.passed ? t.study.correct : t.study.wrong}
               </div>
-              {bodyText && (
-                <div className="leading-relaxed text-[var(--nook-ink)]">{bodyText}</div>
+              {showTip ? (
+                <div className="leading-relaxed text-[var(--nook-ink)]">
+                  <span className="font-semibold">
+                    {locale === "pt" ? "Dica:" : "Tip:"}
+                  </span>{" "}
+                  {tipText}
+                </div>
+              ) : (
+                feedbackText && (
+                  <div className="leading-relaxed text-[var(--nook-ink)]">
+                    {feedbackText}
+                  </div>
+                )
               )}
             </div>
           );
