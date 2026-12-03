@@ -216,33 +216,46 @@ export function CalendarGlyph({
 
 /**
  * Responsive day icon stack:
- * - Mobile (< sm): 10px icons wrapping neatly 2-per-row centered (22px wide, zero clipping even with all 5 icons).
- * - Desktop (sm+): 1 to 3 icons sit on the bottom row; 4 to 5 place 3 on bottom and 1 to 2 right-aligned above.
+ * - Mobile (< sm): 9px icons in a compact 2-row bottom-anchored stack (up to 3 on bottom, 1 to 2 above) so 5 icons fit inside 50px tiles without clipping.
+ * - Desktop (sm+): 1 to 3 icons sit on the bottom row, with 4 to 5 placing 1 to 2 right-aligned above.
  */
 export function CalendarDayIconStack({
   day,
   iconColor,
   size = 13,
+  mobileAlign = "center",
 }: {
   day: ResolvedCalendarDay | undefined;
   iconColor: string;
   size?: number;
+  mobileAlign?: "center" | "end";
 }) {
   const icons = getOrderedDayIcons(day);
   if (icons.length === 0) return null;
   const { topRow, bottomRow } = splitBottomAnchoredIcons(icons);
+  const mobileColAlign = mobileAlign === "end" ? "items-end" : "items-center";
+  const mobileRowAlign = mobileAlign === "end" ? "justify-end" : "justify-center";
 
   return (
     <div style={{ color: iconColor }}>
-      {/* Mobile: 10px icons, 2-per-row centered wrap (22px max width) */}
-      <div className="mx-auto flex max-w-[22px] flex-wrap items-center justify-center gap-0.5 sm:hidden">
-        {icons.map((type) => (
-          <CalendarGlyph key={type} type={type} size={10} />
-        ))}
+      {/* Mobile: 9px icons in a 2-row stack (up to 3 across = 30px wide, 20px tall) */}
+      <div className={`flex flex-col ${mobileColAlign} gap-[2px] sm:hidden`}>
+        {topRow.length > 0 && (
+          <div className={`flex items-center ${mobileRowAlign} gap-[1.5px]`}>
+            {topRow.map((type) => (
+              <CalendarGlyph key={type} type={type} size={9} />
+            ))}
+          </div>
+        )}
+        <div className={`flex items-center ${mobileRowAlign} gap-[1.5px]`}>
+          {bottomRow.map((type) => (
+            <CalendarGlyph key={type} type={type} size={9} />
+          ))}
+        </div>
       </div>
 
-      {/* Desktop: bottom-anchored 3-across stack */}
-      <div className="hidden flex-col gap-0.5 sm:flex">
+      {/* Desktop: bottom-anchored 3-across right-aligned stack */}
+      <div className="hidden flex-col items-end gap-0.5 sm:flex">
         {topRow.length > 0 && (
           <div className="flex items-center justify-end gap-1">
             {topRow.map((type) => (
@@ -250,7 +263,7 @@ export function CalendarDayIconStack({
             ))}
           </div>
         )}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-end gap-1">
           {bottomRow.map((type) => (
             <CalendarGlyph key={type} type={type} size={size} />
           ))}
@@ -282,13 +295,13 @@ export function CalendarStatsCards({
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
-      <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
-          <CalendarGlyph type="calendar" size={15} />
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5">
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:gap-3 sm:px-3.5 sm:py-2.5">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
+          <CalendarGlyph type="calendar" size={14} />
         </span>
         <div className="min-w-0">
-          <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+          <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.activeDays}
           </div>
           <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
@@ -297,12 +310,12 @@ export function CalendarStatsCards({
         </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
-          <CalendarGlyph type="bloom" size={16} />
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:gap-3 sm:px-3.5 sm:py-2.5">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
+          <CalendarGlyph type="bloom" size={15} />
         </span>
         <div className="min-w-0">
-          <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+          <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.counts.bloom}
           </div>
           <div className="text-xs leading-tight text-[var(--nook-ink-muted)]">
@@ -311,9 +324,9 @@ export function CalendarStatsCards({
         </div>
       </div>
 
-      <div className="col-span-2 flex flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 sm:col-span-1 sm:px-3.5 sm:py-2.5">
+      <div className="col-span-2 flex flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:col-span-1 sm:px-3.5 sm:py-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+          <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.activitiesTotal}
           </span>
           <span className="text-xs text-[var(--nook-ink-muted)]">

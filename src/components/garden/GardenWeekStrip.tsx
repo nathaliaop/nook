@@ -92,7 +92,7 @@ export function GardenWeekStrip() {
                 href={`/garden/calendar?date=${dateKey}`}
                 onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                 onMouseLeave={() => setHovered(null)}
-                className="flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
+                className="flex min-h-[70px] min-w-0 flex-col justify-between overflow-hidden rounded-xl px-[3px] py-1.5 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
                 style={{
                   backgroundColor: palette.bg,
                   border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
@@ -119,11 +119,12 @@ export function GardenWeekStrip() {
                   </span>
                 </div>
 
-                <div className="flex justify-center pt-1 sm:justify-start">
+                <div className="flex justify-center pt-1 sm:justify-end">
                   <CalendarDayIconStack
                     day={day}
                     iconColor={palette.icon}
                     size={12}
+                    mobileAlign="center"
                   />
                 </div>
               </Link>

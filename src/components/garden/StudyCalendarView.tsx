@@ -200,7 +200,7 @@ export function StudyCalendarView() {
   const selectedActive = isCalendarDayActive(selectedDay);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* Top navigation + view switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
@@ -241,7 +241,7 @@ export function StudyCalendarView() {
       </div>
 
       {/* Main calendar card */}
-      <section className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-6">
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3 sm:space-y-5 sm:p-6">
         {/* Period header + arrows */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -249,11 +249,11 @@ export function StudyCalendarView() {
               type="button"
               onClick={stepPrev}
               aria-label={isPt ? "Período anterior" : "Previous period"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
             >
               ‹
             </button>
-            <h1 className="min-w-[148px] text-center text-sm font-semibold text-[var(--nook-ink)] sm:text-base">
+            <h1 className="min-w-[140px] text-center text-sm font-semibold text-[var(--nook-ink)] sm:min-w-[148px] sm:text-base">
               {viewMode === "month"
                 ? formatMonthTitle(cursorYear, cursorMonth, locale)
                 : String(cursorYear)}
@@ -262,7 +262,7 @@ export function StudyCalendarView() {
               type="button"
               onClick={stepNext}
               aria-label={isPt ? "Próximo período" : "Next period"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
             >
               ›
             </button>
@@ -284,10 +284,10 @@ export function StudyCalendarView() {
 
         {/* Month view */}
         {viewMode === "month" ? (
-          <div className="space-y-2">
+          <div className="space-y-1 sm:space-y-2">
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[var(--nook-ink-subtle)] sm:gap-2">
               {dowHeaders.map((dow) => (
-                <div key={dow} className="py-1">
+                <div key={dow} className="py-0.5 sm:py-1">
                   {dow}
                 </div>
               ))}
@@ -318,7 +318,7 @@ export function StudyCalendarView() {
                     onClick={() => setSelectedDateKey(dateKey)}
                     onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                     onMouseLeave={() => setHovered(null)}
-                    className={`flex min-h-[68px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:p-2 ${
+                    className={`flex min-h-[50px] min-w-0 flex-col justify-between overflow-hidden rounded-lg px-[3px] py-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:rounded-xl sm:p-2 ${
                       isFuture ? "opacity-45" : ""
                     }`}
                     style={{
@@ -336,7 +336,7 @@ export function StudyCalendarView() {
                     }}
                   >
                     <span
-                      className={`font-mono text-xs leading-none tabular-nums ${
+                      className={`px-0.5 font-mono text-[11px] leading-none tabular-nums sm:px-0 sm:text-xs ${
                         isToday
                           ? "font-semibold text-[var(--nook-ink)] underline decoration-[var(--nook-ink-subtle)] underline-offset-2"
                           : "text-[var(--nook-ink)]"
@@ -345,11 +345,12 @@ export function StudyCalendarView() {
                       {dayNum}
                     </span>
 
-                    <div className="flex justify-center pt-1 sm:justify-start">
+                    <div className="flex justify-end pt-0.5 sm:pt-1">
                       <CalendarDayIconStack
                         day={day}
                         iconColor={palette.icon}
                         size={12}
+                        mobileAlign="end"
                       />
                     </div>
                   </button>
@@ -424,17 +425,17 @@ export function StudyCalendarView() {
         )}
 
         {/* Known so far shelf below grid (Mastered 21+ days only, zero denominators) */}
-        <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-4">
+        <div className="space-y-2 border-t border-[var(--nook-border)] pt-3 sm:space-y-2.5 sm:pt-4">
           <h2 className="text-xs font-semibold text-[var(--nook-ink)]">
             {isPt ? "Conhecido até agora" : "Known so far"}
           </h2>
 
           <div
-            className={`grid gap-2 text-xs ${
+            className={`grid gap-1.5 text-xs sm:gap-2 ${
               langFilter === "FR" ? "grid-cols-2" : "grid-cols-3"
             }`}
           >
-            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
+            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:px-3 sm:py-2.5">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                   {knownSoFar.words.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
@@ -451,7 +452,7 @@ export function StudyCalendarView() {
             </div>
 
             {langFilter !== "FR" && (
-              <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
+              <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:px-3 sm:py-2.5">
                 <div className="flex items-baseline gap-1.5">
                   <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                     {knownSoFar.kanji.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
@@ -466,7 +467,7 @@ export function StudyCalendarView() {
               </div>
             )}
 
-            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2.5 sm:px-3">
+            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:px-3 sm:py-2.5">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
                   {knownSoFar.grammarPoints.total.toLocaleString(
