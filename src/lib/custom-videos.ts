@@ -66,11 +66,14 @@ export function getYoutubeThumbnailUrl(youtubeId: string): string {
 
 export function getYoutubeEmbedUrl(
   youtubeId: string,
-  options?: { startSeconds?: number; endSeconds?: number }
+  options?: { startSeconds?: number; endSeconds?: number; enableJsApi?: boolean }
 ): string {
   const url = new URL(`https://www.youtube-nocookie.com/embed/${youtubeId}`);
   url.searchParams.set("rel", "0");
   url.searchParams.set("modestbranding", "1");
+  if (options?.enableJsApi) {
+    url.searchParams.set("enablejsapi", "1");
+  }
 
   const start =
     typeof options?.startSeconds === "number" &&

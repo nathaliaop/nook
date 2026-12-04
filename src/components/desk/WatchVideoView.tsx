@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { WatchVideoItem } from "@/data/watch-videos";
@@ -37,6 +37,16 @@ interface WatchVideoViewProps {
 }
 
 const EMPTY_KANJI_SET = new Set<string>();
+const YOUTUBE_EMBED_ORIGINS = new Set([
+  "https://www.youtube-nocookie.com",
+  "https://www.youtube.com",
+]);
+
+function dispatchWatchPlayback(playing: boolean) {
+  window.dispatchEvent(
+    new CustomEvent("nook:watch-playback", { detail: { playing } })
+  );
+}
 
 export function WatchVideoView({
   video,
@@ -53,6 +63,7 @@ export function WatchVideoView({
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [phrasesOpen, setPhrasesOpen] = useState(false);
   const [latePasteOverride, setLatePasteOverride] = useState<boolean | null>(null);
   const [lateTranscript, setLateTranscript] = useState("");
@@ -73,13 +84,73 @@ export function WatchVideoView({
     subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
 
   const embedUrl = useMemo(
-    () => getYoutubeEmbedUrl(video.youtubeId),
+    () => getYoutubeEmbedUrl(video.youtubeId, { enableJsApi: true }),
     [video.youtubeId]
   );
   const watchUrl = useMemo(
     () => getYoutubeWatchUrl(video.youtubeId),
     [video.youtubeId]
   );
+
+  const subscribeYoutubeEvents = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        "*"
+      );
+      win.postMessage(
+        JSON.stringify({
+          event: "command",
+          func: "addEventListener",
+          args: ["onStateChange"],
+        }),
+        "*"
+      );
+    } catch {
+      // Ignore cross-origin postMessage errors
+    }
+  }, []);
+
+  // Forward exact YouTube play/pause state to ActiveStudyTimeTracker
+  useEffect(() => {
+    dispatchWatchPlayback(false);
+
+    const handleMessage = (event: MessageEvent) => {
+      if (!YOUTUBE_EMBED_ORIGINS.has(event.origin)) return;
+      if (typeof event.data !== "string" || !event.data.startsWith("{")) return;
+      try {
+        const payload = JSON.parse(event.data) as {
+          event?: string;
+          info?: number | { playerState?: number };
+        };
+        let playerState: number | null = null;
+        if (payload.event === "onStateChange" && typeof payload.info === "number") {
+          playerState = payload.info;
+        } else if (
+          payload.event === "infoDelivery" &&
+          payload.info &&
+          typeof payload.info === "object" &&
+          typeof payload.info.playerState === "number"
+        ) {
+          playerState = payload.info.playerState;
+        }
+        if (playerState !== null) {
+          // YouTube playerState: 1 = playing, 2 = paused, 0 = ended, 3 = buffering
+          dispatchWatchPlayback(playerState === 1);
+        }
+      } catch {
+        // Ignore non-JSON messages
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => {
+      window.removeEventListener("message", handleMessage);
+      dispatchWatchPlayback(false);
+    };
+  }, [video.youtubeId]);
 
   // Register video-scoped Ask Nook context so the learner can ask about any phrase they heard
   useEffect(() => {
@@ -171,6 +242,8 @@ export function WatchVideoView({
         {/* Embedded 16:9 YouTube player (privacy-enhanced domain) */}
         <div className="relative aspect-video w-full bg-black">
           <iframe
+            ref={iframeRef}
+            onLoad={subscribeYoutubeEvents}
             src={embedUrl}
             title={video.title}
             className="h-full w-full border-0"

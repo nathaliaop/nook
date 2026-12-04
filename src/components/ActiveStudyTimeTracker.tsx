@@ -8,7 +8,6 @@ import type { StudyTimeCategory } from "@/types/nook";
 const TICK_MS = 5_000;
 const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
-const WATCH_IDLE_LIMIT_MS = 300_000; // 5 minutes for passive video watching
 
 function resolveCategory(
   pathname: string | null,
@@ -37,7 +36,9 @@ function resolveCategory(
 /**
  * Quiet background active-time tracker.
  * Counts active seconds across Study, Read, Watch, Chat, and Essays,
- * pausing automatically when the tab is hidden or the learner is idle.
+ * waiting for real interaction before counting and pausing when idle or hidden.
+ * For Watch, listens to exact YouTube iframe play/pause state so long videos
+ * count every playing second and stop immediately on pause or end.
  */
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
@@ -49,6 +50,7 @@ export function ActiveStudyTimeTracker() {
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
+  const watchPlayingRef = useRef<boolean>(false);
   const lastTickRef = useRef<number>(0);
   const pendingRef = useRef<{ category: StudyTimeCategory | null; seconds: number }>({
     category: null,
@@ -81,27 +83,66 @@ export function ActiveStudyTimeTracker() {
     }
 
     const now = Date.now();
-    lastInteractionRef.current = now;
+    // Do not start counting merely on page load or route mount; wait for real interaction
+    lastInteractionRef.current = 0;
+    watchPlayingRef.current = false;
     lastTickRef.current = now;
 
     if (!category) return;
 
     const markActive = () => {
-      lastInteractionRef.current = Date.now();
+      const t = Date.now();
+      const wasIdle =
+        !watchPlayingRef.current &&
+        (lastInteractionRef.current === 0 ||
+          t - lastInteractionRef.current > IDLE_LIMIT_MS);
+      if (wasIdle) {
+        // Start counting cleanly from the moment the learner actually engages
+        lastTickRef.current = t;
+      }
+      lastInteractionRef.current = t;
+    };
+
+    const handleWatchPlayback = (event: Event) => {
+      const playing = Boolean(
+        (event as CustomEvent<{ playing?: boolean }>).detail?.playing
+      );
+      const t = Date.now();
+      if (playing && !watchPlayingRef.current) {
+        // Video just started playing: begin counting from this exact second
+        lastTickRef.current = t;
+        watchPlayingRef.current = true;
+      } else if (!playing && watchPlayingRef.current) {
+        // Video paused or ended: capture the final partial tick and stop
+        if (document.visibilityState === "visible" && categoryRef.current === "watch") {
+          const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
+          if (pendingRef.current.category !== "watch") {
+            flushPending();
+            pendingRef.current = { category: "watch", seconds: 0 };
+          }
+          pendingRef.current.seconds += elapsedSec;
+        }
+        watchPlayingRef.current = false;
+        lastTickRef.current = t;
+        flushPending();
+      }
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === "hidden") {
         flushPending();
+        lastInteractionRef.current = 0;
       } else {
-        const t = Date.now();
-        lastInteractionRef.current = t;
-        lastTickRef.current = t;
+        // Wait for real interaction (or active video playback) after returning
+        lastInteractionRef.current = 0;
+        lastTickRef.current = Date.now();
       }
     };
 
     const handlePageHide = () => {
       flushPending();
+      lastInteractionRef.current = 0;
+      watchPlayingRef.current = false;
     };
 
     const activityEvents = [
@@ -110,12 +151,12 @@ export function ActiveStudyTimeTracker() {
       "touchstart",
       "scroll",
       "wheel",
-      "focus",
     ] as const;
 
     for (const ev of activityEvents) {
       window.addEventListener(ev, markActive, { passive: true });
     }
+    window.addEventListener("nook:watch-playback", handleWatchPlayback);
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", handlePageHide);
 
@@ -128,8 +169,12 @@ export function ActiveStudyTimeTracker() {
       const activeCat = categoryRef.current;
       if (!activeCat) return;
 
-      const idleLimit = activeCat === "watch" ? WATCH_IDLE_LIMIT_MS : IDLE_LIMIT_MS;
-      if (t - lastInteractionRef.current > idleLimit) return;
+      const isPlayingVideo = activeCat === "watch" && watchPlayingRef.current;
+      const isActivelyEngaged =
+        lastInteractionRef.current > 0 &&
+        t - lastInteractionRef.current <= IDLE_LIMIT_MS;
+
+      if (!isPlayingVideo && !isActivelyEngaged) return;
 
       if (pendingRef.current.category !== activeCat) {
         flushPending();
@@ -147,6 +192,7 @@ export function ActiveStudyTimeTracker() {
       for (const ev of activityEvents) {
         window.removeEventListener(ev, markActive);
       }
+      window.removeEventListener("nook:watch-playback", handleWatchPlayback);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide);
       flushPending();
