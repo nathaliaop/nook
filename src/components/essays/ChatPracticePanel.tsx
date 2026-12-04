@@ -330,11 +330,34 @@ interface WordGloss {
   loading?: boolean;
 }
 
+function stripInlineFurigana(text: string): string {
+  return text.replace(/\[[^\]\s]{1,24}\]/g, "");
+}
+
 function segmentChatWords(
   text: string,
   language: Language
 ): Array<{ text: string; isWord: boolean }> {
-  const clean = text.replace(/\[[^\]\s]{1,24}\]/g, "");
+  if (language === "JP" && /[\u4e00-\u9fff々]+\[[^\]\s]{1,24}\]/.test(text)) {
+    const out: Array<{ text: string; isWord: boolean }> = [];
+    const tokenRe = /([\u4e00-\u9fff々]+\[[^\]\s]{1,24}\][\u3040-\u309f]*)/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = tokenRe.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        const plain = text.slice(lastIndex, match.index);
+        for (const sub of segmentChatWords(plain, "JP")) out.push(sub);
+      }
+      out.push({ text: match[1], isWord: true });
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < text.length) {
+      for (const sub of segmentChatWords(text.slice(lastIndex), "JP")) out.push(sub);
+    }
+    return out;
+  }
+
+  const clean = stripInlineFurigana(text);
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     try {
       const seg = new Intl.Segmenter(language === "JP" ? "ja" : "fr", {
@@ -1539,13 +1562,16 @@ export function ChatPracticePanel({
                       if (!seg.isWord) {
                         return <span key={sIdx}>{seg.text}</span>;
                       }
+                      const cleanSeg = stripInlineFurigana(seg.text).trim();
                       const isSelected =
-                        glossHere !== null && glossHere.word === seg.text.trim();
+                        glossHere !== null && glossHere.word === cleanSeg;
                       return (
                         <button
                           key={sIdx}
                           type="button"
-                          onClick={() => void handleTapWord(idx, seg.text, msg.text)}
+                          onClick={() =>
+                            void handleTapWord(idx, cleanSeg, stripInlineFurigana(msg.text))
+                          }
                           className={`inline rounded px-0.5 text-left transition-colors ${
                             isSelected
                               ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
@@ -1553,7 +1579,7 @@ export function ChatPracticePanel({
                           }`}
                         >
                           {language === "JP" ? (
-                            <RubyText text={seg.text} studiedKanji={studiedKanji} />
+                            <RubyText text={seg.text} studiedKanji={studiedKanji} showAll />
                           ) : (
                             seg.text
                           )}
@@ -1561,7 +1587,7 @@ export function ChatPracticePanel({
                       );
                     })
                   ) : language === "JP" ? (
-                    <RubyText text={msg.text} studiedKanji={studiedKanji} />
+                    <RubyText text={msg.text} studiedKanji={studiedKanji} showAll />
                   ) : (
                     msg.text
                   )}

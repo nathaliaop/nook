@@ -1460,8 +1460,13 @@ export async function runConversationTurn(params: {
     params.userAudioBase64
       ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript. NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string). It will ONLY be shown at the end of the chat.`
       : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
+    params.language === "JP"
+      ? "FURIGANA RULE: Annotate every kanji word in assistantReply with inline bracket furigana like 週末[しゅうまつ] or 勉強[べんきょう] so every kanji always has furigana."
+      : "",
     "Return strict JSON: {\"userTranscript\": string, \"assistantReply\": string, \"pronunciationNote\": string, \"shouldWrapUp\": boolean}.",
-  ].join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const userPrompt = params.userAudioBase64
     ? `Turn ${params.turnNumber} of ${params.maxTurns}. Listen to the attached WAV recording of the learner's reply, transcribe it faithfully into userTranscript, and reply warmly in assistantReply.`

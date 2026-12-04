@@ -10,6 +10,7 @@ import {
   ChatPracticePanel,
 } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
+import { RubyText } from "@/components/study/RubyText";
 import {
   getStudiedBkbKanjiSet,
   summarizeUnlockedCurriculum,
@@ -179,8 +180,12 @@ export function ChatTabPanel() {
                 <div className="text-xs font-medium text-[var(--nook-ink)]">
                   {entry.prompt.replace(CHAT_PROMPT_PREFIX, "")}
                 </div>
-                <p className="whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                  {entry.essayText}
+                <p className="whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-loose text-[var(--nook-ink-muted)]">
+                  {entry.language === "JP" ? (
+                    <RubyText text={entry.essayText} studiedKanji={studiedKanji} showAll />
+                  ) : (
+                    entry.essayText
+                  )}
                 </p>
                 <GradingFeedback language={entry.language} grading={entry.grading} isSpokenChat />
               </article>

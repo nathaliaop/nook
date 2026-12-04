@@ -96,10 +96,11 @@ export function speakText(
   language: Language,
   options?: { rate?: number; onStart?: () => void; onEnd?: () => void }
 ): boolean {
-  if (!isTtsSupported() || !text.trim()) return false;
+  const spoken = text.replace(/\[[^\]\s]{1,24}\]/g, "").trim();
+  if (!isTtsSupported() || !spoken) return false;
   window.speechSynthesis.cancel();
 
-  const utter = new SpeechSynthesisUtterance(text);
+  const utter = new SpeechSynthesisUtterance(spoken);
   utter.lang = language === "JP" ? "ja-JP" : "fr-FR";
   utter.rate = options?.rate ?? (language === "JP" ? 0.94 : 0.96);
 
