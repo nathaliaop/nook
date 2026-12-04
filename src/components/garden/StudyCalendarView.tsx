@@ -14,6 +14,7 @@ import {
   formatMonthTitle,
   formatReadableDateKey,
   formatShortMonthName,
+  formatStudyDuration,
   getCalendarDayLevel,
   getDaysInMonth,
   getFirstWeekdayOfMonth,
@@ -21,8 +22,10 @@ import {
   getYearDateKeys,
   isCalendarDayActive,
   parseDateKey,
+  STUDY_TIME_CATEGORIES,
   summarizeCalendarRange,
 } from "@/lib/study-calendar";
+import type { StudyTimeCategory } from "@/types/nook";
 import {
   CalendarDayIconStack,
   CalendarGlyph,
@@ -72,6 +75,7 @@ export function StudyCalendarView() {
     monthIndex: number;
   } | null>(null);
   const [manualSelectedDateKey, setManualSelectedDateKey] = useState<string | null>(null);
+  const [timeBreakdownOpen, setTimeBreakdownOpen] = useState(false);
   const [hovered, setHovered] = useState<{
     dateKey: string;
     x: number;
@@ -542,20 +546,80 @@ export function StudyCalendarView() {
       </section>
 
       {/* Calm Day Journal Card below the Month grid */}
-      {viewMode === "month" && (
-        <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-              {formatReadableDateKey(selectedDateKey, locale, true)}
-            </h2>
-            {selectedDay && selectedDay.cardsReviewed > 0 && (
-              <span className="text-xs text-[var(--nook-ink-muted)]">
-                {isPt
-                  ? `${selectedDay.cardsReviewed} ${selectedDay.cardsReviewed === 1 ? "cartão revisado" : "cartões revisados"}`
-                  : `${selectedDay.cardsReviewed} ${selectedDay.cardsReviewed === 1 ? "card reviewed" : "cards reviewed"}`}
-              </span>
+      {viewMode === "month" && (() => {
+        const timeEntries = selectedDay
+          ? STUDY_TIME_CATEGORIES.map((cat) => ({
+              cat,
+              seconds: selectedDay.timeSeconds[cat] ?? 0,
+            })).filter((e) => e.seconds >= 30)
+          : [];
+        const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 60);
+        const timeLabel = (cat: StudyTimeCategory) => {
+          switch (cat) {
+            case "study":
+              return isPt ? "Estudo" : "Study";
+            case "read":
+              return isPt ? "Leitura" : "Read";
+            case "watch":
+              return isPt ? "Assistir" : "Watch";
+            case "chat":
+              return isPt ? "Conversa" : "Chat";
+            case "essay":
+              return isPt ? "Redação" : "Essays";
+          }
+        };
+
+        return (
+          <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                  {formatReadableDateKey(selectedDateKey, locale, true)}
+                </h2>
+                {hasStudyTime && selectedDay && (
+                  <button
+                    type="button"
+                    onClick={() => setTimeBreakdownOpen((v) => !v)}
+                    aria-expanded={timeBreakdownOpen}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+                  >
+                    <span>
+                      {isPt
+                        ? `${formatStudyDuration(selectedDay.totalStudySeconds)} estudados`
+                        : `${formatStudyDuration(selectedDay.totalStudySeconds)} studied`}
+                    </span>
+                    <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
+                  </button>
+                )}
+              </div>
+              {selectedDay && selectedDay.cardsReviewed > 0 && (
+                <span className="pt-0.5 text-xs tabular-nums text-[var(--nook-ink-muted)]">
+                  <strong className="font-semibold text-[var(--nook-ink)]">
+                    {selectedDay.cardsReviewed}
+                  </strong>{" "}
+                  {isPt
+                    ? selectedDay.cardsReviewed === 1
+                      ? "cartão revisado"
+                      : "cartões revisados"
+                    : selectedDay.cardsReviewed === 1
+                      ? "card reviewed"
+                      : "cards reviewed"}
+                </span>
+              )}
+            </div>
+
+            {hasStudyTime && timeBreakdownOpen && timeEntries.length > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+                {timeEntries.map((entry) => (
+                  <span key={entry.cat}>
+                    {timeLabel(entry.cat)}{" "}
+                    <strong className="font-medium text-[var(--nook-ink)]">
+                      {formatStudyDuration(entry.seconds)}
+                    </strong>
+                  </span>
+                ))}
+              </div>
             )}
-          </div>
 
           {!selectedActive ? (
             <p className="text-xs text-[var(--nook-ink-muted)]">
@@ -596,7 +660,8 @@ export function StudyCalendarView() {
             </p>
           )}
         </section>
-      )}
+        );
+      })()}
 
       {hovered && (
         <CalendarTooltipCard

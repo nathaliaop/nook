@@ -77,6 +77,7 @@ import {
 } from "@/lib/study-prefs";
 import {
   recordStudyCalendarActivity,
+  recordStudyCalendarDuration,
   recordStudyCalendarEffort,
   removeStudyCalendarActivity,
 } from "@/lib/study-calendar";
@@ -130,6 +131,7 @@ import type {
   ReviewState,
   UnitStatus,
   StudyItem,
+  StudyTimeCategory,
   UiLocale,
   UserSettings,
   WeeklyDocSyncSchedule,
@@ -256,6 +258,7 @@ interface NookContextValue {
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
   ) => void;
+  recordStudyTime: (category: StudyTimeCategory, secondsDelta: number) => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: WeakSpotEntry[];
@@ -1706,6 +1709,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const recordStudyTime = useCallback(
+    (category: StudyTimeCategory, secondsDelta: number) => {
+      if (!Number.isFinite(secondsDelta) || secondsDelta < 1) return;
+      const prev = stateRef.current;
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const nextSettings: UserSettings = {
+        ...prev.settings,
+        studyCalendar: recordStudyCalendarDuration(
+          prev.settings.studyCalendar,
+          today,
+          category,
+          secondsDelta
+        ),
+      };
+      const nextState: NookStoreState = {
+        ...prev,
+        settings: nextSettings,
+      };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
   const savedForLaterIds = useMemo(
     () => getActiveSavedForLaterIds(state.settings.savedForLater, todayKey),
     [state.settings.savedForLater, todayKey]
@@ -2998,6 +3030,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
         setStarterGardenSeeds,
+        recordStudyTime,
         studyQueue,
         nextDueDate,
         weakSpots,

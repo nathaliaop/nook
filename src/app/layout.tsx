@@ -6,6 +6,7 @@ import { AskProvider } from "@/context/AskProvider";
 import { TopNav } from "@/components/TopNav";
 import { AskDrawer } from "@/components/AskDrawer";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
+import { ActiveStudyTimeTracker } from "@/components/ActiveStudyTimeTracker";
 
 export const metadata: Metadata = {
   title: "nook - Language Study Hub",
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={null}>
             <AskProvider>
               <PwaRegistrar />
+              <ActiveStudyTimeTracker />
               <TopNav />
               <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">
                 {children}

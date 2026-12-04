@@ -16,10 +16,19 @@ import type {
   StudyCalendarDayRecord,
   StudyCalendarLog,
   StudyItem,
+  StudyTimeCategory,
   UiLocale,
 } from "@/types/nook";
 
 export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay";
+
+export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
+  "study",
+  "read",
+  "watch",
+  "chat",
+  "essay",
+] as const;
 
 export interface ResolvedCalendarItem {
   id: string;
@@ -34,6 +43,8 @@ export interface ResolvedCalendarDay {
   cardsReviewed: number;
   dailyGoalReached: boolean;
   items: ResolvedCalendarItem[];
+  timeSeconds: Partial<Record<StudyTimeCategory, number>>;
+  totalStudySeconds: number;
 }
 
 export interface CalendarRangeSummary {
@@ -89,6 +100,48 @@ function sanitizeActivityEntry(raw: unknown): StudyCalendarActivityEntry | null 
   };
 }
 
+function sanitizeTimeSeconds(
+  raw: unknown
+): Partial<Record<StudyTimeCategory, number>> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<Record<StudyTimeCategory, number>> = {};
+  let hasAny = false;
+  for (const cat of STUDY_TIME_CATEGORIES) {
+    const val = obj[cat];
+    if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+      // Cap single-day single-category duration at 16h to guard against malformed inputs
+      out[cat] = Math.min(16 * 3600, Math.round(val));
+      hasAny = true;
+    }
+  }
+  return hasAny ? out : undefined;
+}
+
+export function sumStudyTimeSeconds(
+  map: Partial<Record<StudyTimeCategory, number>> | undefined
+): number {
+  if (!map) return 0;
+  let total = 0;
+  for (const cat of STUDY_TIME_CATEGORIES) {
+    const v = map[cat];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+      total += v;
+    }
+  }
+  return total;
+}
+
+export function formatStudyDuration(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "0m";
+  if (totalSeconds < 60) return "<1m";
+  const mins = Math.round(totalSeconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${hours}h ${rem}m` : `${hours}h`;
+}
+
 export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {};
@@ -132,6 +185,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
     }
     const activities =
       activitiesMap.size > 0 ? Array.from(activitiesMap.values()) : undefined;
+    const timeSeconds = sanitizeTimeSeconds(obj.timeSeconds);
 
     if (
       effortPoints > 0 ||
@@ -139,7 +193,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       dailyGoalReached ||
       watchRewardAwarded ||
       (graduatedUnitIds && graduatedUnitIds.length > 0) ||
-      (activities && activities.length > 0)
+      (activities && activities.length > 0) ||
+      timeSeconds
     ) {
       out[dateKey] = {
         effortPoints,
@@ -151,6 +206,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
           ? { graduatedUnitIds }
           : {}),
         ...(activities ? { activities } : {}),
+        ...(timeSeconds ? { timeSeconds } : {}),
       };
     }
   }
@@ -201,6 +257,16 @@ export function mergeStudyCalendarLogs(
       }
     }
 
+    const mergedTime: Partial<Record<StudyTimeCategory, number>> = {};
+    let hasTime = false;
+    for (const cat of STUDY_TIME_CATEGORIES) {
+      const maxSec = Math.max(a.timeSeconds?.[cat] ?? 0, b.timeSeconds?.[cat] ?? 0);
+      if (maxSec > 0) {
+        mergedTime[cat] = maxSec;
+        hasTime = true;
+      }
+    }
+
     const languages = langSet.size > 0 ? Array.from(langSet) : undefined;
     const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
     const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
@@ -215,10 +281,36 @@ export function mergeStudyCalendarLogs(
         : {}),
       ...(graduatedUnitIds ? { graduatedUnitIds } : {}),
       ...(activities ? { activities } : {}),
+      ...(hasTime ? { timeSeconds: mergedTime } : {}),
     };
   }
 
   return merged;
+}
+
+export function recordStudyCalendarDuration(
+  log: StudyCalendarLog | undefined,
+  dateKey: string,
+  category: StudyTimeCategory,
+  secondsDelta: number
+): StudyCalendarLog {
+  const cleanDelta = Math.round(secondsDelta);
+  if (!DATE_KEY_RE.test(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
+    return sanitizeStudyCalendarLog(log);
+  }
+  const clean = sanitizeStudyCalendarLog(log);
+  const existing = clean[dateKey] ?? { effortPoints: 0, cardsReviewed: 0 };
+  const nextTime: Partial<Record<StudyTimeCategory, number>> = {
+    ...(existing.timeSeconds ?? {}),
+    [category]: Math.min(16 * 3600, (existing.timeSeconds?.[category] ?? 0) + cleanDelta),
+  };
+  return {
+    ...clean,
+    [dateKey]: {
+      ...existing,
+      timeSeconds: nextTime,
+    },
+  };
 }
 
 export function recordStudyCalendarEffort(
@@ -387,13 +479,15 @@ export function buildStudyCalendarMap(params: {
         cardsReviewed: 0,
         dailyGoalReached: false,
         items: [],
+        timeSeconds: {},
+        totalStudySeconds: 0,
       };
       map.set(dateKey, day);
     }
     return day;
   };
 
-  // 1. Persisted studyCalendar log (daily effort, cards, reads, watched videos)
+  // 1. Persisted studyCalendar log (daily effort, cards, reads, watched videos, active time)
   const storedLog = sanitizeStudyCalendarLog(state.settings.studyCalendar);
   for (const [dateKey, rec] of Object.entries(storedLog)) {
     const matchesLang =
@@ -414,6 +508,15 @@ export function buildStudyCalendarMap(params: {
       day.cardsReviewed = Math.max(day.cardsReviewed, rec.cardsReviewed);
       if (rec.dailyGoalReached || rec.effortPoints >= DAILY_EFFORT_TARGET) {
         day.dailyGoalReached = true;
+      }
+      if (rec.timeSeconds) {
+        for (const cat of STUDY_TIME_CATEGORIES) {
+          const sec = rec.timeSeconds[cat];
+          if (typeof sec === "number" && sec > 0) {
+            day.timeSeconds[cat] = Math.max(day.timeSeconds[cat] ?? 0, sec);
+          }
+        }
+        day.totalStudySeconds = sumStudyTimeSeconds(day.timeSeconds);
       }
     }
 

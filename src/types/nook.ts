@@ -294,6 +294,8 @@ export interface StudyCalendarActivityEntry {
   bookFinished?: boolean;
 }
 
+export type StudyTimeCategory = "study" | "read" | "watch" | "chat" | "essay";
+
 export interface StudyCalendarDayRecord {
   effortPoints: number;
   cardsReviewed: number;
@@ -302,6 +304,8 @@ export interface StudyCalendarDayRecord {
   watchRewardAwarded?: boolean;
   graduatedUnitIds?: string[];
   activities?: StudyCalendarActivityEntry[];
+  /** Active study seconds tracked per surface (pauses when tab hidden or idle). */
+  timeSeconds?: Partial<Record<StudyTimeCategory, number>>;
 }
 
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;
