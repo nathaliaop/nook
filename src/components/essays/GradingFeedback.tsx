@@ -54,9 +54,7 @@ export function GradingFeedback({
           {isPt ? (isSpokenChat ? "Resumo da conversa" : "Comentários") : "Feedback"}
         </div>
         <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--nook-accent)]">
-          {isSpokenChat
-            ? `${isPt ? "Naturalidade" : "Naturalness"} ${grading.accuracyScore}/100`
-            : `${grading.accuracyScore}/100`}
+          {grading.accuracyScore}/100
         </div>
       </div>
 
