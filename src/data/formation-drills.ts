@@ -126,6 +126,9 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "partir (passé composé, elle)", hint: "auxiliary être", accepted: ["elle est partie", "est partie"], displayAnswer: "elle est partie" },
     { prompt: "avoir (passé composé, il)", hint: "irregular participle eu", accepted: ["il a eu", "a eu"], displayAnswer: "il a eu" },
     { prompt: "être (passé composé, nous)", hint: "irregular participle été", accepted: ["nous avons été", "avons été"], displayAnswer: "nous avons été" },
+    { prompt: "finir (passé composé, nous)", accepted: ["nous avons fini", "avons fini"], displayAnswer: "nous avons fini" },
+    { prompt: "choisir (passé composé, tu)", accepted: ["tu as choisi", "as choisi"], displayAnswer: "tu as choisi" },
+    { prompt: "parler (passé composé, vous)", accepted: ["vous avez parlé", "avez parlé"], displayAnswer: "vous avez parlé" },
   ],
 
   // ==================== Défi 2–3 (FR) ====================
@@ -176,6 +179,10 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "voir (futur simple, nous)", hint: "irregular stem verr-", accepted: ["verrons", "nous verrons"], displayAnswer: "nous verrons" },
     { prompt: "savoir (futur simple, tu)", hint: "irregular stem saur-", accepted: ["sauras", "tu sauras"], displayAnswer: "tu sauras" },
     { prompt: "devoir (futur simple, il)", hint: "irregular stem devr-", accepted: ["devra", "il devra"], displayAnswer: "il devra" },
+    { prompt: "finir (futur simple, tu)", hint: "infinitive + -as", accepted: ["finiras", "tu finiras"], displayAnswer: "tu finiras" },
+    { prompt: "choisir (futur simple, nous)", hint: "infinitive + -ons", accepted: ["choisirons", "nous choisirons"], displayAnswer: "nous choisirons" },
+    { prompt: "attendre (futur simple, ils)", hint: "drop final -e + -ont", accepted: ["attendront", "ils attendront"], displayAnswer: "ils attendront" },
+    { prompt: "travailler (futur simple, vous)", hint: "infinitive + -ez", accepted: ["travaillerez", "vous travaillerez"], displayAnswer: "vous travaillerez" },
   ],
   "defi-2-4:2": [
     { prompt: "devoir (conditionnel, tu)", hint: "devr- + -ais", accepted: ["devrais", "tu devrais"], displayAnswer: "tu devrais" },
@@ -188,6 +195,10 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "savoir (conditionnel, tu)", hint: "saur- + -ais", accepted: ["saurais", "tu saurais"], displayAnswer: "tu saurais" },
     { prompt: "aimer (conditionnel, je)", hint: "aimer- + -ais", accepted: ["aimerais", "j'aimerais"], displayAnswer: "j’aimerais" },
     { prompt: "falloir (conditionnel, il)", hint: "faudr- + -ait", accepted: ["faudrait", "il faudrait"], displayAnswer: "il faudrait" },
+    { prompt: "parler (conditionnel, je)", hint: "parler- + -ais", accepted: ["parlerais", "je parlerais"], displayAnswer: "je parlerais" },
+    { prompt: "finir (conditionnel, ils)", hint: "finir- + -aient", accepted: ["finiraient", "ils finiraient"], displayAnswer: "ils finiraient" },
+    { prompt: "choisir (conditionnel, tu)", hint: "choisir- + -ais", accepted: ["choisirais", "tu choisirais"], displayAnswer: "tu choisirais" },
+    { prompt: "voyager (conditionnel, nous)", hint: "voyager- + -ions", accepted: ["voyagerions", "nous voyagerions"], displayAnswer: "nous voyagerions" },
   ],
   "defi-2-7:0": [
     { prompt: "courir (imparfait, je)", hint: "nous courons → cour- + -ais", accepted: ["courais", "je courais"], displayAnswer: "je courais" },
@@ -200,6 +211,8 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "lire (imparfait, vous)", hint: "nous lisons → lis-", accepted: ["lisiez", "vous lisiez"], displayAnswer: "vous lisiez" },
     { prompt: "manger (imparfait, il)", hint: "keep the e before -ait", accepted: ["mangeait", "il mangeait"], displayAnswer: "il mangeait" },
     { prompt: "venir (imparfait, ils)", hint: "nous venons → ven-", accepted: ["venaient", "ils venaient"], displayAnswer: "ils venaient" },
+    { prompt: "parler (imparfait, vous)", hint: "nous parlons → parl-", accepted: ["parliez", "vous parliez"], displayAnswer: "vous parliez" },
+    { prompt: "choisir (imparfait, nous)", hint: "nous choisissons → choisiss-", accepted: ["choisissions", "nous choisissions"], displayAnswer: "nous choisissions" },
   ],
   "defi-2-8:0": [
     { prompt: "lent → adverb", hint: "fem. lente + -ment", accepted: ["lentement"], displayAnswer: "lentement" },
@@ -224,6 +237,8 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "écrire (gérondif)", hint: "nous écrivons → écriv-", accepted: ["en écrivant"], displayAnswer: "en écrivant" },
     { prompt: "finir (gérondif)", hint: "nous finissons → finiss-", accepted: ["en finissant"], displayAnswer: "en finissant" },
     { prompt: "marcher (gérondif)", hint: "nous marchons → march-", accepted: ["en marchant"], displayAnswer: "en marchant" },
+    { prompt: "parler (gérondif)", hint: "nous parlons → parl-", accepted: ["en parlant"], displayAnswer: "en parlant" },
+    { prompt: "choisir (gérondif)", hint: "nous choisissons → choisiss-", accepted: ["en choisissant"], displayAnswer: "en choisissant" },
   ],
   "defi-3-2:0": [
     { prompt: "courir (subjonctif, je)", hint: "ils courent → cour- + -e", accepted: ["coure", "que je coure", "je coure"], displayAnswer: "que je coure" },
@@ -236,6 +251,10 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "pouvoir (subjonctif, ils)", hint: "irregular stem puiss-", accepted: ["puissent", "qu'ils puissent", "ils puissent"], displayAnswer: "qu’ils puissent" },
     { prompt: "venir (subjonctif, elle)", hint: "ils viennent → vienn-", accepted: ["vienne", "qu'elle vienne", "elle vienne"], displayAnswer: "qu’elle vienne" },
     { prompt: "vouloir (subjonctif, tu)", hint: "irregular stem veuill-", accepted: ["veuilles", "que tu veuilles", "tu veuilles"], displayAnswer: "que tu veuilles" },
+    { prompt: "parler (subjonctif, je)", hint: "ils parlent → parl- + -e", accepted: ["parle", "que je parle", "je parle"], displayAnswer: "que je parle" },
+    { prompt: "finir (subjonctif, ils)", hint: "ils finissent → finiss- + -ent", accepted: ["finissent", "qu'ils finissent", "ils finissent"], displayAnswer: "qu’ils finissent" },
+    { prompt: "choisir (subjonctif, nous)", hint: "nous choisissions", accepted: ["choisissions", "que nous choisissions", "nous choisissions"], displayAnswer: "que nous choisissions" },
+    { prompt: "attendre (subjonctif, tu)", hint: "ils attendent → attend- + -es", accepted: ["attendes", "que tu attendes", "tu attendes"], displayAnswer: "que tu attendes" },
   ],
   "defi-3-3:0": [
     { prompt: "la langue à ___ je m'intéresse", hint: "fem. sing.", accepted: ["laquelle", "à laquelle"], displayAnswer: "à laquelle" },
@@ -272,6 +291,8 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "comprendre (subjonctif passé, il)", hint: "ait + compris", accepted: ["ait compris", "qu'il ait compris", "il ait compris"], displayAnswer: "qu’il ait compris" },
     { prompt: "prendre (subjonctif passé, nous)", hint: "ayons + pris", accepted: ["ayons pris", "que nous ayons pris", "nous ayons pris"], displayAnswer: "que nous ayons pris" },
     { prompt: "aller (subjonctif passé, elles)", hint: "soient + allées", accepted: ["soient allées", "qu'elles soient allées", "elles soient allées"], displayAnswer: "qu’elles soient allées" },
+    { prompt: "parler (subjonctif passé, je)", hint: "aie + parlé", accepted: ["aie parlé", "que j'aie parlé", "j'aie parlé"], displayAnswer: "que j’aie parlé" },
+    { prompt: "choisir (subjonctif passé, vous)", hint: "ayez + choisi", accepted: ["ayez choisi", "que vous ayez choisi", "vous ayez choisi"], displayAnswer: "que vous ayez choisi" },
   ],
   "defi-3-6:0": [
     { prompt: "Ces produits ___ (fabriquer, passif présent)", hint: "être (pl.) + PP agrees", accepted: ["sont fabriqués"], displayAnswer: "sont fabriqués" },
@@ -464,6 +485,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "見ません → Plain form", promptRuby: "見[み]ません → Plain form", accepted: ["見ない", "みない"], displayAnswer: "見ない (みない)" },
     { prompt: "忙しくなかったです → Plain form", promptRuby: "忙[いそが]しくなかったです → Plain form", accepted: ["忙しくなかった", "いそがしくなかった"], displayAnswer: "忙しくなかった (いそがしくなかった)" },
     { prompt: "来ませんでした → Plain form", promptRuby: "来[き]ませんでした → Plain form", accepted: ["来なかった", "こなかった"], displayAnswer: "来なかった (こなかった)" },
+    { prompt: "します → Plain form", hint: "Group 3", accepted: ["する"], displayAnswer: "する" },
   ],
   "mnn-27:0": [
     { prompt: "書く → Potential form", promptRuby: "書[か]く → Potential form", hint: "u → e + る", accepted: ["書ける", "かける"], displayAnswer: "書ける (かける)" },

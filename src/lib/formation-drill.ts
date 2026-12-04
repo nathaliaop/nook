@@ -166,21 +166,210 @@ function shuffleIndices(indices: number[], rng: () => number): number[] {
   return arr;
 }
 
+const JP_GROUP2_RE =
+  /(食べる|食べま|見る|見ま|起きる|起きま|寝る|寝ま|止める|止めま|ほめる|ほめま|教える|教えま|開ける|開けま|閉める|閉めま|借りる|借りま|いる|いま|覚える|覚えま|忘れる|忘れま|考える|考えま|調べる|調べま|答える|答えま|捨てる|捨てま|変える|変えま|届ける|届けま|続ける|続けま|出かける|出かけま|晴れる|晴れま|遅れる|遅れま|育てる|育てま|掛ける|掛けま|決める|決めま|迎える|迎えま|集める|集めま|降りる|降りま|浴びる|浴びま|着る|着ま|過ぎる|過ぎま)/;
+
+const JP_ADJ_RE =
+  /^(高い|安い|いい|広い|暖かい|おいしい|細かい|忙しい|うれしい|長い|重い|大きい|静か|きれい|有名|複雑|雨|医者|休み|火事|健康)/;
+
+export type JpVerbDrillGroup = "kuru" | "suru" | "group2" | "group1";
+
+export function classifyJpVerbDrillItem(item: {
+  prompt?: string;
+  hint?: string;
+}): JpVerbDrillGroup | null {
+  const prompt = item.prompt ?? "";
+  const hint = item.hint ?? "";
+  if (!prompt || JP_ADJ_RE.test(prompt)) return null;
+  if (/(来[るま]|くる|きま)/.test(prompt)) return "kuru";
+  if (/(する|しま)/.test(prompt)) return "suru";
+  if (/group\s*2|ichidan/i.test(hint) || JP_GROUP2_RE.test(prompt)) return "group2";
+  if (/(ます|ません|ました|[うくぐすつぬぶむる](\s|→|\(|$))/.test(prompt)) {
+    return "group1";
+  }
+  return null;
+}
+
+const FR_IRREGULAR_VERBS = new Set([
+  "être",
+  "avoir",
+  "aller",
+  "faire",
+  "venir",
+  "pouvoir",
+  "vouloir",
+  "devoir",
+  "savoir",
+  "voir",
+  "prendre",
+  "comprendre",
+  "boire",
+  "lire",
+  "écrire",
+  "partir",
+  "courir",
+  "falloir",
+  "naître",
+  "tenir",
+  "recevoir",
+  "disparaître",
+  "obtenir",
+  "atteindre",
+]);
+
+const FR_REGULAR_IR_RE_VERBS = new Set([
+  "finir",
+  "choisir",
+  "réussir",
+  "agir",
+  "grandir",
+  "réfléchir",
+  "remplir",
+  "attendre",
+  "vendre",
+  "répondre",
+  "entendre",
+  "perdre",
+  "descendre",
+]);
+
+export type FrVerbRegularity = "regular" | "irregular";
+
+export function classifyFrVerbDrillItem(item: {
+  prompt?: string;
+  hint?: string;
+}): FrVerbRegularity | null {
+  const prompt = (item.prompt ?? "").trim();
+  const hint = item.hint ?? "";
+  if (!prompt) return null;
+  const match = prompt.match(/^(?:(?:se\s+|s['’])?([a-zàâäéèêëîïôöùûüç]+))\s*\(/i);
+  if (!match) return null;
+  const verb = match[1].toLowerCase();
+  if (FR_IRREGULAR_VERBS.has(verb) || /irregular/i.test(hint) || /irregular/i.test(prompt)) {
+    return "irregular";
+  }
+  if (verb.endsWith("er") || FR_REGULAR_IR_RE_VERBS.has(verb)) {
+    return "regular";
+  }
+  return null;
+}
+
+function pickFromBucket(
+  bucket: number[],
+  seenSet: Set<number>,
+  chosenSet: Set<number>,
+  rng: () => number
+): number | null {
+  const available = bucket.filter((i) => !chosenSet.has(i));
+  if (available.length === 0) return null;
+  const unseenAvailable = available.filter((i) => !seenSet.has(i));
+  const source = unseenAvailable.length > 0 ? unseenAvailable : available;
+  return shuffleIndices(source, rng)[0];
+}
+
 /**
  * Draw a shuffled round of `count` items from `pool`, prioritizing items not yet
  * seen in recent rounds so hitting "Try new ones" cycles through the full pool
  * without repeating items prematurely.
+ *
+ * When `options.language` is provided:
+ * - JP verb conjugation pools guarantee 来る/くる, する, Group 2, and Group 1 in every round.
+ * - FR verb conjugation pools guarantee a mix of regular and irregular verbs in every round.
  */
 export function drawDrillRound<T>(
   pool: T[],
   count: number = FORMATION_DRILL_ROUND_SIZE,
   seenIndices: number[] = [],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  options?: { language?: Language }
 ): { round: T[]; nextSeenIndices: number[] } {
   if (pool.length === 0) return { round: [], nextSeenIndices: [] };
   const targetSize = Math.min(count, pool.length);
   const seenSet = new Set(seenIndices.filter((i) => i >= 0 && i < pool.length));
   const unseen = pool.map((_, i) => i).filter((i) => !seenSet.has(i));
+
+  const language = options?.language;
+  if (language && targetSize >= 4) {
+    const chosen: number[] = [];
+    const chosenSet = new Set<number>();
+
+    const addPick = (idx: number | null) => {
+      if (idx !== null && !chosenSet.has(idx) && chosen.length < targetSize) {
+        chosen.push(idx);
+        chosenSet.add(idx);
+      }
+    };
+
+    if (language === "JP") {
+      const buckets: Record<JpVerbDrillGroup, number[]> = {
+        kuru: [],
+        suru: [],
+        group2: [],
+        group1: [],
+      };
+      pool.forEach((raw, idx) => {
+        const group = classifyJpVerbDrillItem(raw as { prompt?: string; hint?: string });
+        if (group) buckets[group].push(idx);
+      });
+      const hasGroup3 = buckets.kuru.length > 0 || buckets.suru.length > 0;
+      const hasRegularGroup = buckets.group1.length > 0 || buckets.group2.length > 0;
+
+      if (hasGroup3 && hasRegularGroup) {
+        addPick(pickFromBucket(buckets.kuru, seenSet, chosenSet, rng));
+        addPick(pickFromBucket(buckets.suru, seenSet, chosenSet, rng));
+        addPick(pickFromBucket(buckets.group2, seenSet, chosenSet, rng));
+        addPick(pickFromBucket(buckets.group1, seenSet, chosenSet, rng));
+      }
+    } else if (language === "FR") {
+      const regular: number[] = [];
+      const irregular: number[] = [];
+      pool.forEach((raw, idx) => {
+        const cls = classifyFrVerbDrillItem(raw as { prompt?: string; hint?: string });
+        if (cls === "regular") regular.push(idx);
+        else if (cls === "irregular") irregular.push(idx);
+      });
+
+      if (regular.length > 0 && irregular.length > 0) {
+        const regQuota = Math.min(2, regular.length);
+        const irrQuota = Math.min(2, irregular.length);
+        for (let k = 0; k < regQuota; k++) {
+          addPick(pickFromBucket(regular, seenSet, chosenSet, rng));
+        }
+        for (let k = 0; k < irrQuota; k++) {
+          addPick(pickFromBucket(irregular, seenSet, chosenSet, rng));
+        }
+      }
+    }
+
+    if (chosen.length > 0) {
+      const remainingUnseen = shuffleIndices(
+        unseen.filter((i) => !chosenSet.has(i)),
+        rng
+      );
+      for (const idx of remainingUnseen) {
+        if (chosen.length >= targetSize) break;
+        addPick(idx);
+      }
+      if (chosen.length < targetSize) {
+        const remainingAll = shuffleIndices(
+          pool.map((_, i) => i).filter((i) => !chosenSet.has(i)),
+          rng
+        );
+        for (const idx of remainingAll) {
+          if (chosen.length >= targetSize) break;
+          addPick(idx);
+        }
+      }
+
+      const shuffledRound = shuffleIndices(chosen, rng);
+      const merged = Array.from(new Set([...seenSet, ...shuffledRound]));
+      const nextSeen = merged.length >= pool.length ? [] : merged;
+      return {
+        round: shuffledRound.map((i) => pool[i]),
+        nextSeenIndices: nextSeen,
+      };
+    }
+  }
 
   let picked: number[];
   let nextSeen: number[];

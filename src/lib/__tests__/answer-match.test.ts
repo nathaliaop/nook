@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { FORMATION_DRILLS } from "@/data/formation-drills";
 import { parseAiJson } from "@/lib/ai/openrouter";
 import {
   checkClozeAnswer,
   checkFormationAnswerWithDetail,
+  classifyFrVerbDrillItem,
+  classifyJpVerbDrillItem,
+  drawDrillRound,
 } from "@/lib/formation-drill";
 
 describe("Unified Cloze & Quick Drill answer matcher", () => {
@@ -131,5 +135,40 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
       )
     ).toEqual({ passed: false });
     expect(() => parseAiJson("not json at all")).toThrow();
+  });
+
+  it("guarantees JP Quick Drill verb rounds include kuru, suru, Group 2, and Group 1", () => {
+    const jpVerbPools = ["mnn-14:0", "mnn-17:0", "mnn-20:0", "mnn-27:0", "mnn-33:0", "mnn-48:0"];
+    for (const key of jpVerbPools) {
+      const pool = FORMATION_DRILLS[key];
+      let seen: number[] = [];
+      for (let r = 0; r < 3; r++) {
+        const res = drawDrillRound(pool, 5, seen, Math.random, { language: "JP" });
+        seen = res.nextSeenIndices;
+        const groups = new Set(res.round.map((item) => classifyJpVerbDrillItem(item)));
+        expect(res.round).toHaveLength(5);
+        expect(groups.has("kuru")).toBe(true);
+        expect(groups.has("suru")).toBe(true);
+        expect(groups.has("group2")).toBe(true);
+        expect(groups.has("group1")).toBe(true);
+      }
+    }
+  });
+
+  it("guarantees FR Quick Drill verb rounds mix regular and irregular verbs", () => {
+    const frVerbPools = ["defi-1-8:2", "defi-2-4:0", "defi-2-4:2", "defi-2-7:0", "defi-3-2:0"];
+    for (const key of frVerbPools) {
+      const pool = FORMATION_DRILLS[key];
+      let seen: number[] = [];
+      for (let r = 0; r < 3; r++) {
+        const res = drawDrillRound(pool, 5, seen, Math.random, { language: "FR" });
+        seen = res.nextSeenIndices;
+        const regCount = res.round.filter((i) => classifyFrVerbDrillItem(i) === "regular").length;
+        const irrCount = res.round.filter((i) => classifyFrVerbDrillItem(i) === "irregular").length;
+        expect(res.round).toHaveLength(5);
+        expect(regCount).toBeGreaterThanOrEqual(2);
+        expect(irrCount).toBeGreaterThanOrEqual(2);
+      }
+    }
   });
 });

@@ -113,7 +113,9 @@ function FormationQuickDrill({
     const { round: nextRound, nextSeenIndices } = drawDrillRound(
       drills,
       roundSize,
-      seenIndices
+      seenIndices,
+      Math.random,
+      { language }
     );
     setRound(nextRound);
     setSeenIndices(nextSeenIndices);
