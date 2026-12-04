@@ -64,6 +64,8 @@ export function ReadShelfPanel() {
 
   const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
+  const [openedCustomReading, setOpenedCustomReading] =
+    useState<GradedReadingItem | null>(null);
   const [urlSynced, setUrlSynced] = useState(false);
   const pushedStoryRef = useRef(false);
   const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
@@ -82,6 +84,7 @@ export function ReadShelfPanel() {
       setOpenReadingId(storyId);
       if (!storyId) {
         pushedStoryRef.current = false;
+        setOpenedCustomReading(null);
       }
       setShelfTab(params.get("view") === "read" ? "read" : "unread");
       setUrlSynced(true);
@@ -112,7 +115,10 @@ export function ReadShelfPanel() {
     }
   }, []);
 
-  const openStory = useCallback((id: string) => {
+  const openStory = useCallback((id: string, fallbackItem?: GradedReadingItem) => {
+    if (fallbackItem) {
+      setOpenedCustomReading(fallbackItem);
+    }
     setOpenReadingId(id);
     window.scrollTo(0, 0);
     try {
@@ -148,6 +154,7 @@ export function ReadShelfPanel() {
       // Ignore history API errors
     }
     pushedStoryRef.current = false;
+    setOpenedCustomReading(null);
     setOpenReadingId(null);
   }, []);
 
@@ -238,13 +245,15 @@ export function ReadShelfPanel() {
     [readingProgress.completedIds]
   );
 
-  const openReading = useMemo(
-    () =>
-      openReadingId
-        ? allReadings.find((r) => r.id === openReadingId) ?? null
-        : null,
-    [allReadings, openReadingId]
-  );
+  const openReading = useMemo(() => {
+    if (!openReadingId) return null;
+    const fromShelf = allReadings.find((r) => r.id === openReadingId);
+    if (fromShelf) return fromShelf;
+    if (openedCustomReading && openedCustomReading.id === openReadingId) {
+      return openedCustomReading;
+    }
+    return null;
+  }, [allReadings, openReadingId, openedCustomReading]);
 
   const openTadokuBook = useMemo(
     () =>
@@ -496,7 +505,7 @@ export function ReadShelfPanel() {
       setComposerError(null);
       setAddOpen(false);
       setShelfTab("unread");
-      openStory(created.id);
+      openStory(created.id, created);
       return;
     }
 
@@ -515,7 +524,7 @@ export function ReadShelfPanel() {
     setComposerError(null);
     setAddOpen(false);
     setShelfTab("unread");
-    openStory(created.id);
+    openStory(created.id, created);
   };
 
   const handleGenerateStory = async () => {
@@ -605,7 +614,7 @@ export function ReadShelfPanel() {
       setGenTopic("");
       setAddOpen(false);
       setShelfTab("unread");
-      openStory(created.id);
+      openStory(created.id, created);
     } catch (err) {
       setComposerError(
         err instanceof Error

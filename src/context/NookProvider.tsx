@@ -688,8 +688,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               setReadingProgress(res.readingProgress);
             }
             if (res.customReadings) {
-              customReadingsRef.current = res.customReadings;
-              setCustomReadings(res.customReadings);
+              const queuedReadings = (await listOfflineMutations())
+                .filter(
+                  (m): m is Extract<OfflineMutation, { kind: "upsert_custom_reading" }> =>
+                    m.kind === "upsert_custom_reading"
+                )
+                .map((m) => m.reading);
+              const cloudIds = new Set(res.customReadings.map((r) => r.id));
+              const mergedCustomReadings = [
+                ...queuedReadings.filter((r) => !cloudIds.has(r.id)),
+                ...res.customReadings,
+              ];
+              customReadingsRef.current = mergedCustomReadings;
+              setCustomReadings(mergedCustomReadings);
             }
             if (res.customVideos) {
               customVideosRef.current = res.customVideos;
