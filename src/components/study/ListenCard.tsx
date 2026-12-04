@@ -8,6 +8,7 @@ import {
 } from "@/lib/audio/cached-audio";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
+import type { MasteredJapaneseWords } from "@/lib/furigana";
 import type { Language, ListenClipVariant, ListenPayload } from "@/types/nook";
 
 export interface ShuffledListenOption {
@@ -60,6 +61,7 @@ interface ListenCardProps {
   payload: ListenPayload;
   language: Language;
   studiedKanji: Set<string>;
+  masteredWords?: MasteredJapaneseWords;
   /** Optional rep counter so FSRS reviews rotate through distinct clip variants */
   repIndex?: number;
   /** Whether to auto-play audio when this card appears */
@@ -72,6 +74,7 @@ export function ListenCard({
   payload,
   language,
   studiedKanji,
+  masteredWords,
   repIndex,
   autoPlay = false,
   onAnswered,
@@ -189,7 +192,11 @@ export function ListenCard({
           }`}
         >
           {language === "JP" ? (
-            <RubyText text={variant.question} studiedKanji={studiedKanji} />
+            <RubyText
+              text={variant.question}
+              studiedKanji={studiedKanji}
+              masteredWords={masteredWords}
+            />
           ) : (
             variant.question
           )}
@@ -224,7 +231,11 @@ export function ListenCard({
                 } ${btnStyle}`}
               >
                 {language === "JP" ? (
-                  <RubyText text={opt.text} studiedKanji={studiedKanji} />
+                  <RubyText
+                    text={opt.text}
+                    studiedKanji={studiedKanji}
+                    masteredWords={masteredWords}
+                  />
                 ) : (
                   opt.text
                 )}
@@ -252,9 +263,13 @@ export function ListenCard({
             >
               {passed ? t.study.correct : t.study.wrong}
             </div>
-            <div className="text-base font-medium leading-relaxed text-[var(--nook-ink)]">
+            <div
+              className={`text-base font-medium text-[var(--nook-ink)] ${
+                language === "JP" ? "leading-[2]" : "leading-relaxed"
+              }`}
+            >
               {language === "JP" ? (
-                <RubyText text={variant.transcript} studiedKanji={studiedKanji} />
+                <RubyText text={variant.transcript} showAll />
               ) : (
                 variant.transcript
               )}
@@ -263,11 +278,19 @@ export function ListenCard({
               {variant.english}
             </div>
             {variant.note && (
-              <div className="pt-0.5 text-sm leading-relaxed text-[var(--nook-ink)]">
+              <div
+                className={`pt-0.5 text-sm text-[var(--nook-ink)] ${
+                  language === "JP" ? "leading-[2]" : "leading-relaxed"
+                }`}
+              >
                 <span className="font-semibold">
                   {locale === "pt" ? "Nota:" : "Note:"}
                 </span>{" "}
-                {variant.note}
+                {language === "JP" ? (
+                  <RubyText text={variant.note} showAll />
+                ) : (
+                  variant.note
+                )}
               </div>
             )}
           </div>

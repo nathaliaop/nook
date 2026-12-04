@@ -153,6 +153,7 @@ export function ClozeFeedbackCard({
   exactLabel,
   inlineSlipShown = false,
   inlineWrongShown = false,
+  language,
 }: {
   passed: boolean;
   feedback: string;
@@ -162,8 +163,10 @@ export function ClozeFeedbackCard({
   exactLabel?: string;
   inlineSlipShown?: boolean;
   inlineWrongShown?: boolean;
+  language?: Language;
 }) {
   const { t } = useMessages();
+  const isJp = language === "JP";
   const hasSlip = passed && Boolean(accentHint);
   const resolvedExact = exactLabel ?? t.study.correct;
   const slippedTypedWord =
@@ -187,14 +190,26 @@ export function ClozeFeedbackCard({
             passed ? "text-[var(--nook-accent)]" : "text-[var(--nook-warn)]"
           }`}
         >
-          {passed
-            ? resolvedExact
-            : inlineWrongShown
-              ? t.study.wrong
-              : `${t.study.expected}: ${expectedDisplay}`}
+          {passed ? (
+            resolvedExact
+          ) : inlineWrongShown ? (
+            t.study.wrong
+          ) : isJp ? (
+            <>
+              {t.study.expected}: <RubyText text={expectedDisplay} showAll />
+            </>
+          ) : (
+            `${t.study.expected}: ${expectedDisplay}`
+          )}
         </div>
         {feedback && (
-          <div className="text-sm leading-relaxed text-[var(--nook-ink)]">{feedback}</div>
+          <div
+            className={`text-sm text-[var(--nook-ink)] ${
+              isJp ? "leading-[2]" : "leading-relaxed"
+            }`}
+          >
+            {isJp ? <RubyText text={feedback} showAll /> : feedback}
+          </div>
         )}
       </div>
 
@@ -219,7 +234,6 @@ export function ProductionFeedbackCard({
   userAnswer,
   minorSlips,
   language,
-  studiedKanji,
 }: ProductionFeedbackCardProps) {
   const { t } = useMessages();
   const isJp = language === "JP";
@@ -272,23 +286,19 @@ export function ProductionFeedbackCard({
               </span>{" "}
             </>
           )}
-          {isJp ? (
-            <RubyText text={modelAnswer} studiedKanji={studiedKanji} />
-          ) : (
-            modelAnswer
-          )}
+          {isJp ? <RubyText text={modelAnswer} showAll /> : modelAnswer}
         </div>
       )}
 
       {(!passed || !showModelBox) && feedback && (
         <div
-          className={`text-sm leading-relaxed ${
+          className={`text-sm ${isJp ? "leading-[2]" : "leading-relaxed"} ${
             !passed && showModelBox
               ? "text-[var(--nook-ink-muted)]"
               : "text-[var(--nook-ink)]"
           }`}
         >
-          {feedback}
+          {isJp ? <RubyText text={feedback} showAll /> : feedback}
         </div>
       )}
 

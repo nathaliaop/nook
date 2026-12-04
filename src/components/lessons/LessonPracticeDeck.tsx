@@ -13,7 +13,11 @@ import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { speakText } from "@/lib/audio/tts";
-import { hasUnstudiedKanji } from "@/lib/furigana";
+import {
+  hasUnstudiedKanji,
+  isRubyTokenMastered,
+  type MasteredJapaneseWords,
+} from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { ListenCard } from "@/components/study/ListenCard";
 import {
@@ -89,6 +93,7 @@ interface LessonPracticeDeckProps {
   unitById?: Map<string, CurriculumUnit>;
   items: StudyItem[];
   studiedKanji: Set<string>;
+  masteredWords?: MasteredJapaneseWords;
   autoGuidedKanji: boolean;
   canListen?: boolean;
   autoPlayAudio?: boolean;
@@ -111,6 +116,7 @@ export function LessonPracticeDeck({
   unitById,
   items,
   studiedKanji,
+  masteredWords,
   autoGuidedKanji,
   canListen = true,
   autoPlayAudio = false,
@@ -564,6 +570,7 @@ export function LessonPracticeDeck({
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
                   studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
                   repIndex={index}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
@@ -582,6 +589,7 @@ export function LessonPracticeDeck({
                           text={p.word}
                           reading={p.reading}
                           studiedKanji={studiedKanji}
+                          masteredWords={masteredWords}
                           scale="display"
                         />
                       ) : (
@@ -615,7 +623,11 @@ export function LessonPracticeDeck({
                       contextPeeked && (
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
-                            <RubyText text={p.contextSentence} studiedKanji={studiedKanji} />
+                            <RubyText
+                              text={p.contextSentence}
+                              studiedKanji={studiedKanji}
+                              masteredWords={masteredWords}
+                            />
                           ) : (
                             p.contextSentence
                           )}
@@ -633,7 +645,7 @@ export function LessonPracticeDeck({
                           <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
                             <span>
                               {currentItem.language === "JP" ? (
-                                <RubyText text={p.exampleSentence} studiedKanji={studiedKanji} />
+                                <RubyText text={p.exampleSentence} showAll />
                               ) : (
                                 p.exampleSentence
                               )}
@@ -681,7 +693,11 @@ export function LessonPracticeDeck({
                   <div className="space-y-4">
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                       {currentItem.language === "JP" ? (
-                        <RubyText text={p.prompt} studiedKanji={studiedKanji} />
+                        <RubyText
+                          text={p.prompt}
+                          studiedKanji={studiedKanji}
+                          masteredWords={masteredWords}
+                        />
                       ) : (
                         p.prompt
                       )}
@@ -715,7 +731,11 @@ export function LessonPracticeDeck({
                           >
                             <div className="text-sm font-medium leading-loose">
                               {currentItem.language === "JP" ? (
-                                <RubyText text={opt.text} studiedKanji={studiedKanji} />
+                                <RubyText
+                                  text={opt.text}
+                                  studiedKanji={studiedKanji}
+                                  masteredWords={masteredWords}
+                                />
                               ) : (
                                 opt.text
                               )}
@@ -741,10 +761,25 @@ export function LessonPracticeDeck({
                         >
                           {pickedOpt.correct ? t.study.correct : t.study.wrong}
                         </div>
-                        <p className="text-sm leading-relaxed text-[var(--nook-ink)]">
-                          {pickedOpt.correct
-                            ? pickedOpt.explanation
-                            : combinedWrongExplanation}
+                        <p
+                          className={`text-sm text-[var(--nook-ink)] ${
+                            currentItem.language === "JP" ? "leading-[2]" : "leading-relaxed"
+                          }`}
+                        >
+                          {currentItem.language === "JP" ? (
+                            <RubyText
+                              text={
+                                pickedOpt.correct
+                                  ? pickedOpt.explanation
+                                  : combinedWrongExplanation
+                              }
+                              showAll
+                            />
+                          ) : pickedOpt.correct ? (
+                            pickedOpt.explanation
+                          ) : (
+                            combinedWrongExplanation
+                          )}
                         </p>
                       </div>
                     )}
@@ -767,7 +802,17 @@ export function LessonPracticeDeck({
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       {p.segments.map((seg, i) => {
                         if (!seg.kanji) return <span key={i}>{seg.text}</span>;
-                        const autoShow = hasUnstudiedKanji(seg.kanji, studiedKanji);
+                        const nextSeg = p.segments[i + 1];
+                        const followingPlain =
+                          nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+                        const autoShow = masteredWords
+                          ? !isRubyTokenMastered(
+                              seg.kanji,
+                              seg.furigana,
+                              followingPlain,
+                              masteredWords
+                            )
+                          : hasUnstudiedKanji(seg.kanji, studiedKanji);
                         return (
                           <ruby
                             key={i}
@@ -799,14 +844,27 @@ export function LessonPracticeDeck({
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
-                          <RubyText text={p.before} studiedKanji={studiedKanji} />
+                          <RubyText
+                            text={p.before}
+                            studiedKanji={studiedKanji}
+                            masteredWords={masteredWords}
+                          />
                         ) : (
                           p.before
                         )}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
                         <span className="text-xs text-[var(--nook-ink-muted)]">
-                          {p.baseVerb} →
+                          {currentItem.language === "JP" ? (
+                            <RubyText
+                              text={p.baseVerb}
+                              studiedKanji={studiedKanji}
+                              masteredWords={masteredWords}
+                            />
+                          ) : (
+                            p.baseVerb
+                          )}{" "}
+                          →
                         </span>
                         {(evalResult?.passed && evalResult.accentHint) ||
                         (evalResult && !evalResult.passed) ? (
@@ -840,7 +898,11 @@ export function LessonPracticeDeck({
                       </span>
                       <span>
                         {currentItem.language === "JP" ? (
-                          <RubyText text={p.after} studiedKanji={studiedKanji} />
+                          <RubyText
+                            text={p.after}
+                            studiedKanji={studiedKanji}
+                            masteredWords={masteredWords}
+                          />
                         ) : (
                           p.after
                         )}
@@ -856,6 +918,7 @@ export function LessonPracticeDeck({
                         exactLabel={t.study.correct}
                         inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
                         inlineWrongShown={!evalResult.passed}
+                        language={currentItem.language}
                       />
                     )}
                   </div>
@@ -904,7 +967,11 @@ export function LessonPracticeDeck({
                           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
                             “
                             {currentItem.language === "JP" ? (
-                              <RubyText text={p.sourceSentence} studiedKanji={studiedKanji} />
+                              <RubyText
+                                text={p.sourceSentence}
+                                studiedKanji={studiedKanji}
+                                masteredWords={masteredWords}
+                              />
                             ) : (
                               p.sourceSentence
                             )}

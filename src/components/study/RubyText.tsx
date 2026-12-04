@@ -1,14 +1,23 @@
 "use client";
 
 import React from "react";
-import { annotateJapaneseText, segmentWordWithReading, type RubySegment } from "@/lib/furigana";
+import {
+  annotateJapaneseText,
+  segmentWordWithReading,
+  type MasteredJapaneseWords,
+  type RubySegment,
+} from "@/lib/furigana";
+
+const EMPTY_KANJI_SET = new Set<string>();
 
 interface RubyTextProps {
   text: string;
   /** Optional explicit kana reading for single vocab words (aligned per kanji run) */
   reading?: string;
-  studiedKanji: Set<string>;
-  /** Show furigana on all kanji (including studied kanji) when true */
+  studiedKanji?: Set<string>;
+  /** Word-level mastery set (word + conjugations) for Smart Furigana */
+  masteredWords?: MasteredJapaneseWords;
+  /** Show furigana on all kanji (including mastered words) when true */
   showAll?: boolean;
   /** Visual scale of furigana text relative to base text */
   scale?: "display" | "body";
@@ -18,14 +27,15 @@ interface RubyTextProps {
 export function RubyText({
   text,
   reading,
-  studiedKanji,
+  studiedKanji = EMPTY_KANJI_SET,
+  masteredWords,
   showAll = false,
   scale = "body",
   className,
 }: RubyTextProps) {
   const segments: RubySegment[] = reading
-    ? segmentWordWithReading(text, reading, studiedKanji)
-    : annotateJapaneseText(text, studiedKanji, showAll);
+    ? segmentWordWithReading(text, reading, studiedKanji, masteredWords, showAll)
+    : annotateJapaneseText(text, studiedKanji, showAll, masteredWords);
 
   const rtClass =
     scale === "display"

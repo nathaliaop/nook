@@ -6,7 +6,7 @@ import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type { Messages } from "@/i18n/en";
-import { getStudiedBkbKanjiSet } from "@/lib/furigana";
+import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import type { StudyItem } from "@/types/nook";
 
 type WeakSpotFilter = "all" | "recent" | "recurring";
@@ -98,6 +98,10 @@ export default function WeakSpotsPage() {
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
+  );
 
   const filteredWeakSpots = useMemo(() => {
     if (filter === "recent") return weakSpots.filter((w) => w.isRecent);
@@ -124,6 +128,7 @@ export default function WeakSpotsPage() {
           unitById={unitById}
           items={drillItems}
           studiedKanji={studiedKanji}
+          masteredWords={masteredWords}
           autoGuidedKanji={state.settings.autoGuidedKanji}
           canListen={canListen}
           autoPlayAudio={Boolean(state.settings.autoPlayAudio)}

@@ -24,7 +24,12 @@ import {
   markCachedAudioMissing,
 } from "@/lib/audio/cached-audio";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
-import { getStudiedBkbKanjiSet, hasUnstudiedKanji } from "@/lib/furigana";
+import {
+  getMasteredJapaneseWords,
+  getStudiedBkbKanjiSet,
+  isRubyTokenMastered,
+  type MasteredJapaneseWords,
+} from "@/lib/furigana";
 import {
   buildReadingWordLookup,
   lookupJpKanjiDefinition,
@@ -105,7 +110,7 @@ function renderPlainWithHighlight(
 function InteractiveReadingParagraph({
   text,
   language,
-  studiedKanji,
+  masteredWords,
   showAllFurigana,
   peekedKeyPrefix,
   peekedWords,
@@ -117,7 +122,7 @@ function InteractiveReadingParagraph({
 }: {
   text: string;
   language: Language;
-  studiedKanji: Set<string>;
+  masteredWords: MasteredJapaneseWords;
   showAllFurigana: boolean;
   peekedKeyPrefix: string;
   peekedWords: Record<string, boolean>;
@@ -246,10 +251,12 @@ function InteractiveReadingParagraph({
         }
 
         const key = `${peekedKeyPrefix}-${i}`;
-        const autoShow = showAllFurigana || hasUnstudiedKanji(seg.kanji, studiedKanji);
-        const shown = autoShow || Boolean(peekedWords[key]);
         const nextSeg = jpSegments[i + 1];
         const followingPlain = nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+        const autoShow =
+          showAllFurigana ||
+          !isRubyTokenMastered(seg.kanji, seg.furigana, followingPlain, masteredWords);
+        const shown = autoShow || Boolean(peekedWords[key]);
         const defEntry = lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup);
         const isOpen = activePopoverKey === key;
         const isGlow = overlapsHighlight(start, start + len, highlightRange);
@@ -361,6 +368,10 @@ export function GradedReaderView({
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
   );
 
   const chapter = reading.chapters[chapterIdx] ?? reading.chapters[0];
@@ -946,7 +957,7 @@ export function GradedReaderView({
                 <InteractiveReadingParagraph
                   text={reading.titleRuby}
                   language="JP"
-                  studiedKanji={studiedBkbKanji}
+                  masteredWords={masteredWords}
                   showAllFurigana={showAllFurigana}
                   peekedKeyPrefix="title"
                   peekedWords={peekedWords}
@@ -979,7 +990,7 @@ export function GradedReaderView({
                   <InteractiveReadingParagraph
                     text={chapter.titleRuby}
                     language="JP"
-                    studiedKanji={studiedBkbKanji}
+                    masteredWords={masteredWords}
                     showAllFurigana={showAllFurigana}
                     peekedKeyPrefix={`chtitle-${chapterIdx}`}
                     peekedWords={peekedWords}
@@ -1200,7 +1211,7 @@ export function GradedReaderView({
                   <InteractiveReadingParagraph
                     text={para.text}
                     language={reading.language}
-                    studiedKanji={studiedBkbKanji}
+                    masteredWords={masteredWords}
                     showAllFurigana={showAllFurigana}
                     peekedKeyPrefix={`p${chapterIdx}-${pIdx}`}
                     peekedWords={peekedWords}
@@ -1345,6 +1356,7 @@ export function GradedReaderView({
             questions={chapter.comprehension}
             language={reading.language}
             studiedKanji={studiedBkbKanji}
+            masteredWords={masteredWords}
             showAllFurigana={showAllFurigana}
             locale={locale}
             onJumpToClue={handleJumpToClue}

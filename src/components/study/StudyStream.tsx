@@ -29,8 +29,9 @@ import { getLocalizedDailyPhrase } from "@/i18n/pt-garden";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { speakText } from "@/lib/audio/tts";
 import {
+  getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
-  hasUnstudiedKanji,
+  isRubyTokenMastered,
 } from "@/lib/furigana";
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
@@ -339,6 +340,10 @@ export function StudyStream() {
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
   );
   const streamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
   const studyCardStorageKey = effectiveSavedMode
@@ -1659,6 +1664,7 @@ export function StudyStream() {
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
+                  masteredWords={masteredWords}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
                   autoPlay={false}
                   onAnswered={(isRight) => {
@@ -1679,6 +1685,7 @@ export function StudyStream() {
                           text={displayWord}
                           reading={overrides?.front ? undefined : p.reading}
                           studiedKanji={studiedBkbKanji}
+                          masteredWords={masteredWords}
                           scale="display"
                         />
                       ) : (
@@ -1712,7 +1719,11 @@ export function StudyStream() {
                       contextPeeked && (
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
-                            <RubyText text={p.contextSentence} studiedKanji={studiedBkbKanji} />
+                            <RubyText
+                              text={p.contextSentence}
+                              studiedKanji={studiedBkbKanji}
+                              masteredWords={masteredWords}
+                            />
                           ) : (
                             p.contextSentence
                           )}
@@ -1732,7 +1743,7 @@ export function StudyStream() {
                           <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                             <span>
                               {currentItem.language === "JP" ? (
-                                <RubyText text={p.exampleSentence} studiedKanji={studiedBkbKanji} />
+                                <RubyText text={p.exampleSentence} showAll />
                               ) : (
                                 p.exampleSentence
                               )}
@@ -1784,7 +1795,11 @@ export function StudyStream() {
                   <div className="space-y-4">
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                       {currentItem.language === "JP" ? (
-                        <RubyText text={p.prompt} studiedKanji={studiedBkbKanji} />
+                        <RubyText
+                          text={p.prompt}
+                          studiedKanji={studiedBkbKanji}
+                          masteredWords={masteredWords}
+                        />
                       ) : (
                         p.prompt
                       )}
@@ -1818,7 +1833,11 @@ export function StudyStream() {
                           >
                             <div className="text-sm font-medium leading-loose">
                               {currentItem.language === "JP" ? (
-                                <RubyText text={opt.text} studiedKanji={studiedBkbKanji} />
+                                <RubyText
+                                  text={opt.text}
+                                  studiedKanji={studiedBkbKanji}
+                                  masteredWords={masteredWords}
+                                />
                               ) : (
                                 opt.text
                               )}
@@ -1844,10 +1863,25 @@ export function StudyStream() {
                         >
                           {pickedOpt.correct ? t.study.correct : t.study.wrong}
                         </div>
-                        <p className="text-sm leading-relaxed text-[var(--nook-ink)]">
-                          {pickedOpt.correct
-                            ? pickedOpt.explanation
-                            : combinedWrongExplanation}
+                        <p
+                          className={`text-sm text-[var(--nook-ink)] ${
+                            currentItem.language === "JP" ? "leading-[2]" : "leading-relaxed"
+                          }`}
+                        >
+                          {currentItem.language === "JP" ? (
+                            <RubyText
+                              text={
+                                pickedOpt.correct
+                                  ? pickedOpt.explanation
+                                  : combinedWrongExplanation
+                              }
+                              showAll
+                            />
+                          ) : pickedOpt.correct ? (
+                            pickedOpt.explanation
+                          ) : (
+                            combinedWrongExplanation
+                          )}
                         </p>
                       </div>
                     )}
@@ -1870,7 +1904,15 @@ export function StudyStream() {
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       {p.segments.map((seg, i) => {
                         if (!seg.kanji) return <span key={i}>{seg.text}</span>;
-                        const autoShow = hasUnstudiedKanji(seg.kanji, studiedBkbKanji);
+                        const nextSeg = p.segments[i + 1];
+                        const followingPlain =
+                          nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+                        const autoShow = !isRubyTokenMastered(
+                          seg.kanji,
+                          seg.furigana,
+                          followingPlain,
+                          masteredWords
+                        );
                         return (
                           <ruby
                             key={i}
@@ -1902,7 +1944,11 @@ export function StudyStream() {
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
-                          <RubyText text={p.before} studiedKanji={studiedBkbKanji} />
+                          <RubyText
+                            text={p.before}
+                            studiedKanji={studiedBkbKanji}
+                            masteredWords={masteredWords}
+                          />
                         ) : (
                           p.before
                         )}
@@ -1910,7 +1956,11 @@ export function StudyStream() {
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
                         <span className="text-xs text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
-                            <RubyText text={p.baseVerb} studiedKanji={studiedBkbKanji} />
+                            <RubyText
+                              text={p.baseVerb}
+                              studiedKanji={studiedBkbKanji}
+                              masteredWords={masteredWords}
+                            />
                           ) : (
                             p.baseVerb
                           )}{" "}
@@ -1953,7 +2003,11 @@ export function StudyStream() {
                       </span>
                       <span>
                         {currentItem.language === "JP" ? (
-                          <RubyText text={p.after} studiedKanji={studiedBkbKanji} />
+                          <RubyText
+                            text={p.after}
+                            studiedKanji={studiedBkbKanji}
+                            masteredWords={masteredWords}
+                          />
                         ) : (
                           p.after
                         )}
@@ -1968,6 +2022,7 @@ export function StudyStream() {
                         accentHint={evalResult.accentHint}
                         inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
                         inlineWrongShown={!evalResult.passed}
+                        language={currentItem.language}
                       />
                     )}
                   </div>
@@ -2016,7 +2071,11 @@ export function StudyStream() {
                           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
                             “
                             {currentItem.language === "JP" ? (
-                              <RubyText text={p.sourceSentence} studiedKanji={studiedBkbKanji} />
+                              <RubyText
+                                text={p.sourceSentence}
+                                studiedKanji={studiedBkbKanji}
+                                masteredWords={masteredWords}
+                              />
                             ) : (
                               p.sourceSentence
                             )}

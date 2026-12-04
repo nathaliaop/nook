@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import {
   formatInputLimitWarning,
@@ -407,6 +408,8 @@ export function AskDrawer() {
                 >
                   {msg.transcribing ? (
                     <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
+                  ) : msg.role === "assistant" ? (
+                    <RubyText text={msg.text} showAll />
                   ) : (
                     msg.text
                   )}

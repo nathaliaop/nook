@@ -27,9 +27,10 @@ import {
 } from "@/lib/defi-lessons";
 import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import {
+  getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
-  hasUnstudiedKanji,
   summarizeUnlockedCurriculum,
+  type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { ClozeFeedbackCard } from "@/components/study/ProductionFeedbackCard";
@@ -56,44 +57,17 @@ function getBookName(track: string, locale: UiLocale): string {
   return BOOK_NAMES[track] ?? track;
 }
 
-function AnnotatedRuby({
-  text,
-  studiedKanji,
-}: {
-  text: string;
-  studiedKanji: Set<string>;
-}) {
-  const parts = text.split(/([\u4e00-\u9faf\u3005]+\[[^\]]+\])/g);
-  return (
-    <>
-      {parts.map((part, idx) => {
-        const match = /^([\u4e00-\u9faf\u3005]+)\[([^\]]+)\]$/.exec(part);
-        if (!match) return <span key={idx}>{part}</span>;
-        if (!hasUnstudiedKanji(match[1], studiedKanji)) {
-          return <span key={idx}>{match[1]}</span>;
-        }
-        return (
-          <ruby key={idx} className="nook-auto-ruby">
-            {match[1]}
-            <rt className="select-none text-[0.62em] font-normal tracking-normal text-[var(--nook-ink-muted)]">
-              {match[2]}
-            </rt>
-          </ruby>
-        );
-      })}
-    </>
-  );
-}
-
 function FormationQuickDrill({
   drills,
   language,
   studiedKanji,
+  masteredWords,
   locale,
 }: {
   drills: FormationDrillItem[];
   language: Language;
   studiedKanji: Set<string>;
+  masteredWords: MasteredJapaneseWords;
   locale: UiLocale;
 }) {
   const isPt = locale === "pt";
@@ -218,9 +192,17 @@ function FormationQuickDrill({
             <div className="space-y-0.5">
               <div className="text-sm font-medium leading-loose text-[var(--nook-ink)]">
                 {current.promptRuby ? (
-                  <AnnotatedRuby text={current.promptRuby} studiedKanji={studiedKanji} />
+                  <RubyText
+                    text={current.promptRuby}
+                    studiedKanji={studiedKanji}
+                    masteredWords={masteredWords}
+                  />
                 ) : language === "JP" ? (
-                  <RubyText text={current.prompt} studiedKanji={studiedKanji} />
+                  <RubyText
+                    text={current.prompt}
+                    studiedKanji={studiedKanji}
+                    masteredWords={masteredWords}
+                  />
                 ) : (
                   current.prompt
                 )}
@@ -228,7 +210,11 @@ function FormationQuickDrill({
               {current.hint && (
                 <div className="text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
                   {language === "JP" ? (
-                    <RubyText text={current.hint} studiedKanji={studiedKanji} />
+                    <RubyText
+                      text={current.hint}
+                      studiedKanji={studiedKanji}
+                      masteredWords={masteredWords}
+                    />
                   ) : (
                     current.hint
                   )}
@@ -321,6 +307,7 @@ function FormationQuickDrill({
                   expectedDisplay={current.displayAnswer}
                   typedAnswer={input}
                   accentHint={checked.accentHint}
+                  language={language}
                 />
               ) : (
                 <div
@@ -332,13 +319,22 @@ function FormationQuickDrill({
                 >
                   {checked.correct ? (
                     <span className="font-medium">
-                      {`${isPt ? "Correto" : "Correct"}: ${current.displayAnswer}`}
+                      {isPt ? "Correto" : "Correct"}:{" "}
+                      {language === "JP" ? (
+                        <RubyText text={current.displayAnswer} showAll />
+                      ) : (
+                        current.displayAnswer
+                      )}
                     </span>
                   ) : (
                     <span>
                       {isPt ? "Esperado: " : "Expected: "}
                       <strong className="font-semibold text-[var(--nook-ink)]">
-                        {current.displayAnswer}
+                        {language === "JP" ? (
+                          <RubyText text={current.displayAnswer} showAll />
+                        ) : (
+                          current.displayAnswer
+                        )}
                       </strong>
                     </span>
                   )}
@@ -358,6 +354,7 @@ function GrammarPointCard({
   point,
   language,
   studiedKanji,
+  masteredWords,
   fromEssays,
   locale,
 }: {
@@ -366,6 +363,7 @@ function GrammarPointCard({
   point: GrammarPoint;
   language: "JP" | "FR";
   studiedKanji: Set<string>;
+  masteredWords: MasteredJapaneseWords;
   fromEssays: boolean;
   locale: UiLocale;
 }) {
@@ -381,7 +379,7 @@ function GrammarPointCard({
           )}
           <h3 className="text-sm font-semibold leading-loose text-[var(--nook-ink)]">
             {language === "JP" ? (
-              <RubyText text={point.pattern} studiedKanji={studiedKanji} />
+              <RubyText text={point.pattern} showAll />
             ) : (
               point.pattern
             )}
@@ -389,7 +387,7 @@ function GrammarPointCard({
         </div>
         <p className="text-xs leading-loose text-[var(--nook-ink-muted)]">
           {language === "JP" ? (
-            <RubyText text={point.summary} studiedKanji={studiedKanji} />
+            <RubyText text={point.summary} showAll />
           ) : (
             point.summary
           )}
@@ -410,10 +408,20 @@ function GrammarPointCard({
 
           {showFormation && (
             <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs">
-              <p className="leading-relaxed text-[var(--nook-ink)]">{point.formation.rule}</p>
+              <p className="leading-relaxed text-[var(--nook-ink)]">
+                {language === "JP" ? (
+                  <RubyText text={point.formation.rule} showAll />
+                ) : (
+                  point.formation.rule
+                )}
+              </p>
               {point.formation.exampleVerb && (
                 <div className="font-mono text-[var(--nook-accent)]">
-                  {point.formation.exampleVerb}
+                  {language === "JP" ? (
+                    <RubyText text={point.formation.exampleVerb} showAll />
+                  ) : (
+                    point.formation.exampleVerb
+                  )}
                 </div>
               )}
               <div className="divide-y divide-[var(--nook-border)] rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
@@ -427,7 +435,7 @@ function GrammarPointCard({
                     </span>
                     <span className="leading-relaxed text-[var(--nook-ink)] sm:text-right">
                       {language === "JP" ? (
-                        <RubyText text={row.value} studiedKanji={studiedKanji} />
+                        <RubyText text={row.value} showAll />
                       ) : (
                         row.value
                       )}
@@ -438,7 +446,7 @@ function GrammarPointCard({
               {point.formation.irregulars && (
                 <p className="leading-relaxed text-[var(--nook-ink-muted)]">
                   {language === "JP" ? (
-                    <RubyText text={point.formation.irregulars} studiedKanji={studiedKanji} />
+                    <RubyText text={point.formation.irregulars} showAll />
                   ) : (
                     point.formation.irregulars
                   )}
@@ -449,6 +457,7 @@ function GrammarPointCard({
                   drills={point.formation.drills}
                   language={language}
                   studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
                   locale={locale}
                 />
               )}
@@ -465,7 +474,7 @@ function GrammarPointCard({
               <div className="min-w-0 space-y-0.5">
                 <div className="text-sm leading-loose text-[var(--nook-ink)]">
                   {language === "JP" ? (
-                    <RubyText text={ex.text} studiedKanji={studiedKanji} />
+                    <RubyText text={ex.text} showAll />
                   ) : (
                     ex.text
                   )}
@@ -623,6 +632,10 @@ function LessonRecapContent() {
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
   );
 
   const unlockedBoundary = useMemo(
@@ -835,6 +848,7 @@ function LessonRecapContent() {
         unit={practiceUnit}
         items={practiceItems}
         studiedKanji={studiedKanji}
+        masteredWords={masteredWords}
         autoGuidedKanji={state.settings.autoGuidedKanji}
         canListen={canListen}
         autoPlayAudio={Boolean(state.settings.autoPlayAudio)}
@@ -998,6 +1012,7 @@ function LessonRecapContent() {
                 point={pt}
                 language={unit.language}
                 studiedKanji={studiedKanji}
+                masteredWords={masteredWords}
                 fromEssays={fromEssays}
                 locale={locale}
               />

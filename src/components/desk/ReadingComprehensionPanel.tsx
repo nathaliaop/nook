@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import { splitExplanationClues } from "@/lib/comprehension-evidence";
+import type { MasteredJapaneseWords } from "@/lib/furigana";
 import type { ReadingComprehensionQuestion } from "@/data/graded-reading-types";
 import type { Language, UiLocale } from "@/types/nook";
 
@@ -10,6 +11,7 @@ interface ReadingComprehensionPanelProps {
   questions: ReadingComprehensionQuestion[];
   language: Language;
   studiedKanji: Set<string>;
+  masteredWords?: MasteredJapaneseWords;
   showAllFurigana?: boolean;
   locale: UiLocale;
   heading?: string;
@@ -25,6 +27,7 @@ export function ReadingComprehensionPanel({
   questions,
   language,
   studiedKanji,
+  masteredWords,
   showAllFurigana = false,
   locale,
   heading,
@@ -100,6 +103,7 @@ export function ReadingComprehensionPanel({
                     <RubyText
                       text={stem}
                       studiedKanji={studiedKanji}
+                      masteredWords={masteredWords}
                       showAll={showAllFurigana}
                     />
                   ) : (
@@ -157,6 +161,7 @@ export function ReadingComprehensionPanel({
                             <RubyText
                               text={opt}
                               studiedKanji={studiedKanji}
+                              masteredWords={masteredWords}
                               showAll={showAllFurigana}
                             />
                           ) : (
@@ -170,34 +175,44 @@ export function ReadingComprehensionPanel({
 
                 {isAnswered && explanation && (
                   <p
-                    className={`pt-0.5 text-xs leading-relaxed ${
+                    className={`pt-0.5 text-xs ${
+                      isJp ? "leading-[2]" : "leading-relaxed"
+                    } ${
                       isCorrect
                         ? "text-[var(--nook-accent)]"
                         : "text-[var(--nook-ink-muted)]"
                     }`}
                   >
-                    {explanationParts && explanationParts.length > 0
-                      ? explanationParts.map((part, pIdx) =>
-                          part.type === "clue" ? (
-                            <button
-                              key={pIdx}
-                              type="button"
-                              onClick={() => onJumpToClue?.(part.phrase, qIdx)}
-                              title={
-                                isPt
-                                  ? "Destacar este trecho no texto acima"
-                                  : "Highlight this phrase in the passage above"
-                              }
-                              className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
-                            >
-                              <span aria-hidden="true">↑</span>
-                              <span>{part.display}</span>
-                            </button>
-                          ) : (
-                            <React.Fragment key={pIdx}>{part.text}</React.Fragment>
-                          )
+                    {explanationParts && explanationParts.length > 0 ? (
+                      explanationParts.map((part, pIdx) =>
+                        part.type === "clue" ? (
+                          <button
+                            key={pIdx}
+                            type="button"
+                            onClick={() => onJumpToClue?.(part.phrase, qIdx)}
+                            title={
+                              isPt
+                                ? "Destacar este trecho no texto acima"
+                                : "Highlight this phrase in the passage above"
+                            }
+                            className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
+                          >
+                            <span aria-hidden="true">↑</span>
+                            <span>
+                              {isJp ? <RubyText text={part.display} showAll /> : part.display}
+                            </span>
+                          </button>
+                        ) : (
+                          <React.Fragment key={pIdx}>
+                            {isJp ? <RubyText text={part.text} showAll /> : part.text}
+                          </React.Fragment>
                         )
-                      : explanation}
+                      )
+                    ) : isJp ? (
+                      <RubyText text={explanation} showAll />
+                    ) : (
+                      explanation
+                    )}
                   </p>
                 )}
               </div>

@@ -6,7 +6,7 @@ import { useNook } from "@/context/NookProvider";
 import type { TadokuBookItem } from "@/data/tadoku-books";
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey } from "@/lib/ask-threads";
-import { getStudiedBkbKanjiSet } from "@/lib/furigana";
+import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
 interface TadokuBookViewProps {
@@ -31,6 +31,10 @@ export function TadokuBookView({
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
   );
 
   const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
@@ -161,6 +165,7 @@ export function TadokuBookView({
           questions={book.comprehension}
           language="JP"
           studiedKanji={studiedBkbKanji}
+          masteredWords={masteredWords}
           locale={locale}
           noTopBorder
         />

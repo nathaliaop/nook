@@ -1,13 +1,26 @@
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
-import type { KanjiPayload, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
+import { MASTERED_INTERVAL_DAYS } from "@/lib/fsrs";
+import type { KanjiPayload, ReviewState, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
 
 export interface RubySegment {
   text: string;
   furigana?: string;
 }
 
+export interface MasteredJapaneseWords {
+  /** Exact normalized kanji words/compounds the learner has mastered in FSRS */
+  exactWords: Set<string>;
+  /**
+   * Conjugatable verb / i-adjective stems in `${kanjiRun}|${stemReading}` form
+   * (e.g. "決|き" from 決める / きめる) so inflected forms like 決めて, 決めた,
+   * 決めない match while unrelated compounds like 決定 stay annotated.
+   */
+  stemReadings: Set<string>;
+}
+
 const KANJI_CHAR_RE = /[\u4E00-\u9FFF]/;
 const KANJI_RUN_RE = /[\u4E00-\u9FFF々]+/g;
+const HIRAGANA_START_RE = /^[\u3041-\u3096]/;
 
 /**
  * Returns true if the given text contains any kanji character that has NOT
@@ -171,25 +184,184 @@ function primaryReading(raw: string): string {
 }
 
 /**
+ * Normalize a Japanese word for exact word-level mastery matching
+ * (strips leading/trailing wave dashes, spaces, and parenthetical notes).
+ */
+function normalizeJapaneseWord(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^[〜～・\s]+/, "")
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/[〜～\s]+$/g, "")
+    .trim();
+}
+
+function isReviewMastered(rev: ReviewState | undefined): boolean {
+  if (!rev) return false;
+  return Boolean(rev.masteredAt) || (rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS;
+}
+
+function registerMasteredWord(
+  rawWord: string,
+  rawReading: string,
+  target: MasteredJapaneseWords
+): void {
+  const word = normalizeJapaneseWord(rawWord);
+  if (!word || !KANJI_CHAR_RE.test(word)) return;
+
+  target.exactWords.add(word);
+
+  const cleanReading = primaryReading(rawReading);
+  const runs = [...word.matchAll(KANJI_RUN_RE)];
+  if (runs.length !== 1) return;
+
+  const m = runs[0];
+  const idx = m.index ?? 0;
+  const prefix = word.slice(0, idx);
+  const kanjiPart = m[0];
+  const suffix = word.slice(idx + kanjiPart.length);
+
+  if (!prefix && suffix) {
+    // Suru verbs and na/no adjectives also master their kanji stem noun
+    if (suffix === "する" || suffix === "します" || suffix === "な" || suffix === "の") {
+      target.exactWords.add(kanjiPart);
+      return;
+    }
+    if (cleanReading && cleanReading.endsWith(suffix)) {
+      const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+      if (stemReading) {
+        target.stemReadings.add(`${kanjiPart}|${stemReading}`);
+        // Irregular 来る (くる) shifts kanji reading to き (来ます/来て/来た) and こ (来ない/来よう)
+        if (word === "来る" || word.endsWith("来る")) {
+          const basePrefix = stemReading.slice(0, -1);
+          target.stemReadings.add(`${kanjiPart}|${basePrefix}き`);
+          target.stemReadings.add(`${kanjiPart}|${basePrefix}こ`);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Collect every Japanese word (plus verb/adjective conjugation stems) the learner
+ * has actually mastered in FSRS (21+ day interval or masteredAt set).
+ * Used by Smart Furigana on Study cards and Read so furigana only hides on
+ * mastered words and their conjugations, never on unmastered compounds sharing a kanji.
+ */
+export function getMasteredJapaneseWords(
+  reviewStates: Record<string, ReviewState>,
+  items: StudyItem[] = SEED_STUDY_ITEMS
+): MasteredJapaneseWords {
+  const result: MasteredJapaneseWords = {
+    exactWords: new Set<string>(),
+    stemReadings: new Set<string>(),
+  };
+
+  for (const item of items) {
+    if (item.language !== "JP") continue;
+    if (!isReviewMastered(reviewStates[item.id])) continue;
+
+    if (item.exerciseType === "vocab") {
+      const payload = item.payload as VocabPayload;
+      if (payload.word) {
+        registerMasteredWord(payload.word, payload.reading ?? "", result);
+      }
+    } else if (item.exerciseType === "kanji") {
+      const payload = item.payload as KanjiPayload;
+      if (payload.fullWord) {
+        registerMasteredWord(payload.fullWord, payload.promptKana ?? "", result);
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Returns true if an inline ruby token (e.g. `決[き]` followed by `めていません`,
+ * or `日本[にほん]`) belongs to a Japanese word or conjugation the learner has mastered.
+ */
+export function isRubyTokenMastered(
+  kanji: string,
+  furigana: string | undefined,
+  followingText: string,
+  mastered: MasteredJapaneseWords
+): boolean {
+  if (!kanji) return false;
+  if (mastered.exactWords.has(kanji)) return true;
+  if (furigana && HIRAGANA_START_RE.test(followingText)) {
+    if (mastered.stemReadings.has(`${kanji}|${furigana}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPlainWordMastered(
+  surface: string,
+  kanjiPart: string,
+  furigana: string,
+  followingText: string,
+  mastered: MasteredJapaneseWords
+): boolean {
+  if (mastered.exactWords.has(surface) || mastered.exactWords.has(kanjiPart)) {
+    return true;
+  }
+  const kIdx = surface.indexOf(kanjiPart);
+  const afterKanji =
+    kIdx >= 0 ? surface.slice(kIdx + kanjiPart.length) + followingText : followingText;
+  if (HIRAGANA_START_RE.test(afterKanji) && mastered.stemReadings.has(`${kanjiPart}|${furigana}`)) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Align a Japanese word (e.g. "伝える", "間に合う", "非常口") against its kana reading
- * ("つたえる", "まにあう", "ひじょうぐち") and attach furigana ONLY to kanji runs
- * that contain at least one kanji not yet studied in Basic Kanji Book.
+ * ("つたえる", "まにあう", "ひじょうぐち") and attach furigana to kanji runs.
+ * When `masteredWords` is provided (and `showAll` is false), furigana hides only
+ * if this specific word (or its verb/adjective stem) has been mastered in FSRS.
  */
 export function segmentWordWithReading(
   word: string,
   reading: string,
-  studiedKanji: Set<string>
+  studiedKanji: Set<string>,
+  masteredWords?: MasteredJapaneseWords,
+  showAll = false
 ): RubySegment[] {
   if (!word || !KANJI_CHAR_RE.test(word)) {
     return [{ text: word }];
   }
 
-  // If every kanji in the entire word is already studied, return plain text
-  if (!hasUnstudiedKanji(word, studiedKanji)) {
-    return [{ text: word }];
+  const cleanReading = primaryReading(reading);
+
+  if (!showAll) {
+    if (masteredWords) {
+      const normalized = normalizeJapaneseWord(word);
+      if (masteredWords.exactWords.has(normalized)) {
+        return [{ text: word }];
+      }
+      // Also check verb/adjective stem match for single-kanji-run inflected forms
+      const runs = [...normalized.matchAll(KANJI_RUN_RE)];
+      if (runs.length === 1 && cleanReading) {
+        const m = runs[0];
+        const idx = m.index ?? 0;
+        const prefix = normalized.slice(0, idx);
+        const kanjiPart = m[0];
+        const suffix = normalized.slice(idx + kanjiPart.length);
+        if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && cleanReading.endsWith(suffix)) {
+          const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+          if (masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`)) {
+            return [{ text: word }];
+          }
+        }
+      }
+    } else if (!hasUnstudiedKanji(word, studiedKanji)) {
+      // Legacy character-level BKB mode when masteredWords is not provided
+      return [{ text: word }];
+    }
   }
 
-  const cleanReading = primaryReading(reading);
   if (!cleanReading) {
     return [{ text: word }];
   }
@@ -246,7 +418,9 @@ export function segmentWordWithReading(
       }
       const furi = cleanReading.slice(rPos, endRPos);
       rPos = endRPos;
-      if (furi && hasUnstudiedKanji(part.text, studiedKanji)) {
+      const shouldAnnotate =
+        showAll || Boolean(masteredWords) || hasUnstudiedKanji(part.text, studiedKanji);
+      if (furi && shouldAnnotate) {
         aligned.push({ text: part.text, furigana: furi });
       } else {
         aligned.push({ text: part.text });
@@ -823,15 +997,17 @@ function getSentenceDict(): DictEntry[] {
 const INLINE_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
 
 /**
- * Annotate a Japanese sentence with furigana on kanji compounds/words
- * containing at least one kanji not yet studied in Basic Kanji Book
- * (or on all kanji when `showAll` is true). Supports both explicit inline
- * `漢字[かんじ]` ruby tokens and automatic dictionary lookup on plain text.
+ * Annotate a Japanese sentence with furigana.
+ * - When `showAll` is true, every kanji gets furigana.
+ * - When `masteredWords` is provided, furigana hides only on mastered words
+ *   and their verb/adjective conjugations.
+ * - Otherwise falls back to character-level `studiedKanji` (BKB).
  */
 export function annotateJapaneseText(
   text: string,
   studiedKanji: Set<string>,
-  showAll = false
+  showAll = false,
+  masteredWords?: MasteredJapaneseWords
 ): RubySegment[] {
   if (!text) {
     return [{ text }];
@@ -847,11 +1023,17 @@ export function annotateJapaneseText(
     while ((match = INLINE_RUBY_TOKEN_RE.exec(text)) !== null) {
       if (match.index > lastIndex) {
         const gap = text.slice(lastIndex, match.index);
-        segments.push(...annotatePlainJapaneseText(gap, studiedKanji, showAll));
+        segments.push(...annotatePlainJapaneseText(gap, studiedKanji, showAll, masteredWords));
       }
       const kanji = match[1];
       const furigana = match[2];
-      if (showAll || hasUnstudiedKanji(kanji, studiedKanji)) {
+      const afterMatch = text.slice(match.index + match[0].length);
+      const shouldShow =
+        showAll ||
+        (masteredWords
+          ? !isRubyTokenMastered(kanji, furigana, afterMatch, masteredWords)
+          : hasUnstudiedKanji(kanji, studiedKanji));
+      if (shouldShow) {
         segments.push({ text: kanji, furigana });
       } else {
         segments.push({ text: kanji });
@@ -859,20 +1041,27 @@ export function annotateJapaneseText(
       lastIndex = match.index + match[0].length;
     }
     if (lastIndex < text.length) {
-      segments.push(...annotatePlainJapaneseText(text.slice(lastIndex), studiedKanji, showAll));
+      segments.push(
+        ...annotatePlainJapaneseText(text.slice(lastIndex), studiedKanji, showAll, masteredWords)
+      );
     }
     return segments;
   }
 
-  return annotatePlainJapaneseText(text, studiedKanji, showAll);
+  return annotatePlainJapaneseText(text, studiedKanji, showAll, masteredWords);
 }
 
 function annotatePlainJapaneseText(
   text: string,
   studiedKanji: Set<string>,
-  showAll: boolean
+  showAll: boolean,
+  masteredWords?: MasteredJapaneseWords
 ): RubySegment[] {
-  if (!text || !KANJI_CHAR_RE.test(text) || (!showAll && !hasUnstudiedKanji(text, studiedKanji))) {
+  if (
+    !text ||
+    !KANJI_CHAR_RE.test(text) ||
+    (!showAll && !masteredWords && !hasUnstudiedKanji(text, studiedKanji))
+  ) {
     return [{ text }];
   }
 
@@ -909,14 +1098,27 @@ function annotatePlainJapaneseText(
       const kIdx = matched.match.indexOf(matched.kanjiPart);
       const prefix = kIdx > 0 ? matched.match.slice(0, kIdx) : "";
       const suffix = matched.match.slice(kIdx + matched.kanjiPart.length);
+      const afterMatch = text.slice(i + matched.match.length);
 
-      if (showAll || hasUnstudiedKanji(matched.kanjiPart, studiedKanji)) {
+      const shouldShow =
+        showAll ||
+        (masteredWords
+          ? !isPlainWordMastered(
+              matched.match,
+              matched.kanjiPart,
+              matched.furigana,
+              afterMatch,
+              masteredWords
+            )
+          : hasUnstudiedKanji(matched.kanjiPart, studiedKanji));
+
+      if (shouldShow) {
         if (prefix) plainBuf += prefix;
         flushPlain();
         segments.push({ text: matched.kanjiPart, furigana: matched.furigana });
         if (suffix) plainBuf += suffix;
       } else {
-        // Every kanji in this word is already studied, render plain without furigana
+        // Word is already mastered (or every kanji studied in legacy mode), render plain
         plainBuf += matched.match;
       }
       i += matched.match.length;

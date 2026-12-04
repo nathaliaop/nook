@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import {
   correctionNeedsNote,
@@ -23,6 +24,7 @@ export function GradingFeedback({
 }) {
   const { locale } = useMessages();
   const isPt = locale === "pt";
+  const isJp = language === "JP";
 
   const visibleCorrections = useMemo(() => {
     if (essayText !== undefined) {
@@ -86,8 +88,16 @@ export function GradingFeedback({
         </div>
       )}
 
-      <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-        {grading.naturalnessSummary}
+      <p
+        className={`text-xs text-[var(--nook-ink-muted)] ${
+          isJp ? "leading-[2]" : "leading-relaxed"
+        }`}
+      >
+        {isJp ? (
+          <RubyText text={grading.naturalnessSummary} showAll />
+        ) : (
+          grading.naturalnessSummary
+        )}
       </p>
 
       {visibleCorrections.length > 0 && (
@@ -113,14 +123,28 @@ export function GradingFeedback({
                       {getEssayCategoryLabel(category, locale)}
                     </span>
                   </div>
-                  <div className="text-[var(--nook-ink-muted)] line-through">
-                    {c.original}
+                  <div
+                    className={`text-[var(--nook-ink-muted)] line-through ${
+                      isJp ? "leading-[2]" : ""
+                    }`}
+                  >
+                    {isJp ? <RubyText text={c.original} showAll /> : c.original}
                   </div>
-                  <div className="mt-0.5 font-medium text-[var(--nook-accent)]">
-                    → {c.suggestion}
+                  <div
+                    className={`mt-0.5 font-medium text-[var(--nook-accent)] ${
+                      isJp ? "leading-[2]" : ""
+                    }`}
+                  >
+                    → {isJp ? <RubyText text={c.suggestion} showAll /> : c.suggestion}
                   </div>
                   {showNote && (
-                    <div className="mt-1 text-[var(--nook-ink-muted)]">{c.note}</div>
+                    <div
+                      className={`mt-1 text-[var(--nook-ink-muted)] ${
+                        isJp ? "leading-[2]" : ""
+                      }`}
+                    >
+                      {isJp ? <RubyText text={c.note} showAll /> : c.note}
+                    </div>
                   )}
                 </div>
               );
@@ -140,7 +164,7 @@ export function GradingFeedback({
                 key={i}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)]"
               >
-                {pat}
+                {isJp ? <RubyText text={pat} showAll /> : pat}
               </span>
             ))}
           </div>
