@@ -308,6 +308,8 @@ export function StudyStream() {
         allItems,
         unitStates: state.unitStates,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
         langFilter,
       }),
     [
@@ -315,6 +317,8 @@ export function StudyStream() {
       allItems,
       state.unitStates,
       state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
       langFilter,
     ]
   );
@@ -969,7 +973,8 @@ export function StudyStream() {
           defiSubLesson.index,
           state.unitStates[currentItem.unitId] ?? "sprint",
           state.settings.defiUnlockedLessons,
-          state.settings.defiSprintLessons
+          state.settings.defiSprintLessons,
+          state.settings.defiVocabPrepLessons
         )
       : (state.unitStates[currentItem.unitId] ?? "sprint")
     : "sprint";
@@ -1487,28 +1492,38 @@ export function StudyStream() {
               >
                 {currentItem.language} / {unit ? unit.code : currentItem.unitId}
                 {defiSubLesson ? ` ${defiSubLesson.code}` : ""} /{" "}
-                {unitStatus === "sprint"
-                  ? t.lessons.sprint
-                  : locale === "pt"
-                    ? "Manut."
-                    : "Maint"}
+                {unitStatus === "vocab_prep"
+                  ? t.lessons.vocabPrep
+                  : unitStatus === "sprint"
+                    ? t.lessons.sprint
+                    : locale === "pt"
+                      ? "Manut."
+                      : "Maint"}
               </Link>
             </div>
 
-            {/* Sprint mastery pips (4x Right to master) + universal overflow menu */}
+            {/* Sprint / Vocab prep mastery pips (4x Right to master) + universal overflow menu */}
             <div className="flex shrink-0 items-center gap-2">
-              {unitStatus === "sprint" && (
+              {(unitStatus === "sprint" || unitStatus === "vocab_prep") && (
                 <div
                   className="inline-flex items-center gap-1"
                   title={
-                    locale === "pt"
-                      ? `Domínio no Sprint: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
-                      : `Sprint mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                    unitStatus === "vocab_prep"
+                      ? locale === "pt"
+                        ? `Domínio de vocabulário: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        : `Vocab mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                      : locale === "pt"
+                        ? `Domínio no Sprint: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        : `Sprint mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
                   }
                   aria-label={
-                    locale === "pt"
-                      ? `Domínio no Sprint: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
-                      : `Sprint mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
+                    unitStatus === "vocab_prep"
+                      ? locale === "pt"
+                        ? `Domínio de vocabulário: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
+                        : `Vocab mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
+                      : locale === "pt"
+                        ? `Domínio no Sprint: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
+                        : `Sprint mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
                   }
                 >
                   {Array.from({ length: SPRINT_MASTERY_THRESHOLD }, (_, idx) => {

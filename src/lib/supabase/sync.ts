@@ -10,6 +10,7 @@ import {
 import {
   decodeDefiLessonsFromDb,
   encodeDefiLessonsForDb,
+  sanitizeDefiLessonIndexMap,
 } from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import {
@@ -709,6 +710,10 @@ export async function loadOrBootstrapCloudState(
         defiSprintLessons: decodedDefi
           ? decodedDefi.defiSprintLessons
           : localState.settings.defiSprintLessons,
+        defiVocabPrepLessons:
+          "defi_vocab_prep_lessons" in settingsRes.data
+            ? sanitizeDefiLessonIndexMap(settingsRes.data.defi_vocab_prep_lessons)
+            : localState.settings.defiVocabPrepLessons,
         savedForLater: decodedSaved
           ? decodedSaved.savedForLater
           : localState.settings.savedForLater,
@@ -1080,6 +1085,7 @@ export async function upsertUserSettings(
       settings.defiUnlockedLessons,
       settings.defiSprintLessons
     ),
+    defi_vocab_prep_lessons: settings.defiVocabPrepLessons ?? {},
     saved_for_later: encodeSavedForLaterForDb(
       settings.savedForLater,
       settings.pinnedStudyCards
@@ -1089,6 +1095,7 @@ export async function upsertUserSettings(
   };
 
   const optionalCols = [
+    "defi_vocab_prep_lessons",
     "study_calendar",
     "auto_play_audio",
     "saved_for_later",
@@ -1125,7 +1132,7 @@ export async function upsertUnitState(
       user_id: userId,
       unit_id: unitId,
       status,
-      unlocked_at: status === "sprint" ? nowIso : undefined,
+      unlocked_at: status === "sprint" || status === "vocab_prep" ? nowIso : undefined,
       graduated_at: status === "maintenance" ? nowIso : undefined,
       updated_at: nowIso,
     },

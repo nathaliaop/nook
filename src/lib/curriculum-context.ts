@@ -29,7 +29,8 @@ export function isUnitUnlocked(
   unitStates: Record<string, UnitStatus>,
   unitId: string
 ): boolean {
-  return (unitStates[unitId] ?? "locked") !== "locked";
+  const status = unitStates[unitId] ?? "locked";
+  return status === "sprint" || status === "maintenance";
 }
 
 export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code">): string {

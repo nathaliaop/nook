@@ -24,6 +24,7 @@ export interface RepUndoSnapshot {
   prevDayJustCompleted: boolean;
   prevActiveBloomedSpecies: BotanicalSpeciesId | null;
   prevDefiSprintLessons?: Record<string, number[]> | null;
+  prevDefiVocabPrepLessons?: Record<string, number[]> | null;
 }
 
 /**
@@ -51,10 +52,16 @@ export function applyRepUndo(
       [snapshot.unitId]: snapshot.prevUnitStatus,
     },
     settings:
-      snapshot.prevDefiSprintLessons !== undefined
+      snapshot.prevDefiSprintLessons !== undefined ||
+      snapshot.prevDefiVocabPrepLessons !== undefined
         ? {
             ...currentState.settings,
-            defiSprintLessons: snapshot.prevDefiSprintLessons ?? undefined,
+            ...(snapshot.prevDefiSprintLessons !== undefined
+              ? { defiSprintLessons: snapshot.prevDefiSprintLessons ?? undefined }
+              : {}),
+            ...(snapshot.prevDefiVocabPrepLessons !== undefined
+              ? { defiVocabPrepLessons: snapshot.prevDefiVocabPrepLessons ?? undefined }
+              : {}),
           }
         : currentState.settings,
     dailyEffort: { ...snapshot.prevDailyEffort },

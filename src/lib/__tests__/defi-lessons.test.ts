@@ -409,5 +409,139 @@ describe("Défi grammar-point lesson structure", () => {
     expect(title).toContain(": ");
     expect(title.includes("(")).toBe(false);
   });
+
+  it("supports 4-stage per-sub-lesson vocab_prep -> sprint -> maintenance -> locked progression on Défi", () => {
+    const unitId = "defi-3-5";
+    const now = new Date("2026-11-29T12:00:00Z");
+    const unitItems = SEED_STUDY_ITEMS.filter(
+      (i) => i.unitId === unitId && !isStudyStreamExcludedType(i.exerciseType)
+    );
+    const subLessons = getDefiSubLessons(unitId, unitItems);
+
+    // 1. Check sub-lesson 0 with initialMode "vocab_prep"
+    const step1 = computeDefiSubLessonToggle({
+      unitId,
+      lessonIndex: 0,
+      checked: true,
+      initialMode: "vocab_prep",
+      currentStatus: "locked",
+    });
+    expect(step1.nextStatus).toBe("vocab_prep");
+    expect(step1.nextDefiUnlockedLessons[unitId]).toEqual([0]);
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        0,
+        step1.nextStatus,
+        step1.nextDefiUnlockedLessons,
+        step1.nextDefiSprintLessons,
+        step1.nextDefiVocabPrepLessons
+      )
+    ).toBe("vocab_prep");
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        1,
+        step1.nextStatus,
+        step1.nextDefiUnlockedLessons,
+        step1.nextDefiSprintLessons,
+        step1.nextDefiVocabPrepLessons
+      )
+    ).toBe("locked");
+
+    // Queue in vocab_prep includes ONLY vocab items from sub-lesson 0
+    const vocabQueue = buildStudyQueue({
+      units: CURRICULUM_UNITS,
+      unitStates: { [unitId]: step1.nextStatus },
+      items: unitItems,
+      reviewStates: {},
+      langFilter: "FR",
+      quickOnly: false,
+      defiUnlockedLessons: step1.nextDefiUnlockedLessons,
+      defiSprintLessons: step1.nextDefiSprintLessons,
+      defiVocabPrepLessons: step1.nextDefiVocabPrepLessons,
+      now,
+    });
+    const sub0Set = new Set(subLessons[0].itemIds);
+    const expectedSub0Vocab = unitItems.filter(
+      (i) => sub0Set.has(i.id) && i.exerciseType === "vocab"
+    );
+    expect(vocabQueue.length).toBe(expectedSub0Vocab.length);
+    expect(vocabQueue.every((i) => i.exerciseType === "vocab" && sub0Set.has(i.id))).toBe(true);
+
+    // 2. Check sub-lesson 1 in vocab_prep while flipping sub-lesson 0 to sprint
+    const step2 = computeDefiSubLessonToggle({
+      unitId,
+      lessonIndex: 1,
+      checked: true,
+      initialMode: "vocab_prep",
+      currentStatus: step1.nextStatus,
+      currentDefiUnlockedLessons: step1.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: step1.nextDefiSprintLessons,
+      currentDefiVocabPrepLessons: step1.nextDefiVocabPrepLessons,
+    });
+    const step3 = computeDefiSubLessonModeChange({
+      unitId,
+      lessonIndex: 0,
+      mode: "sprint",
+      currentStatus: step2.nextStatus,
+      currentDefiUnlockedLessons: step2.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: step2.nextDefiSprintLessons,
+      currentDefiVocabPrepLessons: step2.nextDefiVocabPrepLessons,
+    });
+    expect(step3.nextStatus).toBe("sprint");
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        0,
+        step3.nextStatus,
+        step2.nextDefiUnlockedLessons,
+        step3.nextDefiSprintLessons,
+        step3.nextDefiVocabPrepLessons
+      )
+    ).toBe("sprint");
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        1,
+        step3.nextStatus,
+        step2.nextDefiUnlockedLessons,
+        step3.nextDefiSprintLessons,
+        step3.nextDefiVocabPrepLessons
+      )
+    ).toBe("vocab_prep");
+
+    // 3. Graduate sub-lesson 0 to maintenance -> sub-lesson 1 remains vocab_prep
+    const step4 = computeDefiSubLessonModeChange({
+      unitId,
+      lessonIndex: 0,
+      mode: "maintenance",
+      currentStatus: step3.nextStatus,
+      currentDefiUnlockedLessons: step2.nextDefiUnlockedLessons,
+      currentDefiSprintLessons: step3.nextDefiSprintLessons,
+      currentDefiVocabPrepLessons: step3.nextDefiVocabPrepLessons,
+    });
+    expect(step4.nextStatus).toBe("vocab_prep");
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        0,
+        step4.nextStatus,
+        step2.nextDefiUnlockedLessons,
+        step4.nextDefiSprintLessons,
+        step4.nextDefiVocabPrepLessons
+      )
+    ).toBe("maintenance");
+    expect(
+      getDefiSubLessonStatus(
+        unitId,
+        1,
+        step4.nextStatus,
+        step2.nextDefiUnlockedLessons,
+        step4.nextDefiSprintLessons,
+        step4.nextDefiVocabPrepLessons
+      )
+    ).toBe("vocab_prep");
+  });
 });
 

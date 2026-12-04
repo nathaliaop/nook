@@ -165,6 +165,7 @@ export const PT_MESSAGES: Messages = {
     title: "Lições",
     weakSpots: "Pontos de atenção",
     weakSpotsEmpty: "Nenhum ponto de atenção agora.",
+    vocabPrep: "Vocab.",
     sprint: "Sprint",
     maintenance: "Manutenção",
     locked: "Bloqueada",

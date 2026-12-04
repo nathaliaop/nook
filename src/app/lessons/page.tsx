@@ -41,45 +41,67 @@ function LessonStatusCheckbox({
   status,
   label,
   locale,
+  supportsVocabPrep = true,
   onCycle,
 }: {
   status: UnitStatus;
   label: string;
   locale: UiLocale;
+  supportsVocabPrep?: boolean;
   onCycle: () => void;
 }) {
   const isPt = locale === "pt";
   const stateTitle =
-    status === "sprint"
+    status === "vocab_prep"
       ? isPt
-        ? "Sprint (clique para mudar para Manutenção)"
-        : "Sprint (click for Maintenance)"
-      : status === "maintenance"
+        ? "Vocabulário (clique para mudar para Sprint)"
+        : "Vocab prep (click for Sprint)"
+      : status === "sprint"
         ? isPt
-          ? "Manutenção (clique para desmarcar)"
-          : "Maintenance (click to uncheck)"
-        : isPt
-          ? "Não estudada (clique para marcar em Sprint)"
-          : "Not studied (click for Sprint)";
+          ? "Sprint (clique para mudar para Manutenção)"
+          : "Sprint (click for Maintenance)"
+        : status === "maintenance"
+          ? isPt
+            ? "Manutenção (clique para desmarcar)"
+            : "Maintenance (click to uncheck)"
+          : supportsVocabPrep
+            ? isPt
+              ? "Não estudada (clique para preparar vocabulário)"
+              : "Not studied (click for Vocab prep)"
+            : isPt
+              ? "Não estudada (clique para marcar em Sprint)"
+              : "Not studied (click for Sprint)";
 
   const ariaLabel =
-    status === "sprint"
+    status === "vocab_prep"
       ? isPt
-        ? `${label}: em Sprint. Mudar para Manutenção`
-        : `${label}: in Sprint. Switch to Maintenance`
-      : status === "maintenance"
+        ? `${label}: em Vocabulário. Mudar para Sprint`
+        : `${label}: in Vocab prep. Switch to Sprint`
+      : status === "sprint"
         ? isPt
-          ? `${label}: em Manutenção. Desmarcar lição`
-          : `${label}: in Maintenance. Uncheck lesson`
-        : isPt
-          ? `${label}: não estudada. Marcar como Sprint`
-          : `${label}: not studied. Mark as Sprint`;
+          ? `${label}: em Sprint. Mudar para Manutenção`
+          : `${label}: in Sprint. Switch to Maintenance`
+        : status === "maintenance"
+          ? isPt
+            ? `${label}: em Manutenção. Desmarcar lição`
+            : `${label}: in Maintenance. Uncheck lesson`
+          : supportsVocabPrep
+            ? isPt
+              ? `${label}: não estudada. Marcar para Vocabulário`
+              : `${label}: not studied. Mark for Vocab prep`
+            : isPt
+              ? `${label}: não estudada. Marcar como Sprint`
+              : `${label}: not studied. Mark as Sprint`;
 
   return (
     <button
       type="button"
       role="checkbox"
-      aria-checked={status === "sprint" ? "mixed" : status === "maintenance"}
+      aria-checked={
+        status === "vocab_prep" || status === "sprint"
+          ? "mixed"
+          : status === "maintenance"
+      }
       aria-label={ariaLabel}
       title={stateTitle}
       onClick={(e) => {
@@ -87,12 +109,14 @@ function LessonStatusCheckbox({
         onCycle();
       }}
       className={`mt-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-[1.5px] transition-colors sm:mt-0 ${
-        status === "sprint" || status === "maintenance"
+        status !== "locked"
           ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-ink-muted)]"
           : "border-[var(--nook-border-strong)] bg-transparent hover:border-[var(--nook-ink-muted)]"
       }`}
     >
-      {status === "sprint" ? (
+      {status === "vocab_prep" ? (
+        <span className="h-[7px] w-[7px] rounded-full border-[1.5px] border-current" />
+      ) : status === "sprint" ? (
         <span className="h-1.5 w-1.5 rounded-full bg-current" />
       ) : status === "maintenance" ? (
         <svg
@@ -150,9 +174,15 @@ export default function LessonsPage() {
     );
   };
 
-  const cycleUnitStatus = (unitId: string, currentStatus: UnitStatus) => {
+  const cycleUnitStatus = (
+    unitId: string,
+    currentStatus: UnitStatus,
+    supportsVocabPrep: boolean
+  ) => {
     if (currentStatus === "locked") {
-      toggleUnitStudied(unitId, true);
+      toggleUnitStudied(unitId, true, supportsVocabPrep ? "vocab_prep" : "sprint");
+    } else if (currentStatus === "vocab_prep") {
+      setUnitMode(unitId, "sprint");
     } else if (currentStatus === "sprint") {
       setUnitMode(unitId, "maintenance");
     } else {
@@ -166,7 +196,9 @@ export default function LessonsPage() {
     currentStatus: UnitStatus
   ) => {
     if (currentStatus === "locked") {
-      toggleDefiLessonStudied(unitId, lessonIndex, true);
+      toggleDefiLessonStudied(unitId, lessonIndex, true, "vocab_prep");
+    } else if (currentStatus === "vocab_prep") {
+      setDefiLessonMode(unitId, lessonIndex, "sprint");
     } else if (currentStatus === "sprint") {
       setDefiLessonMode(unitId, lessonIndex, "maintenance");
     } else {
@@ -229,9 +261,11 @@ export default function LessonsPage() {
                       sub.index,
                       status,
                       state.settings.defiUnlockedLessons,
-                      state.settings.defiSprintLessons
+                      state.settings.defiSprintLessons,
+                      state.settings.defiVocabPrepLessons
                     );
                     const isChecked = subStatus !== "locked";
+                    const isVocabPrep = subStatus === "vocab_prep";
                     const isSprint = subStatus === "sprint";
                     const lessonCode = `${unit.code} ${sub.code}`;
                     const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
@@ -241,6 +275,7 @@ export default function LessonsPage() {
                       (i) =>
                         subItemIdSet.has(i.id) &&
                         !isStudyStreamExcludedType(i.exerciseType) &&
+                        (!isVocabPrep || i.exerciseType === "vocab") &&
                         (aiAllowed || !isAiOnlyExerciseType(i.exerciseType))
                     );
                     const subTotal = eligibleSubItems.length;
@@ -256,7 +291,7 @@ export default function LessonsPage() {
                         key={`${unit.id}-${sub.index}`}
                         onClick={() => handleOpenLesson(unit, sub.index)}
                         className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                          isSprint
+                          isSprint || isVocabPrep
                             ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                             : isChecked
                               ? "hover:bg-[var(--nook-surface-2)]/60"
@@ -268,6 +303,7 @@ export default function LessonsPage() {
                             status={subStatus}
                             label={`${lessonCode} ${rowTitle}`}
                             locale={locale}
+                            supportsVocabPrep
                             onCycle={() =>
                               cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
                             }
@@ -282,11 +318,17 @@ export default function LessonsPage() {
                           </div>
                         </div>
 
-                        {isSprint && subTotal > 0 && (
+                        {(isSprint || isVocabPrep) && subTotal > 0 && (
                           <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                             <span className="text-xs font-medium text-[var(--nook-accent)]">
                               {subMastered}/{subTotal}{" "}
-                              {locale === "pt" ? "dominados" : "mastered"}
+                              {isVocabPrep
+                                ? locale === "pt"
+                                  ? "vocabulário"
+                                  : "vocab"
+                                : locale === "pt"
+                                  ? "dominados"
+                                  : "mastered"}
                             </span>
                             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                               <div
@@ -304,6 +346,8 @@ export default function LessonsPage() {
             );
           }
 
+          const supportsVocabPrep = book.track !== "bkb";
+
           return (
             <section
               key={book.track}
@@ -319,12 +363,13 @@ export default function LessonsPage() {
                 {bookUnits.map((unit) => {
                   const status = state.unitStates[unit.id] ?? "locked";
                   const isStudied = status !== "locked";
+                  const isVocabPrep = status === "vocab_prep";
                   const isSprint = status === "sprint";
                   const stats = getUnitMasteryStats(
                     unit.id,
                     itemsByUnit.get(unit.id) ?? [],
                     state.reviewStates,
-                    { aiEnabled: aiAllowed }
+                    { aiEnabled: aiAllowed, vocabOnly: isVocabPrep }
                   );
                   const pct =
                     stats.total > 0
@@ -336,7 +381,7 @@ export default function LessonsPage() {
                       key={unit.id}
                       onClick={() => handleOpenLesson(unit)}
                       className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                        isSprint
+                        isSprint || isVocabPrep
                           ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                           : isStudied
                             ? "hover:bg-[var(--nook-surface-2)]/60"
@@ -348,7 +393,8 @@ export default function LessonsPage() {
                           status={status}
                           label={`${unit.code} ${unit.title}`}
                           locale={locale}
-                          onCycle={() => cycleUnitStatus(unit.id, status)}
+                          supportsVocabPrep={supportsVocabPrep}
+                          onCycle={() => cycleUnitStatus(unit.id, status, supportsVocabPrep)}
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
@@ -360,11 +406,17 @@ export default function LessonsPage() {
                         </div>
                       </div>
 
-                      {isSprint && stats.total > 0 && (
+                      {(isSprint || isVocabPrep) && stats.total > 0 && (
                         <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
                           <span className="text-xs font-medium text-[var(--nook-accent)]">
                             {stats.mastered}/{stats.total}{" "}
-                            {locale === "pt" ? "dominados" : "mastered"}
+                            {isVocabPrep
+                              ? locale === "pt"
+                                ? "vocabulário"
+                                : "vocab"
+                              : locale === "pt"
+                                ? "dominados"
+                                : "mastered"}
                           </span>
                           <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                             <div

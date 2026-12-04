@@ -1,4 +1,4 @@
-import { buildLockedDefiItemIdSet } from "@/lib/defi-lessons";
+import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
 import type { Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
@@ -116,26 +116,28 @@ export function filterUnlockedSavedItems(params: {
   allItems: StudyItem[];
   unitStates: Record<string, UnitStatus>;
   defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
   langFilter: Language | "ALL";
 }): StudyItem[] {
   if (params.savedIds.length === 0) return [];
   const itemById = new Map(params.allItems.map((item) => [item.id, item]));
-  const lockedDefiIds = params.defiUnlockedLessons
-    ? buildLockedDefiItemIdSet(
-        params.allItems,
-        params.unitStates,
-        params.defiUnlockedLessons
-      )
-    : null;
+  const defiStatusMap = buildDefiItemStatusMap(
+    params.allItems,
+    params.unitStates,
+    params.defiUnlockedLessons,
+    params.defiSprintLessons,
+    params.defiVocabPrepLessons
+  );
 
   const out: StudyItem[] = [];
   for (const id of params.savedIds) {
     const item = itemById.get(id);
     if (!item) continue;
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
-    const status = params.unitStates[item.unitId] ?? "locked";
+    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
-    if (lockedDefiIds?.has(item.id)) continue;
+    if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
     out.push(item);
   }
   return out;

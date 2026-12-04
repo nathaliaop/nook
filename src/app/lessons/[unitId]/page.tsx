@@ -673,6 +673,7 @@ function LessonRecapContent() {
       unitStatus,
       defiUnlockedLessons: state.settings.defiUnlockedLessons,
       defiSprintLessons: state.settings.defiSprintLessons,
+      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
     });
   }, [
     unit,
@@ -681,6 +682,7 @@ function LessonRecapContent() {
     unitStatus,
     state.settings.defiUnlockedLessons,
     state.settings.defiSprintLessons,
+    state.settings.defiVocabPrepLessons,
   ]);
 
   const activeDefiSub = isDefi

@@ -725,7 +725,7 @@ export interface ActiveGardenPlant {
  */
 export function getStudiedLanguages(
   units: Array<{ id: string; language: Language }>,
-  unitStates: Record<string, "locked" | "sprint" | "maintenance">,
+  unitStates: Record<string, "locked" | "vocab_prep" | "sprint" | "maintenance">,
   langFilter: LanguageFilter = "ALL"
 ): Language[] {
   const hasJp = units.some(

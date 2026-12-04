@@ -3,7 +3,7 @@ import type { Card } from "ts-fsrs";
 export type Language = "JP" | "FR";
 export type LanguageFilter = "ALL" | Language;
 export type Track = "mnn" | "bkb" | "defi" | "docs";
-export type UnitStatus = "locked" | "sprint" | "maintenance";
+export type UnitStatus = "locked" | "vocab_prep" | "sprint" | "maintenance";
 
 export type ExerciseType =
   | "vocab"
@@ -321,6 +321,8 @@ export interface UserSettings {
   defiUnlockedLessons?: Record<string, number[]>;
   /** Per-unit sub-lesson indices (0..3) currently in Sprint mode for Défi units; unlocked siblings not listed stay in Maintenance. */
   defiSprintLessons?: Record<string, number[]>;
+  /** Per-unit sub-lesson indices (0..3) currently in Vocab prep mode for Défi units. */
+  defiVocabPrepLessons?: Record<string, number[]>;
   /** Cards stashed for later during the current study day (synced across devices; auto-resets on the next study day). */
   savedForLater?: SavedForLaterState;
   /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */

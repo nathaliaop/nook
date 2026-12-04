@@ -148,6 +148,7 @@ export interface Messages {
     title: string;
     weakSpots: string;
     weakSpotsEmpty: string;
+    vocabPrep: string;
     sprint: string;
     maintenance: string;
     locked: string;
@@ -398,6 +399,7 @@ export const EN_MESSAGES: Messages = {
     title: "Lessons",
     weakSpots: "Weak spots",
     weakSpotsEmpty: "No weak spots right now.",
+    vocabPrep: "Vocab",
     sprint: "Sprint",
     maintenance: "Maintenance",
     locked: "Locked",

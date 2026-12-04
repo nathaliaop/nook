@@ -226,29 +226,29 @@ export function getUnlockedDefiLessonIndices(
 }
 
 /**
- * Resolve which unlocked sub-lesson indices (0..count-1) are currently in Sprint mode
+ * Resolve which unlocked sub-lesson indices (0..count-1) are currently in Vocab prep mode
  * for a Défi unit.
  * - If unitStatus is "locked" -> []
- * - If defiSprintLessons[unitId] is defined -> intersection with unlocked indices
- * - Otherwise (legacy fallback) -> all unlocked indices if unitStatus === "sprint", else []
+ * - If defiVocabPrepLessons[unitId] is defined -> intersection with unlocked indices
+ * - Otherwise -> all unlocked indices if unitStatus === "vocab_prep", else []
  */
-export function getDefiSprintLessonIndices(
+export function getDefiVocabPrepLessonIndices(
   unitId: string,
   unitStatus: UnitStatus | undefined,
   defiUnlockedLessons?: Record<string, number[]>,
-  defiSprintLessons?: Record<string, number[]>
+  defiVocabPrepLessons?: Record<string, number[]>
 ): number[] {
   const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
   if (unlocked.length === 0) return [];
   const unlockedSet = new Set(unlocked);
-  const customSprint = defiSprintLessons?.[unitId];
-  if (customSprint === undefined) {
-    return unitStatus === "sprint" ? unlocked : [];
+  const customVocabPrep = defiVocabPrepLessons?.[unitId];
+  if (customVocabPrep === undefined) {
+    return unitStatus === "vocab_prep" ? unlocked : [];
   }
   const count = getDefiSubLessonCount(unitId);
   return Array.from(
     new Set(
-      customSprint
+      customVocabPrep
         .filter((n) => Number.isInteger(n) && n >= 0)
         .map((n) => Math.min(n, count - 1))
         .filter((n) => unlockedSet.has(n))
@@ -257,7 +257,42 @@ export function getDefiSprintLessonIndices(
 }
 
 /**
- * Resolve the effective status ("locked" | "sprint" | "maintenance") of one individual
+ * Resolve which unlocked sub-lesson indices (0..count-1) are currently in Sprint mode
+ * for a Défi unit.
+ * - If unitStatus is "locked" -> []
+ * - If defiSprintLessons[unitId] is defined -> intersection with unlocked indices (excluding vocab_prep)
+ * - Otherwise (legacy fallback) -> all unlocked indices if unitStatus === "sprint", else []
+ */
+export function getDefiSprintLessonIndices(
+  unitId: string,
+  unitStatus: UnitStatus | undefined,
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>,
+  defiVocabPrepLessons?: Record<string, number[]>
+): number[] {
+  const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
+  if (unlocked.length === 0) return [];
+  const unlockedSet = new Set(unlocked);
+  const vocabPrepSet = new Set(
+    getDefiVocabPrepLessonIndices(unitId, unitStatus, defiUnlockedLessons, defiVocabPrepLessons)
+  );
+  const customSprint = defiSprintLessons?.[unitId];
+  if (customSprint === undefined) {
+    return unitStatus === "sprint" ? unlocked.filter((n) => !vocabPrepSet.has(n)) : [];
+  }
+  const count = getDefiSubLessonCount(unitId);
+  return Array.from(
+    new Set(
+      customSprint
+        .filter((n) => Number.isInteger(n) && n >= 0)
+        .map((n) => Math.min(n, count - 1))
+        .filter((n) => unlockedSet.has(n) && !vocabPrepSet.has(n))
+    )
+  ).sort((a, b) => a - b);
+}
+
+/**
+ * Resolve the effective status ("locked" | "vocab_prep" | "sprint" | "maintenance") of one individual
  * Défi sub-lesson.
  */
 export function getDefiSubLessonStatus(
@@ -265,15 +300,24 @@ export function getDefiSubLessonStatus(
   lessonIndex: number,
   unitStatus: UnitStatus | undefined,
   defiUnlockedLessons?: Record<string, number[]>,
-  defiSprintLessons?: Record<string, number[]>
+  defiSprintLessons?: Record<string, number[]>,
+  defiVocabPrepLessons?: Record<string, number[]>
 ): UnitStatus {
   const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
   if (!unlocked.includes(lessonIndex)) return "locked";
+  const vocabPrep = getDefiVocabPrepLessonIndices(
+    unitId,
+    unitStatus,
+    defiUnlockedLessons,
+    defiVocabPrepLessons
+  );
+  if (vocabPrep.includes(lessonIndex)) return "vocab_prep";
   const sprint = getDefiSprintLessonIndices(
     unitId,
     unitStatus,
     defiUnlockedLessons,
-    defiSprintLessons
+    defiSprintLessons,
+    defiVocabPrepLessons
   );
   return sprint.includes(lessonIndex) ? "sprint" : "maintenance";
 }
@@ -302,7 +346,8 @@ export function buildDefiItemStatusMap(
   items: StudyItem[],
   unitStates: Record<string, UnitStatus>,
   defiUnlockedLessons?: Record<string, number[]>,
-  defiSprintLessons?: Record<string, number[]>
+  defiSprintLessons?: Record<string, number[]>,
+  defiVocabPrepLessons?: Record<string, number[]>
 ): Map<string, UnitStatus> {
   const statusMap = new Map<string, UnitStatus>();
   const relevantUnitIds = new Set<string>();
@@ -314,6 +359,11 @@ export function buildDefiItemStatusMap(
   }
   if (defiSprintLessons) {
     for (const uid of Object.keys(defiSprintLessons)) {
+      if (isDefiUnitId(uid)) relevantUnitIds.add(uid);
+    }
+  }
+  if (defiVocabPrepLessons) {
+    for (const uid of Object.keys(defiVocabPrepLessons)) {
       if (isDefiUnitId(uid)) relevantUnitIds.add(uid);
     }
   }
@@ -336,7 +386,8 @@ export function buildDefiItemStatusMap(
         sub.index,
         unitStatus,
         defiUnlockedLessons,
-        defiSprintLessons
+        defiSprintLessons,
+        defiVocabPrepLessons
       );
       for (const id of sub.itemIds) {
         statusMap.set(id, subStatus);
@@ -394,69 +445,95 @@ export function buildLockedDefiItemIdSet(
 
 /**
  * Toggle a single grammar-point lesson inside a Défi unit, returning the next unit status,
- * updated defiUnlockedLessons map, and updated defiSprintLessons map.
- * Checking a newly studied lesson puts ONLY that lesson into Sprint while preserving sibling
- * lessons' existing Sprint/Maintenance modes.
+ * updated defiUnlockedLessons map, defiSprintLessons map, and defiVocabPrepLessons map.
+ * Checking a newly studied lesson puts ONLY that lesson into `initialMode` (default "sprint",
+ * or "vocab_prep" in the 4-stage Lessons flow) while preserving sibling lessons' existing modes.
  */
 export function computeDefiSubLessonToggle(params: {
   unitId: string;
   lessonIndex: number;
   checked: boolean;
+  initialMode?: "vocab_prep" | "sprint";
   currentStatus: UnitStatus;
   currentDefiUnlockedLessons?: Record<string, number[]>;
   currentDefiSprintLessons?: Record<string, number[]>;
+  currentDefiVocabPrepLessons?: Record<string, number[]>;
 }): {
   nextStatus: UnitStatus;
   nextDefiUnlockedLessons: Record<string, number[]>;
   nextDefiSprintLessons: Record<string, number[]>;
+  nextDefiVocabPrepLessons: Record<string, number[]>;
 } {
   const {
     unitId,
     lessonIndex,
     checked,
+    initialMode = "sprint",
     currentStatus,
     currentDefiUnlockedLessons,
     currentDefiSprintLessons,
+    currentDefiVocabPrepLessons,
   } = params;
   const count = getDefiSubLessonCount(unitId);
   const currentUnlocked = new Set(
     getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons)
+  );
+  const currentVocabPrep = new Set(
+    getDefiVocabPrepLessonIndices(
+      unitId,
+      currentStatus,
+      currentDefiUnlockedLessons,
+      currentDefiVocabPrepLessons
+    )
   );
   const currentSprint = new Set(
     getDefiSprintLessonIndices(
       unitId,
       currentStatus,
       currentDefiUnlockedLessons,
-      currentDefiSprintLessons
+      currentDefiSprintLessons,
+      currentDefiVocabPrepLessons
     )
   );
 
   if (checked) {
     currentUnlocked.add(lessonIndex);
-    // Newly checked lessons enter Sprint on their own (leaving sibling Maintenance lessons alone)
-    currentSprint.add(lessonIndex);
+    if (initialMode === "vocab_prep") {
+      currentVocabPrep.add(lessonIndex);
+      currentSprint.delete(lessonIndex);
+    } else {
+      currentSprint.add(lessonIndex);
+      currentVocabPrep.delete(lessonIndex);
+    }
   } else {
     currentUnlocked.delete(lessonIndex);
     currentSprint.delete(lessonIndex);
+    currentVocabPrep.delete(lessonIndex);
   }
 
   const sortedUnlocked = Array.from(currentUnlocked)
     .filter((n) => n >= 0 && n < count)
     .sort((a, b) => a - b);
-  const sortedSprint = Array.from(currentSprint)
+  const sortedVocabPrep = Array.from(currentVocabPrep)
     .filter((n) => n >= 0 && n < count && currentUnlocked.has(n))
+    .sort((a, b) => a - b);
+  const sortedSprint = Array.from(currentSprint)
+    .filter((n) => n >= 0 && n < count && currentUnlocked.has(n) && !currentVocabPrep.has(n))
     .sort((a, b) => a - b);
 
   const nextUnlockedMap: Record<string, number[]> = { ...(currentDefiUnlockedLessons ?? {}) };
   const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
+  const nextVocabPrepMap: Record<string, number[]> = { ...(currentDefiVocabPrepLessons ?? {}) };
 
   if (sortedUnlocked.length === 0) {
     delete nextUnlockedMap[unitId];
     delete nextSprintMap[unitId];
+    delete nextVocabPrepMap[unitId];
     return {
       nextStatus: "locked",
       nextDefiUnlockedLessons: nextUnlockedMap,
       nextDefiSprintLessons: nextSprintMap,
+      nextDefiVocabPrepLessons: nextVocabPrepMap,
     };
   }
 
@@ -466,39 +543,57 @@ export function computeDefiSubLessonToggle(params: {
     nextUnlockedMap[unitId] = sortedUnlocked;
   }
 
-  const nextStatus: UnitStatus = sortedSprint.length > 0 ? "sprint" : "maintenance";
+  const nextStatus: UnitStatus =
+    sortedSprint.length > 0
+      ? "sprint"
+      : sortedVocabPrep.length > 0
+        ? "vocab_prep"
+        : "maintenance";
 
-  // Keep defiSprintLessons compact: omit when all unlocked lessons share the unit's status
+  // Keep defiSprintLessons compact: omit when all unlocked lessons are sprint or none are sprint
   if (
     sortedSprint.length === 0 ||
-    sortedSprint.length === sortedUnlocked.length
+    (nextStatus === "sprint" && sortedSprint.length === sortedUnlocked.length)
   ) {
     delete nextSprintMap[unitId];
   } else {
     nextSprintMap[unitId] = sortedSprint;
   }
 
+  // Keep defiVocabPrepLessons compact: omit when none are vocab_prep or when unitStatus is vocab_prep and all unlocked are vocab_prep
+  if (
+    sortedVocabPrep.length === 0 ||
+    (nextStatus === "vocab_prep" && sortedVocabPrep.length === sortedUnlocked.length)
+  ) {
+    delete nextVocabPrepMap[unitId];
+  } else {
+    nextVocabPrepMap[unitId] = sortedVocabPrep;
+  }
+
   return {
     nextStatus,
     nextDefiUnlockedLessons: nextUnlockedMap,
     nextDefiSprintLessons: nextSprintMap,
+    nextDefiVocabPrepLessons: nextVocabPrepMap,
   };
 }
 
 /**
- * Switch a single unlocked Défi sub-lesson between "sprint" and "maintenance" without
- * affecting its sibling lessons in the same unit.
+ * Switch a single unlocked Défi sub-lesson between "vocab_prep", "sprint", and "maintenance"
+ * without affecting its sibling lessons in the same unit.
  */
 export function computeDefiSubLessonModeChange(params: {
   unitId: string;
   lessonIndex: number;
-  mode: "sprint" | "maintenance";
+  mode: "vocab_prep" | "sprint" | "maintenance";
   currentStatus: UnitStatus;
   currentDefiUnlockedLessons?: Record<string, number[]>;
   currentDefiSprintLessons?: Record<string, number[]>;
+  currentDefiVocabPrepLessons?: Record<string, number[]>;
 }): {
   nextStatus: UnitStatus;
   nextDefiSprintLessons: Record<string, number[]>;
+  nextDefiVocabPrepLessons: Record<string, number[]>;
 } {
   const {
     unitId,
@@ -507,39 +602,87 @@ export function computeDefiSubLessonModeChange(params: {
     currentStatus,
     currentDefiUnlockedLessons,
     currentDefiSprintLessons,
+    currentDefiVocabPrepLessons,
   } = params;
 
   const unlocked = getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons);
   const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
+  const nextVocabPrepMap: Record<string, number[]> = { ...(currentDefiVocabPrepLessons ?? {}) };
 
   if (!unlocked.includes(lessonIndex)) {
-    return { nextStatus: currentStatus, nextDefiSprintLessons: nextSprintMap };
+    return {
+      nextStatus: currentStatus,
+      nextDefiSprintLessons: nextSprintMap,
+      nextDefiVocabPrepLessons: nextVocabPrepMap,
+    };
   }
 
+  const vocabPrepSet = new Set(
+    getDefiVocabPrepLessonIndices(
+      unitId,
+      currentStatus,
+      currentDefiUnlockedLessons,
+      currentDefiVocabPrepLessons
+    )
+  );
   const sprintSet = new Set(
     getDefiSprintLessonIndices(
       unitId,
       currentStatus,
       currentDefiUnlockedLessons,
-      currentDefiSprintLessons
+      currentDefiSprintLessons,
+      currentDefiVocabPrepLessons
     )
   );
-  if (mode === "sprint") sprintSet.add(lessonIndex);
-  else sprintSet.delete(lessonIndex);
 
-  const sortedSprint = Array.from(sprintSet)
+  if (mode === "vocab_prep") {
+    vocabPrepSet.add(lessonIndex);
+    sprintSet.delete(lessonIndex);
+  } else if (mode === "sprint") {
+    sprintSet.add(lessonIndex);
+    vocabPrepSet.delete(lessonIndex);
+  } else {
+    sprintSet.delete(lessonIndex);
+    vocabPrepSet.delete(lessonIndex);
+  }
+
+  const sortedVocabPrep = Array.from(vocabPrepSet)
     .filter((n) => unlocked.includes(n))
     .sort((a, b) => a - b);
+  const sortedSprint = Array.from(sprintSet)
+    .filter((n) => unlocked.includes(n) && !vocabPrepSet.has(n))
+    .sort((a, b) => a - b);
 
-  const nextStatus: UnitStatus = sortedSprint.length > 0 ? "sprint" : "maintenance";
+  const nextStatus: UnitStatus =
+    sortedSprint.length > 0
+      ? "sprint"
+      : sortedVocabPrep.length > 0
+        ? "vocab_prep"
+        : "maintenance";
 
-  if (sortedSprint.length === 0 || sortedSprint.length === unlocked.length) {
+  if (
+    sortedSprint.length === 0 ||
+    (nextStatus === "sprint" && sortedSprint.length === unlocked.length)
+  ) {
     delete nextSprintMap[unitId];
   } else {
     nextSprintMap[unitId] = sortedSprint;
   }
 
-  return { nextStatus, nextDefiSprintLessons: nextSprintMap };
+  if (
+    sortedVocabPrep.length === 0 ||
+    (nextStatus === "vocab_prep" && sortedVocabPrep.length === unlocked.length)
+  ) {
+    delete nextVocabPrepMap[unitId];
+  } else {
+    nextVocabPrepMap[unitId] = sortedVocabPrep;
+  }
+
+  return {
+    nextStatus,
+    nextDefiSprintLessons: nextSprintMap,
+    nextDefiVocabPrepLessons: nextVocabPrepMap,
+  };
 }
 
 const DB_SPRINT_KEY = "__sprint";
@@ -573,7 +716,9 @@ export function encodeDefiLessonsForDb(
   return out;
 }
 
-function sanitizeNumberRecord(raw: unknown): Record<string, number[]> | undefined {
+export function sanitizeDefiLessonIndexMap(
+  raw: unknown
+): Record<string, number[]> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const out: Record<string, number[]> = {};
   for (const [unitId, val] of Object.entries(raw as Record<string, unknown>)) {
@@ -601,8 +746,8 @@ export function decodeDefiLessonsFromDb(raw: unknown): {
   }
   const obj = raw as Record<string, unknown>;
   return {
-    defiUnlockedLessons: sanitizeNumberRecord(obj),
-    defiSprintLessons: sanitizeNumberRecord(obj[DB_SPRINT_KEY]),
+    defiUnlockedLessons: sanitizeDefiLessonIndexMap(obj),
+    defiSprintLessons: sanitizeDefiLessonIndexMap(obj[DB_SPRINT_KEY]),
   };
 }
 
@@ -630,7 +775,7 @@ export function formatDefiLessonTitle(
 /**
  * Resolve which Défi sub-lesson index (0..count-1) should be shown for a recap page.
  * Uses ?lesson=N when valid, otherwise picks the first Sprint sub-lesson, else first
- * unlocked sub-lesson, else 0.
+ * Vocab prep sub-lesson, else first unlocked sub-lesson, else 0.
  */
 export function resolveDefiSubLessonIndex(
   unitId: string,
@@ -639,6 +784,7 @@ export function resolveDefiSubLessonIndex(
     unitStatus?: UnitStatus;
     defiUnlockedLessons?: Record<string, number[]>;
     defiSprintLessons?: Record<string, number[]>;
+    defiVocabPrepLessons?: Record<string, number[]>;
   }
 ): number {
   const count = getDefiSubLessonCount(unitId);
@@ -654,9 +800,17 @@ export function resolveDefiSubLessonIndex(
       unitId,
       status,
       options?.defiUnlockedLessons,
-      options?.defiSprintLessons
+      options?.defiSprintLessons,
+      options?.defiVocabPrepLessons
     );
     if (sprintIndices.length > 0) return sprintIndices[0];
+    const vocabPrepIndices = getDefiVocabPrepLessonIndices(
+      unitId,
+      status,
+      options?.defiUnlockedLessons,
+      options?.defiVocabPrepLessons
+    );
+    if (vocabPrepIndices.length > 0) return vocabPrepIndices[0];
     const unlockedIndices = getUnlockedDefiLessonIndices(
       unitId,
       status,

@@ -128,6 +128,7 @@ import type {
   LanguageFilter,
   NookStoreState,
   ReviewState,
+  UnitStatus,
   StudyItem,
   UiLocale,
   UserSettings,
@@ -256,10 +257,23 @@ interface NookContextValue {
   setPinnedStudyCard: (slotKey: string, itemId: string) => void;
   deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
-  toggleUnitStudied: (unitId: string, studied: boolean) => void;
-  setUnitMode: (unitId: string, mode: "sprint" | "maintenance") => void;
-  toggleDefiLessonStudied: (unitId: string, lessonIndex: number, studied: boolean) => void;
-  setDefiLessonMode: (unitId: string, lessonIndex: number, mode: "sprint" | "maintenance") => void;
+  toggleUnitStudied: (
+    unitId: string,
+    studied: boolean,
+    initialStatus?: "vocab_prep" | "sprint"
+  ) => void;
+  setUnitMode: (unitId: string, mode: "vocab_prep" | "sprint" | "maintenance") => void;
+  toggleDefiLessonStudied: (
+    unitId: string,
+    lessonIndex: number,
+    studied: boolean,
+    initialMode?: "vocab_prep" | "sprint"
+  ) => void;
+  setDefiLessonMode: (
+    unitId: string,
+    lessonIndex: number,
+    mode: "vocab_prep" | "sprint" | "maintenance"
+  ) => void;
   toggleTheme: () => void;
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
@@ -1011,6 +1025,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         focusUnitId,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
         now: clientNow,
       }),
     [
@@ -1026,6 +1041,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       focusUnitId,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
       clientNow,
     ]
   );
@@ -1043,6 +1059,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         aiEnabled: aiAllowed,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
         now: clientNow,
       }),
     [
@@ -1056,6 +1073,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
       clientNow,
     ]
   );
@@ -1066,6 +1084,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         aiEnabled: aiAllowed,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
       }),
     [
       allItems,
@@ -1075,6 +1094,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
     ]
   );
 
@@ -1127,7 +1147,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           defiSub.index,
           rawUnitStatus,
           prev.settings.defiUnlockedLessons,
-          prev.settings.defiSprintLessons
+          prev.settings.defiSprintLessons,
+          prev.settings.defiVocabPrepLessons
         )
       : rawUnitStatus;
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
@@ -1154,19 +1175,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           { aiEnabled: aiAllowed }
         );
         if (subStats.isComplete) {
-          const { nextStatus, nextDefiSprintLessons } = computeDefiSubLessonModeChange({
+          const {
+            nextStatus,
+            nextDefiSprintLessons,
+            nextDefiVocabPrepLessons,
+          } = computeDefiSubLessonModeChange({
             unitId: item.unitId,
             lessonIndex: defiSub.index,
             mode: "maintenance",
             currentStatus: rawUnitStatus,
             currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
             currentDefiSprintLessons: prev.settings.defiSprintLessons,
+            currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
           });
           nextUnitStates[item.unitId] = nextStatus;
           nextSettings = {
             ...prev.settings,
             defiSprintLessons:
               Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+            defiVocabPrepLessons:
+              Object.keys(nextDefiVocabPrepLessons).length > 0
+                ? nextDefiVocabPrepLessons
+                : undefined,
           };
           defiSprintChanged = true;
           const unitObj = units.find((u) => u.id === item.unitId);
@@ -1286,6 +1316,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       prevActiveBloomedSpecies: activeBloomedSpecies,
       prevDefiSprintLessons: defiSprintChanged
         ? (prev.settings.defiSprintLessons ?? null)
+        : undefined,
+      prevDefiVocabPrepLessons: defiSprintChanged
+        ? (prev.settings.defiVocabPrepLessons ?? null)
         : undefined,
     };
 
@@ -1719,9 +1752,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
-  const toggleUnitStudied = (unitId: string, studied: boolean) => {
+  const toggleUnitStudied = (
+    unitId: string,
+    studied: boolean,
+    initialStatus: "vocab_prep" | "sprint" = "sprint"
+  ) => {
     const prev = stateRef.current;
-    const status = studied ? "sprint" : "locked";
+    const status: UnitStatus = studied ? initialStatus : "locked";
     const nowIso = new Date().toISOString();
     let nextSettings = prev.settings;
     let settingsChanged = false;
@@ -1729,6 +1766,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (isDefiUnitId(unitId)) {
       let nextUnlocked = prev.settings.defiUnlockedLessons;
       let nextSprint = prev.settings.defiSprintLessons;
+      let nextVocabPrep = prev.settings.defiVocabPrepLessons;
       if (nextUnlocked?.[unitId] !== undefined) {
         const copy = { ...nextUnlocked };
         delete copy[unitId];
@@ -1741,11 +1779,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         nextSprint = Object.keys(copy).length > 0 ? copy : undefined;
         settingsChanged = true;
       }
+      if (nextVocabPrep?.[unitId] !== undefined) {
+        const copy = { ...nextVocabPrep };
+        delete copy[unitId];
+        nextVocabPrep = Object.keys(copy).length > 0 ? copy : undefined;
+        settingsChanged = true;
+      }
       if (settingsChanged) {
         nextSettings = {
           ...prev.settings,
           defiUnlockedLessons: nextUnlocked,
           defiSprintLessons: nextSprint,
+          defiVocabPrepLessons: nextVocabPrep,
         };
       }
     }
@@ -1772,7 +1817,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
-  const setUnitMode = (unitId: string, mode: "sprint" | "maintenance") => {
+  const setUnitMode = (unitId: string, mode: "vocab_prep" | "sprint" | "maintenance") => {
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     if (currentStatus === "locked") return;
@@ -1780,14 +1825,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextSettings = prev.settings;
     let settingsChanged = false;
 
-    if (isDefiUnitId(unitId) && prev.settings.defiSprintLessons?.[unitId] !== undefined) {
-      const nextSprint = { ...prev.settings.defiSprintLessons };
-      delete nextSprint[unitId];
-      nextSettings = {
-        ...prev.settings,
-        defiSprintLessons: Object.keys(nextSprint).length > 0 ? nextSprint : undefined,
-      };
-      settingsChanged = true;
+    if (isDefiUnitId(unitId)) {
+      let nextSprint = prev.settings.defiSprintLessons;
+      let nextVocabPrep = prev.settings.defiVocabPrepLessons;
+      if (nextSprint?.[unitId] !== undefined) {
+        const copy = { ...nextSprint };
+        delete copy[unitId];
+        nextSprint = Object.keys(copy).length > 0 ? copy : undefined;
+        settingsChanged = true;
+      }
+      if (nextVocabPrep?.[unitId] !== undefined) {
+        const copy = { ...nextVocabPrep };
+        delete copy[unitId];
+        nextVocabPrep = Object.keys(copy).length > 0 ? copy : undefined;
+        settingsChanged = true;
+      }
+      if (settingsChanged) {
+        nextSettings = {
+          ...prev.settings,
+          defiSprintLessons: nextSprint,
+          defiVocabPrepLessons: nextVocabPrep,
+        };
+      }
     }
 
     if (currentStatus === mode && !settingsChanged) return;
@@ -1821,19 +1880,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
-  const toggleDefiLessonStudied = (unitId: string, lessonIndex: number, studied: boolean) => {
+  const toggleDefiLessonStudied = (
+    unitId: string,
+    lessonIndex: number,
+    studied: boolean,
+    initialMode: "vocab_prep" | "sprint" = "sprint"
+  ) => {
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     const nowIso = new Date().toISOString();
-    const { nextStatus, nextDefiUnlockedLessons, nextDefiSprintLessons } =
-      computeDefiSubLessonToggle({
-        unitId,
-        lessonIndex,
-        checked: studied,
-        currentStatus,
-        currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
-        currentDefiSprintLessons: prev.settings.defiSprintLessons,
-      });
+    const {
+      nextStatus,
+      nextDefiUnlockedLessons,
+      nextDefiSprintLessons,
+      nextDefiVocabPrepLessons,
+    } = computeDefiSubLessonToggle({
+      unitId,
+      lessonIndex,
+      checked: studied,
+      initialMode,
+      currentStatus,
+      currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+      currentDefiSprintLessons: prev.settings.defiSprintLessons,
+      currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
+    });
 
     const nextSettings = {
       ...prev.settings,
@@ -1841,6 +1911,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Object.keys(nextDefiUnlockedLessons).length > 0 ? nextDefiUnlockedLessons : undefined,
       defiSprintLessons:
         Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+      defiVocabPrepLessons:
+        Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
     };
     const nextState: NookStoreState = {
       ...prev,
@@ -1868,25 +1940,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const setDefiLessonMode = (
     unitId: string,
     lessonIndex: number,
-    mode: "sprint" | "maintenance"
+    mode: "vocab_prep" | "sprint" | "maintenance"
   ) => {
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     if (currentStatus === "locked") return;
     const nowIso = new Date().toISOString();
-    const { nextStatus, nextDefiSprintLessons } = computeDefiSubLessonModeChange({
-      unitId,
-      lessonIndex,
-      mode,
-      currentStatus,
-      currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
-      currentDefiSprintLessons: prev.settings.defiSprintLessons,
-    });
+    const { nextStatus, nextDefiSprintLessons, nextDefiVocabPrepLessons } =
+      computeDefiSubLessonModeChange({
+        unitId,
+        lessonIndex,
+        mode,
+        currentStatus,
+        currentDefiUnlockedLessons: prev.settings.defiUnlockedLessons,
+        currentDefiSprintLessons: prev.settings.defiSprintLessons,
+        currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
+      });
 
     const nextSettings = {
       ...prev.settings,
       defiSprintLessons:
         Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+      defiVocabPrepLessons:
+        Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
     };
     const nextState: NookStoreState = {
       ...prev,

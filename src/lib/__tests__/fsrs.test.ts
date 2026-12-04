@@ -884,4 +884,73 @@ describe("FSRS binary scheduler & queue", () => {
     const startedToday = { studyDate: "2026-11-30", effortPoints: 40, dailyStageAwarded: false };
     expect(resolveEffectiveStudyDate(startedToday, at0043Brt)).toBe("2026-11-30");
   });
+
+  it("includes only vocab cards in vocab_prep, preserves sprintRightCount into Sprint, and excludes locked grammar from getNextDueDate", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "vocab_prep",
+    };
+
+    const queue = buildStudyQueue({
+      units,
+      unitStates,
+      items,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(queue.map((i) => i.id)).toEqual(["item-jp-vocab"]);
+
+    // Mastering the vocab card (4x Right) removes it from the vocab_prep stream
+    let vocabRev: ReviewState | undefined;
+    for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i++) {
+      vocabRev = gradeBinaryReview(vocabRev, "item-jp-vocab", true, {
+        unitStatus: "vocab_prep",
+        now,
+      });
+    }
+    expect(vocabRev!.sprintRightCount).toBe(SPRINT_MASTERY_THRESHOLD);
+
+    const afterVocabMastery = buildStudyQueue({
+      units,
+      unitStates,
+      items,
+      reviewStates: { "item-jp-vocab": vocabRev! },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(afterVocabMastery).toEqual([]);
+
+    // Vocab-only stats show 1/1 mastered, while full unit stats show 1/2
+    const vocabStats = getUnitMasteryStats("mnn-33", items, { "item-jp-vocab": vocabRev! }, { vocabOnly: true });
+    expect(vocabStats).toEqual({ mastered: 1, total: 1, isComplete: true });
+    const fullStats = getUnitMasteryStats("mnn-33", items, { "item-jp-vocab": vocabRev! });
+    expect(fullStats).toEqual({ mastered: 1, total: 2, isComplete: false });
+
+    // Flipping to Sprint preserves the mastered vocab card and unlocks the grammar card
+    const sprintQueue = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint" },
+      items,
+      reviewStates: { "item-jp-vocab": vocabRev! },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(sprintQueue.map((i) => i.id)).toEqual(["item-jp-transform"]);
+
+    // Future-due grammar card in vocab_prep does not trigger getNextDueDate
+    const futureGrammarRev = gradeBinaryReview(undefined, "item-jp-transform", true, { now });
+    const nextDue = getNextDueDate({
+      unitStates,
+      items,
+      reviewStates: { "item-jp-vocab": vocabRev!, "item-jp-transform": futureGrammarRev },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(nextDue).toBeNull();
+  });
 });

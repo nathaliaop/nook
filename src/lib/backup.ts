@@ -78,7 +78,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const VALID_UNIT_STATUSES = new Set<UnitStatus>(["locked", "sprint", "maintenance"]);
+const VALID_UNIT_STATUSES = new Set<UnitStatus>([
+  "locked",
+  "vocab_prep",
+  "sprint",
+  "maintenance",
+]);
 
 export function parseBackupPayload(
   rawJson: string,
@@ -278,6 +283,27 @@ export function parseBackupPayload(
     }
   }
 
+  let defiVocabPrepLessons: Record<string, number[]> | undefined;
+  if (isRecord(rawSettings.defiVocabPrepLessons)) {
+    const cleanedVocabPrep: Record<string, number[]> = {};
+    for (const [unitId, val] of Object.entries(rawSettings.defiVocabPrepLessons)) {
+      if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
+      const validIndices = Array.from(
+        new Set(
+          val
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+        )
+      ).sort((a, b) => a - b);
+      if (validIndices.length > 0 && validIndices.length < 4) {
+        cleanedVocabPrep[unitId] = validIndices;
+      }
+    }
+    if (Object.keys(cleanedVocabPrep).length > 0) {
+      defiVocabPrepLessons = cleanedVocabPrep;
+    }
+  }
+
   const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
   const pinnedStudyCards = sanitizePinnedStudyCards(rawSettings.pinnedStudyCards);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
@@ -321,6 +347,7 @@ export function parseBackupPayload(
         : null,
     ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
     ...(defiSprintLessons ? { defiSprintLessons } : {}),
+    ...(defiVocabPrepLessons ? { defiVocabPrepLessons } : {}),
     ...(savedForLater ? { savedForLater } : {}),
     ...(pinnedStudyCards ? { pinnedStudyCards } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),

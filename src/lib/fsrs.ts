@@ -480,9 +480,14 @@ export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
   reviewStates: Record<string, ReviewState>,
-  options?: { aiEnabled?: boolean; defiUnlockedLessons?: Record<string, number[]> }
+  options?: {
+    aiEnabled?: boolean;
+    defiUnlockedLessons?: Record<string, number[]>;
+    vocabOnly?: boolean;
+  }
 ): { mastered: number; total: number; isComplete: boolean } {
   const aiEnabled = options?.aiEnabled ?? true;
+  const vocabOnly = options?.vocabOnly ?? false;
   const lockedDefiIds = options?.defiUnlockedLessons
     ? buildLockedDefiItemIdSet(
         allItems,
@@ -494,6 +499,7 @@ export function getUnitMasteryStats(
     (i) =>
       i.unitId === unitId &&
       !isStudyStreamExcludedType(i.exerciseType) &&
+      (!vocabOnly || i.exerciseType === "vocab") &&
       (aiEnabled || !isAiOnlyExerciseType(i.exerciseType)) &&
       (!lockedDefiIds || !lockedDefiIds.has(i.id))
   );
@@ -793,6 +799,7 @@ export function buildStudyQueue(params: {
   focusUnitId?: string | null;
   defiUnlockedLessons?: Record<string, number[]>;
   defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
   now?: Date;
 }): StudyItem[] {
   const now = params.now ?? new Date();
@@ -802,7 +809,8 @@ export function buildStudyQueue(params: {
     params.items,
     params.unitStates,
     params.defiUnlockedLessons,
-    params.defiSprintLessons
+    params.defiSprintLessons,
+    params.defiVocabPrepLessons
   );
   const getItemStatus = (item: StudyItem): UnitStatus =>
     defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
@@ -832,6 +840,7 @@ export function buildStudyQueue(params: {
 
     const status = getItemStatus(item);
     if (status === "locked") return false;
+    if (status === "vocab_prep" && item.exerciseType !== "vocab") return false;
 
     const rev = params.reviewStates[item.id];
     if (rev?.deferredUntil && rev.deferredUntil > today) {
@@ -850,7 +859,7 @@ export function buildStudyQueue(params: {
   }
 
   // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen trickle).
-  // Cards already mastered in Sprint (>= 4x Right) and cards whose FSRS due date is in the
+  // Cards already mastered in Sprint / Vocab prep (>= 4x Right) and cards whose FSRS due date is in the
   // future are excluded from the default stream so you can truly reach "All caught up for now".
   const sprintDue: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
@@ -859,9 +868,9 @@ export function buildStudyQueue(params: {
   for (const item of eligible) {
     const status = getItemStatus(item);
     const rev = params.reviewStates[item.id];
-    if (status === "sprint") {
+    if (status === "sprint" || status === "vocab_prep") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
-        continue; // Already mastered in Sprint; waits for lesson graduation
+        continue; // Already mastered in Sprint / Vocab prep; waits for lesson graduation or Sprint flip
       }
       if (!rev || rev.sprintRightCount === 0) {
         sprintDue.push(item);
@@ -917,6 +926,7 @@ export function getNextDueDate(params: {
   aiEnabled?: boolean;
   defiUnlockedLessons?: Record<string, number[]>;
   defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
   now?: Date;
 }): Date | null {
   const now = params.now ?? new Date();
@@ -925,7 +935,8 @@ export function getNextDueDate(params: {
     params.items,
     params.unitStates,
     params.defiUnlockedLessons,
-    params.defiSprintLessons
+    params.defiSprintLessons,
+    params.defiVocabPrepLessons
   );
   let earliestMs = Infinity;
 
@@ -939,6 +950,7 @@ export function getNextDueDate(params: {
 
     const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
+    if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
     const rev = params.reviewStates[item.id];
     if (!rev) continue;
@@ -951,7 +963,10 @@ export function getNextDueDate(params: {
       continue;
     }
 
-    if (status === "sprint" && rev.sprintRightCount >= SPRINT_MASTERY_THRESHOLD) {
+    if (
+      (status === "sprint" || status === "vocab_prep") &&
+      rev.sprintRightCount >= SPRINT_MASTERY_THRESHOLD
+    ) {
       continue;
     }
 
@@ -977,6 +992,7 @@ export function getWeakSpots(
     aiEnabled?: boolean;
     defiUnlockedLessons?: Record<string, number[]>;
     defiSprintLessons?: Record<string, number[]>;
+    defiVocabPrepLessons?: Record<string, number[]>;
   }
 ): WeakSpotEntry[] {
   const aiEnabled = options?.aiEnabled ?? true;
@@ -984,7 +1000,8 @@ export function getWeakSpots(
     items,
     unitStates,
     options?.defiUnlockedLessons,
-    options?.defiSprintLessons
+    options?.defiSprintLessons,
+    options?.defiVocabPrepLessons
   );
 
   const entries: WeakSpotEntry[] = [];
@@ -995,6 +1012,7 @@ export function getWeakSpots(
 
     const status = defiStatusMap.get(item.id) ?? unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
+    if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
     const rev = reviewStates[item.id];
     const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);
