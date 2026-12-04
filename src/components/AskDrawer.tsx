@@ -540,7 +540,7 @@ export function AskDrawer() {
                 onPaste={limitWarning.handlePaste}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                  if (e.key === "Enter" && !e.shiftKey && draft.trim()) {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && draft.trim()) {
                     e.preventDefault();
                     handleSubmit();
                     return;
