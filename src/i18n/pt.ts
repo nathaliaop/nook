@@ -94,11 +94,20 @@ export const PT_MESSAGES: Messages = {
       fullBloom: "Em flor",
       dayComplete: "Dia concluído",
       tendedToday: "Você cuidou do seu jardim hoje",
+      bothGrewToday: "As duas plantas cresceram hoje",
+      oneGrewToday: (langLabel) => `Sua planta de ${langLabel} cresceu hoje`,
       bloomedHeadline: (names) =>
         `${names} ${names.includes(" e ") ? "floresceram" : "floresceu"}`,
+      bloomedAndGrewHeadline: (bloomedName, grewLangLabel) =>
+        `${bloomedName} floresceu e sua planta de ${grewLangLabel} cresceu`,
       reachedStage: (name, stage) => `${name} chegou ao estágio ${stage}`,
       bloomSub: "Já na sua estufa. Plante uma nova semente quando quiser.",
-      dayCompleteSub: "Você atingiu a meta de hoje. Seu jardim já recebeu os cuidados do dia.",
+      dualBloomSub: "Já na sua estufa. Plante novas sementes quando quiser.",
+      dayCompleteSub: "Você atingiu a meta de hoje. Veja como suas plantas estão hoje:",
+      dayCompleteSingleSub: "Você atingiu a meta de hoje. Veja como sua planta está hoje:",
+      bothGrewSub: "Você atingiu a meta de hoje e suas duas plantas alcançaram um novo estágio.",
+      oneGrewSub: (langLabel) =>
+        `Você atingiu a meta de hoje e sua planta de ${langLabel} alcançou um novo estágio.`,
       step1Jp: "Passo 1 de 2: Escolha sua próxima semente japonesa",
       step2Fr: "Passo 2 de 2: Escolha sua próxima semente francesa",
       chooseJpSeed: "Escolha sua próxima semente japonesa",

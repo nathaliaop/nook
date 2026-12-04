@@ -138,7 +138,12 @@ import type {
 const STORAGE_KEY = "nook_v1_state";
 const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
 const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
+const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
+
+export type DailyPlantGrowths = Partial<
+  Record<Language, { fromStage: number; toStage: number }>
+>;
 
 export interface CloudUserInfo {
   id: string;
@@ -241,6 +246,7 @@ interface NookContextValue {
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
   activeBloomedSpecies: BotanicalSpeciesId | null;
+  todayPlantGrowths: DailyPlantGrowths;
   dismissDayCompleteAndPlant: (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -392,6 +398,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
+  const [dailyPlantGrowthRecord, setDailyPlantGrowthRecord] = useState<{
+    date: string;
+    growths: DailyPlantGrowths;
+  }>({ date: "", growths: {} });
   const [repUndoSnapshot, setRepUndoSnapshot] = useState<RepUndoSnapshot | null>(null);
   const [readingProgress, setReadingProgress] = useState<ReadingProgressState>(
     () => ({ ...DEFAULT_READING_PROGRESS })
@@ -755,6 +765,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               JP: Number(parsed.JP) || 0,
               FR: Number(parsed.FR) || 0,
             };
+          }
+        }
+        const rawGrowth = window.localStorage.getItem(DAILY_PLANT_GROWTH_KEY);
+        if (rawGrowth) {
+          const parsed = JSON.parse(rawGrowth) as {
+            date?: string;
+            growths?: DailyPlantGrowths;
+          };
+          if (
+            (parsed?.date === today || parsed?.date === yesterday) &&
+            parsed.growths &&
+            typeof parsed.growths === "object"
+          ) {
+            setDailyPlantGrowthRecord({
+              date: parsed.date,
+              growths: parsed.growths,
+            });
           }
         }
       } catch {
@@ -1301,6 +1328,40 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const prevPlants = getActiveGardenPlants(prev.gardenActive, ["JP", "FR"]);
+    const nextPlants = getActiveGardenPlants(effortRes.gardenActive, ["JP", "FR"]);
+    const grewThisRep: Array<{ language: Language; fromStage: number; toStage: number }> = [];
+    for (const nextPlant of nextPlants) {
+      const prevPlant = prevPlants.find((p) => p.language === nextPlant.language);
+      if (prevPlant && nextPlant.stage > prevPlant.stage) {
+        grewThisRep.push({
+          language: nextPlant.language,
+          fromStage: prevPlant.stage,
+          toStage: nextPlant.stage,
+        });
+      }
+    }
+    if (grewThisRep.length > 0) {
+      setDailyPlantGrowthRecord((prevRec) => {
+        const baseGrowths: DailyPlantGrowths =
+          prevRec.date === today ? { ...prevRec.growths } : {};
+        for (const g of grewThisRep) {
+          const existing = baseGrowths[g.language];
+          baseGrowths[g.language] = {
+            fromStage: existing ? Math.min(existing.fromStage, g.fromStage) : g.fromStage,
+            toStage: Math.max(existing?.toStage ?? g.toStage, g.toStage),
+          };
+        }
+        const nextRec = { date: today, growths: baseGrowths };
+        try {
+          window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextRec));
+        } catch {
+          // Ignore storage write errors
+        }
+        return nextRec;
+      });
+    }
+
     const undoSnapshot: RepUndoSnapshot = {
       itemId: item.id,
       unitId: item.unitId,
@@ -1570,9 +1631,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
+    setDailyPlantGrowthRecord({ date: "", growths: {} });
     setDismissedDayDate(dismissedDate);
     try {
       window.localStorage.setItem(DAY_COMPLETE_DISMISSED_KEY, dismissedDate);
+      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
     } catch {
       // Ignore storage write errors
     }
@@ -2879,6 +2942,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setFocusUnitId,
         dayJustCompleted: effectiveDayJustCompleted,
         activeBloomedSpecies,
+        todayPlantGrowths:
+          dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
         studyQueue,
         nextDueDate,

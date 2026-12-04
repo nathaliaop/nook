@@ -193,6 +193,7 @@ export function StudyStream() {
     setFocusUnitId,
     dayJustCompleted,
     activeBloomedSpecies,
+    todayPlantGrowths,
     dismissDayCompleteAndPlant,
     recordRep,
     lastRepUndo,
@@ -957,6 +958,7 @@ export function StudyStream() {
         gardenActive={state.gardenActive}
         studiedLanguages={studiedLanguages}
         bloomedSpecies={activeBloomedSpecies}
+        todayPlantGrowths={todayPlantGrowths}
         onSelectNextSeed={dismissDayCompleteAndPlant}
       />
     );

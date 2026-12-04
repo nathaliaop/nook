@@ -83,10 +83,17 @@ export interface Messages {
       fullBloom: string;
       dayComplete: string;
       tendedToday: string;
+      bothGrewToday: string;
+      oneGrewToday: (langLabel: string) => string;
       bloomedHeadline: (names: string) => string;
+      bloomedAndGrewHeadline: (bloomedName: string, grewLangLabel: string) => string;
       reachedStage: (name: string, stage: string) => string;
       bloomSub: string;
+      dualBloomSub: string;
       dayCompleteSub: string;
+      dayCompleteSingleSub: string;
+      bothGrewSub: string;
+      oneGrewSub: (langLabel: string) => string;
       step1Jp: string;
       step2Fr: string;
       chooseJpSeed: string;
@@ -333,10 +340,19 @@ export const EN_MESSAGES: Messages = {
       fullBloom: "Full Bloom",
       dayComplete: "Day complete",
       tendedToday: "You tended your garden today",
+      bothGrewToday: "Both plants grew today",
+      oneGrewToday: (langLabel) => `Your ${langLabel} plant grew today`,
       bloomedHeadline: (names) => `Your ${names} bloomed`,
+      bloomedAndGrewHeadline: (bloomedName, grewLangLabel) =>
+        `Your ${bloomedName} bloomed and your ${grewLangLabel} plant grew`,
       reachedStage: (name, stage) => `Your ${name} reached ${stage}`,
       bloomSub: "Added to your greenhouse. Plant a fresh seed whenever you’re ready.",
-      dayCompleteSub: "You hit today’s goal. Your garden is tended for today.",
+      dualBloomSub: "Added to your greenhouse. Plant fresh seeds whenever you’re ready.",
+      dayCompleteSub: "You hit today’s goal. Here’s how your plants look today:",
+      dayCompleteSingleSub: "You hit today’s goal. Here’s how your plant looks today:",
+      bothGrewSub: "You hit today’s goal and both of your plants reached a new stage.",
+      oneGrewSub: (langLabel) =>
+        `You hit today’s goal and your ${langLabel} plant reached a new stage.`,
       step1Jp: "Step 1 of 2: Choose your next Japanese seed",
       step2Fr: "Step 2 of 2: Choose your next French seed",
       chooseJpSeed: "Choose your next Japanese seed to plant",
