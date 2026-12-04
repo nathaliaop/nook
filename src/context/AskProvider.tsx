@@ -223,17 +223,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   }, [activeThreadKey, aiAllowed, pathname]);
 
   const closeAsk = useCallback(() => {
+    clearThread(activeThreadKey);
     setOpenForPath(null);
-  }, []);
+  }, [activeThreadKey, clearThread]);
 
   const toggleAsk = useCallback(() => {
     if (!aiAllowed) return;
-    setErrorByKey((prev) => {
-      if (!prev[activeThreadKey]) return prev;
-      return { ...prev, [activeThreadKey]: null };
-    });
-    setOpenForPath((prev) => (prev === pathname ? null : pathname));
-  }, [activeThreadKey, aiAllowed, pathname]);
+    if (openForPath === pathname) {
+      closeAsk();
+      return;
+    }
+    openAsk();
+  }, [aiAllowed, closeAsk, openAsk, openForPath, pathname]);
 
   const sendQuestion = useCallback(
     async (rawQuestion: string) => {
