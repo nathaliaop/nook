@@ -183,6 +183,94 @@ export default function AboutPage() {
         <ExerciseExampleCard key={`${activeType}-${locale}`} type={activeType} />
       </section>
 
+      {/* Study stream exercise ratios */}
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+            {locale === "pt" ? "Proporção no estudo" : "Study stream mix"}
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt"
+              ? "No modo Todos, idiomas se intercalam conforme os cartões pendentes"
+              : "In All mode, languages weave proportionally to your due cards"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {t.common.japanese}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Vocabulário" : "Vocab"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">Kanji</span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt"
+                    ? "Gramática (Lacuna, Reescrita, Nuance, Produção)"
+                    : "Grammar (Cloze, Transform, Nuance, Produce)"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">16%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Escuta e Fala" : "Listen and Speak"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">4%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {t.common.french}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Lacuna" : "Cloze"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">33%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt"
+                    ? "Reescrita, Nuance e Produção"
+                    : "Transform, Nuance, and Produce"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">33%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Escuta e Fala" : "Listen and Speak"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">22%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Vocabulário" : "Vocab"}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[var(--nook-ink)]">11%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
+          {locale === "pt"
+            ? "Cartões de Sprint e Vocabulário entram 2:1 antes da Manutenção pendente. Categorias vazias passam para os tipos restantes."
+            : "Sprint and Vocab prep cards weave 2:1 ahead of due Maintenance cards. Empty categories fall through to the remaining types."}
+        </p>
+      </section>
+
       {/* Garden points & milestones */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
