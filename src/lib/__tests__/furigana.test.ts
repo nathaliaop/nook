@@ -225,4 +225,29 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "める" },
     ]);
   });
+
+  it("keeps showing furigana for active Weak Spots even if FSRS interval is 21+ days", () => {
+    const activeWeakSpotReview: ReviewState = {
+      ...makeMasteredReview("v-kimeru", 28),
+      weakSpot: {
+        active: true,
+        recurring: true,
+        missCount: 3,
+        entryCount: 2,
+        rightStreak: 3,
+        enteredAt: "2026-01-01T00:00:00.000Z",
+      },
+    };
+    const masteredWithWeakSpot = getMasteredJapaneseWords(
+      { "v-kimeru": activeWeakSpotReview },
+      sampleItems
+    );
+    expect(isRubyTokenMastered("決", "き", "めていません", masteredWithWeakSpot)).toBe(false);
+    expect(
+      segmentWordWithReading("決める", "きめる", new Set(), masteredWithWeakSpot)
+    ).toEqual([
+      { text: "決", furigana: "き" },
+      { text: "める" },
+    ]);
+  });
 });

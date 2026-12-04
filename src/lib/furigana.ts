@@ -198,6 +198,7 @@ function normalizeJapaneseWord(raw: string): string {
 
 function isReviewMastered(rev: ReviewState | undefined): boolean {
   if (!rev) return false;
+  if (rev.weakSpot?.active) return false;
   return Boolean(rev.masteredAt) || (rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS;
 }
 
