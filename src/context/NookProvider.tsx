@@ -251,6 +251,10 @@ interface NookContextValue {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
+  setStarterGardenSeeds: (
+    jpSpecies: BotanicalSpeciesId,
+    frSpecies: BotanicalSpeciesId
+  ) => void;
   studyQueue: StudyItem[];
   nextDueDate: Date | null;
   weakSpots: WeakSpotEntry[];
@@ -1655,6 +1659,38 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const setStarterGardenSeeds = (
+    jpSpecies: BotanicalSpeciesId,
+    frSpecies: BotanicalSpeciesId
+  ) => {
+    const prev = stateRef.current;
+    const nowIso = new Date().toISOString();
+    const primaryLang = BOTANICAL_SPECIES[prev.gardenActive.speciesId].language;
+    const nextActive: GardenActiveState =
+      primaryLang === "FR"
+        ? {
+            ...prev.gardenActive,
+            speciesId: frSpecies,
+            language: "FR",
+            secondarySpeciesId: jpSpecies,
+          }
+        : {
+            ...prev.gardenActive,
+            speciesId: jpSpecies,
+            language: "JP",
+            secondarySpeciesId: frSpecies,
+          };
+    const nextState: NookStoreState = {
+      ...prev,
+      gardenActive: nextActive,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+    persistCloudMutations([
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: nextActive },
+    ]);
+  };
+
   const savedForLaterIds = useMemo(
     () => getActiveSavedForLaterIds(state.settings.savedForLater, todayKey),
     [state.settings.savedForLater, todayKey]
@@ -2945,6 +2981,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         todayPlantGrowths:
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
+        setStarterGardenSeeds,
         studyQueue,
         nextDueDate,
         weakSpots,

@@ -72,56 +72,67 @@ export function DayCompleteCard({
   const canPlant =
     (!needsJpPick || pickedJp !== null) && (!needsFrPick || pickedFr !== null);
 
-  const displayedPlants = isBloomAndOtherGrew
-    ? activePlants
-    : isBloomDay && bloomingPlants.length > 0
-      ? bloomingPlants
+  // Always show all active plants, placing any growing plant BEFORE a full-bloom plant
+  // so left-to-right visuals build up to the bloom.
+  const nonBloomingPlants = activePlants.filter((p) => p.stage < MAX_PLANT_STAGE);
+  const displayedPlants =
+    bloomingPlants.length === 1 && nonBloomingPlants.length === 1
+      ? [nonBloomingPlants[0], bloomingPlants[0]]
       : activePlants;
 
   const joinWord = locale === "pt" ? " e " : " and ";
+  const getName = (id: BotanicalSpeciesId) => getLocalizedSpeciesName(id, locale, 1);
+
   const bloomNamesHeadline =
     bloomingPlants.length === 2
-      ? `${getLocalizedSpeciesName(bloomingPlants[0].speciesId, locale, 1)}${joinWord}${getLocalizedSpeciesName(bloomingPlants[1].speciesId, locale, 1)}`
-      : getLocalizedSpeciesName(singleBloomingPlant.speciesId, locale, 1);
+      ? `${getName(bloomingPlants[0].speciesId)}${joinWord}${getName(bloomingPlants[1].speciesId)}`
+      : getName(singleBloomingPlant.speciesId);
 
-  const formatLangLabel = (lang: Language) => {
-    if (locale === "pt") {
-      return lang === "JP" ? "japonês" : "francês";
-    }
-    return lang === "JP" ? "Japanese" : "French";
-  };
+  const bothActiveNames =
+    activePlants.length === 2
+      ? `${getName(activePlants[0].speciesId)}${joinWord}${getName(activePlants[1].speciesId)}`
+      : getName(activePlants[0].speciesId);
 
   const singleGrewPlant = grewNonBloomPlants[0] ?? null;
+  const steadyCompanionPlant =
+    bloomingPlants.length === 1 && !isBloomAndOtherGrew && nonBloomingPlants.length === 1
+      ? nonBloomingPlants[0]
+      : null;
 
   const headline = isBloomAndOtherGrew && singleGrewPlant
     ? t.study.celebration.bloomedAndGrewHeadline(
-        bloomNamesHeadline,
-        formatLangLabel(singleGrewPlant.language)
+        getName(singleGrewPlant.speciesId),
+        bloomNamesHeadline
       )
     : isBloomDay
       ? t.study.celebration.bloomedHeadline(bloomNamesHeadline)
       : bothGrew
-        ? t.study.celebration.bothGrewToday
+        ? t.study.celebration.bothGrewToday(bothActiveNames)
         : oneGrew && singleGrewPlant
           ? activePlants.length === 2
-            ? t.study.celebration.oneGrewToday(formatLangLabel(singleGrewPlant.language))
+            ? t.study.celebration.oneGrewToday(getName(singleGrewPlant.speciesId))
             : t.study.celebration.reachedStage(
-                getLocalizedSpeciesName(singleGrewPlant.speciesId, locale, 1),
+                getName(singleGrewPlant.speciesId),
                 getLocalizedStageLabel(singleGrewPlant.stage, locale)
               )
           : t.study.celebration.tendedToday;
 
   const subtitle = isDualBloom
     ? t.study.celebration.dualBloomSub
-    : isBloomDay
-      ? t.study.celebration.bloomSub
-      : bothGrew
-        ? t.study.celebration.bothGrewSub
-        : oneGrew && singleGrewPlant
-          ? t.study.celebration.oneGrewSub(formatLangLabel(singleGrewPlant.language))
-          : activePlants.length === 2
-            ? t.study.celebration.dayCompleteSub
-            : t.study.celebration.dayCompleteSingleSub;
+    : steadyCompanionPlant
+      ? t.study.celebration.bloomSteadySub(
+          getName(steadyCompanionPlant.speciesId),
+          bloomNamesHeadline
+        )
+      : isBloomDay
+        ? t.study.celebration.bloomSub
+        : bothGrew
+          ? t.study.celebration.bothGrewSub
+          : oneGrew && singleGrewPlant
+            ? t.study.celebration.oneGrewSub(getName(singleGrewPlant.speciesId))
+            : activePlants.length === 2
+              ? t.study.celebration.dayCompleteSub
+              : t.study.celebration.dayCompleteSingleSub;
 
   const handleConfirmPlant = () => {
     if (!canPlant) return;
@@ -162,9 +173,7 @@ export function DayCompleteCard({
               <div className="flex h-10 w-10 shrink-0 items-center justify-center">
                 <SpecimenSvg speciesId={id} tier={1} className="h-10 w-10" />
               </div>
-              <span className="font-medium leading-tight">
-                {getLocalizedSpeciesName(id, locale, 1)}
-              </span>
+              <span className="font-medium leading-tight">{getName(id)}</span>
             </button>
           );
         })}
@@ -189,7 +198,7 @@ export function DayCompleteCard({
           const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
           const growth = todayPlantGrowths?.[plant.language];
           const didGrow = !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
-          const showCaption = !isBloomDay || isBloomAndOtherGrew;
+          const speciesName = getName(plant.speciesId);
 
           return (
             <div
@@ -203,21 +212,19 @@ export function DayCompleteCard({
                   <StageBotanicalSvg stage={plant.stage} className="h-24 w-24" />
                 )}
               </div>
-              {showCaption && (
-                <span
-                  className={`text-xs ${
-                    isBloomedPlant || didGrow
-                      ? "font-medium text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)]"
-                  }`}
-                >
-                  {isBloomedPlant
-                    ? `${plant.language}: ${t.study.celebration.fullBloom}`
-                    : didGrow && growth
-                      ? `${plant.language}: ${getLocalizedStageLabel(growth.fromStage as PlantStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
-                      : `${plant.language}: ${getLocalizedStageLabel(plant.stage, locale)}`}
-                </span>
-              )}
+              <span
+                className={`text-xs ${
+                  isBloomedPlant || didGrow
+                    ? "font-medium text-[var(--nook-accent)]"
+                    : "text-[var(--nook-ink-muted)]"
+                }`}
+              >
+                {isBloomedPlant
+                  ? `${speciesName}: ${t.study.celebration.fullBloom}`
+                  : didGrow && growth
+                    ? `${speciesName}: ${getLocalizedStageLabel(growth.fromStage as PlantStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
+                    : `${speciesName}: ${getLocalizedStageLabel(plant.stage, locale)}`}
+              </span>
             </div>
           );
         })}

@@ -25,7 +25,7 @@ import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { getLocalizedDailyPhrase } from "@/i18n/pt-garden";
+import { getLocalizedDailyPhrase, getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { speakText } from "@/lib/audio/tts";
 import {
@@ -33,7 +33,7 @@ import {
   getStudiedBkbKanjiSet,
   isRubyTokenMastered,
 } from "@/lib/furigana";
-import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
+import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
 import { ListenCard } from "./ListenCard";
@@ -47,6 +47,7 @@ import type { MinorSlip } from "@/lib/minor-slips";
 import { RubyText } from "./RubyText";
 import { SpeakCard } from "./SpeakCard";
 import type {
+  BotanicalSpeciesId,
   ClozePayload,
   KanjiPayload,
   ListenPayload,
@@ -195,6 +196,7 @@ export function StudyStream() {
     activeBloomedSpecies,
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
+    setStarterGardenSeeds,
     recordRep,
     lastRepUndo,
     undoLastRep,
@@ -207,6 +209,9 @@ export function StudyStream() {
     cloudSyncReady,
     aiAllowed,
   } = useNook();
+
+  const [starterJpSeed, setStarterJpSeed] = useState<BotanicalSpeciesId>("camellia");
+  const [starterFrSeed, setStarterFrSeed] = useState<BotanicalSpeciesId>("lavender");
 
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
   const audioAutoPlayActive = canListen && Boolean(state.settings.autoPlayAudio);
@@ -1385,39 +1390,105 @@ export function StudyStream() {
               </button>
             </>
           ) : !hasUnlockedUnits ? (
-            <>
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                <StageBotanicalSvg stage={1} className="h-11 w-11" />
-              </div>
-              <div className="space-y-1.5">
-                <div className="text-base font-semibold text-[var(--nook-ink)]">
+            <div className="mx-auto max-w-sm space-y-4 text-center">
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-[var(--nook-accent)]">
                   {t.study.welcomeTitle}
                 </div>
-                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                <div className="text-base font-semibold text-[var(--nook-ink)]">
+                  {locale === "pt" ? "Plante suas primeiras sementes" : "Plant your first seeds"}
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                   {cloudUser
-                    ? t.study.welcomeBody
+                    ? locale === "pt"
+                      ? "Escolha o que quer cultivar primeiro e depois marque em Lições o que já estudou."
+                      : "Pick what you want to grow first, then check off your studied lessons to begin."
                     : locale === "pt"
-                      ? "Marque em Lições o que você já estudou para começar, ou entre para sincronizar seu progresso."
-                      : "Check off the lessons you’ve already studied in Lessons to begin, or sign in to sync your existing progress."}
+                      ? "Escolha suas sementes iniciais e abra Lições para começar, ou entre para sincronizar."
+                      : "Pick your starter seeds and open Lessons to begin, or sign in to sync your progress."}
                 </p>
               </div>
+
+              <div className="space-y-2.5 text-left">
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                    {locale === "pt" ? "Semente japonesa" : "Japanese seed"}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    {(["camellia", "bamboo"] as const).map((id) => {
+                      const sel = starterJpSeed === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setStarterJpSeed(id)}
+                          className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            sel
+                              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          }`}
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+                            <SpecimenSvg speciesId={id} tier={1} className="h-9 w-9" />
+                          </div>
+                          <span className="font-medium leading-tight">
+                            {getLocalizedSpeciesName(id, locale, 1)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                    {locale === "pt" ? "Semente francesa" : "French seed"}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    {(["lavender", "olive"] as const).map((id) => {
+                      const sel = starterFrSeed === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setStarterFrSeed(id)}
+                          className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            sel
+                              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          }`}
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+                            <SpecimenSvg speciesId={id} tier={1} className="h-9 w-9" />
+                          </div>
+                          <span className="font-medium leading-tight">
+                            {getLocalizedSpeciesName(id, locale, 1)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <Link
                   href="/lessons"
-                  className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                  onClick={() => setStarterGardenSeeds(starterJpSeed, starterFrSeed)}
+                  className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                 >
-                  {t.study.openLessons}
+                  {locale === "pt" ? "Plantar e abrir Lições" : "Plant and open Lessons"}
                 </Link>
                 {!cloudUser && (
                   <Link
                     href="/settings"
-                    className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                    className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                   >
                     {locale === "pt" ? "Entrar para sincronizar" : "Sign in to sync"}
                   </Link>
                 )}
               </div>
-            </>
+            </div>
           ) : visibleSavedItems.length > 0 ? (
             <>
               <div className="text-base font-semibold text-[var(--nook-ink)]">
