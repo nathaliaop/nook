@@ -1303,6 +1303,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const cleanedSavedForLater = removeSavedForLaterForDate(
+      nextSettings.savedForLater,
+      item.id,
+      today
+    );
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
       studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
@@ -1313,6 +1318,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
       }),
     };
+    if (cleanedSavedForLater) {
+      settingsWithCalendar.savedForLater = cleanedSavedForLater;
+    } else {
+      delete settingsWithCalendar.savedForLater;
+    }
 
     const nextState: NookStoreState = {
       ...prev,

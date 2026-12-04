@@ -467,7 +467,6 @@ export function StudyStream() {
 
       if (effectiveSavedMode) {
         setLastSavedUndoId(currentItem.id);
-        removeFromSavedForLater(currentItem.id);
         if (savedItems.length <= 1) {
           setSavedMode(false);
         }
