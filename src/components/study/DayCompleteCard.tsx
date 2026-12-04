@@ -87,6 +87,25 @@ export function DayCompleteCard({
 
   return (
     <div className="space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-7 text-center">
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-[var(--nook-accent)]">
+          {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
+        </div>
+        <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
+          {isBloomDay
+            ? t.study.celebration.bloomedHeadline(bloomNamesHeadline)
+            : activePlants.length === 2
+              ? t.study.celebration.tendedToday
+              : t.study.celebration.reachedStage(
+                  getLocalizedSpeciesName(activePlants[0].speciesId, locale, 1),
+                  getLocalizedStageLabel(activePlants[0].stage, locale)
+                )}
+        </h3>
+        <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          {isBloomDay ? t.study.celebration.bloomSub : t.study.celebration.dayCompleteSub}
+        </p>
+      </div>
+
       <div className="flex items-center justify-center gap-4">
         {displayedPlants.map((plant) => (
           <div
@@ -107,25 +126,6 @@ export function DayCompleteCard({
             )}
           </div>
         ))}
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-xs font-medium text-[var(--nook-accent)]">
-          {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
-        </div>
-        <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
-          {isBloomDay
-            ? t.study.celebration.bloomedHeadline(bloomNamesHeadline)
-            : activePlants.length === 2
-              ? t.study.celebration.tendedToday
-              : t.study.celebration.reachedStage(
-                  getLocalizedSpeciesName(activePlants[0].speciesId, locale, 1),
-                  getLocalizedStageLabel(activePlants[0].stage, locale)
-                )}
-        </h3>
-        <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {isBloomDay ? t.study.celebration.bloomSub : t.study.celebration.dayCompleteSub}
-        </p>
       </div>
 
       {isBloomDay ? (
