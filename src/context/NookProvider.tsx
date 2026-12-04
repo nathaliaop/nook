@@ -306,6 +306,15 @@ interface NookContextValue {
   customVideos: WatchVideoItem[];
   addCustomReading: (item: GradedReadingItem) => void;
   deleteCustomReading: (readingId: string) => void;
+  addCustomVocabItem: (params: {
+    language: Language;
+    word: string;
+    reading?: string;
+    meaning: string;
+    contextSentence?: string;
+    sourceTitle?: string;
+  }) => StudyItem;
+  removeCustomVocabItem: (itemId: string) => void;
   addCustomVideo: (video: WatchVideoItem) => void;
   deleteCustomVideo: (videoId: string) => void;
   toggleWatchVideoCompleted: (
@@ -668,10 +677,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           if (localMutationEpochRef.current === pullEpoch) {
             if (Object.keys(res.statePatch).length > 0) {
               setState((prev) => {
+                const patchedExtra = res.statePatch.extraItems
+                  ? (() => {
+                      const cloudIds = new Set(res.statePatch.extraItems.map((i) => i.id));
+                      const localReadVocab = prev.extraItems.filter(
+                        (i) => i.id.startsWith("read-vocab-") && !cloudIds.has(i.id)
+                      );
+                      return [...localReadVocab, ...res.statePatch.extraItems];
+                    })()
+                  : prev.extraItems;
                 const next = applyWeeklyCreditAccrual(
                   {
                     ...prev,
                     ...res.statePatch,
+                    extraItems: patchedExtra,
                     settings: {
                       ...prev.settings,
                       ...(res.statePatch.settings ?? {}),
@@ -2936,6 +2955,81 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const addCustomVocabItem = useCallback(
+    (params: {
+      language: Language;
+      word: string;
+      reading?: string;
+      meaning: string;
+      contextSentence?: string;
+      sourceTitle?: string;
+    }): StudyItem => {
+      localMutationEpochRef.current += 1;
+      const cleanWord = params.word.trim();
+      const cleanReading = (params.reading ?? "").trim();
+      const cleanMeaning = params.meaning.trim();
+      const cleanContext = (params.contextSentence ?? "").trim();
+
+      // Attach to an active unlocked unit for this language so it enters the Study stream right away
+      const langUnits = units.filter((u) => u.language === params.language);
+      const currentUnitStates = stateRef.current.unitStates;
+      const pickUnit =
+        langUnits.find((u) => currentUnitStates[u.id] === "sprint") ??
+        langUnits.find((u) => currentUnitStates[u.id] === "vocab_prep") ??
+        langUnits.find((u) => currentUnitStates[u.id] === "maintenance") ??
+        langUnits[langUnits.length - 1];
+      const fallbackUnitId = params.language === "JP" ? "mnn-1" : "defi-1-1";
+      const unitId = pickUnit?.id ?? fallbackUnitId;
+
+      const created: StudyItem = {
+        id: `read-vocab-${params.language.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        unitId,
+        language: params.language,
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: {
+          word: cleanWord,
+          reading: cleanReading,
+          meaning: cleanMeaning,
+          contextSentence: cleanContext,
+          exampleSentence: cleanContext,
+          exampleEnglish: cleanMeaning,
+          ...(params.sourceTitle
+            ? { askHint: `Saved from reading: ${params.sourceTitle}` }
+            : {}),
+        },
+      };
+
+      setState((prev) => {
+        const nextState: NookStoreState = {
+          ...prev,
+          extraItems: [created, ...prev.extraItems],
+        };
+        stateRef.current = nextState;
+        return nextState;
+      });
+
+      return created;
+    },
+    [units]
+  );
+
+  const removeCustomVocabItem = useCallback((itemId: string) => {
+    localMutationEpochRef.current += 1;
+    setState((prev) => {
+      const nextExtra = prev.extraItems.filter((i) => i.id !== itemId);
+      const nextReviews = { ...prev.reviewStates };
+      delete nextReviews[itemId];
+      const nextState: NookStoreState = {
+        ...prev,
+        extraItems: nextExtra,
+        reviewStates: nextReviews,
+      };
+      stateRef.current = nextState;
+      return nextState;
+    });
+  }, []);
+
   const restoreBackupState = useCallback(
     async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
       localMutationEpochRef.current += 1;
@@ -3072,6 +3166,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         customVideos,
         addCustomReading,
         deleteCustomReading,
+        addCustomVocabItem,
+        removeCustomVocabItem,
         addCustomVideo,
         deleteCustomVideo,
         toggleWatchVideoCompleted,

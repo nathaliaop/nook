@@ -57,10 +57,15 @@ interface ActiveWordPopover {
   left: number;
   loading?: boolean;
   isSelection?: boolean;
+  contextSentence?: string;
+  addedVocabId?: string | null;
+  failed?: boolean;
 }
 
 interface SelectionAction {
   text: string;
+  reading?: string;
+  contextSentence: string;
   top: number;
   left: number;
 }
@@ -75,6 +80,57 @@ function extractCleanSelectionText(range: Range): string {
   const frag = range.cloneContents();
   frag.querySelectorAll("rt, rp").forEach((node) => node.remove());
   return (frag.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+function extractSelectionReading(range: Range): string | undefined {
+  const frag = range.cloneContents();
+  const rubies = frag.querySelectorAll("ruby");
+  if (rubies.length === 0) return undefined;
+  rubies.forEach((ruby) => {
+    const rtText = Array.from(ruby.querySelectorAll("rt"))
+      .map((rt) => rt.textContent ?? "")
+      .join("");
+    if (rtText) {
+      ruby.replaceWith(document.createTextNode(rtText));
+    }
+  });
+  const reading = (frag.textContent ?? "").replace(/\s+/g, "").trim();
+  return reading || undefined;
+}
+
+function extractSelectionContextSentence(range: Range): string {
+  let node: Node | null = range.startContainer;
+  while (node && node.nodeName !== "P") {
+    node = node.parentNode;
+  }
+  if (!node) return "";
+  const clone = node.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll("rt, rp").forEach((el) => el.remove());
+  const full = (clone.textContent ?? "").replace(/\s+/g, " ").trim();
+  if (full.length <= 180) return full;
+  // Prefer the single sentence containing the highlight
+  const selected = extractCleanSelectionText(range);
+  const sentences = full.split(/(?<=[。！？.!?])\s*/).filter(Boolean);
+  const match = sentences.find((s) => s.includes(selected));
+  return (match ?? full).slice(0, 220);
+}
+
+function normalizeVocabKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/^[「『"“'‘(]+|[」』"”'’).,。、!?！？]+$/g, "")
+    .trim();
+}
+
+function isEligibleVocabHighlight(text: string): boolean {
+  const clean = text.trim();
+  if (clean.length < 1 || clean.length > 40) return false;
+  // Skip full multi-sentence highlights
+  const sentenceEnds = clean.match(/[。！？.!?]/g) ?? [];
+  if (sentenceEnds.length > 1) return false;
+  if (sentenceEnds.length === 1 && clean.length > 26) return false;
+  return true;
 }
 
 interface HighlightSpan {
@@ -222,6 +278,8 @@ export function GradedReaderView({
     completeGradedReading,
     toggleReadingCompleted,
     toggleReadingChapterCompleted,
+    addCustomVocabItem,
+    removeCustomVocabItem,
   } = useNook();
   const { t, locale } = useMessages();
   const [ptReadingReady, setPtReadingReady] = useState(() =>
@@ -667,6 +725,9 @@ export function GradedReaderView({
         setSelectionAction(null);
         return;
       }
+      const readingHint =
+        reading.language === "JP" ? extractSelectionReading(range) : undefined;
+      const contextSentence = extractSelectionContextSentence(range);
 
       const box = container.getBoundingClientRect();
       const rects = range.getClientRects();
@@ -683,7 +744,13 @@ export function GradedReaderView({
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
       setActivePopover(null);
-      setSelectionAction({ text: cleanText, top, left });
+      setSelectionAction({
+        text: cleanText,
+        reading: readingHint,
+        contextSentence,
+        top,
+        left,
+      });
     };
 
     const scheduleUpdate = () => {
@@ -700,7 +767,7 @@ export function GradedReaderView({
       document.removeEventListener("mouseup", scheduleUpdate);
       document.removeEventListener("touchend", scheduleUpdate);
     };
-  }, []);
+  }, [reading.language]);
 
   const handleTranslateSelection = async (sel: SelectionAction) => {
     const container = storyContainerRef.current;
@@ -716,7 +783,14 @@ export function GradedReaderView({
 
     const cached = wordLookupCacheRef.current.get(cacheKey);
     if (cached) {
-      setActivePopover({ key, entry: cached, top, left, isSelection: true });
+      setActivePopover({
+        key,
+        entry: cached,
+        top,
+        left,
+        isSelection: true,
+        contextSentence: sel.contextSentence,
+      });
       return;
     }
 
@@ -726,6 +800,7 @@ export function GradedReaderView({
       entry: {
         key: cacheKey,
         word: sel.text,
+        reading: sel.reading,
         meaning: locale === "pt" ? "Traduzindo..." : "Translating...",
         fromGlossary: false,
       },
@@ -733,6 +808,7 @@ export function GradedReaderView({
       left,
       loading: true,
       isSelection: true,
+      contextSentence: sel.contextSentence,
     });
 
     try {
@@ -747,6 +823,7 @@ export function GradedReaderView({
       });
       const data = (await res.json()) as {
         word?: string;
+        reading?: string;
         meaning?: string;
         error?: string;
       };
@@ -757,6 +834,7 @@ export function GradedReaderView({
           entry: {
             key: cacheKey,
             word: sel.text,
+            reading: sel.reading,
             meaning:
               data.error ||
               (locale === "pt"
@@ -767,17 +845,27 @@ export function GradedReaderView({
           top,
           left,
           isSelection: true,
+          contextSentence: sel.contextSentence,
+          failed: true,
         });
         return;
       }
       const entry: WordDefinitionEntry = {
         key: cacheKey,
         word: sel.text,
+        reading: data.reading || sel.reading,
         meaning: data.meaning,
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);
-      setActivePopover({ key, entry, top, left, isSelection: true });
+      setActivePopover({
+        key,
+        entry,
+        top,
+        left,
+        isSelection: true,
+        contextSentence: sel.contextSentence,
+      });
     } catch {
       if (lookupReqIdRef.current !== reqId) return;
       setActivePopover({
@@ -785,6 +873,7 @@ export function GradedReaderView({
         entry: {
           key: cacheKey,
           word: sel.text,
+          reading: sel.reading,
           meaning:
             locale === "pt"
               ? "Sem conexão para traduzir agora."
@@ -794,6 +883,8 @@ export function GradedReaderView({
         top,
         left,
         isSelection: true,
+        contextSentence: sel.contextSentence,
+        failed: true,
       });
     }
   };
@@ -1299,6 +1390,84 @@ export function GradedReaderView({
               <div className="mt-1 leading-relaxed text-[var(--nook-ink-muted)]">
                 {activePopover.entry.meaning}
               </div>
+              {!activePopover.loading &&
+                !activePopover.failed &&
+                isEligibleVocabHighlight(activePopover.entry.word) &&
+                (() => {
+                  const targetKey = normalizeVocabKey(activePopover.entry.word);
+                  const alreadyInStudy =
+                    !activePopover.addedVocabId &&
+                    allItems.some(
+                      (item) =>
+                        item.language === reading.language &&
+                        item.exerciseType === "vocab" &&
+                        "word" in item.payload &&
+                        normalizeVocabKey(item.payload.word) === targetKey
+                    );
+
+                  if (activePopover.addedVocabId) {
+                    const createdId = activePopover.addedVocabId;
+                    return (
+                      <div className="mt-2 flex items-center justify-between border-t border-[var(--nook-border)] pt-2 text-[11px]">
+                        <span className="font-medium text-[var(--nook-accent)]">
+                          {locale === "pt"
+                            ? "Adicionado ao Estudo ✓"
+                            : "Added to Study ✓"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeCustomVocabItem(createdId);
+                            setActivePopover((prev) =>
+                              prev ? { ...prev, addedVocabId: null } : null
+                            );
+                          }}
+                          className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
+                        >
+                          {locale === "pt" ? "Desfazer" : "Undo"}
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  if (alreadyInStudy) {
+                    return (
+                      <div className="mt-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
+                        {locale === "pt"
+                          ? "Já está no Estudo ✓"
+                          : "Already in Study ✓"}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="mt-2 border-t border-[var(--nook-border)] pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const created = addCustomVocabItem({
+                            language: reading.language,
+                            word: activePopover.entry.word,
+                            reading: activePopover.entry.reading,
+                            meaning: activePopover.entry.meaning,
+                            contextSentence: activePopover.contextSentence,
+                            sourceTitle: reading.title,
+                          });
+                          setActivePopover((prev) =>
+                            prev ? { ...prev, addedVocabId: created.id } : null
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+                      >
+                        <span>
+                          {locale === "pt"
+                            ? "+ Adicionar ao Estudo"
+                            : "+ Add to Study"}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })()}
             </div>
           )}
         </div>
