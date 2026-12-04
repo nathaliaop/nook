@@ -47,12 +47,11 @@ function TabIcon({ href }: { href: string }) {
 export function TopNav() {
   const pathname = usePathname();
   const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed } = useNook();
-  const { askOpen, toggleAsk, messages } = useAsk();
+  const { askOpen, toggleAsk } = useAsk();
   const { t } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
-  const hasAskThread = messages.length > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -212,12 +211,6 @@ export function TopNav() {
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
                 <span>{t.common.ask}</span>
-                {hasAskThread && !askOpen && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
-                  />
-                )}
               </button>
             )}
 
