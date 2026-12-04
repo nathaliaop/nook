@@ -792,8 +792,8 @@ export function WatchShelfPanel() {
               <p className="mt-0.5 leading-relaxed text-[var(--nook-ink-muted)]">
                 {isVideoWatched(duplicateVideo.id)
                   ? isPt
-                    ? "Este vídeo já está em Arquivo."
-                    : "This video is already in Archive."
+                    ? "Este vídeo já está em Concluídos."
+                    : "This video is already in Completed."
                   : isPt
                     ? "Este vídeo já está em Assistir."
                     : "This video is already in Watch."}
@@ -988,8 +988,8 @@ export function WatchShelfPanel() {
                 ? "Ainda não há vídeos selecionados de japonês aqui. Você já pode colar qualquer link do YouTube em “+ Adicionar link do YouTube”."
                 : "No curated Japanese videos here yet. You can paste any YouTube link with “+ Add YouTube link” right away."
               : isPt
-                ? "Você já assistiu a todos os vídeos desta estante. Reveja qualquer vídeo em Arquivo ou adicione um novo link do YouTube."
-                : "You’ve watched everything on this shelf. Revisit any favorite under Archive or add a new YouTube link."}
+                ? "Você já assistiu a todos os vídeos desta estante. Reveja qualquer vídeo em Concluídos ou adicione um novo link do YouTube."
+                : "You’ve watched everything on this shelf. Revisit any favorite under Completed or add a new YouTube link."}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
