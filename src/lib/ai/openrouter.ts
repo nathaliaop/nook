@@ -15,6 +15,7 @@ import {
 } from "@/lib/furigana";
 import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { translateArticleToFrenchWithDeepL } from "@/lib/deepl";
 import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -2101,6 +2102,22 @@ export async function translateReadingArticle(params: {
   uiLocale?: UiLocale;
 }): Promise<TranslatedReadingOutput> {
   const isPt = params.uiLocale === "pt";
+
+  // For French (no furigana needed), prefer DeepL API Free when DEEPL_API_KEY is configured
+  if (params.targetLanguage === "FR") {
+    try {
+      const deeplResult = await translateArticleToFrenchWithDeepL({
+        title: params.title,
+        body: params.body,
+      });
+      if (deeplResult) {
+        return deeplResult;
+      }
+    } catch {
+      // Fall back smoothly to OpenRouter fast model if DeepL fails or times out
+    }
+  }
+
   if (!isOpenRouterConfigured()) {
     throw new Error(
       isPt
