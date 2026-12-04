@@ -1683,13 +1683,13 @@ export function ChatPracticePanel({
       {recap ? (
         <div className="space-y-4 pt-2">
           {renderFeedback(language, recap)}
-          <div className="flex justify-end">
+          <div className="flex justify-start">
             <button
               type="button"
               onClick={resetChat}
-              className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
             >
-              {isPt ? "Começar outra conversa" : "Start another chat"}
+              {isPt ? "← Voltar para Conversa" : "← Back to Chat"}
             </button>
           </div>
         </div>
