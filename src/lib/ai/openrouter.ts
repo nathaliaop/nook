@@ -804,7 +804,7 @@ export async function askNookTutor(params: {
       const userPrompt =
         history.length > 0
           ? params.question.trim() || (isPt ? "Pode continuar explicando?" : "Could you elaborate?")
-          : `${contextHeader}\nQuestion: ${params.question.trim() || (isPt ? "Explique este ponto brevemente." : "Explain this briefly.")}`;
+          : params.question.trim() || (isPt ? "Explique este ponto brevemente." : "Explain this briefly.");
 
       return await callOpenRouterAskWithTools({
         model: getFastModel(),
