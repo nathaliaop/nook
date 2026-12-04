@@ -407,7 +407,8 @@ describe("Défi grammar-point lesson structure", () => {
     );
     const title = formatDefiLessonTitle(unit.title, subLessons[0], "en");
     expect(title).toContain(": ");
-    expect(title.includes("(")).toBe(false);
+    expect(title.startsWith("À consommer avec modération: ")).toBe(true);
+    expect(title).toContain("être + participe passé");
   });
 
   it("supports 4-stage per-sub-lesson vocab_prep -> sprint -> maintenance -> locked progression on Défi", () => {

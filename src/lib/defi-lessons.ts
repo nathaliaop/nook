@@ -765,7 +765,7 @@ export function formatDefiLessonTitle(
 ): string {
   const unitTheme = stripTrailingParen(unitTitle);
   const detailLabel = sub.topic
-    ? stripTrailingParen(sub.topic)
+    ? sub.topic.trim()
     : locale === "pt"
       ? sub.dossierLabelPt
       : sub.dossierLabelEn;

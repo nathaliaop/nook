@@ -648,7 +648,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-7",
     grammarPoints: [
       {
-        pattern: "Exprimer la condition (à condition de / que, en cas de, à moins que, au cas où)",
+        pattern: "Exprimer la condition (à condition que / à moins que + subjonctif, en cas de, au cas où)",
         summary: "Go beyond plain si to specify strict environmental conditions or precautions (à condition que / à moins que + subjonctif, au cas où + conditionnel).",
         examples: [
           { text: "Nous réduirons nos déchets à condition que chacun change ses habitudes.", translation: "We'll reduce our waste provided everyone changes their habits." },
@@ -675,7 +675,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Cause, conséquence et but", unitId: "defi-2-4", unitCode: "Défi 2 U4" }],
       },
       {
-        pattern: "Exprimer l’inquiétude, l’angoisse et la peur (craindre que, avoir peur que)",
+        pattern: "Exprimer l’inquiétude, l’angoisse et la peur (craindre que, avoir peur que + subjonctif)",
         summary: "Express ecological worry using avoir peur de / craindre de + infinitif (same subject) or avoir peur que / craindre que + subjonctif (different subjects).",
         examples: [
           { text: "Les habitants craignent que la montée des eaux ne menace le littoral.", translation: "Residents fear that rising sea levels will threaten the coastline." },
@@ -709,7 +709,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         ],
       },
       {
-        pattern: "Exprimer une volonté et revendiquer (souhaiter, exiger, réclamer, vouloir)",
+        pattern: "Exprimer une volonté et revendiquer (souhaiter que, exiger que, vouloir que + subjonctif)",
         summary: "Rank demands from polite (j’aimerais, je souhaite) to firm (je réclame, j’exige, j’ordonne). Use infinitive when the subject is the same, and que + subjonctif when the subjects differ.",
         examples: [
           { text: "Nous exigeons que les entreprises atteignent la parité.", translation: "We demand that companies achieve parity." },
@@ -800,7 +800,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         ],
       },
       {
-        pattern: "Exprimer la nécessité (il est important / essentiel / indispensable de / que)",
+        pattern: "Exprimer la nécessité (il est important / essentiel / indispensable que + subjonctif)",
         summary: "Defend human rights, parity, and solidarity by pairing impersonal adjectives (utile, nécessaire, important, essentiel, indispensable, impératif) with de + infinitif (general) or que + subjonctif (specific subject).",
         examples: [
           { text: "Il est indispensable d’être autonome et solidaire.", translation: "It is essential to be independent and supportive." },
@@ -816,7 +816,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
       {
-        pattern: "Antériorité et postériorité (2) (avant que / après que) et n’importe qui/quoi",
+        pattern: "Antériorité et postériorité (2) (avant que + subjonctif / après que + indicatif) et n’importe qui/quoi",
         summary: "Watch the mood split: avant que takes the subjonctif, whereas après que and une fois que take the indicatif! Use n’importe qui / quoi / où / quand / comment for “anyone / anything / anywhere...”.",
         examples: [
           { text: "Avant que l’assemblée vote cette loi, le débat a duré des mois.", translation: "Before the assembly voted on this law, the debate lasted months." },
