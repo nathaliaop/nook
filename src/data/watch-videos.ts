@@ -63,16 +63,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaning: "to clear out waste",
         meaningPt: "eliminar resíduos",
       },
-      {
-        term: "consolider sa mémoire",
-        meaning: "to consolidate one's memory",
-        meaningPt: "consolidar a memória",
-      },
-      {
-        term: "favoriser la créativité",
-        meaning: "to boost creativity",
-        meaningPt: "estimular a criatividade",
-      },
     ],
     comprehension: [
       {
@@ -129,11 +119,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Para que serve o cérebro?",
     keyPhrases: [
       {
-        term: "les signaux électriques",
-        meaning: "electrical signals",
-        meaningPt: "sinais elétricos",
-      },
-      {
         term: "la moelle épinière",
         meaning: "the spinal cord",
         meaningPt: "a medula espinhal",
@@ -147,11 +132,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         term: "recracher illico",
         meaning: "to spit out immediately",
         meaningPt: "cuspir na hora",
-      },
-      {
-        term: "interagir avec son environnement",
-        meaning: "to interact with one's surroundings",
-        meaningPt: "interagir com o ambiente",
       },
     ],
     comprehension: [
@@ -217,21 +197,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         term: "être incliné",
         meaning: "to be tilted",
         meaningPt: "ser inclinado",
-      },
-      {
-        term: "l'hémisphère nord / sud",
-        meaning: "the northern / southern hemisphere",
-        meaningPt: "o hemisfério norte / sul",
-      },
-      {
-        term: "être inversé",
-        meaning: "to be reversed / opposite",
-        meaningPt: "ser invertido",
-      },
-      {
-        term: "le solstice d'été",
-        meaning: "the summer solstice",
-        meaningPt: "o solstício de verão",
       },
     ],
     comprehension: [
@@ -369,11 +334,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "O que é inteligência artificial?",
     keyPhrases: [
       {
-        term: "être programmé pour",
-        meaning: "to be programmed for",
-        meaningPt: "ser programado para",
-      },
-      {
         term: "un domaine précis",
         meaning: "a specific field",
         meaningPt: "uma área específica",
@@ -382,16 +342,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         term: "avoir conscience de soi",
         meaning: "to be self-aware",
         meaningPt: "ter consciência de si mesmo",
-      },
-      {
-        term: "être strictement contrôlé",
-        meaning: "to be strictly regulated / controlled",
-        meaningPt: "ser rigorosamente controlado",
-      },
-      {
-        term: "une prédiction",
-        meaning: "a prediction",
-        meaningPt: "uma previsão",
       },
     ],
     comprehension: [
@@ -527,33 +477,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     title: "Est-ce que les réserves de la planète sont illimitées ?",
     englishTitle: "Are the planet's resources unlimited?",
     portugueseTitle: "As reservas do planeta são ilimitadas?",
-    keyPhrases: [
-      {
-        term: "des ressources renouvelables",
-        meaning: "renewable resources",
-        meaningPt: "recursos renováveis",
-      },
-      {
-        term: "se régénérer",
-        meaning: "to regenerate / replenish",
-        meaningPt: "se regenerar",
-      },
-      {
-        term: "les générations suivantes",
-        meaning: "future generations",
-        meaningPt: "as gerações seguintes",
-      },
-      {
-        term: "renouveler ses stocks",
-        meaning: "to replenish its stocks",
-        meaningPt: "repor seus estoques",
-      },
-      {
-        term: "être illimité",
-        meaning: "to be unlimited",
-        meaningPt: "ser ilimitado",
-      },
-    ],
+    keyPhrases: [],
     comprehension: [
       {
         question: "À quelle condition les forêts restent-elles une ressource renouvelable ?",
@@ -628,11 +552,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaning: "to split gas costs",
         meaningPt: "dividir os gastos de combustível",
       },
-      {
-        term: "changer ses habitudes",
-        meaning: "to change one's habits",
-        meaningPt: "mudar seus hábitos",
-      },
     ],
     comprehension: [
       {
@@ -687,33 +606,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     title: "C'est quoi la démocratie ?",
     englishTitle: "What is democracy?",
     portugueseTitle: "O que é democracia?",
-    keyPhrases: [
-      {
-        term: "le pouvoir exécutif",
-        meaning: "the executive branch",
-        meaningPt: "o poder executivo",
-      },
-      {
-        term: "le pouvoir législatif",
-        meaning: "the legislative branch",
-        meaningPt: "o poder legislativo",
-      },
-      {
-        term: "le pouvoir judiciaire",
-        meaning: "the judicial branch",
-        meaningPt: "o poder judiciário",
-      },
-      {
-        term: "exprimer son opinion",
-        meaning: "to express one's opinion",
-        meaningPt: "expressar sua opinião",
-      },
-      {
-        term: "un régime autoritaire",
-        meaning: "an authoritarian regime",
-        meaningPt: "um regime autoritário",
-      },
-    ],
+    keyPhrases: [],
     comprehension: [
       {
         question: "Avec quel événement commence l'histoire de la démocratie en France selon la vidéo ?",
@@ -858,11 +751,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         term: "faire la queue",
         meaning: "to wait in line",
         meaningPt: "pegar fila",
-      },
-      {
-        term: "la liberté d'expression",
-        meaning: "freedom of expression",
-        meaningPt: "a liberdade de expressão",
       },
       {
         term: "être insupportable",
@@ -1176,16 +1064,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaningPt: "desencadear um debate",
       },
       {
-        term: "la bipédie",
-        meaning: "bipedalism (walking upright on two legs)",
-        meaningPt: "bipedismo (andar sobre duas pernas)",
-      },
-      {
-        term: "le tractus vocal",
-        meaning: "the vocal tract",
-        meaningPt: "o trato vocal",
-      },
-      {
         term: "préparer le terrain à",
         meaning: "to pave the way for",
         meaningPt: "preparar o terreno para",
@@ -1251,29 +1129,9 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
     portugueseTitle: "Como os animais enxergam no escuro?",
     keyPhrases: [
       {
-        term: "un animal nocturne",
-        meaning: "a nocturnal animal",
-        meaningPt: "um animal noturno",
-      },
-      {
-        term: "un photorécepteur",
-        meaning: "a photoreceptor (light-sensing cell)",
-        meaningPt: "um fotorreceptor",
-      },
-      {
-        term: "la rétine",
-        meaning: "the retina",
-        meaningPt: "a retina",
-      },
-      {
         term: "compenser le manque de luminosité",
         meaning: "to make up for the lack of light",
         meaningPt: "compensar a falta de luminosidade",
-      },
-      {
-        term: "l'acuité visuelle",
-        meaning: "visual acuity (sharpness of vision)",
-        meaningPt: "a acuidade visual",
       },
     ],
     comprehension: [
@@ -1334,16 +1192,6 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         term: "un héritier légitime",
         meaning: "a legitimate heir",
         meaningPt: "um herdeiro legítimo",
-      },
-      {
-        term: "une société sédentaire",
-        meaning: "a settled (sedentary) society",
-        meaningPt: "uma sociedade sedentária",
-      },
-      {
-        term: "la lignée familiale",
-        meaning: "the family lineage",
-        meaningPt: "a linhagem familiar",
       },
       {
         term: "le siècle des Lumières",
@@ -1421,19 +1269,9 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         meaningPt: "investigar",
       },
       {
-        term: "les phéromones",
-        meaning: "pheromones (natural chemical signals)",
-        meaningPt: "feromônios",
-      },
-      {
         term: "les contraires s'attirent",
         meaning: "opposites attract",
         meaningPt: "os opostos se atraem",
-      },
-      {
-        term: "une vision en tunnel",
-        meaning: "tunnel vision (narrowed focus)",
-        meaningPt: "visão em túnel",
       },
     ],
     comprehension: [

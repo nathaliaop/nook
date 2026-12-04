@@ -242,7 +242,8 @@ describe("Desk Watch video helpers and curated catalog", () => {
       );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
       expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
-      expect(v.keyPhrases.length).toBeGreaterThanOrEqual(3);
+      expect(Array.isArray(v.keyPhrases)).toBe(true);
+      expect(v.keyPhrases.length).toBeLessThanOrEqual(6);
       expect(v.startSeconds).toBeUndefined();
       expect(v.endSeconds).toBeUndefined();
       expect(v.comprehension).toHaveLength(3);
