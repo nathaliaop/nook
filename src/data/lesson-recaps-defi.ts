@@ -407,13 +407,23 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
           { text: "Il faut que nous prenions le temps d’écouter les anciens.", translation: "We need to take the time to listen to the elders." },
         ],
         formation: {
-          rule: "Take the ils/elles present form, drop -ent for the stem of je/tu/il/elle/ils/elles. Use the nous/vous imparfait stem for nous/vous:",
-          exampleVerb: "courir → ils courent (cour-) | prendre → ils prennent / nous prenions",
+          rule: "Take the ils/elles present form, drop -ent to get the stem, then add the subjunctive endings (-e, -es, -e, -ions, -iez, -ent):",
+          exampleVerb: "courir → ils courent → drop -ent → stem: cour-",
           rows: [
-            { label: "je / tu / il/elle", value: "que je coure (-e), que tu coures (-es), qu’il coure (-e)" },
-            { label: "nous / vous / ils/elles", value: "que nous courions (-ions), que vous couriez (-iez), qu’ils courent (-ent)" },
+            { label: "je", value: "que je coure (-e)" },
+            { label: "tu", value: "que tu coures (-es)" },
+            { label: "il / elle / on", value: "qu’il / qu’elle coure (-e)" },
+            { label: "nous", value: "que nous courions (-ions)" },
+            { label: "vous", value: "que vous couriez (-iez)" },
+            { label: "ils / elles", value: "qu’ils / qu’elles courent (-ent)" },
+            {
+              label: "Two-stem exception (nous / vous)",
+              value:
+                "When a verb changes stem for nous in the imparfait, nous/vous use that stem instead: prendre → que je prenne, but que nous prenions / que vous preniez, venir → que je vienne, but que nous venions, boire → que je boive, but que nous buvions.",
+            },
           ],
-          irregulars: "Key irregulars: être (sois/soyons), avoir (aie/ayons), aller (aille/allions), faire (fasse), pouvoir (puisse), savoir (sache), vouloir (veuille/voulions).",
+          irregulars:
+            "Key irregulars: être (sois / soyons), avoir (aie / ayons), aller (aille / allions), faire (fasse / fassions), pouvoir (puisse / puissions), savoir (sache / sachions), vouloir (veuille / voulions).",
         },
       },
       {
