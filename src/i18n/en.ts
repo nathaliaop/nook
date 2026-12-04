@@ -98,6 +98,9 @@ export interface Messages {
       step2Fr: string;
       chooseJpSeed: string;
       chooseFrSeed: string;
+      nextJpSeed: string;
+      nextFrSeed: string;
+      plant: string;
       change: string;
       keepStudying: string;
     };
@@ -357,6 +360,9 @@ export const EN_MESSAGES: Messages = {
       step2Fr: "Step 2 of 2: Choose your next French seed",
       chooseJpSeed: "Choose your next Japanese seed to plant",
       chooseFrSeed: "Choose your next French seed to plant",
+      nextJpSeed: "Next Japanese seed",
+      nextFrSeed: "Next French seed",
+      plant: "Plant",
       change: "Change",
       keepStudying: "Keep studying",
     },
