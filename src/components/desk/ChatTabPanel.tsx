@@ -34,15 +34,23 @@ export function ChatTabPanel() {
   } = useNook();
 
   const [tab, setTab] = useState<"practice" | "archive">("practice");
+  const [urlSynced, setUrlSynced] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const syncView = () => {
       const view = new URLSearchParams(window.location.search).get("view");
       setTab(view === "archive" ? "archive" : "practice");
+      setUrlSynced(true);
     };
-    syncView();
+    queueMicrotask(() => {
+      if (!cancelled) syncView();
+    });
     window.addEventListener("popstate", syncView);
-    return () => window.removeEventListener("popstate", syncView);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("popstate", syncView);
+    };
   }, []);
 
   const handleSelectMode = (mode: "practice" | "archive") => {
@@ -109,6 +117,15 @@ export function ChatTabPanel() {
     });
     return () => setPageContext(null);
   }, [isPt, langFilter, setPageContext, t.desk.archive, t.desk.chat, t.nav.desk, tab, visibleChats]);
+
+  if (!urlSynced) {
+    return (
+      <div
+        className="min-h-[240px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+        aria-hidden="true"
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

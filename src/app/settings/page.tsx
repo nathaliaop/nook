@@ -55,6 +55,7 @@ export default function SettingsPage() {
     mergeSyncedDocItems,
     restoreBackupState,
     cloudUser,
+    cloudSyncReady,
     isAdmin,
     docsSyncAvailable,
     weeklyDocSyncEligible,
@@ -328,6 +329,17 @@ export default function SettingsPage() {
     if (error) setAuthError(error.message);
   };
 
+  if (!hydrated) {
+    return (
+      <div className="space-y-4" aria-hidden="true">
+        <div className="h-7 w-28 rounded-lg bg-[var(--nook-surface)]" />
+        <div className="h-16 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="h-48 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="h-24 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.settings.title}</h1>
@@ -493,7 +505,13 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {supabaseReady && !cloudUser && (
+        {supabaseReady && !cloudUser && !cloudSyncReady && (
+          <div className="border-t border-[var(--nook-border)] pt-3" aria-hidden="true">
+            <div className="h-9 rounded-xl bg-[var(--nook-bg)]" />
+          </div>
+        )}
+
+        {supabaseReady && !cloudUser && cloudSyncReady && (
           <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-3">
             <form onSubmit={handleEmailMagicLink} className="flex flex-col gap-2 sm:flex-row">
               <input

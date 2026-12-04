@@ -62,6 +62,7 @@ export function ReadShelfPanel() {
 
   const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
+  const [urlSynced, setUrlSynced] = useState(false);
   const pushedStoryRef = useRef(false);
   const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
     () => getCachedGradedReadings() ?? []
@@ -72,6 +73,7 @@ export function ReadShelfPanel() {
 
   // Sync open story (?story=<id>) and shelf tab (?view=read) with URL so refresh and back work cleanly
   useEffect(() => {
+    let cancelled = false;
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const storyId = params.get("story");
@@ -80,10 +82,16 @@ export function ReadShelfPanel() {
         pushedStoryRef.current = false;
       }
       setShelfTab(params.get("view") === "read" ? "read" : "unread");
+      setUrlSynced(true);
     };
-    syncFromUrl();
+    queueMicrotask(() => {
+      if (!cancelled) syncFromUrl();
+    });
     window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("popstate", syncFromUrl);
+    };
   }, []);
 
   const handleSelectShelfTab = useCallback((nextTab: "unread" | "read") => {
@@ -424,6 +432,19 @@ export function ReadShelfPanel() {
     deleteCustomReading(id);
     closeStory();
   };
+
+  if (
+    !urlSynced ||
+    (openReadingId && !openReading && !openTadokuBook && builtInReadings.length === 0) ||
+    (locale === "pt" && !ptReadingReady && !openTadokuBook)
+  ) {
+    return (
+      <div
+        className="min-h-[260px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+        aria-hidden="true"
+      />
+    );
+  }
 
   if (openTadokuBook) {
     return (

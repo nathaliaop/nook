@@ -35,7 +35,15 @@ function localizeBloomReason(reason: string, locale: UiLocale): string {
 }
 
 export default function GardenPage() {
-  const { state, langFilter, studiedLanguages, isBirthdayBoostActive } = useNook();
+  const {
+    state,
+    hydrated,
+    hasLocalCache,
+    cloudSyncReady,
+    langFilter,
+    studiedLanguages,
+    isBirthdayBoostActive,
+  } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
   const pushedSpecimenRef = useRef(false);
@@ -94,6 +102,22 @@ export default function GardenPage() {
   const selectedSpecimen = selectedSpeciesId
     ? specimens.find((s) => s.speciesId === selectedSpeciesId) ?? null
     : null;
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+    return (
+      <div className="space-y-6" aria-hidden="true">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="h-32 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+          <div className="h-32 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        </div>
+        <div className="h-28 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="h-44 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+          <div className="h-44 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

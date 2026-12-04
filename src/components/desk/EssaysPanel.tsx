@@ -175,15 +175,23 @@ export function EssaysPanel() {
     cloudUser,
   } = useNook();
   const [tab, setTab] = useState<"write" | "archive">("write");
+  const [urlSynced, setUrlSynced] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const syncView = () => {
       const view = new URLSearchParams(window.location.search).get("view");
       setTab(view === "archive" ? "archive" : "write");
+      setUrlSynced(true);
     };
-    syncView();
+    queueMicrotask(() => {
+      if (!cancelled) syncView();
+    });
     window.addEventListener("popstate", syncView);
-    return () => window.removeEventListener("popstate", syncView);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("popstate", syncView);
+    };
   }, []);
 
   const handleSelectMode = (mode: "write" | "archive") => {
@@ -454,6 +462,15 @@ export function EssaysPanel() {
       setSubmitting(false);
     }
   };
+
+  if (!urlSynced || !draftsLoaded) {
+    return (
+      <div
+        className="min-h-[260px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+        aria-hidden="true"
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

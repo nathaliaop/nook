@@ -60,6 +60,7 @@ export function WatchShelfPanel() {
 
   const [shelfTab, setShelfTab] = useState<"unwatched" | "watched">("unwatched");
   const [openVideoId, setOpenVideoId] = useState<string | null>(null);
+  const [urlSynced, setUrlSynced] = useState(false);
   const pushedVideoRef = useRef(false);
   const customVideosRef = useRef(customVideos);
 
@@ -94,6 +95,7 @@ export function WatchShelfPanel() {
 
   // Sync open video (?video=<id>) and shelf tab (?view=watched) with URL so refresh and back work cleanly
   useEffect(() => {
+    let cancelled = false;
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const vid = params.get("video");
@@ -102,10 +104,16 @@ export function WatchShelfPanel() {
         pushedVideoRef.current = false;
       }
       setShelfTab(params.get("view") === "watched" ? "watched" : "unwatched");
+      setUrlSynced(true);
     };
-    syncFromUrl();
+    queueMicrotask(() => {
+      if (!cancelled) syncFromUrl();
+    });
     window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("popstate", syncFromUrl);
+    };
   }, []);
 
   const handleSelectShelfTab = useCallback((nextTab: "unwatched" | "watched") => {
@@ -563,6 +571,15 @@ export function WatchShelfPanel() {
     deleteCustomVideo(id);
     closeVideo();
   };
+
+  if (!urlSynced) {
+    return (
+      <div
+        className="min-h-[260px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+        aria-hidden="true"
+      />
+    );
+  }
 
   if (openVideoItem) {
     return (

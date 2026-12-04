@@ -539,6 +539,9 @@ function LessonRecapContent() {
 
   const {
     state,
+    hydrated,
+    hasLocalCache,
+    cloudSyncReady,
     units,
     allItems,
     weakSpots,
@@ -549,7 +552,9 @@ function LessonRecapContent() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const [practicing, setPracticing] = useState(false);
+  const [practicing, setPracticing] = useState(
+    () => searchParams.get("practice") === "1"
+  );
   const pushedPracticeRef = useRef(false);
   const [selectedKanjiIdx, setSelectedKanjiIdx] = useState(0);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string | null } | null>(null);
@@ -808,6 +813,15 @@ function LessonRecapContent() {
 
   const kaiwaAudioUrl =
     unit?.track === "mnn" && kaiwaAudio?.unitId === unit.id ? kaiwaAudio.url : null;
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || (locale === "pt" && !ptRecapsReady)) {
+    return (
+      <div className="space-y-5" aria-hidden="true">
+        <div className="h-10 w-40 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="min-h-[260px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6" />
+      </div>
+    );
+  }
 
   if (!unit) {
     return (

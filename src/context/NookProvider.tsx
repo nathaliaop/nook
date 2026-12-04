@@ -225,6 +225,7 @@ export function buildDefaultState(
 interface NookContextValue {
   state: NookStoreState;
   hydrated: boolean;
+  hasLocalCache: boolean;
   uiLocale: UiLocale;
   setUiLocale: (locale: UiLocale) => void;
   nowMs: number;
@@ -357,6 +358,8 @@ const NookContext = createContext<NookContextValue | null>(null);
 export function NookProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<NookStoreState>(() => buildDefaultState());
   const [hydrated, setHydrated] = useState(false);
+  const [hasLocalCache, setHasLocalCache] = useState(false);
+  const [ptItemsReady, setPtItemsReady] = useState(() => areStudyItemPtOverlaysLoaded());
   const [clientNow, setClientNow] = useState<Date>(() => new Date(STATIC_SEED_ISO));
 
   const [remoteUnits, setRemoteUnits] = useState<CurriculumUnit[]>([]);
@@ -733,6 +736,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           }
           stateRef.current = merged;
           setState(merged);
+          setHasLocalCache(true);
+          if (merged.settings.uiLocale === "pt" && !areStudyItemPtOverlaysLoaded()) {
+            void loadStudyItemPtOverlays().then(() => {
+              if (!cancelled) setPtItemsReady(true);
+            });
+          }
         } else {
           const fresh = buildDefaultState(liveNow);
           const legacySaved = readLegacySavedForLaterIds();
@@ -1002,7 +1011,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [customVideos, hydrated]);
 
   const uiLocale: UiLocale = state.settings.uiLocale === "pt" ? "pt" : "en";
-  const [ptItemsReady, setPtItemsReady] = useState(() => areStudyItemPtOverlaysLoaded());
 
   // Lazy-load PT study/vocab overlays ONLY when Portuguese is active (zero bytes for EN users)
   useEffect(() => {
@@ -1016,13 +1024,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, uiLocale, ptItemsReady]);
 
-  // Sync theme class, document language, and release pre-paint locale guard once hydrated
+  // Sync theme class, document language, and release pre-paint guard once hydrated (and PT overlays ready)
   useEffect(() => {
     if (!hydrated) return;
-    document.documentElement.classList.toggle("nook-light", state.settings.theme === "light");
+    const isLight = state.settings.theme === "light";
+    document.documentElement.classList.toggle("nook-light", isLight);
     document.documentElement.lang = uiLocale === "pt" ? "pt-BR" : "en";
-    document.documentElement.removeAttribute("data-nook-hydrating");
-  }, [hydrated, state.settings.theme, uiLocale]);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", isLight ? "#F9F9F8" : "#0D0E11");
+    }
+    if (uiLocale !== "pt" || ptItemsReady) {
+      document.documentElement.removeAttribute("data-nook-hydrating");
+    }
+  }, [hydrated, state.settings.theme, uiLocale, ptItemsReady]);
 
   const units = useMemo(
     () =>
@@ -2957,6 +2972,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       value={{
         state,
         hydrated,
+        hasLocalCache,
         uiLocale,
         setUiLocale,
         nowMs: clientNow.getTime(),

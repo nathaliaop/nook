@@ -23,7 +23,7 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 }
 
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
-  const { state, nowMs } = useNook();
+  const { state, hydrated, hasLocalCache, cloudSyncReady, nowMs } = useNook();
   const { t } = useMessages();
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
@@ -75,6 +75,15 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
         new Date(c.createdAt).getTime() >= weekStart
     ).length;
   }, [state.compositions, nowMs]);
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+    return (
+      <div className="space-y-4" aria-hidden="true">
+        <div className="h-12 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="min-h-[260px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

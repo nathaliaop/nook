@@ -38,7 +38,7 @@ const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function StudyCalendarView() {
-  const { state, units, allItems, langFilter, nowMs } = useNook();
+  const { state, hydrated, hasLocalCache, cloudSyncReady, units, allItems, langFilter, nowMs } = useNook();
   const { locale } = useMessages();
   const searchParams = useSearchParams();
   const isPt = locale === "pt";
@@ -226,6 +226,23 @@ export function StudyCalendarView() {
   const totalMonthDays = getDaysInMonth(cursorYear, cursorMonth);
   const selectedDay = daysMap.get(selectedDateKey);
   const selectedActive = isCalendarDayActive(selectedDay);
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+    return (
+      <div className="space-y-5" aria-hidden="true">
+        <div className="h-9 w-48 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-20 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+            />
+          ))}
+        </div>
+        <div className="min-h-[320px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4" />
+      </div>
+    );
+  }
 
   return (
     <div className="-mt-3 space-y-2 sm:mt-0 sm:space-y-5">

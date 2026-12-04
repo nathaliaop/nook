@@ -138,6 +138,9 @@ function LessonStatusCheckbox({
 export default function LessonsPage() {
   const {
     state,
+    hydrated,
+    hasLocalCache,
+    cloudSyncReady,
     units,
     allItems,
     langFilter,
@@ -197,6 +200,26 @@ export default function LessonsPage() {
   };
 
   const totalWeakSpotCount = weakSpots.length;
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+    return (
+      <div className="space-y-5" aria-hidden="true">
+        {[0, 1].map((idx) => (
+          <div
+            key={idx}
+            className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]"
+          >
+            <div className="h-12 border-b border-[var(--nook-border)] px-5 py-3.5" />
+            <div className="divide-y divide-[var(--nook-border)]">
+              {[0, 1, 2, 3].map((row) => (
+                <div key={row} className="h-12 px-5 py-3" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

@@ -174,6 +174,7 @@ export function StudyStream() {
   const {
     state,
     hydrated,
+    hasLocalCache,
     isBirthdayBoostActive,
     nowMs,
     units,
@@ -223,9 +224,8 @@ export function StudyStream() {
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
-  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, SkippedEntry>>(() =>
-    readActiveSkippedMap(nowMs, todayKey)
-  );
+  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, SkippedEntry>>({});
+  const [skippedLoaded, setSkippedLoaded] = useState(false);
   const skippedIds = useMemo(
     () =>
       Object.entries(skippedUntilMap)
@@ -239,6 +239,20 @@ export function StudyStream() {
   } | null>(null);
 
   useEffect(() => {
+    if (!hydrated || skippedLoaded) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setSkippedUntilMap(readActiveSkippedMap(nowMs, todayKey));
+      setSkippedLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, skippedLoaded, nowMs, todayKey]);
+
+  useEffect(() => {
+    if (!hydrated || !skippedLoaded) return;
     const active: Record<string, SkippedEntry> = {};
     for (const [id, entry] of Object.entries(skippedUntilMap)) {
       if (entry.studyDate === todayKey && (entry.lockedForDay || entry.until > nowMs)) {
@@ -246,7 +260,7 @@ export function StudyStream() {
       }
     }
     writeSkippedMap(active);
-  }, [skippedUntilMap, nowMs, todayKey]);
+  }, [hydrated, skippedLoaded, skippedUntilMap, nowMs, todayKey]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -956,6 +970,18 @@ export function StudyStream() {
       }
     }
   };
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !skippedLoaded) {
+    return (
+      <div className="space-y-4" aria-hidden="true">
+        <div className="flex items-center justify-between gap-2">
+          <div className="h-7 w-28 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+          <div className="h-7 w-20 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        </div>
+        <div className="min-h-[340px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 sm:p-8" />
+      </div>
+    );
+  }
 
   if (dayJustCompleted) {
     return (

@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const PRE_PAINT_SCRIPT = `(function(){try{document.documentElement.setAttribute("data-nook-hydrating","1");setTimeout(function(){document.documentElement.removeAttribute("data-nook-hydrating")},1500);var r=localStorage.getItem("nook_v1_state");if(!r)return;var s=JSON.parse(r).settings||{};if(s.theme==="light")document.documentElement.classList.add("nook-light");if(s.uiLocale==="pt")document.documentElement.lang="pt-BR"}catch(e){}})();`;
+const PRE_PAINT_SCRIPT = `(function(){try{document.documentElement.setAttribute("data-nook-hydrating","1");setTimeout(function(){document.documentElement.removeAttribute("data-nook-hydrating")},1500);var r=localStorage.getItem("nook_v1_state");if(!r)return;var s=JSON.parse(r).settings||{};if(s.theme==="light"){document.documentElement.classList.add("nook-light");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#F9F9F8")}if(s.uiLocale==="pt")document.documentElement.lang="pt-BR"}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

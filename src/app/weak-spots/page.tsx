@@ -62,20 +62,38 @@ function describeItem(item: StudyItem, t: Messages): { primary: string; secondar
 }
 
 export default function WeakSpotsPage() {
-  const { state, units, allItems, weakSpots, canListen, aiAllowed } = useNook();
+  const {
+    state,
+    hydrated,
+    hasLocalCache,
+    cloudSyncReady,
+    units,
+    allItems,
+    weakSpots,
+    canListen,
+    aiAllowed,
+  } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const [filter, setFilter] = useState<WeakSpotFilter>("all");
+  const [urlSynced, setUrlSynced] = useState(false);
   const [drillItems, setDrillItems] = useState<StudyItem[] | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const syncFilter = () => {
       const raw = new URLSearchParams(window.location.search).get("filter");
       setFilter(parseWeakSpotFilter(raw));
+      setUrlSynced(true);
     };
-    syncFilter();
+    queueMicrotask(() => {
+      if (!cancelled) syncFilter();
+    });
     window.addEventListener("popstate", syncFilter);
-    return () => window.removeEventListener("popstate", syncFilter);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("popstate", syncFilter);
+    };
   }, []);
 
   const handleSelectFilter = (nextFilter: WeakSpotFilter) => {
@@ -120,6 +138,15 @@ export default function WeakSpotsPage() {
     setDrillItems(filteredWeakSpots.map((w) => w.item));
     window.scrollTo(0, 0);
   };
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !urlSynced) {
+    return (
+      <div className="space-y-4" aria-hidden="true">
+        <div className="h-9 w-40 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+        <div className="min-h-[220px] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
+      </div>
+    );
+  }
 
   if (drillItems) {
     return (
