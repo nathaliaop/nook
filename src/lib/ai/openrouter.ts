@@ -2085,3 +2085,110 @@ export async function generateWatchVideoQuiz(params: {
 
   return { comprehension, keyPhrases };
 }
+
+export interface TranslatedReadingOutput {
+  title: string;
+  titleRuby?: string;
+  blurb: string;
+  paragraphs: Array<{ text: string; english: string }>;
+}
+
+export async function translateReadingArticle(params: {
+  targetLanguage: Language;
+  title?: string;
+  body: string;
+  unlockedBoundary?: string;
+  uiLocale?: UiLocale;
+}): Promise<TranslatedReadingOutput> {
+  const isPt = params.uiLocale === "pt";
+  if (!isOpenRouterConfigured()) {
+    throw new Error(
+      isPt
+        ? "A tradução com IA não está configurada neste servidor."
+        : "AI translation is not configured on this server."
+    );
+  }
+
+  const glossLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "natural English";
+  const boundaryNote = params.unlockedBoundary?.trim();
+  const clippedBody = params.body.trim().slice(0, 5_500);
+  const clippedTitle = (params.title ?? "").trim().slice(0, 200);
+
+  const systemPrompt =
+    params.targetLanguage === "JP"
+      ? [
+          "You are an expert Japanese translator and graded-reader editor.",
+          "Translate the provided article into clear, natural Japanese while faithfully preserving its ideas and paragraph structure (up to 10 concise paragraphs, or if the source is very long, summarize smoothly into 6 to 8 well-paced paragraphs without losing key points).",
+          boundaryNote
+            ? `Prefer readable Japanese around the learner's unlocked level (${boundaryNote}) when natural.`
+            : "Prefer clear N4/N3-friendly Japanese when natural.",
+          "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 短[みじか]い散歩[さんぽ]が記憶力[きおくりょく]を高[たか]める理由[りゆう]. Never leave any kanji unannotated.",
+          CLEAN_TYPOGRAPHY_RULE,
+          `Write title (plain Japanese without brackets), titleRuby (same title with kanji[furigana]), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (Japanese with kanji[furigana]), english (${glossLang} translation of that paragraph) }]).`,
+          'Return strict JSON: {"title": string, "titleRuby": string, "blurb": string, "paragraphs": [{"text": string, "english": string}]}.',
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : [
+          "You are an expert French translator and graded-reader editor.",
+          "Translate the provided article into clear, natural French while faithfully preserving its ideas and paragraph structure (up to 10 concise paragraphs, or if the source is very long, summarize smoothly into 6 to 8 well-paced paragraphs without losing key points).",
+          boundaryNote
+            ? `Prefer readable French around the learner's unlocked level (${boundaryNote}) when natural.`
+            : "Prefer clear A2/B1-friendly French when natural.",
+          CLEAN_TYPOGRAPHY_RULE,
+          `Write title (natural French), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (natural French), english (${glossLang} translation of that paragraph) }]).`,
+          'Return strict JSON: {"title": string, "blurb": string, "paragraphs": [{"text": string, "english": string}]}.',
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+  const raw = await callOpenRouter({
+    model: getEssayModel(),
+    surface: "reading",
+    uiLocale: params.uiLocale,
+    system: systemPrompt,
+    user: JSON.stringify({
+      targetLanguage: params.targetLanguage,
+      title: clippedTitle,
+      body: clippedBody,
+    }),
+    jsonMode: true,
+    timeoutMs: 45_000,
+  });
+
+  const parsed = parseAiJson<Partial<TranslatedReadingOutput>>(raw);
+  const title =
+    typeof parsed.title === "string" && parsed.title.trim()
+      ? parsed.title.trim()
+      : clippedTitle || (params.targetLanguage === "JP" ? "翻訳記事" : "Article traduit");
+  const titleRuby =
+    params.targetLanguage === "JP" &&
+    typeof parsed.titleRuby === "string" &&
+    parsed.titleRuby.trim()
+      ? parsed.titleRuby.trim()
+      : undefined;
+  const blurb =
+    typeof parsed.blurb === "string" && parsed.blurb.trim()
+      ? parsed.blurb.trim()
+      : "";
+  const paragraphs = Array.isArray(parsed.paragraphs)
+    ? parsed.paragraphs
+        .map((p) => ({
+          text: typeof p?.text === "string" ? p.text.trim() : "",
+          english: typeof p?.english === "string" ? p.english.trim() : "",
+        }))
+        .filter((p) => p.text.length > 0)
+        .slice(0, 12)
+    : [];
+
+  if (paragraphs.length === 0) {
+    throw new Error(
+      isPt
+        ? "Não foi possível traduzir o artigo agora. Tente novamente."
+        : "Could not translate the article right now. Please try again."
+    );
+  }
+
+  return { title, titleRuby, blurb, paragraphs };
+}
+

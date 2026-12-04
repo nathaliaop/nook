@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
+import { useNook } from "@/context/NookProvider";
 import {
   formatInputLimitWarning,
   INPUT_LIMIT_WARNING_CLASS,
@@ -10,6 +12,7 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
+import { extractAskLessonPills } from "@/lib/ask-lesson-links";
 import {
   isVoiceRecordingSupported,
   startVoiceRecording,
@@ -38,6 +41,7 @@ export function AskDrawer() {
     sendQuestion,
     sendVoiceQuestion,
   } = useAsk();
+  const { units } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -297,8 +301,16 @@ export function AskDrawer() {
     pageContext.quickPrompts && pageContext.quickPrompts.length > 0
       ? pageContext.quickPrompts
       : isPt
-        ? ["Explique este ponto", "Dê outro exemplo", "Qual erro comum evitar?"]
-        : ["Explain this", "Give another example", "Common mistake to avoid?"];
+        ? [
+            "Explique um ponto de gramática",
+            "Compare duas palavras parecidas",
+            "Como digo isso de forma natural?",
+          ]
+        : [
+            "Explain a grammar point",
+            "Compare two similar words",
+            "How do I say this naturally?",
+          ];
 
   const isNearCap = recordingSec >= MAX_ASK_VOICE_SECONDS - 5;
   const recordingPct = Math.min(100, (recordingSec / MAX_ASK_VOICE_SECONDS) * 100);
@@ -394,28 +406,56 @@ export function AskDrawer() {
               </div>
             </div>
           ) : (
-            messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
+            messages.map((msg) => {
+              const lessonPills =
+                msg.role === "assistant" && !msg.transcribing
+                  ? extractAskLessonPills(msg.text, units)
+                  : [];
+              return (
                 <div
-                  className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
-                    msg.role === "user"
-                      ? "border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-                      : "border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
-                  }`}
+                  key={msg.id}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  {msg.transcribing ? (
-                    <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
-                  ) : msg.role === "assistant" ? (
-                    <RubyText text={msg.text} showAll />
-                  ) : (
-                    msg.text
-                  )}
+                  <div
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
+                      msg.role === "user"
+                        ? "whitespace-pre-wrap border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                        : "border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap">
+                      {msg.transcribing ? (
+                        <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
+                      ) : msg.role === "assistant" ? (
+                        <RubyText text={msg.text} showAll />
+                      ) : (
+                        msg.text
+                      )}
+                    </div>
+                    {lessonPills.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--nook-border)] pt-2">
+                        {lessonPills.map((pill) => (
+                          <Link
+                            key={pill.unitId}
+                            href={pill.href}
+                            onClick={handleClose}
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          >
+                            <span className="truncate">{pill.label}</span>
+                            <span
+                              aria-hidden="true"
+                              className="shrink-0 text-[var(--nook-ink-subtle)]"
+                            >
+                              →
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
 
           {loading && (

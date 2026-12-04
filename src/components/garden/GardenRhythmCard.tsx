@@ -13,15 +13,63 @@ import {
   WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
 
+type RhythmIconKey = "water" | "sun" | "air" | "prune" | "compost";
+
+function RhythmIcon({ kind, done }: { kind: RhythmIconKey; done: boolean }) {
+  const cls = `h-3.5 w-3.5 shrink-0 transition-colors ${
+    done
+      ? "text-[var(--nook-ink-subtle)]"
+      : "text-[var(--nook-ink-muted)] group-hover:text-[var(--nook-ink)]"
+  }`;
+
+  switch (kind) {
+    case "water":
+      return (
+        <svg aria-hidden="true" className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2.7l5.5 6.8a7 7 0 1 1-11 0L12 2.7z" />
+        </svg>
+      );
+    case "sun":
+      return (
+        <svg aria-hidden="true" className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      );
+    case "air":
+      return (
+        <svg aria-hidden="true" className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9.6 4.6A2 2 0 1 1 11 8H2M17.6 8.6A2 2 0 1 1 19 12H2M12.6 19.4A2 2 0 1 0 14 16H2" />
+        </svg>
+      );
+    case "prune":
+      return (
+        <svg aria-hidden="true" className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="6" cy="6" r="3" />
+          <circle cx="6" cy="18" r="3" />
+          <path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" />
+        </svg>
+      );
+    case "compost":
+      return (
+        <svg aria-hidden="true" className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z" />
+          <path d="M2 21c0-3 1.9-5.5 5.1-6.7" />
+        </svg>
+      );
+  }
+}
+
 interface RhythmRowProps {
   href: string;
+  icon: RhythmIconKey;
   label: string;
   sublabel: string;
   done: boolean;
   meta?: string | null;
 }
 
-function RhythmRow({ href, label, sublabel, done, meta }: RhythmRowProps) {
+function RhythmRow({ href, icon, label, sublabel, done, meta }: RhythmRowProps) {
   return (
     <Link
       href={href}
@@ -38,6 +86,7 @@ function RhythmRow({ href, label, sublabel, done, meta }: RhythmRowProps) {
         >
           ✓
         </span>
+        <RhythmIcon kind={icon} done={done} />
         <span
           className={`truncate ${
             done ? "line-through decoration-[var(--nook-border-strong)]" : ""
@@ -128,18 +177,21 @@ export function GardenRhythmCard() {
           </div>
           <RhythmRow
             href="/"
+            icon="water"
             label={isPt ? "Água" : "Water"}
             sublabel={isPt ? "Meta diária de estudo" : "Daily study goal"}
             done={studyDone}
           />
           <RhythmRow
             href="/desk?tab=read"
+            icon="sun"
             label={isPt ? "Luz do sol" : "Sunlight"}
             sublabel={isPt ? "Ler uma história" : "Read a story"}
             done={readDone}
           />
           <RhythmRow
             href="/desk?tab=watch"
+            icon="air"
             label={isPt ? "Ar fresco" : "Fresh air"}
             sublabel={isPt ? "Assistir a um vídeo" : "Watch a video"}
             done={watchDone}
@@ -153,6 +205,7 @@ export function GardenRhythmCard() {
           </div>
           <RhythmRow
             href="/desk?tab=chat"
+            icon="prune"
             label={isPt ? "Poda" : "Pruning"}
             sublabel={isPt ? "Conversas" : "Voice chats"}
             done={chatsDone}
@@ -160,6 +213,7 @@ export function GardenRhythmCard() {
           />
           <RhythmRow
             href="/desk?tab=essays"
+            icon="compost"
             label={isPt ? "Adubo" : "Compost"}
             sublabel={isPt ? "Redação semanal" : "Weekly essay"}
             done={essayDone}

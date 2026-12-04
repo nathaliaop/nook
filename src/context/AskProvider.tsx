@@ -95,6 +95,17 @@ function getDefaultRouteContext(
       label: isPt ? "Pontos de atenção" : "Weak spots",
       contextText: "Weak spots review page.",
       language: langFilter,
+      quickPrompts: isPt
+        ? [
+            "Por que continuo confundindo isso?",
+            "Me dê uma dica para memorizar",
+            "Dê 2 exemplos naturais",
+          ]
+        : [
+            "Why do I keep mixing these up?",
+            "Give me a quick memory trick",
+            "Give 2 natural examples",
+          ],
     };
   }
   if (pathname.startsWith("/garden")) {
@@ -102,12 +113,34 @@ function getDefaultRouteContext(
       label: isPt ? "Jardim" : "Garden",
       contextText: "Garden page.",
       language: langFilter,
+      quickPrompts: isPt
+        ? [
+            "Explique um ponto de gramática",
+            "Compare duas palavras parecidas",
+            "Como digo isso de forma natural?",
+          ]
+        : [
+            "Explain a grammar point",
+            "Compare two similar words",
+            "How do I say this naturally?",
+          ],
     };
   }
   return {
     label: "nook",
     contextText: "General Japanese and French study question.",
     language: langFilter,
+    quickPrompts: isPt
+      ? [
+          "Explique um ponto de gramática",
+          "Compare duas palavras parecidas",
+          "Como digo isso de forma natural?",
+        ]
+      : [
+          "Explain a grammar point",
+          "Compare two similar words",
+          "How do I say this naturally?",
+        ],
   };
 }
 
