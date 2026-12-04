@@ -2209,3 +2209,39 @@ export async function translateReadingArticle(params: {
   return { title, titleRuby, blurb, paragraphs };
 }
 
+/**
+ * Translate a highlighted phrase or sentence from a Desk Read story into natural
+ * English or Brazilian Portuguese using the fast model (~$0.0001 per sentence).
+ */
+export async function translateHighlightSelection(params: {
+  text: string;
+  language: Language;
+  uiLocale?: UiLocale;
+}): Promise<string | null> {
+  if (!isOpenRouterConfigured()) return null;
+  const clean = params.text.trim().slice(0, 420);
+  if (!clean) return null;
+
+  const isPt = params.uiLocale === "pt";
+  const targetLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "natural English";
+  const sourceLang = params.language === "JP" ? "Japanese" : "French";
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    surface: "reading",
+    uiLocale: params.uiLocale,
+    system: [
+      `You are a concise ${sourceLang} translator.`,
+      `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`,
+      "Return ONLY the translation text with no quotes, labels, or extra explanation.",
+      CLEAN_TYPOGRAPHY_RULE,
+    ].join(" "),
+    user: clean,
+    timeoutMs: 12_000,
+  });
+
+  const out = raw.trim().replace(/^["“]|["”]$/g, "").trim();
+  return out || null;
+}
+
+

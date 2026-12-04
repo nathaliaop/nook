@@ -60,6 +60,25 @@ interface ActiveWordPopover {
   top: number;
   left: number;
   loading?: boolean;
+  isSelection?: boolean;
+}
+
+interface SelectionAction {
+  text: string;
+  top: number;
+  left: number;
+}
+
+function hasActiveTextSelection(): boolean {
+  if (typeof window === "undefined") return false;
+  const sel = window.getSelection();
+  return Boolean(sel && !sel.isCollapsed && sel.toString().trim().length > 0);
+}
+
+function extractCleanSelectionText(range: Range): string {
+  const frag = range.cloneContents();
+  frag.querySelectorAll("rt, rp").forEach((node) => node.remove());
+  return (frag.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 interface HighlightSpan {
@@ -465,7 +484,7 @@ export function GradedReaderView({
   );
   const [showAllFurigana, setShowAllFurigana] = useState(false);
   const [peekedWords, setPeekedWords] = useState<Record<string, boolean>>({});
-  const [shownTranslations, setShownTranslations] = useState<Record<number, boolean>>({});
+  const [selectionAction, setSelectionAction] = useState<SelectionAction | null>(null);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [activeEvidence, setActiveEvidence] = useState<{
     paragraphIndex: number;
@@ -887,10 +906,12 @@ export function GradedReaderView({
     entry: WordDefinitionEntry,
     el: HTMLElement
   ) => {
+    if (hasActiveTextSelection()) return;
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
     }
+    setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
     setActivePopover({ key, entry, top, left });
   };
@@ -902,10 +923,12 @@ export function GradedReaderView({
     contextSentence: string,
     el: HTMLElement
   ) => {
+    if (hasActiveTextSelection()) return;
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
     }
+    setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
     const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}`;
     const cached = wordLookupCacheRef.current.get(cacheKey);
@@ -996,6 +1019,160 @@ export function GradedReaderView({
     }
   };
 
+  // Detect highlighted text inside story paragraphs (mobile press-and-hold or desktop drag)
+  useEffect(() => {
+    let debounceTimer: number | null = null;
+
+    const updateSelectionAction = () => {
+      const container = storyContainerRef.current;
+      const sel = window.getSelection();
+      if (!container || !sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setSelectionAction(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const anchorIn = container.contains(range.startContainer);
+      const focusIn = container.contains(range.endContainer);
+      if (!anchorIn && !focusIn) {
+        setSelectionAction(null);
+        return;
+      }
+      const cleanText = extractCleanSelectionText(range).slice(0, 420);
+      if (cleanText.length < 2) {
+        setSelectionAction(null);
+        return;
+      }
+
+      const box = container.getBoundingClientRect();
+      const rects = range.getClientRects();
+      const targetRect =
+        rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
+      if (targetRect.width === 0 && targetRect.height === 0) {
+        setSelectionAction(null);
+        return;
+      }
+
+      const top = Math.max(8, targetRect.bottom - box.top + 8);
+      const rawLeft = targetRect.left - box.left;
+      const maxLeft = Math.max(8, box.width - 170);
+      const left = Math.max(8, Math.min(rawLeft, maxLeft));
+
+      setActivePopover(null);
+      setSelectionAction({ text: cleanText, top, left });
+    };
+
+    const scheduleUpdate = () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(updateSelectionAction, 120);
+    };
+
+    document.addEventListener("selectionchange", scheduleUpdate);
+    document.addEventListener("mouseup", scheduleUpdate);
+    document.addEventListener("touchend", scheduleUpdate);
+    return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      document.removeEventListener("selectionchange", scheduleUpdate);
+      document.removeEventListener("mouseup", scheduleUpdate);
+      document.removeEventListener("touchend", scheduleUpdate);
+    };
+  }, []);
+
+  const handleTranslateSelection = async (sel: SelectionAction) => {
+    const container = storyContainerRef.current;
+    const box = container?.getBoundingClientRect();
+    const maxLeft = box ? Math.max(8, box.width - 296) : 12;
+    const left = Math.max(8, Math.min(sel.left, maxLeft));
+    const top = sel.top;
+    const key = `sel-${sel.text.slice(0, 40)}`;
+    const cacheKey = `${reading.language}:${locale}:sel:${sel.text.toLowerCase()}`;
+
+    setSelectionAction(null);
+    window.getSelection()?.removeAllRanges();
+
+    const cached = wordLookupCacheRef.current.get(cacheKey);
+    if (cached) {
+      setActivePopover({ key, entry: cached, top, left, isSelection: true });
+      return;
+    }
+
+    const reqId = ++lookupReqIdRef.current;
+    setActivePopover({
+      key,
+      entry: {
+        key: cacheKey,
+        word: sel.text,
+        meaning: locale === "pt" ? "Traduzindo..." : "Translating...",
+        fromGlossary: false,
+      },
+      top,
+      left,
+      loading: true,
+      isSelection: true,
+    });
+
+    try {
+      const res = await fetch("/api/read/lookup-word", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          word: sel.text,
+          language: reading.language,
+          uiLocale: locale,
+        }),
+      });
+      const data = (await res.json()) as {
+        word?: string;
+        meaning?: string;
+        error?: string;
+      };
+      if (lookupReqIdRef.current !== reqId) return;
+      if (!res.ok || !data.meaning) {
+        setActivePopover({
+          key,
+          entry: {
+            key: cacheKey,
+            word: sel.text,
+            meaning:
+              data.error ||
+              (locale === "pt"
+                ? "Não foi possível traduzir este trecho."
+                : "Could not translate this selection."),
+            fromGlossary: false,
+          },
+          top,
+          left,
+          isSelection: true,
+        });
+        return;
+      }
+      const entry: WordDefinitionEntry = {
+        key: cacheKey,
+        word: sel.text,
+        meaning: data.meaning,
+        fromGlossary: false,
+      };
+      wordLookupCacheRef.current.set(cacheKey, entry);
+      setActivePopover({ key, entry, top, left, isSelection: true });
+    } catch {
+      if (lookupReqIdRef.current !== reqId) return;
+      setActivePopover({
+        key,
+        entry: {
+          key: cacheKey,
+          word: sel.text,
+          meaning:
+            locale === "pt"
+              ? "Sem conexão para traduzir agora."
+              : "Unable to translate this selection right now.",
+          fromGlossary: false,
+        },
+        top,
+        left,
+        isSelection: true,
+      });
+    }
+  };
+
   const goToChapter = (nextIdx: number) => {
     stopAudio();
     teardownMp3();
@@ -1004,9 +1181,9 @@ export function GradedReaderView({
     setAudioEngine("tts");
     setChunkIdx(0);
     setActivePopover(null);
+    setSelectionAction(null);
     const clamped = Math.min(Math.max(0, nextIdx), totalChapters - 1);
     setChapterIdx(clamped);
-    setShownTranslations({});
     setPeekedWords({});
     setGlossaryOpen(false);
     setActiveEvidence(null);
@@ -1080,30 +1257,6 @@ export function GradedReaderView({
     }
   };
 
-  const hasAnyTranslation = useMemo(
-    () =>
-      chapter.paragraphs.some(
-        (p, idx) => Boolean((ptChapter?.paragraphTranslations[idx] ?? p.english).trim())
-      ),
-    [chapter.paragraphs, ptChapter?.paragraphTranslations]
-  );
-
-  const allTranslationsShown =
-    hasAnyTranslation &&
-    chapter.paragraphs.every((_, idx) => Boolean(shownTranslations[idx]));
-
-  const toggleAllTranslations = () => {
-    if (allTranslationsShown) {
-      setShownTranslations({});
-    } else {
-      const next: Record<number, boolean> = {};
-      chapter.paragraphs.forEach((_, idx) => {
-        next[idx] = true;
-      });
-      setShownTranslations(next);
-    }
-  };
-
   const hasAudioProgress =
     audioEngine === "mp3" ? mp3Time > 0.5 : chunkIdx > 0;
 
@@ -1140,15 +1293,6 @@ export function GradedReaderView({
               className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
             >
               {showAllFurigana ? t.desk.smartFurigana : t.desk.allFurigana}
-            </button>
-          )}
-          {hasAnyTranslation && (
-            <button
-              type="button"
-              onClick={toggleAllTranslations}
-              className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-            >
-              {allTranslationsShown ? t.desk.hideTranslation : t.desk.showTranslation}
             </button>
           )}
         </div>
@@ -1399,11 +1543,9 @@ export function GradedReaderView({
           )}
         </header>
 
-        {/* Story paragraphs + tap-for-definition popover */}
+        {/* Story paragraphs + tap-for-definition & highlight-to-translate */}
         <div ref={storyContainerRef} className="relative space-y-5">
           {chapter.paragraphs.map((para, pIdx) => {
-            const translationVisible = Boolean(shownTranslations[pIdx]);
-            const paraTranslation = ptChapter?.paragraphTranslations[pIdx] ?? para.english;
             const isActiveAudioPara = activeAudioParagraphIdx === pIdx;
             const isEvidencePara = activeEvidence?.paragraphIndex === pIdx;
             const evidenceRange =
@@ -1467,42 +1609,39 @@ export function GradedReaderView({
                     highlightRange={evidenceRange}
                   />
                 </p>
-
-                {paraTranslation.trim() ? (
-                  translationVisible ? (
-                    <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                      <p>{paraTranslation}</p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShownTranslations((prev) => ({ ...prev, [pIdx]: false }))
-                        }
-                        className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-                      >
-                        {t.common.hide}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShownTranslations((prev) => ({ ...prev, [pIdx]: true }))
-                      }
-                      className="text-[11px] text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink-muted)]"
-                    >
-                      {t.desk.translationButton}
-                    </button>
-                  )
-                ) : null}
               </div>
             );
           })}
+
+          {selectionAction && (
+            <div
+              data-nook-selection-bar
+              style={{ top: selectionAction.top, left: selectionAction.left }}
+              className="absolute z-20"
+            >
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  // Prevent clearing the browser selection before click fires
+                  e.preventDefault();
+                }}
+                onClick={() => void handleTranslateSelection(selectionAction)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] shadow-lg transition-colors hover:bg-[var(--nook-accent-soft)]"
+              >
+                <span>
+                  {locale === "pt" ? "Traduzir trecho" : "Translate selection"}
+                </span>
+              </button>
+            </div>
+          )}
 
           {activePopover && (
             <div
               data-nook-word-popover
               style={{ top: activePopover.top, left: activePopover.left }}
-              className="absolute z-20 w-60 max-w-[calc(100%-16px)] rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs shadow-xl"
+              className={`absolute z-20 max-w-[calc(100%-16px)] rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs shadow-xl ${
+                activePopover.isSelection ? "w-72" : "w-60"
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-baseline gap-1.5">
