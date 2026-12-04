@@ -120,17 +120,31 @@ function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
 const SKIP_SNOOZE_STORAGE_KEY = "nook_skipped_until_v1";
 const SKIP_SNOOZE_MS = 60 * 60 * 1000;
 
-function readActiveSkippedMap(now: number): Record<string, number> {
+interface SkippedEntry {
+  until: number;
+  studyDate: string;
+  lockedForDay?: boolean;
+}
+
+function readActiveSkippedMap(now: number, studyDate: string): Record<string, SkippedEntry> {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(SKIP_SNOOZE_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const active: Record<string, number> = {};
-    for (const [id, until] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof until === "number" && Number.isFinite(until) && until > now) {
-        active[id] = until;
+    const active: Record<string, SkippedEntry> = {};
+    for (const [id, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof val === "number" && Number.isFinite(val) && val > now) {
+        active[id] = { until: val, studyDate };
+      } else if (val && typeof val === "object" && !Array.isArray(val)) {
+        const entry = val as Partial<SkippedEntry>;
+        if (entry.studyDate !== studyDate) continue;
+        if (entry.lockedForDay) {
+          active[id] = { until: entry.until ?? now, studyDate, lockedForDay: true };
+        } else if (typeof entry.until === "number" && Number.isFinite(entry.until) && entry.until > now) {
+          active[id] = { until: entry.until, studyDate };
+        }
       }
     }
     return active;
@@ -139,7 +153,7 @@ function readActiveSkippedMap(now: number): Record<string, number> {
   }
 }
 
-function writeSkippedMap(map: Record<string, number>): void {
+function writeSkippedMap(map: Record<string, SkippedEntry>): void {
   if (typeof window === "undefined") return;
   try {
     if (Object.keys(map).length === 0) {
@@ -201,15 +215,16 @@ export function StudyStream() {
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
-  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, number>>(() =>
-    readActiveSkippedMap(nowMs)
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
+  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, SkippedEntry>>(() =>
+    readActiveSkippedMap(nowMs, todayKey)
   );
   const skippedIds = useMemo(
     () =>
       Object.entries(skippedUntilMap)
-        .filter(([, until]) => until > nowMs)
+        .filter(([, entry]) => entry.studyDate === todayKey && (entry.lockedForDay || entry.until > nowMs))
         .map(([id]) => id),
-    [skippedUntilMap, nowMs]
+    [skippedUntilMap, nowMs, todayKey]
   );
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
@@ -217,12 +232,14 @@ export function StudyStream() {
   } | null>(null);
 
   useEffect(() => {
-    const active: Record<string, number> = {};
-    for (const [id, until] of Object.entries(skippedUntilMap)) {
-      if (until > nowMs) active[id] = until;
+    const active: Record<string, SkippedEntry> = {};
+    for (const [id, entry] of Object.entries(skippedUntilMap)) {
+      if (entry.studyDate === todayKey && (entry.lockedForDay || entry.until > nowMs)) {
+        active[id] = entry;
+      }
     }
     writeSkippedMap(active);
-  }, [skippedUntilMap, nowMs]);
+  }, [skippedUntilMap, nowMs, todayKey]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -486,6 +503,25 @@ export function StudyStream() {
             : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
           : null);
 
+      // If this completes the regular stream for today, lock any active skipped
+      // cards for the rest of today so they do not reappear after 1 hour.
+      if (!effectiveSavedMode && !focusUnitId && isRight && regularQueue.length <= 1) {
+        setSkippedUntilMap((prev) => {
+          let changed = false;
+          const next: Record<string, SkippedEntry> = {};
+          for (const [id, entry] of Object.entries(prev)) {
+            if (entry.studyDate !== todayKey) continue;
+            if (!entry.lockedForDay && entry.until > nowMs) {
+              next[id] = { ...entry, lockedForDay: true };
+              changed = true;
+            } else if (entry.lockedForDay) {
+              next[id] = entry;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }
+
       if (!msg) {
         advance(itemStaysInQueue);
         return;
@@ -501,9 +537,11 @@ export function StudyStream() {
       effectiveSavedMode,
       focusUnitId,
       locale,
+      nowMs,
       recordRep,
-      removeFromSavedForLater,
+      regularQueue.length,
       savedItems.length,
+      todayKey,
     ]
   );
 
@@ -513,9 +551,35 @@ export function StudyStream() {
     clearThread(getStudyThreadKey(currentItem.id));
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
+    if (!effectiveSavedMode && !focusUnitId && regularQueue.length <= 1) {
+      setSkippedUntilMap((prev) => {
+        let changed = false;
+        const next: Record<string, SkippedEntry> = {};
+        for (const [id, entry] of Object.entries(prev)) {
+          if (entry.studyDate !== todayKey) continue;
+          if (!entry.lockedForDay && entry.until > nowMs) {
+            next[id] = { ...entry, lockedForDay: true };
+            changed = true;
+          } else if (entry.lockedForDay) {
+            next[id] = entry;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
     saveForLater(currentItem.id);
     advance(false);
-  }, [advance, clearThread, currentItem, saveForLater]);
+  }, [
+    advance,
+    clearThread,
+    currentItem,
+    effectiveSavedMode,
+    focusUnitId,
+    nowMs,
+    regularQueue.length,
+    saveForLater,
+    todayKey,
+  ]);
 
   const handleSkipCurrent = useCallback(() => {
     if (!currentItem) return;
@@ -526,10 +590,34 @@ export function StudyStream() {
     setToastMsg(null);
     const skippedId = currentItem.id;
     const expiresAt = Date.now() + SKIP_SNOOZE_MS;
-    setSkippedUntilMap((prev) => ({ ...prev, [skippedId]: expiresAt }));
+    const finishingRegularToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    setSkippedUntilMap((prev) => {
+      const next: Record<string, SkippedEntry> = {};
+      for (const [id, entry] of Object.entries(prev)) {
+        if (entry.studyDate !== todayKey) continue;
+        if (entry.lockedForDay || entry.until > nowMs) {
+          next[id] = finishingRegularToday ? { ...entry, lockedForDay: true } : entry;
+        }
+      }
+      next[skippedId] = {
+        until: expiresAt,
+        studyDate: todayKey,
+        ...(finishingRegularToday ? { lockedForDay: true } : {}),
+      };
+      return next;
+    });
     setLastSkippedUndo({ itemId: skippedId, wasSavedMode: effectiveSavedMode });
     advance(false);
-  }, [advance, clearThread, currentItem, effectiveSavedMode]);
+  }, [
+    advance,
+    clearThread,
+    currentItem,
+    effectiveSavedMode,
+    focusUnitId,
+    nowMs,
+    regularQueue.length,
+    todayKey,
+  ]);
 
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
@@ -892,7 +980,6 @@ export function StudyStream() {
     return st !== "locked";
   });
 
-  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const todayEffort =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
@@ -1270,36 +1357,7 @@ export function StudyStream() {
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
-          {skippedIds.length > 0 && !effectiveSavedMode ? (
-            <>
-              <div className="text-base font-semibold text-[var(--nook-ink)]">
-                {locale === "pt"
-                  ? "Os outros cartões estão em dia"
-                  : "All other cards are caught up"}
-              </div>
-              <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                {locale === "pt"
-                  ? `Você pulou ${skippedIds.length} ${skippedIds.length === 1 ? "cartão" : "cartões"} por 1 hora.`
-                  : `You skipped ${skippedIds.length} ${skippedIds.length === 1 ? "card" : "cards"} for 1 hour.`}
-              </p>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSkippedUntilMap({});
-                    setLastSkippedUndo(null);
-                    setCursor(0);
-                    resetLocalCard();
-                  }}
-                  className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:opacity-90"
-                >
-                  {locale === "pt"
-                    ? `Trazer cartões pulados de volta (${skippedIds.length})`
-                    : `Bring back skipped cards (${skippedIds.length})`}
-                </button>
-              </div>
-            </>
-          ) : focusUnit && !effectiveSavedMode ? (
+          {focusUnit && !effectiveSavedMode ? (
             <>
               <div className="text-sm font-medium text-[var(--nook-ink)]">
                 {locale === "pt"
@@ -1348,12 +1406,12 @@ export function StudyStream() {
                 )}
               </div>
             </>
-          ) : savedItems.length > 0 ? (
+          ) : visibleSavedItems.length > 0 ? (
             <>
               <div className="text-base font-semibold text-[var(--nook-ink)]">
                 {locale === "pt"
-                  ? `${savedItems.length} ${savedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
-                  : `${savedItems.length} ${savedItems.length === 1 ? "card" : "cards"} saved for later`}
+                  ? `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
+                  : `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later`}
               </div>
               <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                 {locale === "pt"
@@ -1371,8 +1429,8 @@ export function StudyStream() {
                   className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                 >
                   {locale === "pt"
-                    ? `Estudar salvos (${savedItems.length}) →`
-                    : `Study saved cards (${savedItems.length}) →`}
+                    ? `Estudar salvos (${visibleSavedItems.length}) →`
+                    : `Study saved cards (${visibleSavedItems.length}) →`}
                 </button>
               </div>
             </>
