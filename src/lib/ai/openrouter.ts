@@ -2143,7 +2143,7 @@ export async function translateReadingArticle(params: {
           .join(" ");
 
   const raw = await callOpenRouter({
-    model: getEssayModel(),
+    model: getFastModel(),
     surface: "reading",
     uiLocale: params.uiLocale,
     system: systemPrompt,
