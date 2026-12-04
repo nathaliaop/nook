@@ -38,11 +38,15 @@ function RhythmRow({ href, label, sublabel, done, meta }: RhythmRowProps) {
         >
           ✓
         </span>
-        <span className="truncate">
+        <span
+          className={`truncate ${
+            done ? "line-through decoration-[var(--nook-border-strong)]" : ""
+          }`}
+        >
           <span
             className={`font-medium transition-colors ${
               done
-                ? "text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-border-strong)]"
+                ? "text-[var(--nook-ink-muted)]"
                 : "text-[var(--nook-ink)] group-hover:text-[var(--nook-accent)]"
             }`}
           >
