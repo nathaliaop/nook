@@ -100,6 +100,95 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "Example starters: « Avant, j’habitais... », « Avant, je ne faisais jamais... mais un jour j’ai décidé de... ».",
     },
   },
+  {
+    id: "defi31-cloze-2",
+    unitId: "defi-3-1",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U1 - Cloze",
+    payload: {
+      cue: "Form the past participle of garder with avoir (watch COD agreement before the verb!)",
+      before: "Les lettres que ma grand-mère a",
+      baseVerb: "garder",
+      after: "racontent son arrivée en France.",
+      acceptedAnswers: ["gardées"],
+      answerDisplay: "gardées",
+      explanation:
+        "With avoir, the past participle agrees when the direct object (les lettres, feminine plural) comes BEFORE the verb via que → gardées.",
+      askHint: "Find the COD before the verb: que refers to « les lettres » (f.pl.), so add -es.",
+    },
+  },
+  {
+    id: "defi31-nuance-1",
+    unitId: "defi-3-1",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U1 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence avoids repeating « parcours » (masculine singular) correctly using a possessive pronoun (“His path is very different from mine”)?",
+      options: [
+        {
+          text: "Son parcours est très différent du mien.",
+          correct: true,
+          explanation:
+            "Correct! différent de + le mien contracts de + le into du, giving « du mien ».",
+        },
+        {
+          text: "Son parcours est très différent de le mien.",
+          correct: false,
+          explanation:
+            "In French, de + le always contracts to du, including before possessive pronouns (du mien, du tien, du sien).",
+        },
+        {
+          text: "Son parcours est très différent de la mienne.",
+          correct: false,
+          explanation:
+            "un parcours is masculine singular, so the possessive pronoun must be masculine (du mien), not feminine (de la mienne).",
+        },
+      ],
+      askHint: "Remember contractions with possessive pronouns: de + le mien → du mien, à + le mien → au mien.",
+    },
+  },
+  {
+    id: "defi31-transform-2",
+    unitId: "defi-3-1",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U1 - Transform",
+    payload: {
+      cue: "Rewrite this relocation plan using envisager de + infinitif (considering doing)",
+      sourceSentence: "Je pense partir vivre un an au Québec l’année prochaine.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "J’envisage de partir vivre un an au Québec l’année prochaine.",
+      requiredKeywords: ["envisage de", "partir"],
+      explanation:
+        "envisager de + infinitif (or avoir l’intention de + infinitif) expresses a concrete future project more precisely than plain penser + infinitif.",
+      askHint: "Do not forget the preposition de after envisager: j’envisage de + infinitif.",
+    },
+  },
+  {
+    id: "defi31-produce-2",
+    unitId: "defi-3-1",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U1 - Produce",
+    payload: {
+      cue: "My sister’s routine is calmer than mine: she lives in the countryside whereas I work in the city.",
+      patternHint: "Pattern: ... le mien / la mienne / du mien ... alors que / tandis que ...",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer:
+        "La vie de ma sœur est plus calme que la mienne : elle vit à la campagne alors que je travaille en ville.",
+      requiredKeywords: ["le mien", "la mienne", "du mien", "les miens", "les miennes", "alors qu", "tandis qu"],
+      explanation:
+        "Pair a possessive pronoun (le mien / la mienne) to avoid repetition with alors que or tandis que (+ indicatif) to contrast two lifestyles.",
+      askHint: "Match the possessive pronoun to the noun it replaces (la vie → la mienne, le rythme → le mien).",
+    },
+  },
 
   // ==================== Défi 3 U2 (Traditions et contes) ====================
   {
@@ -208,6 +297,94 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       askHint: "Remember nous/vous subjunctive ends in -ions/-iez (prenions, fassions, soyons).",
     },
   },
+  {
+    id: "defi32-cloze-1",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Cloze",
+    payload: {
+      cue: "Conjugate faire in the subjonctif présent (nous) after il faut que",
+      before: "Pour garder nos traditions vivantes, il faut que nous",
+      baseVerb: "faire",
+      after: "découvrir ces contes aux plus jeunes.",
+      acceptedAnswers: ["fassions"],
+      answerDisplay: "fassions",
+      explanation:
+        "faire has an irregular subjunctive stem fass- for all persons: que je fasse, que nous fassions, qu’ils fassent.",
+      askHint: "Irregular stem of faire in subjonctif = fass- + -ions for nous.",
+    },
+  },
+  {
+    id: "defi32-nuance-2",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U2 - Nuance",
+    payload: {
+      prompt:
+        "How do you replace « aux enfants » (COI) and « de ces contes » (en) in « Le griot explique le sens de ces contes aux enfants »?",
+      options: [
+        {
+          text: "Le griot leur en explique le sens.",
+          correct: true,
+          explanation:
+            "Correct! COI (lui / leur) always precedes en (and y), giving « leur en explique ».",
+        },
+        {
+          text: "Le griot en leur explique le sens.",
+          correct: false,
+          explanation:
+            "en always comes last right before the verb, never before lui or leur.",
+        },
+        {
+          text: "Le griot les leur explique le sens.",
+          correct: false,
+          explanation:
+            "Here « de ces contes » is introduced by de, so it is replaced by en, not COD les (and you would not keep both les and le sens).",
+        },
+      ],
+      askHint: "French double pronoun order ends with: lui / leur → y → en → verb.",
+    },
+  },
+  {
+    id: "defi32-transform-2",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Transform",
+    payload: {
+      cue: "Put the spotlight on « cette légende » (direct object) using c’est ... que",
+      sourceSentence: "Les anciens racontent cette légende chaque hiver autour du feu.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "C’est cette légende que les anciens racontent chaque hiver autour du feu.",
+      requiredKeywords: ["c’est", "c'est", "cette légende que"],
+      explanation:
+        "To emphasize a direct object (cette légende), frame it with C’est + [element] + que + subject + verb.",
+      askHint: "Highlighting a subject → c’est ... qui. Highlighting a direct object → c’est ... que.",
+    },
+  },
+  {
+    id: "defi32-produce-2",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Produce",
+    payload: {
+      cue: "As for him, he loves old legends, and without them we would forget our history.",
+      patternHint: "Pattern: Lui / Moi / Eux, ... + sans elles / avec eux / chez moi ...",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer: "Lui, il adore les légendes anciennes, et sans elles, on oublierait notre histoire.",
+      requiredKeywords: ["lui", "moi", "toi", "eux", "elles", "sans ", "avec ", "chez "],
+      explanation:
+        "Stressed (tonic) pronouns (moi, toi, lui, elle, nous, vous, eux, elles) are used after prepositions (sans elles, avec eux) and at the start of a clause for emphasis.",
+      askHint: "Never use il/ils after a preposition: say avec lui, sans elles, chez eux.",
+    },
+  },
 
   // ==================== Défi 3 U3 (Les mots venus d’ailleurs) ====================
   {
@@ -298,6 +475,114 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "Never place the conditionnel directly after si: use imparfait in the si-clause and conditionnel présent in the result clause.",
       askHint:
         "Examples: « Si j’avais le temps, j’apprendrais... », « Si je vivais à Montréal, je parlerais... ».",
+    },
+  },
+  {
+    id: "defi33-cloze-1",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U3 - Cloze",
+    payload: {
+      cue: "Conjugate perdre in the conditionnel présent (nous) for an imaginary hypothesis",
+      before: "Si nous parlions tous la même langue, nous",
+      baseVerb: "perdre",
+      after: "une grande richesse culturelle.",
+      acceptedAnswers: ["perdrions"],
+      answerDisplay: "perdrions",
+      explanation:
+        "In a present hypothetical sentence (si + imparfait), the result clause takes the conditionnel présent: future stem perdr- + imparfait ending -ions → perdrions.",
+      askHint: "Rule: Si + imparfait (parlions) → conditionnel présent (perdrions).",
+    },
+  },
+  {
+    id: "defi33-cloze-2",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U3 - Cloze",
+    payload: {
+      cue: "Conjugate être in the subjonctif présent after a negative opinion verb (je ne pense pas que)",
+      before: "Je crois que le latin aide, mais je ne pense pas qu’il",
+      baseVerb: "être",
+      after: "obligatoire pour aimer le français.",
+      acceptedAnswers: ["soit"],
+      answerDisplay: "soit",
+      explanation:
+        "Affirmative opinion (je crois que) takes the indicatif (aide), while negative opinion (je ne pense pas que) signals doubt and triggers the subjonctif (soit).",
+      askHint: "Affirmative penser/croire que → indicatif. Negative → subjonctif.",
+    },
+  },
+  {
+    id: "defi33-nuance-2",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U3 - Nuance",
+    payload: {
+      prompt:
+        "Choose the correct compound relative pronoun for “the dictionary in which I found this borrowed word” (un dictionnaire, m.s.):",
+      options: [
+        {
+          text: "Voici le dictionnaire dans lequel j’ai trouvé ce mot emprunté.",
+          correct: true,
+          explanation:
+            "Correct! After a preposition like dans referring to a masculine singular thing (le dictionnaire), use dans lequel.",
+        },
+        {
+          text: "Voici le dictionnaire auquel j’ai trouvé ce mot emprunté.",
+          correct: false,
+          explanation:
+            "auquel contracts à + lequel (used with verbs taking à like s’intéresser à), not for « inside the dictionary » (dans lequel).",
+        },
+        {
+          text: "Voici le dictionnaire dans qui j’ai trouvé ce mot emprunté.",
+          correct: false,
+          explanation:
+            "After a preposition, qui is reserved for people. For objects or concepts, use lequel / laquelle / lesquels / lesquelles.",
+        },
+      ],
+      askHint: "Preposition + thing → lequel / laquelle / lesquels / lesquelles (matching gender and number).",
+    },
+  },
+  {
+    id: "defi33-transform-1",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U3 - Transform",
+    payload: {
+      cue: "Combine these two sentences using a compound relative pronoun (avec lequel)",
+      sourceSentence: "C’est un dictionnaire étymologique. Je travaille souvent avec ce dictionnaire.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "C’est un dictionnaire étymologique avec lequel je travaille souvent.",
+      requiredKeywords: ["avec lequel", "travaille"],
+      explanation:
+        "Replace « avec ce dictionnaire » (masculine singular thing) with avec lequel to join the two sentences cleanly.",
+      askHint: "Keep the preposition (avec) and match lequel to un dictionnaire (m.s.).",
+    },
+  },
+  {
+    id: "defi33-produce-2",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U3 - Produce",
+    payload: {
+      cue: "Several regional languages still survive, and certain everyday words come from Arabic.",
+      patternHint: "Pattern: Plusieurs / Quelques + [nom pluriel], et certains / certaines / chacun ...",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer:
+        "Plusieurs langues régionales survivent encore, et certains mots du quotidien viennent de l’arabe.",
+      requiredKeywords: ["plusieurs", "certains", "certaines", "quelques", "chacun"],
+      explanation:
+        "Indefinite determiners and pronouns (plusieurs, quelques, certain(e)s, chacun) quantify languages and borrowings naturally without inventing exact statistics.",
+      askHint: "Remember verb agreement: plusieurs / certains → plural verb, chacun → singular verb.",
     },
   },
 
@@ -396,6 +681,114 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "Useful markers: déjà, encore jamais, à peine (e.g., « le concert avait déjà commencé »).",
     },
   },
+  {
+    id: "defi34-cloze-1",
+    unitId: "defi-3-4",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U4 - Cloze",
+    payload: {
+      cue: "Conjugate commencer in the plus-que-parfait (il) to mark an action completed earlier in the past",
+      before: "Quand les retardataires sont entrés dans la salle, l’orchestre",
+      baseVerb: "commencer",
+      after: "à jouer depuis cinq minutes.",
+      acceptedAnswers: ["avait commencé"],
+      answerDisplay: "avait commencé",
+      explanation:
+        "Plus-que-parfait = auxiliary avoir/être in the imparfait (avait) + past participle (commencé) for an event that happened before another past moment (sont entrés).",
+      askHint: "Imparfait of avoir (il avait) + past participle of commencer (commencé).",
+    },
+  },
+  {
+    id: "defi34-cloze-2",
+    unitId: "defi-3-4",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U4 - Cloze",
+    payload: {
+      cue: "Form the participe présent (invariable -ant without en) of mêler to characterize a show",
+      before: "C’est un cirque contemporain",
+      baseVerb: "mêler",
+      after: "acrobaties, musique vivante et théâtre.",
+      acceptedAnswers: ["mêlant"],
+      answerDisplay: "mêlant",
+      explanation:
+        "The participe présent (nous mêlons → mêlant) is invariable and concisely replaces « qui mêle » in cultural reviews and programs.",
+      askHint: "Take the nous present form (nous mêlons), drop -ons, and add -ant.",
+    },
+  },
+  {
+    id: "defi34-nuance-2",
+    unitId: "defi-3-4",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U4 - Nuance",
+    payload: {
+      prompt:
+        "How do you correctly say “After bowing to the audience, the actors left the stage” using après + infinitif passé?",
+      options: [
+        {
+          text: "Après avoir salué le public, les comédiens ont quitté la scène.",
+          correct: true,
+          explanation:
+            "Correct! Unlike avant de + infinitif présent, après always requires the infinitif passé (avoir / être + past participle).",
+        },
+        {
+          text: "Après saluer le public, les comédiens ont quitté la scène.",
+          correct: false,
+          explanation:
+            "French never uses a simple infinitive after après: you must use the infinitif passé (après avoir salué).",
+        },
+        {
+          text: "Après de saluer le public, les comédiens ont quitté la scène.",
+          correct: false,
+          explanation:
+            "après does not take de, and it always pairs with the infinitif passé (après avoir salué).",
+        },
+      ],
+      askHint: "Contrast: avant de + infinitif (avant de monter sur scène) vs. après + infinitif passé (après avoir salué).",
+    },
+  },
+  {
+    id: "defi34-transform-2",
+    unitId: "defi-3-4",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U4 - Transform",
+    payload: {
+      cue: "Make this review sentence more concise by replacing « qui propose » with a participe présent",
+      sourceSentence: "C’est une compagnie qui propose des créations originales chaque saison.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "C’est une compagnie proposant des créations originales chaque saison.",
+      requiredKeywords: ["compagnie", "proposant"],
+      explanation:
+        "Dropping qui and converting the verb into its invariable participe présent (proposant) gives French reviews an idiomatic, compact style.",
+      askHint: "Replace « qui propose » with the -ant form of proposer (proposant).",
+    },
+  },
+  {
+    id: "defi34-produce-2",
+    unitId: "defi-3-4",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U4 - Produce",
+    payload: {
+      cue: "Before going on stage, the singer took a deep breath while the audience applauded.",
+      patternHint: "Pattern: Avant de + [infinitif] / Après + [infinitif passé], ... pendant que / au moment où ...",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer:
+        "Avant de monter sur scène, la chanteuse a respiré profondément pendant que le public applaudissait.",
+      requiredKeywords: ["avant de", "après avoir", "après être", "pendant qu", "au moment où"],
+      explanation:
+        "Combine avant de + infinitif (or après + infinitif passé) with pendant que or au moment où to sequence stage events cleanly.",
+      askHint: "Use imparfait after pendant que for a background action happening at the same time.",
+    },
+  },
 
   // ==================== Défi 3 U5 (Tous connectés !) ====================
   {
@@ -417,6 +810,114 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "Although my smartphone does me many favors day to day, I decided to turn off notifications after 8 p.m. in order to regain some calm. Despite my doubts at first, this habit has really improved my sleep. I’m delighted that my colleagues respected this rule without any trouble.",
       askHint:
         "Spot bien que + subjonctif présent (rende), pour + infinitif (same subject), malgré + noun, and subjonctif passé (aient respecté).",
+    },
+  },
+  {
+    id: "defi35-cloze-1",
+    unitId: "defi-3-5",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U5 - Cloze",
+    payload: {
+      cue: "Conjugate comprendre in the subjonctif présent after pour que (goal with two different subjects)",
+      before: "Ce professeur publie de courtes vidéos pour que ses élèves",
+      baseVerb: "comprendre",
+      after: "mieux la leçon.",
+      acceptedAnswers: ["comprennent"],
+      answerDisplay: "comprennent",
+      explanation:
+        "When the two clauses have different subjects (ce professeur / ses élèves), express purpose with pour que + subjonctif présent (qu’ils comprennent).",
+      askHint: "Same subject → pour + infinitif. Different subjects → pour que + subjonctif.",
+    },
+  },
+  {
+    id: "defi35-cloze-2",
+    unitId: "defi-3-5",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U5 - Cloze",
+    payload: {
+      cue: "Conjugate avoir in the subjonctif passé to express surprise about a past result",
+      before: "Ça m’étonne que cette campagne en ligne",
+      baseVerb: "avoir",
+      after: "autant d’impact en une seule journée.",
+      acceptedAnswers: ["ait eu"],
+      answerDisplay: "ait eu",
+      explanation:
+        "Subjonctif passé = auxiliary avoir or être in the subjonctif présent (qu’elle ait) + past participle (eu). Use it when the triggered action happened before the main verb.",
+      askHint: "Avoir in subjonctif présent (qu’elle ait) + past participle of avoir (eu) = ait eu.",
+    },
+  },
+  {
+    id: "defi35-nuance-1",
+    unitId: "defi-3-5",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U5 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence correctly expresses concession (“Although smartphones are handy, I prefer reading on paper”)?",
+      options: [
+        {
+          text: "Bien que les smartphones soient pratiques, je préfère lire sur papier.",
+          correct: true,
+          explanation:
+            "Correct! Bien que introduces a full clause and always takes the subjonctif (soient).",
+        },
+        {
+          text: "Malgré que les smartphones sont pratiques, je préfère lire sur papier.",
+          correct: false,
+          explanation:
+            "Avoid « malgré que » in standard French: malgré must be followed directly by a noun (malgré leur côté pratique), never a conjugated clause.",
+        },
+        {
+          text: "Bien que les smartphones sont pratiques, je préfère lire sur papier.",
+          correct: false,
+          explanation:
+            "Bien que always requires the subjonctif (soient), not the indicative (sont).",
+        },
+      ],
+      askHint: "Rule of thumb: bien que / quoique + subjonctif (clause), malgré + noun (no verb).",
+    },
+  },
+  {
+    id: "defi35-transform-1",
+    unitId: "defi-3-5",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U5 - Transform",
+    payload: {
+      cue: "Rewrite this concession using bien que + subjonctif instead of malgré + noun",
+      sourceSentence: "Malgré la lenteur du réseau, ils ont réussi à envoyer le fichier.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "Bien que le réseau soit lent, ils ont réussi à envoyer le fichier.",
+      requiredKeywords: ["bien que", "soit", "lent"],
+      explanation:
+        "Turn the noun phrase (la lenteur du réseau) into a full clause after bien que using être in the subjonctif présent (soit lent).",
+      askHint: "Replace Malgré la lenteur du réseau with Bien que le réseau + [être au subjonctif] + lent.",
+    },
+  },
+  {
+    id: "defi35-produce-1",
+    unitId: "defi-3-5",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U5 - Produce",
+    payload: {
+      cue: "I turn off my phone in the evening so that my family can talk without distractions.",
+      patternHint: "Pattern: ... pour que / afin que + [sujet différent] + [subjonctif présent]",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer:
+        "J’éteins mon téléphone le soir pour que ma famille puisse discuter sans distractions.",
+      requiredKeywords: ["pour qu", "afin qu"],
+      explanation:
+        "Use pour que or afin que + subjonctif when the person doing the first action is different from the person benefiting from the goal.",
+      askHint: "If both clauses share the same subject, use pour / afin de + infinitif instead.",
     },
   },
 
@@ -467,6 +968,113 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "After a past reporting verb (a dit, a expliqué), shift présent → imparfait, passé composé → plus-que-parfait, and futur simple → conditionnel présent.",
       askHint:
         "Example: « Il m’a promis qu’il réduirait ses achats en ligne » (futur → conditionnel).",
+    },
+  },
+  {
+    id: "defi36-cloze-1",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 - Cloze",
+    payload: {
+      cue: "Put partager into the passive voice at the passé composé (watch feminine agreement!)",
+      before: "Cette fausse information",
+      baseVerb: "partager",
+      after: "par des milliers d’internautes.",
+      acceptedAnswers: ["a été partagée"],
+      answerDisplay: "a été partagée",
+      explanation:
+        "Passive passé composé = a été + past participle agreeing with the feminine singular subject (cette fausse information → partagée).",
+      askHint: "Conjugate être in the passé composé (a été) and match partagée to cette fausse information.",
+    },
+  },
+  {
+    id: "defi36-cloze-2",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 - Cloze",
+    payload: {
+      cue: "Conjugate dire in the subjonctif présent after douter que (doubt)",
+      before: "Je doute que cette publicité",
+      baseVerb: "dire",
+      after: "toute la vérité aux consommateurs.",
+      acceptedAnswers: ["dise"],
+      answerDisplay: "dise",
+      explanation:
+        "douter que expresses uncertainty and requires the subjonctif présent: ils disent → qu’elle dise.",
+      askHint: "Certainty (je suis sûr que) → indicatif. Doubt (je doute que) → subjonctif.",
+    },
+  },
+  {
+    id: "defi36-nuance-1",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U6 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence correctly contrasts certainty (indicatif) and doubt (subjonctif) when evaluating a news article?",
+      options: [
+        {
+          text: "Il est évident que cette enquête est sérieuse, mais il est peu probable que la marque réponde vite.",
+          correct: true,
+          explanation:
+            "Correct! il est évident que expresses certainty (+ indicatif: est), while il est peu probable que expresses doubt (+ subjonctif: réponde).",
+        },
+        {
+          text: "Il est évident que cette enquête soit sérieuse, mais il est peu probable que la marque répondra vite.",
+          correct: false,
+          explanation:
+            "Both moods are flipped: il est évident que takes the indicatif (est), and il est peu probable que triggers the subjonctif (réponde).",
+        },
+        {
+          text: "Il est évident que cette enquête est sérieuse, mais il est peu probable que la marque répondra vite.",
+          correct: false,
+          explanation:
+            "il est peu probable que expresses doubt, so it requires the subjonctif (réponde) instead of the future indicative.",
+        },
+      ],
+      askHint: "Certainty (il est évident / certain que) → indicatif. Doubt (il est peu probable / je doute que) → subjonctif.",
+    },
+  },
+  {
+    id: "defi36-transform-1",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 - Transform",
+    payload: {
+      cue: "Convert this direct quote into past reported speech (shift futur simple to conditionnel présent)",
+      sourceSentence: "La marque a promis : « Nous réduirons nos emballages plastiques dès l’an prochain. »",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "La marque a promis qu’elle réduirait ses emballages plastiques dès l’an prochain.",
+      requiredKeywords: ["promis qu", "réduirait"],
+      explanation:
+        "With a past reporting verb (a promis), futur simple (réduirons) backshifts to conditionnel présent (réduirait), and pronouns adjust (nous → elle, nos → ses).",
+      askHint: "Backshift rule: futur simple → conditionnel présent (réduirons → elle réduirait).",
+    },
+  },
+  {
+    id: "defi36-produce-2",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 - Produce",
+    payload: {
+      cue: "This neighborhood repair workshop was created by volunteers and is appreciated by everyone.",
+      patternHint: "Pattern: [Sujet] + [être conjugué] + [participe passé accordé] + par / de ...",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer: "Cet atelier de réparation a été créé par des bénévoles et il est apprécié de tous.",
+      requiredKeywords: ["a été", "ont été", "est ", "sont ", "par ", "de tous"],
+      explanation:
+        "Use être + agreed past participle with par for an action’s agent (créé par des bénévoles) and de for a feeling or state (apprécié de tous).",
+      askHint: "Remember: passive past participle always agrees with the grammatical subject.",
     },
   },
 
@@ -545,6 +1153,94 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "Use à condition que + subjonctif for a strict requirement, or si bien que + indicatif to highlight a tangible result.",
       askHint:
         "Example: « On réduira notre empreinte carbone à condition que les transports publics soient plus fiables. »",
+    },
+  },
+  {
+    id: "defi37-cloze-1",
+    unitId: "defi-3-7",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U7 - Cloze",
+    payload: {
+      cue: "Conjugate détruire in the subjonctif présent after craindre que (fear)",
+      before: "Les agriculteurs craignent que la sécheresse",
+      baseVerb: "détruire",
+      after: "leurs récoltes cet été.",
+      acceptedAnswers: ["détruise", "ne détruise"],
+      answerDisplay: "détruise",
+      explanation:
+        "After verbs of fear or worry with a new subject (craindre que, avoir peur que), use the subjonctif présent: ils détruisent → qu’elle détruise (optional formal « ne explétif » is also accepted).",
+      askHint: "Same subject = craindre de + infinitif. Different subject = craindre que + subjonctif.",
+    },
+  },
+  {
+    id: "defi37-nuance-1",
+    unitId: "defi-3-7",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U7 - Nuance",
+    payload: {
+      prompt:
+        "Which recycling rule accurately means “All packaging goes in the yellow bin, including cardboard boxes, except glass”?",
+      options: [
+        {
+          text: "Tous les emballages vont dans le bac jaune, y compris les boîtes en carton, sauf le verre.",
+          correct: true,
+          explanation:
+            "Correct! y compris marks inclusion (“including”) and sauf marks exclusion (“except”).",
+        },
+        {
+          text: "Tous les emballages vont dans le bac jaune, sauf les boîtes en carton, y compris le verre.",
+          correct: false,
+          explanation:
+            "This reverses the rule: it excludes cardboard boxes and includes glass.",
+        },
+        {
+          text: "Tous les emballages vont dans le bac jaune, excepté les boîtes en carton, à l’exception du verre.",
+          correct: false,
+          explanation:
+            "Both excepté and à l’exception de express exclusion, so neither one translates “including”.",
+        },
+      ],
+      askHint: "Inclusion: y compris / inclus. Exclusion: sauf / excepté / à l’exception de.",
+    },
+  },
+  {
+    id: "defi37-transform-2",
+    unitId: "defi-3-7",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U7 - Transform",
+    payload: {
+      cue: "Rewrite using faute de + noun (due to a lack of) instead of parce qu’il n’y avait pas",
+      sourceSentence: "Le projet écologique a été reporté parce qu’il n’y avait pas assez de financements.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "Le projet écologique a été reporté faute de financements.",
+      requiredKeywords: ["faute de", "financements"],
+      explanation:
+        "faute de + bare noun (no article!) cleanly expresses a missing cause (“for lack of funding”).",
+      askHint: "Drop the article after faute de: faute de temps, faute de moyens, faute de financements.",
+    },
+  },
+  {
+    id: "defi37-produce-2",
+    unitId: "defi-3-7",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U7 - Produce",
+    payload: {
+      cue: "I am afraid that summers will become too hot in our region.",
+      patternHint: "Pattern: J’ai peur que / Je crains que + [sujet] + [subjonctif présent]",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer: "J’ai peur que les étés deviennent trop chauds dans notre région.",
+      requiredKeywords: ["peur qu", "crains qu", "craignons qu", "craignent qu"],
+      explanation:
+        "Expressing fear or anxiety about a different subject (avoir peur que, craindre que) requires the subjonctif présent (deviennent, disparaissent, manquent).",
+      askHint: "Note: French has no future subjunctive, so use the subjonctif présent even for future fears.",
     },
   },
 
@@ -742,6 +1438,95 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "alors que and tandis que take the indicative to contrast two parallel facts. En revanche balances an advantage against a drawback.",
       askHint:
         "Unlike bien que (+ subjonctif), alors que and tandis que always use the indicative.",
+    },
+  },
+  {
+    id: "defi38-cloze-2",
+    unitId: "defi-3-8",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U8 - Cloze",
+    payload: {
+      cue: "Conjugate prendre in the subjonctif présent after a verb of demand (exiger que)",
+      before: "Les salariés exigent que la direction",
+      baseVerb: "prendre",
+      after: "des mesures concrètes contre le bruit.",
+      acceptedAnswers: ["prenne"],
+      answerDisplay: "prenne",
+      explanation:
+        "Verbs of will or demand (exiger que, réclamer que, souhaiter que) with two different subjects trigger the subjonctif présent: ils prennent → qu’elle prenne.",
+      askHint: "Take the ils/elles present stem (prenn-) and add -e for il/elle.",
+    },
+  },
+  {
+    id: "defi38-nuance-2",
+    unitId: "defi-3-8",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U8 - Nuance",
+    payload: {
+      prompt:
+        "Choose the correct mise en relief for “What employees need most is genuine recognition” (avoir besoin de):",
+      options: [
+        {
+          text: "Ce dont les employés ont le plus besoin, c’est d’une vraie reconnaissance.",
+          correct: true,
+          explanation:
+            "Correct! Because avoir besoin takes the preposition de, mise en relief uses ce dont (and repeats de before the noun).",
+        },
+        {
+          text: "Ce que les employés ont le plus besoin, c’est d’une vraie reconnaissance.",
+          correct: false,
+          explanation:
+            "ce que replaces a direct object without a preposition, whereas avoir besoin de requires ce dont.",
+        },
+        {
+          text: "Ce qui les employés ont le plus besoin, c’est une vraie reconnaissance.",
+          correct: false,
+          explanation:
+            "ce qui is only used as the subject directly before a verb, not with avoir besoin de.",
+        },
+      ],
+      askHint: "Check the verb’s preposition: verb + de (avoir besoin de, être fier de, parler de) → ce dont ... c’est de.",
+    },
+  },
+  {
+    id: "defi38-transform-2",
+    unitId: "defi-3-8",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U8 - Transform",
+    payload: {
+      cue: "Rewrite the cause clause using the participe présent composé (ayant + participe passé)",
+      sourceSentence: "Comme il n’a reçu aucune réponse à sa lettre, il a relancé la mairie.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "N’ayant reçu aucune réponse à sa lettre, il a relancé la mairie.",
+      requiredKeywords: ["ayant reçu", "relancé"],
+      explanation:
+        "The participe présent composé (ayant + past participle) expresses a prior cause formally when both clauses share the same subject. Negation wraps around ayant (n’ayant reçu aucune).",
+      askHint: "Drop comme + subject, turn a reçu into ayant reçu, and wrap n’... aucune around ayant.",
+    },
+  },
+  {
+    id: "defi38-produce-2",
+    unitId: "defi-3-8",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U8 - Produce",
+    payload: {
+      cue: "According to this study, nearly half of employees would prefer a four-day week.",
+      patternHint: "Pattern: Selon cette étude / D’après ce rapport, ... + [conditionnel présent]",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer:
+        "Selon cette étude, près de la moitié des salariés préféreraient une semaine de quatre jours.",
+      requiredKeywords: ["selon", "d’après", "d'après", "rais", "rait", "rions", "riez", "raient"],
+      explanation:
+        "Journalistic French uses the conditionnel présent with selon or d’après to report unverified figures or survey findings cautiously.",
+      askHint: "Example: « D’après ce rapport, trois salariés sur dix seraient prêts à changer de métier. »",
     },
   },
 
@@ -943,6 +1728,94 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       explanation:
         "Pairing certes with mais acknowledges a counterargument before landing your thesis. A hallmark of persuasive B1/B2 French.",
       askHint: "You can also finish with « En somme, ... » to tie your two arguments together.",
+    },
+  },
+  {
+    id: "defi39-cloze-2",
+    unitId: "defi-3-9",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U9 - Cloze",
+    payload: {
+      cue: "Conjugate devoir in the conditionnel passé (nous) to express a past regret or reproach",
+      before: "Nous",
+      baseVerb: "devoir",
+      after: "agir plus tôt pour protéger cette forêt.",
+      acceptedAnswers: ["aurions dû", "aurions du"],
+      answerDisplay: "aurions dû",
+      explanation:
+        "Use the conditionnel passé of devoir (avoir in conditionnel présent + dû) to express « should have » in the past.",
+      askHint: "Conditionnel présent of avoir (nous aurions) + past participle of devoir (dû).",
+    },
+  },
+  {
+    id: "defi39-nuance-2",
+    unitId: "defi-3-9",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U9 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence respects the French mood rule for avant que (+ subjonctif) and après que (+ indicatif)?",
+      options: [
+        {
+          text: "Avant que la loi soit votée, le débat a duré des mois, et après qu’elle est passée, les associations ont célébré.",
+          correct: true,
+          explanation:
+            "Correct! Avant que always takes the subjonctif (soit votée), whereas après que takes the indicatif (est passée) because the event is already real.",
+        },
+        {
+          text: "Avant que la loi est votée, le débat a duré des mois, et après qu’elle soit passée, les associations ont célébré.",
+          correct: false,
+          explanation:
+            "Both moods are reversed here: avant que requires the subjonctif, while après que takes the indicatif.",
+        },
+        {
+          text: "Avant que la loi soit votée, le débat a duré des mois, et après qu’elle soit passée, les associations ont célébré.",
+          correct: false,
+          explanation:
+            "In standard grammar, après que takes the indicatif (est passée), not the subjonctif, since the action has already occurred.",
+        },
+      ],
+      askHint: "Memory hook: before it happens (avant que) = uncertain → subjonctif. After it happened (après que) = fact → indicatif.",
+    },
+  },
+  {
+    id: "defi39-transform-2",
+    unitId: "defi-3-9",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U9 - Transform",
+    payload: {
+      cue: "Rewrite as an unrealized past hypothesis using si + plus-que-parfait and conditionnel passé",
+      sourceSentence: "Elle n’a pas connu cette association, donc elle ne s’est pas portée volontaire.",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "Si elle avait connu cette association, elle se serait portée volontaire.",
+      requiredKeywords: ["si elle avait connu", "serait portée"],
+      explanation:
+        "For an imaginary past outcome, pair si + plus-que-parfait (avait connu) with the conditionnel passé (se serait portée).",
+      askHint: "Never put conditionnel right after si: Si + plus-que-parfait, ... conditionnel passé.",
+    },
+  },
+  {
+    id: "defi39-produce-2",
+    unitId: "defi-3-9",
+    language: "FR",
+    exerciseType: "produce",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U9 - Produce",
+    payload: {
+      cue: "It is essential that citizens stay informed and take part in local decisions.",
+      patternHint: "Pattern: Il est essentiel / indispensable / primordial que + [sujet] + [subjonctif présent]",
+      placeholder: "Write your own French sentence...",
+      sampleAnswer: "Il est indispensable que les citoyens restent informés et participent aux décisions locales.",
+      requiredKeywords: ["essentiel qu", "indispensable qu", "primordial qu", "important qu", "nécessaire qu"],
+      explanation:
+        "Impersonal necessity expressions with que (il est indispensable que, il est primordial que) always trigger the subjonctif présent.",
+      askHint: "Use de + infinitif for a general rule, or que + subjonctif when naming who must act.",
     },
   },
 ];
