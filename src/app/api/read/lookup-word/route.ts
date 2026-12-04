@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { translateHighlightSelection } from "@/lib/ai/openrouter";
-import { translateWordWithDeepL } from "@/lib/deepl";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
   word: z.string().min(1).max(420),
   language: z.enum(["JP", "FR"]),
-  reading: z.string().max(120).optional(),
-  contextSentence: z.string().max(420).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
@@ -96,139 +93,42 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid lookup request." }, { status: 400 });
   }
 
-  const { word, language, reading: readingHint, contextSentence, uiLocale } = parsed.data;
+  const { word, language, uiLocale } = parsed.data;
   const isPt = uiLocale === "pt";
   const cleanWord = word.trim();
-  const deeplTarget = isPt ? "PT-BR" : "EN-US";
   const phraseMode = isPhraseOrSentence(cleanWord);
 
-  // Highlighted phrase or full sentence:
-  // - JP: OpenRouter fast model (~$0.0001/sentence) for natural grammar, with DeepL/MyMemory fallback
-  // - FR: DeepL Free -> MyMemory ($0) -> OpenRouter fast model fallback
-  if (phraseMode) {
-    if (language === "JP") {
-      try {
-        const auth = await requireAllowedAiUser(uiLocale);
-        if (auth.allowed) {
-          const aiTranslation = await translateHighlightSelection({
-            text: cleanWord,
-            language: "JP",
-            uiLocale,
-          });
-          if (aiTranslation) {
-            return NextResponse.json({
-              word: cleanWord,
-              meaning: aiTranslation,
-            });
-          }
-        }
-      } catch {
-        // Fall through to free providers
-      }
-
-      const jpDeepL = await translateWordWithDeepL({
-        text: cleanWord,
-        sourceLang: "JA",
-        targetLang: deeplTarget,
-      }).catch(() => null);
-      if (jpDeepL) {
-        return NextResponse.json({ word: cleanWord, meaning: jpDeepL });
-      }
-
-      const jpMyMemory = await lookupMyMemory(
-        cleanWord,
-        "ja",
-        isPt ? "pt-BR" : "en"
-      );
-      if (jpMyMemory) {
-        return NextResponse.json({ word: cleanWord, meaning: jpMyMemory });
-      }
-    } else {
-      const frDeepL = await translateWordWithDeepL({
-        text: cleanWord,
-        sourceLang: "FR",
-        targetLang: deeplTarget,
-      }).catch(() => null);
-      if (frDeepL) {
-        return NextResponse.json({ word: cleanWord, meaning: frDeepL });
-      }
-
-      const frMyMemory = await lookupMyMemory(
-        cleanWord,
-        "fr",
-        isPt ? "pt-BR" : "en"
-      );
-      if (frMyMemory) {
-        return NextResponse.json({ word: cleanWord, meaning: frMyMemory });
-      }
-
-      try {
-        const auth = await requireAllowedAiUser(uiLocale);
-        if (auth.allowed) {
-          const aiTranslation = await translateHighlightSelection({
-            text: cleanWord,
-            language: "FR",
-            uiLocale,
-          });
-          if (aiTranslation) {
-            return NextResponse.json({ word: cleanWord, meaning: aiTranslation });
-          }
-        }
-      } catch {
-        // Fall through to 404
-      }
-    }
-
-    return NextResponse.json(
-      {
-        error: isPt
-          ? "Não foi possível traduzir este trecho agora."
-          : "Could not translate this selection right now.",
-      },
-      { status: 404 }
-    );
-  }
-
-  // Single-word lookup (100% free via Jisho.org, DeepL Free, and MyMemory)
   if (language === "JP") {
-    const jisho = await lookupJisho(cleanWord);
-    const resolvedReading = readingHint?.trim() || jisho?.reading;
-
-    if (jisho?.meaning) {
-      if (isPt) {
-        const ptFromDeepL = await translateWordWithDeepL({
-          text: jisho.meaning,
-          sourceLang: "EN",
-          targetLang: "PT-BR",
-        }).catch(() => null);
-        if (ptFromDeepL) {
-          return NextResponse.json({
-            word: cleanWord,
-            reading: resolvedReading,
-            meaning: ptFromDeepL,
-          });
-        }
-      } else {
+    // Short single JP word in English: try free Jisho.org dictionary first
+    if (!phraseMode && !isPt) {
+      const jisho = await lookupJisho(cleanWord);
+      if (jisho?.meaning) {
         return NextResponse.json({
           word: cleanWord,
-          reading: resolvedReading,
+          reading: jisho.reading,
           meaning: jisho.meaning,
         });
       }
     }
 
-    const jpDeepL = await translateWordWithDeepL({
-      text: cleanWord,
-      sourceLang: "JA",
-      targetLang: deeplTarget,
-      context: contextSentence,
-    }).catch(() => null);
-    if (jpDeepL) {
-      return NextResponse.json({
-        word: cleanWord,
-        reading: resolvedReading,
-        meaning: jpDeepL,
-      });
+    // Highlighted JP phrase/sentence (or PT): OpenRouter fast model (~$0.0001)
+    try {
+      const auth = await requireAllowedAiUser(uiLocale);
+      if (auth.allowed) {
+        const aiTranslation = await translateHighlightSelection({
+          text: cleanWord,
+          language: "JP",
+          uiLocale,
+        });
+        if (aiTranslation) {
+          return NextResponse.json({
+            word: cleanWord,
+            meaning: aiTranslation,
+          });
+        }
+      }
+    } catch {
+      // Fall through to free providers
     }
 
     const jpMyMemory = await lookupMyMemory(
@@ -237,52 +137,52 @@ export async function POST(req: Request) {
       isPt ? "pt-BR" : "en"
     );
     if (jpMyMemory) {
-      return NextResponse.json({
-        word: cleanWord,
-        reading: resolvedReading,
-        meaning: jpMyMemory,
-      });
+      return NextResponse.json({ word: cleanWord, meaning: jpMyMemory });
     }
 
-    if (jisho?.meaning) {
-      return NextResponse.json({
-        word: cleanWord,
-        reading: resolvedReading,
-        meaning: jisho.meaning,
-      });
+    if (!phraseMode) {
+      const jisho = await lookupJisho(cleanWord);
+      if (jisho?.meaning) {
+        return NextResponse.json({
+          word: cleanWord,
+          reading: jisho.reading,
+          meaning: jisho.meaning,
+        });
+      }
     }
   } else {
-    const frDeepL = await translateWordWithDeepL({
-      text: cleanWord,
-      sourceLang: "FR",
-      targetLang: deeplTarget,
-      context: contextSentence,
-    }).catch(() => null);
-    if (frDeepL) {
-      return NextResponse.json({
-        word: cleanWord,
-        meaning: frDeepL,
-      });
-    }
-
+    // French: free MyMemory first, then OpenRouter fast model fallback
     const frMyMemory = await lookupMyMemory(
       cleanWord,
       "fr",
       isPt ? "pt-BR" : "en"
     );
     if (frMyMemory) {
-      return NextResponse.json({
-        word: cleanWord,
-        meaning: frMyMemory,
-      });
+      return NextResponse.json({ word: cleanWord, meaning: frMyMemory });
+    }
+
+    try {
+      const auth = await requireAllowedAiUser(uiLocale);
+      if (auth.allowed) {
+        const aiTranslation = await translateHighlightSelection({
+          text: cleanWord,
+          language: "FR",
+          uiLocale,
+        });
+        if (aiTranslation) {
+          return NextResponse.json({ word: cleanWord, meaning: aiTranslation });
+        }
+      }
+    } catch {
+      // Fall through to 404
     }
   }
 
   return NextResponse.json(
     {
       error: isPt
-        ? "Não foi possível traduzir esta palavra agora."
-        : "Could not translate this word right now.",
+        ? "Não foi possível traduzir este trecho agora."
+        : "Could not translate this selection right now.",
     },
     { status: 404 }
   );
