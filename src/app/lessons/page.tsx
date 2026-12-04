@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -200,8 +200,48 @@ export default function LessonsPage() {
   };
 
   const totalWeakSpotCount = weakSpots.length;
+  const isReady = hydrated && (hasLocalCache || cloudSyncReady);
+  const restoredScrollRef = useRef(false);
 
-  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+  // Remember and restore scroll position so returning from a lesson recap lands where you left off
+  useEffect(() => {
+    if (!isReady) return;
+    const SCROLL_KEY = "nook_lessons_scroll_y_v1";
+    let canSave = false;
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (!restoredScrollRef.current) {
+        restoredScrollRef.current = true;
+        try {
+          const raw = window.sessionStorage.getItem(SCROLL_KEY);
+          const savedY = raw ? Number(raw) : 0;
+          if (Number.isFinite(savedY) && savedY > 0) {
+            window.scrollTo({ top: savedY, behavior: "instant" });
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      canSave = true;
+    });
+
+    const saveScroll = () => {
+      if (!canSave) return;
+      try {
+        window.sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", saveScroll);
+    };
+  }, [isReady]);
+
+  if (!isReady) {
     return (
       <div className="space-y-5" aria-hidden="true">
         {[0, 1].map((idx) => (

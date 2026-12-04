@@ -1,3 +1,5 @@
+import { getLessonRecap } from "@/data/lesson-recaps";
+import { buildDefiLessonHref, getDefiSubLessons } from "@/lib/defi-lessons";
 import type { CurriculumUnit } from "@/types/nook";
 
 export interface AskLessonPill {
@@ -9,9 +11,56 @@ export interface AskLessonPill {
 }
 
 const LESSON_REF_RE =
-  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|D[ée]fi\s*([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2}))\b/gi;
+  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|D[ée]fi\s*([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?)\b/gi;
 
 const MAX_PILLS_PER_MESSAGE = 4;
+
+const STOP_WORDS = new Set([
+  "le",
+  "la",
+  "les",
+  "un",
+  "une",
+  "des",
+  "du",
+  "de",
+  "et",
+  "ou",
+  "en",
+  "au",
+  "aux",
+  "pour",
+  "par",
+  "sur",
+  "dans",
+  "avec",
+  "sans",
+  "que",
+  "qui",
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "this",
+  "that",
+  "exprimer",
+  "utiliser",
+  "forme",
+]);
+
+function normalizeForMatch(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function extractMatchTokens(raw: string): string[] {
+  return (normalizeForMatch(raw).match(/[a-z0-9]{3,}/g) ?? []).filter(
+    (w) => !STOP_WORDS.has(w)
+  );
+}
 
 function formatUnitShortCode(unit: CurriculumUnit): string {
   if (unit.track === "mnn") return `MNN ${unit.code}`;
@@ -25,10 +74,72 @@ function cleanPillTitle(title: string): string {
   return stripped || title.trim();
 }
 
+function pickMatchingDefiSubLesson(
+  unitId: string,
+  replyText: string,
+  explicitLessonNumber?: number | null
+) {
+  const recap = getLessonRecap(unitId);
+  const subLessons = getDefiSubLessons(unitId, [], recap);
+  if (subLessons.length <= 1) return subLessons[0] ?? null;
+
+  if (explicitLessonNumber && Number.isFinite(explicitLessonNumber)) {
+    const exactCode = `L${explicitLessonNumber}`;
+    const exact = subLessons.find(
+      (s) => s.code.toUpperCase() === exactCode
+    );
+    if (exact) return exact;
+  }
+
+  const normalizedReply = normalizeForMatch(replyText);
+  const replyTokens = new Set(extractMatchTokens(replyText));
+  if (replyTokens.size === 0) return null;
+
+  const gps = recap?.grammarPoints ?? [];
+  let bestIdx = -1;
+  let bestScore = 0;
+
+  subLessons.forEach((sub, idx) => {
+    const gp = gps[idx];
+    const patternText = gp?.pattern ?? sub.topic ?? "";
+    const summaryText = gp?.summary ?? "";
+    const patternNorm = normalizeForMatch(patternText);
+
+    let score = 0;
+
+    // Strong boost for exact multi-word phrase match (e.g. "subjonctif passe", "plus-que-parfait")
+    const phraseCandidates = patternNorm
+      .split(/[,/()]+|\bet\b/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 6);
+    for (const phrase of phraseCandidates) {
+      if (normalizedReply.includes(phrase)) {
+        score += 10 + Math.min(8, phrase.length / 3);
+      }
+    }
+
+    // Token overlap against grammar pattern (higher weight) and summary (lighter weight)
+    for (const tok of extractMatchTokens(patternText)) {
+      if (replyTokens.has(tok)) score += 3;
+    }
+    for (const tok of extractMatchTokens(summaryText)) {
+      if (replyTokens.has(tok)) score += 1;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+
+  return bestIdx >= 0 && bestScore >= 3 ? subLessons[bestIdx] : null;
+}
+
 /**
  * Extract clickable lesson recap jump pills from an Ask nook assistant reply.
  * Matches MNN, BKB, and Défi references in order of appearance, deduplicated
- * and validated against the active curriculum units.
+ * and validated against the active curriculum units. For Défi units, resolves
+ * to the exact matching sub-lesson (?lesson=N) when mentioned or matched by topic.
  */
 export function extractAskLessonPills(
   text: string,
@@ -48,27 +159,51 @@ export function extractAskLessonPills(
   let match: RegExpExecArray | null;
   while ((match = LESSON_REF_RE.exec(text)) !== null) {
     let unitId: string | null = null;
+    let explicitDefiLesson: number | null = null;
+
     if (match[1]) {
       unitId = `mnn-${Number.parseInt(match[1], 10)}`;
     } else if (match[2]) {
       unitId = `bkb-${Number.parseInt(match[2], 10)}`;
     } else if (match[3] && match[4]) {
       unitId = `defi-${Number.parseInt(match[3], 10)}-${Number.parseInt(match[4], 10)}`;
+      if (match[5]) {
+        explicitDefiLesson = Number.parseInt(match[5], 10);
+      }
     }
 
-    if (!unitId || seen.has(unitId)) continue;
+    if (!unitId) continue;
     const unit = unitById.get(unitId);
     if (!unit) continue;
 
-    seen.add(unitId);
-    const code = formatUnitShortCode(unit);
-    const title = cleanPillTitle(unit.title);
+    let code = formatUnitShortCode(unit);
+    let title = cleanPillTitle(unit.title);
+    let href = `/lessons/${unit.id}`;
+    let dedupeKey = unit.id;
+
+    if (unit.track === "defi") {
+      const matchedSub = pickMatchingDefiSubLesson(
+        unit.id,
+        text,
+        explicitDefiLesson
+      );
+      if (matchedSub) {
+        code = `${unit.code} ${matchedSub.code}`;
+        title = cleanPillTitle(matchedSub.topic || unit.title);
+        href = buildDefiLessonHref(unit.id, matchedSub.index);
+        dedupeKey = `${unit.id}:${matchedSub.index}`;
+      }
+    }
+
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
     pills.push({
       unitId: unit.id,
       code,
       title,
       label: `${code}: ${title}`,
-      href: `/lessons/${unit.id}`,
+      href,
     });
 
     if (pills.length >= MAX_PILLS_PER_MESSAGE) break;

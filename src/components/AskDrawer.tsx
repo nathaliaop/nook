@@ -436,12 +436,17 @@ export function AskDrawer() {
                       <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--nook-border)] pt-2">
                         {lessonPills.map((pill) => (
                           <Link
-                            key={pill.unitId}
+                            key={`${pill.unitId}-${pill.href}`}
                             href={pill.href}
                             onClick={handleClose}
-                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--nook-border-strong)]"
                           >
-                            <span className="truncate">{pill.label}</span>
+                            <span className="truncate font-medium text-[var(--nook-ink)]">
+                              {pill.title}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-[var(--nook-ink-muted)]">
+                              {pill.code}
+                            </span>
                             <span
                               aria-hidden="true"
                               className="shrink-0 text-[var(--nook-ink-subtle)]"
