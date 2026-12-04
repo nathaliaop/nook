@@ -59,6 +59,7 @@ interface ActiveWordPopover {
   entry: WordDefinitionEntry;
   top: number;
   left: number;
+  loading?: boolean;
 }
 
 interface HighlightSpan {
@@ -68,6 +69,9 @@ interface HighlightSpan {
 
 const PHRASE_GLOW_CLASS =
   "rounded bg-[var(--nook-accent)]/20 px-0.5 py-0.5 font-medium text-[var(--nook-ink)] ring-1 ring-[var(--nook-accent)]/40 transition-colors";
+
+const FR_TAPPABLE_WORD_RE = /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,})/g;
+const JP_KATAKANA_WORD_RE = /([\u30a0-\u30ffー]{2,})/g;
 
 function overlapsHighlight(
   segStart: number,
@@ -107,6 +111,110 @@ function renderPlainWithHighlight(
   );
 }
 
+function renderTappablePlainText(params: {
+  text: string;
+  baseOffset: number;
+  pattern: RegExp;
+  highlightRange: HighlightSpan | null | undefined;
+  keyPrefix: string;
+  activePopoverKey: string | null;
+  contextSentence: string;
+  onLookupWord?: (
+    key: string,
+    word: string,
+    readingHint: string | undefined,
+    contextSentence: string,
+    el: HTMLElement
+  ) => void;
+}) {
+  const {
+    text,
+    baseOffset,
+    pattern,
+    highlightRange,
+    keyPrefix,
+    activePopoverKey,
+    contextSentence,
+    onLookupWord,
+  } = params;
+
+  if (!onLookupWord || !text) {
+    return renderPlainWithHighlight(text, baseOffset, highlightRange, keyPrefix);
+  }
+
+  const nodes: React.ReactNode[] = [];
+  pattern.lastIndex = 0;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let wordIdx = 0;
+
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const word = match[1];
+    if (start > lastIdx) {
+      const gap = text.slice(lastIdx, start);
+      nodes.push(
+        <span key={`${keyPrefix}-g-${wordIdx}`}>
+          {renderPlainWithHighlight(
+            gap,
+            baseOffset + lastIdx,
+            highlightRange,
+            `${keyPrefix}-gh-${wordIdx}`
+          )}
+        </span>
+      );
+    }
+
+    const wordKey = `${keyPrefix}-w-${wordIdx}`;
+    const isOpen = activePopoverKey === wordKey;
+    const isGlow = overlapsHighlight(
+      baseOffset + start,
+      baseOffset + start + word.length,
+      highlightRange
+    );
+
+    nodes.push(
+      <button
+        key={wordKey}
+        type="button"
+        onClick={(e) =>
+          onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget)
+        }
+        className={`cursor-pointer rounded px-0.5 text-left transition-colors ${
+          isGlow
+            ? PHRASE_GLOW_CLASS
+            : isOpen
+              ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+              : "hover:bg-[var(--nook-accent-soft)]/50"
+        }`}
+      >
+        {word}
+      </button>
+    );
+
+    lastIdx = start + word.length;
+    wordIdx += 1;
+  }
+
+  if (lastIdx < text.length) {
+    const tail = text.slice(lastIdx);
+    nodes.push(
+      <span key={`${keyPrefix}-t`}>
+        {renderPlainWithHighlight(
+          tail,
+          baseOffset + lastIdx,
+          highlightRange,
+          `${keyPrefix}-th`
+        )}
+      </span>
+    );
+  }
+
+  return nodes.length > 0
+    ? nodes
+    : renderPlainWithHighlight(text, baseOffset, highlightRange, keyPrefix);
+}
+
 function InteractiveReadingParagraph({
   text,
   language,
@@ -118,6 +226,7 @@ function InteractiveReadingParagraph({
   lookup,
   activePopoverKey,
   onSelectWord,
+  onLookupWord,
   highlightRange,
 }: {
   text: string;
@@ -130,8 +239,20 @@ function InteractiveReadingParagraph({
   lookup: ReadingWordLookup;
   activePopoverKey: string | null;
   onSelectWord: (key: string, entry: WordDefinitionEntry, el: HTMLElement) => void;
+  onLookupWord?: (
+    key: string,
+    word: string,
+    readingHint: string | undefined,
+    contextSentence: string,
+    el: HTMLElement
+  ) => void;
   highlightRange?: HighlightSpan | null;
 }) {
+  const plainContext = useMemo(
+    () => (language === "JP" ? stripInlineRuby(text) : text).slice(0, 360),
+    [language, text]
+  );
+
   const jpSegments = useMemo(
     () => (language === "JP" ? parseRubySegments(text) : []),
     [language, text]
@@ -159,7 +280,16 @@ function InteractiveReadingParagraph({
           if (!tok.entry) {
             return (
               <span key={i}>
-                {renderPlainWithHighlight(tok.text, start, highlightRange, `fr-${i}`)}
+                {renderTappablePlainText({
+                  text: tok.text,
+                  baseOffset: start,
+                  pattern: FR_TAPPABLE_WORD_RE,
+                  highlightRange,
+                  keyPrefix: `${peekedKeyPrefix}-frp-${i}`,
+                  activePopoverKey,
+                  contextSentence: plainContext,
+                  onLookupWord,
+                })}
               </span>
             );
           }
@@ -217,12 +347,16 @@ function InteractiveReadingParagraph({
                 if (!tok.entry) {
                   return (
                     <span key={kIdx}>
-                      {renderPlainWithHighlight(
-                        tok.text,
-                        tokStart,
+                      {renderTappablePlainText({
+                        text: tok.text,
+                        baseOffset: tokStart,
+                        pattern: JP_KATAKANA_WORD_RE,
                         highlightRange,
-                        `jpk-${i}-${kIdx}`
-                      )}
+                        keyPrefix: `${peekedKeyPrefix}-jpkp-${i}-${kIdx}`,
+                        activePopoverKey,
+                        contextSentence: plainContext,
+                        onLookupWord,
+                      })}
                     </span>
                   );
                 }
@@ -268,6 +402,8 @@ function InteractiveReadingParagraph({
               onTogglePeek(key);
               if (defEntry) {
                 onSelectWord(key, defEntry, e.currentTarget);
+              } else if (onLookupWord && seg.kanji) {
+                onLookupWord(key, seg.kanji, seg.furigana, plainContext, e.currentTarget);
               }
             }}
             className={`furi-word ${shown ? "shown" : ""} ${
@@ -275,9 +411,7 @@ function InteractiveReadingParagraph({
                 ? PHRASE_GLOW_CLASS
                 : isOpen
                   ? "rounded bg-[var(--nook-accent-soft)]"
-                  : defEntry
-                    ? "hover:bg-[var(--nook-accent-soft)]/60"
-                    : ""
+                  : "hover:bg-[var(--nook-accent-soft)]/50"
             }`}
           >
             {seg.kanji}
@@ -734,6 +868,20 @@ export function GradedReaderView({
     }
   };
 
+  const wordLookupCacheRef = useRef<Map<string, WordDefinitionEntry>>(new Map());
+  const lookupReqIdRef = useRef(0);
+
+  const computePopoverPos = (el: HTMLElement) => {
+    const container = storyContainerRef.current;
+    const box = container?.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    const top = box ? rect.bottom - box.top + 6 : 44;
+    const rawLeft = box ? rect.left - box.left : 12;
+    const maxLeft = box ? Math.max(8, box.width - 252) : 12;
+    const left = Math.max(8, Math.min(rawLeft, maxLeft));
+    return { top, left };
+  };
+
   const handleSelectWord = (
     key: string,
     entry: WordDefinitionEntry,
@@ -743,15 +891,109 @@ export function GradedReaderView({
       setActivePopover(null);
       return;
     }
-    const container = storyContainerRef.current;
-    const box = container?.getBoundingClientRect();
-    const rect = el.getBoundingClientRect();
-    const top = box ? rect.bottom - box.top + 6 : 44;
-    const rawLeft = box ? rect.left - box.left : 12;
-    const maxLeft = box ? Math.max(8, box.width - 252) : 12;
-    const left = Math.max(8, Math.min(rawLeft, maxLeft));
-
+    const { top, left } = computePopoverPos(el);
     setActivePopover({ key, entry, top, left });
+  };
+
+  const handleLookupWord = async (
+    key: string,
+    word: string,
+    readingHint: string | undefined,
+    contextSentence: string,
+    el: HTMLElement
+  ) => {
+    if (activePopover?.key === key) {
+      setActivePopover(null);
+      return;
+    }
+    const { top, left } = computePopoverPos(el);
+    const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}`;
+    const cached = wordLookupCacheRef.current.get(cacheKey);
+    if (cached) {
+      setActivePopover({ key, entry: cached, top, left });
+      return;
+    }
+
+    const reqId = ++lookupReqIdRef.current;
+    setActivePopover({
+      key,
+      entry: {
+        key: cacheKey,
+        word,
+        reading: readingHint,
+        meaning: locale === "pt" ? "Traduzindo..." : "Translating...",
+        fromGlossary: false,
+      },
+      top,
+      left,
+      loading: true,
+    });
+
+    try {
+      const res = await fetch("/api/read/lookup-word", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          word,
+          language: reading.language,
+          reading: readingHint,
+          contextSentence,
+          uiLocale: locale,
+        }),
+      });
+      const data = (await res.json()) as {
+        word?: string;
+        reading?: string;
+        meaning?: string;
+        error?: string;
+      };
+      if (lookupReqIdRef.current !== reqId) return;
+      if (!res.ok || !data.meaning) {
+        setActivePopover({
+          key,
+          entry: {
+            key: cacheKey,
+            word,
+            reading: readingHint,
+            meaning:
+              data.error ||
+              (locale === "pt"
+                ? "Não foi possível traduzir esta palavra."
+                : "Could not translate this word."),
+            fromGlossary: false,
+          },
+          top,
+          left,
+        });
+        return;
+      }
+      const entry: WordDefinitionEntry = {
+        key: cacheKey,
+        word: data.word || word,
+        reading: data.reading || readingHint,
+        meaning: data.meaning,
+        fromGlossary: false,
+      };
+      wordLookupCacheRef.current.set(cacheKey, entry);
+      setActivePopover({ key, entry, top, left });
+    } catch {
+      if (lookupReqIdRef.current !== reqId) return;
+      setActivePopover({
+        key,
+        entry: {
+          key: cacheKey,
+          word,
+          reading: readingHint,
+          meaning:
+            locale === "pt"
+              ? "Sem conexão para traduzir agora."
+              : "Unable to look up this word right now.",
+          fromGlossary: false,
+        },
+        top,
+        left,
+      });
+    }
   };
 
   const goToChapter = (nextIdx: number) => {
@@ -1221,6 +1463,7 @@ export function GradedReaderView({
                     lookup={wordLookup}
                     activePopoverKey={activePopover?.key ?? null}
                     onSelectWord={handleSelectWord}
+                    onLookupWord={handleLookupWord}
                     highlightRange={evidenceRange}
                   />
                 </p>

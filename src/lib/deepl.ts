@@ -104,3 +104,44 @@ export async function translateArticleToFrenchWithDeepL(params: {
     paragraphs,
   };
 }
+
+/**
+ * Translate a single word or short phrase with optional sentence context via DeepL.
+ */
+export async function translateWordWithDeepL(params: {
+  text: string;
+  sourceLang: "FR" | "JA" | "EN";
+  targetLang: "EN-US" | "PT-BR" | "FR";
+  context?: string;
+  apiKey?: string;
+}): Promise<string | null> {
+  const apiKey = (params.apiKey ?? process.env.DEEPL_API_KEY ?? "").trim();
+  const cleanText = params.text.trim();
+  if (!apiKey || !cleanText) return null;
+
+  const endpoint = getDeepLEndpoint(apiKey);
+  const res = await fetch(endpoint, {
+    method: "POST",
+    signal: AbortSignal.timeout(8_000),
+    headers: {
+      Authorization: `DeepL-Auth-Key ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      text: [cleanText],
+      source_lang: params.sourceLang,
+      target_lang: params.targetLang,
+      ...(params.context?.trim()
+        ? { context: params.context.trim().slice(0, 400) }
+        : {}),
+    }),
+  });
+
+  if (!res.ok) return null;
+  const data = (await res.json()) as {
+    translations?: Array<{ text?: string }>;
+  };
+  const out = data.translations?.[0]?.text?.trim();
+  return out || null;
+}
+
