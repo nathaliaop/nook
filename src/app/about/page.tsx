@@ -227,8 +227,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Primeira leitura do dia"
-                : "First reading of the day"}
+                ? "Primeira leitura curta ou capítulo (1× por dia)"
+                : "First short reading or chapter (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +150 pts
@@ -238,8 +238,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Primeiro vídeo assistido do dia"
-                : "First video watched of the day"}
+                ? "Primeiro vídeo assistido (1× por dia)"
+                : "First video watched (once a day)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +150 pts
@@ -248,7 +248,7 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "2 conversas completas por semana" : "2 full chats a week"}
+              {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
@@ -257,7 +257,7 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Primeira redação da semana" : "First essay of the week"}
+              {locale === "pt" ? "Redação semanal" : "Weekly essay"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
