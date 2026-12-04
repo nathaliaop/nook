@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -17,7 +16,7 @@ import {
   isStudyStreamExcludedType,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
-import type { CurriculumUnit, StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
+import type { StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
 
 interface TextbookSection {
   track: Track;
@@ -137,7 +136,6 @@ function LessonStatusCheckbox({
 }
 
 export default function LessonsPage() {
-  const router = useRouter();
   const {
     state,
     units,
@@ -165,14 +163,6 @@ export default function LessonsPage() {
   const visibleBooks = TEXTBOOKS.filter(
     (b) => langFilter === "ALL" || b.language === langFilter
   );
-
-  const handleOpenLesson = (unit: CurriculumUnit, defiLessonIndex?: number) => {
-    router.push(
-      defiLessonIndex !== undefined
-        ? buildDefiLessonHref(unit.id, defiLessonIndex)
-        : `/lessons/${unit.id}`
-    );
-  };
 
   const cycleUnitStatus = (
     unitId: string,
@@ -286,11 +276,12 @@ export default function LessonsPage() {
                     ).length;
                     const pct = subTotal > 0 ? Math.round((subMastered / subTotal) * 100) : 0;
 
+                    const lessonHref = buildDefiLessonHref(unit.id, sub.index);
+
                     return (
                       <div
                         key={`${unit.id}-${sub.index}`}
-                        onClick={() => handleOpenLesson(unit, sub.index)}
-                        className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+                        className={`flex select-none items-start gap-3.5 px-5 py-3.5 transition-colors sm:items-center ${
                           isSprint || isVocabPrep
                             ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                             : isChecked
@@ -298,16 +289,19 @@ export default function LessonsPage() {
                               : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
                         }`}
                       >
-                        <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-                          <LessonStatusCheckbox
-                            status={subStatus}
-                            label={`${lessonCode} ${rowTitle}`}
-                            locale={locale}
-                            supportsVocabPrep
-                            onCycle={() =>
-                              cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
-                            }
-                          />
+                        <LessonStatusCheckbox
+                          status={subStatus}
+                          label={`${lessonCode} ${rowTitle}`}
+                          locale={locale}
+                          supportsVocabPrep
+                          onCycle={() =>
+                            cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
+                          }
+                        />
+                        <Link
+                          href={lessonHref}
+                          className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        >
                           <div className="min-w-0 flex-1">
                             <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
                               <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
@@ -316,28 +310,28 @@ export default function LessonsPage() {
                               {rowTitle}
                             </div>
                           </div>
-                        </div>
 
-                        {(isSprint || isVocabPrep) && subTotal > 0 && (
-                          <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
-                            <span className="text-xs font-medium text-[var(--nook-accent)]">
-                              {subMastered}/{subTotal}{" "}
-                              {isVocabPrep
-                                ? locale === "pt"
-                                  ? "vocabulário"
-                                  : "vocab"
-                                : locale === "pt"
-                                  ? "dominados"
-                                  : "mastered"}
-                            </span>
-                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
-                              <div
-                                className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                                style={{ width: `${pct}%` }}
-                              />
+                          {(isSprint || isVocabPrep) && subTotal > 0 && (
+                            <div className="flex shrink-0 items-center gap-2.5">
+                              <span className="text-xs font-medium text-[var(--nook-accent)]">
+                                {subMastered}/{subTotal}{" "}
+                                {isVocabPrep
+                                  ? locale === "pt"
+                                    ? "vocabulário"
+                                    : "vocab"
+                                  : locale === "pt"
+                                    ? "dominados"
+                                    : "mastered"}
+                              </span>
+                              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                                <div
+                                  className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </Link>
                       </div>
                     );
                   })}
@@ -379,8 +373,7 @@ export default function LessonsPage() {
                   return (
                     <div
                       key={unit.id}
-                      onClick={() => handleOpenLesson(unit)}
-                      className={`flex cursor-pointer flex-col gap-2 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+                      className={`flex select-none items-start gap-3.5 px-5 py-3.5 transition-colors sm:items-center ${
                         isSprint || isVocabPrep
                           ? "bg-[var(--nook-accent-row)] hover:bg-[var(--nook-accent-soft)]"
                           : isStudied
@@ -388,14 +381,17 @@ export default function LessonsPage() {
                             : "opacity-70 hover:bg-[var(--nook-surface-2)]/40 hover:opacity-90"
                       }`}
                     >
-                      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-                        <LessonStatusCheckbox
-                          status={status}
-                          label={`${unit.code} ${unit.title}`}
-                          locale={locale}
-                          supportsVocabPrep={supportsVocabPrep}
-                          onCycle={() => cycleUnitStatus(unit.id, status, supportsVocabPrep)}
-                        />
+                      <LessonStatusCheckbox
+                        status={status}
+                        label={`${unit.code} ${unit.title}`}
+                        locale={locale}
+                        supportsVocabPrep={supportsVocabPrep}
+                        onCycle={() => cycleUnitStatus(unit.id, status, supportsVocabPrep)}
+                      />
+                      <Link
+                        href={`/lessons/${unit.id}`}
+                        className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                      >
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
                             <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
@@ -404,28 +400,28 @@ export default function LessonsPage() {
                             {unit.title}
                           </div>
                         </div>
-                      </div>
 
-                      {(isSprint || isVocabPrep) && stats.total > 0 && (
-                        <div className="flex shrink-0 items-center gap-2.5 pl-[30px] sm:pl-0">
-                          <span className="text-xs font-medium text-[var(--nook-accent)]">
-                            {stats.mastered}/{stats.total}{" "}
-                            {isVocabPrep
-                              ? locale === "pt"
-                                ? "vocabulário"
-                                : "vocab"
-                              : locale === "pt"
-                                ? "dominados"
-                                : "mastered"}
-                          </span>
-                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
-                            <div
-                              className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                              style={{ width: `${pct}%` }}
-                            />
+                        {(isSprint || isVocabPrep) && stats.total > 0 && (
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <span className="text-xs font-medium text-[var(--nook-accent)]">
+                              {stats.mastered}/{stats.total}{" "}
+                              {isVocabPrep
+                                ? locale === "pt"
+                                  ? "vocabulário"
+                                  : "vocab"
+                                : locale === "pt"
+                                  ? "dominados"
+                                  : "mastered"}
+                            </span>
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
+                              <div
+                                className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </Link>
                     </div>
                   );
                 })}
