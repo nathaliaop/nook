@@ -19,6 +19,7 @@ import {
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
+import { LinkedCueText } from "@/components/study/LinkedCueText";
 import { ListenCard } from "@/components/study/ListenCard";
 import {
   ClozeFeedbackCard,
@@ -840,7 +841,9 @@ export function LessonPracticeDeck({
                 const p = currentItem.payload as ClozePayload;
                 return (
                   <div className="space-y-4">
-                    <div className="text-xs text-[var(--nook-ink-muted)]">{p.cue}</div>
+                    <div className="text-xs text-[var(--nook-ink-muted)]">
+                      <LinkedCueText text={p.cue} language={currentItem.language} />
+                    </div>
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
@@ -957,12 +960,14 @@ export function LessonPracticeDeck({
                           {produceLabel}
                         </div>
                         <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
-                          {p.cue}
+                          <LinkedCueText text={p.cue} language={currentItem.language} />
                         </div>
                       </div>
                     ) : (
                       <>
-                        <div className="text-sm font-medium text-[var(--nook-ink)]">{p.cue}</div>
+                        <div className="text-sm font-medium text-[var(--nook-ink)]">
+                          <LinkedCueText text={p.cue} language={currentItem.language} />
+                        </div>
                         {"sourceSentence" in p && (
                           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
                             “
