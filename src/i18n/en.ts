@@ -344,7 +344,7 @@ export const EN_MESSAGES: Messages = {
       oneGrewToday: (langLabel) => `Your ${langLabel} plant grew today`,
       bloomedHeadline: (names) => `Your ${names} bloomed`,
       bloomedAndGrewHeadline: (bloomedName, grewLangLabel) =>
-        `Your ${bloomedName} bloomed and your ${grewLangLabel} plant grew`,
+        `Your ${grewLangLabel} plant grew and your ${bloomedName} bloomed`,
       reachedStage: (name, stage) => `Your ${name} reached ${stage}`,
       bloomSub: "Added to your greenhouse. Plant a fresh seed whenever you’re ready.",
       dualBloomSub: "Added to your greenhouse. Plant fresh seeds whenever you’re ready.",

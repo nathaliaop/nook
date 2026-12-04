@@ -99,7 +99,7 @@ export const PT_MESSAGES: Messages = {
       bloomedHeadline: (names) =>
         `${names} ${names.includes(" e ") ? "floresceram" : "floresceu"}`,
       bloomedAndGrewHeadline: (bloomedName, grewLangLabel) =>
-        `${bloomedName} floresceu e sua planta de ${grewLangLabel} cresceu`,
+        `Sua planta de ${grewLangLabel} cresceu e ${bloomedName} floresceu`,
       reachedStage: (name, stage) => `${name} chegou ao estágio ${stage}`,
       bloomSub: "Já na sua estufa. Plante uma nova semente quando quiser.",
       dualBloomSub: "Já na sua estufa. Plante novas sementes quando quiser.",
