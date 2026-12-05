@@ -9,7 +9,7 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
-import { checkClozeAnswer } from "@/lib/formation-drill";
+import { checkClozeAnswer, type JpParticleTypingHint } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   resolveEffectiveStudyDate,
@@ -278,6 +278,7 @@ export function StudyStream() {
     minorSlips?: MinorSlip[];
   } | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
+  const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -472,6 +473,7 @@ export function StudyStream() {
     setTextInput("");
     setEvalResult(null);
     setEvalError(null);
+    setParticleHint(null);
     setShownFurigana({});
     setCardMenuOpen(false);
   }, []);
@@ -869,6 +871,7 @@ export function StudyStream() {
   ) => {
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
+    if (particleHint) setParticleHint(null);
     const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
     if (currentItem?.language !== "JP" || isComposing) {
       setTextInput(raw);
@@ -908,6 +911,12 @@ export function StudyStream() {
         before: p.before,
         after: p.after,
       });
+      if (!match.passed && match.particleTypingHint) {
+        setEvalError(null);
+        setParticleHint(match.particleTypingHint);
+        return;
+      }
+      setParticleHint(null);
       setEvalError(null);
       setEvalResult({
         passed: match.passed,
@@ -2140,6 +2149,41 @@ export function StudyStream() {
                         )}
                       </span>
                     </div>
+                    {particleHint && !revealed && (
+                      <div
+                        role="status"
+                        className="rounded-xl border border-[var(--nook-warning-border,rgba(217,119,6,0.4))] bg-[var(--nook-warning-soft,rgba(217,119,6,0.1))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
+                      >
+                        <strong className="font-semibold text-[var(--nook-warning,#d97706)]">
+                          {locale === "pt" ? "Dica de digitação:" : "Typing tip:"}
+                        </strong>{" "}
+                        {locale === "pt" ? (
+                          <>
+                            Digite{" "}
+                            <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                              {particleHint.romajiKey}
+                            </code>{" "}
+                            para a partícula{" "}
+                            <strong className="font-semibold">
+                              {particleHint.expectedParticle}
+                            </strong>{" "}
+                            e verifique de novo.
+                          </>
+                        ) : (
+                          <>
+                            Type{" "}
+                            <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                              {particleHint.romajiKey}
+                            </code>{" "}
+                            for the particle{" "}
+                            <strong className="font-semibold">
+                              {particleHint.expectedParticle}
+                            </strong>
+                            , then check again.
+                          </>
+                        )}
+                      </div>
+                    )}
                     {evalResult && (
                       <ClozeFeedbackCard
                         passed={evalResult.passed}

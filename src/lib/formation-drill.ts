@@ -2,11 +2,28 @@ import { toHiragana } from "wanakana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
+export interface JpParticleTypingHint {
+  expectedParticle: "は" | "を" | "へ";
+  romajiKey: "ha" | "wo" | "he";
+}
+
 export interface TypedAnswerMatchResult {
   passed: boolean;
   /** Present on French answers that matched only after ignoring diacritics (e.g. "parle" vs "parlé"). */
   accentHint?: string;
+  /** Present on Japanese Cloze answers that missed only due to a phonetic particle typing slip (wa->ha, o->wo, e->he). */
+  particleTypingHint?: JpParticleTypingHint;
 }
+
+const JP_PARTICLE_TYPING_TRAPS: ReadonlyArray<{
+  typed: "わ" | "お" | "え";
+  expectedParticle: "は" | "を" | "へ";
+  romajiKey: "ha" | "wo" | "he";
+}> = [
+  { typed: "わ", expectedParticle: "は", romajiKey: "ha" },
+  { typed: "お", expectedParticle: "を", romajiKey: "wo" },
+  { typed: "え", expectedParticle: "へ", romajiKey: "he" },
+];
 
 function normalizeFrench(text: string): string {
   return text
@@ -84,7 +101,29 @@ export function checkClozeAnswer(params: {
       if (!normCand) return false;
       return normCand === normInput || toHiragana(normCand) === kanaInput;
     });
-    return { passed };
+    if (passed) return { passed: true };
+
+    for (const trap of JP_PARTICLE_TYPING_TRAPS) {
+      if (!kanaInput.includes(trap.typed)) continue;
+      const fixedKana = kanaInput.replaceAll(trap.typed, trap.expectedParticle);
+      const matchesTrap = candidates.some((cand) => {
+        const normCand = normalizeJapanese(cand);
+        if (!normCand) return false;
+        const candKana = toHiragana(normCand);
+        return candKana.includes(trap.expectedParticle) && candKana === fixedKana;
+      });
+      if (matchesTrap) {
+        return {
+          passed: false,
+          particleTypingHint: {
+            expectedParticle: trap.expectedParticle,
+            romajiKey: trap.romajiKey,
+          },
+        };
+      }
+    }
+
+    return { passed: false };
   }
 
   const normFr = normalizeFrench(cleaned);

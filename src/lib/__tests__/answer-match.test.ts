@@ -49,16 +49,68 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
       }).passed
     ).toBe(true);
 
-    // Wrong answer rejected
+    // Wrong answer rejected without particleTypingHint
+    const wrongJp = checkClozeAnswer({
+      userInput: "すてて",
+      acceptedAnswers: ["捨てるな", "すてるな"],
+      before: "ここにゴミを",
+      after: "。",
+      language: "JP",
+    });
+    expect(wrongJp.passed).toBe(false);
+    expect(wrongJp.particleTypingHint).toBeUndefined();
+
+    // Phonetic particle typing slips return a retry hint (wa->ha, o->wo, e->he)
     expect(
       checkClozeAnswer({
-        userInput: "すてて",
-        acceptedAnswers: ["捨てるな", "すてるな"],
-        before: "ここにゴミを",
-        after: "。",
+        userInput: "wa",
+        acceptedAnswers: ["は"],
+        before: "わたし",
+        after: "がくせいです。",
         language: "JP",
-      }).passed
-    ).toBe(false);
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "は", romajiKey: "ha" },
+    });
+
+    expect(
+      checkClozeAnswer({
+        userInput: "お",
+        acceptedAnswers: ["を"],
+        before: "りんご",
+        after: "食べます。",
+        language: "JP",
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "を", romajiKey: "wo" },
+    });
+
+    expect(
+      checkClozeAnswer({
+        userInput: "え",
+        acceptedAnswers: ["へ"],
+        before: "がっこう",
+        after: "行きます。",
+        language: "JP",
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "へ", romajiKey: "he" },
+    });
+
+    // Multi-kana compound blank with particle slip (でわ -> では)
+    expect(
+      checkClozeAnswer({
+        userInput: "でわ",
+        acceptedAnswers: ["では"],
+        language: "JP",
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "は", romajiKey: "ha" },
+    });
   });
 
   it("handles FR smart apostrophes, punctuation, full-sentence Cloze, and gentle accent reminders", () => {
