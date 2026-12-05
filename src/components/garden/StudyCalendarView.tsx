@@ -485,63 +485,75 @@ export function StudyCalendarView() {
             {isPt ? "Perenes" : "Perennials"}
           </h2>
 
-          <div
-            className={`grid gap-1.5 text-xs sm:gap-2 ${
-              langFilter === "FR" ? "grid-cols-2" : "grid-cols-3"
-            }`}
-          >
-            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
-                  {knownSoFar.words.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
-                </span>
-                {knownSoFar.words.gained > 0 && (
-                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
-                    +{knownSoFar.words.gained}
-                  </span>
-                )}
-              </div>
-              <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
-                {isPt ? "Palavras" : "Words"}
-              </div>
-            </div>
-
-            {langFilter !== "FR" && (
-              <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
-                    {knownSoFar.kanji.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
-                  </span>
-                  {knownSoFar.kanji.gained > 0 && (
-                    <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
-                      +{knownSoFar.kanji.gained}
+          {(() => {
+            const periodGainLabel =
+              viewMode === "month"
+                ? isPt
+                  ? "este mês"
+                  : "this month"
+                : isPt
+                  ? "este ano"
+                  : "this year";
+            return (
+              <div
+                className={`grid gap-1.5 text-xs sm:gap-2 ${
+                  langFilter === "FR" ? "grid-cols-2" : "grid-cols-3"
+                }`}
+              >
+                <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                      {knownSoFar.words.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
                     </span>
-                  )}
+                    {knownSoFar.words.gained > 0 && (
+                      <span className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
+                        ({knownSoFar.words.gained} {periodGainLabel})
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
+                    {isPt ? "Palavras" : "Words"}
+                  </div>
                 </div>
-                <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
-                  Kanji
-                </div>
-              </div>
-            )}
 
-            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
-                  {knownSoFar.grammarPoints.total.toLocaleString(
-                    isPt ? "pt-BR" : "en-US"
-                  )}
-                </span>
-                {knownSoFar.grammarPoints.gained > 0 && (
-                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--nook-accent)]">
-                    +{knownSoFar.grammarPoints.gained}
-                  </span>
+                {langFilter !== "FR" && (
+                  <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
+                    <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                      <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                        {knownSoFar.kanji.total.toLocaleString(isPt ? "pt-BR" : "en-US")}
+                      </span>
+                      {knownSoFar.kanji.gained > 0 && (
+                        <span className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
+                          ({knownSoFar.kanji.gained} {periodGainLabel})
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
+                      Kanji
+                    </div>
+                  </div>
                 )}
+
+                <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1.5 sm:px-3 sm:py-2.5">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-[var(--nook-ink)] sm:text-base">
+                      {knownSoFar.grammarPoints.total.toLocaleString(
+                        isPt ? "pt-BR" : "en-US"
+                      )}
+                    </span>
+                    {knownSoFar.grammarPoints.gained > 0 && (
+                      <span className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
+                        ({knownSoFar.grammarPoints.gained} {periodGainLabel})
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
+                    {isPt ? "Pontos de gramática" : "Grammar points"}
+                  </div>
+                </div>
               </div>
-              <div className="text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs sm:leading-snug">
-                {isPt ? "Pontos de gramática" : "Grammar points"}
-              </div>
-            </div>
-          </div>
+            );
+          })()}
         </div>
       </section>
 
