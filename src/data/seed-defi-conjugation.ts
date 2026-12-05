@@ -70,7 +70,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 - Conjugation",
     payload: {
-      cue: "Conjugate naître in the passé composé (ma grand-mère, watch auxiliary and agreement)",
+      cue: "Conjugate naître in the passé composé (ma grand-mère)",
       before: "Ma grand-mère",
       baseVerb: "naître",
       after: "dans un petit village près de Lyon.",
@@ -270,7 +270,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U7 - Conjugation",
     payload: {
-      cue: "Conjugate aller in the subjonctif présent (nous, watch the nous/vous stem!)",
+      cue: "Conjugate aller in the subjonctif présent (nous)",
       before: "Avant que nous",
       baseVerb: "aller",
       after: "trop loin, il faut réduire nos déchets.",

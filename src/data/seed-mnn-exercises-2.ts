@@ -1190,7 +1190,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L27 - Transform",
     payload: {
-      cue: "Rewrite using the shorter potential form (remember to switch を → が!)",
+      cue: "Rewrite using the shorter potential form",
       sourceSentence: "私はピアノを弾くことができます。",
       placeholder: "Type the rewritten Japanese sentence...",
       sampleAnswer: "私はピアノが弾けます。",

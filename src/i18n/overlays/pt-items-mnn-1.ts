@@ -1065,7 +1065,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "A と B = A e B (lista completa) / A や B など = A, B e outras coisas.",
   },
   "mnn11-cloze-1": {
-    cue: "Escreva o contador para “quatro pessoas” (atenção à leitura!)",
+    cue: "Escreva o contador para “quatro pessoas”",
     explanation: "Quatro pessoas lê-se よにん (nunca しにん). Lembre-se de que 一人 (ひとり) e 二人 (ふたり) também são irregulares.",
     askHint: "Contador de pessoas: ひとり, ふたり, さんにん, よにん, ごにん.",
   },

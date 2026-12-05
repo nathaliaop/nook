@@ -1656,7 +1656,7 @@ export const MNN_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L11 - Cloze",
     payload: {
-      cue: "Write the counter for “four people” (watch the reading!)",
+      cue: "Write the counter for “four people”",
       before: "わたしの家族は",
       baseVerb: "4 people",
       after: "です。",

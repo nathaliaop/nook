@@ -600,7 +600,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Coloque y logo antes do verbo conjugado (j’y vais) ou antes do infinitivo (je vais y aller).",
   },
   "defi1u7-cloze-2": {
-    cue: "Conjugue tourner no imperativo com tu (atenção à regra do -s final)",
+    cue: "Conjugue tourner no imperativo com tu",
     explanation:
       "Verbos regulares em -er (e aller → va) perdem o -s final no imperativo de tu: Tu tournes → Tourne !",
     askHint:
@@ -681,7 +681,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Partitivo afirmativo: du / de la / de l’ / des. Depois de quantidade (beaucoup, un peu, trop) ou negação (pas): sempre de / d’.",
   },
   "defi1u8-cloze-1": {
-    cue: "Conjugue aller no passé composé (atenção ao auxiliar être e à concordância no feminino)",
+    cue: "Conjugue aller no passé composé",
     explanation:
       "Aller usa être no passé composé, logo o particípio passado concorda com o sujeito feminino Marie: est allée.",
     askHint:

@@ -1185,7 +1185,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U7 - Cloze",
     payload: {
-      cue: "Conjugate tourner in the tu imperative (watch the final -s rule)",
+      cue: "Conjugate tourner in the tu imperative",
       before: "",
       baseVerb: "tourner (impératif tu)",
       after: "à gauche après la pharmacie pour trouver la gare.",
@@ -1342,7 +1342,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U8 - Cloze",
     payload: {
-      cue: "Conjugate aller in the passé composé (watch the auxiliary être and feminine agreement)",
+      cue: "Conjugate aller in the passé composé",
       before: "Hier soir, Marie",
       baseVerb: "aller",
       after: "chez ses amis pour dîner.",

@@ -647,7 +647,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Verbos com alternância (acheter, préférer, répéter): o acento grave è só aparece quando a terminação é muda.",
   },
   "defi21-transform-1": {
-    cue: "Reescreva este hábito de consumo trocando “nous” por “je” (atenção aos acentos em acheter e préférer)",
+    cue: "Reescreva este hábito de consumo trocando “nous” por “je”",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Com je, os dois verbos ganham acento grave è (j’achète, je préfère), e o possessivo nos vira mes.",
@@ -828,7 +828,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Regra com avoir: sem concordância se o COD vem depois (« J’ai pris des photos »). COM concordância se o COD vem antes (« Les photos que j’ai prises »).",
   },
   "defi24-transform-1": {
-    cue: "Comece com “Voici la lettre que...” para que o COD feminino preceda avoir (atenção à concordância!)",
+    cue: "Reescreva começando com “Voici la lettre que...”",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Como o feminino « la lettre » agora vem antes de « ai écrit », acrescenta-se -e → écrite (e o /t/ final passa a ser pronunciado!).",
@@ -1573,7 +1573,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Futuros com dois r: voir → verr-, pouvoir → pourr-, courir → courr-, envoyer → enverr-.",
   },
   "defi24-conj-naitre-pc": {
-    cue: "Conjugue naître no passé composé (ma grand-mère, auxiliar e concordância)",
+    cue: "Conjugue naître no passé composé (ma grand-mère)",
     explanation: "Naître usa être no passé composé com o particípio irregular né → est née (concordância feminina).",
     askHint: "Par clássico com être: naître (est né/née) e mourir (est mort/morte).",
   },
@@ -1628,7 +1628,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Concordância de tempos no discurso indireto no passado: présent → imparfait.",
   },
   "defi37-conj-aller-subj": {
-    cue: "Conjugue aller no subjonctif présent (nous, atenção ao radical de nous/vous!)",
+    cue: "Conjugue aller no subjonctif présent (nous)",
     explanation: "Aller tem DOIS radicais no subjuntivo: aill- (que j’aille, qu’ils aillent) vs. all- para nous/vous (que nous allions, “antes que vamos”).",
     askHint: "Pegadinha clássica: que j’aille, mas que nous allions (NÃO *aillions).",
   },
@@ -1917,7 +1917,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   // ==================== Défi 3 U1-U9 Grammar Expansion (40 cards) ====================
   "defi31-cloze-2": {
-    cue: "Forme o particípio passado de garder com avoir (atenção à concordância com o COD antes do verbo!)",
+    cue: "Forme o particípio passado de garder com avoir",
     explanation:
       "Com avoir, o particípio passado concorda quando o objeto direto (les lettres, feminino plural) aparece ANTES do verbo via que → gardées.",
     askHint:
@@ -2108,7 +2108,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Se as duas orações tiverem o mesmo sujeito, use pour / afin de + infinitif.",
   },
   "defi36-cloze-1": {
-    cue: "Coloque partager na voz passiva no passé composé (atenção à concordância no feminino!)",
+    cue: "Coloque partager na voz passiva no passé composé",
     explanation:
       "Voz passiva no passé composé = a été + particípio passado concordando com o sujeito feminino singular (cette fausse information → partagée).",
     askHint:

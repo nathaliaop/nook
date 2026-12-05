@@ -153,7 +153,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Todo verbo potencial passa a se conjugar exatamente como um verbo do Grupo II (話せる → 話せます).",
   },
   "mnn27-transform-1": {
-    cue: "Reescreva usando a forma potencial curta (lembre-se de trocar を → が!)",
+    cue: "Reescreva usando a forma potencial curta",
     placeholder: TRANSFORM_PLACEHOLDER,
     explanation:
       "弾く (Grupo I) vira 弾けます, e a partícula de objeto direto を muda para が.",

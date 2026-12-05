@@ -324,7 +324,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 Grammaire",
     payload: {
-      cue: "Complete the passive voice with past-participle agreement (f.pl.)",
+      cue: "Complete the passive voice",
       before: "Ces sources ont été",
       baseVerb: "vérifier",
       after: "par deux journalistes.",

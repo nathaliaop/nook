@@ -108,7 +108,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 - Cloze",
     payload: {
-      cue: "Form the past participle of garder with avoir (watch COD agreement before the verb!)",
+      cue: "Form the past participle of garder with avoir",
       before: "Les lettres que ma grand-mère a",
       baseVerb: "garder",
       after: "racontent son arrivée en France.",
@@ -978,7 +978,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Cloze",
     payload: {
-      cue: "Put partager into the passive voice at the passé composé (watch feminine agreement!)",
+      cue: "Put partager into the passive voice at the passé composé",
       before: "Cette fausse information",
       baseVerb: "partager",
       after: "par des milliers d’internautes.",

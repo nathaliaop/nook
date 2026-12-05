@@ -117,7 +117,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U1 - Transform",
     payload: {
-      cue: "Rewrite this shopping habit from “nous” to “je” (watch the stem changes on acheter and préférer)",
+      cue: "Rewrite this shopping habit from “nous” to “je”",
       sourceSentence: "Nous achetons nos livres en librairie et nous préférons payer par carte.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "J’achète mes livres en librairie et je préfère payer par carte.",
@@ -716,7 +716,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 - Transform",
     payload: {
-      cue: "Start with “Voici la lettre que...” so the feminine COD precedes avoir (watch the agreement!)",
+      cue: "Rewrite starting with “Voici la lettre que...”",
       sourceSentence: "J’ai écrit cette lettre hier soir.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Voici la lettre que j’ai écrite hier soir.",
