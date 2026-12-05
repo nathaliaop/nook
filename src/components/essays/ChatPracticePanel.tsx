@@ -748,6 +748,46 @@ export function ChatPracticePanel({
       });
   };
 
+  /**
+   * Prefetch Chat TTS audio into ttsCacheRef before appending an assistant bubble
+   * so text and voice appear in sync instead of text arriving ahead of Edge/ElevenLabs audio.
+   */
+  const prefetchChatVoice = async (text: string): Promise<void> => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    const chatTtsProvider = state.settings.chatTtsProvider ?? "elevenlabs";
+    const cacheKey = `${chatTtsProvider}:${language}:${trimmed}`;
+    if (ttsCacheRef.current.has(cacheKey)) return;
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 4500);
+    try {
+      const res = await fetch("/api/ai/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: trimmed,
+          language,
+          uiLocale: locale,
+          provider: chatTtsProvider,
+          surface: "chat",
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      if (!mountedRef.current) return;
+      const url = URL.createObjectURL(blob);
+      ttsCacheRef.current.set(cacheKey, url);
+    } catch {
+      // Fall through silently; playChatVoice will handle fallback if needed
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
+
   const draftStorageKey = `nook_chat_draft_${language}`;
 
   const clearSavedDraft = () => {
@@ -1028,6 +1068,10 @@ export function ChatPracticePanel({
               : "Unable to start conversation right now.")
         );
       }
+      if (autoPlayVoice) {
+        await prefetchChatVoice(data.assistantReply);
+        if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      }
       setMessages([{ role: "assistant", text: data.assistantReply }]);
       if (autoPlayVoice) {
         playChatVoice(data.assistantReply);
@@ -1096,9 +1140,13 @@ export function ChatPracticePanel({
 
       const userLine =
         data.userTranscript || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
+      setMessages((prev) => [...prev, { role: "user", text: userLine }]);
+      if (autoPlayVoice) {
+        await prefetchChatVoice(data.assistantReply);
+        if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      }
       setMessages((prev) => [
         ...prev,
-        { role: "user", text: userLine },
         { role: "assistant", text: data.assistantReply! },
       ]);
       setUserTurnCount(nextTurn);
