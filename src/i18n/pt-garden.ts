@@ -204,9 +204,9 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
     ],
   },
   lavender: {
-    singleName: "Lavanda",
+    singleName: "Lavanda francesa",
     tierNames: [
-      "Lavanda",
+      "Lavanda francesa",
       "Buquê de lavanda",
       "Fileira de lavanda",
       "Campo da Provença",

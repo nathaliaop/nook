@@ -221,7 +221,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     const lavender = all.find((s) => s.speciesId === "lavender")!;
     expect(lavender.tier).toBe(1);
     expect(lavender.isCondensed).toBe(false);
-    expect(lavender.displayName).toBe("Lavender");
+    expect(lavender.displayName).toBe("French Lavender");
     expect(lavender.count).toBe(1);
     expect(lavender.subtitle).toContain("1 stem");
     expect(lavender.subtitle).toContain("2 more → Lavender Bouquet");

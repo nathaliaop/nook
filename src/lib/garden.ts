@@ -230,10 +230,10 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   lavender: {
     id: "lavender",
     language: "FR",
-    singleName: "Lavender",
+    singleName: "French Lavender",
     condensedName: "Lavender Bouquet",
     tierNames: [
-      "Lavender",
+      "French Lavender",
       "Lavender Bouquet",
       "Lavender Row",
       "Provence Field",
