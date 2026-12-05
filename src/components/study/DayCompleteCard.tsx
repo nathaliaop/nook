@@ -184,8 +184,49 @@ export function DayCompleteCard({
   return (
     <div className="space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-6 text-center sm:p-7">
       <div className="space-y-1.5">
-        <div className="text-xs font-medium text-[var(--nook-accent)]">
-          {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
+        <div className="inline-flex items-center justify-center gap-2 text-xs font-medium text-[var(--nook-accent)]">
+          <span
+            className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center"
+            aria-hidden="true"
+          >
+            <svg width="28" height="28" viewBox="0 0 28 28" className="-rotate-90">
+              <circle
+                cx="14"
+                cy="14"
+                r="11.5"
+                fill="none"
+                stroke="var(--nook-accent)"
+                strokeWidth="2"
+              />
+            </svg>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 64 64"
+              fill="none"
+              className="absolute inset-0 m-auto"
+            >
+              <path
+                d="M32 51V35"
+                stroke="var(--nook-ink)"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M32 16c-9 0-15 6-15 13 0 6 5 10 15 10s15-4 15-10c0-7-6-13-15-13z"
+                stroke="var(--nook-accent)"
+                strokeWidth="3"
+                fill="var(--nook-accent-soft)"
+                strokeLinejoin="round"
+              />
+              <circle cx="25" cy="27" r="2.6" fill="var(--nook-warn)" />
+              <circle cx="38" cy="24" r="2.6" fill="var(--nook-warn)" />
+              <circle cx="33" cy="33" r="2.6" fill="var(--nook-warn)" />
+            </svg>
+          </span>
+          <span>
+            {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
+          </span>
         </div>
         <h3 className="text-lg font-semibold text-[var(--nook-ink)]">{headline}</h3>
         <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
