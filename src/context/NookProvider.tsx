@@ -251,6 +251,8 @@ interface NookContextValue {
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
   activeBloomedSpecies: BotanicalSpeciesId | null;
+  pendingSpecialBlooms: GardenBloomEvent[];
+  dismissSpecialBloom: () => void;
   todayPlantGrowths: DailyPlantGrowths;
   dismissDayCompleteAndPlant: (
     choice?: BotanicalSpeciesId,
@@ -421,6 +423,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
+  const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
+  const dismissSpecialBloom = useCallback(() => {
+    setPendingSpecialBlooms((prev) => prev.slice(1));
+  }, []);
   const [dailyPlantGrowthRecord, setDailyPlantGrowthRecord] = useState<{
     date: string;
     growths: DailyPlantGrowths;
@@ -1505,6 +1511,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       },
     ];
     if (unitGraduated && graduationBloom) {
+      setPendingSpecialBlooms((prevQueue) => [...prevQueue, graduationBloom]);
       if (nextUnitStates[item.unitId] !== rawUnitStatus) {
         mutations.push({
           id: createUuid(),
@@ -1567,6 +1574,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         : { id: createUuid(), createdAt: nowIso, kind: "delete_review", itemId: snap.itemId },
     ];
     if (snap.createdGraduationBloomId) {
+      setPendingSpecialBlooms((prevQueue) =>
+        prevQueue.filter((b) => b.id !== snap.createdGraduationBloomId)
+      );
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -2384,6 +2394,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+    if (bloom) {
+      setPendingSpecialBlooms((prevQueue) => [...prevQueue, bloom]);
+    }
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "insert_composition", comp },
@@ -3155,6 +3168,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setFocusUnitId,
         dayJustCompleted: effectiveDayJustCompleted,
         activeBloomedSpecies,
+        pendingSpecialBlooms,
+        dismissSpecialBloom,
         todayPlantGrowths:
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,

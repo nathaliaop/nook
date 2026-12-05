@@ -26,6 +26,7 @@ import {
   WATCH_VIDEO_EFFORT_POINTS,
   WEEKLY_CHAT_GOAL,
 } from "@/lib/garden";
+import { formatSpecialBloomReason } from "@/i18n/pt-garden";
 import type {
   BotanicalSpeciesId,
   DailyEffortState,
@@ -561,5 +562,26 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     });
     expect(resAfterCutoff.dailyEffort.studyDate).toBe("2026-11-30");
     expect(resAfterCutoff.dailyEffort.effortPoints).toBe(5);
+  });
+
+  it("formats special Greenhouse bloom reasons cleanly in English and Portuguese", () => {
+    expect(
+      formatSpecialBloomReason({ reason: "Weekly Essay (JP)", language: "JP" }, "en")
+    ).toBe("Earned for finishing your Japanese essay.");
+    expect(
+      formatSpecialBloomReason({ reason: "Weekly Essay (FR)", language: "FR" }, "pt")
+    ).toBe("Conquistada ao concluir sua redação em francês.");
+    expect(
+      formatSpecialBloomReason({ reason: "Weekly Chat (JP)", language: "JP" }, "en")
+    ).toBe("Earned for completing your weekly Japanese chat goal.");
+    expect(
+      formatSpecialBloomReason({ reason: "Weekly Chat (FR)", language: "FR" }, "pt")
+    ).toBe("Conquistada ao concluir sua meta semanal de conversa em francês.");
+    expect(
+      formatSpecialBloomReason({ reason: "Graduated MNN L18", language: "JP" }, "en")
+    ).toBe("Earned for graduating MNN L18.");
+    expect(
+      formatSpecialBloomReason({ reason: "Graduated D2 U4 L1", language: "FR" }, "pt")
+    ).toBe("Conquistada ao concluir D2 U4 L1.");
   });
 });

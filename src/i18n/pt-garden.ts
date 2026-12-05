@@ -406,3 +406,41 @@ export function getLocalizedPlantFact(
       : BOTANICAL_SPECIES[speciesId].facts;
   return facts[priorBloomsCount % facts.length];
 }
+
+export function formatSpecialBloomReason(
+  bloom: { reason: string; language: "JP" | "FR" },
+  locale: UiLocale
+): string {
+  const isPt = locale === "pt";
+  const langName =
+    bloom.language === "JP"
+      ? isPt
+        ? "japonês"
+        : "Japanese"
+      : isPt
+        ? "francês"
+        : "French";
+
+  if (bloom.reason.startsWith("Weekly Essay")) {
+    return isPt
+      ? `Conquistada ao concluir sua redação em ${langName}.`
+      : `Earned for finishing your ${langName} essay.`;
+  }
+  if (bloom.reason.startsWith("Weekly Chat")) {
+    return isPt
+      ? `Conquistada ao concluir sua meta semanal de conversa em ${langName}.`
+      : `Earned for completing your weekly ${langName} chat goal.`;
+  }
+  if (bloom.reason.startsWith("Graduated ")) {
+    const label = bloom.reason.slice("Graduated ".length).trim();
+    return isPt
+      ? `Conquistada ao concluir ${label}.`
+      : `Earned for graduating ${label}.`;
+  }
+  if (bloom.reason.toLowerCase().includes("book")) {
+    return isPt
+      ? `Conquistada ao terminar um livro em ${langName}.`
+      : `Earned for finishing a ${langName} book.`;
+  }
+  return bloom.reason;
+}
