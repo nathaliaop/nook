@@ -38,7 +38,7 @@ export function GradingFeedback({
     const scores = grading.aspectScores;
     const keys: Array<keyof EssayAspectScores> =
       language === "FR"
-        ? ["grammar", "naturalness", "spelling", "accents"]
+        ? ["grammar", "naturalness", "agreement", "spelling", "accents"]
         : ["grammar", "naturalness", "kanji"];
     return keys
       .filter((k) => typeof scores[k] === "number")
@@ -63,7 +63,11 @@ export function GradingFeedback({
       {aspectItems.length > 0 && (
         <div
           className={`grid gap-2 ${
-            aspectItems.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"
+            aspectItems.length === 3
+              ? "grid-cols-3"
+              : aspectItems.length >= 5
+                ? "grid-cols-2 sm:grid-cols-5"
+                : "grid-cols-2 sm:grid-cols-4"
           }`}
         >
           {aspectItems.map((item) => (

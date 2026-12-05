@@ -73,10 +73,14 @@ describe("labels", () => {
 
     expect(getEssayCategoryLabel("accent", "pt")).toBe("Acento");
     expect(getEssayCategoryLabel("spelling", "pt")).toBe("Grafia");
+    expect(getEssayCategoryLabel("agreement", "en")).toBe("Agreement");
+    expect(getEssayCategoryLabel("agreement", "pt")).toBe("Concordância");
     expect(getEssayCategoryLabel("grammar", "pt")).toBe("Gramática");
     expect(getEssayCategoryLabel("naturalness", "pt")).toBe("Naturalidade");
     expect(getEssayCategoryLabel("kanji", "pt")).toBe("Kanji");
 
+    expect(getEssayAspectLabel("agreement", "en")).toBe("Agreement");
+    expect(getEssayAspectLabel("agreement", "pt")).toBe("Concordância");
     expect(getEssayAspectLabel("accents", "en")).toBe("Accents");
     expect(getEssayAspectLabel("accents", "pt")).toBe("Acentos");
     expect(getEssayAspectLabel("kanji", "en")).toBe("Kanji");
@@ -84,16 +88,17 @@ describe("labels", () => {
 });
 
 describe("sanitizeEssayAspectScores", () => {
-  it("returns 4 FR aspects (grammar, naturalness, spelling, accents) and 3 JP aspects (grammar, naturalness, kanji)", () => {
+  it("returns 5 FR aspects (grammar, naturalness, agreement, spelling, accents) and 3 JP aspects (grammar, naturalness, kanji)", () => {
     expect(
       sanitizeEssayAspectScores(
-        { grammar: 84.4, naturalness: 82, spelling: 105, accents: 88, kanji: 70 },
+        { grammar: 84.4, naturalness: 82, agreement: 91, spelling: 105, accents: 88, kanji: 70 },
         "FR",
         86
       )
     ).toEqual({
       grammar: 84,
       naturalness: 82,
+      agreement: 91,
       spelling: 100,
       accents: 88,
     });
@@ -113,14 +118,14 @@ describe("sanitizeEssayAspectScores", () => {
 });
 
 describe("computeWeightedEssayScore", () => {
-  it("computes FR overall score as 35% grammar, 35% naturalness, 15% spelling, 15% accents", () => {
-    // 80*0.35 + 100*0.35 + 60*0.15 + 80*0.15 = 28 + 35 + 9 + 12 = 84
+  it("computes FR overall score as 30% grammar, 30% naturalness, 15% agreement, 15% spelling, 10% accents", () => {
+    // 80*0.30 + 100*0.30 + 80*0.15 + 60*0.15 + 80*0.10 = 24 + 30 + 12 + 9 + 8 = 83
     expect(
       computeWeightedEssayScore(
-        { grammar: 80, naturalness: 100, spelling: 60, accents: 80 },
+        { grammar: 80, naturalness: 100, agreement: 80, spelling: 60, accents: 80 },
         "FR"
       )
-    ).toBe(84);
+    ).toBe(83);
   });
 
   it("computes JP overall score as 40% grammar, 40% kanji, 20% naturalness", () => {

@@ -9,6 +9,7 @@ import type {
 const VALID_CATEGORIES = new Set<EssayCorrectionCategory>([
   "accent",
   "spelling",
+  "agreement",
   "grammar",
   "naturalness",
   "kanji",
@@ -42,6 +43,8 @@ function smallLevenshtein(a: string, b: string): number {
 
 const NATURALNESS_NOTE_RE =
   /\b(natural|idiomatic|phrasing|phrase|smoother|native|fluency|awkward|literal|soaria|mais natural|fluidez|expressão|expressao|nativo|coloquial)\b/i;
+const AGREEMENT_NOTE_RE =
+  /\b(gender|masculine|feminine|singular|plural|agreement|accord|gênero|genero|masculino|feminino|concordânci|concordanci)\b/i;
 const SPELLING_NOTE_RE =
   /\b(spell|spelling|typo|misspell|orthograph|ortograf|grafia|escrita|digitaç|digitac)\b/i;
 
@@ -74,6 +77,7 @@ export function resolveEssayCorrectionCategory(correction: {
 
   const note = correction.note ?? "";
   if (NATURALNESS_NOTE_RE.test(note)) return "naturalness";
+  if (AGREEMENT_NOTE_RE.test(note)) return "agreement";
   if (SPELLING_NOTE_RE.test(note)) return "spelling";
 
   const singleWord = !/\s/.test(orig) && !/\s/.test(sugg);
@@ -98,6 +102,8 @@ export function getEssayCategoryLabel(
         return "Acento";
       case "spelling":
         return "Grafia";
+      case "agreement":
+        return "Concordância";
       case "grammar":
         return "Gramática";
       case "naturalness":
@@ -111,6 +117,8 @@ export function getEssayCategoryLabel(
       return "Accent";
     case "spelling":
       return "Spelling";
+    case "agreement":
+      return "Agreement";
     case "grammar":
       return "Grammar";
     case "naturalness":
@@ -130,6 +138,8 @@ export function getEssayAspectLabel(
         return "Gramática";
       case "naturalness":
         return "Naturalidade";
+      case "agreement":
+        return "Concordância";
       case "spelling":
         return "Grafia";
       case "accents":
@@ -143,6 +153,8 @@ export function getEssayAspectLabel(
       return "Grammar";
     case "naturalness":
       return "Naturalness";
+    case "agreement":
+      return "Agreement";
     case "spelling":
       return "Spelling";
     case "accents":
@@ -168,6 +180,7 @@ export function sanitizeEssayAspectScores(
     return {
       grammar: clampScore(obj.grammar, fallbackOverall),
       naturalness: clampScore(obj.naturalness, fallbackOverall),
+      agreement: clampScore(obj.agreement, fallbackOverall),
       spelling: clampScore(obj.spelling, fallbackOverall),
       accents: clampScore(obj.accents ?? obj.accent, fallbackOverall),
     };
@@ -181,10 +194,11 @@ export function sanitizeEssayAspectScores(
 
 export const ESSAY_SCORE_WEIGHTS = {
   FR: {
-    grammar: 0.35,
-    naturalness: 0.35,
+    grammar: 0.3,
+    naturalness: 0.3,
+    agreement: 0.15,
     spelling: 0.15,
-    accents: 0.15,
+    accents: 0.1,
   },
   JP: {
     grammar: 0.4,
@@ -195,7 +209,7 @@ export const ESSAY_SCORE_WEIGHTS = {
 
 /**
  * Compute the overall 0-100 essay score deterministically from per-aspect scores.
- * - FR: Grammar 35%, Naturalness 35%, Spelling 15%, Accents 15%
+ * - FR: Grammar 30%, Naturalness 30%, Agreement 15%, Spelling 15%, Accents 10%
  * - JP: Grammar 40%, Kanji 40%, Naturalness 20%
  */
 export function computeWeightedEssayScore(
@@ -207,6 +221,7 @@ export function computeWeightedEssayScore(
     const total =
       aspectScores.grammar * w.grammar +
       aspectScores.naturalness * w.naturalness +
+      (aspectScores.agreement ?? aspectScores.grammar) * w.agreement +
       (aspectScores.spelling ?? aspectScores.grammar) * w.spelling +
       (aspectScores.accents ?? aspectScores.grammar) * w.accents;
     return clampScore(total, 90);

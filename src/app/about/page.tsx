@@ -394,13 +394,19 @@ export default function AboutPage() {
                 <span className="text-[var(--nook-ink-muted)]">
                   {locale === "pt" ? "Gramática" : "Grammar"}
                 </span>
-                <span className="font-mono font-medium text-[var(--nook-ink)]">35%</span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">30%</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--nook-ink-muted)]">
                   {locale === "pt" ? "Naturalidade" : "Naturalness"}
                 </span>
-                <span className="font-mono font-medium text-[var(--nook-ink)]">35%</span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">30%</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Concordância" : "Agreement"}
+                </span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">15%</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--nook-ink-muted)]">
@@ -412,7 +418,7 @@ export default function AboutPage() {
                 <span className="text-[var(--nook-ink-muted)]">
                   {locale === "pt" ? "Acentos" : "Accents"}
                 </span>
-                <span className="font-mono font-medium text-[var(--nook-ink)]">15%</span>
+                <span className="font-mono font-medium text-[var(--nook-ink)]">10%</span>
               </div>
             </div>
           </div>

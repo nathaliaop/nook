@@ -226,6 +226,7 @@ export interface GardenBloomEvent {
 export type EssayCorrectionCategory =
   | "accent"
   | "spelling"
+  | "agreement"
   | "grammar"
   | "naturalness"
   | "kanji";
@@ -240,6 +241,8 @@ export interface EssayCorrection {
 export interface EssayAspectScores {
   grammar: number;
   naturalness: number;
+  /** French essays only (0-100): gender and singular/plural agreement. */
+  agreement?: number;
   /** French essays only (0-100). */
   spelling?: number;
   /** French essays only (0-100). */
