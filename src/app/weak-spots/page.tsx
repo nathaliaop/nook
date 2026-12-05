@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import type { Messages } from "@/i18n/en";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
+import { groupWeakSpots } from "@/lib/weak-spots-grouping";
 import type { StudyItem } from "@/types/nook";
 
 type WeakSpotFilter = "all" | "recent" | "recurring";
@@ -14,51 +14,6 @@ type WeakSpotFilter = "all" | "recent" | "recurring";
 function parseWeakSpotFilter(raw: string | null): WeakSpotFilter {
   if (raw === "recent" || raw === "recurring") return raw;
   return "all";
-}
-
-function describeItem(item: StudyItem, t: Messages): { primary: string; secondary: string } {
-  switch (item.exerciseType) {
-    case "vocab": {
-      const p = item.payload as { word: string; meaning: string };
-      return { primary: p.word, secondary: p.meaning };
-    }
-    case "nuance": {
-      const p = item.payload as { prompt: string };
-      return { primary: p.prompt, secondary: t.exerciseTypes.nuance };
-    }
-    case "reading": {
-      const p = item.payload as { translation: string };
-      return { primary: p.translation, secondary: t.exerciseTypes.reading };
-    }
-    case "kanji": {
-      const p = item.payload as { fullWord: string; promptMeaning: string };
-      return { primary: p.fullWord, secondary: p.promptMeaning };
-    }
-    case "cloze": {
-      const p = item.payload as { cue: string; answerDisplay: string };
-      return { primary: p.answerDisplay, secondary: p.cue };
-    }
-    case "transform": {
-      const p = item.payload as { cue: string; sourceSentence: string };
-      return { primary: p.sourceSentence, secondary: p.cue };
-    }
-    case "produce": {
-      const p = item.payload as { cue: string };
-      return { primary: p.cue, secondary: t.exerciseTypes.produce };
-    }
-    case "speak": {
-      const p = item.payload as { targetText: string; englishGloss: string };
-      return { primary: p.targetText, secondary: p.englishGloss };
-    }
-    case "listen": {
-      const p = item.payload as { variants?: Array<{ question: string; transcript: string }> };
-      const first = p.variants?.[0];
-      return {
-        primary: first?.question ?? t.exerciseTypes.listen,
-        secondary: first?.transcript ?? t.exerciseTypes.listen,
-      };
-    }
-  }
 }
 
 export default function WeakSpotsPage() {
@@ -127,15 +82,21 @@ export default function WeakSpotsPage() {
     return weakSpots;
   }, [filter, weakSpots]);
 
+  const groupedWeakSpots = useMemo(
+    () => groupWeakSpots(filteredWeakSpots, unitById, allItems),
+    [filteredWeakSpots, unitById, allItems]
+  );
+
   const filterOptions: Array<{ key: WeakSpotFilter; label: string }> = [
     { key: "all", label: isPt ? "Todos" : "All" },
     { key: "recent", label: isPt ? "Recentes" : "Recent" },
     { key: "recurring", label: isPt ? "Recorrentes" : "Recurring" },
   ];
 
-  const handleStartDrill = () => {
-    if (filteredWeakSpots.length === 0) return;
-    setDrillItems(filteredWeakSpots.map((w) => w.item));
+  const handleStartDrill = (itemsToDrill?: StudyItem[]) => {
+    const target = itemsToDrill ?? filteredWeakSpots.map((w) => w.item);
+    if (target.length === 0) return;
+    setDrillItems(target);
     window.scrollTo(0, 0);
   };
 
@@ -202,7 +163,7 @@ export default function WeakSpotsPage() {
           {t.lessons.weakSpotsEmpty}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {/* Filter bar and single zero-FSRS Drill button */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs">
@@ -228,7 +189,7 @@ export default function WeakSpotsPage() {
             <button
               type="button"
               disabled={filteredWeakSpots.length === 0}
-              onClick={handleStartDrill}
+              onClick={() => handleStartDrill()}
               className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isPt ? "Treinar" : "Drill"}
@@ -240,32 +201,81 @@ export default function WeakSpotsPage() {
               {emptySliceCopy}
             </div>
           ) : (
-            <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-              {filteredWeakSpots.map(({ item, isRecurring }) => {
-                const unit = unitById.get(item.unitId);
-                const { primary, secondary } = describeItem(item, t);
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`px-5 py-3.5 space-y-0.5 transition-colors ${
-                      isRecurring ? "bg-[var(--nook-accent-row)]" : ""
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--nook-ink-muted)]">
-                      <span className="font-mono">{unit?.code ?? item.unitId}</span>
-                      <span>/</span>
-                      <span>{t.exerciseTypes[item.exerciseType]}</span>
-                    </div>
-                    <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
-                      {primary}
-                    </div>
-                    <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                      {secondary}
-                    </div>
+            <div className="space-y-4">
+              {groupedWeakSpots.grammarGroups.length > 0 && (
+                <section className="space-y-2">
+                  <h2 className="text-xs font-medium text-[var(--nook-ink-muted)]">
+                    {isPt ? "Pontos gramaticais" : "Grammar points"}
+                  </h2>
+                  <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                    {groupedWeakSpots.grammarGroups.map((group) => {
+                      const count = group.entries.length;
+                      const countLabel = isPt
+                        ? `${count} ${count === 1 ? "cartão" : "cartões"}`
+                        : `${count} ${count === 1 ? "card" : "cards"}`;
+                      return (
+                        <div
+                          key={group.key}
+                          className={`flex items-center justify-between gap-3 px-4 py-3.5 transition-colors sm:px-5 ${
+                            group.hasRecurring ? "bg-[var(--nook-accent-row)]" : ""
+                          }`}
+                        >
+                          <Link
+                            href={group.href}
+                            className="min-w-0 flex-1 space-y-0.5 group"
+                          >
+                            <div className="truncate text-sm font-medium text-[var(--nook-ink)] transition-opacity group-hover:opacity-80">
+                              {group.title}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--nook-ink-muted)]">
+                              <span className="font-mono">{group.lessonCode}</span>
+                              <span>{countLabel}</span>
+                            </div>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleStartDrill(group.entries.map((e) => e.item))}
+                            className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          >
+                            {isPt ? "Treinar" : "Drill"}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </section>
+              )}
+
+              {groupedWeakSpots.wordItems.length > 0 && (
+                <section className="space-y-2">
+                  <h2 className="text-xs font-medium text-[var(--nook-ink-muted)]">
+                    {isPt ? "Palavras e kanji" : "Words and Kanji"}
+                  </h2>
+                  <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                    {groupedWeakSpots.wordItems.map((wordItem) => (
+                      <Link
+                        key={wordItem.entry.item.id}
+                        href={wordItem.href}
+                        className={`flex items-baseline justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--nook-surface-2)] sm:px-5 ${
+                          wordItem.entry.isRecurring ? "bg-[var(--nook-accent-row)]" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
+                            {wordItem.word}
+                          </div>
+                          <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                            {wordItem.meaning}
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-muted)]">
+                          {wordItem.lessonCode}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </div>

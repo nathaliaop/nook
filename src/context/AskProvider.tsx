@@ -20,6 +20,7 @@ import {
   type AskThreadStore,
 } from "@/lib/ask-threads";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
+import { summarizeWeakSpotLabels } from "@/lib/weak-spots-grouping";
 import type { Language } from "@/types/nook";
 
 export type { AskMessage };
@@ -263,10 +264,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
       try {
         const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
-        const weakList = weakSpots
-          .filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang)
-          .slice(0, 6)
-          .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
+        const unitById = new Map(units.map((u) => [u.id, u]));
+        const weakList = summarizeWeakSpotLabels(
+          weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
+          unitById,
+          6
+        );
         const unlockedBoundary =
           effectiveLang === "ALL"
             ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
@@ -375,10 +378,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
       try {
         const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
-        const weakList = weakSpots
-          .filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang)
-          .slice(0, 6)
-          .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
+        const unitById = new Map(units.map((u) => [u.id, u]));
+        const weakList = summarizeWeakSpotLabels(
+          weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
+          unitById,
+          6
+        );
         const unlockedBoundary =
           effectiveLang === "ALL"
             ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`

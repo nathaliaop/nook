@@ -1,0 +1,201 @@
+import { findDefiSubLessonForItem, isDefiUnitId } from "./defi-lessons";
+import type { WeakSpotEntry } from "./fsrs";
+import { parseGrammarConceptSegments } from "./grammar-concept-links";
+import type { CurriculumUnit, StudyItem } from "@/types/nook";
+
+export interface WeakSpotGrammarGroup {
+  key: string;
+  title: string;
+  lessonCode: string;
+  href: string;
+  entries: WeakSpotEntry[];
+  hasRecurring: boolean;
+}
+
+export interface WeakSpotWordEntry {
+  entry: WeakSpotEntry;
+  word: string;
+  meaning: string;
+  lessonCode: string;
+  href: string;
+}
+
+export interface GroupedWeakSpots {
+  grammarGroups: WeakSpotGrammarGroup[];
+  wordItems: WeakSpotWordEntry[];
+}
+
+function capitalizeFirst(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+function extractCueText(item: StudyItem): string {
+  const p = item.payload as unknown as Record<string, unknown>;
+  if (typeof p.cue === "string" && p.cue.trim()) return p.cue;
+  if (typeof p.prompt === "string" && p.prompt.trim()) return p.prompt;
+  if (typeof p.explanation === "string" && p.explanation.trim()) return p.explanation;
+  return "";
+}
+
+export function resolveGrammarConceptForItem(
+  item: StudyItem,
+  unitById: Map<string, CurriculumUnit>,
+  unitItems?: StudyItem[]
+): { key: string; title: string; lessonCode: string; href: string } {
+  const cueText = extractCueText(item);
+  if (cueText) {
+    const linked = parseGrammarConceptSegments(cueText, item.language).find(
+      (seg) => seg.type === "link"
+    );
+    if (linked && linked.type === "link") {
+      return {
+        key: `${linked.href}:${linked.text.toLowerCase()}`,
+        title: capitalizeFirst(linked.text),
+        lessonCode: linked.label,
+        href: linked.href,
+      };
+    }
+  }
+
+  const unit = unitById.get(item.unitId);
+  if (isDefiUnitId(item.unitId) && unitItems && unitItems.length > 0) {
+    const sub = findDefiSubLessonForItem(item.unitId, item.id, unitItems);
+    if (sub) {
+      const title = sub.topic?.trim() || unit?.title || item.unitId;
+      return {
+        key: `/lessons/${item.unitId}?lesson=${sub.index}`,
+        title,
+        lessonCode: `${unit?.code ?? item.unitId} ${sub.code}`,
+        href: `/lessons/${item.unitId}?lesson=${sub.index}`,
+      };
+    }
+  }
+
+  const fallbackTitle = unit?.title ?? item.unitId;
+  return {
+    key: `/lessons/${item.unitId}`,
+    title: fallbackTitle,
+    lessonCode: unit?.code ?? item.unitId,
+    href: `/lessons/${item.unitId}`,
+  };
+}
+
+/**
+ * Group card-level weak spots into two human-readable buckets while preserving
+ * the exact underlying StudyItems for zero-FSRS drilling:
+ * 1. Grammar points (grouped by concept, linked straight to the formation/drill lesson)
+ * 2. Words and Kanji (individual vocab and kanji items)
+ */
+export function groupWeakSpots(
+  entries: WeakSpotEntry[],
+  unitById: Map<string, CurriculumUnit>,
+  allItems?: StudyItem[]
+): GroupedWeakSpots {
+  const grammarMap = new Map<string, WeakSpotGrammarGroup>();
+  const wordItems: WeakSpotWordEntry[] = [];
+  const itemsByUnit = new Map<string, StudyItem[]>();
+
+  if (allItems) {
+    for (const it of allItems) {
+      const list = itemsByUnit.get(it.unitId);
+      if (list) list.push(it);
+      else itemsByUnit.set(it.unitId, [it]);
+    }
+  }
+
+  for (const entry of entries) {
+    const { item } = entry;
+    const unitItems = itemsByUnit.get(item.unitId);
+
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji") {
+      const unit = unitById.get(item.unitId);
+      const sub =
+        isDefiUnitId(item.unitId) && unitItems && unitItems.length > 0
+          ? findDefiSubLessonForItem(item.unitId, item.id, unitItems)
+          : null;
+      const href = sub
+        ? `/lessons/${item.unitId}?lesson=${sub.index}`
+        : `/lessons/${item.unitId}`;
+      const lessonCode = sub
+        ? `${unit?.code ?? item.unitId} ${sub.code}`
+        : unit?.code ?? item.unitId;
+
+      if (item.exerciseType === "vocab") {
+        const p = item.payload as { word: string; meaning: string };
+        wordItems.push({
+          entry,
+          word: p.word,
+          meaning: p.meaning,
+          lessonCode,
+          href,
+        });
+      } else {
+        const p = item.payload as { fullWord: string; promptMeaning: string };
+        wordItems.push({
+          entry,
+          word: p.fullWord,
+          meaning: p.promptMeaning,
+          lessonCode,
+          href,
+        });
+      }
+      continue;
+    }
+
+    const concept = resolveGrammarConceptForItem(item, unitById, unitItems);
+    const existing = grammarMap.get(concept.key);
+    if (existing) {
+      existing.entries.push(entry);
+      if (entry.isRecurring) existing.hasRecurring = true;
+    } else {
+      grammarMap.set(concept.key, {
+        key: concept.key,
+        title: concept.title,
+        lessonCode: concept.lessonCode,
+        href: concept.href,
+        entries: [entry],
+        hasRecurring: entry.isRecurring,
+      });
+    }
+  }
+
+  return {
+    grammarGroups: Array.from(grammarMap.values()),
+    wordItems,
+  };
+}
+
+/**
+ * Summarize weak spots as clean concept and word labels (e.g. "Subjonctif passé", "伝える")
+ * for Ask nook and Essays instead of raw Cloze fragments like "aies vu".
+ */
+export function summarizeWeakSpotLabels(
+  entries: WeakSpotEntry[],
+  unitById: Map<string, CurriculumUnit>,
+  maxCount = 5
+): string[] {
+  const { grammarGroups, wordItems } = groupWeakSpots(entries, unitById);
+  const seen = new Set<string>();
+  const labels: string[] = [];
+
+  for (const g of grammarGroups) {
+    if (labels.length >= maxCount) break;
+    const key = g.title.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      labels.push(g.title);
+    }
+  }
+  for (const w of wordItems) {
+    if (labels.length >= maxCount) break;
+    const key = w.word.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      labels.push(w.word);
+    }
+  }
+
+  return labels;
+}
