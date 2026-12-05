@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  deleteAskLogEntry,
+  deriveAskLogTitle,
+  MAX_RECENT_ASK_LOGS,
+  sanitizeAskLogs,
+  toggleAskLogStar,
+  upsertAskLogEntry,
+} from "@/lib/ask-logs";
+import type { AskLogEntry } from "@/types/nook";
+
+describe("Ask nook auto-log and starred favorites", () => {
+  it("derives crisp auto-titles by stripping filler prefixes and capping length", () => {
+    expect(deriveAskLogTitle("Can you explain que vs dont after avoir peur de?")).toBe(
+      "Que vs dont after avoir peur de"
+    );
+    expect(deriveAskLogTitle("Me explique a diferença entre しまう e おく?")).toBe(
+      "A diferença entre しまう e おく"
+    );
+    expect(deriveAskLogTitle("   ", "Study: 出る")).toBe("Study: 出る");
+
+    const longTitle = deriveAskLogTitle(
+      "Why do French speakers sometimes use the subjonctif after espérer in negative sentences?"
+    );
+    expect(longTitle.length).toBeLessThanOrEqual(58);
+    expect(longTitle.endsWith("…")).toBe(true);
+  });
+
+  it("caps unstarred recent logs at 30 while preserving all starred favorites indefinitely", () => {
+    let logs: AskLogEntry[] = [];
+
+    // Create 1 starred favorite early on
+    logs = upsertAskLogEntry(logs, {
+      id: "fav-1",
+      threadKey: "study:1",
+      title: "Starred explanation",
+      language: "FR",
+      contextLabel: "Défi 3 U4",
+      messages: [
+        { id: "u1", role: "user", text: "Why dont?" },
+        { id: "a1", role: "assistant", text: "Because avoir peur takes de." },
+      ],
+      nowIso: "2026-12-01T10:00:00Z",
+    });
+    logs = toggleAskLogStar(logs, "fav-1");
+
+    // Add 35 unstarred recent chats afterwards
+    for (let i = 1; i <= 35; i++) {
+      logs = upsertAskLogEntry(logs, {
+        id: `recent-${i}`,
+        threadKey: `study:${i}`,
+        title: `Recent chat ${i}`,
+        language: "JP",
+        contextLabel: "MNN L32",
+        messages: [
+          { id: `u-${i}`, role: "user", text: `Question ${i}` },
+          { id: `a-${i}`, role: "assistant", text: `Answer ${i}` },
+        ],
+        nowIso: new Date(Date.parse("2026-12-02T00:00:00Z") + i * 60_000).toISOString(),
+      });
+    }
+
+    // Starred favorite survives + exactly MAX_RECENT_ASK_LOGS unstarred remain
+    expect(logs.some((l) => l.id === "fav-1" && l.starred)).toBe(true);
+    const unstarred = logs.filter((l) => !l.starred);
+    expect(unstarred.length).toBe(MAX_RECENT_ASK_LOGS);
+    expect(unstarred[0].id).toBe("recent-35");
+  });
+
+  it("updates an existing thread in place preserving its starred status and deletes cleanly", () => {
+    let logs = upsertAskLogEntry(undefined, {
+      id: "chat-1",
+      threadKey: "study:1",
+      title: "Original title",
+      language: "FR",
+      contextLabel: "Défi 3 U5",
+      messages: [
+        { id: "u1", role: "user", text: "Q1" },
+        { id: "a1", role: "assistant", text: "A1" },
+      ],
+      nowIso: "2026-12-04T10:00:00Z",
+    });
+    logs = toggleAskLogStar(logs, "chat-1");
+
+    logs = upsertAskLogEntry(logs, {
+      id: "chat-1",
+      threadKey: "study:1",
+      title: "Updated title ignored",
+      language: "FR",
+      contextLabel: "Défi 3 U5",
+      messages: [
+        { id: "u1", role: "user", text: "Q1" },
+        { id: "a1", role: "assistant", text: "A1" },
+        { id: "u2", role: "user", text: "Follow up" },
+        { id: "a2", role: "assistant", text: "Follow up answer" },
+      ],
+      nowIso: "2026-12-04T10:05:00Z",
+    });
+
+    expect(logs.length).toBe(1);
+    expect(logs[0].starred).toBe(true);
+    expect(logs[0].title).toBe("Original title");
+    expect(logs[0].messages.length).toBe(4);
+
+    logs = deleteAskLogEntry(logs, "chat-1");
+    expect(logs.length).toBe(0);
+  });
+
+  it("sanitizes persisted Ask logs safely", () => {
+    expect(sanitizeAskLogs(null)).toBeUndefined();
+    const cleaned = sanitizeAskLogs([
+      { id: "", messages: [] },
+      {
+        id: "valid-1",
+        threadKey: "study:1",
+        title: "Good note",
+        language: "JP",
+        contextLabel: "MNN L32",
+        starred: true,
+        createdAt: "2026-12-04T10:00:00Z",
+        updatedAt: "2026-12-04T10:00:00Z",
+        messages: [{ id: "u1", role: "user", text: "Hello" }],
+      },
+    ]);
+    expect(cleaned?.length).toBe(1);
+    expect(cleaned?.[0].id).toBe("valid-1");
+  });
+});

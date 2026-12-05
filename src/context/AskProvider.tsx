@@ -12,6 +12,12 @@ import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  deleteAskLogEntry,
+  deriveAskLogTitle,
+  toggleAskLogStar,
+  upsertAskLogEntry,
+} from "@/lib/ask-logs";
+import {
   appendMessageToThread,
   clearThreadFromStore,
   removeMessageFromThread,
@@ -21,9 +27,9 @@ import {
 } from "@/lib/ask-threads";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import { summarizeWeakSpotLabels } from "@/lib/weak-spots-grouping";
-import type { Language } from "@/types/nook";
+import type { AskLogEntry, Language } from "@/types/nook";
 
-export type { AskMessage };
+export type { AskLogEntry, AskMessage };
 
 const EMPTY_MESSAGES: AskMessage[] = [];
 
@@ -52,6 +58,12 @@ interface AskContextValue {
   error: string | null;
   sendQuestion: (question: string) => Promise<void>;
   sendVoiceQuestion: (audioBase64Wav: string) => Promise<void>;
+  askLogs: AskLogEntry[];
+  activeLogEntry: AskLogEntry | null;
+  toggleStarLog: (logId: string) => void;
+  deleteLog: (logId: string) => void;
+  openLogEntry: (logId: string) => void;
+  startNewChat: () => void;
 }
 
 const AskContext = createContext<AskContextValue | null>(null);
@@ -147,7 +159,7 @@ function getDefaultRouteContext(
 
 export function AskProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const { state, units, langFilter, weakSpots, aiAllowed } = useNook();
+  const { state, units, langFilter, weakSpots, aiAllowed, saveAskLogs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -177,7 +189,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [threadsByKey, setThreadsByKey] = useState<AskThreadStore>({});
   const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
   const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
+  const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const threadGenRef = useRef<Record<string, number>>({});
+  const askLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
+  const askLogsRef = useRef<AskLogEntry[]>(askLogs);
+  React.useEffect(() => {
+    askLogsRef.current = askLogs;
+  }, [askLogs]);
+  const activeLogId = activeLogIdByKey[activeThreadKey] ?? null;
+  const activeLogEntry = useMemo(
+    () => (activeLogId ? askLogs.find((l) => l.id === activeLogId) ?? null : null),
+    [activeLogId, askLogs]
+  );
 
   const askOpen = aiAllowed && openForPath === pathname;
   const messages = threadsByKey[activeThreadKey] ?? EMPTY_MESSAGES;
@@ -200,6 +223,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const clearThread = useCallback((threadKey: string) => {
     threadGenRef.current[threadKey] = (threadGenRef.current[threadKey] ?? 0) + 1;
     setThreadsByKey((prev) => clearThreadFromStore(prev, threadKey));
+    setActiveLogIdByKey((prev) => {
+      if (!(threadKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[threadKey];
+      return next;
+    });
     setLoadingByKey((prev) => {
       if (!prev[threadKey]) return prev;
       const next = { ...prev };
@@ -213,6 +242,79 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  const persistThreadToLog = useCallback(
+    (
+      requestKey: string,
+      nextMessages: AskMessage[],
+      meta: { language: Language | "ALL"; contextLabel: string }
+    ) => {
+      const cleanMessages = nextMessages
+        .filter((m) => !m.transcribing && m.text.trim().length > 0)
+        .map((m) => ({ id: m.id, role: m.role, text: m.text }));
+      const firstUser = cleanMessages.find((m) => m.role === "user");
+      const hasAssistant = cleanMessages.some((m) => m.role === "assistant");
+      if (!firstUser || !hasAssistant) return;
+
+      const existingId = activeLogIdByKey[requestKey];
+      const logId =
+        existingId ?? `ask-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (!existingId) {
+        setActiveLogIdByKey((prev) => ({ ...prev, [requestKey]: logId }));
+      }
+      const nextLogs = upsertAskLogEntry(askLogsRef.current, {
+        id: logId,
+        threadKey: requestKey,
+        title: deriveAskLogTitle(firstUser.text, meta.contextLabel),
+        language: meta.language,
+        contextLabel: meta.contextLabel,
+        messages: cleanMessages,
+      });
+      askLogsRef.current = nextLogs;
+      saveAskLogs(nextLogs);
+    },
+    [activeLogIdByKey, saveAskLogs]
+  );
+
+  const toggleStarLog = useCallback(
+    (logId: string) => {
+      const nextLogs = toggleAskLogStar(askLogsRef.current, logId);
+      askLogsRef.current = nextLogs;
+      saveAskLogs(nextLogs);
+    },
+    [saveAskLogs]
+  );
+
+  const deleteLog = useCallback(
+    (logId: string) => {
+      const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
+      askLogsRef.current = nextLogs;
+      saveAskLogs(nextLogs);
+      if (activeLogIdByKey[activeThreadKey] === logId) {
+        clearThread(activeThreadKey);
+      }
+    },
+    [activeLogIdByKey, activeThreadKey, clearThread, saveAskLogs]
+  );
+
+  const openLogEntry = useCallback(
+    (logId: string) => {
+      const entry = askLogsRef.current.find((l) => l.id === logId);
+      if (!entry) return;
+      threadGenRef.current[activeThreadKey] = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
+      setThreadsByKey((prev) => ({
+        ...prev,
+        [activeThreadKey]: entry.messages.map((m) => ({ ...m })),
+      }));
+      setActiveLogIdByKey((prev) => ({ ...prev, [activeThreadKey]: entry.id }));
+      setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
+    },
+    [activeThreadKey]
+  );
+
+  const startNewChat = useCallback(() => {
+    clearThread(activeThreadKey);
+  }, [activeThreadKey, clearThread]);
 
   const openAsk = useCallback(() => {
     if (!aiAllowed) return;
@@ -309,9 +411,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
               : "I couldn’t put together a reply just now. Try asking another way."),
         };
+        const nextThreadMessages = [...currentMessages, userMsg, assistantMsg];
         setThreadsByKey((prev) => {
           if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
           return appendMessageToThread(prev, requestKey, assistantMsg);
+        });
+        persistThreadToLog(requestKey, nextThreadMessages, {
+          language: effectiveLang,
+          contextLabel: pageContext.label,
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
@@ -343,6 +450,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loading,
       locale,
       pageContext,
+      persistThreadToLog,
       state.unitStates,
       threadsByKey,
       units,
@@ -432,6 +540,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               : "I couldn’t put together a reply just now. Try asking another way."),
         };
 
+        const resolvedUserMsg: AskMessage = {
+          id: placeholderId,
+          role: "user",
+          text: resolvedTranscript,
+          transcribing: false,
+        };
+        const nextThreadMessages = [...currentMessages, resolvedUserMsg, assistantMsg];
+
         setThreadsByKey((prev) => {
           if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
           const withTranscript = updateMessageInThread(prev, requestKey, placeholderId, {
@@ -439,6 +555,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             transcribing: false,
           });
           return appendMessageToThread(withTranscript, requestKey, assistantMsg);
+        });
+        persistThreadToLog(requestKey, nextThreadMessages, {
+          language: effectiveLang,
+          contextLabel: pageContext.label,
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
@@ -471,6 +591,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loading,
       locale,
       pageContext,
+      persistThreadToLog,
       state.unitStates,
       threadsByKey,
       units,
@@ -492,6 +613,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       error,
       sendQuestion,
       sendVoiceQuestion,
+      askLogs,
+      activeLogEntry,
+      toggleStarLog,
+      deleteLog,
+      openLogEntry,
+      startNewChat,
     }),
     [
       askOpen,
@@ -506,6 +633,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       error,
       sendQuestion,
       sendVoiceQuestion,
+      askLogs,
+      activeLogEntry,
+      toggleStarLog,
+      deleteLog,
+      openLogEntry,
+      startNewChat,
     ]
   );
 

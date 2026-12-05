@@ -342,6 +342,26 @@ export interface UserSettings {
   weeklyDocSync?: WeeklyDocSyncSchedule;
   /** Dated study calendar history (daily effort, cards reviewed, dated reads and watched videos). */
   studyCalendar?: StudyCalendarLog;
+  /** Auto-logged recent Ask nook chats (last 30) plus starred favorites kept indefinitely. */
+  askLogs?: AskLogEntry[];
+}
+
+export interface AskLogMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface AskLogEntry {
+  id: string;
+  threadKey: string;
+  title: string;
+  language: Language | "ALL";
+  contextLabel: string;
+  starred: boolean;
+  createdAt: string;
+  updatedAt: string;
+  messages: AskLogMessage[];
 }
 
 export interface NookStoreState {

@@ -172,6 +172,30 @@ function AskFormattedText({ text }: { text: string }) {
   return <div className="space-y-1.5">{blocks}</div>;
 }
 
+function formatLogDate(iso: string, isPt: boolean): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) return isPt ? "Hoje" : "Today";
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (
+    d.getFullYear() === yesterday.getFullYear() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getDate() === yesterday.getDate()
+  ) {
+    return isPt ? "Ontem" : "Yesterday";
+  }
+  return d.toLocaleDateString(isPt ? "pt-BR" : "en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function AskDrawer() {
   const pathname = usePathname();
   const {
@@ -183,12 +207,20 @@ export function AskDrawer() {
     error,
     sendQuestion,
     sendVoiceQuestion,
+    askLogs,
+    activeLogEntry,
+    toggleStarLog,
+    deleteLog,
+    openLogEntry,
+    startNewChat,
   } = useAsk();
   const { units } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
   const [draft, setDraft] = useState("");
+  const [showLogs, setShowLogs] = useState(false);
+  const [logTab, setLogTab] = useState<"saved" | "recent">("saved");
   const [recording, setRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
@@ -496,35 +528,280 @@ export function AskDrawer() {
             <span className="h-1 w-9 rounded-full bg-[var(--nook-border-strong)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5">
-            <span className="text-sm font-semibold text-[var(--nook-ink)]">
-              {t.study.askNookTitle}
-            </span>
+          <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {showLogs ? (
+                <button
+                  type="button"
+                  onClick={() => setShowLogs(false)}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nook-ink)] hover:text-[var(--nook-accent)]"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>{isPt ? "Histórico" : "Saved and recent"}</span>
+                </button>
+              ) : (
+                <span className="text-sm font-semibold text-[var(--nook-ink)]">
+                  {t.study.askNookTitle}
+                </span>
+              )}
+            </div>
 
-            <button
-              type="button"
-              onClick={handleClose}
-              aria-label={t.common.close}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-            >
-              <svg
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            <div className="flex items-center gap-1">
+              {!showLogs && activeLogEntry && (
+                <button
+                  type="button"
+                  onClick={() => toggleStarLog(activeLogEntry.id)}
+                  aria-label={
+                    activeLogEntry.starred
+                      ? isPt
+                        ? "Remover dos salvos"
+                        : "Remove from saved"
+                      : isPt
+                        ? "Salvar conversa"
+                        : "Save chat"
+                  }
+                  title={
+                    activeLogEntry.starred
+                      ? isPt
+                        ? "Salvo"
+                        : "Saved"
+                      : isPt
+                        ? "Salvar"
+                        : "Save"
+                  }
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--nook-bg)] ${
+                    activeLogEntry.starred
+                      ? "text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill={activeLogEntry.starred ? "currentColor" : "none"}
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+              )}
+
+              {!showLogs && messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    startNewChat();
+                    setDraft("");
+                  }}
+                  aria-label={isPt ? "Nova conversa" : "New chat"}
+                  title={isPt ? "Nova conversa" : "New chat"}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                >
+                  {isPt ? "Nova" : "New"}
+                </button>
+              )}
+
+              {askLogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!showLogs) {
+                      const hasStarred = askLogs.some((l) => l.starred);
+                      setLogTab(hasStarred ? "saved" : "recent");
+                    }
+                    setShowLogs((v) => !v);
+                  }}
+                  aria-label={isPt ? "Ver conversas salvas e recentes" : "View saved and recent chats"}
+                  title={isPt ? "Salvos e recentes" : "Saved and recent"}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--nook-bg)] ${
+                    showLogs
+                      ? "bg-[var(--nook-bg)] text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogs(false);
+                  handleClose();
+                }}
+                aria-label={t.common.close}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
               >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Conversation thread */}
+        {/* Saved and recent logs view OR active conversation thread */}
+        {showLogs ? (
+          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">
+            {(() => {
+              const savedLogs = askLogs.filter((l) => l.starred);
+              const visibleLogs = logTab === "saved" ? savedLogs : askLogs;
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setLogTab("saved")}
+                        className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                          logTab === "saved"
+                            ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
+                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {isPt ? `Salvos (${savedLogs.length})` : `Saved (${savedLogs.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogTab("recent")}
+                        className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                          logTab === "recent"
+                            ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
+                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {isPt ? `Recentes (${askLogs.length})` : `Recent (${askLogs.length})`}
+                      </button>
+                    </div>
+                  </div>
+
+                  {visibleLogs.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-[var(--nook-ink-muted)]">
+                      {logTab === "saved"
+                        ? isPt
+                          ? "Toque na estrela em qualquer conversa para mantê-la salva aqui."
+                          : "Tap the star on any chat to keep it saved here."
+                        : isPt
+                          ? "Suas conversas recentes do Ask nook aparecem aqui."
+                          : "Your recent Ask nook chats appear here."}
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {visibleLogs.map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              openLogEntry(entry.id);
+                              setShowLogs(false);
+                            }}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <div className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
+                              {entry.title}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
+                              {entry.language !== "ALL" && (
+                                <span className="font-mono font-medium text-[var(--nook-ink-subtle)]">
+                                  {entry.language}
+                                </span>
+                              )}
+                              {entry.contextLabel && (
+                                <span className="truncate">{entry.contextLabel}</span>
+                              )}
+                              <span>{formatLogDate(entry.updatedAt, isPt)}</span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleStarLog(entry.id)}
+                            aria-label={
+                              entry.starred
+                                ? isPt
+                                  ? "Remover dos salvos"
+                                  : "Remove from saved"
+                                : isPt
+                                  ? "Salvar conversa"
+                                  : "Save chat"
+                            }
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-[var(--nook-surface)] ${
+                              entry.starred
+                                ? "text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                            }`}
+                          >
+                            <svg
+                              className="h-3.5 w-3.5"
+                              viewBox="0 0 24 24"
+                              fill={entry.starred ? "currentColor" : "none"}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => deleteLog(entry.id)}
+                            aria-label={isPt ? "Excluir conversa" : "Delete chat"}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-danger)]"
+                          >
+                            <svg
+                              className="h-3.5 w-3.5"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <line x1="18" y1="6" x2="6" y2="18" />
+                              <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        ) : (
         <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-3.5 sm:py-4">
           {messages.length === 0 ? (
             <div className="space-y-4 py-2">
@@ -624,8 +901,10 @@ export function AskDrawer() {
             </div>
           )}
         </div>
+        )}
 
         {/* Footer input */}
+        {!showLogs && (
         <div className="space-y-1.5 border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
           {recording ? (
             <div className="overflow-hidden rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)]">
@@ -746,6 +1025,7 @@ export function AskDrawer() {
             </p>
           )}
         </div>
+        )}
       </aside>
     </div>
   );

@@ -119,6 +119,7 @@ import {
 } from "@/i18n/localize";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
+  AskLogEntry,
   BotanicalSpeciesId,
   ChatTtsProvider,
   CompositionEntry,
@@ -294,6 +295,7 @@ interface NookContextValue {
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
   setChatTtsProvider: (provider: ChatTtsProvider) => void;
+  saveAskLogs: (logs: AskLogEntry[]) => void;
   setTripMode: (enabled: boolean) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (entry: {
@@ -2245,6 +2247,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const saveAskLogs = (logs: AskLogEntry[]) => {
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, askLogs: logs };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+  };
+
   const setTripMode = (enabled: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
@@ -3173,6 +3183,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAutoGuidedKanji,
         setAutoPlayAudio,
         setChatTtsProvider,
+        saveAskLogs,
         setTripMode,
         setWeeklyDocSync,
         saveComposition,
