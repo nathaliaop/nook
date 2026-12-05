@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -13,6 +13,12 @@ import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
+import { RubyText } from "@/components/study/RubyText";
+import {
+  getMasteredJapaneseWords,
+  getStudiedBkbKanjiSet,
+  type MasteredJapaneseWords,
+} from "@/lib/furigana";
 import {
   buildUnlockedCurriculumProfile,
   selectUnlockedGrammarNudges,
@@ -49,9 +55,13 @@ const ESSAY_SESSION_KEY = "nook_essay_composer_session";
 function InteractiveJpPrompt({
   prompt,
   locale,
+  studiedKanji,
+  masteredWords,
 }: {
   prompt: StructuredJpEssayPrompt;
   locale: UiLocale;
+  studiedKanji: Set<string>;
+  masteredWords: MasteredJapaneseWords;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState<{
@@ -105,10 +115,15 @@ function InteractiveJpPrompt({
       ref={containerRef}
       className="relative space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4"
     >
-      <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+      <p className="text-sm leading-[2.1] text-[var(--nook-ink)] sm:text-base">
         {prompt.tokens.map((tok, idx) =>
           "text" in tok ? (
-            <span key={idx}>{tok.text}</span>
+            <RubyText
+              key={idx}
+              text={tok.text}
+              studiedKanji={studiedKanji}
+              masteredWords={masteredWords}
+            />
           ) : (
             <button
               key={idx}
@@ -120,7 +135,12 @@ function InteractiveJpPrompt({
                   : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
               }`}
             >
-              {tok.word}
+              <RubyText
+                text={tok.word}
+                reading={tok.reading}
+                studiedKanji={studiedKanji}
+                masteredWords={masteredWords}
+              />
             </button>
           )
         )}
@@ -174,6 +194,14 @@ export function EssaysPanel() {
     aiStatusLoaded,
     cloudUser,
   } = useNook();
+  const studiedKanji = useMemo(
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
+  );
   const [tab, setTab] = useState<"write" | "archive">("write");
   const [urlSynced, setUrlSynced] = useState(false);
 
@@ -507,7 +535,13 @@ export function EssaysPanel() {
       {tab === "write" ? (
         <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
           {activeLang === "JP" ? (
-            <InteractiveJpPrompt key={promptIdx} prompt={currentJpPrompt} locale={locale} />
+            <InteractiveJpPrompt
+              key={promptIdx}
+              prompt={currentJpPrompt}
+              locale={locale}
+              studiedKanji={studiedKanji}
+              masteredWords={masteredWords}
+            />
           ) : (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-sm leading-relaxed text-[var(--nook-ink)]">
               {currentFrPrompt.text}
