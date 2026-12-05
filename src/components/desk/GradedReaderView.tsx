@@ -1345,7 +1345,7 @@ export function GradedReaderView({
   const handleReturnToQuestion = useCallback(() => {
     if (!activeEvidence) return;
     const targetQ = activeEvidence.questionIdx;
-    setActiveEvidence((prev) => (prev ? { ...prev, showReturnPill: false } : null));
+    setActiveEvidence(null);
     requestAnimationFrame(() => {
       questionCardRefs.current[targetQ]?.scrollIntoView({
         behavior: "smooth",
