@@ -182,14 +182,14 @@ export function DayCompleteCard({
   );
 
   return (
-    <div className="space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-6 text-center sm:p-7">
-      <div className="space-y-1.5">
-        <div className="inline-flex items-center justify-center gap-2 text-xs font-medium text-[var(--nook-accent)]">
+    <section className="space-y-5">
+      <div className="flex items-center justify-end text-xs">
+        <div className="inline-flex items-center gap-2 py-1 text-xs">
           <span
-            className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center"
+            className="relative inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center"
             aria-hidden="true"
           >
-            <svg width="28" height="28" viewBox="0 0 28 28" className="-rotate-90">
+            <svg width="26" height="26" viewBox="0 0 28 28" className="-rotate-90">
               <circle
                 cx="14"
                 cy="14"
@@ -200,8 +200,8 @@ export function DayCompleteCard({
               />
             </svg>
             <svg
-              width="16"
-              height="16"
+              width="15"
+              height="15"
               viewBox="0 0 64 64"
               fill="none"
               className="absolute inset-0 m-auto"
@@ -224,15 +224,22 @@ export function DayCompleteCard({
               <circle cx="33" cy="33" r="2.6" fill="var(--nook-warn)" />
             </svg>
           </span>
-          <span>
-            {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
+          <span className="font-medium text-[var(--nook-accent)]">
+            {locale === "pt" ? "Concluído hoje" : "Done for today"}
           </span>
         </div>
-        <h3 className="text-lg font-semibold text-[var(--nook-ink)]">{headline}</h3>
-        <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-          {subtitle}
-        </p>
       </div>
+
+      <div className="space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-6 text-center sm:p-7">
+        <div className="space-y-1.5">
+          <div className="text-xs font-medium text-[var(--nook-accent)]">
+            {isBloomDay ? t.study.celebration.fullBloom : t.study.celebration.dayComplete}
+          </div>
+          <h3 className="text-lg font-semibold text-[var(--nook-ink)]">{headline}</h3>
+          <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+            {subtitle}
+          </p>
+        </div>
 
       <div className="flex items-center justify-center gap-6">
         {displayedPlants.map((plant) => {
@@ -311,6 +318,7 @@ export function DayCompleteCard({
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </section>
   );
 }
