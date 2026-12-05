@@ -17,6 +17,7 @@ import type {
 } from "@/types/nook";
 
 export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
+export const SPRINT_PACE_INTERVAL_DAYS = [1, 2, 3] as const; // 1-week pacing (+1d -> +2d -> +3d) for Vocab prep and Sprint
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
 export const WEAK_SPOT_RECURRING_ENTRIES = 2; // 2 total entries into Recent -> Recurring
@@ -380,8 +381,9 @@ export const MASTERED_INTERVAL_DAYS = 21;
 /**
  * Pure binary FSRS grading: Wrong -> Again, Right -> Good.
  * - Backlog trickle items graded Right on first sight jump 30+ days immediately.
- * - Sprint items increment sprintRightCount on Right and reset to 0 on Wrong.
- * - Maintenance items update Weak Spots memory under the 3/3/2/6 lifecycle.
+ * - Vocab prep and Sprint items follow 1-week pacing (+1d -> +2d -> +3d) across the first 3 Rights,
+ *   step sprintRightCount back by 1 on Wrong (instead of resetting to 0), and hand off to full FSRS at 4x.
+ * - Maintenance items stay on full FSRS and update Weak Spots memory under the 3/3/2/6 lifecycle.
  */
 export function gradeBinaryReview(
   existing: ReviewState | undefined,
@@ -413,6 +415,27 @@ export function gradeBinaryReview(
 
   const effectiveUnitStatus =
     options?.unitStatus ?? (options?.isBacklogTrickle ? "maintenance" : undefined);
+  const isSprintPaced =
+    effectiveUnitStatus === "vocab_prep" || effectiveUnitStatus === "sprint";
+
+  const nextSprintRightCount = isRight
+    ? base.sprintRightCount + 1
+    : Math.max(0, base.sprintRightCount - 1);
+
+  // 1-week pacing (+1d -> +2d -> +3d) for active Vocab prep and Sprint items before 4x graduation
+  if (
+    isSprintPaced &&
+    isRight &&
+    nextSprintRightCount > 0 &&
+    nextSprintRightCount < SPRINT_MASTERY_THRESHOLD
+  ) {
+    const paceDays =
+      SPRINT_PACE_INTERVAL_DAYS[nextSprintRightCount - 1] ??
+      SPRINT_PACE_INTERVAL_DAYS[SPRINT_PACE_INTERVAL_DAYS.length - 1];
+    nextCard.scheduled_days = paceDays;
+    nextCard.due = new Date(now.getTime() + paceDays * 24 * 60 * 60 * 1000);
+  }
+
   const nextWeakSpot =
     effectiveUnitStatus === "maintenance"
       ? updateWeakSpotMemory(
@@ -432,7 +455,7 @@ export function gradeBinaryReview(
   return {
     ...base,
     fsrsCard: nextCard,
-    sprintRightCount: isRight ? base.sprintRightCount + 1 : 0,
+    sprintRightCount: nextSprintRightCount,
     isBacklogTrickle: isRight ? false : base.isBacklogTrickle,
     deferredUntil: null,
     lapseCount: isRight ? base.lapseCount : base.lapseCount + 1,

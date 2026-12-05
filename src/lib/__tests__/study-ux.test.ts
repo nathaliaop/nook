@@ -52,7 +52,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     store.reviewStates["mnn33-vocab-tsutaeru"] = priorReview;
 
     const accidentalWrong = gradeBinaryReview(priorReview, "mnn33-vocab-tsutaeru", false, { now });
-    expect(accidentalWrong.sprintRightCount).toBe(0);
+    expect(accidentalWrong.sprintRightCount).toBe(2);
     expect(accidentalWrong.lapseCount).toBe(1);
 
     const effortRes = applyStudyEffort(store.dailyEffort, store.gardenActive, "vocab", now, {
