@@ -383,7 +383,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
         summary:
           "Obrigatório após que ao expressar necessidade (il faut que), conselho, desejo ou sentimento sobre tradições e códigos culturais.",
         formation:
-          "Pegue a forma de ils/elles no presente, tire -ent para obter o radical e adicione -e, -es, -e, -ions, -iez, -ent. Exceção de dois radicais: quando o verbo muda o radical em nous no imparfait, nous/vous usam esse radical (prendre: que je prenne, mas que nous prenions, venir: que je vienne, mas que nous venions, boire: que je boive, mas que nous buvions).",
+          "Para je, tu, il/elle e ils/elles, pegue a forma de ils no presente, tire -ent e adicione -e, -es, -e, -ent. Para nous e vous, pegue a forma de nous no presente, tire -ons e adicione -ions, -iez.",
         exampleTranslations: [
           "É preciso reservar um tempo para ouvir os mais velhos.",
         ],

@@ -12,11 +12,17 @@ export interface FormationDrillItem {
   displayAnswer: string;
 }
 
+export interface FormationIrregularVerb {
+  verb: string;
+  rows: Array<{ label: string; value: string }>;
+}
+
 export interface GrammarFormation {
   rule: string;
   exampleVerb?: string;
   rows: Array<{ label: string; value: string }>;
   irregulars?: string;
+  irregularTables?: FormationIrregularVerb[];
   drills?: FormationDrillItem[];
 }
 

@@ -9,6 +9,7 @@ import { getLessonRecapThreadKey } from "@/lib/ask-threads";
 import {
   getLessonRecap,
   type FormationDrillItem,
+  type FormationIrregularVerb,
   type GrammarPoint,
 } from "@/data/lesson-recaps";
 import { speakText } from "@/lib/audio/tts";
@@ -55,6 +56,89 @@ const BOOK_NAMES: Record<string, string> = {
 function getBookName(track: string, locale: UiLocale): string {
   if (track === "docs") return locale === "pt" ? "Notas de aula" : "Class Notes";
   return BOOK_NAMES[track] ?? track;
+}
+
+function FormationIrregularsCarousel({
+  tables,
+  locale,
+}: {
+  tables: FormationIrregularVerb[];
+  locale: UiLocale;
+}) {
+  const isPt = locale === "pt";
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+
+  if (tables.length === 0) return null;
+  const safeIndex = Math.min(index, tables.length - 1);
+  const current = tables[safeIndex];
+  const hasMultiple = tables.length > 1;
+
+  return (
+    <div className="space-y-2 pt-1">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+      >
+        <span>
+          {isPt
+            ? `Irregulares-chave (${tables.length})`
+            : `Key irregulars (${tables.length})`}
+        </span>
+        <span className="text-[var(--nook-ink-muted)]">{open ? "▴" : "▾"}</span>
+      </button>
+
+      {open && (
+        <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-sm font-semibold text-[var(--nook-ink)]">
+              {current.verb}
+            </span>
+            {hasMultiple && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="mr-0.5 font-mono tabular-nums text-xs text-[var(--nook-ink-muted)]">
+                  {safeIndex + 1} / {tables.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeIndex === 0}
+                  onClick={() => setIndex((i) => Math.max(0, i - 1))}
+                  aria-label={isPt ? "Verbo irregular anterior" : "Previous irregular verb"}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-[var(--nook-bg)]"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  disabled={safeIndex === tables.length - 1}
+                  onClick={() => setIndex((i) => Math.min(tables.length - 1, i + 1))}
+                  aria-label={isPt ? "Próximo verbo irregular" : "Next irregular verb"}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-[var(--nook-bg)]"
+                >
+                  →
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="divide-y divide-[var(--nook-border)] rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+            {current.rows.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-baseline justify-between gap-3 px-3 py-1.5"
+              >
+                <span className="shrink-0 text-[var(--nook-ink-muted)]">{row.label}</span>
+                <span className="text-right font-medium text-[var(--nook-ink)]">
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function FormationQuickDrill({
@@ -425,32 +509,50 @@ function GrammarPointCard({
                 </div>
               )}
               <div className="divide-y divide-[var(--nook-border)] rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-                {point.formation.rows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
-                  >
-                    <span className="shrink-0 font-medium text-[var(--nook-ink-muted)]">
-                      {row.label}
-                    </span>
-                    <span className="leading-relaxed text-[var(--nook-ink)] sm:text-right">
-                      {language === "JP" ? (
-                        <RubyText text={row.value} showAll />
-                      ) : (
-                        row.value
-                      )}
-                    </span>
-                  </div>
-                ))}
+                {point.formation.rows.map((row) => {
+                  const isShortRow = row.label.length <= 24 && row.value.length <= 42;
+                  return (
+                    <div
+                      key={row.label}
+                      className={
+                        isShortRow
+                          ? "flex items-baseline justify-between gap-3 px-3 py-1.5"
+                          : "flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                      }
+                    >
+                      <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                        {row.label}
+                      </span>
+                      <span
+                        className={`leading-relaxed font-medium text-[var(--nook-ink)] ${
+                          isShortRow ? "text-right" : "sm:text-right"
+                        }`}
+                      >
+                        {language === "JP" ? (
+                          <RubyText text={row.value} showAll />
+                        ) : (
+                          row.value
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-              {point.formation.irregulars && (
-                <p className="leading-relaxed text-[var(--nook-ink-muted)]">
-                  {language === "JP" ? (
-                    <RubyText text={point.formation.irregulars} showAll />
-                  ) : (
-                    point.formation.irregulars
-                  )}
-                </p>
+              {point.formation.irregularTables && point.formation.irregularTables.length > 0 ? (
+                <FormationIrregularsCarousel
+                  tables={point.formation.irregularTables}
+                  locale={locale}
+                />
+              ) : (
+                point.formation.irregulars && (
+                  <p className="leading-relaxed text-[var(--nook-ink-muted)]">
+                    {language === "JP" ? (
+                      <RubyText text={point.formation.irregulars} showAll />
+                    ) : (
+                      point.formation.irregulars
+                    )}
+                  </p>
+                )
               )}
               {point.formation.drills && point.formation.drills.length > 0 && (
                 <FormationQuickDrill
