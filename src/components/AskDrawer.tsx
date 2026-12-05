@@ -747,7 +747,7 @@ export function AskDrawer() {
                           ? "Toque na estrela em qualquer conversa para mantê-la salva aqui."
                           : "Tap the star on any chat to keep it saved here."
                         : isPt
-                          ? "Suas conversas recentes do Ask nook aparecem aqui."
+                          ? "Suas conversas recentes do Perguntar ao nook aparecem aqui."
                           : "Your recent Ask nook chats appear here."}
                     </p>
                   ) : (

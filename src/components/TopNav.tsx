@@ -48,7 +48,7 @@ export function TopNav() {
   const pathname = usePathname();
   const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed } = useNook();
   const { askOpen, toggleAsk } = useAsk();
-  const { t } = useMessages();
+  const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
@@ -288,7 +288,7 @@ export function TopNav() {
 
       {/* Native Bottom Tab Bar (Mobile < 640px only) */}
       <nav
-        aria-label="Primary navigation"
+        aria-label={locale === "pt" ? "Navegação principal" : "Primary navigation"}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--nook-border)] bg-[var(--nook-surface)]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">

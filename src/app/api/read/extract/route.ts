@@ -23,10 +23,19 @@ export async function POST(req: Request) {
     );
   }
 
+  const rawIsPt =
+    typeof rawBody === "object" &&
+    rawBody !== null &&
+    "uiLocale" in rawBody &&
+    (rawBody as { uiLocale?: unknown }).uiLocale === "pt";
   const parsed = schema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Please enter a valid article link." },
+      {
+        error: rawIsPt
+          ? "Insira um link válido de artigo."
+          : "Please enter a valid article link.",
+      },
       { status: 400 }
     );
   }

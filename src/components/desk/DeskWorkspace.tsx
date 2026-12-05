@@ -91,7 +91,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       <div className="space-y-2.5">
         <div
           role="tablist"
-          aria-label="Desk"
+          aria-label={t.nav.desk}
           className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium"
         >
           {deskTabs.map((tab) => {
