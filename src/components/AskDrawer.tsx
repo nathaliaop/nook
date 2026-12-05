@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -30,7 +31,23 @@ function formatTimer(seconds: number): string {
   return `0:${String(clamped).padStart(2, "0")}`;
 }
 
+function isCurrentLessonPill(
+  pillHref: string,
+  pathname: string | null,
+  search: string
+): boolean {
+  if (!pathname || !pathname.startsWith("/lessons/") || !pillHref.startsWith("/lessons/")) {
+    return false;
+  }
+  const [pillPath, pillQuery = ""] = pillHref.split("?");
+  if (pillPath !== pathname) return false;
+  const currentLesson = new URLSearchParams(search).get("lesson") ?? "0";
+  const pillLesson = new URLSearchParams(pillQuery).get("lesson") ?? "0";
+  return currentLesson === pillLesson;
+}
+
 export function AskDrawer() {
+  const pathname = usePathname();
   const {
     askOpen,
     closeAsk,
@@ -407,9 +424,13 @@ export function AskDrawer() {
             </div>
           ) : (
             messages.map((msg) => {
+              const currentSearch =
+                typeof window !== "undefined" ? window.location.search : "";
               const lessonPills =
                 msg.role === "assistant" && !msg.transcribing
-                  ? extractAskLessonPills(msg.text, units)
+                  ? extractAskLessonPills(msg.text, units).filter(
+                      (pill) => !isCurrentLessonPill(pill.href, pathname, currentSearch)
+                    )
                   : [];
               return (
                 <div
