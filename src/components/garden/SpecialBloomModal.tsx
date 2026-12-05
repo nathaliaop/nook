@@ -61,7 +61,7 @@ export function SpecialBloomModal() {
             id="special-bloom-title"
             className="text-base font-semibold text-[var(--nook-ink)]"
           >
-            {isPt ? `${speciesName} floresceu` : `${speciesName} bloomed`}
+            {speciesName}
           </h2>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
             {reasonText}
