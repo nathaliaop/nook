@@ -6,6 +6,7 @@ import {
   getOrderedDayIcons,
   mergeStudyCalendarLogs,
   recordStudyCalendarActivity,
+  recordStudyCalendarDuration,
   recordStudyCalendarEffort,
   removeStudyCalendarActivity,
   sanitizeStudyCalendarLog,
@@ -522,5 +523,34 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     const merged = mergeStudyCalendarLogs(studyCalendar, undefined);
     expect(merged["2026-12-01"]?.watchRewardAwarded).toBe(true);
     expect(merged["2026-12-01"]?.graduatedUnitIds).toEqual(["mnn-1"]);
+  });
+
+  it("preserves tracked study timeSeconds across effort updates and activity logging", () => {
+    let log = recordStudyCalendarDuration(undefined, "2026-12-04", "study", 900);
+    log = recordStudyCalendarEffort(log, "2026-12-04", {
+      effortPoints: 120,
+      cardsDelta: 1,
+      language: "FR",
+    });
+    expect(log["2026-12-04"]?.timeSeconds).toEqual({ study: 900 });
+
+    log = recordStudyCalendarActivity(log, "2026-12-04", {
+      id: "read:story-1",
+      kind: "read",
+      language: "FR",
+      title: "Story 1",
+    });
+    expect(log["2026-12-04"]?.timeSeconds).toEqual({ study: 900 });
+
+    // Removing the only activity on a day with tracked time keeps the day and its timeSeconds
+    let timeOnly = recordStudyCalendarDuration(undefined, "2026-12-05", "read", 300);
+    timeOnly = recordStudyCalendarActivity(timeOnly, "2026-12-05", {
+      id: "read:story-2",
+      kind: "read",
+      language: "JP",
+      title: "Story 2",
+    });
+    timeOnly = removeStudyCalendarActivity(timeOnly, "2026-12-05", "read:story-2");
+    expect(timeOnly["2026-12-05"]?.timeSeconds).toEqual({ read: 300 });
   });
 });

@@ -349,6 +349,9 @@ export function recordStudyCalendarEffort(
     ...(prev?.activities && prev.activities.length > 0
       ? { activities: prev.activities }
       : {}),
+    ...(prev?.timeSeconds && Object.keys(prev.timeSeconds).length > 0
+      ? { timeSeconds: prev.timeSeconds }
+      : {}),
   };
 
   return {
@@ -394,6 +397,9 @@ export function recordStudyCalendarActivity(
       ...(prev?.graduatedUnitIds && prev.graduatedUnitIds.length > 0
         ? { graduatedUnitIds: prev.graduatedUnitIds }
         : {}),
+      ...(prev?.timeSeconds && Object.keys(prev.timeSeconds).length > 0
+        ? { timeSeconds: prev.timeSeconds }
+        : {}),
       activities: nextActivities,
     },
   };
@@ -418,7 +424,8 @@ export function removeStudyCalendarActivity(
     prev.cardsReviewed <= 0 &&
     !prev.dailyGoalReached &&
     !prev.watchRewardAwarded &&
-    (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0)
+    (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0) &&
+    (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0)
   ) {
     delete next[dateKey];
     return next;
