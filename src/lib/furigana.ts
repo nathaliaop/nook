@@ -758,6 +758,12 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["案", "案", "あん"],
   ["別", "別", "べつ"],
   ["変", "変", "へん"],
+  ["明日", "明日", "あした"],
+  ["見に", "見", "み"],
+  ["佐藤", "佐藤", "さとう"],
+  ["来な", "来", "こ"],
+  ["祭り", "祭", "まつ"],
+  ["録音", "録音", "ろくおん"],
 ];
 
 interface DictEntry {

@@ -250,4 +250,31 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "める" },
     ]);
   });
+
+  it("annotates every kanji across all Japanese Speak cards when showAll is true (including 明日 -> あした)", async () => {
+    const { SEED_STUDY_ITEMS } = await import("@/data/curriculum-seed");
+    const kanjiRe = /[\u4E00-\u9FFF]/;
+
+    const ashitaSegs = annotateJapaneseText(
+      "田中さんに明日十時に来ると伝えていただけませんか",
+      new Set(),
+      true
+    );
+    expect(ashitaSegs.find((s) => s.text === "明日")).toEqual({
+      text: "明日",
+      furigana: "あした",
+    });
+
+    const missing: string[] = [];
+    for (const item of SEED_STUDY_ITEMS) {
+      if (item.language !== "JP" || item.exerciseType !== "speak") continue;
+      const p = item.payload as { targetText: string };
+      const segs = annotateJapaneseText(p.targetText, new Set(), true);
+      const unannotated = segs.filter((s) => !s.furigana && kanjiRe.test(s.text));
+      if (unannotated.length > 0) {
+        missing.push(`${item.id}: ${unannotated.map((u) => u.text).join(", ")}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
 });
