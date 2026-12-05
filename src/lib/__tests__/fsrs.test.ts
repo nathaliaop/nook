@@ -105,9 +105,9 @@ describe("FSRS binary scheduler & queue", () => {
     const stats = getUnitMasteryStats("mnn-33", items, reviewStates);
     expect(stats).toEqual({ mastered: 2, total: 2, isComplete: true });
 
-    // A single Wrong steps sprintRightCount back by 1 and increments lapseCount
+    // A single Wrong resets sprintRightCount to 0 and increments lapseCount
     const missed = gradeBinaryReview(reviewStates["item-jp-vocab"], "item-jp-vocab", false, { now });
-    expect(missed.sprintRightCount).toBe(3);
+    expect(missed.sprintRightCount).toBe(0);
     expect(missed.lapseCount).toBe(1);
   });
 
@@ -954,7 +954,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(nextDue).toBeNull();
   });
 
-  it("uses pure FSRS scheduling for vocab_prep and sprint while stepping sprintRightCount back by 1 on miss", () => {
+  it("uses pure FSRS scheduling for vocab_prep and sprint and resets sprintRightCount to 0 on miss", () => {
     const day1 = new Date("2026-12-01T12:00:00Z");
 
     for (const status of ["vocab_prep", "sprint"] as const) {
@@ -974,31 +974,22 @@ describe("FSRS binary scheduler & queue", () => {
       expect(r2.sprintRightCount).toBe(2);
       expect(r2.fsrsCard.scheduled_days).toBeGreaterThanOrEqual(1);
 
-      // Miss -> steps back from 2 to 1 (not 0)
+      // Miss -> resets sprintRightCount to 0
       const missed = gradeBinaryReview(r2, `item-${status}`, false, {
         unitStatus: status,
         now: new Date(r2.fsrsCard.due),
       });
-      expect(missed.sprintRightCount).toBe(1);
+      expect(missed.sprintRightCount).toBe(0);
 
-      // Recover back to 2, 3, 4 on pure FSRS
-      const r2Again = gradeBinaryReview(missed, `item-${status}`, true, {
-        unitStatus: status,
-        now: new Date(missed.fsrsCard.due),
-      });
-      expect(r2Again.sprintRightCount).toBe(2);
-
-      const r3 = gradeBinaryReview(r2Again, `item-${status}`, true, {
-        unitStatus: status,
-        now: new Date(r2Again.fsrsCard.due),
-      });
-      expect(r3.sprintRightCount).toBe(3);
-
-      const r4 = gradeBinaryReview(r3, `item-${status}`, true, {
-        unitStatus: status,
-        now: new Date(r3.fsrsCard.due),
-      });
-      expect(r4.sprintRightCount).toBe(4);
+      // Recover back to 1, 2, 3, 4 on pure FSRS
+      let cur = missed;
+      for (let expected = 1; expected <= 4; expected += 1) {
+        cur = gradeBinaryReview(cur, `item-${status}`, true, {
+          unitStatus: status,
+          now: new Date(cur.fsrsCard.due),
+        });
+        expect(cur.sprintRightCount).toBe(expected);
+      }
     }
   });
 });

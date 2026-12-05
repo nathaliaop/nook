@@ -380,8 +380,8 @@ export const MASTERED_INTERVAL_DAYS = 21;
 /**
  * Pure binary FSRS grading: Wrong -> Again, Right -> Good.
  * - Backlog trickle items graded Right on first sight jump 30+ days immediately.
- * - Vocab prep, Sprint, and Maintenance all use pure FSRS intervals; Wrong steps
- *   sprintRightCount back by 1 (instead of resetting to 0).
+ * - Vocab prep, Sprint, and Maintenance all use pure FSRS intervals; Wrong resets
+ *   sprintRightCount to 0.
  * - Maintenance items update Weak Spots memory under the 3/3/2/6 lifecycle.
  */
 export function gradeBinaryReview(
@@ -415,9 +415,7 @@ export function gradeBinaryReview(
   const effectiveUnitStatus =
     options?.unitStatus ?? (options?.isBacklogTrickle ? "maintenance" : undefined);
 
-  const nextSprintRightCount = isRight
-    ? base.sprintRightCount + 1
-    : Math.max(0, base.sprintRightCount - 1);
+  const nextSprintRightCount = isRight ? base.sprintRightCount + 1 : 0;
 
   const nextWeakSpot =
     effectiveUnitStatus === "maintenance"
