@@ -6,6 +6,7 @@ import {
   recordElevenLabsUsageEvent,
 } from "@/lib/ai/credits";
 import {
+  CHAT_ELEVENLABS_SPEED,
   DEFAULT_ELEVENLABS_MODEL_ID,
   estimateElevenLabsCredits,
   isElevenLabsTtsConfigured,
@@ -18,6 +19,8 @@ const ttsRequestSchema = z.object({
   text: z.string().trim().min(1).max(1000),
   language: z.enum(["JP", "FR"]),
   uiLocale: z.enum(["en", "pt"]).optional(),
+  provider: z.enum(["elevenlabs", "edge"]).optional(),
+  surface: z.enum(["chat"]).optional(),
 });
 
 const EDGE_VOICES: Record<"JP" | "FR", string> = {
@@ -110,8 +113,9 @@ export async function POST(req: Request) {
     let audioBuffer: Buffer | null = null;
     let providerHeader = "edge-tts";
     let elevenLabsCapBlocked = false;
+    const preferEdge = body.provider === "edge";
 
-    if (isElevenLabsTtsConfigured()) {
+    if (!preferEdge && isElevenLabsTtsConfigured()) {
       const capConfig = resolveElevenLabsCapConfig();
       if (capConfig.monthlyCreditCap !== null) {
         const monthly = await getElevenLabsMonthlyUsage();
@@ -132,6 +136,7 @@ export async function POST(req: Request) {
           const result = await synthesizeWithElevenLabsTts({
             text: spokenText,
             language: body.language,
+            speed: body.surface === "chat" ? CHAT_ELEVENLABS_SPEED : undefined,
           });
           audioBuffer = result.audio;
           providerHeader = `elevenlabs (${result.voiceId})`;
@@ -152,9 +157,11 @@ export async function POST(req: Request) {
 
     if (!audioBuffer) {
       audioBuffer = await synthesizeWithEdgeTts(spokenText, body.language);
-      providerHeader = elevenLabsCapBlocked
-        ? "edge-tts (elevenlabs-cap-reached)"
-        : "edge-tts";
+      providerHeader = preferEdge
+        ? "edge-tts (user-preference)"
+        : elevenLabsCapBlocked
+          ? "edge-tts (elevenlabs-cap-reached)"
+          : "edge-tts";
     }
 
     return new NextResponse(new Uint8Array(audioBuffer), {

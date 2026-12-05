@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
+import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
@@ -433,6 +434,7 @@ export function ChatPracticePanel({
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const { setPageContext } = useAsk();
+  const { state } = useNook();
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
@@ -704,7 +706,8 @@ export function ChatPracticePanel({
       });
     };
 
-    const cacheKey = `${language}:${trimmed}`;
+    const chatTtsProvider = state.settings.chatTtsProvider ?? "elevenlabs";
+    const cacheKey = `${chatTtsProvider}:${language}:${trimmed}`;
     const cachedUrl = ttsCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       playBlobUrl(cachedUrl);
@@ -722,7 +725,13 @@ export function ChatPracticePanel({
     void fetch("/api/ai/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: trimmed, language, uiLocale: locale }),
+      body: JSON.stringify({
+        text: trimmed,
+        language,
+        uiLocale: locale,
+        provider: chatTtsProvider,
+        surface: "chat",
+      }),
       signal: controller.signal,
     })
       .then(async (res) => {

@@ -50,6 +50,7 @@ export default function SettingsPage() {
     setShowAllLang,
     setAutoGuidedKanji,
     setAutoPlayAudio,
+    setChatTtsProvider,
     setTripMode,
     setWeeklyDocSync,
     mergeSyncedDocItems,
@@ -420,6 +421,44 @@ export default function SettingsPage() {
             onChange={(e) => setAutoPlayAudio(e.target.checked)}
           />
         </label>
+
+        {/* Chat voice provider (ElevenLabs vs Edge TTS) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
+              {isPt ? "Voz no Chat" : "Chat voice"}
+            </div>
+            <p className="text-xs text-[var(--nook-ink-muted)]">
+              {isPt
+                ? "ElevenLabs fala um pouco mais devagar (0.85x) no Chat"
+                : "ElevenLabs speaks slightly slower (0.85x) in Chat"}
+            </p>
+          </div>
+          <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+            {(
+              [
+                { key: "elevenlabs", label: "ElevenLabs" },
+                { key: "edge", label: "Edge TTS" },
+              ] as const
+            ).map((opt) => {
+              const active = (state.settings.chatTtsProvider ?? "elevenlabs") === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setChatTtsProvider(opt.key)}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Pause / Trip Mode */}
         <div className="flex items-center justify-between gap-4 px-5 py-4">

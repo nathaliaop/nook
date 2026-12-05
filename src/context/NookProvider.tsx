@@ -120,6 +120,7 @@ import {
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
   BotanicalSpeciesId,
+  ChatTtsProvider,
   CompositionEntry,
   CurriculumUnit,
   EssayGradingResult,
@@ -292,6 +293,7 @@ interface NookContextValue {
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
+  setChatTtsProvider: (provider: ChatTtsProvider) => void;
   setTripMode: (enabled: boolean) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (entry: {
@@ -2231,6 +2233,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const setChatTtsProvider = (provider: ChatTtsProvider) => {
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, chatTtsProvider: provider };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
+  };
+
   const setTripMode = (enabled: boolean) => {
     const prev = stateRef.current;
     const now = new Date();
@@ -3158,6 +3172,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setShowAllLang,
         setAutoGuidedKanji,
         setAutoPlayAudio,
+        setChatTtsProvider,
         setTripMode,
         setWeeklyDocSync,
         saveComposition,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  CHAT_ELEVENLABS_SPEED,
   DEFAULT_ELEVENLABS_MODEL_ID,
   DEFAULT_ELEVENLABS_VOICES,
   ELEVENLABS_MONTHLY_RESET_DAY,
@@ -142,5 +143,32 @@ describe("ElevenLabs TTS voice synthesis", () => {
     const onReset = getMonthlyCycleWindow(new Date("2026-12-15T00:00:00Z"), 15);
     expect(onReset.cycleStart.toISOString()).toBe("2026-12-15T00:00:00.000Z");
     expect(onReset.cycleEnd.toISOString()).toBe("2027-01-15T00:00:00.000Z");
+  });
+
+  it("passes clamped voice_settings.speed only when speed is requested (e.g. Chat)", async () => {
+    const fakeMp3 = Buffer.from([0x49, 0x44, 0x33, 0x03]);
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return new Response(fakeMp3, { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    });
+
+    await synthesizeWithElevenLabsTts({
+      text: "Salut",
+      language: "FR",
+      speed: CHAT_ELEVENLABS_SPEED,
+      env: { ELEVENLABS_API_KEY: "sk_test_123" },
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    await synthesizeWithElevenLabsTts({
+      text: "Salut",
+      language: "FR",
+      env: { ELEVENLABS_API_KEY: "sk_test_123" },
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(bodies[0].voice_settings).toEqual({ speed: CHAT_ELEVENLABS_SPEED });
+    expect(bodies[1].voice_settings).toBeUndefined();
   });
 });

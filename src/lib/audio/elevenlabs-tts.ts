@@ -118,12 +118,15 @@ export function resolveElevenLabsConfig(
   };
 }
 
+export const CHAT_ELEVENLABS_SPEED = 0.85;
+
 /**
  * Synthesize MP3 audio via ElevenLabs Text-to-Speech API.
  */
 export async function synthesizeWithElevenLabsTts(params: {
   text: string;
   language: "JP" | "FR";
+  speed?: number;
   env?: Record<string, string | undefined>;
   fetchImpl?: typeof fetch;
 }): Promise<{
@@ -143,6 +146,11 @@ export async function synthesizeWithElevenLabsTts(params: {
   const { voiceId, modelId } = resolveElevenLabsConfig(params.language, env);
   const url = `${ELEVENLABS_BASE_URL}/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`;
 
+  const clampedSpeed =
+    typeof params.speed === "number" && Number.isFinite(params.speed)
+      ? Math.max(0.7, Math.min(1.2, params.speed))
+      : undefined;
+
   const res = await fetchFn(url, {
     method: "POST",
     headers: {
@@ -153,6 +161,7 @@ export async function synthesizeWithElevenLabsTts(params: {
     body: JSON.stringify({
       text: params.text,
       model_id: modelId,
+      ...(clampedSpeed !== undefined ? { voice_settings: { speed: clampedSpeed } } : {}),
     }),
     signal: AbortSignal.timeout(10_000),
   });
