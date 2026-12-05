@@ -64,7 +64,7 @@ export function GradingFeedback({
         <div
           className={`grid gap-2 ${
             aspectItems.length === 3
-              ? "grid-cols-3"
+              ? "grid-cols-2 sm:grid-cols-3"
               : aspectItems.length >= 5
                 ? "grid-cols-2 sm:grid-cols-5"
                 : "grid-cols-2 sm:grid-cols-4"
@@ -73,11 +73,11 @@ export function GradingFeedback({
           {aspectItems.map((item) => (
             <div
               key={item.key}
-              className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-2 text-xs"
+              className="min-w-0 space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-2 text-xs"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[var(--nook-ink-muted)]">{item.label}</span>
-                <span className="font-semibold tabular-nums text-[var(--nook-ink)]">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="truncate text-[var(--nook-ink-muted)]">{item.label}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-[var(--nook-ink)]">
                   {item.score}
                 </span>
               </div>
