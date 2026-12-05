@@ -1858,7 +1858,7 @@ export function GradedReaderView({
                     onClick={() => handleAskSelection(selectionAction)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
                   >
-                    <span>Ask nook</span>
+                    <span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>
                   </button>
                 </>
               )}
