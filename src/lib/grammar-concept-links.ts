@@ -52,12 +52,17 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 2 U7 L57",
   },
   {
+    aliases: ["futur antérieur", "futuro anterior"],
+    href: "/lessons/defi-3-9",
+    label: "Défi 3 U9",
+  },
+  {
     aliases: ["futur simple", "futuro simples"],
     href: "/lessons/defi-2-4?lesson=0",
     label: "Défi 2 U4 L45",
   },
   {
-    aliases: ["impératif", "imperativo"],
+    aliases: ["impératif", "imperativo", "imperative"],
     href: "/lessons/defi-2-3?lesson=2",
     label: "Défi 2 U3 L43",
   },
@@ -67,12 +72,16 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 2 U8 L64",
   },
   {
-    aliases: ["forme passive", "voix passive", "voz passiva"],
+    aliases: ["forme passive", "voix passive", "voz passiva", "passive voice"],
     href: "/lessons/defi-3-6?lesson=0",
     label: "Défi 3 U6 L85",
   },
   {
-    aliases: ["discours rapporté au passé", "discurso indireto no passado"],
+    aliases: [
+      "discours rapporté au passé",
+      "discurso indireto no passado",
+      "past reported speech",
+    ],
     href: "/lessons/defi-3-6?lesson=3",
     label: "Défi 3 U6 L88",
   },

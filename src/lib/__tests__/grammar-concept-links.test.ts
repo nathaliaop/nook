@@ -73,6 +73,27 @@ describe("parseGrammarConceptSegments", () => {
     expect(pt.filter((s) => s.type === "link")[0].href).toBe("/lessons/mnn-48");
   });
 
+  it("links passive voice alongside passé composé in English French-grammar cues", () => {
+    const segs = parseGrammarConceptSegments(
+      "Put partager into the passive voice at the passé composé",
+      "FR"
+    );
+    expect(segs.filter((s) => s.type === "link")).toEqual([
+      {
+        type: "link",
+        text: "passive voice",
+        href: "/lessons/defi-3-6?lesson=0",
+        label: "Défi 3 U6 L85",
+      },
+      {
+        type: "link",
+        text: "passé composé",
+        href: "/lessons/defi-2-1?lesson=3",
+        label: "Défi 2 U1 L36",
+      },
+    ]);
+  });
+
   it("returns plain text unchanged when no grammar concept matches", () => {
     const segs = parseGrammarConceptSegments("Fill in the missing connector", "FR");
     expect(segs).toEqual([{ type: "text", text: "Fill in the missing connector" }]);
