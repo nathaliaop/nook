@@ -563,9 +563,9 @@ export function StudyCalendarView() {
           ? STUDY_TIME_CATEGORIES.map((cat) => ({
               cat,
               seconds: selectedDay.timeSeconds[cat] ?? 0,
-            })).filter((e) => e.seconds >= 30)
+            })).filter((e) => e.seconds >= 1)
           : [];
-        const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 60);
+        const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 1);
         const timeLabel = (cat: StudyTimeCategory) => {
           switch (cat) {
             case "study":
