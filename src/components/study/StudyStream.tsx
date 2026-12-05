@@ -1027,9 +1027,15 @@ export function StudyStream() {
   const todayEffort =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
-  const dailyRingCircumference = 2 * Math.PI * 11.5;
-  const dailyRingOffset = dailyRingCircumference * (1 - dailyRatio);
   const dailyDone = dailyRatio >= 1;
+  // Reserve a visible ~40-degree gap (accounting for round stroke caps) until actually done
+  const dailyRingFillRatio = dailyDone
+    ? 1
+    : dailyRatio === 0
+      ? 0
+      : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
+  const dailyRingCircumference = 2 * Math.PI * 11.5;
+  const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
   const dailyPhrase = dailyDone
     ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
     : getLocalizedDailyPhrase(todayEffort, locale);
@@ -1235,18 +1241,20 @@ export function StudyStream() {
                   stroke="var(--nook-border-strong)"
                   strokeWidth="2"
                 />
-                <circle
-                  cx="14"
-                  cy="14"
-                  r="11.5"
-                  fill="none"
-                  stroke="var(--nook-accent)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray={dailyRingCircumference}
-                  strokeDashoffset={dailyRingOffset}
-                  className="transition-[stroke-dashoffset] duration-300"
-                />
+                {dailyRingFillRatio > 0 && (
+                  <circle
+                    cx="14"
+                    cy="14"
+                    r="11.5"
+                    fill="none"
+                    stroke="var(--nook-accent)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray={dailyRingCircumference}
+                    strokeDashoffset={dailyRingOffset}
+                    className="transition-[stroke-dashoffset] duration-300"
+                  />
+                )}
               </svg>
               <svg
                 width="15"
