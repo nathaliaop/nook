@@ -724,20 +724,55 @@ export function ReadShelfPanel() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setAddOpen((v) => !v);
-            setComposerError(null);
-          }}
-          className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-            addOpen
-              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-              : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-          }`}
-        >
-          {addOpen ? t.common.close : isPt ? "+ Adicionar texto" : "+ Add text"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (addOpen && addMode === "generate") {
+                setAddOpen(false);
+              } else {
+                setAddMode("generate");
+                setAddOpen(true);
+              }
+              setComposerError(null);
+            }}
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              addOpen && addMode === "generate"
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            {addOpen && addMode === "generate"
+              ? t.common.close
+              : isPt
+                ? "Gerar"
+                : "Generate"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (addOpen && addMode === "paste") {
+                setAddOpen(false);
+              } else {
+                setAddMode("paste");
+                setAddOpen(true);
+              }
+              setComposerError(null);
+            }}
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              addOpen && addMode === "paste"
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            {addOpen && addMode === "paste"
+              ? t.common.close
+              : isPt
+                ? "+ Adicionar texto"
+                : "+ Add text"}
+          </button>
+        </div>
       </div>
 
       {/* Inline Add text / Generate story panel */}
