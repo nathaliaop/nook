@@ -46,6 +46,41 @@ function isCurrentLessonPill(
   return currentLesson === pillLesson;
 }
 
+function AskFormattedText({ text }: { text: string }) {
+  const inlineMdRe = /\*\*([^*\n]+?)\*\*|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = inlineMdRe.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      nodes.push(
+        <RubyText key={`t-${lastIdx}`} text={text.slice(lastIdx, match.index)} showAll />
+      );
+    }
+    if (match[1] !== undefined) {
+      nodes.push(
+        <strong key={`b-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
+          <RubyText text={match[1]} showAll />
+        </strong>
+      );
+    } else if (match[2] !== undefined) {
+      nodes.push(
+        <em key={`i-${match.index}`} className="italic">
+          <RubyText text={match[2]} showAll />
+        </em>
+      );
+    }
+    lastIdx = match.index + match[0].length;
+  }
+
+  if (lastIdx < text.length) {
+    nodes.push(<RubyText key={`t-${lastIdx}`} text={text.slice(lastIdx)} showAll />);
+  }
+
+  return <>{nodes}</>;
+}
+
 export function AskDrawer() {
   const pathname = usePathname();
   const {
@@ -448,7 +483,7 @@ export function AskDrawer() {
                       {msg.transcribing ? (
                         <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
                       ) : msg.role === "assistant" ? (
-                        <RubyText text={msg.text} showAll />
+                        <AskFormattedText text={msg.text} />
                       ) : (
                         msg.text
                       )}
