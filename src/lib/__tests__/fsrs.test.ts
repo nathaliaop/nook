@@ -954,68 +954,51 @@ describe("FSRS binary scheduler & queue", () => {
     expect(nextDue).toBeNull();
   });
 
-  it("paces vocab_prep and sprint items at +1d -> +2d -> +3d with step-back-by-1 on miss, leaving maintenance on full FSRS", () => {
-    const dayMs = 24 * 60 * 60 * 1000;
+  it("uses pure FSRS scheduling for vocab_prep and sprint while stepping sprintRightCount back by 1 on miss", () => {
     const day1 = new Date("2026-12-01T12:00:00Z");
 
     for (const status of ["vocab_prep", "sprint"] as const) {
-      // 1st Right -> +1d
+      // 1st Right -> pure FSRS (learning step ~10 min, not clamped to +1d)
       const r1 = gradeBinaryReview(undefined, `item-${status}`, true, {
         unitStatus: status,
         now: day1,
       });
       expect(r1.sprintRightCount).toBe(1);
-      expect(r1.fsrsCard.scheduled_days).toBe(1);
-      expect(Math.round((new Date(r1.fsrsCard.due).getTime() - day1.getTime()) / dayMs)).toBe(1);
+      expect(r1.fsrsCard.scheduled_days).toBe(0);
 
-      // 2nd Right on Day 2 -> +2d (Day 4)
-      const day2 = new Date(day1.getTime() + 1 * dayMs);
+      // 2nd Right -> pure FSRS (~2d)
       const r2 = gradeBinaryReview(r1, `item-${status}`, true, {
         unitStatus: status,
-        now: day2,
+        now: new Date(r1.fsrsCard.due),
       });
       expect(r2.sprintRightCount).toBe(2);
-      expect(r2.fsrsCard.scheduled_days).toBe(2);
-      expect(Math.round((new Date(r2.fsrsCard.due).getTime() - day2.getTime()) / dayMs)).toBe(2);
+      expect(r2.fsrsCard.scheduled_days).toBeGreaterThanOrEqual(1);
 
-      // Miss on Day 4 -> steps back from 2 to 1 (not 0)
-      const day4 = new Date(day2.getTime() + 2 * dayMs);
+      // Miss -> steps back from 2 to 1 (not 0)
       const missed = gradeBinaryReview(r2, `item-${status}`, false, {
         unitStatus: status,
-        now: day4,
+        now: new Date(r2.fsrsCard.due),
       });
       expect(missed.sprintRightCount).toBe(1);
 
-      // Recover back to 2 (+2d) then 3 (+3d) then 4 (graduates to full FSRS)
+      // Recover back to 2, 3, 4 on pure FSRS
       const r2Again = gradeBinaryReview(missed, `item-${status}`, true, {
         unitStatus: status,
-        now: day4,
+        now: new Date(missed.fsrsCard.due),
       });
       expect(r2Again.sprintRightCount).toBe(2);
-      expect(r2Again.fsrsCard.scheduled_days).toBe(2);
 
-      const day6 = new Date(day4.getTime() + 2 * dayMs);
       const r3 = gradeBinaryReview(r2Again, `item-${status}`, true, {
         unitStatus: status,
-        now: day6,
+        now: new Date(r2Again.fsrsCard.due),
       });
       expect(r3.sprintRightCount).toBe(3);
-      expect(r3.fsrsCard.scheduled_days).toBe(3);
-      expect(Math.round((new Date(r3.fsrsCard.due).getTime() - day6.getTime()) / dayMs)).toBe(3);
 
-      const day9 = new Date(day6.getTime() + 3 * dayMs);
       const r4 = gradeBinaryReview(r3, `item-${status}`, true, {
         unitStatus: status,
-        now: day9,
+        now: new Date(r3.fsrsCard.due),
       });
       expect(r4.sprintRightCount).toBe(4);
     }
-
-    // Maintenance stays on full FSRS (does not get clamped to +1d on first normal Good review)
-    const maintFirst = gradeBinaryReview(undefined, "item-maint", true, {
-      unitStatus: "maintenance",
-      now: day1,
-    });
-    expect(maintFirst.fsrsCard.scheduled_days).not.toBe(1);
   });
 });
