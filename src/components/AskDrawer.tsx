@@ -213,12 +213,13 @@ export function AskDrawer() {
     deleteLog,
     openLogEntry,
     startNewChat,
+    draft,
+    setDraft,
   } = useAsk();
   const { units } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const [draft, setDraft] = useState("");
   const [showLogs, setShowLogs] = useState(false);
   const [logTab, setLogTab] = useState<"saved" | "recent">("saved");
   const [recording, setRecording] = useState(false);

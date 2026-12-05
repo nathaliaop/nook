@@ -2204,15 +2204,19 @@ export async function translateReadingArticle(params: {
 export async function translateHighlightSelection(params: {
   text: string;
   language: Language;
+  contextSentence?: string;
   uiLocale?: UiLocale;
 }): Promise<string | null> {
   if (!isOpenRouterConfigured()) return null;
   const clean = params.text.trim().slice(0, 420);
   if (!clean) return null;
+  const cleanContext = params.contextSentence?.trim().slice(0, 420) || "";
 
   const isPt = params.uiLocale === "pt";
   const targetLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "natural English";
   const sourceLang = params.language === "JP" ? "Japanese" : "French";
+
+  const hasExtraContext = Boolean(cleanContext && cleanContext !== clean);
 
   const raw = await callOpenRouter({
     model: getFastModel(),
@@ -2220,11 +2224,15 @@ export async function translateHighlightSelection(params: {
     uiLocale: params.uiLocale,
     system: [
       `You are a concise ${sourceLang} translator.`,
-      `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`,
+      hasExtraContext
+        ? `Translate the learner's highlighted ${sourceLang} snippet into ${targetLang} using the surrounding sentence for context. If the highlighted snippet accidentally clips part of a word (for example, part of a compound word), translate the full word or natural phrase it belongs to in that sentence.`
+        : `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`,
       "Return ONLY the translation text with no quotes, labels, or extra explanation.",
       CLEAN_TYPOGRAPHY_RULE,
     ].join(" "),
-    user: clean,
+    user: hasExtraContext
+      ? `Highlighted: ${clean}\nSentence: ${cleanContext}`
+      : clean,
     timeoutMs: 12_000,
   });
 

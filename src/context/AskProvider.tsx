@@ -11,6 +11,7 @@ import React, {
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
@@ -47,9 +48,12 @@ export interface AskPageContext {
 
 interface AskContextValue {
   askOpen: boolean;
-  openAsk: () => void;
+  canAsk: boolean;
+  openAsk: (prefillDraft?: string) => void;
   closeAsk: () => void;
   toggleAsk: () => void;
+  draft: string;
+  setDraft: (value: string) => void;
   pageContext: AskPageContext;
   setPageContext: (ctx: AskPageContext | null) => void;
   clearThread: (threadKey: string) => void;
@@ -190,6 +194,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
   const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState("");
   const threadGenRef = useRef<Record<string, number>>({});
   const askLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
   const askLogsRef = useRef<AskLogEntry[]>(askLogs);
@@ -316,14 +321,20 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     clearThread(activeThreadKey);
   }, [activeThreadKey, clearThread]);
 
-  const openAsk = useCallback(() => {
-    if (!aiAllowed) return;
-    setErrorByKey((prev) => {
-      if (!prev[activeThreadKey]) return prev;
-      return { ...prev, [activeThreadKey]: null };
-    });
-    setOpenForPath(pathname);
-  }, [activeThreadKey, aiAllowed, pathname]);
+  const openAsk = useCallback(
+    (prefillDraft?: string) => {
+      if (!aiAllowed) return;
+      setErrorByKey((prev) => {
+        if (!prev[activeThreadKey]) return prev;
+        return { ...prev, [activeThreadKey]: null };
+      });
+      if (typeof prefillDraft === "string" && prefillDraft.trim()) {
+        setDraft(prefillDraft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
+      }
+      setOpenForPath(pathname);
+    },
+    [activeThreadKey, aiAllowed, pathname]
+  );
 
   const closeAsk = useCallback(() => {
     clearThread(activeThreadKey);
@@ -606,9 +617,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AskContextValue>(
     () => ({
       askOpen,
+      canAsk: aiAllowed,
       openAsk,
       closeAsk,
       toggleAsk,
+      draft,
+      setDraft,
       pageContext,
       setPageContext,
       clearThread,
@@ -626,9 +640,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       askOpen,
+      aiAllowed,
       openAsk,
       closeAsk,
       toggleAsk,
+      draft,
       pageContext,
       setPageContext,
       clearThread,

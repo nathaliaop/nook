@@ -255,7 +255,7 @@ function renderTappablePlainText(params: {
         onClick={(e) =>
           onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget)
         }
-        className={`cursor-pointer rounded px-0.5 text-left transition-colors ${
+        className={`cursor-pointer select-text rounded px-0.5 text-left transition-colors ${
           isGlow
             ? PHRASE_GLOW_CLASS
             : isOpen
@@ -388,7 +388,7 @@ function InteractiveReadingParagraph({
               onClick={(e) =>
                 onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
               }
-              className={`cursor-pointer rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
+              className={`cursor-pointer select-text rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
                 isGlow
                   ? PHRASE_GLOW_CLASS
                   : isOpen
@@ -469,7 +469,7 @@ function InteractiveReadingParagraph({
                     onClick={(e) =>
                       onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
                     }
-                    className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
+                    className={`cursor-pointer select-text rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
                       isGlow
                         ? PHRASE_GLOW_CLASS
                         : isOpen
@@ -617,7 +617,7 @@ export function GradedReaderView({
   const chapter = reading.chapters[chapterIdx] ?? reading.chapters[0];
   const ptChapter = ptOverlay?.chapters[chapterIdx];
   const isLastChapter = chapterIdx >= totalChapters - 1;
-  const { setPageContext } = useAsk();
+  const { setPageContext, openAsk, canAsk } = useAsk();
 
   useEffect(() => {
     const isPt = locale === "pt";
@@ -1048,6 +1048,7 @@ export function GradedReaderView({
         body: JSON.stringify({
           word,
           language: reading.language,
+          contextSentence,
           uiLocale: locale,
         }),
       });
@@ -1148,7 +1149,7 @@ export function GradedReaderView({
 
       const top = Math.max(8, targetRect.bottom - box.top + 8);
       const rawLeft = targetRect.left - box.left;
-      const maxLeft = Math.max(8, box.width - 170);
+      const maxLeft = Math.max(8, box.width - 236);
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
       setActivePopover(null);
@@ -1177,6 +1178,24 @@ export function GradedReaderView({
     };
   }, [reading.language]);
 
+  const handleAskSelection = (sel: SelectionAction) => {
+    setSelectionAction(null);
+    setActivePopover(null);
+    window.getSelection()?.removeAllRanges();
+    const hasExtraContext = Boolean(
+      sel.contextSentence && sel.contextSentence.trim() !== sel.text.trim()
+    );
+    const prompt =
+      locale === "pt"
+        ? hasExtraContext
+          ? `Explique "${sel.text}" nesta frase: ${sel.contextSentence}`
+          : `Explique este trecho: "${sel.text}"`
+        : hasExtraContext
+          ? `Explain "${sel.text}" in this sentence: ${sel.contextSentence}`
+          : `Explain this: "${sel.text}"`;
+    openAsk(prompt);
+  };
+
   const handleTranslateSelection = async (sel: SelectionAction) => {
     const container = storyContainerRef.current;
     const box = container?.getBoundingClientRect();
@@ -1184,7 +1203,7 @@ export function GradedReaderView({
     const left = Math.max(8, Math.min(sel.left, maxLeft));
     const top = sel.top;
     const key = `sel-${sel.text.slice(0, 40)}`;
-    const cacheKey = `${reading.language}:${locale}:sel:${sel.text.toLowerCase()}`;
+    const cacheKey = `${reading.language}:${locale}:sel:${sel.text.toLowerCase()}|${sel.contextSentence.slice(0, 80)}`;
 
     setSelectionAction(null);
     window.getSelection()?.removeAllRanges();
@@ -1226,6 +1245,8 @@ export function GradedReaderView({
         body: JSON.stringify({
           word: sel.text,
           language: reading.language,
+          contextSentence: sel.contextSentence,
+          isSelection: true,
           uiLocale: locale,
         }),
       });
@@ -1781,7 +1802,7 @@ export function GradedReaderView({
             <div
               data-nook-selection-bar
               style={{ top: selectionAction.top, left: selectionAction.left }}
-              className="absolute z-20"
+              className="absolute z-20 inline-flex max-w-[calc(100%-16px)] items-center overflow-hidden rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] shadow-lg"
             >
               <button
                 type="button"
@@ -1790,12 +1811,30 @@ export function GradedReaderView({
                   e.preventDefault();
                 }}
                 onClick={() => void handleTranslateSelection(selectionAction)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] shadow-lg transition-colors hover:bg-[var(--nook-accent-soft)]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-soft)]"
               >
                 <span>
-                  {locale === "pt" ? "Traduzir trecho" : "Translate selection"}
+                  {locale === "pt" ? "Traduzir" : "Translate"}
                 </span>
               </button>
+              {canAsk && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-px bg-[var(--nook-border-strong)]"
+                  />
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                    }}
+                    onClick={() => handleAskSelection(selectionAction)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                  >
+                    <span>Ask nook</span>
+                  </button>
+                </>
+              )}
             </div>
           )}
 

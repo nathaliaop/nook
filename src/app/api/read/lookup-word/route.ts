@@ -6,6 +6,8 @@ import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 const schema = z.object({
   word: z.string().min(1).max(420),
   language: z.enum(["JP", "FR"]),
+  contextSentence: z.string().max(420).optional(),
+  isSelection: z.boolean().optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
@@ -93,10 +95,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid lookup request." }, { status: 400 });
   }
 
-  const { word, language, uiLocale } = parsed.data;
+  const { word, language, contextSentence, isSelection, uiLocale } = parsed.data;
   const isPt = uiLocale === "pt";
   const cleanWord = word.trim();
+  const cleanContext = contextSentence?.trim() || undefined;
   const phraseMode = isPhraseOrSentence(cleanWord);
+
+  // For highlighted selections with sentence context, prefer context-aware AI translation first
+  // so clipped words or grammar chunks are translated accurately in context.
+  if (isSelection && cleanContext) {
+    try {
+      const auth = await requireAllowedAiUser(uiLocale);
+      if (auth.allowed) {
+        const aiTranslation = await translateHighlightSelection({
+          text: cleanWord,
+          language,
+          contextSentence: cleanContext,
+          uiLocale,
+        });
+        if (aiTranslation) {
+          return NextResponse.json({
+            word: cleanWord,
+            meaning: aiTranslation,
+          });
+        }
+      }
+    } catch {
+      // Fall through to free providers
+    }
+  }
 
   if (language === "JP") {
     // Short single JP word in English: try free Jisho.org dictionary first
@@ -118,6 +145,7 @@ export async function POST(req: Request) {
         const aiTranslation = await translateHighlightSelection({
           text: cleanWord,
           language: "JP",
+          contextSentence: cleanContext,
           uiLocale,
         });
         if (aiTranslation) {
@@ -167,6 +195,7 @@ export async function POST(req: Request) {
         const aiTranslation = await translateHighlightSelection({
           text: cleanWord,
           language: "FR",
+          contextSentence: cleanContext,
           uiLocale,
         });
         if (aiTranslation) {
