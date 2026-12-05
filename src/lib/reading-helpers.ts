@@ -136,6 +136,27 @@ export function splitParagraphIntoSentences(
   return spans;
 }
 
+/**
+ * Resolve a pre-bundled English or Portuguese sentence translation for a built-in
+ * story paragraph when the bundled translation has the exact same sentence count
+ * as the source paragraph (0ms, $0). Returns null if sentence counts differ.
+ */
+export function getBundledSentenceTranslation(
+  translatedParagraph: string | undefined,
+  sentenceIndex: number,
+  expectedSentenceCount: number
+): string | null {
+  if (!translatedParagraph || expectedSentenceCount <= 0 || sentenceIndex < 0) {
+    return null;
+  }
+  const trimmed = translatedParagraph.trim();
+  if (!trimmed) return null;
+  if (expectedSentenceCount === 1) return trimmed;
+  const parts = splitFrenchSentences(trimmed);
+  if (parts.length !== expectedSentenceCount) return null;
+  return parts[sentenceIndex]?.trim() || null;
+}
+
 const FR_ARTICLE_PREFIX = /^(?:l['’]|le\s+|la\s+|les\s+|un\s+|une\s+|des\s+|du\s+|de\s+l['’]|de\s+la\s+|au\s+|aux\s+)/i;
 
 function normalizeFrMatchKey(s: string): string {

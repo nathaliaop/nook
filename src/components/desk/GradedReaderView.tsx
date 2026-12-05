@@ -32,6 +32,7 @@ import {
 } from "@/lib/furigana";
 import {
   buildReadingWordLookup,
+  getBundledSentenceTranslation,
   lookupJpKanjiDefinition,
   splitChapterIntoAudioChunks,
   splitParagraphIntoSentences,
@@ -72,8 +73,46 @@ interface SelectionAction {
   text: string;
   reading?: string;
   contextSentence: string;
+  bundledTranslation?: string;
   top: number;
   left: number;
+}
+
+const READING_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v1";
+const MAX_STORED_LOOKUPS = 250;
+
+function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(READING_LOOKUP_CACHE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, WordDefinitionEntry>;
+    const hit = map[cacheKey];
+    return hit && typeof hit.meaning === "string" ? hit : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredWordLookup(cacheKey: string, entry: WordDefinitionEntry): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(READING_LOOKUP_CACHE_KEY);
+    const map: Record<string, WordDefinitionEntry> = raw
+      ? (JSON.parse(raw) as Record<string, WordDefinitionEntry>)
+      : {};
+    delete map[cacheKey];
+    map[cacheKey] = entry;
+    const keys = Object.keys(map);
+    if (keys.length > MAX_STORED_LOOKUPS) {
+      for (const oldKey of keys.slice(0, keys.length - MAX_STORED_LOOKUPS)) {
+        delete map[oldKey];
+      }
+    }
+    window.localStorage.setItem(READING_LOOKUP_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota or private-browsing errors
+  }
 }
 
 function normalizeVocabKey(text: string): string {
@@ -1007,8 +1046,10 @@ export function GradedReaderView({
     setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
     const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}`;
-    const cached = wordLookupCacheRef.current.get(cacheKey);
+    const cached =
+      wordLookupCacheRef.current.get(cacheKey) ?? readStoredWordLookup(cacheKey);
     if (cached) {
+      wordLookupCacheRef.current.set(cacheKey, cached);
       setActivePopover({ key, entry: cached, top, left, contextSentence });
       return;
     }
@@ -1076,6 +1117,7 @@ export function GradedReaderView({
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);
+      writeStoredWordLookup(cacheKey, entry);
       setActivePopover({ key, entry, top, left, contextSentence });
     } catch {
       if (lookupReqIdRef.current !== reqId) return;
@@ -1103,6 +1145,7 @@ export function GradedReaderView({
   const handleSentencePointerDown = (
     sentenceKey: string,
     sentencePlain: string,
+    bundledTranslation: string | undefined,
     el: HTMLElement,
     e: React.PointerEvent<HTMLElement>
   ) => {
@@ -1139,6 +1182,7 @@ export function GradedReaderView({
         sentenceKey,
         text: sentencePlain.slice(0, 420),
         contextSentence: sentencePlain.slice(0, 420),
+        ...(bundledTranslation ? { bundledTranslation } : {}),
         top,
         left,
       });
@@ -1195,8 +1239,30 @@ export function GradedReaderView({
     setSelectionAction(null);
     window.getSelection()?.removeAllRanges();
 
-    const cached = wordLookupCacheRef.current.get(cacheKey);
+    // 1. Instant $0 bundled sentence translation for built-in stories when sentences align 1-to-1
+    if (sel.bundledTranslation) {
+      setActivePopover({
+        key,
+        entry: {
+          key: cacheKey,
+          word: sel.text,
+          reading: sel.reading,
+          meaning: sel.bundledTranslation,
+          fromGlossary: false,
+        },
+        top,
+        left,
+        isSelection: true,
+        contextSentence: sel.contextSentence,
+      });
+      return;
+    }
+
+    // 2. Instant $0 memory or persistent localStorage cache (for generated/pasted stories or non-1:1 paragraphs)
+    const cached =
+      wordLookupCacheRef.current.get(cacheKey) ?? readStoredWordLookup(cacheKey);
     if (cached) {
+      wordLookupCacheRef.current.set(cacheKey, cached);
       setActivePopover({
         key,
         entry: cached,
@@ -1274,6 +1340,7 @@ export function GradedReaderView({
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);
+      writeStoredWordLookup(cacheKey, entry);
       setActivePopover({
         key,
         entry,
@@ -1786,6 +1853,16 @@ export function GradedReaderView({
                             ),
                           }
                         : null;
+                    const translatedPara =
+                      locale === "pt"
+                        ? ptChapter?.paragraphTranslations[pIdx]
+                        : para.english;
+                    const bundledTranslation =
+                      getBundledSentenceTranslation(
+                        translatedPara,
+                        sIdx,
+                        sentences.length
+                      ) ?? undefined;
                     return (
                       <span key={sentenceKey}>
                         {sIdx > 0 && reading.language === "FR" ? " " : null}
@@ -1795,6 +1872,7 @@ export function GradedReaderView({
                             handleSentencePointerDown(
                               sentenceKey,
                               sent.plain,
+                              bundledTranslation,
                               e.currentTarget,
                               e
                             )
