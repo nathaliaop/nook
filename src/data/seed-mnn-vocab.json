@@ -4,7 +4,7 @@
     "migaku",
     "磨く",
     "みがく",
-    "to brush (teeth), polish",
+    "to polish, to shine, to brush (teeth)",
     "毎晩寝る前に丁寧に歯を磨きます。",
     "I brush my teeth carefully every night before bed.",
     "Group I verb (磨きます)."
@@ -44,7 +44,7 @@
     "tsukeru-dip",
     "つける",
     "つける",
-    "to put on, dip in (sauce)",
+    "to attach, to apply, to dip in (sauce)",
     "刺身にしょうゆをつけて食べます。",
     "You dip sashimi in soy sauce and eat it.",
     "Group II verb (つけます)."
@@ -784,7 +784,7 @@
     "pass-an-exam-4",
     "合格する",
     "ごうかくする",
-    "pass (an exam)",
+    "to pass (an exam, test, screening)",
     "一生懸命勉強したので、きっと試験に合格するでしょう。",
     "You studied very hard, so you will surely pass the exam.",
     "Group III verb. Used as 試験に合格する."
@@ -794,7 +794,7 @@
     "stop-raining-5",
     "やむ",
     "やむ",
-    "stop (raining)",
+    "to stop, to cease, to subside (weather, pain, noise, etc.)",
     "夕方までには雨がやむでしょう。",
     "The rain will probably stop by evening.",
     "Group I intransitive verb. Used as 雨がやむ."
@@ -834,7 +834,7 @@
     "catch-a-cold-9",
     "ひく",
     "ひく",
-    "catch (a cold)",
+    "to pull, to draw, to catch (a cold)",
     "寒い日に薄着で出かけたら、かぜをひいてしまいました。",
     "I went out lightly dressed on a cold day and caught a cold.",
     "Group I verb. Used as かぜをひく."
@@ -1254,7 +1254,7 @@
     "win-the-lottery-51",
     "当たる",
     "あたる",
-    "win (the lottery)",
+    "to hit, to strike, to win (a prize, lottery)",
     "もし宝くじが当たったら、世界一周旅行をしたいです。",
     "If I win the lottery, I want to travel around the world.",
     "Group I verb. Used as 宝くじが当たる."
@@ -1344,7 +1344,7 @@
     "take-an-exam-4",
     "受ける",
     "うける",
-    "take (an exam)",
+    "to receive, to take (an exam, lesson, impact)",
     "十二月に日本語能力試験を受ける予定です。",
     "I plan to take the Japanese-Language Proficiency Test in December.",
     "Group II verb. Used as 試験を受ける."
@@ -2174,7 +2174,7 @@
     "turn-on-come-on-a-li-3",
     "つく",
     "つく",
-    "turn on, come on (a light)",
+    "to turn on, to attach, to stick (light, stain, etc.)",
     "廊下の電気がついたままになっていますよ。",
     "The hallway light has been left on.",
     "Group I intransitive verb. Used as 電気がつく."
@@ -2184,7 +2184,7 @@
     "go-out-turn-off-a-li-4",
     "消える",
     "きえる",
-    "go out, turn off (a light)",
+    "to go out, to disappear, to vanish (light, sound, etc.)",
     "停電で急に部屋の電気が消えました。",
     "The room lights suddenly went out due to a power outage.",
     "Group II intransitive verb. Used as 電気が消える."
@@ -3244,7 +3244,7 @@
     "open-hold-a-class-co-6",
     "開く",
     "ひらく",
-    "open, hold (a class/course)",
+    "to open, to hold (an event, class, book)",
     "週末に自宅で料理教室を開いています。",
     "I hold a cooking class at my home on weekends.",
     "Group I verb. Used as 教室を開く."
@@ -3914,7 +3914,7 @@
     "be-put-in-order-be-t-30",
     "片づく",
     "かたづく",
-    "be put in order, be tidied up (moving boxes/luggage)",
+    "to be tidied up, to be put in order, to be settled",
     "引っ越しの荷物がようやく片づきました。",
     "The moving boxes have finally been put in order.",
     "Group I intransitive verb. Used as 荷物が片づく."
@@ -5044,7 +5044,7 @@
     "to-quit-a-company-to-8",
     "やめる",
     "やめる",
-    "to quit (a company), to resign, to stop",
+    "to quit, to stop, to give up, to resign",
     "来月会社をやめるつもりです。",
     "I plan to quit the company next month.",
     "Group 2 verb. Takes を (会社をやめる)."
@@ -6374,7 +6374,7 @@
     "to-take-medicine-13",
     "飲む",
     "のむ",
-    "to take (medicine)",
+    "to drink, to swallow, to take (medicine)",
     "毎食後、薬を飲まなければなりません。",
     "I have to take medicine after every meal.",
     "Group I verb. Takes を (薬を飲む)."
@@ -6384,7 +6384,7 @@
     "to-take-a-bath-14",
     "入る",
     "はいる",
-    "to take (a bath)",
+    "to enter, to go in, to take (a bath)",
     "熱があるので、きょうはおふろに入りません。",
     "Because I have a fever, I won't take a bath today.",
     "Group I verb. Takes に (おふろに入る)."
@@ -6634,7 +6634,7 @@
     "to-take-a-shower-4",
     "浴びる",
     "あびる",
-    "to take (a shower)",
+    "to bathe in, to pour over oneself (shower, sunlight, etc.)",
     "ジョギングの後でシャワーを浴びます。",
     "I take a shower after jogging.",
     "Group II verb. Takes を (シャワーを浴びる)."
@@ -6664,7 +6664,7 @@
     "to-withdraw-money-7",
     "下ろす",
     "おろす",
-    "to withdraw (money)",
+    "to take down, to unload, to withdraw (money)",
     "銀行でお金を下ろしました。",
     "I withdrew money at the bank.",
     "Group I verb. Takes を (お金を下ろす)."
@@ -6674,7 +6674,7 @@
     "to-enter-a-universit-8",
     "入る",
     "はいる",
-    "to enter (a university)",
+    "to enter, to join (a school, club, room)",
     "妹は来年大学に入ります。",
     "My younger sister will enter university next year.",
     "Group I verb. Takes に (大学に入る)."
@@ -6684,7 +6684,7 @@
     "to-graduate-from-a-u-9",
     "出る",
     "でる",
-    "to graduate from (a university)",
+    "to leave, to come out, to graduate from",
     "大学を出てから、この会社に入りました。",
     "After graduating from university, I joined this company.",
     "Group II verb. Takes を (大学を出る)."
@@ -6704,7 +6704,7 @@
     "to-drink-alcohol-11",
     "飲む",
     "のむ",
-    "to drink (alcohol)",
+    "to drink (water, alcohol, etc.)",
     "金曜日の夜、同僚と飲みます。",
     "I go drinking with coworkers on Friday night.",
     "Group I verb."
@@ -8674,7 +8674,7 @@
     "to-have-a-child-1",
     "いる",
     "いる",
-    "to have (a child)",
+    "to exist, to be, to have (animate beings)",
     "私には子どもが二人います。",
     "I have two children.",
     "Group II verb. Used with が (子どもがいる)."
@@ -8694,7 +8694,7 @@
     "to-take-a-day-off-be-3",
     "休む",
     "やすむ",
-    "to take a day off, be absent (from work)",
+    "to rest, to take a break, to be absent",
     "きのう会社を休みました。",
     "I took the day off from work yesterday.",
     "Group I verb. Takes を (会社を休む)."
@@ -14364,7 +14364,7 @@
     "to-draw-a-circle-mark-4",
     "付ける",
     "つける",
-    "to draw (a circle), mark with",
+    "to attach, to add, to mark",
     "正しい答えに丸を付けてください。",
     "Please put a circle next to the correct answer.",
     "Group II verb (付けます). Used as 丸を付ける."
@@ -14384,7 +14384,7 @@
     "to-get-through-on-the-6",
     "かかる",
     "かかる",
-    "to get through (on the phone), have a phone call",
+    "to take (time/money), to hang, to come in (a call)",
     "さっき山田さんから電話がかかりました。",
     "A phone call came in from Yamada just now.",
     "Group I intransitive verb (かかります). Used as 電話がかかる."
@@ -14774,7 +14774,7 @@
     "to-type-on-a-keyboard-3",
     "打つ",
     "うつ",
-    "to type (on a keyboard/word processor)",
+    "to hit, to strike, to type (on a keyboard)",
     "パソコンで日本語が速く打てるようになりました。",
     "I've become able to type Japanese quickly on a computer.",
     "Group I verb (打ちます)."
@@ -14814,7 +14814,7 @@
     "to-pass-a-time-hour-7",
     "過ぎる",
     "すぎる",
-    "to pass (a time/hour)",
+    "to pass, to go past, to exceed",
     "もう七時を過ぎたので、帰りましょう。",
     "It's already past seven o'clock, so let's head home.",
     "Group II verb (過ぎます). Used as 7時を過ぎる."
@@ -15274,7 +15274,7 @@
     "to-step-on-someone-s-f-9",
     "踏む",
     "ふむ",
-    "to step on (someone's foot)",
+    "to step on, to tread on",
     "満員電車で足を踏まれました。",
     "My foot got stepped on in the crowded train.",
     "Group I verb (踏みます)."
@@ -15664,7 +15664,7 @@
     "to-turn-on-power-switc-5",
     "入れる",
     "いれる",
-    "to turn on (power switch)",
+    "to put in, to insert, to turn on (power)",
     "パソコンの電源を入れるのを忘れました。",
     "I forgot to turn on the computer power.",
     "Group II verb (入れます). Used as 電源を入れる."
@@ -15674,7 +15674,7 @@
     "to-turn-off-power-swit-6",
     "切る",
     "きる",
-    "to turn off (power switch)",
+    "to cut, to hang up, to turn off (power)",
     "帰るとき、エアコンの電源を切ってください。",
     "When you leave, please turn off the air conditioner power.",
     "Group I verb (切ります). Used as 電源を切る."
@@ -15684,7 +15684,7 @@
     "to-lock-with-a-key-7",
     "掛ける",
     "かける",
-    "to lock (with a key)",
+    "to hang, to put on, to lock (with a key)",
     "出かけるとき、ドアに鍵を掛けるのを忘れないでください。",
     "Please don't forget to lock the door when going out.",
     "Group II verb (掛けます). Used as 鍵を掛ける."
@@ -15894,7 +15894,7 @@
     "to-affix-a-seal-stamp-28",
     "押す",
     "おす",
-    "to affix (a seal), stamp",
+    "to push, to press, to stamp (a seal)",
     "確認したらここにはんこを押してください。",
     "Once you've confirmed, please stamp your seal here.",
     "Group I verb (押します). Used as はんこを押す."
@@ -16864,7 +16864,7 @@
     "to-invite-to-a-party-h-4",
     "呼ぶ",
     "よぶ",
-    "to invite (to a party/home)",
+    "to call, to summon, to invite",
     "誕生日パーティーに友達を呼びました。",
     "I invited friends to my birthday party.",
     "Group I verb (呼びます)."
@@ -17294,7 +17294,7 @@
     "to-boil-water-2",
     "沸かす",
     "わかす",
-    "to boil (water)",
+    "to boil, to heat up (water, bath, liquid)",
     "お茶を入れるためにお湯を沸かします。",
     "I'll boil water to make tea.",
     "Group I transitive verb (沸かします). Pair of 沸く."
@@ -17754,7 +17754,7 @@
     "to-rise-go-up-prices-t-3",
     "上がる",
     "あがる",
-    "to rise, go up (prices/temp)",
+    "to rise, to go up, to increase",
     "今年に入って物価がまた上がりました。",
     "Prices have risen again this year.",
     "Group I intransitive verb (上がります). Used as 値段が上がる."
@@ -17764,7 +17764,7 @@
     "to-fall-go-down-prices-4",
     "下がる",
     "さがる",
-    "to fall, go down (prices/fever)",
+    "to fall, to go down, to drop",
     "薬を飲んでようやく熱が下がりました。",
     "After taking medicine, my fever finally went down.",
     "Group I intransitive verb (下がります). Used as 値段が下がる."
@@ -17774,7 +17774,7 @@
     "to-snap-break-a-string-5",
     "切れる",
     "きれる",
-    "to snap, break (a string/cord)",
+    "to snap, to break, to run out, to expire",
     "荷物が重すぎてひもが切れそうです。",
     "The parcel is so heavy that the string looks about to snap.",
     "Group II intransitive verb (切れます). Used as ひもが切れる."
@@ -17784,7 +17784,7 @@
     "to-come-off-a-button-h-6",
     "とれる",
     "とれる",
-    "to come off (a button/handle)",
+    "to come off, to be removed, to be obtained",
     "コートのボタンがとれそうですよ。",
     "Your coat button looks like it's about to come off!",
     "Group II intransitive verb (とれます). Used as ボタンがとれる."
@@ -18384,7 +18384,7 @@
     "to-encounter-an-accide-2",
     "あう",
     "あう",
-    "to encounter (an accident/disaster)",
+    "to meet, to encounter, to experience (often undesirable)",
     "事故にあった場合は、すぐ警察に連絡してください。",
     "In the event of an accident, please contact the police immediately.",
     "Group I verb (あいます). Used as 事故にあう (遭う)."
@@ -19644,7 +19644,7 @@
     "to-sit-on-a-chair-3",
     "掛ける",
     "かける",
-    "to sit on (a chair)",
+    "to hang, to put on, to sit down, to spend",
     "どうぞこちらのいすにお掛けください。",
     "Please have a seat on this chair.",
     "Group II verb (掛けます). Used as いすに掛ける."
@@ -19854,7 +19854,7 @@
     "to-run-a-fever-24",
     "出す",
     "だす",
-    "to run (a fever)",
+    "to take out, to put out, to submit, to run (a fever)",
     "子どもが昨夜から熱を出して休んでいます。",
     "My child has been running a fever since last night and is resting.",
     "Group I verb (出します). Used as 熱を出す."
@@ -20264,7 +20264,7 @@
     "to-record-on-video-fil-26",
     "撮る",
     "とる",
-    "to record (on video), film",
+    "to take (a photo), to film, to record",
     "大切な発表をビデオに撮ってもらいました。",
     "I had my important presentation recorded on video.",
     "Group I verb (撮ります)."
