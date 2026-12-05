@@ -124,14 +124,14 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
     expect(curlyExact.passed).toBe(true);
     expect(curlyExact.accentHint).toBeUndefined();
 
-    // Missing accent passes gently WITH accentHint
+    // Missing accent counts as Wrong (with accentHint showing exact accented spelling)
     const missingAccent = checkClozeAnswer({
       userInput: "parle",
       acceptedAnswers: ["parlé"],
       answerDisplay: "parlé",
       language: "FR",
     });
-    expect(missingAccent.passed).toBe(true);
+    expect(missingAccent.passed).toBe(false);
     expect(missingAccent.accentHint).toBe("parlé");
 
     // Exact accent passes with NO accentHint
@@ -139,7 +139,7 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
     expect(exactAccent.passed).toBe(true);
     expect(exactAccent.accentHint).toBeUndefined();
 
-    // Full-sentence French Cloze with missing accent passes with accentHint
+    // Full-sentence French Cloze passes with exact accents, fails if accents are missing
     const fullSentenceFr = checkClozeAnswer({
       userInput: "Je lui explique calmement pour qu'il prenne son temps.",
       acceptedAnswers: ["prenne"],
@@ -159,7 +159,7 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
       after: ", nous sommes sortis.",
       language: "FR",
     });
-    expect(fullSentenceAccent.passed).toBe(true);
+    expect(fullSentenceAccent.passed).toBe(false);
     expect(fullSentenceAccent.accentHint).toBe("mangé");
 
     // Wrong answer fails

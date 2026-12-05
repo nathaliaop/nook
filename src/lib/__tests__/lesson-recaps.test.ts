@@ -98,7 +98,7 @@ describe("Lesson recap catalog & formation quick drills", () => {
 
     expect(checkFormationAnswer("je courais", ["courais", "je courais"], "FR")).toBe(true);
     expect(checkFormationAnswer("courais", ["courais", "je courais"], "FR")).toBe(true);
-    expect(checkFormationAnswer("j'etais", ["j'étais", "étais"], "FR")).toBe(true);
+    expect(checkFormationAnswer("j'etais", ["j'étais", "étais"], "FR")).toBe(false);
     expect(checkFormationAnswer("j’étais", ["j'étais", "étais"], "FR")).toBe(true);
     expect(checkFormationAnswer("je cours", ["courais", "je courais"], "FR")).toBe(false);
   });

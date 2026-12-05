@@ -149,13 +149,13 @@ export function checkClozeAnswer(params: {
     }
   }
 
-  // Accent-tolerant fallback (returns a gentle accent reminder)
+  // Missing or wrong French accent counts as Wrong so FSRS drills exact spelling
   for (const cand of candidates) {
     const normCand = normalizeFrench(cand.text);
     if (normCand && stripDiacritics(normCand) === plainFr) {
       const hint = params.answerDisplay?.trim() || params.acceptedAnswers[0]?.trim();
       return {
-        passed: true,
+        passed: false,
         accentHint: hint,
       };
     }
