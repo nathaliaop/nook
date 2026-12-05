@@ -2129,8 +2129,8 @@ export async function translateReadingArticle(params: {
             : "Prefer clear N4/N3-friendly Japanese when natural.",
           "CRITICAL RUBY RULE: Every single kanji word/character in titleRuby and paragraph text MUST include inline furigana in exact kanji[furigana] syntax, e.g. 短[みじか]い散歩[さんぽ]が記憶力[きおくりょく]を高[たか]める理由[りゆう]. Never leave any kanji unannotated.",
           CLEAN_TYPOGRAPHY_RULE,
-          `Write title (plain Japanese without brackets), titleRuby (same title with kanji[furigana]), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (Japanese with kanji[furigana]), english (${glossLang} translation of that paragraph) }]).`,
-          'Return strict JSON: {"title": string, "titleRuby": string, "blurb": string, "paragraphs": [{"text": string, "english": string}]}.',
+          `Write title (plain Japanese without brackets), titleRuby (same title with kanji[furigana]), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (Japanese with kanji[furigana]) }]).`,
+          'Return strict JSON: {"title": string, "titleRuby": string, "blurb": string, "paragraphs": [{"text": string}]}.',
         ]
           .filter(Boolean)
           .join(" ")
@@ -2141,8 +2141,8 @@ export async function translateReadingArticle(params: {
             ? `Prefer readable French around the learner's unlocked level (${boundaryNote}) when natural.`
             : "Prefer clear A2/B1-friendly French when natural.",
           CLEAN_TYPOGRAPHY_RULE,
-          `Write title (natural French), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (natural French), english (${glossLang} translation of that paragraph) }]).`,
-          'Return strict JSON: {"title": string, "blurb": string, "paragraphs": [{"text": string, "english": string}]}.',
+          `Write title (natural French), blurb (1 calm sentence in ${glossLang}), and paragraphs ([{ text (natural French) }]).`,
+          'Return strict JSON: {"title": string, "blurb": string, "paragraphs": [{"text": string}]}.',
         ]
           .filter(Boolean)
           .join(" ");

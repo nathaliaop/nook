@@ -7,6 +7,7 @@ import {
   classifyFrVerbDrillItem,
   classifyJpVerbDrillItem,
   drawDrillRound,
+  matchesSampleAnswerExactly,
 } from "@/lib/formation-drill";
 
 describe("Unified Cloze & Quick Drill answer matcher", () => {
@@ -222,5 +223,39 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
         expect(irrCount).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it("short-circuits exact Produce and Transform matches while staying strict on FR accents", () => {
+    expect(
+      matchesSampleAnswerExactly({
+        userInput: "昨日、友達と映画を見ました",
+        sampleAnswer: "昨日、友達と映画を見ました。",
+        language: "JP",
+      })
+    ).toBe(true);
+
+    expect(
+      matchesSampleAnswerExactly({
+        userInput: "きのうともだちとえいがをみました",
+        sampleAnswer: "昨日、友達と映画を見ました。",
+        language: "JP",
+      })
+    ).toBe(false);
+
+    expect(
+      matchesSampleAnswerExactly({
+        userInput: "j'ai été au marché",
+        sampleAnswer: "J’ai été au marché.",
+        language: "FR",
+      })
+    ).toBe(true);
+
+    expect(
+      matchesSampleAnswerExactly({
+        userInput: "j'ai ete au marche",
+        sampleAnswer: "J’ai été au marché.",
+        language: "FR",
+      })
+    ).toBe(false);
   });
 });

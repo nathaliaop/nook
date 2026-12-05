@@ -165,6 +165,34 @@ export function checkClozeAnswer(params: {
 }
 
 /**
+ * Conservative local exact-match short-circuit for Transform and Produce cards.
+ * - FR: case-insensitive, smart-apostrophe and punctuation tolerant, strict on accents.
+ * - JP: strips punctuation and whitespace and checks exact character match.
+ * Non-matches fall through to /api/ai/evaluate so valid alternative phrasings still pass.
+ */
+export function matchesSampleAnswerExactly(params: {
+  userInput: string;
+  sampleAnswer: string;
+  language: Language;
+}): boolean {
+  const cleaned = params.userInput.trim();
+  const sample = params.sampleAnswer.trim();
+  if (!cleaned || !sample) return false;
+
+  if (params.language === "FR") {
+    return (
+      normalizeFrench(cleaned).normalize("NFC") ===
+      normalizeFrench(sample).normalize("NFC")
+    );
+  }
+
+  const normInput = normalizeJapanese(cleaned);
+  const normSample = normalizeJapanese(sample);
+  if (!normInput || !normSample) return false;
+  return normInput === normSample;
+}
+
+/**
  * Detailed matcher for "How to form it" quick conjugation drills (returns optional French accentHint).
  */
 export function checkFormationAnswerWithDetail(

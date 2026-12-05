@@ -9,7 +9,11 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
-import { checkClozeAnswer, type JpParticleTypingHint } from "@/lib/formation-drill";
+import {
+  checkClozeAnswer,
+  matchesSampleAnswerExactly,
+  type JpParticleTypingHint,
+} from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   resolveEffectiveStudyDate,
@@ -931,6 +935,22 @@ export function StudyStream() {
 
     if (currentItem.exerciseType === "transform" || currentItem.exerciseType === "produce") {
       const p = currentItem.payload as TransformPayload | ProducePayload;
+      if (
+        matchesSampleAnswerExactly({
+          userInput: finalInput,
+          sampleAnswer: p.sampleAnswer,
+          language: currentItem.language,
+        })
+      ) {
+        setEvalError(null);
+        setEvalResult({
+          passed: true,
+          feedback: p.explanation,
+          modelAnswer: p.sampleAnswer,
+        });
+        setRevealed(true);
+        return;
+      }
       setEvaluating(true);
       setEvalError(null);
       try {
