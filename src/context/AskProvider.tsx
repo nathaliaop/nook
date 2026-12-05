@@ -382,13 +382,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             language: effectiveLang,
-            cardContext: pageContext.contextText,
+            cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
             question: trimmed,
-            history: historyPayload,
-            weakSpots: weakList,
-            defaultHint: pageContext.defaultHint,
-            unlockedBoundary,
-            source: requestKey,
+            history: historyPayload
+              .filter((m) => m.text.trim().length > 0)
+              .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
+            weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
+            defaultHint: pageContext.defaultHint?.slice(0, 950),
+            unlockedBoundary: unlockedBoundary.slice(0, 950),
+            source: requestKey.slice(0, 200),
             uiLocale: locale,
           }),
         });
@@ -502,14 +504,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             language: effectiveLang,
-            cardContext: pageContext.contextText,
+            cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
             question: "",
             audioBase64Wav,
-            history: historyPayload,
-            weakSpots: weakList,
-            defaultHint: pageContext.defaultHint,
-            unlockedBoundary,
-            source: requestKey,
+            history: historyPayload
+              .filter((m) => m.text.trim().length > 0)
+              .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
+            weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
+            defaultHint: pageContext.defaultHint?.slice(0, 950),
+            unlockedBoundary: unlockedBoundary.slice(0, 950),
+            source: requestKey.slice(0, 200),
             uiLocale: locale,
           }),
         });
