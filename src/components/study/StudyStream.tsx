@@ -1800,6 +1800,21 @@ export function StudyStream() {
                         displayWord
                       )}
                     </div>
+                    {p.contextCue && (
+                      <div className="text-sm text-[var(--nook-ink-muted)]">
+                        (
+                        {currentItem.language === "JP" ? (
+                          <RubyText
+                            text={p.contextCue}
+                            studiedKanji={studiedBkbKanji}
+                            masteredWords={masteredWords}
+                          />
+                        ) : (
+                          p.contextCue
+                        )}
+                        )
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                       {revealed && (
                         <ListenButton

@@ -30,6 +30,8 @@ export interface VocabPayload {
   word: string;
   reading: string;
   meaning: string;
+  /** Optional short target-language collocation cue shown below the headword to disambiguate homonyms/polysemy */
+  contextCue?: string;
   contextSentence: string;
   exampleSentence: string;
   exampleEnglish: string;

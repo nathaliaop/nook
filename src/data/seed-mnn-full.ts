@@ -1,5 +1,6 @@
 import type { StudyItem } from "@/types/nook";
 import rawMnnVocab from "./seed-mnn-vocab.json";
+import { VOCAB_CONTEXT_CUES } from "./vocab-context-cues";
 
 type MnnVocabTuple = [
   unitId: string,
@@ -17,23 +18,28 @@ type MnnVocabTuple = [
  * extracted directly from the textbook vocabulary lists (including Kaiwa & Reading sections).
  */
 export const MNN_FULL_VOCAB_ITEMS: StudyItem[] = (rawMnnVocab as MnnVocabTuple[]).map(
-  ([unitId, slug, word, reading, meaning, exampleSentence, exampleEnglish, askHint]) => ({
-    id: `${unitId}-v-${slug}`,
-    unitId,
-    language: "JP",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: `MNN ${unitId.replace("mnn-", "L")}`,
-    payload: {
-      word,
-      reading,
-      meaning,
-      contextSentence: exampleSentence,
-      exampleSentence,
-      exampleEnglish,
-      ...(askHint ? { askHint } : {}),
-    },
-  })
+  ([unitId, slug, word, reading, meaning, exampleSentence, exampleEnglish, askHint]) => {
+    const id = `${unitId}-v-${slug}`;
+    const contextCue = VOCAB_CONTEXT_CUES[id];
+    return {
+      id,
+      unitId,
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      sourceRef: `MNN ${unitId.replace("mnn-", "L")}`,
+      payload: {
+        word,
+        reading,
+        meaning,
+        ...(contextCue ? { contextCue } : {}),
+        contextSentence: exampleSentence,
+        exampleSentence,
+        exampleEnglish,
+        ...(askHint ? { askHint } : {}),
+      },
+    };
+  }
 );
 
 /**

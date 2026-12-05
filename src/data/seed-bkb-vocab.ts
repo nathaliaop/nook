@@ -1,5 +1,6 @@
 import type { StudyItem } from "@/types/nook";
 import rawBkbVocab from "./seed-bkb-vocab.json";
+import { VOCAB_CONTEXT_CUES } from "./vocab-context-cues";
 
 type BkbVocabTuple = [
   unitId: string,
@@ -20,8 +21,10 @@ type BkbVocabTuple = [
 export const BKB_ALL_VOCAB_ITEMS: StudyItem[] = (rawBkbVocab as BkbVocabTuple[]).map(
   ([unitId, slug, word, reading, meaning, exampleSentence, exampleEnglish, source]) => {
     const lessonLabel = unitId.replace("bkb-", "L");
+    const id = `${unitId}-v-${slug}`;
+    const contextCue = VOCAB_CONTEXT_CUES[id];
     return {
-      id: `${unitId}-v-${slug}`,
+      id,
       unitId,
       language: "JP",
       exerciseType: "vocab",
@@ -34,6 +37,7 @@ export const BKB_ALL_VOCAB_ITEMS: StudyItem[] = (rawBkbVocab as BkbVocabTuple[])
         word,
         reading,
         meaning,
+        ...(contextCue ? { contextCue } : {}),
         contextSentence: exampleSentence,
         exampleSentence,
         exampleEnglish,
