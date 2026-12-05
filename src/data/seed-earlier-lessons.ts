@@ -363,7 +363,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Replace “de la piscine” with the right pronoun (y / en)",
       before: ", Tu viens de la piscine ?, Oui, j’",
-      baseVerb: "venir de",
+      baseVerb: "",
       after: "viens tout juste.",
       acceptedAnswers: ["en"],
       answerDisplay: "en",
@@ -398,7 +398,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Choose qui / que / où for a direct object",
       before: "Le restaurant",
-      baseVerb: "chercher",
+      baseVerb: "",
       after: "nous cherchions était fermé.",
       acceptedAnswers: ["que"],
       answerDisplay: "que",

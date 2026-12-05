@@ -841,7 +841,7 @@ export function LessonPracticeDeck({
                 const p = currentItem.payload as ClozePayload;
                 return (
                   <div className="space-y-4">
-                    <div className="text-xs text-[var(--nook-ink-muted)]">
+                    <div className="text-sm leading-snug text-[var(--nook-ink-muted)]">
                       <LinkedCueText text={p.cue} language={currentItem.language} />
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
