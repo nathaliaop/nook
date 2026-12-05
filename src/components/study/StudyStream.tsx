@@ -1342,25 +1342,13 @@ export function StudyStream() {
             <span
               className={
                 dailyDone
-                  ? effectiveSavedMode
-                    ? "font-medium text-[var(--nook-accent)]"
-                    : "hidden font-medium text-[var(--nook-accent)] sm:inline"
+                  ? "font-medium text-[var(--nook-accent)]"
                   : "text-[var(--nook-ink-muted)]"
               }
             >
               {dailyPhrase}
             </span>
           </Link>
-
-          {dailyDone && !effectiveSavedMode && (
-            <button
-              type="button"
-              onClick={reopenDayComplete}
-              className="inline-flex shrink-0 items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
-            >
-              {locale === "pt" ? "Encerrar" : "Wrap up"}
-            </button>
-          )}
         </div>
       </div>
 
@@ -2396,31 +2384,47 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Permanent subtle Undo arrow at bottom-left outside the card (hidden when nothing to undo) */}
-      {(lastSkippedUndo || lastRepUndo) && !showDayComplete && (
-        <div className="flex items-center justify-start pt-0.5">
-          <button
-            type="button"
-            onClick={handleUndo}
-            aria-label={t.common.undo}
-            title={`${t.common.undo} (Z)`}
-            className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+      {/* Bottom row outside the card: subtle Undo arrow (left) and Wrap up button when today's goal is done (right) */}
+      {((lastSkippedUndo || lastRepUndo) || dailyDone) && !showDayComplete && (
+        <div className="flex items-center justify-between pt-0.5">
+          <div>
+            {(lastSkippedUndo || lastRepUndo) && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                aria-label={t.common.undo}
+                title={`${t.common.undo} (Z)`}
+                className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {dailyDone && (
+            <button
+              type="button"
+              onClick={() => {
+                if (effectiveSavedMode) setSavedMode(false);
+                reopenDayComplete();
+              }}
+              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
             >
-              <path d="M9 14 4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-            </svg>
-          </button>
+              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
+            </button>
+          )}
         </div>
       )}
     </section>
