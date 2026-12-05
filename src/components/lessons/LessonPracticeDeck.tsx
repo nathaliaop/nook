@@ -493,8 +493,8 @@ export function LessonPracticeDeck({
                 ? "Você concluiu todos os cartões desta prática."
                 : "You went through every card in this deck."}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            {deck.length > 0 && (
+          {deck.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => applyFilter(filter, true)}
@@ -502,15 +502,8 @@ export function LessonPracticeDeck({
               >
                 {t.lessons.practiceAgain}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onBackToRecap}
-              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            >
-              {backLabel ?? t.lessons.backToRecap}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-6 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-7">
