@@ -608,7 +608,9 @@ export function EssaysPanel() {
               updateEssayText(e.currentTarget.value);
             }}
             autoCapitalize="none"
+            autoComplete="off"
             autoCorrect="off"
+            spellCheck={false}
             rows={8}
             placeholder={
               activeLang === "JP"
