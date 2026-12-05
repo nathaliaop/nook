@@ -34,6 +34,7 @@ import {
   buildReadingWordLookup,
   lookupJpKanjiDefinition,
   splitChapterIntoAudioChunks,
+  splitParagraphIntoSentences,
   tokenizeTextWithGlossary,
   type ReadingWordLookup,
   type WordDefinitionEntry,
@@ -67,56 +68,12 @@ interface ActiveWordPopover {
 }
 
 interface SelectionAction {
+  sentenceKey: string;
   text: string;
   reading?: string;
   contextSentence: string;
   top: number;
   left: number;
-}
-
-function hasActiveTextSelection(): boolean {
-  if (typeof window === "undefined") return false;
-  const sel = window.getSelection();
-  return Boolean(sel && !sel.isCollapsed && sel.toString().trim().length > 0);
-}
-
-function extractCleanSelectionText(range: Range): string {
-  const frag = range.cloneContents();
-  frag.querySelectorAll("rt, rp").forEach((node) => node.remove());
-  return (frag.textContent ?? "").replace(/\s+/g, " ").trim();
-}
-
-function extractSelectionReading(range: Range): string | undefined {
-  const frag = range.cloneContents();
-  const rubies = frag.querySelectorAll("ruby");
-  if (rubies.length === 0) return undefined;
-  rubies.forEach((ruby) => {
-    const rtText = Array.from(ruby.querySelectorAll("rt"))
-      .map((rt) => rt.textContent ?? "")
-      .join("");
-    if (rtText) {
-      ruby.replaceWith(document.createTextNode(rtText));
-    }
-  });
-  const reading = (frag.textContent ?? "").replace(/\s+/g, "").trim();
-  return reading || undefined;
-}
-
-function extractSelectionContextSentence(range: Range): string {
-  let node: Node | null = range.startContainer;
-  while (node && node.nodeName !== "P") {
-    node = node.parentNode;
-  }
-  if (!node) return "";
-  const clone = node.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll("rt, rp").forEach((el) => el.remove());
-  const full = (clone.textContent ?? "").replace(/\s+/g, " ").trim();
-  if (full.length <= 180) return full;
-  // Prefer the single sentence containing the highlight
-  const selected = extractCleanSelectionText(range);
-  const sentences = full.split(/(?<=[。！？.!?])\s*/).filter(Boolean);
-  const match = sentences.find((s) => s.includes(selected));
-  return (match ?? full).slice(0, 220);
 }
 
 function normalizeVocabKey(text: string): string {
@@ -255,7 +212,7 @@ function renderTappablePlainText(params: {
         onClick={(e) =>
           onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget)
         }
-        className={`cursor-pointer select-text rounded px-0.5 text-left transition-colors ${
+        className={`cursor-pointer rounded px-0.5 text-left transition-colors ${
           isGlow
             ? PHRASE_GLOW_CLASS
             : isOpen
@@ -302,6 +259,7 @@ function InteractiveReadingParagraph({
   activePopoverKey = null,
   onSelectWord,
   onLookupWord,
+  shouldIgnoreTap,
   highlightRange,
 }: {
   text: string;
@@ -326,6 +284,7 @@ function InteractiveReadingParagraph({
     contextSentence: string,
     el: HTMLElement
   ) => void;
+  shouldIgnoreTap?: () => boolean;
   highlightRange?: HighlightSpan | null;
 }) {
   const plainContext = useMemo(
@@ -388,7 +347,7 @@ function InteractiveReadingParagraph({
               onClick={(e) =>
                 onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
               }
-              className={`cursor-pointer select-text rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
+              className={`cursor-pointer rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
                 isGlow
                   ? PHRASE_GLOW_CLASS
                   : isOpen
@@ -469,7 +428,7 @@ function InteractiveReadingParagraph({
                     onClick={(e) =>
                       onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
                     }
-                    className={`cursor-pointer select-text rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
+                    className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
                       isGlow
                         ? PHRASE_GLOW_CLASS
                         : isOpen
@@ -502,7 +461,7 @@ function InteractiveReadingParagraph({
           <ruby
             key={i}
             onClick={(e) => {
-              if (hasActiveTextSelection()) return;
+              if (shouldIgnoreTap?.()) return;
               onTogglePeek(key);
               if (defEntry && onSelectWord) {
                 onSelectWord(key, defEntry, plainContext, e.currentTarget);
@@ -899,18 +858,25 @@ export function GradedReaderView({
     };
   }, [teardownMp3]);
 
-  // Dismiss word popover on outside click
+  // Dismiss word popover or custom sentence selection on outside tap
   useEffect(() => {
-    if (!activePopover) return;
+    if (!activePopover && !selectionAction) return;
     const handleOutside = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-nook-word-popover]")) return;
-      if (target?.closest("ruby, button")) return;
-      setActivePopover(null);
+      if (activePopover) {
+        if (!target?.closest("[data-nook-word-popover]") && !target?.closest("ruby, button")) {
+          setActivePopover(null);
+        }
+      }
+      if (selectionAction) {
+        if (!target?.closest("[data-nook-selection-bar]")) {
+          setSelectionAction(null);
+        }
+      }
     };
     document.addEventListener("pointerdown", handleOutside);
     return () => document.removeEventListener("pointerdown", handleOutside);
-  }, [activePopover]);
+  }, [activePopover, selectionAction]);
 
   const handleTogglePlayPause = () => {
     if (isPlaying) {
@@ -977,6 +943,25 @@ export function GradedReaderView({
   const wordLookupCacheRef = useRef<Map<string, WordDefinitionEntry>>(new Map());
   const lookupReqIdRef = useRef(0);
 
+  const [copiedSelection, setCopiedSelection] = useState(false);
+  const longPressRef = useRef<{
+    timer: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const cancelLongPress = useCallback(() => {
+    if (longPressRef.current) {
+      window.clearTimeout(longPressRef.current.timer);
+      longPressRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => cancelLongPress();
+  }, [cancelLongPress]);
+
   const computePopoverPos = (el: HTMLElement) => {
     const container = storyContainerRef.current;
     const box = container?.getBoundingClientRect();
@@ -994,7 +979,7 @@ export function GradedReaderView({
     contextSentence: string,
     el: HTMLElement
   ) => {
-    if (hasActiveTextSelection()) return;
+    if (suppressNextClickRef.current) return;
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
@@ -1011,7 +996,7 @@ export function GradedReaderView({
     contextSentence: string,
     el: HTMLElement
   ) => {
-    if (hasActiveTextSelection()) return;
+    if (suppressNextClickRef.current) return;
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
@@ -1111,75 +1096,71 @@ export function GradedReaderView({
     }
   };
 
-  // Detect highlighted text inside story paragraphs (mobile press-and-hold or desktop drag)
-  useEffect(() => {
-    let debounceTimer: number | null = null;
+  // Nook-native long-press sentence highlight (replaces OS selection popups on story text)
+  const handleSentencePointerDown = (
+    sentenceKey: string,
+    sentencePlain: string,
+    el: HTMLElement,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    cancelLongPress();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const timer = window.setTimeout(() => {
+      longPressRef.current = null;
+      suppressNextClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 450);
 
-    const updateSelectionAction = () => {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try {
+          navigator.vibrate(12);
+        } catch {
+          // Ignore vibrate errors
+        }
+      }
+
       const container = storyContainerRef.current;
-      const sel = window.getSelection();
-      if (!container || !sel || sel.isCollapsed || sel.rangeCount === 0) {
-        setSelectionAction(null);
-        return;
-      }
-      const range = sel.getRangeAt(0);
-      const anchorIn = container.contains(range.startContainer);
-      const focusIn = container.contains(range.endContainer);
-      if (!anchorIn && !focusIn) {
-        setSelectionAction(null);
-        return;
-      }
-      const cleanText = extractCleanSelectionText(range).slice(0, 420);
-      if (cleanText.length < 2) {
-        setSelectionAction(null);
-        return;
-      }
-      const readingHint =
-        reading.language === "JP" ? extractSelectionReading(range) : undefined;
-      const contextSentence = extractSelectionContextSentence(range);
-
-      const box = container.getBoundingClientRect();
-      const rects = range.getClientRects();
-      const targetRect =
-        rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
-      if (targetRect.width === 0 && targetRect.height === 0) {
-        setSelectionAction(null);
-        return;
-      }
-
-      const isTouchLike =
-        typeof window !== "undefined" &&
-        (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 640);
-      const top = Math.max(8, targetRect.bottom - box.top + (isTouchLike ? 38 : 8));
-      const rawLeft = targetRect.left - box.left;
-      const maxLeft = Math.max(8, box.width - 236);
+      const box = container?.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      const top = box ? Math.max(8, rect.bottom - box.top + 8) : 44;
+      const rawLeft = box ? rect.left - box.left : 12;
+      const maxLeft = box ? Math.max(8, box.width - 252) : 12;
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
       setActivePopover(null);
+      setCopiedSelection(false);
       setSelectionAction({
-        text: cleanText,
-        reading: readingHint,
-        contextSentence,
+        sentenceKey,
+        text: sentencePlain.slice(0, 420),
+        contextSentence: sentencePlain.slice(0, 420),
         top,
         left,
       });
-    };
+    }, 360);
 
-    const scheduleUpdate = () => {
-      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(updateSelectionAction, 120);
-    };
+    longPressRef.current = { timer, startX, startY };
+  };
 
-    document.addEventListener("selectionchange", scheduleUpdate);
-    document.addEventListener("mouseup", scheduleUpdate);
-    document.addEventListener("touchend", scheduleUpdate);
-    return () => {
-      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
-      document.removeEventListener("selectionchange", scheduleUpdate);
-      document.removeEventListener("mouseup", scheduleUpdate);
-      document.removeEventListener("touchend", scheduleUpdate);
-    };
-  }, [reading.language]);
+  const handleSentencePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!longPressRef.current) return;
+    const dx = Math.abs(e.clientX - longPressRef.current.startX);
+    const dy = Math.abs(e.clientY - longPressRef.current.startY);
+    if (dx > 10 || dy > 10) {
+      cancelLongPress();
+    }
+  };
+
+  const handleCopySelection = (sel: SelectionAction) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(sel.text).then(() => {
+        setCopiedSelection(true);
+        window.setTimeout(() => setCopiedSelection(false), 1200);
+      });
+    }
+  };
 
   const handleAskSelection = (sel: SelectionAction) => {
     setSelectionAction(null);
@@ -1731,8 +1712,13 @@ export function GradedReaderView({
           )}
         </header>
 
-        {/* Story paragraphs + tap-for-definition & highlight-to-translate */}
-        <div ref={storyContainerRef} className="relative space-y-5">
+        {/* Story paragraphs + tap-for-definition + nook-native long-press sentence highlight */}
+        <div
+          ref={storyContainerRef}
+          style={{ WebkitTouchCallout: "none" }}
+          onContextMenu={(e) => e.preventDefault()}
+          className="relative select-none space-y-5"
+        >
           {chapter.paragraphs.map((para, pIdx) => {
             const isActiveAudioPara = activeAudioParagraphIdx === pIdx;
             const isEvidencePara = activeEvidence?.paragraphIndex === pIdx;
@@ -1740,6 +1726,7 @@ export function GradedReaderView({
               isEvidencePara && activeEvidence && activeEvidence.start >= 0
                 ? { start: activeEvidence.start, end: activeEvidence.end }
                 : null;
+            const sentences = splitParagraphIntoSentences(para.text, reading.language);
             return (
               <div
                 key={
@@ -1780,22 +1767,66 @@ export function GradedReaderView({
                       : "text-base leading-8 text-[var(--nook-ink)] sm:text-[17px]"
                   }
                 >
-                  <InteractiveReadingParagraph
-                    text={para.text}
-                    language={reading.language}
-                    masteredWords={masteredWords}
-                    showAllFurigana={showAllFurigana}
-                    peekedKeyPrefix={`p${chapterIdx}-${pIdx}`}
-                    peekedWords={peekedWords}
-                    onTogglePeek={(key) =>
-                      setPeekedWords((prev) => ({ ...prev, [key]: !prev[key] }))
-                    }
-                    lookup={wordLookup}
-                    activePopoverKey={activePopover?.key ?? null}
-                    onSelectWord={handleSelectWord}
-                    onLookupWord={handleLookupWord}
-                    highlightRange={evidenceRange}
-                  />
+                  {sentences.map((sent, sIdx) => {
+                    const sentenceKey = `s-${chapterIdx}-${pIdx}-${sIdx}`;
+                    const isSentenceSelected =
+                      selectionAction?.sentenceKey === sentenceKey;
+                    const localEvidenceRange =
+                      evidenceRange &&
+                      evidenceRange.start < sent.plainEnd &&
+                      evidenceRange.end > sent.plainStart
+                        ? {
+                            start: Math.max(0, evidenceRange.start - sent.plainStart),
+                            end: Math.min(
+                              sent.plain.length,
+                              evidenceRange.end - sent.plainStart
+                            ),
+                          }
+                        : null;
+                    return (
+                      <span key={sentenceKey}>
+                        {sIdx > 0 && reading.language === "FR" ? " " : null}
+                        <span
+                          data-nook-sentence
+                          onPointerDown={(e) =>
+                            handleSentencePointerDown(
+                              sentenceKey,
+                              sent.plain,
+                              e.currentTarget,
+                              e
+                            )
+                          }
+                          onPointerMove={handleSentencePointerMove}
+                          onPointerUp={cancelLongPress}
+                          onPointerCancel={cancelLongPress}
+                          onPointerLeave={cancelLongPress}
+                          className={
+                            isSentenceSelected
+                              ? "rounded-md bg-[var(--nook-accent)]/22 px-0.5 py-0.5 ring-1 ring-[var(--nook-accent)]/40 transition-colors"
+                              : "transition-colors"
+                          }
+                        >
+                          <InteractiveReadingParagraph
+                            text={sent.raw}
+                            language={reading.language}
+                            masteredWords={masteredWords}
+                            showAllFurigana={showAllFurigana}
+                            peekedKeyPrefix={`p${chapterIdx}-${pIdx}-s${sIdx}`}
+                            peekedWords={peekedWords}
+                            onTogglePeek={(key) =>
+                              setPeekedWords((prev) => ({ ...prev, [key]: !prev[key] }))
+                            }
+                            lookup={wordLookup}
+                            activePopoverKey={activePopover?.key ?? null}
+                            onSelectWord={handleSelectWord}
+                            onLookupWord={handleLookupWord}
+                            shouldIgnoreTap={() => suppressNextClickRef.current}
+                            highlightRange={localEvidenceRange}
+                          />
+                        </span>
+                      </span>
+                    );
+                  })}
                 </p>
               </div>
             );
@@ -1809,10 +1840,6 @@ export function GradedReaderView({
             >
               <button
                 type="button"
-                onPointerDown={(e) => {
-                  // Prevent clearing the browser selection before click fires
-                  e.preventDefault();
-                }}
                 onClick={() => void handleTranslateSelection(selectionAction)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-soft)]"
               >
@@ -1828,9 +1855,6 @@ export function GradedReaderView({
                   />
                   <button
                     type="button"
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                    }}
                     onClick={() => handleAskSelection(selectionAction)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
                   >
@@ -1838,6 +1862,43 @@ export function GradedReaderView({
                   </button>
                 </>
               )}
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-px bg-[var(--nook-border-strong)]"
+              />
+              <button
+                type="button"
+                onClick={() => handleCopySelection(selectionAction)}
+                title={
+                  copiedSelection
+                    ? locale === "pt"
+                      ? "Copiado"
+                      : "Copied"
+                    : locale === "pt"
+                      ? "Copiar frase"
+                      : "Copy sentence"
+                }
+                aria-label={locale === "pt" ? "Copiar frase" : "Copy sentence"}
+                className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+              >
+                {copiedSelection ? (
+                  <span className="font-semibold text-[var(--nook-accent)]">✓</span>
+                ) : (
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                  </svg>
+                )}
+              </button>
             </div>
           )}
 

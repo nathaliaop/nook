@@ -96,6 +96,46 @@ function splitFrenchSentences(text: string): string[] {
   return merged;
 }
 
+export interface ReadingSentenceSpan {
+  /** Original sentence text (preserves inline Japanese ruby annotations) */
+  raw: string;
+  /** Plain sentence text without inline ruby annotations */
+  plain: string;
+  /** Start offset in the paragraph's plain text (for clue highlight alignment) */
+  plainStart: number;
+  /** End offset in the paragraph's plain text */
+  plainEnd: number;
+}
+
+/**
+ * Split a story paragraph into sentence spans while preserving inline ruby
+ * annotations and computing exact plain-text offsets for clue highlighting.
+ */
+export function splitParagraphIntoSentences(
+  text: string,
+  language: Language
+): ReadingSentenceSpan[] {
+  const rawSentences =
+    language === "JP"
+      ? splitJapaneseSentences(text)
+      : splitFrenchSentences(text);
+
+  const fullPlain = language === "JP" ? stripInlineRuby(text) : text;
+  const spans: ReadingSentenceSpan[] = [];
+  let cursor = 0;
+
+  for (const raw of rawSentences) {
+    const plain = language === "JP" ? stripInlineRuby(raw) : raw;
+    const foundIdx = fullPlain.indexOf(plain, cursor);
+    const plainStart = foundIdx >= 0 ? foundIdx : cursor;
+    const plainEnd = plainStart + plain.length;
+    spans.push({ raw, plain, plainStart, plainEnd });
+    cursor = plainEnd;
+  }
+
+  return spans;
+}
+
 const FR_ARTICLE_PREFIX = /^(?:l['’]|le\s+|la\s+|les\s+|un\s+|une\s+|des\s+|du\s+|de\s+l['’]|de\s+la\s+|au\s+|aux\s+)/i;
 
 function normalizeFrMatchKey(s: string): string {
