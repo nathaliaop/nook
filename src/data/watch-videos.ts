@@ -24,6 +24,8 @@ export interface WatchVideoItem {
   englishTitle: string;
   portugueseTitle?: string;
   keyPhrases: WatchKeyPhrase[];
+  /** Optional read-along transcript or guided Japanese lines shown in the collapsible Read along drawer */
+  transcript?: string;
   comprehension?: ReadingComprehensionQuestion[];
   createdAt?: string;
 }
@@ -32,8 +34,8 @@ export interface WatchVideoItem {
  * Curated Watch shelf catalog.
  * French features official "1 jour, 1 question" (@1jour1questionFR) explainers,
  * "Easy French" (@EasyFrench) street interviews, and "TED-Ed" French explainers.
- * Japanese features "Easy Japanese" (@easylanguages) street interviews and
- * "TED-Ed" Japanese explainers.
+ * Japanese features short N5/N4 Comprehensible Input videos (Daily Japanese with Naoko,
+ * Japanese with Shun, Comprehensible Japanese / Chienowa, Nihongo no Jikan, Akane, and more).
  */
 export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
   {
@@ -1316,998 +1318,218 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
       },
     ],
   },
-  // --- Easy Japanese (street interviews on Easy Languages) ---
+  // --- Japanese Comprehensible Input (Easy N5 and Steady N4) ---
   {
-    id: "jp-ej-happy",
+    id: "jp-ci-living-room",
     language: "JP",
     origin: "curated",
-    youtubeId: "D8A2q3awnsU",
-    channel: "Easy Languages",
-    durationLabel: "5 min 14",
+    youtubeId: "L8q4_kG1X5A",
+    channel: "にほんごのじかん (Nihongo no Jikan)",
+    durationLabel: "Short CI",
+    levelBadge: "Easy (N5)",
+    title: "わたしたちのリビング",
+    englishTitle: "Our Living Room (Complete Beginner CI)",
+    portugueseTitle: "Nossa sala de estar (iniciante)",
+    keyPhrases: [
+      { term: "リビング", meaning: "living room", meaningPt: "sala de estar" },
+      { term: "テーブル", meaning: "table", meaningPt: "mesa" },
+      { term: "ソファ", meaning: "sofa, couch", meaningPt: "sofá" },
+      { term: "窓", meaning: "window", meaningPt: "janela" },
+      { term: "明るい", meaning: "bright", meaningPt: "claro, iluminado" },
+    ],
+    transcript:
+      "ゆっくり、やさしい日本語でリビングの中にあるものを紹介します。\n\nテーブルやソファ、窓の近くの物を指しながら話すので、絵や動きを見ながらそのまま聞いてみてください。\n\n「ここにある」「あそこにある」という場所の言い方に注目しましょう。",
+  },
+  {
+    id: "jp-ci-drinks-story",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "BKSVFOVBuO0",
+    channel: "Chienowa Japanese (CI)",
+    durationLabel: "Short CI",
+    levelBadge: "Easy (N5)",
+    title: "飲み物のお話",
+    englishTitle: "Visual Story: Drinks (Absolute Beginner)",
+    portugueseTitle: "História visual: bebidas (iniciante)",
+    keyPhrases: [
+      { term: "飲み物", meaning: "drink, beverage", meaningPt: "bebida" },
+      { term: "冷たい", meaning: "cold (to the touch / drinks)", meaningPt: "gelado, frio" },
+      { term: "熱い", meaning: "hot (drinks / objects)", meaningPt: "quente" },
+      { term: "お茶", meaning: "tea", meaningPt: "chá" },
+      { term: "飲む", meaning: "to drink", meaningPt: "beber" },
+    ],
+    transcript:
+      "絵を見ながら、いろいろな飲み物についてやさしい日本語で聞く動画です。\n\n冷たい飲み物と熱い飲み物、好きな飲み物を伝えるシンプルな文がたくさん出てきます。\n\n分からない言葉があっても止めずに、絵から意味を想像してみましょう。",
+  },
+  {
+    id: "jp-ci-konbini-story",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "AfEEMzEtztw",
+    channel: "Chienowa Japanese (CI)",
+    durationLabel: "Short CI",
+    levelBadge: "Easy (N5)",
+    title: "コンビニのお話",
+    englishTitle: "Story Listening: Convenience Store",
+    portugueseTitle: "História curta: loja de conveniência",
+    keyPhrases: [
+      { term: "コンビニ", meaning: "convenience store", meaningPt: "loja de conveniência" },
+      { term: "おにぎり", meaning: "rice ball", meaningPt: "bolinho de arroz" },
+      { term: "選ぶ", meaning: "to choose", meaningPt: "escolher" },
+      { term: "買う", meaning: "to buy", meaningPt: "comprar" },
+      { term: "レジ", meaning: "cash register, checkout", meaningPt: "caixa" },
+    ],
+    transcript:
+      "日本のコンビニで買い物をする短いお話です。\n\n飲み物やおにぎりを選んで、レジで買うまでの流れをゆっくりした日本語で聞けます。\n\n普段の買い物でよく使う基本の動詞に耳を慣らしましょう。",
+  },
+  {
+    id: "jp-ci-tkg",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "riDaz7OMn74",
+    channel: "Natural Japanese (NIJ)",
+    durationLabel: "Short CI",
+    levelBadge: "Easy (N5)",
+    title: "たまごかけごはんを作ろう！",
+    englishTitle: "Let’s Make Tamago Kake Gohan (TKG)",
+    portugueseTitle: "Vamos fazer arroz com ovo (TKG)",
+    keyPhrases: [
+      { term: "卵", meaning: "egg", meaningPt: "ovo" },
+      { term: "ご飯", meaning: "cooked rice, meal", meaningPt: "arroz cozido, refeição" },
+      { term: "しょうゆ", meaning: "soy sauce", meaningPt: "molho de soja (shoyu)" },
+      { term: "混ぜる", meaning: "to mix", meaningPt: "misturar" },
+      { term: "朝ご飯", meaning: "breakfast", meaningPt: "café da manhã" },
+      { term: "いただきます", meaning: "phrase said before eating", meaningPt: "bom apetite (antes de comer)" },
+    ],
+    transcript:
+      "日本の簡単な朝ご飯、たまごかけごはんを作る動画です。\n\nご飯に卵をのせて、しょうゆをかけて混ぜます。\n\n「最近よく朝ご飯に食べています。いただきます。おいしいです。」といった日常の自然な表現が出てきます。",
+  },
+  {
+    id: "jp-shun-friend-chat",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "zjDNlP3GpjE",
+    channel: "Japanese with Shun",
+    durationLabel: "4 min 30",
     levelBadge: "Steady (N4)",
-    title: "何があなたを幸せにしますか？",
-    englishTitle: "What makes you happy?",
-    portugueseTitle: "O que faz você feliz?",
+    title: "友達とやさしい日本語会話",
+    englishTitle: "Easy Japanese Conversation with My Friend",
+    portugueseTitle: "Conversa simples em japonês com um amigo",
     keyPhrases: [
-      {
-        term: "幸せ（しあわせ）",
-        meaning: "happy, happiness",
-        meaningPt: "feliz, felicidade",
-      },
-      {
-        term: "普段（ふだん）",
-        meaning: "usually, in daily life",
-        meaningPt: "normalmente, no dia a dia",
-      },
-      {
-        term: "部活（ぶかつ）",
-        meaning: "school club activities",
-        meaningPt: "atividades de clube escolar",
-      },
-      {
-        term: "給料日（きゅうりょうび）",
-        meaning: "payday",
-        meaningPt: "dia de pagamento",
-      },
-      {
-        term: "温泉（おんせん）",
-        meaning: "hot spring (onsen)",
-        meaningPt: "águas termais (onsen)",
-      },
+      { term: "友達", meaning: "friend", meaningPt: "amigo" },
+      { term: "週末", meaning: "weekend", meaningPt: "fim de semana" },
+      { term: "最近", meaning: "recently, lately", meaningPt: "ultimamente" },
+      { term: "予定", meaning: "plan, schedule", meaningPt: "plano, compromisso" },
+      { term: "本当に", meaning: "really, truly", meaningPt: "mesmo, de verdade" },
     ],
-    comprehension: [
-      {
-        question:
-          "ソフト部[ぶ]の学生[がくせい]は、どんな時[とき]に幸[しあわ]せを感[かん]じると言[い]っていますか。",
-        options: [
-          "学校[がっこう]のテストで百点[ひゃくてん]を取[と]った時[とき]。",
-          "部活[ぶかつ]で勝[か]った時[とき]。",
-          "長[なが]い休[やす]みに旅行[りょこう]へ行[い]った時[とき]。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "When asked what makes her happy, the student in the softball club answers when they win in club activities.",
-        explanationPt:
-          "Quando perguntada sobre o que a deixa feliz, a estudante do clube de softbol responde que é quando vencem nas atividades do clube.",
-      },
-      {
-        question:
-          "甘[あま]いものをいっぱい食[た]べられた時[とき]が幸[しあわ]せだと言[い]った人[ひと]は、さっき何[なに]を食[た]べましたか。",
-        options: ["メロンパン。", "アイスクリーム。", "いちごのケーキ。"],
-        correctIndex: 0,
-        explanation:
-          "She says she feels happy when she can eat lots of sweets, and mentions she just ate a melonpan from nearby.",
-        explanationPt:
-          "Ela diz que fica feliz quando pode comer bastante doce e comenta que acabou de comer um melonpan ali por perto.",
-      },
-      {
-        question:
-          "最後[さいご]の方[ほう]でインタビューされたお父[とう]さんは、どんな時[とき]が幸[しあわ]せだと言[い]っていますか。",
-        options: [
-          "仕事[しごと]が早[はや]く終[お]わって一人[ひとり]で寝[ね]る時[とき]。",
-          "休[やす]みの日[ひ]に温泉[おんせん]に入[はい]る時[とき]。",
-          "奥[おく]さん（女房[にょうぼう]）と一緒[いっしょ]にいる時[とき]。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "Near the end of the clip, the father smiles and says that simply being together with his wife makes him happy.",
-        explanationPt:
-          "Perto do fim do trecho, o pai sorri e diz que basta estar junto da esposa para ser feliz.",
-      },
-    ],
+    transcript:
+      "N5とN4の文法を使った、友達との短い会話です。\n\n教科書のような速さより少しだけ自然なリズムですが、よく知っている言葉が多いので流れがつかみやすいです。\n\n相づち（「へえ」「そうなんですね」）のタイミングにも注目して聞いてみてください。",
   },
   {
-    id: "jp-ej-rain",
+    id: "jp-naoko-yesterday",
     language: "JP",
     origin: "curated",
-    youtubeId: "XneUvKLO06o",
-    channel: "Easy Languages",
-    durationLabel: "4 min 47",
+    youtubeId: "JYEutL_zQQc",
+    channel: "Daily Japanese with Naoko",
+    durationLabel: "5 min",
     levelBadge: "Steady (N4)",
-    title: "日本の雨の日",
-    englishTitle: "Rain in Japan",
-    portugueseTitle: "Dias de chuva no Japão",
+    title: "昨日、なにをしましたか？",
+    englishTitle: "5-Min Easy Japanese: What did you do yesterday?",
+    portugueseTitle: "5 min em japonês fácil: o que você fez ontem?",
     keyPhrases: [
-      {
-        term: "心が落ち着く（こころがおちつく）",
-        meaning: "to feel calm and relaxed",
-        meaningPt: "sentir-se calmo e relaxado",
-      },
-      {
-        term: "じめじめする",
-        meaning: "to feel damp and humid",
-        meaningPt: "ficar úmido e abafado",
-      },
-      {
-        term: "びしょ濡れ（びしょぬれ）",
-        meaning: "soaking wet, drenched",
-        meaningPt: "encharcado",
-      },
-      {
-        term: "滑って転ぶ（すべってころぶ）",
-        meaning: "to slip and fall",
-        meaningPt: "escorregar e cair",
-      },
-      {
-        term: "憂鬱（ゆううつ）",
-        meaning: "gloomy, downhearted",
-        meaningPt: "melancólico, desanimado",
-      },
+      { term: "シャワーを浴びる", meaning: "to take a shower", meaningPt: "tomar banho" },
+      { term: "洗濯物を畳む", meaning: "to fold laundry", meaningPt: "dobrar roupa lavada" },
+      { term: "歯を磨く", meaning: "to brush one’s teeth", meaningPt: "escovar os dentes" },
+      { term: "運転する", meaning: "to drive", meaningPt: "dirigir" },
+      { term: "寝る", meaning: "to sleep, to go to bed", meaningPt: "dormir" },
     ],
-    comprehension: [
-      {
-        question:
-          "雨[あめ]の日[ひ]が大好[だいす]きだと言[い]った女性[じょせい]は、どうして雨[あめ]が好[す]きなのですか。",
-        options: [
-          "雨[あめ]の日[ひ]はお店[みせ]が空[す]いていて買[か]い物[もの]しやすいから。",
-          "雨[あめ]の日[ひ]は学校[がっこう]や仕事[しごと]が休[やす]みになるから。",
-          "心[こころ]が休[やす]まって、落[お]ち着[つ]くから。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "She says she loves the sound of rain on her umbrella and that rainy days make her feel relaxed and calm (心が休まる, 心が落ち着く).",
-        explanationPt:
-          "Ela diz que adora o som da chuva no guarda-chuva e que os dias de chuva fazem a mente descansar e se acalmar (心が休まる, 心が落ち着く).",
-      },
-      {
-        question:
-          "雨[あめ]の日[ひ]が嫌[きら]いな理由[りゆう]として、インタビューで挙[あ]げられたものはどれですか。",
-        options: [
-          "電車[でんしゃ]がいつも止[と]まって家[いえ]に帰[かえ]れないこと。",
-          "じめじめして、びしょ濡[ぬ]れになったり滑[すべ]って転[ころ]んだりすること。",
-          "雨[あめ]の音[おと]がうるさくて夜[よる]まったく眠[ねむ]れないこと。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "Interviewees mention feeling damp and humid (じめじめする), getting soaking wet (びしょ濡れ), and even slipping and falling while walking.",
-        explanationPt:
-          "Os entrevistados citam o clima úmido e abafado (じめじめする), ficar encharcado (びしょ濡れ) e até escorregar e cair caminhando.",
-      },
-      {
-        question:
-          "雨[あめ]の今日[きょう]、二人[ふたり]連[づ]れの人[ひと]たちは何[なに]をしてきましたか。",
-        options: [
-          "映画[えいが]を見[み]てきた。",
-          "公園[こうえん]でピクニックをしてきた。",
-          "美術館[びじゅつかん]で絵[え]を見[み]てきた。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "When asked how they spend rainy days, the pair says that today they went to see a movie together (今日は映画を見てきた).",
-        explanationPt:
-          "Quando perguntados sobre como passam dias chuvosos, os dois contam que hoje foram assistir a um filme (今日は映画を見てきた).",
-      },
-    ],
+    transcript:
+      "昨日の一日の過ごし方を、5分間でやさしく話す動画です。\n\n洗濯物を畳んだり、運転したり、夜にシャワーを浴びて歯を磨いて寝るまでの行動を過去形で話します。\n\n最後に出てくる短い復習クイズにも挑戦してみましょう。",
   },
   {
-    id: "jp-ej-christmas",
+    id: "jp-naoko-5min-qa",
     language: "JP",
     origin: "curated",
-    youtubeId: "7OAuokdCp8s",
-    channel: "Easy Languages",
-    durationLabel: "5 min 33",
+    youtubeId: "3mxblcBZgqM",
+    channel: "Daily Japanese with Naoko",
+    durationLabel: "5 min",
     levelBadge: "Steady (N4)",
-    title: "日本のクリスマス",
-    englishTitle: "Christmas in Japan",
-    portugueseTitle: "O Natal no Japão",
+    title: "5分間シンプルなQ and A",
+    englishTitle: "5-Min Japanese Listening: Simple Q and A",
+    portugueseTitle: "5 min de escuta: perguntas e respostas simples",
     keyPhrases: [
-      {
-        term: "ご予定（ごよてい）",
-        meaning: "plans, schedule (polite)",
-        meaningPt: "planos, programação (forma educada)",
-      },
-      {
-        term: "卒論（そつろん）",
-        meaning: "graduation thesis",
-        meaningPt: "trabalho de conclusão de curso (TCC)",
-      },
-      {
-        term: "過ごす（すごす）",
-        meaning: "to spend time",
-        meaningPt: "passar o tempo",
-      },
-      {
-        term: "理想（りそう）",
-        meaning: "ideal",
-        meaningPt: "ideal",
-      },
-      {
-        term: "恋人（こいびと）",
-        meaning: "partner, boyfriend or girlfriend",
-        meaningPt: "namorado ou namorada",
-      },
+      { term: "質問", meaning: "question", meaningPt: "pergunta" },
+      { term: "夏祭り", meaning: "summer festival", meaningPt: "festival de verão" },
+      { term: "屋台", meaning: "food stall, street stand", meaningPt: "barraquinha de comida" },
+      { term: "盆踊り", meaning: "Bon festival dance", meaningPt: "dança Bon Odori" },
+      { term: "あっという間", meaning: "in the blink of an eye", meaningPt: "num piscar de olhos" },
     ],
-    comprehension: [
-      {
-        question:
-          "クリスマスに家[いえ]から出[で]られないと言[い]った学生[がくせい]は、どうしてですか。",
-        options: [
-          "アルバイトが忙[いそが]しくて休[やす]みが取[と]れないから。",
-          "卒論[そつろん]がまだ終[お]わっていないから。",
-          "家族[かぞく]と家[いえ]でパーティーを準備[じゅんび]するから。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "When asked about Christmas plans, the student answers that their graduation thesis (卒論) is not finished yet, so they cannot leave the house.",
-        explanationPt:
-          "Quando perguntado sobre os planos de Natal, o estudante responde que o trabalho de conclusão (卒論) ainda não acabou, então não pode sair de casa.",
-      },
-      {
-        question:
-          "クリスマスに食[た]べたいものとして、たくさんの人[ひと]が挙[あ]げた定番[ていばん]の組[く]み合[あ]わせはどれですか。",
-        options: [
-          "お寿司[すし]とみそ汁[しる]。",
-          "ラーメンとギョーザ。",
-          "ケーキとチキン。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "Interviewees repeatedly mention cake and chicken (including KFC), summing it up with やっぱりケーキとチキンですよね (definitely cake and chicken).",
-        explanationPt:
-          "Os entrevistados citam repetidamente bolo e frango (incluindo KFC), resumindo com やっぱりケーキとチキンですよね (com certeza bolo e frango).",
-      },
-      {
-        question:
-          "理想[りそう]のクリスマスの過[す]ごし方[かた]として、ある人[ひと]はどこへ行[い]きたいと言[い]いましたか。",
-        options: [
-          "ユニバーサル（USJ）。",
-          "北海道[ほっかいどう]のスキー場[じょう]。",
-          "京都[きょうと]の静[しず]かなお寺[てら]。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "One speaker says their ideal way to spend Christmas is going to Universal Studios Japan (ユニバーサル / USJ).",
-        explanationPt:
-          "Um dos entrevistados diz que seu jeito ideal de passar o Natal é ir ao Universal Studios Japan (ユニバーサル / USJ).",
-      },
-    ],
+    transcript:
+      "日常のシンプルな質問に、5分間でテンポよく答えるリスニング練習です。\n\n日本で一番好きな祭りとして、いろいろな屋台があって盆踊りをする夏祭りの話が出てきます。\n\n少し速く感じても、知っている単語をつなげて全体の意味を聞く練習にぴったりです。",
   },
   {
-    id: "jp-ej-student-life",
+    id: "jp-naoko-whats-in-bag",
     language: "JP",
     origin: "curated",
-    youtubeId: "_p1hJg0D5QE",
-    channel: "Easy Languages",
-    durationLabel: "4 min 54",
+    youtubeId: "V0n_mh4NylI",
+    channel: "Daily Japanese with Naoko",
+    durationLabel: "Short CI",
+    levelBadge: "Easy (N5)",
+    title: "かばんの中身は何ですか？",
+    englishTitle: "What’s in My Bag? (Everyday Japanese)",
+    portugueseTitle: "O que tem na minha bolsa?",
+    keyPhrases: [
+      { term: "かばん", meaning: "bag", meaningPt: "bolsa" },
+      { term: "中身", meaning: "contents, what is inside", meaningPt: "conteúdo" },
+      { term: "財布", meaning: "wallet", meaningPt: "carteira" },
+      { term: "鍵", meaning: "key", meaningPt: "chave" },
+      { term: "けがをする", meaning: "to get injured", meaningPt: "se machucar" },
+      { term: "入っている", meaning: "to be inside", meaningPt: "estar dentro" },
+    ],
+    transcript:
+      "普段持ち歩いているかばんの中身を一つずつ見せてくれます。\n\n物を手に取って見せてくれるので、聞いたことがない単語があっても目で見てすぐ分かります。\n\n「〜が入っています」「〜の時に使います」という表現が何度も出てきます。",
+  },
+  {
+    id: "jp-soan-first-day-tokyo",
+    language: "JP",
+    origin: "curated",
+    youtubeId: "0nO4xKvG45A",
+    channel: "SOAN NIHONGO",
+    durationLabel: "5 min",
     levelBadge: "Steady (N4)",
-    title: "日本の学生生活",
-    englishTitle: "Student life in Japan",
-    portugueseTitle: "Vida estudantil no Japão",
+    title: "東京での一日目",
+    englishTitle: "5-Min Listening: Your First Day in Tokyo",
+    portugueseTitle: "5 min de escuta: seu primeiro dia em Tóquio",
     keyPhrases: [
-      {
-        term: "サークル",
-        meaning: "university club or activity circle",
-        meaningPt: "clube universitário ou grupo de atividades",
-      },
-      {
-        term: "賄い（まかない）",
-        meaning: "free staff meal at a restaurant job",
-        meaningPt: "refeição de funcionários em restaurante",
-      },
-      {
-        term: "大学生（だいがくせい）",
-        meaning: "university student",
-        meaningPt: "estudante universitário",
-      },
-      {
-        term: "大学受験（だいがくじゅけん）",
-        meaning: "university entrance exams",
-        meaningPt: "vestibular, exame de admissão universitária",
-      },
-      {
-        term: "自習室（じしゅうしつ）",
-        meaning: "self-study room",
-        meaningPt: "sala de estudos individuais",
-      },
+      { term: "パスワード", meaning: "password", meaningPt: "senha" },
+      { term: "朝ご飯", meaning: "breakfast", meaningPt: "café da manhã" },
+      { term: "レストラン", meaning: "restaurant", meaningPt: "restaurante" },
+      { term: "混む", meaning: "to get crowded", meaningPt: "ficar lotado" },
+      { term: "早めに", meaning: "early, ahead of time", meaningPt: "mais cedo" },
+      { term: "晩ご飯", meaning: "dinner", meaningPt: "jantar" },
     ],
-    comprehension: [
-      {
-        question:
-          "そば屋[や]でバイトをしている学生[がくせい]は、どうしてバイトが楽[たの]しいと言[い]っていますか。",
-        options: [
-          "時給[じきゅう]が高[たか]くて、すぐに旅行[りょこう]へ行[い]けるから。",
-          "お客[きゃく]さんがほとんど来[こ]なくて、勉強[べんきょう]ができるから。",
-          "賄[まかな]いでいつも豪華[ごうか]なおそばを食[た]べられるから。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "She says she works at a soba restaurant and loves the job because the staff meal (賄い) always lets her eat deluxe soba.",
-        explanationPt:
-          "Ela conta que trabalha em um restaurante de soba e acha o trabalho divertido porque sempre come um soba caprichado na refeição de funcionários (賄い).",
-      },
-      {
-        question:
-          "部活[ぶかつ]が楽[たの]しいと答[こた]えた学生[がくせい]は、何部[なにぶ]に入[はい]っていますか。",
-        options: [
-          "バレーボール部[ぶ]。",
-          "サッカー部[ぶ]。",
-          "水泳部[すいえいぶ]。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "When asked what she enjoys most, she answers her club activities and specifies the volleyball club (バレーボール部).",
-        explanationPt:
-          "Quando perguntada sobre o que mais gosta na faculdade, ela responde que é o clube e especifica o clube de vôlei (バレーボール部).",
-      },
-      {
-        question:
-          "高校[こうこう]の時[とき]、大学受験[だいがくじゅけん]のためにどんなふうに勉強[べんきょう]していたと言[い]っていますか。",
-        options: [
-          "学校[がっこう]が終[お]わったらすぐ家[いえ]に帰[かえ]って、毎日[まいにち]ゲームをしていた。",
-          "授業[じゅぎょう]の後[あと]は八時[はちじ]ごろまで自習室[じしゅうしつ]で勉強[べんきょう]し、家[いえ]でも食[た]べて寝[ね]る以外[いがい]は基本[きほん]勉強[べんきょう]していた。",
-          "テストの前日[ぜんじつ]だけ、友達[ともだち]とカフェで一時間[いちじかん]くらい勉強[べんきょう]していた。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "He explains that after classes he stayed in the study room until around 8 p.m., then went home, ate, and studied again, doing little besides eating, sleeping, and studying.",
-        explanationPt:
-          "Ele explica que depois das aulas ficava na sala de estudos até por volta das 20h, ia para casa, jantava e voltava a estudar, fazendo praticamente só comer, dormir e estudar.",
-      },
-    ],
+    transcript:
+      "ホテルの受付でWi-Fiや朝ご飯の時間、近くのラーメン屋さんについて聞く会話です。\n\n「朝ご飯は7時から10時までで、2階のレストランです。」\n\n「夜は混みますから、早めに行ってくださいね。」など、旅行ですぐ使えるN5とN4の表現がまとまっています。",
   },
   {
-    id: "jp-ej-transport",
+    id: "jp-akane-restaurant-order",
     language: "JP",
     origin: "curated",
-    youtubeId: "1cncN37SLuI",
-    channel: "Easy Languages",
-    durationLabel: "4 min 35",
-    levelBadge: "Stretch (N3)",
-    title: "日本の公共交通機関",
-    englishTitle: "Public transportation in Japan",
-    portugueseTitle: "Transporte público no Japão",
+    youtubeId: "ihRjDwIyxk0",
+    channel: "あかね的日本語教室",
+    durationLabel: "Short vlog",
+    levelBadge: "Steady (N4)",
+    title: "飲食店で注文や会計をするときの日本語",
+    englishTitle: "Ordering and Paying at a Restaurant in Japan",
+    portugueseTitle: "Como pedir e pagar em um restaurante no Japão",
     keyPhrases: [
-      {
-        term: "気が楽（きがらく）",
-        meaning: "feeling at ease, relaxed",
-        meaningPt: "sentir-se à vontade, tranquilo",
-      },
-      {
-        term: "時間通り（じかんどおり）",
-        meaning: "right on time",
-        meaningPt: "pontualmente no horário",
-      },
-      {
-        term: "通勤時間（つうきんじかん）",
-        meaning: "commute time to work",
-        meaningPt: "tempo de trajeto até o trabalho",
-      },
-      {
-        term: "ぼーっとする",
-        meaning: "to zone out, space out",
-        meaningPt: "ficar distraído, no mundo da lua",
-      },
-      {
-        term: "ぎゅうぎゅう詰め（ぎゅうぎゅうづめ）",
-        meaning: "packed tightly like sardines",
-        meaningPt: "lotado feito sardinha",
-      },
+      { term: "飲食店", meaning: "restaurant, eatery", meaningPt: "restaurante" },
+      { term: "注文する", meaning: "to order", meaningPt: "fazer pedido" },
+      { term: "会計", meaning: "bill, paying the check", meaningPt: "conta, pagamento" },
+      { term: "おすすめ", meaning: "recommendation", meaningPt: "recomendação" },
+      { term: "お願いします", meaning: "please (when ordering)", meaningPt: "por favor (ao pedir)" },
     ],
-    comprehension: [
-      {
-        question:
-          "電車[でんしゃ]よりバスが好[す]きだと答[こた]えた女性[じょせい]は、どんな理由[りゆう]を話[はな]していましたか。",
-        options: [
-          "バスの方[ほう]が運賃[うんちん]が安[やす]くて、トイレもあるから。",
-          "知[し]らない人[ひと]と向[む]き合[あ]わなくて済[す]むので、気[き]が楽[らく]だから。",
-          "バスは雨[あめ]の日[ひ]でも絶対[ぜったい]に遅[おく]れないから。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "She says she prefers buses because you face forward rather than sitting across from strangers, which makes her feel much more at ease (気が楽).",
-        explanationPt:
-          "Ela diz que prefere o ônibus porque não precisa ficar de frente para desconhecidos, o que a deixa bem mais à vontade (気が楽).",
-      },
-      {
-        question:
-          "電車[でんしゃ]のいいところとして、インタビューで挙[あ]げられたのはどれですか。",
-        options: [
-          "時間通[じかんどお]りに来[く]てスケジュールが組[く]みやすく、景色[けしき]が見[み]られたりトイレがあったりすること。",
-          "家[いえ]の玄関[げんかん]のすぐ前[まえ]まで停[と]まってくれること。",
-          "朝[あさ]のラッシュでも必[かなら]ず席[せき]に座[すわ]れること。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "Interviewees praise trains for running right on schedule (making it easy to plan arrival times), letting you see the scenery, being affordable on JR, and having onboard restrooms.",
-        explanationPt:
-          "Os entrevistados elogiam os trens por chegarem no horário (facilitando planejar a agenda), permitirem ver a paisagem, terem bom preço na JR e contarem com banheiro.",
-      },
-      {
-        question:
-          "朝[あさ]のラッシュで「ぎゅうぎゅう詰[づ]め」になると話[はな]した男性[だんせい]は、どのくらいの時間[じかん]その状況[じょうきょう]が続[つづ]くと言[い]っていますか。",
-        options: [
-          "約[やく]十分[じゅっぷん]くらい。",
-          "約[やく]二時間[にじかん]くらい。",
-          "約[やく]四十分[よんじゅっぷん]くらい。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "He says his morning commute is always packed tight (ぎゅうぎゅう詰め) and stays that way for about 40 minutes (約40分ぐらい).",
-        explanationPt:
-          "Ele conta que o trajeto da manhã é sempre superlotado (ぎゅうぎゅう詰め) e continua assim por cerca de 40 minutos (約40分ぐらい).",
-      },
-    ],
-  },
-  {
-    id: "jp-ej-onomatopoeia",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "63epkh7SR98",
-    channel: "Easy Languages",
-    durationLabel: "5 min 38",
-    levelBadge: "Stretch (N3)",
-    title: "日本語のオノマトペ",
-    englishTitle: "Japanese onomatopoeia",
-    portugueseTitle: "Onomatopeias em japonês",
-    keyPhrases: [
-      {
-        term: "使い分ける（つかいわける）",
-        meaning: "to use different words according to subtle nuance",
-        meaningPt: "usar expressões diferentes conforme a nuance",
-      },
-      {
-        term: "シパシパする",
-        meaning: "dry, irritated, blinking feeling in the eyes",
-        meaningPt: "sensação de olho seco ou incomodado",
-      },
-      {
-        term: "フラフラする",
-        meaning: "to feel dizzy, lightheaded, or unsteady",
-        meaningPt: "sentir-se tonto ou cambaleante",
-      },
-      {
-        term: "もじもじする",
-        meaning: "to fidget shyly or hesitate",
-        meaningPt: "ficar sem jeito, acanhado ou hesitante",
-      },
-      {
-        term: "こそこそする",
-        meaning: "to act sneakily, trying not to be seen",
-        meaningPt: "agir escondido, tentando não ser visto",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "「フラフラ」は、どんな時[とき]に使[つか]う言葉[ことば]だと説明[せつめい]されていますか。",
-        options: [
-          "具合[ぐあい]が悪[わる]い時[とき]や貧血[ひんけつ]で、まっすぐ立[た]っていられない時[とき]。",
-          "目[め]にコンタクトが合[あ]わなくて気[き]になる時[とき]。",
-          "楽[たの]しい旅行[りょこう]の前[まえ]に気持[きも]ちが高[たか]まる時[とき]。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "Interviewees explain that フラフラ describes feeling unwell or having anemia (貧血), when you cannot stand straight.",
-        explanationPt:
-          "Os entrevistados explicam que フラフラ descreve quando a pessoa está passando mal ou com anemia (貧血) e não consegue ficar de pé direito.",
-      },
-      {
-        question:
-          "「もじもじ」する場面[ばめん]として、学生[がくせい]たちが話[はな]した例[れい]はどれですか。",
-        options: [
-          "テストで悪[わる]い点[てん]を取[と]って親[おや]に隠[かく]す時[とき]。",
-          "おなかが空[す]いてレストランを探[さが]して歩[ある]く時[とき]。",
-          "あまり仲良[なかよ]くない友達[ともだち]を遊[あそ]びに誘[さそ]って、断[ことわ]られるかなと恥[は]ずかしくなる時[とき]。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "After describing もじもじ as feeling shy or embarrassed (恥ずかしい, 照れてる), they give the example of nervously inviting someone you are not very close with to hang out, worrying they might turn you down.",
-        explanationPt:
-          "Depois de descrever もじもじ como sentir vergonha ou acanhamento (恥ずかしい, 照れてる), elas dão o exemplo de convidar alguém pouco próximo para sair com receio de ouvir um não.",
-      },
-      {
-        question:
-          "「こそこそ」について、インタビューされた人[ひと]はどんなイメージだと言[い]っていますか。",
-        options: [
-          "川[かわ]の水[みず]が太陽[たいよう]に当[あ]たって光[ひか]っているイメージ。",
-          "悪[わる]いことをして見[み]つかりたくない時[とき]の、大胆[だいたん]の真逆[まぎゃく]のイメージ。",
-          "みんなの前[まえ]で堂々[どうどう]と意見[いけん]を話[はな]すイメージ。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "The speakers describe こそこそ as sneaking around after doing something wrong, wanting to hide and not get caught, calling it the exact opposite of bold (大胆の真逆).",
-        explanationPt:
-          "Os entrevistados descrevem こそこそ como agir escondido depois de fazer algo errado, sem querer ser descoberto, chamando isso de o oposto exato de ousado (大胆の真逆).",
-      },
-    ],
-  },
-  {
-    id: "jp-ej-slang",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "qK--SAlGD0Q",
-    channel: "Easy Languages",
-    durationLabel: "5 min 40",
-    levelBadge: "Stretch (N3)",
-    title: "日本語のスラング",
-    englishTitle: "Japanese slang words",
-    portugueseTitle: "Gírias em japonês",
-    keyPhrases: [
-      {
-        term: "メモる",
-        meaning: "to jot down, take a note (メモする)",
-        meaningPt: "anotar, fazer uma anotação (メモする)",
-      },
-      {
-        term: "ダブる",
-        meaning: "to get a duplicate or overlap",
-        meaningPt: "sair repetido ou duplicar",
-      },
-      {
-        term: "ググる",
-        meaning: "to Google, search online (検索する)",
-        meaningPt: "pesquisar no Google (検索する)",
-      },
-      {
-        term: "パクる",
-        meaning: "to copy or rip off someone else's thing",
-        meaningPt: "copiar ou plagiar algo de alguém",
-      },
-      {
-        term: "ミスる",
-        meaning: "to make a mistake, mess up (失敗する)",
-        meaningPt: "errar, cometer um erro (失敗する)",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "「メモる」を使[つか]った例文[れいぶん]として、インタビューされた人[ひと]は何[なに]と言[い]いましたか。",
-        options: [
-          "「明日[あした]の時間割[じかんわり]をメモる」。",
-          "「先生[せんせい]の電話番号[でんわばんごう]をメモる」。",
-          "「買[か]い物[もの]のリストをメモる」。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "When asked for an example sentence using メモる (to take notes), she says 明日の時間割をメモる (jot down tomorrow's class schedule).",
-        explanationPt:
-          "Quando pedem uma frase de exemplo com メモる (anotar), ela diz 明日の時間割をメモる (anotar a grade de horários de amanhã).",
-      },
-      {
-        question:
-          "「ダブる」は、どんな時[とき]に使[つか]う言葉[ことば]だと説明[せつめい]されていますか。",
-        options: [
-          "インターネットで言葉[ことば]の意味[いみ]を検索[けんさく]する時[とき]。",
-          "人[ひと]のアイデアや作品[さくひん]を真似[まね]する時[とき]。",
-          "ガチャガチャなどで同[おな]じものが出[で]てきた時[とき]。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "The speakers explain that you say ダブった when you get the same item twice, such as from a gachagacha capsule toy machine.",
-        explanationPt:
-          "Os entrevistados explicam que se diz ダブった quando sai o mesmo item repetido, como em uma máquina de gachagacha.",
-      },
-      {
-        question:
-          "「ミスる」を使[つか]う例[れい]として、どんな場面[ばめん]が挙[あ]げられましたか。",
-        options: [
-          "電車[でんしゃ]に乗[の]り遅[おく]れて学校[がっこう]に遅刻[ちこく]した時[とき]。",
-          "LINEなどで文字[もじ]を打[う]ち間違[まちが]えた時[とき]。",
-          "携帯[けいたい]電話[でんわ]を家[いえ]に忘[わす]れた時[とき]。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "After defining ミスる as making a mistake (失敗する), they give the example of making a typo while messaging on LINE.",
-        explanationPt:
-          "Depois de definir ミスる como errar (失敗する), eles citam o exemplo de digitar errado ao mandar mensagem no LINE.",
-      },
-    ],
-  },
-  {
-    id: "jp-ej-typical",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "qzzweIQoIOU",
-    channel: "Easy Languages",
-    durationLabel: "4 min 43",
-    levelBadge: "Stretch (N3)",
-    title: "典型的な日本",
-    englishTitle: "Typical Japanese habits",
-    portugueseTitle: "Hábitos tipicamente japoneses",
-    keyPhrases: [
-      {
-        term: "新鮮（しんせん）",
-        meaning: "fresh (e.g. fresh fish)",
-        meaningPt: "fresco (ex: peixe fresco)",
-      },
-      {
-        term: "和食（わしょく）",
-        meaning: "traditional Japanese cuisine",
-        meaningPt: "culinária tradicional japonesa",
-      },
-      {
-        term: "思いやり（おもいやり）",
-        meaning: "thoughtfulness, consideration for others",
-        meaningPt: "consideração, empatia pelos outros",
-      },
-      {
-        term: "気遣い（きづかい）",
-        meaning: "care, attentiveness to others",
-        meaningPt: "cuidado, atenção ao próximo",
-      },
-      {
-        term: "表現が豊か（ひょうげんがゆたか）",
-        meaning: "rich in expressions",
-        meaningPt: "rico em expressões",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "最初[さいしょ]にインタビューされた人[ひと]は、日本[にほん]のどんなところが一番[いちばん]いいと言[い]っていますか。",
-        options: [
-          "電車[でんしゃ]やバスがとても安[やす]くて便利[べんり]なところ。",
-          "高[たか]い山[やま]がたくさんあってスキーができるところ。",
-          "周[まわ]りが海[うみ]なので、新鮮[しんせん]な魚[さかな]がいつでも手[て]に入[はい]るところ。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "He says that because Japan is surrounded by the sea, being able to get fresh fish anytime (新鮮な魚がいつでも手に入る) is its best feature.",
-        explanationPt:
-          "Ele diz que, como o Japão é cercado pelo mar, o melhor ponto é poder encontrar peixe fresco a qualquer momento (新鮮な魚がいつでも手に入る).",
-      },
-      {
-        question:
-          "「思[おも]いやり」のひとつの例[れい]として、インタビューされた男性[だんせい]は何[なに]を挙[あ]げましたか。",
-        options: [
-          "食事[しょくじ]に行[い]った時[とき]、作[つく]った人[ひと]のために残[のこ]さず食[た]べること。",
-          "毎日[まいにち]朝早[あさはや]く起[お]きて近所[きんじょ]の道[みち]を掃除[そうじ]すること。",
-          "外国[がいこく]の友達[ともだち]に手紙[てがみ]をたくさん書[か]くこと。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "He explains that eating out and finishing your meal without leaving leftovers (残さないで食べてくる) is one example of 思いやり toward the person who cooked it.",
-        explanationPt:
-          "Ele explica que, ao comer fora, terminar a refeição sem deixar sobras (残さないで食べてくる) é um exemplo de 思いやり por quem preparou a comida.",
-      },
-      {
-        question:
-          "日本語[にほんご]の表現[ひょうげん]が豊[ゆた]かだという例[れい]として、何[なに]について十種類[じゅっしゅるい]くらいの言[い]い方[かた]があると話[はな]していましたか。",
-        options: [
-          "雨[あめ]の降[ふ]り方[かた]。",
-          "雪[ゆき]の言[い]い方[かた]。",
-          "風[かぜ]の強[つよ]さ。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "He points out that Japanese has around ten different ways to talk about snow (such as 細雪 and 淡雪), which shows how rich its expressions are.",
-        explanationPt:
-          "Ele comenta que o japonês tem cerca de dez jeitos diferentes de falar sobre neve (como 細雪 e 淡雪), o que mostra como suas expressões são ricas.",
-      },
-    ],
-  },
-  // --- TED-Ed Japanese explainers (好奇心を持ち続けよう) ---
-  {
-    id: "jp-teded-miscommunication",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "-2ntpAhMb3s",
-    channel: "TED-Ed",
-    durationLabel: "4 min 17",
-    levelBadge: "Stretch (N2)",
-    title: "ミスコミュニケーションが起こるしくみ（とそれを防ぐ方法）",
-    englishTitle: "How miscommunication happens (and how to avoid it)",
-    portugueseTitle: "Como acontecem falhas de comunicação (e como evitá-las)",
-    keyPhrases: [
-      {
-        term: "意思の疎通（いしのそつう）",
-        meaning: "mutual understanding, communication",
-        meaningPt: "entendimento mútuo, comunicação",
-      },
-      {
-        term: "行き違い（いきちがい）",
-        meaning: "misunderstanding, crossed wires",
-        meaningPt: "desencontro, mal-entendido",
-      },
-      {
-        term: "知覚フィルター（ちかくふぃるたー）",
-        meaning: "perceptual filter",
-        meaningPt: "filtro de percepção",
-      },
-      {
-        term: "積極的傾聴（せっきょくてきけいちょう）",
-        meaning: "active listening",
-        meaningPt: "escuta ativa",
-      },
-      {
-        term: "共通の理解（きょうつうのりかい）",
-        meaning: "shared understanding",
-        meaningPt: "compreensão compartilhada",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "動画[どうが]では、「交流[こうりゅう]モデル」のコミュニケーションを何[なに]に例[たと]えていますか。",
-        options: [
-          "相手[あいて]とやり取[と]りしながら意味[いみ]を作[つく]り上[あ]げるキャッチボール。",
-          "一方的[いっぽうてき]に手紙[てがみ]を箱[はこ]に入[い]れて送[おく]る作業[さぎょう]。",
-          "決[き]まった台本[だいほん]を順番[じゅんばん]に読[よ]み上[あ]げる演劇[えんげき]。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "The video contrasts the simple transmission model with the transactional model (交流モデル), comparing communication to a game of catch (キャッチボール) where both people respond and build meaning together.",
-        explanationPt:
-          "O vídeo contrasta o modelo simples de transmissão com o modelo de troca (交流モデル), comparando a comunicação a um jogo de passar a bola (キャッチボール) em que os dois constroem o sentido juntos.",
-      },
-      {
-        question:
-          "キャッチボールのボールを「粘土[ねんど]の塊[かたまり]」に例[たと]えているのはなぜですか。",
-        options: [
-          "言葉[ことば]は重[おも]すぎて遠[とお]くまで届[とど]かないから。",
-          "それぞれが自分[じぶん]の知覚[ちかく]フィルターや経験[けいけん]でメッセージの形[かたち]を変[か]えて解釈[かいしゃく]するから。",
-          "一度[いちど]話[はな]した内容[ないよう]は二度[にど]と変[か]えられないから。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "Each time someone touches the lump of clay (粘土の塊), they reshape it according to their own perceptual filter (知覚フィルター), past experiences, relationship, and emotions.",
-        explanationPt:
-          "Cada vez que alguém toca o bloco de argila (粘土の塊), molda a mensagem segundo seu próprio filtro de percepção (知覚フィルター), experiências passadas e emoções.",
-      },
-      {
-        question:
-          "行[い]き違[ちが]いを防[ふせ]ぐための心得[こころえ]として紹介[しょうかい]されているのはどれですか。",
-        options: [
-          "自分[じぶん]の意見[いけん]をできるだけ早口[はやくち]で一度[いちど]に伝[つた]えること。",
-          "相手[あいて]の表情[ひょうじょう]は見[み]ずに言葉[ことば]だけをメモすること。",
-          "自分[じぶん]の見解[けんかい]を客観的[きゃっかんてき]な事実[じじつ]だと思[おも]い込[こ]まず、相手[あいて]の考[かんが]えも尋[たず]ねること。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "In the fourth tip, the narrator advises recognizing your own perceptual filter, not assuming your view is objective fact, and asking the other person how they see the issue.",
-        explanationPt:
-          "Na quarta dica, a narradora recomenda reconhecer o próprio filtro de percepção, não tratar sua visão como fato objetivo e perguntar como a outra pessoa enxerga a questão.",
-      },
-    ],
-  },
-  {
-    id: "jp-teded-bad-habit",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "cS8oEgJ9CXU",
-    channel: "TED-Ed",
-    durationLabel: "4 min 43",
-    levelBadge: "Stretch (N2)",
-    title: "悪い癖をやめるのが大変な理由",
-    englishTitle: "Why is it so hard to break a bad habit?",
-    portugueseTitle: "Por que é tão difícil abandonar um mau hábito?",
-    keyPhrases: [
-      {
-        term: "爪を噛む癖（つめをかむくせ）",
-        meaning: "a nail-biting habit",
-        meaningPt: "o hábito de roer unhas",
-      },
-      {
-        term: "無意識の反応（むいしきのはんのう）",
-        meaning: "an unconscious response",
-        meaningPt: "uma reação inconsciente",
-      },
-      {
-        term: "手がかりと報酬（てがかりとほうしゅう）",
-        meaning: "cues and rewards",
-        meaningPt: "gatilhos e recompensas",
-      },
-      {
-        term: "障害物を設ける（しょうがいぶつをもうける）",
-        meaning: "to put obstacles in place",
-        meaningPt: "criar obstáculos",
-      },
-      {
-        term: "習慣反転トレーニング（しゅうかんはんてんとれーにんぐ）",
-        meaning: "habit reversal training",
-        meaningPt: "treino de reversão de hábitos",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "「手[て]がかり・行動[こうどう]・報酬[ほうしゅう]」のループが一度[いちど]確立[かくりつ]されると、何[なに]が起[お]こりますか。",
-        options: [
-          "意思決定[いしけってい]のプロセスより速[はや]く作動[さどう]し、気[き]づく前[まえ]に癖[くせ]が出[で]てしまう。",
-          "必[かなら]ず意識的[いしきてき]に考[かんが]えてから行動[こうどう]するようになる。",
-          "ドーパミンが出[で]なくなり、その癖[くせ]は自然[しぜん]に消[き]える。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "Once established, the cue-behavior-reward loop runs faster than conscious decision-making (意思決定のプロセスよりも早くなります), so you may already be acting on the habit before you can notice and stop.",
-        explanationPt:
-          "Depois de estabelecido, o ciclo gatilho-ação-recompensa age mais rápido que a tomada de decisão consciente, fazendo o hábito acontecer antes mesmo de você perceber.",
-      },
-      {
-        question:
-          "2005年[ねん]に転校[てんこう]した大学生[だいがくせい]を追跡[ついせき]した研究[けんきゅう]から、どんなことがわかりましたか。",
-        options: [
-          "どんなに環境[かんきょう]が変[か]わっても、学生[がくせい]の習慣[しゅうかん]は全[まった]く変[か]わらなかった。",
-          "昔[むかし]の環境[かんきょう]やルーティンから離[はな]れると、強[つよ]い癖[くせ]でも大[おお]きく変化[へんか]した。",
-          "運動[うんどう]の習慣[しゅうかん]だけは引[ひ]っ越[こ]しの影響[えいきょう]を受[う]けなかった。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "The 2005 study tracked students' exercise, reading, and TV habits before and after transferring schools and found that leaving old environments and routines changed even strong habits.",
-        explanationPt:
-          "O estudo de 2005 acompanhou universitários antes e depois de mudarem de universidade e mostrou que sair do ambiente e da rotina antigos transformou até hábitos fortes.",
-      },
-      {
-        question:
-          "「習慣反転[しゅうかんはんてん]トレーニング」では、どのように悪[わる]い癖[くせ]を直[なお]しますか。",
-        options: [
-          "強[つよ]い気持[きも]ちだけで絶対[ぜったい]にやらないと毎日[まいにち]我慢[がまん]する。",
-          "ストレスを感[かん]じる仕事[しごと]やメールを一切[いっさい]見[み]ないようにする。",
-          "癖[くせ]の手[て]がかりを理解[りかい]し、ストレス解消用[かいしょうよう]のおもちゃなど有害性[ゆうがいせい]の少[すく]ない行動[こうどう]に置[お]き換[か]える。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "Habit reversal training (習慣反転トレーニング) analyzes your cues so you can substitute the habit with a less harmful action, such as using a fidget toy at your desk when a stressful email arrives.",
-        explanationPt:
-          "O treino de reversão de hábitos analisa os gatilhos para substituir o hábito por uma ação menos prejudicial, como usar um brinquedo antiestresse na mesa quando chega um e-mail estressante.",
-      },
-    ],
-  },
-  {
-    id: "jp-teded-airplane-mode",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "dFXh5mPVTTA",
-    channel: "TED-Ed",
-    durationLabel: "4 min 34",
-    levelBadge: "Stretch (N2)",
-    title: "スマートフォンを機内モードにしなかったらどうなる？",
-    englishTitle: "What happens if you don't put your phone in airplane mode?",
-    portugueseTitle: "O que acontece se você não colocar o celular no modo avião?",
-    keyPhrases: [
-      {
-        term: "機内モード（きないもーど）",
-        meaning: "airplane mode",
-        meaningPt: "modo avião",
-      },
-      {
-        term: "妨害電波（ぼうがいでんぱ）",
-        meaning: "interfering radio waves, jamming signals",
-        meaningPt: "ondas de interferência",
-      },
-      {
-        term: "基地局（きちきょく）",
-        meaning: "cell tower, base station",
-        meaningPt: "estação rádio-base (torre de celular)",
-      },
-      {
-        term: "波長（はちょう）",
-        meaning: "wavelength",
-        meaningPt: "comprimento de onda",
-      },
-      {
-        term: "電波望遠鏡（でんぱぼうえんきょう）",
-        meaning: "radio telescope",
-        meaningPt: "radiotelescópio",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "動画[どうが]によると、機内[きない]モードは主[おも]に何[なに]を保護[ほご]するための設定[せってい]ですか。",
-        options: [
-          "自分[じぶん]の飛行[ひこう]だけでなく、飛行経路[ひこうけいろ]上[じょう]の他[ほか]の人[ひと]たちの通信[つうしん]を保護[ほご]するため。",
-          "スマートフォンの画面[がめん]が気圧[きあつ]で割[わ]れないようにするため。",
-          "機内[きない]のWi-Fi料金[りょうきん]を無料[むりょう]にするため。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "The narrator states that airplane mode is not just to protect your flight, but to protect everyone else along the flight path (飛行経路上の他の全員を保護するためのもの).",
-        explanationPt:
-          "A narradora explica que o modo avião não serve apenas para proteger o seu voo, mas para proteger todas as outras pessoas e redes ao longo da rota de voo.",
-      },
-      {
-        question:
-          "飛行機[ひこうき]の中[なか]で機内[きない]モードにしないと、なぜ強[つよ]い電波干渉[でんぱかんしょう]が起[お]こるのですか。",
-        options: [
-          "飛行機[ひこうき]のエンジンが携帯[けいたい]のバッテリーを充電[じゅうでん]してしまうから。",
-          "基地局[きちきょく]から遠[とお]い上空[じょうくう]で携帯[けいたい]が異常[いじょう]に出力[しゅつりょく]を上[あ]げ、高速[こうそく]移動[いどう]しながら地上[ちじょう]の信号[しんごう]を圧倒[あっとう]するから。",
-          "上空[じょうくう]では電波[でんぱ]が全[まった]く届[とど]かず、携帯[けいたい]が自動的[じどうてき]に電源[でんげん]を切[き]るから。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "High above cell towers, a phone cranks up its signal power abnormally high to find service, and because the plane flies fast it can blast overpowering signals into nearby ground towers.",
-        explanationPt:
-          "Longe das torres no solo, o celular aumenta muito a potência do sinal para buscar rede e, como o avião voa rápido, acaba disparando sinais fortes demais que interferem nas torres abaixo.",
-      },
-      {
-        question:
-          "携帯電話[けいたいでんわ]などの電波[でんぱ]は、天文学[てんもんがく]にどのような影響[えいきょう]を与[あた]える可能性[かのうせい]がありますか。",
-        options: [
-          "望遠鏡[ぼうえんきょう]のレンズが曇[くも]って月[つき]が見[み]えなくなる。",
-          "人工衛星[じんこうえいせい]が宇宙[うちゅう]へ飛[と]べなくなる。",
-          "電波望遠鏡[でんぱぼうえんきょう]が宇宙[うちゅう]の奥深[おくぶか]くから微弱[びじゃく]な信号[しんごう]を探[さが]す観測[かんそく]を遮[さえぎ]ることがある。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "Radio telescopes rely on specific wavelength bands to observe deep space, and masses of cell phones on 5G networks or in planes can drown out those faint cosmic signals.",
-        explanationPt:
-          "Os radiotelescópios dependem de faixas específicas de onda para observar o espaço profundo, e sinais de celulares podem encobrir esses sinais cósmicos fracos.",
-      },
-    ],
-  },
-  {
-    id: "jp-teded-banned-book",
-    language: "JP",
-    origin: "curated",
-    youtubeId: "T7kqMtXg0t8",
-    channel: "TED-Ed",
-    durationLabel: "4 min 45",
-    levelBadge: "Stretch (N2)",
-    title: "史上最も物議を醸した本",
-    englishTitle: "One of the most banned books of all time",
-    portugueseTitle: "Um dos livros mais banidos de todos os tempos",
-    keyPhrases: [
-      {
-        term: "物議を醸す（ぶつぎをかもす）",
-        meaning: "to spark controversy",
-        meaningPt: "gerar polêmica",
-      },
-      {
-        term: "自伝（じでん）",
-        meaning: "autobiography, memoir",
-        meaningPt: "autobiografia, livro de memórias",
-      },
-      {
-        term: "検閲（けんえつ）",
-        meaning: "censorship",
-        meaningPt: "censura",
-      },
-      {
-        term: "沈黙（ちんもく）",
-        meaning: "silence",
-        meaningPt: "silêncio",
-      },
-      {
-        term: "声を取り戻す（こえをとりもどす）",
-        meaning: "to reclaim one's voice",
-        meaningPt: "recuperar a própria voz",
-      },
-    ],
-    comprehension: [
-      {
-        question:
-          "マヤ・アンジェロウが子[こ]どもの頃[ころ]、約[やく]6年間[ねんかん]ほとんど話[はな]さなくなった理由[りゆう]は何[なん]ですか。",
-        options: [
-          "法廷[ほうてい]で加害者[かがいしゃ]を特定[とくてい]したあと相手[あいて]が殺害[さつがい]され、自分[じぶん]の声[こえ]が死[し]の原因[げんいん]だと思[おも]い込[こ]んだから。",
-          "学校[がっこう]で本[ほん]を読[よ]むことを禁止[きんし]されてしまったから。",
-          "病気[びょうき]で声[こえ]が出[で]なくなってしまったから。",
-        ],
-        correctIndex: 0,
-        explanation:
-          "After she identified her abuser in court and he was killed by vigilantes, young Maya Angelou believed her voice had caused his death and stopped speaking almost entirely for six years.",
-        explanationPt:
-          "Depois de identificar o agressor no tribunal e ele ser morto, a jovem Maya Angelou acreditou que sua voz causou a morte dele e parou de falar quase por completo durante seis anos.",
-      },
-      {
-        question:
-          "学校[がっこう]や図書館[としょかん]がこの自伝[じでん]を禁止[きんし]しようとした最[もっと]も多[おお]い理由[りゆう]は何[なん]ですか。",
-        options: [
-          "文章[ぶんしょう]が難[むずか]しすぎて高校生[こうこうせい]には理解[りかい]できないから。",
-          "性的[せいてき]暴行[ぼうこう]や人種差別[じんしゅさべつ]の描写[びょうしゃ]が若[わか]い読者[どくしゃ]には不適切[ふてきせつ]だと主張[しゅちょう]されたから。",
-          "著者[ちょしゃ]がアメリカ国外[こくがい]の出身[しゅっしん]だったから。",
-        ],
-        correctIndex: 1,
-        explanation:
-          "Schools and libraries challenging the memoir most often argued that its candid accounts of sexual assault and US racism were inappropriate for young readers.",
-        explanationPt:
-          "As escolas e bibliotecas que contestaram o livro argumentavam sobretudo que os relatos de violência sexual e racismo eram inadequados para jovens leitores.",
-      },
-      {
-        question:
-          "マヤ・アンジェロウは、子[こ]どもたちがこうしたテーマを読[よ]むことについてどう考[かんが]えていましたか。",
-        options: [
-          "大人[おとな]になるまでつらい話題[わだい]には触[ふ]れない方[ほう]が安全[あんぜん]だと考[かんが]えていた。",
-          "学校[がっこう]の授業[じゅぎょう]ではなく図書館[としょかん]だけで読[よ]むべきだと述[の]べていた。",
-          "被害[ひがい]に遭[あ]う可能性[かのうせい]がある年齢[ねんれい]なら読[よ]んで学[まな]ぶべきであり、語[かた]らずに隠[かく]す方[ほう]が危険[きけん]だと信[しん]じていた。",
-        ],
-        correctIndex: 2,
-        explanation:
-          "Angelou believed that children old enough to face abuse and racism are old enough to read about them, because listening and learning are essential to overcoming and silence is more dangerous.",
-        explanationPt:
-          "Angelou acreditava que jovens com idade para sofrer esses riscos também têm idade para ler sobre eles, pois ouvir e aprender ajudam a superar e o silêncio é ainda mais perigoso.",
-      },
-    ],
+    transcript:
+      "実際のお店で注文してからお会計をするまでのリアルな会話です。\n\n画面に日本語の字幕とふりがなが出るので、耳と目の両方で確認できます。\n\n丁寧な頼み方や店員さんのよく使うフレーズを聞き取ってみましょう。",
   },
 ];

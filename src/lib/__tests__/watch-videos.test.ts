@@ -220,14 +220,13 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
-  it("validates curated catalog across French (1 jour, 1 question, Easy French, TED-Ed) and Japanese (Easy Languages, TED-Ed)", () => {
+  it("validates curated catalog across French (1 jour, 1 question, Easy French, TED-Ed) and Japanese (N5/N4 Comprehensible Input)", () => {
     const frVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "FR");
     const jpVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "JP");
 
     expect(frVideos.length).toBeGreaterThanOrEqual(18);
-    expect(jpVideos.length).toBeGreaterThanOrEqual(12);
+    expect(jpVideos.length).toBeGreaterThanOrEqual(10);
     expect(frVideos.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
-    expect(jpVideos.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
 
     const seenIds = new Set<string>();
     const seenYt = new Set<string>();
@@ -237,22 +236,26 @@ describe("Desk Watch video helpers and curated catalog", () => {
       seenIds.add(v.id);
       seenYt.add(v.youtubeId);
 
-      expect(["1 jour, 1 question", "Easy French", "Easy Languages", "TED-Ed"]).toContain(
-        v.channel
-      );
       expect(extractYoutubeVideoId(v.youtubeId)).toBe(v.youtubeId);
-      expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
       expect(Array.isArray(v.keyPhrases)).toBe(true);
       expect(v.keyPhrases.length).toBeLessThanOrEqual(6);
       expect(v.startSeconds).toBeUndefined();
       expect(v.endSeconds).toBeUndefined();
-      expect(v.comprehension).toHaveLength(3);
 
-      for (const q of v.comprehension ?? []) {
-        expect(q.options.length).toBe(3);
-        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
-        expect(q.correctIndex).toBeLessThan(q.options.length);
-        expect(q.explanation.length).toBeGreaterThan(10);
+      if (v.language === "FR") {
+        expect(["1 jour, 1 question", "Easy French", "TED-Ed"]).toContain(v.channel);
+        expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
+        expect(v.comprehension).toHaveLength(3);
+        for (const q of v.comprehension ?? []) {
+          expect(q.options.length).toBe(3);
+          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex).toBeLessThan(q.options.length);
+          expect(q.explanation.length).toBeGreaterThan(10);
+        }
+      } else {
+        expect(["Easy (N5)", "Steady (N4)"]).toContain(v.levelBadge);
+        expect(v.keyPhrases.length).toBeGreaterThanOrEqual(5);
+        expect(v.transcript?.trim().length ?? 0).toBeGreaterThan(20);
       }
     }
   });

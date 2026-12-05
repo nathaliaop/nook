@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { WatchVideoItem } from "@/data/watch-videos";
@@ -16,6 +17,10 @@ import {
   getYoutubeEmbedUrl,
   getYoutubeWatchUrl,
 } from "@/lib/custom-videos";
+import {
+  getMasteredJapaneseWords,
+  getStudiedBkbKanjiSet,
+} from "@/lib/furigana";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
 export type WatchQuizGenStatus =
@@ -36,7 +41,6 @@ interface WatchVideoViewProps {
   onGenerateFromTranscript?: (transcript: string) => void;
 }
 
-const EMPTY_KANJI_SET = new Set<string>();
 const YOUTUBE_EMBED_ORIGINS = new Set([
   "https://www.youtube-nocookie.com",
   "https://www.youtube.com",
@@ -58,13 +62,23 @@ export function WatchVideoView({
   onGenerateQuiz,
   onGenerateFromTranscript,
 }: WatchVideoViewProps) {
-  const { toggleWatchVideoCompleted } = useNook();
+  const { state, allItems, toggleWatchVideoCompleted } = useNook();
   const { setPageContext } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
+  const studiedKanji = useMemo(
+    () => getStudiedBkbKanjiSet(state.unitStates, allItems),
+    [state.unitStates, allItems]
+  );
+  const masteredWords = useMemo(
+    () => getMasteredJapaneseWords(state.reviewStates, allItems),
+    [state.reviewStates, allItems]
+  );
+
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [phrasesOpen, setPhrasesOpen] = useState(false);
+  const [readAlongOpen, setReadAlongOpen] = useState(false);
   const [latePasteOverride, setLatePasteOverride] = useState<boolean | null>(null);
   const [lateTranscript, setLateTranscript] = useState("");
   const transcriptLimitWarning = useInputLimitWarning(
@@ -237,6 +251,59 @@ export function WatchVideoView({
         </div>
       </div>
 
+      {/* Pre-watch vocab warm-up (above the player so you catch key words live) */}
+      {video.keyPhrases.length > 0 && (
+        <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+          <button
+            type="button"
+            onClick={() => setPhrasesOpen((v) => !v)}
+            aria-expanded={phrasesOpen}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition-colors hover:text-[var(--nook-ink)]"
+          >
+            <span className="font-medium text-[var(--nook-ink)]">
+              {video.language === "JP"
+                ? isPt
+                  ? `Aquecimento antes de assistir (${video.keyPhrases.length})`
+                  : `Pre-watch warm-up (${video.keyPhrases.length})`
+                : `${t.desk.keyWords} (${video.keyPhrases.length})`}
+            </span>
+            <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
+              {phrasesOpen ? "▴" : "▾"}
+            </span>
+          </button>
+
+          {phrasesOpen && (
+            <div className="space-y-2 border-t border-[var(--nook-border)] px-4 py-3 text-xs">
+              {video.keyPhrases.map((kp) => (
+                <div
+                  key={kp.term}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                >
+                  <span
+                    className={`font-medium text-[var(--nook-ink)] ${
+                      video.language === "JP" ? "leading-[2]" : ""
+                    }`}
+                  >
+                    {video.language === "JP" ? (
+                      <RubyText
+                        text={kp.term}
+                        studiedKanji={studiedKanji}
+                        masteredWords={masteredWords}
+                      />
+                    ) : (
+                      kp.term
+                    )}
+                  </span>
+                  <span className="text-[var(--nook-ink-muted)]">
+                    {isPt && kp.meaningPt ? kp.meaningPt : kp.meaning}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Main video + study surface */}
       <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {/* Embedded 16:9 YouTube player (privacy-enhanced domain) */}
@@ -264,46 +331,66 @@ export function WatchVideoView({
         <div className="space-y-4 p-4 sm:p-5">
           {/* Title + subtitle */}
           <div className="space-y-1">
-            <h2 className="text-base font-semibold leading-snug text-[var(--nook-ink)]">
-              {video.title}
+            <h2
+              className={`text-base font-semibold text-[var(--nook-ink)] ${
+                video.language === "JP" ? "leading-[1.9]" : "leading-snug"
+              }`}
+            >
+              {video.language === "JP" ? (
+                <RubyText
+                  text={video.title}
+                  studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
+                />
+              ) : (
+                video.title
+              )}
             </h2>
             {showSubtitle && (
               <p className="text-xs text-[var(--nook-ink-muted)]">{subtitle}</p>
             )}
           </div>
 
-          {/* Collapsible Key phrases list */}
-          {video.keyPhrases.length > 0 && (
+          {/* Optional collapsible Read along transcript with smart furigana */}
+          {video.transcript && video.transcript.trim().length > 0 && (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
               <button
                 type="button"
-                onClick={() => setPhrasesOpen((v) => !v)}
-                aria-expanded={phrasesOpen}
+                onClick={() => setReadAlongOpen((v) => !v)}
+                aria-expanded={readAlongOpen}
                 className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs transition-colors hover:text-[var(--nook-ink)]"
               >
                 <span className="font-medium text-[var(--nook-ink)]">
-                  {t.desk.keyWords} ({video.keyPhrases.length})
+                  {isPt ? "Acompanhar texto" : "Read along"}
                 </span>
                 <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
-                  {phrasesOpen ? "▴" : "▾"}
+                  {readAlongOpen ? "▴" : "▾"}
                 </span>
               </button>
 
-              {phrasesOpen && (
-                <div className="space-y-2 border-t border-[var(--nook-border)] px-3.5 py-3 text-xs">
-                  {video.keyPhrases.map((kp) => (
-                    <div
-                      key={kp.term}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                    >
-                      <span className="font-medium text-[var(--nook-ink)]">
-                        {kp.term}
-                      </span>
-                      <span className="text-[var(--nook-ink-muted)]">
-                        {isPt && kp.meaningPt ? kp.meaningPt : kp.meaning}
-                      </span>
-                    </div>
-                  ))}
+              {readAlongOpen && (
+                <div
+                  className={`space-y-2.5 border-t border-[var(--nook-border)] px-3.5 py-3 text-sm text-[var(--nook-ink)] ${
+                    video.language === "JP" ? "leading-[2.1]" : "leading-relaxed"
+                  }`}
+                >
+                  {video.transcript
+                    .split(/\n{2,}/)
+                    .map((para) => para.trim())
+                    .filter(Boolean)
+                    .map((para, idx) => (
+                      <p key={idx}>
+                        {video.language === "JP" ? (
+                          <RubyText
+                            text={para}
+                            studiedKanji={studiedKanji}
+                            masteredWords={masteredWords}
+                          />
+                        ) : (
+                          para
+                        )}
+                      </p>
+                    ))}
                 </div>
               )}
             </div>
@@ -315,7 +402,7 @@ export function WatchVideoView({
               key={video.id}
               questions={video.comprehension}
               language={video.language}
-              studiedKanji={EMPTY_KANJI_SET}
+              studiedKanji={studiedKanji}
               locale={locale}
               heading={
                 isPt ? "Perguntas de compreensão" : "Comprehension check"
