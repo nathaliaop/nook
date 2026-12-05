@@ -1147,7 +1147,10 @@ export function GradedReaderView({
         return;
       }
 
-      const top = Math.max(8, targetRect.bottom - box.top + 8);
+      const isTouchLike =
+        typeof window !== "undefined" &&
+        (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 640);
+      const top = Math.max(8, targetRect.bottom - box.top + (isTouchLike ? 38 : 8));
       const rawLeft = targetRect.left - box.left;
       const maxLeft = Math.max(8, box.width - 236);
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
