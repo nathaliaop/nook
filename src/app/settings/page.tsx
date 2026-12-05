@@ -428,11 +428,6 @@ export default function SettingsPage() {
             <div className="text-sm font-medium text-[var(--nook-ink)]">
               {isPt ? "Voz no Chat" : "Chat voice"}
             </div>
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "ElevenLabs fala um pouco mais devagar (0.85x) no Chat"
-                : "ElevenLabs speaks slightly slower (0.85x) in Chat"}
-            </p>
           </div>
           <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
             {(
