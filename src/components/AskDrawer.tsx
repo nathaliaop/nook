@@ -444,7 +444,7 @@ export function AskDrawer() {
     window.addEventListener("keydown", onKeyDown);
     const timer = window.setTimeout(() => {
       if (window.matchMedia("(min-width: 640px)").matches) {
-        inputRef.current?.focus();
+        inputRef.current?.focus({ preventScroll: true });
       }
     }, 60);
     return () => {
@@ -452,6 +452,45 @@ export function AskDrawer() {
       window.clearTimeout(timer);
     };
   }, [askOpen, handleClose]);
+
+  // Freeze the underlying page at its exact reading scroll position while Ask nook is open
+  // so mobile keyboard opening or sheet scrolling never nudges the text behind it.
+  useEffect(() => {
+    if (!askOpen || typeof window === "undefined") return;
+    const body = document.body;
+    const savedScrollY = window.scrollY;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const prev = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      paddingRight: body.style.paddingRight,
+    };
+
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${savedScrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    return () => {
+      body.style.overflow = prev.overflow;
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.left = prev.left;
+      body.style.right = prev.right;
+      body.style.width = prev.width;
+      body.style.paddingRight = prev.paddingRight;
+      window.scrollTo(0, savedScrollY);
+    };
+  }, [askOpen]);
 
   useEffect(() => {
     if (!askOpen) return;
@@ -667,7 +706,7 @@ export function AskDrawer() {
 
         {/* Saved and recent logs view OR active conversation thread */}
         {showLogs ? (
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
             {(() => {
               const savedLogs = askLogs.filter((l) => l.starred);
               const visibleLogs = logTab === "saved" ? savedLogs : askLogs;
@@ -802,7 +841,7 @@ export function AskDrawer() {
             })()}
           </div>
         ) : (
-        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-3.5 sm:py-4">
+        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3.5 sm:py-4">
           {messages.length === 0 ? (
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
