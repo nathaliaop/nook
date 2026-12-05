@@ -46,8 +46,9 @@ function isCurrentLessonPill(
   return currentLesson === pillLesson;
 }
 
-function AskFormattedText({ text }: { text: string }) {
-  const inlineMdRe = /\*\*([^*\n]+?)\*\*|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
+function AskInlineFormatted({ text }: { text: string }) {
+  const inlineMdRe =
+    /\*\*([^*\n]+?)\*\*|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
   const nodes: React.ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;
@@ -66,8 +67,17 @@ function AskFormattedText({ text }: { text: string }) {
       );
     } else if (match[2] !== undefined) {
       nodes.push(
-        <em key={`i-${match.index}`} className="italic">
+        <code
+          key={`c-${match.index}`}
+          className="rounded bg-[var(--nook-surface-2)] px-1 py-0.5 font-mono text-[0.92em] text-[var(--nook-ink)]"
+        >
           <RubyText text={match[2]} showAll />
+        </code>
+      );
+    } else if (match[3] !== undefined) {
+      nodes.push(
+        <em key={`i-${match.index}`} className="italic text-[var(--nook-ink-muted)]">
+          <RubyText text={match[3]} showAll />
         </em>
       );
     }
@@ -79,6 +89,87 @@ function AskFormattedText({ text }: { text: string }) {
   }
 
   return <>{nodes}</>;
+}
+
+function AskFormattedText({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+
+    // Markdown heading (#, ##, ###, ####)
+    const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      blocks.push(
+        <div
+          key={`h-${i}`}
+          className="pt-2 text-[13px] font-semibold text-[var(--nook-ink)] first:pt-0 sm:text-sm"
+        >
+          <AskInlineFormatted text={headingMatch[1].trim()} />
+        </div>
+      );
+      continue;
+    }
+
+    // Bullet list item (* or -, including nested indented items)
+    const bulletMatch = /^(\s*)[*-]\s+(.+)$/.exec(raw);
+    if (bulletMatch) {
+      const indentSpaces = bulletMatch[1].replace(/\t/g, "  ").length;
+      const isNested = indentSpaces >= 2;
+      blocks.push(
+        <div
+          key={`li-${i}`}
+          className={`flex items-start gap-2 leading-relaxed ${isNested ? "pl-3.5" : ""}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`mt-[0.58em] shrink-0 rounded-full ${
+              isNested
+                ? "h-1 w-1 border border-[var(--nook-ink-muted)]"
+                : "h-1.5 w-1.5 bg-[var(--nook-ink-muted)]"
+            }`}
+          />
+          <span className="min-w-0 flex-1">
+            <AskInlineFormatted text={bulletMatch[2].trim()} />
+          </span>
+        </div>
+      );
+      continue;
+    }
+
+    // Numbered list item (1. ...)
+    const numMatch = /^(\s*)(\d+)\.\s+(.+)$/.exec(raw);
+    if (numMatch) {
+      const indentSpaces = numMatch[1].replace(/\t/g, "  ").length;
+      const isNested = indentSpaces >= 2;
+      blocks.push(
+        <div
+          key={`ol-${i}`}
+          className={`flex items-start gap-1.5 leading-relaxed ${isNested ? "pl-3.5" : ""}`}
+        >
+          <span className="shrink-0 tabular-nums font-medium text-[var(--nook-ink-muted)]">
+            {numMatch[2]}.
+          </span>
+          <span className="min-w-0 flex-1">
+            <AskInlineFormatted text={numMatch[3].trim()} />
+          </span>
+        </div>
+      );
+      continue;
+    }
+
+    // Regular paragraph line
+    blocks.push(
+      <p key={`p-${i}`} className="leading-relaxed">
+        <AskInlineFormatted text={trimmed} />
+      </p>
+    );
+  }
+
+  return <div className="space-y-1.5">{blocks}</div>;
 }
 
 export function AskDrawer() {
@@ -479,15 +570,15 @@ export function AskDrawer() {
                         : "border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
                     }`}
                   >
-                    <div className="whitespace-pre-wrap">
-                      {msg.transcribing ? (
-                        <span className="text-[var(--nook-ink-muted)]">{msg.text}</span>
-                      ) : msg.role === "assistant" ? (
-                        <AskFormattedText text={msg.text} />
-                      ) : (
-                        msg.text
-                      )}
-                    </div>
+                    {msg.transcribing ? (
+                      <div className="whitespace-pre-wrap text-[var(--nook-ink-muted)]">
+                        {msg.text}
+                      </div>
+                    ) : msg.role === "assistant" ? (
+                      <AskFormattedText text={msg.text} />
+                    ) : (
+                      <div className="whitespace-pre-wrap">{msg.text}</div>
+                    )}
                     {lessonPills.length > 0 && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--nook-border)] pt-2">
                         {lessonPills.map((pill) => (
