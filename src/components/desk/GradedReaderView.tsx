@@ -347,12 +347,12 @@ function InteractiveReadingParagraph({
               onClick={(e) =>
                 onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
               }
-              className={`cursor-pointer rounded px-0.5 text-left underline decoration-dotted underline-offset-4 transition-colors ${
+              className={`nook-glossary-word cursor-pointer rounded-sm px-0.5 text-left transition-colors ${
                 isGlow
                   ? PHRASE_GLOW_CLASS
                   : isOpen
-                    ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
-                    : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+                    ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                    : "hover:bg-[var(--nook-accent-soft)]"
               }`}
             >
               {tok.text}
@@ -428,12 +428,12 @@ function InteractiveReadingParagraph({
                     onClick={(e) =>
                       onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
                     }
-                    className={`cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-4 transition-colors ${
+                    className={`nook-glossary-word cursor-pointer rounded-sm px-0.5 transition-colors ${
                       isGlow
                         ? PHRASE_GLOW_CLASS
                         : isOpen
-                          ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)] decoration-[var(--nook-accent)]"
-                          : "decoration-[var(--nook-ink-muted)] hover:bg-[var(--nook-accent-soft)] hover:decoration-[var(--nook-accent)]"
+                          ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                          : "hover:bg-[var(--nook-accent-soft)]"
                     }`}
                   >
                     {tok.text}
@@ -454,6 +454,7 @@ function InteractiveReadingParagraph({
         const defEntry = lookup
           ? lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup)
           : undefined;
+        const isGlossary = Boolean(defEntry?.fromGlossary);
         const isOpen = activePopoverKey === key;
         const isGlow = overlapsHighlight(start, start + len, highlightRange);
 
@@ -469,7 +470,9 @@ function InteractiveReadingParagraph({
                 onLookupWord(key, seg.kanji, seg.furigana, plainContext, e.currentTarget);
               }
             }}
-            className={`furi-word ${shown ? "shown" : ""} ${
+            className={`furi-word furi-clean ${shown ? "shown" : ""} ${
+              isGlossary ? "nook-glossary-word" : ""
+            } ${
               isGlow
                 ? PHRASE_GLOW_CLASS
                 : isOpen
