@@ -650,7 +650,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "雲の上の郵便屋さん",
     titleRuby: "雲[くも]の上[うえ]の郵便屋[ゆうびんや]さん",
     englishTitle: "The Postman Above the Clouds",
-    levelBadge: "Easy (N5)",
+    levelBadge: "Steady (N4)",
     blurb:
       "Each evening at sunset, a young postman named Sora rides his flying blue bicycle into the clouds to deliver letters people only ever wrote in their hearts.",
     chapters: [
@@ -804,7 +804,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "小さな駅の猫駅長",
     titleRuby: "小[ちい]さな駅[えき]の猫駅長[ねこえきちょう]",
     englishTitle: "The Cat Stationmaster",
-    levelBadge: "Easy (N5)",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "At a quiet countryside railway station, a gentle calico cat in a tiny navy cap greets commuters and brings smiles back to a sleepy mountain line.",
@@ -956,7 +956,7 @@ export const JP_GRADED_READINGS_WAVE3: GradedReadingItem[] = [
     title: "雨の夜のラーメン屋台",
     titleRuby: "雨[あめ]の夜[よる]のラーメン屋台[やたい]",
     englishTitle: "The Rainy-Night Ramen Stall",
-    levelBadge: "Easy (N5)",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "After a long, rainy workday, a glowing red lantern by the river invites tired travelers under a warm canvas curtain for a steaming bowl of shoyu ramen.",

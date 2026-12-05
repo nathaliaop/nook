@@ -160,7 +160,7 @@ export const JP_GRADED_READINGS: GradedReadingItem[] = [
     title: "森のパン屋さん",
     titleRuby: "森[もり]のパン屋[や]さん",
     englishTitle: "The Forest Bakery",
-    levelBadge: "Easy (N5)",
+    levelBadge: "Steady (N4)",
     blurb:
       "After missing the early bus in a misty cedar town, a traveler follows the scent of cinnamon bread to a sunrise bakery.",
     chapters: [

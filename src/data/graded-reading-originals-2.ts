@@ -324,7 +324,7 @@ export const ORIGINAL_GRADED_READINGS_2: GradedReadingItem[] = [
     title: "猫と雨宿りのブックカフェ",
     titleRuby: "猫[ねこ]と雨宿[あまやど]りのブックカフェ",
     englishTitle: "The Book Café Where Cats Shelter from Rain",
-    levelBadge: "Easy (N5)",
+    levelBadge: "Steady (N4)",
     readTimeLabel: "3 min",
     blurb:
       "When a sudden afternoon shower begins, a quiet neighborhood book café welcomes both readers and two sleepy tabby cats.",
