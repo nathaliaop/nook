@@ -31,12 +31,12 @@ export const DEFI_1_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Both être and avoir are completely irregular in the present tense. Memorize all six forms and watch the liaison in nous avons, vous avez, ils ont, and ils sont:",
           rows: [
-            { label: "je / j’", value: "je suis, j’ai" },
-            { label: "tu", value: "tu es, tu as" },
-            { label: "il / elle / on", value: "il est, elle a" },
-            { label: "nous", value: "nous sommes, nous avons" },
-            { label: "vous", value: "vous êtes, vous avez" },
-            { label: "ils / elles", value: "ils sont, elles ont" },
+            { label: "je / j’", value: "suis, ai" },
+            { label: "tu", value: "es, as" },
+            { label: "il / elle / on", value: "est, a" },
+            { label: "nous", value: "sommes, avons" },
+            { label: "vous", value: "êtes, avez" },
+            { label: "ils / elles", value: "sont, ont" },
           ],
           irregulars: "French uses avoir (not être) for age: J’ai trente ans (never je suis trente ans).",
           drills: [
@@ -115,12 +115,12 @@ export const DEFI_1_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Memorize the irregular present stems of venir (vien- / ven- / vienn-) and aller (vai- / va- / all- / vont):",
           rows: [
-            { label: "je", value: "je viens, je vais" },
-            { label: "tu", value: "tu viens, tu vas" },
-            { label: "il / elle / on", value: "il vient, elle va" },
-            { label: "nous", value: "nous venons, nous allons" },
-            { label: "vous", value: "vous venez, vous allez" },
-            { label: "ils / elles", value: "ils viennent, elles vont" },
+            { label: "je", value: "viens, vais" },
+            { label: "tu", value: "viens, vas" },
+            { label: "il / elle / on", value: "vient, va" },
+            { label: "nous", value: "venons, allons" },
+            { label: "vous", value: "venez, allez" },
+            { label: "ils / elles", value: "viennent, vont" },
           ],
           irregulars: "With venir + country of origin: de + fem./vowel (de France, d’Italie), du + masc. (du Portugal), des + pl. (des États-Unis).",
           drills: [
@@ -247,12 +247,12 @@ export const DEFI_1_LESSON_RECAPS: Record<string, LessonRecap> = {
         formation: {
           rule: "Conjugate pouvoir (peux / pouv- / peuv-) or devoir (dois / dev- / doiv-), or use invariable il faut, followed directly by an infinitive:",
           rows: [
-            { label: "je", value: "je peux, je dois" },
-            { label: "tu", value: "tu peux, tu dois" },
-            { label: "il / elle / on", value: "il peut, elle doit, il faut" },
-            { label: "nous", value: "nous pouvons, nous devons" },
-            { label: "vous", value: "vous pouvez, vous devez" },
-            { label: "ils / elles", value: "ils peuvent, elles doivent" },
+            { label: "je", value: "peux, dois" },
+            { label: "tu", value: "peux, dois" },
+            { label: "il / elle / on", value: "peut, doit (il faut)" },
+            { label: "nous", value: "pouvons, devons" },
+            { label: "vous", value: "pouvez, devez" },
+            { label: "ils / elles", value: "peuvent, doivent" },
           ],
           irregulars: "il faut only exists in the il form (negation: il ne faut pas + infinitive = must not).",
           drills: [
@@ -286,12 +286,12 @@ export const DEFI_1_LESSON_RECAPS: Record<string, LessonRecap> = {
           rule: "Pair each subject pronoun with its reflexive pronoun (elide me/te/se to m’/t’/s’ before a vowel or silent h):",
           exampleVerb: "se lever (watch the è accent in boot forms)",
           rows: [
-            { label: "je", value: "je me réveille, je me lève" },
-            { label: "tu", value: "tu te réveilles, tu te lèves" },
-            { label: "il / elle / on", value: "il se réveille, elle se lève" },
-            { label: "nous", value: "nous nous réveillons, nous nous levons" },
-            { label: "vous", value: "vous vous réveillez, vous vous levez" },
-            { label: "ils / elles", value: "ils se réveillent, elles se lèvent" },
+            { label: "je", value: "me réveille, me lève" },
+            { label: "tu", value: "te réveilles, te lèves" },
+            { label: "il / elle / on", value: "se réveille, se lève" },
+            { label: "nous", value: "nous réveillons, nous levons" },
+            { label: "vous", value: "vous réveillez, vous levez" },
+            { label: "ils / elles", value: "se réveillent, se lèvent" },
           ],
           irregulars: "Negation wraps the reflexive pronoun too: Je ne me couche pas avant minuit.",
           drills: [
