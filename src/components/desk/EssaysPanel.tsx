@@ -557,12 +557,12 @@ export function EssaysPanel() {
                   <Link
                     key={`${nudge.unitId}-${nudge.label}`}
                     href={buildDefiLessonHref(nudge.unitId, defiLessonIdx, { from: "essays" })}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                   >
-                    <span className="font-medium text-[var(--nook-ink)]">
+                    <span className="truncate font-medium text-[var(--nook-ink)]">
                       {isPt && nudge.labelPt ? nudge.labelPt : nudge.label}
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                    <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
                       {nudge.unitCode}
                     </span>
                   </Link>
@@ -584,7 +584,7 @@ export function EssaysPanel() {
                 return (
                   <span
                     key={item.id}
-                    className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[var(--nook-ink)]"
+                    className="max-w-full truncate rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[var(--nook-ink)]"
                   >
                     {label}
                   </span>

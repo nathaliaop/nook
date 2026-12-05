@@ -166,7 +166,7 @@ export function GradingFeedback({
             {grading.patternsUsed.map((pat, i) => (
               <span
                 key={i}
-                className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)]"
+                className="max-w-full break-words rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)]"
               >
                 {isJp ? <RubyText text={pat} showAll /> : pat}
               </span>

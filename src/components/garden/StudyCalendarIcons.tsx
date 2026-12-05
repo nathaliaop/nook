@@ -306,7 +306,7 @@ export function CalendarStatsCards({
         </div>
       </div>
 
-      <div className="col-span-2 flex flex-row items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:col-span-1 sm:flex-col sm:items-stretch sm:justify-center sm:gap-1 sm:px-3.5 sm:py-2.5">
+      <div className="col-span-2 flex min-w-0 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:col-span-1 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-center sm:gap-1 sm:px-3.5 sm:py-2.5">
         <div className="flex items-baseline gap-1.5 sm:justify-between sm:gap-2">
           <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
             {summary.activitiesTotal}
@@ -315,7 +315,7 @@ export function CalendarStatsCards({
             {isPt ? "Atividades" : "Activities"}
           </span>
         </div>
-        <div className="flex items-center gap-2.5 text-xs text-[var(--nook-ink-muted)] sm:justify-between sm:gap-2">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--nook-ink-muted)] sm:flex-nowrap sm:justify-between sm:gap-2">
           {activityTypes.map((act) => (
             <span
               key={act.id}
