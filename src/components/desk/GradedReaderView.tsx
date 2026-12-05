@@ -1381,6 +1381,52 @@ export function GradedReaderView({
     }
   };
 
+  const handleQuizComplete = useCallback(() => {
+    if (isCurrentChapterRead || isCompleted) return;
+    if (isBook) {
+      const nextChapters = new Set(completedChapterSet);
+      nextChapters.add(chapterIdx);
+      const allChaptersDone = nextChapters.size >= reading.chapters.length;
+      toggleReadingChapterCompleted(
+        reading.id,
+        chapterIdx,
+        reading.language,
+        { title: reading.title, bookFinished: allChaptersDone }
+      );
+      return;
+    }
+    const res = completeGradedReading({
+      id: reading.id,
+      title: reading.title,
+      language: reading.language,
+      format: reading.format,
+    });
+    if (res.bookBloomSpecies) {
+      const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
+      setCompletionBanner({
+        message:
+          locale === "pt"
+            ? `Concluído! ${speciesName} floresceu no seu Jardim.`
+            : `Finished! A ${speciesName} bloomed in your Garden.`,
+        bloomSpecies: res.bookBloomSpecies,
+      });
+    }
+  }, [
+    chapterIdx,
+    completeGradedReading,
+    completedChapterSet,
+    isBook,
+    isCompleted,
+    isCurrentChapterRead,
+    locale,
+    reading.chapters.length,
+    reading.format,
+    reading.id,
+    reading.language,
+    reading.title,
+    toggleReadingChapterCompleted,
+  ]);
+
   const hasAudioProgress =
     audioEngine === "mp3" ? mp3Time > 0.5 : chunkIdx > 0;
 
@@ -1939,6 +1985,7 @@ export function GradedReaderView({
             locale={locale}
             onJumpToClue={handleJumpToClue}
             onClearEvidence={() => setActiveEvidence(null)}
+            onAllAnswered={handleQuizComplete}
             questionCardRefs={questionCardRefs}
           />
         )}

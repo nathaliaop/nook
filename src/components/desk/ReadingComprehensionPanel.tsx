@@ -18,6 +18,7 @@ interface ReadingComprehensionPanelProps {
   noTopBorder?: boolean;
   onJumpToClue?: (phrase: string, questionIdx: number) => void;
   onClearEvidence?: () => void;
+  onAllAnswered?: () => void;
   questionCardRefs?: React.MutableRefObject<Record<number, HTMLDivElement | null>>;
 }
 
@@ -34,6 +35,7 @@ export function ReadingComprehensionPanel({
   noTopBorder = false,
   onJumpToClue,
   onClearEvidence,
+  onAllAnswered,
   questionCardRefs,
 }: ReadingComprehensionPanelProps) {
   const isPt = locale === "pt";
@@ -53,7 +55,11 @@ export function ReadingComprehensionPanel({
 
   const handleSelect = (qIdx: number, optIdx: number) => {
     if (answers[qIdx] !== undefined) return;
-    setAnswers((prev) => ({ ...prev, [qIdx]: optIdx }));
+    const nextAnswers = { ...answers, [qIdx]: optIdx };
+    setAnswers(nextAnswers);
+    if (Object.keys(nextAnswers).length === questions.length) {
+      onAllAnswered?.();
+    }
   };
 
   const handleReset = () => {
