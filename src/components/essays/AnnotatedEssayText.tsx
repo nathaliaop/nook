@@ -1,12 +1,13 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import {
   getEssayCategoryLabel,
   segmentEssayWithCorrections,
 } from "@/lib/essay-annotations";
-import type { EssayCorrection } from "@/types/nook";
+import type { EssayCorrection, Language } from "@/types/nook";
 
 interface PopoverPosition {
   left: number;
@@ -19,16 +20,19 @@ interface PopoverPosition {
 export function AnnotatedEssayText({
   essayText,
   corrections,
+  language,
   heading,
   framed = false,
 }: {
   essayText: string;
   corrections: EssayCorrection[];
+  language?: Language;
   heading?: string;
   framed?: boolean;
 }) {
   const { locale } = useMessages();
   const isPt = locale === "pt";
+  const isJp = language === "JP";
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -212,7 +216,11 @@ export function AnnotatedEssayText({
         </div>
       )}
 
-      <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--nook-ink)]">
+      <p
+        className={`whitespace-pre-wrap text-sm text-[var(--nook-ink)] ${
+          isJp ? "leading-[2.15]" : "leading-relaxed"
+        }`}
+      >
         {segments.map((seg, idx) => {
           if (seg.correctionIndex === undefined) {
             return <span key={idx}>{seg.text}</span>;
@@ -239,7 +247,7 @@ export function AnnotatedEssayText({
                   isOpen ? "bg-[var(--nook-accent-soft)]" : ""
                 }`}
               >
-                {corr.suggestion}
+                {isJp ? <RubyText text={corr.suggestion} showAll /> : corr.suggestion}
               </button>
             </Fragment>
           );
@@ -295,17 +303,33 @@ export function AnnotatedEssayText({
             </button>
           </div>
           {activeCorrection.note ? (
-            <p className="mt-1.5 leading-relaxed text-[var(--nook-ink-muted)]">
-              {activeCorrection.note}
+            <p
+              className={`mt-1.5 text-[var(--nook-ink-muted)] ${
+                isJp ? "leading-[2]" : "leading-relaxed"
+              }`}
+            >
+              {isJp ? (
+                <RubyText text={activeCorrection.note} showAll />
+              ) : (
+                activeCorrection.note
+              )}
             </p>
           ) : (
             <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="text-[var(--nook-ink-muted)] line-through">
-                {activeCorrection.original}
+                {isJp ? (
+                  <RubyText text={activeCorrection.original} showAll />
+                ) : (
+                  activeCorrection.original
+                )}
               </span>
               <span className="text-[var(--nook-ink-subtle)]">→</span>
               <span className="font-medium text-[var(--nook-accent)]">
-                {activeCorrection.suggestion}
+                {isJp ? (
+                  <RubyText text={activeCorrection.suggestion} showAll />
+                ) : (
+                  activeCorrection.suggestion
+                )}
               </span>
             </div>
           )}

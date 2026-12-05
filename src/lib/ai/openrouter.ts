@@ -982,7 +982,7 @@ export async function gradeWeeklyComposition(params: {
           : `"spelling" | "kanji" | "grammar" | "naturalness"`;
       const jpKanjiInstruction =
         params.language === "JP"
-          ? " For Japanese essays, ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []."
+          ? " For Japanese essays: (a) In every `corrections[].suggestion`, ONLY write a word in kanji if every kanji in that word appears in `studiedBkbKanji` (or the learner already wrote that kanji in `essayText`). Write any word containing unstudied kanji in hiragana (or katakana for loanwords) instead of introducing kanji the learner has not studied yet. (b) ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []."
           : "";
       const raw = await callOpenRouter({
         model: getEssayModel(),

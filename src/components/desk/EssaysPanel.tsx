@@ -685,6 +685,7 @@ export function EssaysPanel() {
               <AnnotatedEssayText
                 essayText={latestResult.essayText}
                 corrections={latestResult.grading.corrections}
+                language={latestResult.language}
                 heading={locale === "pt" ? "Sua redação" : "Your essay"}
                 framed
               />
@@ -730,6 +731,7 @@ export function EssaysPanel() {
                 <AnnotatedEssayText
                   essayText={entry.essayText}
                   corrections={entry.grading.corrections}
+                  language={entry.language}
                 />
                 <GradingFeedback
                   language={entry.language}
