@@ -43,8 +43,7 @@ import {
   getStudiedLanguages,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
-  startOfIsoWeekMs,
-  WEEKLY_CHAT_GOAL,
+  shouldAwardCompositionMilestoneBloom,
 } from "@/lib/garden";
 import {
   isBirthdayToday,
@@ -2334,43 +2333,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Essays and Chat stay separate from the daily Study Garden goal (Study = cards only).
-    // Essays award 1 bonus bloom; Chat awards 1 bonus bloom once per week upon hitting 2 of 2.
-    let bloom: GardenBloomEvent | null = null;
-    if (isChat) {
-      if (isCompletedChatEntry(comp)) {
-        const weekStart = startOfIsoWeekMs(now.getTime());
-        const priorCompletedChatsThisWeek = prev.compositions.filter(
-          (c) =>
-            isCompletedChatEntry(c) &&
-            new Date(c.createdAt).getTime() >= weekStart
-        ).length;
-        const alreadyBloomedChatThisWeek = prev.gardenBlooms.some(
-          (b) =>
-            b.reason.startsWith("Weekly Chat") &&
-            new Date(b.bloomedAt).getTime() >= weekStart
-        );
-        if (
-          priorCompletedChatsThisWeek + 1 >= WEEKLY_CHAT_GOAL &&
-          !alreadyBloomedChatThisWeek
-        ) {
-          bloom = {
-            id: createUuid(),
-            speciesId: getMilestoneSpecies(entry.language, "chat"),
-            language: entry.language,
-            reason: `Weekly Chat (${entry.language})`,
-            bloomedAt: nowIso,
-          };
+    // Cumulative per-language milestones (no Monday reset):
+    // - Essays: every 3 essays in that language scoring 60+ -> Moss Bowl (JP) / Grapevine (FR).
+    // - Chat: every 10 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+    const milestone = shouldAwardCompositionMilestoneBloom({
+      newComp: comp,
+      priorCompositions: prev.compositions,
+    });
+    const bloom: GardenBloomEvent | null = milestone
+      ? {
+          id: createUuid(),
+          speciesId: milestone.speciesId,
+          language: entry.language,
+          reason: milestone.reason,
+          bloomedAt: nowIso,
         }
-      }
-    } else {
-      bloom = {
-        id: createUuid(),
-        speciesId: getMilestoneSpecies(entry.language, "essay"),
-        language: entry.language,
-        reason: `Weekly Essay (${entry.language})`,
-        bloomedAt: nowIso,
-      };
-    }
+      : null;
 
     const existingNextMs = new Date(prev.settings.essayNextCreditAt).getTime();
     const preservedNextCreditAt =

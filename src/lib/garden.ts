@@ -673,11 +673,28 @@ export function applyStudyEffort(
   };
 }
 
+export const MILESTONE_ONLY_SPECIES: ReadonlySet<BotanicalSpeciesId> = new Set<BotanicalSpeciesId>([
+  "bamboo",
+  "moss",
+  "hydrangea",
+  "olive",
+  "grapevine",
+  "mimosa",
+]);
+
+export function getDailySeedSpeciesByLanguage(
+  langFilter: LanguageFilter
+): BotanicalSpeciesId[] {
+  return getSpeciesByLanguage(langFilter).filter(
+    (id) => !MILESTONE_ONLY_SPECIES.has(id)
+  );
+}
+
 /**
- * Pick 2 distinct random seed species matched to the active language filter:
- * - JP mode -> 2 random Japanese flora
- * - FR mode -> 2 random French flora
- * - ALL mode -> 2 random species across all 16 JP + FR flora
+ * Pick 2 distinct random daily seed species matched to the active language filter:
+ * - JP mode -> 2 random daily Japanese flora (excludes milestone-only species)
+ * - FR mode -> 2 random daily French flora (excludes milestone-only species)
+ * - ALL mode -> 2 random daily species across all 10 JP + FR daily flora
  * Always excludes the species that just bloomed when possible.
  */
 export function pickLanguageMatchedSeeds(
@@ -685,7 +702,7 @@ export function pickLanguageMatchedSeeds(
   exclude?: BotanicalSpeciesId,
   rng: () => number = Math.random
 ): [BotanicalSpeciesId, BotanicalSpeciesId] {
-  const base = getSpeciesByLanguage(langFilter);
+  const base = getDailySeedSpeciesByLanguage(langFilter);
   const filtered = exclude ? base.filter((id) => id !== exclude) : [...base];
   const pool = filtered.length >= 2 ? filtered : [...base];
 
@@ -700,7 +717,7 @@ export function pickSurpriseSpecies(
   exclude?: BotanicalSpeciesId,
   langFilter: LanguageFilter = "ALL"
 ): BotanicalSpeciesId {
-  const base = getSpeciesByLanguage(langFilter);
+  const base = getDailySeedSpeciesByLanguage(langFilter);
   const pool = exclude ? base.filter((s) => s !== exclude) : base;
   const list = pool.length > 0 ? pool : base;
   return list[Math.floor(Math.random() * list.length)];
@@ -787,6 +804,9 @@ export function getActiveGardenPlants(
 
 export const WEEKLY_CHAT_GOAL = 2;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
+export const ESSAY_BLOOM_MIN_SCORE = 60;
+export const ESSAY_BLOOM_GOAL = 3;
+export const CHAT_BLOOM_GOAL = 10;
 
 export function countChatUserTurns(transcript: string): number {
   if (!transcript) return 0;
@@ -803,6 +823,10 @@ export function isCompletedChatEntry(entry: {
     entry.prompt.startsWith("[Chat] ") &&
     countChatUserTurns(entry.essayText) >= MIN_COMPLETED_CHAT_TURNS
   );
+}
+
+export function isEssayEntry(entry: { prompt: string }): boolean {
+  return !entry.prompt.startsWith("[Chat] ");
 }
 
 export function startOfIsoWeekMs(nowMs: number, timeZone?: string): number {
@@ -829,7 +853,63 @@ export function getMilestoneSpecies(
   if (kind === "lesson") return "olive";
   if (kind === "chat") return "mimosa";
   if (kind === "book") return "rose";
-  return "lavender";
+  return "grapevine";
+}
+
+/**
+ * Determine whether saving a new Essay or Chat earns a rare cumulative per-language
+ * Greenhouse milestone bloom (no Monday reset):
+ * - Essays: every 3 essays in that language scoring >= 60 -> Moss Bowl (JP) / Grapevine (FR).
+ * - Chats: every 10 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+ */
+export function shouldAwardCompositionMilestoneBloom(params: {
+  newComp: {
+    language: Language;
+    prompt: string;
+    essayText: string;
+    accuracyScore?: number;
+  };
+  priorCompositions: Array<{
+    language: Language;
+    prompt: string;
+    essayText: string;
+    accuracyScore?: number;
+  }>;
+}): { speciesId: BotanicalSpeciesId; reason: string } | null {
+  const { newComp, priorCompositions } = params;
+  const lang = newComp.language;
+
+  if (newComp.prompt.startsWith("[Chat] ")) {
+    if (!isCompletedChatEntry(newComp)) return null;
+    const priorLangChats = priorCompositions.filter(
+      (c) => c.language === lang && isCompletedChatEntry(c)
+    ).length;
+    const totalLangChats = priorLangChats + 1;
+    if (totalLangChats % CHAT_BLOOM_GOAL === 0) {
+      return {
+        speciesId: getMilestoneSpecies(lang, "chat"),
+        reason: `Chat Milestone (${lang})`,
+      };
+    }
+    return null;
+  }
+
+  const score = newComp.accuracyScore ?? 0;
+  if (score < ESSAY_BLOOM_MIN_SCORE) return null;
+  const priorQualifyingEssays = priorCompositions.filter(
+    (c) =>
+      c.language === lang &&
+      isEssayEntry(c) &&
+      (c.accuracyScore ?? 0) >= ESSAY_BLOOM_MIN_SCORE
+  ).length;
+  const totalQualifyingEssays = priorQualifyingEssays + 1;
+  if (totalQualifyingEssays % ESSAY_BLOOM_GOAL === 0) {
+    return {
+      speciesId: getMilestoneSpecies(lang, "essay"),
+      reason: `Essay Milestone (${lang})`,
+    };
+  }
+  return null;
 }
 
 export interface CondensedSpecimen {

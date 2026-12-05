@@ -1450,7 +1450,7 @@ export function StudyStream() {
                     {locale === "pt" ? "Semente japonesa" : "Japanese seed"}
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    {(["camellia", "bamboo"] as const).map((id) => {
+                    {(["camellia", "sakura"] as const).map((id) => {
                       const sel = starterJpSeed === id;
                       return (
                         <button
@@ -1480,7 +1480,7 @@ export function StudyStream() {
                     {locale === "pt" ? "Semente francesa" : "French seed"}
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    {(["lavender", "olive"] as const).map((id) => {
+                    {(["lavender", "rose"] as const).map((id) => {
                       const sel = starterFrSeed === id;
                       return (
                         <button

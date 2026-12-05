@@ -27,6 +27,10 @@ function localizeBloomReason(reason: string, locale: UiLocale): string {
   if (reason === "Garden bloom") return "Floração do jardim";
   const graduatedMatch = /^Graduated (.+)$/.exec(reason);
   if (graduatedMatch) return `Lição concluída: ${graduatedMatch[1]}`;
+  const chatMilestoneMatch = /^Chat Milestone \((.+)\)$/.exec(reason);
+  if (chatMilestoneMatch) return `10 conversas (${chatMilestoneMatch[1]})`;
+  const essayMilestoneMatch = /^Essay Milestone \((.+)\)$/.exec(reason);
+  if (essayMilestoneMatch) return `3 redações 60+ (${essayMilestoneMatch[1]})`;
   const chatMatch = /^Weekly Chat \((.+)\)$/.exec(reason);
   if (chatMatch) return `Conversas da semana (${chatMatch[1]})`;
   const essayMatch = /^Weekly Essay \((.+)\)$/.exec(reason);

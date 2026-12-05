@@ -421,6 +421,16 @@ export function formatSpecialBloomReason(
         ? "francês"
         : "French";
 
+  if (bloom.reason.startsWith("Essay Milestone")) {
+    return isPt
+      ? `Conquistada por 3 redações em ${langName} com nota 60+.`
+      : `Earned for 3 ${langName} essays scoring 60+.`;
+  }
+  if (bloom.reason.startsWith("Chat Milestone")) {
+    return isPt
+      ? `Conquistada ao concluir 10 conversas em ${langName}.`
+      : `Earned for completing 10 ${langName} chats.`;
+  }
   if (bloom.reason.startsWith("Weekly Essay")) {
     return isPt
       ? `Conquistada ao concluir sua redação em ${langName}.`
