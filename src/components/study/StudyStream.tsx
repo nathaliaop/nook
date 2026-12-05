@@ -198,6 +198,7 @@ export function StudyStream() {
     activeBloomedSpecies,
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
+    reopenDayComplete,
     setStarterGardenSeeds,
     recordRep,
     lastRepUndo,
@@ -352,6 +353,7 @@ export function StudyStream() {
     [savedItems, skippedIdSet]
   );
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
+  const showDayComplete = dayJustCompleted && !effectiveSavedMode;
   const regularQueue = useMemo(
     () =>
       studyQueue.filter((item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)),
@@ -396,14 +398,14 @@ export function StudyStream() {
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   useEffect(() => {
-    if (!hydrated || !currentItem || dayJustCompleted) return;
+    if (!hydrated || !currentItem || showDayComplete) return;
     if (!cloudSyncReady && !hasNavigated) return;
     if (persistedPinnedId === currentItem.id) return;
     setPinnedStudyCard(studyCardStorageKey, currentItem.id);
   }, [
     cloudSyncReady,
     currentItem,
-    dayJustCompleted,
+    showDayComplete,
     hasNavigated,
     hydrated,
     persistedPinnedId,
@@ -426,7 +428,7 @@ export function StudyStream() {
 
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
   useEffect(() => {
-    if (!currentItem || dayJustCompleted) {
+    if (!currentItem || showDayComplete) {
       setPageContext(null);
       return;
     }
@@ -464,7 +466,7 @@ export function StudyStream() {
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
-  }, [currentItem, dayJustCompleted, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+  }, [currentItem, showDayComplete, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
 
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
@@ -768,7 +770,7 @@ export function StudyStream() {
   // is checked in Settings and "Can listen" is enabled.
   // Listen & Speak cards never autoplay — they always wait for you to tap Listen.
   useEffect(() => {
-    if (!hydrated || !audioAutoPlayActive || !revealed || !currentItem || dayJustCompleted) return;
+    if (!hydrated || !audioAutoPlayActive || !revealed || !currentItem || showDayComplete) return;
     if (currentItem.exerciseType !== "vocab") return;
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
@@ -783,7 +785,7 @@ export function StudyStream() {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [audioAutoPlayActive, cardStep, currentItem, dayJustCompleted, hydrated, revealed]);
+  }, [audioAutoPlayActive, cardStep, currentItem, showDayComplete, hydrated, revealed]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
@@ -810,13 +812,13 @@ export function StudyStream() {
 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key.toLowerCase() === "z" && (lastSkippedUndo || lastRepUndo) && !dayJustCompleted) {
+      if (e.key.toLowerCase() === "z" && (lastSkippedUndo || lastRepUndo) && !showDayComplete) {
         e.preventDefault();
         handleUndo();
         return;
       }
 
-      if (dayJustCompleted || !currentItem || askOpen) return;
+      if (showDayComplete || !currentItem || askOpen) return;
 
       const isTapReveal =
         currentItem.exerciseType === "vocab" || currentItem.exerciseType === "reading";
@@ -857,7 +859,7 @@ export function StudyStream() {
   }, [
     askOpen,
     currentItem,
-    dayJustCompleted,
+    showDayComplete,
     handleContinueAutoGraded,
     handleGrade,
     handleUndo,
@@ -993,7 +995,7 @@ export function StudyStream() {
     );
   }
 
-  if (dayJustCompleted) {
+  if (showDayComplete) {
     return (
       <DayCompleteCard
         gardenActive={state.gardenActive}
@@ -1340,13 +1342,25 @@ export function StudyStream() {
             <span
               className={
                 dailyDone
-                  ? "font-medium text-[var(--nook-accent)]"
+                  ? effectiveSavedMode
+                    ? "font-medium text-[var(--nook-accent)]"
+                    : "hidden font-medium text-[var(--nook-accent)] sm:inline"
                   : "text-[var(--nook-ink-muted)]"
               }
             >
               {dailyPhrase}
             </span>
           </Link>
+
+          {dailyDone && !effectiveSavedMode && (
+            <button
+              type="button"
+              onClick={reopenDayComplete}
+              className="inline-flex shrink-0 items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+            >
+              {locale === "pt" ? "Encerrar" : "Wrap up"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -1379,7 +1393,7 @@ export function StudyStream() {
       )}
 
       {/* Quiet inline Speak snooze banner */}
-      {speakSnoozeToastOpen && !canSpeak && !dayJustCompleted && (
+      {speakSnoozeToastOpen && !canSpeak && !showDayComplete && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
             {locale === "pt"
@@ -1398,7 +1412,7 @@ export function StudyStream() {
       )}
 
       {/* Quiet inline Skip Undo banner */}
-      {lastSkippedUndo && !dayJustCompleted && (
+      {lastSkippedUndo && !showDayComplete && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
             {locale === "pt"
@@ -2383,7 +2397,7 @@ export function StudyStream() {
       )}
 
       {/* Permanent subtle Undo arrow at bottom-left outside the card (hidden when nothing to undo) */}
-      {(lastSkippedUndo || lastRepUndo) && !dayJustCompleted && (
+      {(lastSkippedUndo || lastRepUndo) && !showDayComplete && (
         <div className="flex items-center justify-start pt-0.5">
           <button
             type="button"

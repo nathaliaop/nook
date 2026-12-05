@@ -257,6 +257,7 @@ interface NookContextValue {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
+  reopenDayComplete: () => void;
   setStarterGardenSeeds: (
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
@@ -807,7 +808,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
       setCanListen(savedPrefs.canListen);
       try {
-        const dismissed = window.localStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
+        const dismissed = window.sessionStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
         if (dismissed) setDismissedDayDate(dismissed);
         const today = todayIsoDate(liveNow);
         const yesterday = previousIsoDate(liveNow);
@@ -1699,7 +1700,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setDailyPlantGrowthRecord({ date: "", growths: {} });
     setDismissedDayDate(dismissedDate);
     try {
-      window.localStorage.setItem(DAY_COMPLETE_DISMISSED_KEY, dismissedDate);
+      window.sessionStorage.setItem(DAY_COMPLETE_DISMISSED_KEY, dismissedDate);
       window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
     } catch {
       // Ignore storage write errors
@@ -1719,6 +1720,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
     }
   };
+
+  const reopenDayComplete = useCallback(() => {
+    setDismissedDayDate(null);
+    setDayJustCompleted(true);
+    try {
+      window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, []);
 
   const setStarterGardenSeeds = (
     jpSpecies: BotanicalSpeciesId,
@@ -3056,7 +3067,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setActiveBloomedSpecies(null);
       setDismissedDayDate(null);
       try {
-        window.localStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
+        window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
       } catch {
         // Ignore storage write errors
       }
@@ -3151,6 +3162,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         todayPlantGrowths:
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
+        reopenDayComplete,
         setStarterGardenSeeds,
         recordStudyTime,
         studyQueue,
