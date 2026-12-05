@@ -144,9 +144,9 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 Grammaire",
     payload: {
-      cue: "Spotlight a verb that takes “de” (se plaindre de) using ce qui / ce que / ce dont",
+      cue: "Choose the mise en relief opener (ce qui / ce que / ce dont)",
       before: "",
-      baseVerb: "se plaindre de",
+      baseVerb: "",
       after: "les riverains se plaignent le plus, ce sont les nuisances sonores.",
       acceptedAnswers: ["Ce dont", "ce dont"],
       answerDisplay: "Ce dont",

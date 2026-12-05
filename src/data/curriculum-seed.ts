@@ -371,7 +371,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Choose the relative pronoun (que / dont)",
       before: "C’est une chose",
-      baseVerb: "avoir peur de",
+      baseVerb: "",
       after: "j’ai vraiment peur.",
       acceptedAnswers: ["dont"],
       answerDisplay: "dont",

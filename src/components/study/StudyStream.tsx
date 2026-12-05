@@ -2056,18 +2056,20 @@ export function StudyStream() {
                         )}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
-                        <span className="text-xs text-[var(--nook-ink-muted)]">
-                          {currentItem.language === "JP" ? (
-                            <RubyText
-                              text={p.baseVerb}
-                              studiedKanji={studiedBkbKanji}
-                              masteredWords={masteredWords}
-                            />
-                          ) : (
-                            p.baseVerb
-                          )}{" "}
-                          →
-                        </span>
+                        {p.baseVerb.trim() && (
+                          <span className="text-xs text-[var(--nook-ink-muted)]">
+                            {currentItem.language === "JP" ? (
+                              <RubyText
+                                text={p.baseVerb}
+                                studiedKanji={studiedBkbKanji}
+                                masteredWords={masteredWords}
+                              />
+                            ) : (
+                              p.baseVerb
+                            )}{" "}
+                            →
+                          </span>
+                        )}
                         {(evalResult?.passed && evalResult.accentHint) ||
                         (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
