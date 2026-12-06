@@ -81,6 +81,7 @@ export function GardenCardStats() {
   if (stats.totalUnlocked === 0) return null;
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
+  const maintTotal = reviewedMaintTotal + stats.unreviewed;
 
   const [wMaintAll, wSprintAll, wVocabAll] = computeBarWidths(
     [reviewedMaintTotal, stats.sprint, stats.vocabPrep, stats.unreviewed],
@@ -88,8 +89,8 @@ export function GardenCardStats() {
   );
 
   const [wPerennials, wActiveMaint, wWeakSpots] = computeBarWidths(
-    [stats.known, stats.maintenance, stats.weakSpots],
-    reviewedMaintTotal
+    [stats.known, stats.maintenance, stats.weakSpots, stats.unreviewed],
+    maintTotal
   );
 
   const tabOptions: Array<{ key: RootsTab; label: string }> = [
@@ -103,7 +104,7 @@ export function GardenCardStats() {
     tab === "all"
       ? stats.totalUnlocked
       : tab === "maint"
-        ? reviewedMaintTotal
+        ? maintTotal
         : tab === "sprint"
           ? stats.sprint
           : stats.vocabPrep;
@@ -150,19 +151,6 @@ export function GardenCardStats() {
         </div>
 
         <div className="space-y-1.5 text-xs">
-          <div className="flex items-center justify-between py-0.5">
-            <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
-              <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-              <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
-            </span>
-            <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-              {formatNum(unreviewedCount, locale)}{" "}
-              <span className="text-[var(--nook-ink-muted)]">
-                ({formatPct(unreviewedCount, total, locale)})
-              </span>
-            </span>
-          </div>
-
           {activeSteps.map((s) => (
             <div key={s.idx} className="flex items-center justify-between py-0.5">
               <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
@@ -180,6 +168,19 @@ export function GardenCardStats() {
               </span>
             </div>
           ))}
+
+          <div className="flex items-center justify-between py-0.5">
+            <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+              <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
+              <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
+            </span>
+            <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(unreviewedCount, locale)}{" "}
+              <span className="text-[var(--nook-ink-muted)]">
+                ({formatPct(unreviewedCount, total, locale)})
+              </span>
+            </span>
+          </div>
         </div>
       </div>
     );
@@ -330,15 +331,19 @@ export function GardenCardStats() {
 
         {tab === "maint" && (
           <div className="space-y-3">
-            {reviewedMaintTotal === 0 ? (
+            {maintTotal === 0 ? (
               <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Nenhum cartão revisado em Manutenção ainda."
-                  : "No reviewed Maintenance cards yet."}
+                  ? "Nenhum cartão em Manutenção ainda."
+                  : "No Maintenance cards yet."}
               </p>
             ) : (
               <>
-                <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--nook-bg)]">
+                <div
+                  className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
+                  role="img"
+                  aria-label={isPt ? `${maintTotal} cartões` : `${maintTotal} cards`}
+                >
                   {wWeakSpots > 0 && (
                     <div
                       style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
@@ -371,7 +376,7 @@ export function GardenCardStats() {
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                       {formatNum(stats.weakSpots, locale)}{" "}
                       <span className="text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.weakSpots, reviewedMaintTotal, locale)})
+                        ({formatPct(stats.weakSpots, maintTotal, locale)})
                       </span>
                     </span>
                   </div>
@@ -387,7 +392,7 @@ export function GardenCardStats() {
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                       {formatNum(stats.maintenance, locale)}{" "}
                       <span className="text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.maintenance, reviewedMaintTotal, locale)})
+                        ({formatPct(stats.maintenance, maintTotal, locale)})
                       </span>
                     </span>
                   </div>
@@ -403,7 +408,20 @@ export function GardenCardStats() {
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                       {formatNum(stats.known, locale)}{" "}
                       <span className="text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.known, reviewedMaintTotal, locale)})
+                        ({formatPct(stats.known, maintTotal, locale)})
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between py-0.5">
+                    <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+                      <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
+                      <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
+                    </span>
+                    <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                      {formatNum(stats.unreviewed, locale)}{" "}
+                      <span className="text-[var(--nook-ink-muted)]">
+                        ({formatPct(stats.unreviewed, maintTotal, locale)})
                       </span>
                     </span>
                   </div>
