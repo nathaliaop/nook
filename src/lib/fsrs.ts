@@ -766,26 +766,50 @@ function interleaveTier(tierItems: StudyItem[]): StudyItem[] {
   return out;
 }
 
-function weaveSprintAndDueMaint(sprintItems: StudyItem[], dueMaintItems: StudyItem[]): StudyItem[] {
-  if (dueMaintItems.length === 0) return sprintItems;
-  if (sprintItems.length === 0) return dueMaintItems;
-
+function weaveStudyTiers(
+  vocabPrepItems: StudyItem[],
+  sprintItems: StudyItem[],
+  maintItems: StudyItem[]
+): StudyItem[] {
   const out: StudyItem[] = [];
+  let vi = 0;
   let si = 0;
   let mi = 0;
-  while (si < sprintItems.length || mi < dueMaintItems.length) {
-    if (si < sprintItems.length) out.push(sprintItems[si++]);
-    if (si < sprintItems.length) out.push(sprintItems[si++]);
-    if (mi < dueMaintItems.length) out.push(dueMaintItems[mi++]);
+
+  while (
+    vi < vocabPrepItems.length ||
+    si < sprintItems.length ||
+    mi < maintItems.length
+  ) {
+    const hasVocab = vi < vocabPrepItems.length;
+    const hasSprint = si < sprintItems.length;
+
+    if (hasVocab && hasSprint) {
+      out.push(vocabPrepItems[vi++]);
+      out.push(sprintItems[si++]);
+    } else if (hasVocab) {
+      out.push(vocabPrepItems[vi++]);
+      if (vi < vocabPrepItems.length) out.push(vocabPrepItems[vi++]);
+    } else if (hasSprint) {
+      out.push(sprintItems[si++]);
+      if (si < sprintItems.length) out.push(sprintItems[si++]);
+    }
+
+    if (mi < maintItems.length) {
+      out.push(maintItems[mi++]);
+    }
   }
+
   return out;
 }
 
 /**
  * Build the prioritized Study queue:
- * 1. Sprint items (highest priority, never overdue-shamed)
- * 2. Due Maintenance items (woven alongside Sprint so FSRS intervals stay sharp)
- * 3. Reverse-chronological backlog trickle items (newest completed lessons first, uncapped)
+ * - When Vocab prep, Sprint, and Maintenance are all available: 1 Vocab prep : 1 Sprint : 1 Maintenance.
+ * - When only one active tier (Vocab prep or Sprint) is available: 2 active : 1 Maintenance.
+ * - Inside the Maintenance slot: due Maintenance comes first, followed immediately by
+ *   reverse-chronological unseen Maintenance trickle (newest completed lessons first) so
+ *   finished lessons never sit untouched while Sprint is active.
  * Within each priority tier:
  * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
  * - FR rotates equally across all exercise types (grammar, nuance, listening, speaking, vocab).
@@ -865,6 +889,7 @@ export function buildStudyQueue(params: {
   // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen trickle).
   // Cards already mastered in Sprint / Vocab prep (>= 4x Right) and cards whose FSRS due date is in the
   // future are excluded from the default stream so you can truly reach "All caught up for now".
+  const vocabPrepDue: StudyItem[] = [];
   const sprintDue: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
   const trickle: StudyItem[] = [];
@@ -876,12 +901,13 @@ export function buildStudyQueue(params: {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
         continue; // Already mastered in Sprint / Vocab prep; waits for lesson graduation or Sprint flip
       }
+      const bucket = status === "vocab_prep" ? vocabPrepDue : sprintDue;
       if (!rev || rev.sprintRightCount === 0) {
-        sprintDue.push(item);
+        bucket.push(item);
       } else {
         const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
         if (dueMs <= now.getTime()) {
-          sprintDue.push(item);
+          bucket.push(item);
         }
       }
     } else if (!rev || rev.isBacklogTrickle) {
@@ -894,13 +920,15 @@ export function buildStudyQueue(params: {
     }
   }
 
-  // Recently missed Sprint items stay at the front of their exercise bucket
-  sprintDue.sort((a, b) => {
+  // Recently missed active-tier items stay at the front of their exercise bucket
+  const sortLapsedFirst = (a: StudyItem, b: StudyItem) => {
     const lapseA = params.reviewStates[a.id]?.lapseCount ?? 0;
     const lapseB = params.reviewStates[b.id]?.lapseCount ?? 0;
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
     return 0;
-  });
+  };
+  vocabPrepDue.sort(sortLapsedFirst);
+  sprintDue.sort(sortLapsedFirst);
 
   // Reverse-chronological backlog trickle: newest completed lessons first
   trickle.sort((a, b) => {
@@ -909,10 +937,13 @@ export function buildStudyQueue(params: {
     return orderB - orderA;
   });
 
-  return [
-    ...weaveSprintAndDueMaint(interleaveTier(sprintDue), interleaveTier(dueMaint)),
-    ...interleaveTier(trickle),
-  ];
+  const maintQueue = [...interleaveTier(dueMaint), ...interleaveTier(trickle)];
+
+  return weaveStudyTiers(
+    interleaveTier(vocabPrepDue),
+    interleaveTier(sprintDue),
+    maintQueue
+  );
 }
 
 /**

@@ -625,6 +625,146 @@ describe("FSRS binary scheduler & queue", () => {
     expect(queue).toHaveLength(37);
   });
 
+  it("weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance when all three tiers are available", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const past = new Date("2026-11-27T12:00:00Z");
+    const extraUnits: CurriculumUnit[] = [
+      ...units,
+      {
+        ...units[0],
+        id: "mnn-34",
+        title: "Lesson 34",
+        sortOrder: 34,
+      },
+    ];
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-34": "vocab_prep",
+      "mnn-33": "sprint",
+      "mnn-32": "maintenance",
+    };
+
+    const vocabPrepItems = Array.from({ length: 3 }, (_, i) => ({
+      ...items[0],
+      id: `vp-${i}`,
+      unitId: "mnn-34",
+      exerciseType: "vocab" as const,
+    }));
+    const sprintItems = Array.from({ length: 3 }, (_, i) => ({
+      ...items[0],
+      id: `sp-${i}`,
+      unitId: "mnn-33",
+      exerciseType: "vocab" as const,
+    }));
+    const dueMaintItem: StudyItem = {
+      ...items[2],
+      id: "maint-due",
+      unitId: "mnn-32",
+    };
+    const trickleItems = Array.from({ length: 2 }, (_, i) => ({
+      ...items[2],
+      id: `maint-trickle-${i}`,
+      unitId: "mnn-32",
+    }));
+
+    const dueRev: ReviewState = {
+      ...createInitialReviewState("maint-due", { isBacklogTrickle: false, now: past }),
+      isBacklogTrickle: false,
+      fsrsCard: {
+        ...createInitialReviewState("maint-due", { now: past }).fsrsCard,
+        due: past,
+      },
+    };
+
+    const queue = buildStudyQueue({
+      units: extraUnits,
+      unitStates,
+      items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
+      reviewStates: { "maint-due": dueRev },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+
+    expect(queue.map((i) => i.id)).toEqual([
+      "vp-0",
+      "sp-0",
+      "maint-due",
+      "vp-1",
+      "sp-1",
+      "maint-trickle-0",
+      "vp-2",
+      "sp-2",
+      "maint-trickle-1",
+    ]);
+  });
+
+  it("weaves 2 Vocab prep to 1 Maintenance when Sprint is empty, and 2 Sprint to 1 Maintenance when Vocab prep is empty", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const extraUnits: CurriculumUnit[] = [
+      ...units,
+      {
+        ...units[0],
+        id: "mnn-34",
+        title: "Lesson 34",
+        sortOrder: 34,
+      },
+    ];
+
+    const vocabPrepItems = Array.from({ length: 4 }, (_, i) => ({
+      ...items[0],
+      id: `vp-${i}`,
+      unitId: "mnn-34",
+      exerciseType: "vocab" as const,
+    }));
+    const sprintItems = Array.from({ length: 4 }, (_, i) => ({
+      ...items[0],
+      id: `sp-${i}`,
+      unitId: "mnn-33",
+      exerciseType: "vocab" as const,
+    }));
+    const trickleItems = Array.from({ length: 2 }, (_, i) => ({
+      ...items[2],
+      id: `maint-${i}`,
+      unitId: "mnn-32",
+    }));
+
+    const vocabAndMaint = buildStudyQueue({
+      units: extraUnits,
+      unitStates: { "mnn-34": "vocab_prep", "mnn-32": "maintenance" },
+      items: [...vocabPrepItems, ...trickleItems],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(vocabAndMaint.map((i) => i.id)).toEqual([
+      "vp-0",
+      "vp-1",
+      "maint-0",
+      "vp-2",
+      "vp-3",
+      "maint-1",
+    ]);
+
+    const sprintAndMaint = buildStudyQueue({
+      units: extraUnits,
+      unitStates: { "mnn-33": "sprint", "mnn-32": "maintenance" },
+      items: [...sprintItems, ...trickleItems],
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(sprintAndMaint.map((i) => i.id)).toEqual([
+      "sp-0",
+      "sp-1",
+      "maint-0",
+      "sp-2",
+      "sp-3",
+      "maint-1",
+    ]);
+  });
+
   it("hides AI-only transform and produce cards when aiEnabled is false and allows unit graduation without them", () => {
     const now = new Date("2026-11-28T12:00:00Z");
     const produceItem: StudyItem = {

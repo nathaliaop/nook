@@ -231,7 +231,7 @@ describe("Défi grammar-point lesson structure", () => {
     // Only L52 Sprint items should be due right now (L49-L51 are reviewed Maintenance scheduled next week)
     expect(new Set(queue.map((i) => i.id))).toEqual(new Set(subLessons[3].itemIds));
 
-    // When L49-L51 are unreviewed Maintenance trickle cards, ALL L52 Sprint cards still come strictly first
+    // When L49-L51 are unreviewed Maintenance trickle cards, L52 Sprint weaves 2:1 with Maintenance
     const trickleQueue = buildStudyQueue({
       units: CURRICULUM_UNITS,
       unitStates,
@@ -243,7 +243,9 @@ describe("Défi grammar-point lesson structure", () => {
       now,
     });
     const l52Ids = new Set(subLessons[3].itemIds);
-    expect(trickleQueue.slice(0, l52Ids.size).every((i) => l52Ids.has(i.id))).toBe(true);
+    expect(l52Ids.has(trickleQueue[0].id)).toBe(true);
+    expect(l52Ids.has(trickleQueue[1].id)).toBe(true);
+    expect(l52Ids.has(trickleQueue[2].id)).toBe(false);
 
     // Mastering all items in L52 completes ONLY L52's sub-lesson mastery stats
     const masteredReviews: Record<string, ReviewState> = { ...futureReviewStates };

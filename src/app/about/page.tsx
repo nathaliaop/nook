@@ -349,8 +349,8 @@ export default function AboutPage() {
 
         <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
           {locale === "pt"
-            ? "Cartões de Sprint e Vocabulário entram 2:1 antes da Manutenção pendente. Categorias vazias passam para os tipos restantes."
-            : "Sprint and Vocab prep cards weave 2:1 ahead of due Maintenance cards. Empty categories fall through to the remaining types."}
+            ? "Com os três ativos, o fluxo alterna 1 Vocabulário, 1 Sprint e 1 Manutenção (pendentes primeiro, depois lições concluídas). Sem Sprint ou sem Vocabulário, a etapa ativa entra 2:1 com a Manutenção."
+            : "When all three are active, the stream weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance (due cards first, then completed lessons). When only Vocab prep or Sprint is active, it weaves 2:1 with Maintenance."}
         </p>
       </section>
 
