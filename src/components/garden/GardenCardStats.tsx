@@ -6,6 +6,22 @@ import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { computeCardLifecycleStats } from "@/lib/fsrs";
 
+// Solid sage-green shade ramps matching AiCreditsCard (calibrated for dark and light surfaces)
+const DARK_GREEN_RAMP = [
+  "#A5D3B8",
+  "#86B89A",
+  "#689B7E",
+  "#4D7E63",
+  "#264737",
+];
+const LIGHT_GREEN_RAMP = [
+  "#2E5640",
+  "#3F6E54",
+  "#55886C",
+  "#71A387",
+  "#B5D5C3",
+];
+
 function formatPct(count: number, total: number, locale: "en" | "pt"): string {
   if (total <= 0 || count <= 0) return "0%";
   const raw = (count / total) * 100;
@@ -19,7 +35,7 @@ function formatNum(n: number, locale: "en" | "pt"): string {
 
 function computeBarWidths(counts: number[], total: number): number[] {
   if (total <= 0) return counts.map(() => 0);
-  // Give each non-zero segment a subtle minimum sliver (2.5%) so active stages stay visible
+  // Subtle minimum sliver (2.5%) so non-zero active stages remain visible
   const minSliver = 2.5;
   const raw = counts.map((c) => (c > 0 ? Math.max(minSliver, (c / total) * 100) : 0));
   const sum = raw.reduce((acc, v) => acc + v, 0);
@@ -27,10 +43,39 @@ function computeBarWidths(counts: number[], total: number): number[] {
   return raw.map((v) => (v / sum) * 100);
 }
 
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`text-[var(--nook-ink-subtle)] transition-transform duration-150 ${
+        open ? "rotate-90" : ""
+      }`}
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
 export function GardenCardStats() {
   const { state, allItems, langFilter, aiAllowed } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
+  const isLightTheme = state.settings.theme === "light";
+  const ramp = isLightTheme ? LIGHT_GREEN_RAMP : DARK_GREEN_RAMP;
+  // Step mini-bars progress from lightest (0x) to richest sage (4x)
+  const stepRamp = isLightTheme
+    ? [...LIGHT_GREEN_RAMP].reverse()
+    : [...DARK_GREEN_RAMP].reverse();
+
+  const [maintOpen, setMaintOpen] = useState(false);
   const [sprintOpen, setSprintOpen] = useState(false);
   const [vocabPrepOpen, setVocabPrepOpen] = useState(false);
 
@@ -65,215 +110,223 @@ export function GardenCardStats() {
     stats.totalUnlocked
   );
 
-  const renderStepChips = (steps: [number, number, number, number, number]) => (
-    <div className="mt-2 ml-4 flex flex-wrap gap-1.5 text-xs">
-      {[0, 1, 2, 3].map((step) => (
-        <span
-          key={step}
-          className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono tabular-nums text-[var(--nook-ink-muted)]"
-        >
-          {step}x: {formatNum(steps[step], locale)}
-        </span>
-      ))}
-      <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 font-mono tabular-nums text-[var(--nook-accent)]">
-        {isPt
-          ? `4x prontos: ${formatNum(steps[4], locale)}`
-          : `4x done: ${formatNum(steps[4], locale)}`}
-      </span>
-    </div>
-  );
+  const renderStepBars = (steps: [number, number, number, number, number]) => {
+    const maxVal = Math.max(...steps, 1);
+    return (
+      <div className="space-y-1.5 pl-5 pr-0.5 pt-1.5 pb-1">
+        {steps.map((count, idx) => {
+          const pct = count > 0 ? Math.max(4, Math.round((count / maxVal) * 100)) : 0;
+          return (
+            <div key={idx} className="flex items-center gap-2.5 text-xs">
+              <span className="w-5 font-mono text-[var(--nook-ink-muted)]">{idx}x</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nook-bg)]">
+                {pct > 0 && (
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${pct}%`, backgroundColor: stepRamp[idx] }}
+                  />
+                )}
+              </div>
+              <span className="w-8 text-right font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                {formatNum(count, locale)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
-    <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5 space-y-3.5">
+    <section className="space-y-3">
+      {/* Outside-the-card section heading matching Almanac, Tending now, and Greenhouse */}
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Seus cartões" : "Your cards"}
+          {isPt ? "Raízes" : "Roots"}
         </h2>
         <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-          {formatNum(stats.totalUnlocked, locale)}{" "}
-          {isPt ? "liberados" : "unlocked"}
+          {formatNum(stats.totalUnlocked, locale)} total
         </span>
       </div>
 
-      {/* Calm 5-stage botanical bar */}
-      <div
-        className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
-        role="img"
-        aria-label={
-          isPt
-            ? `${stats.totalUnlocked} cartões liberados`
-            : `${stats.totalUnlocked} unlocked cards`
-        }
-      >
-        {wKnown > 0 && (
-          <div
-            style={{ width: `${wKnown}%` }}
-            className="bg-[var(--nook-accent)]"
-            title={`${isPt ? "Perenes (21d+)" : "Perennials (21d+)"}: ${stats.known}`}
-          />
-        )}
-        {wMaint > 0 && (
-          <div
-            style={{ width: `${wMaint}%` }}
-            className="bg-[var(--nook-accent)]/55"
-            title={`${isPt ? "Manutenção (<21d)" : "Maintenance (<21d)"}: ${stats.maintenance}`}
-          />
-        )}
-        {wSprint > 0 && (
-          <div
-            style={{ width: `${wSprint}%` }}
-            className="bg-[var(--nook-warn)]/75"
-            title={`Sprint: ${stats.sprint}`}
-          />
-        )}
-        {wVocab > 0 && (
-          <div
-            style={{ width: `${wVocab}%` }}
-            className="bg-[var(--nook-ink-subtle)]/55"
-            title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
-          />
-        )}
-        {wUnrev > 0 && (
-          <div
-            style={{ width: `${wUnrev}%` }}
-            className="bg-transparent"
-            title={`${isPt ? "Não revisados" : "Unreviewed"}: ${stats.unreviewed}`}
-          />
-        )}
-      </div>
-
-      {/* 5 mutually exclusive rows adding up to 100% of unlocked cards */}
-      <div className="divide-y divide-[var(--nook-border)] text-xs">
-        <div className="flex items-center justify-between py-2">
-          <span className="flex items-center gap-2 text-[var(--nook-ink)]">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--nook-accent)]" />
-            <span>
-              {isPt ? "Perenes" : "Perennials"}{" "}
-              <span className="text-[var(--nook-ink-muted)]">(21d+)</span>
-            </span>
-          </span>
-          <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-            {formatNum(stats.known, locale)}{" "}
-            <span className="text-[var(--nook-ink-muted)]">
-              ({formatPct(stats.known, stats.totalUnlocked, locale)})
-            </span>
-          </span>
+      <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+        {/* Sage-green segmented bar matching AiCreditsCard */}
+        <div
+          className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--nook-bg)]"
+          role="img"
+          aria-label={
+            isPt
+              ? `${stats.totalUnlocked} cartões no total`
+              : `${stats.totalUnlocked} total cards`
+          }
+        >
+          {wKnown > 0 && (
+            <div
+              style={{ width: `${wKnown}%`, backgroundColor: ramp[0] }}
+              title={`${isPt ? "Perenes" : "Perennials"}: ${stats.known}`}
+            />
+          )}
+          {wMaint > 0 && (
+            <div
+              style={{ width: `${wMaint}%`, backgroundColor: ramp[1] }}
+              title={`${isPt ? "Manutenção" : "Maintenance"}: ${stats.maintenance}`}
+            />
+          )}
+          {wSprint > 0 && (
+            <div
+              style={{ width: `${wSprint}%`, backgroundColor: ramp[2] }}
+              title={`Sprint: ${stats.sprint}`}
+            />
+          )}
+          {wVocab > 0 && (
+            <div
+              style={{ width: `${wVocab}%`, backgroundColor: ramp[3] }}
+              title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
+            />
+          )}
+          {wUnrev > 0 && (
+            <div
+              style={{ width: `${wUnrev}%`, backgroundColor: ramp[4] }}
+              title={`${isPt ? "Não revisados" : "Unreviewed"}: ${stats.unreviewed}`}
+            />
+          )}
         </div>
 
-        <div className="flex items-center justify-between py-2">
-          <span className="flex items-center gap-2 text-[var(--nook-ink)]">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--nook-accent)]/55" />
-            <span>
-              {isPt ? "Manutenção" : "Maintenance"}{" "}
-              <span className="text-[var(--nook-ink-muted)]">(&lt;21d)</span>
-            </span>
-          </span>
-          <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-            {formatNum(stats.maintenance, locale)}{" "}
-            <span className="text-[var(--nook-ink-muted)]">
-              ({formatPct(stats.maintenance, stats.totalUnlocked, locale)})
-            </span>
-          </span>
-        </div>
-
-        {/* Expandable Sprint row */}
-        <div className="py-2">
-          <button
-            type="button"
-            onClick={() => setSprintOpen((o) => !o)}
-            aria-expanded={sprintOpen}
-            className="flex w-full items-center justify-between text-left transition-opacity hover:opacity-80"
-          >
-            <span className="flex items-center gap-2 text-[var(--nook-ink)]">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--nook-warn)]/75" />
-              <span>Sprint</span>
-              {stats.sprint > 0 && (
-                <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                  {sprintOpen ? "▾" : "▸"} {isPt ? "0x a 4x" : "0x to 4x"}
-                </span>
-              )}
+        {/* Borderless rows matching AiCreditsCard */}
+        <div className="space-y-1.5 text-xs">
+          <div className="flex items-center justify-between py-0.5">
+            <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ramp[0] }}
+              />
+              <span>{isPt ? "Perenes" : "Perennials"}</span>
             </span>
             <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-              {formatNum(stats.sprint, locale)}{" "}
+              {formatNum(stats.known, locale)}{" "}
               <span className="text-[var(--nook-ink-muted)]">
-                ({formatPct(stats.sprint, stats.totalUnlocked, locale)})
+                ({formatPct(stats.known, stats.totalUnlocked, locale)})
               </span>
             </span>
-          </button>
-          {sprintOpen && stats.sprint > 0 && renderStepChips(stats.sprintSteps)}
-        </div>
+          </div>
 
-        {/* Expandable Vocab prep row */}
-        <div className="py-2">
-          <button
-            type="button"
-            onClick={() => setVocabPrepOpen((o) => !o)}
-            aria-expanded={vocabPrepOpen}
-            className="flex w-full items-center justify-between text-left transition-opacity hover:opacity-80"
-          >
-            <span className="flex items-center gap-2 text-[var(--nook-ink)]">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--nook-ink-subtle)]/55" />
-              <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
-              {stats.vocabPrep > 0 && (
-                <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                  {vocabPrepOpen ? "▾" : "▸"} {isPt ? "0x a 4x" : "0x to 4x"}
+          {/* Maintenance toggle -> Weak spots */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setMaintOpen((o) => !o)}
+              aria-expanded={maintOpen}
+              className="flex w-full items-center justify-between py-0.5 text-left transition-opacity hover:opacity-80"
+            >
+              <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: ramp[1] }}
+                />
+                <span>{isPt ? "Manutenção" : "Maintenance"}</span>
+                <ChevronIcon open={maintOpen} />
+              </span>
+              <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                {formatNum(stats.maintenance, locale)}{" "}
+                <span className="text-[var(--nook-ink-muted)]">
+                  ({formatPct(stats.maintenance, stats.totalUnlocked, locale)})
                 </span>
-              )}
+              </span>
+            </button>
+            {maintOpen && (
+              <Link
+                href="/weak-spots"
+                className="flex items-center justify-between py-1.5 pl-5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+              >
+                <span>{isPt ? "Pontos fracos" : "Weak spots"}</span>
+                <span className="flex items-center gap-3">
+                  <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                    {formatNum(stats.weakSpots, locale)}
+                  </span>
+                  <span className="font-medium text-[var(--nook-accent)]">
+                    {isPt ? "Revisar →" : "Review →"}
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
+
+          {/* Sprint toggle -> 0x to 4x mini-bars */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setSprintOpen((o) => !o)}
+              aria-expanded={sprintOpen}
+              className="flex w-full items-center justify-between py-0.5 text-left transition-opacity hover:opacity-80"
+            >
+              <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: ramp[2] }}
+                />
+                <span>Sprint</span>
+                {stats.sprint > 0 && <ChevronIcon open={sprintOpen} />}
+              </span>
+              <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                {formatNum(stats.sprint, locale)}{" "}
+                <span className="text-[var(--nook-ink-muted)]">
+                  ({formatPct(stats.sprint, stats.totalUnlocked, locale)})
+                </span>
+              </span>
+            </button>
+            {sprintOpen && stats.sprint > 0 && renderStepBars(stats.sprintSteps)}
+          </div>
+
+          {/* Vocab prep toggle -> 0x to 4x mini-bars */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setVocabPrepOpen((o) => !o)}
+              aria-expanded={vocabPrepOpen}
+              className="flex w-full items-center justify-between py-0.5 text-left transition-opacity hover:opacity-80"
+            >
+              <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: ramp[3] }}
+                />
+                <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
+                {stats.vocabPrep > 0 && <ChevronIcon open={vocabPrepOpen} />}
+              </span>
+              <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                {formatNum(stats.vocabPrep, locale)}{" "}
+                <span className="text-[var(--nook-ink-muted)]">
+                  ({formatPct(stats.vocabPrep, stats.totalUnlocked, locale)})
+                </span>
+              </span>
+            </button>
+            {vocabPrepOpen && stats.vocabPrep > 0 && renderStepBars(stats.vocabPrepSteps)}
+          </div>
+
+          <div className="flex items-center justify-between py-0.5">
+            <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ramp[4] }}
+              />
+              <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
             </span>
             <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-              {formatNum(stats.vocabPrep, locale)}{" "}
+              {formatNum(stats.unreviewed, locale)}{" "}
               <span className="text-[var(--nook-ink-muted)]">
-                ({formatPct(stats.vocabPrep, stats.totalUnlocked, locale)})
+                ({formatPct(stats.unreviewed, stats.totalUnlocked, locale)})
               </span>
             </span>
-          </button>
-          {vocabPrepOpen && stats.vocabPrep > 0 && renderStepChips(stats.vocabPrepSteps)}
-        </div>
-
-        <div className="flex items-center justify-between py-2">
-          <span className="flex items-center gap-2 text-[var(--nook-ink-muted)]">
-            <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)]" />
-            <span>
-              {isPt ? "Não revisados" : "Unreviewed"}{" "}
-              <span className="text-[var(--nook-ink-subtle)]">
-                ({isPt ? "lições concluídas" : "completed lessons"})
-              </span>
-            </span>
-          </span>
-          <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-            {formatNum(stats.unreviewed, locale)}{" "}
-            <span className="text-[var(--nook-ink-muted)]">
-              ({formatPct(stats.unreviewed, stats.totalUnlocked, locale)})
-            </span>
-          </span>
+          </div>
         </div>
       </div>
 
-      {/* Quiet Weak spots subset footer row */}
-      <Link
-        href="/weak-spots"
-        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs transition-colors hover:border-[var(--nook-accent-border)]"
-      >
-        <div className="min-w-0">
-          <span className="font-medium text-[var(--nook-ink)]">
-            {isPt ? "Pontos fracos" : "Weak spots"}
-          </span>
-          <span className="text-[var(--nook-ink-muted)]">
-            {isPt ? " (parte da Manutenção)" : " (subset of Maintenance)"}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-            {formatNum(stats.weakSpots, locale)}{" "}
-            <span className="text-[var(--nook-ink-muted)]">
-              ({formatPct(stats.weakSpots, stats.totalUnlocked, locale)})
-            </span>
-          </span>
-          <span className="font-medium text-[var(--nook-accent)]">
-            {isPt ? "Revisar →" : "Review →"}
-          </span>
-        </div>
-      </Link>
+      {/* Quiet footnote outside the box */}
+      <p className="px-1 text-xs text-[var(--nook-ink-subtle)]">
+        {isPt
+          ? "Perenes são cartões agendados para 21+ dias. Pontos fracos fazem parte da Manutenção."
+          : "Perennials are cards scheduled 21+ days out. Weak spots are part of Maintenance."}
+      </p>
     </section>
   );
 }
