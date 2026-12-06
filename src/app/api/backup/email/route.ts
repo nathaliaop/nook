@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
@@ -42,6 +43,17 @@ export async function POST(req: Request) {
           : "Sign in to Cloud Sync to email your backup.",
       },
       { status: 401 }
+    );
+  }
+
+  if (!isEmailAdmin(user.email, process.env.ADMIN_EMAILS)) {
+    return NextResponse.json(
+      {
+        error: isPt
+          ? "Acesso de administrador necessário."
+          : "Admin access required.",
+      },
+      { status: 403 }
     );
   }
 

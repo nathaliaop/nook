@@ -824,7 +824,7 @@ export default function SettingsPage() {
                 </svg>
                 <span>{t.settings.downloadBackup}</span>
               </button>
-              {cloudUser?.email && (
+              {isAdmin && cloudUser?.email && (
                 <button
                   type="button"
                   disabled={emailingBackup}
