@@ -108,7 +108,11 @@ export function GardenCardStats() {
           ? stats.sprint
           : stats.vocabPrep;
 
-  const renderStepBreakdown = (steps: [number, number, number, number], total: number) => {
+  const renderStepBreakdown = (
+    unreviewedCount: number,
+    steps: [number, number, number, number],
+    total: number
+  ) => {
     if (total === 0) {
       return (
         <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
@@ -116,11 +120,12 @@ export function GardenCardStats() {
         </p>
       );
     }
-    const [w1, w2, w3] = computeBarWidths(
-      [steps[1], steps[2], steps[3], steps[0]],
+    const [w0, w1, w2, w3] = computeBarWidths(
+      [steps[0], steps[1], steps[2], steps[3], unreviewedCount],
       total
     );
     const activeSteps = [
+      { idx: 0, count: steps[0], color: ramp[4], width: w0 },
       { idx: 1, count: steps[1], color: ramp[3], width: w1 },
       { idx: 2, count: steps[2], color: ramp[2], width: w2 },
       { idx: 3, count: steps[3], color: ramp[0], width: w3 },
@@ -148,12 +153,12 @@ export function GardenCardStats() {
           <div className="flex items-center justify-between py-0.5">
             <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
               <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-              <span className="font-mono">0x</span>
+              <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
             </span>
             <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-              {formatNum(steps[0], locale)}{" "}
+              {formatNum(unreviewedCount, locale)}{" "}
               <span className="text-[var(--nook-ink-muted)]">
-                ({formatPct(steps[0], total, locale)})
+                ({formatPct(unreviewedCount, total, locale)})
               </span>
             </span>
           </div>
@@ -408,9 +413,11 @@ export function GardenCardStats() {
           </div>
         )}
 
-        {tab === "sprint" && renderStepBreakdown(stats.sprintSteps, stats.sprint)}
+        {tab === "sprint" &&
+          renderStepBreakdown(stats.sprintUnreviewed, stats.sprintSteps, stats.sprint)}
 
-        {tab === "vocab" && renderStepBreakdown(stats.vocabPrepSteps, stats.vocabPrep)}
+        {tab === "vocab" &&
+          renderStepBreakdown(stats.vocabPrepUnreviewed, stats.vocabPrepSteps, stats.vocabPrep)}
       </div>
     </section>
   );

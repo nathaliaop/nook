@@ -1080,6 +1080,8 @@ export interface CardLifecycleStats {
   sprint: number;
   vocabPrep: number;
   unreviewed: number;
+  sprintUnreviewed: number;
+  vocabPrepUnreviewed: number;
   sprintSteps: [number, number, number, number];
   vocabPrepSteps: [number, number, number, number];
   weakSpots: number;
@@ -1087,8 +1089,8 @@ export interface CardLifecycleStats {
 
 /**
  * Partition all unlocked Study cards into mutually exclusive stages:
- * - Vocab prep (0x to 3x still in progress)
- * - Sprint (0x to 3x still in progress)
+ * - Vocab prep (unreviewed + missed 0x + 1x to 3x still in progress)
+ * - Sprint (unreviewed + missed 0x + 1x to 3x still in progress)
  * - Reviewed Maintenance: Perennials (known, 21d+), Active (maintenance, <21d), and Weak spots (zero overlap);
  *   includes 4x Sprint/Vocab prep cards since they now surface in the Maintenance slot when due.
  * - Unreviewed (completed Maintenance lessons waiting for first review)
@@ -1118,6 +1120,8 @@ export function computeCardLifecycleStats(params: {
   let sprint = 0;
   let vocabPrep = 0;
   let unreviewed = 0;
+  let sprintUnreviewed = 0;
+  let vocabPrepUnreviewed = 0;
   const sprintSteps: [number, number, number, number] = [0, 0, 0, 0];
   const vocabPrepSteps: [number, number, number, number] = [0, 0, 0, 0];
 
@@ -1134,10 +1138,18 @@ export function computeCardLifecycleStats(params: {
     const rightCount = Math.max(0, rev?.sprintRightCount ?? 0);
     if (status === "vocab_prep" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       vocabPrep += 1;
-      vocabPrepSteps[rightCount] += 1;
+      if (!rev || (rightCount === 0 && rev.lapseCount === 0)) {
+        vocabPrepUnreviewed += 1;
+      } else {
+        vocabPrepSteps[rightCount] += 1;
+      }
     } else if (status === "sprint" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       sprint += 1;
-      sprintSteps[rightCount] += 1;
+      if (!rev || (rightCount === 0 && rev.lapseCount === 0)) {
+        sprintUnreviewed += 1;
+      } else {
+        sprintSteps[rightCount] += 1;
+      }
     } else if (status === "maintenance" && (!rev || rev.isBacklogTrickle)) {
       unreviewed += 1;
     } else {
@@ -1159,6 +1171,8 @@ export function computeCardLifecycleStats(params: {
     sprint,
     vocabPrep,
     unreviewed,
+    sprintUnreviewed,
+    vocabPrepUnreviewed,
     sprintSteps,
     vocabPrepSteps,
     weakSpots,

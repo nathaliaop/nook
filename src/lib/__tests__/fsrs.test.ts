@@ -1216,6 +1216,7 @@ describe("FSRS binary scheduler & queue", () => {
     const vp4: StudyItem = { ...items[0], id: "vp-4", unitId: "mnn-34", exerciseType: "vocab" };
     const vpNonVocab: StudyItem = { ...items[1], id: "vp-gram", unitId: "mnn-34" };
     const sp0: StudyItem = { ...items[0], id: "sp-0", unitId: "mnn-33" };
+    const spMissed0: StudyItem = { ...items[0], id: "sp-missed-0", unitId: "mnn-33" };
     const sp2: StudyItem = { ...items[0], id: "sp-2", unitId: "mnn-33" };
     const sp4: StudyItem = { ...items[0], id: "sp-4", unitId: "mnn-33" };
     const mKnown: StudyItem = { ...items[2], id: "m-known", unitId: "mnn-32" };
@@ -1251,10 +1252,11 @@ describe("FSRS binary scheduler & queue", () => {
     };
 
     const stats = computeCardLifecycleStats({
-      items: [vp0, vp4, vpNonVocab, sp0, sp2, sp4, mKnown, mActive, mWeak, mUnrev, lockedItem],
+      items: [vp0, vp4, vpNonVocab, sp0, spMissed0, sp2, sp4, mKnown, mActive, mWeak, mUnrev, lockedItem],
       unitStates,
       reviewStates: {
         "vp-4": { ...createInitialReviewState("vp-4", { now }), sprintRightCount: 4 },
+        "sp-missed-0": { ...createInitialReviewState("sp-missed-0", { now }), sprintRightCount: 0, lapseCount: 1 },
         "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 2 },
         "sp-4": { ...createInitialReviewState("sp-4", { now }), sprintRightCount: 4 },
         "m-known": revKnown,
@@ -1265,14 +1267,16 @@ describe("FSRS binary scheduler & queue", () => {
       aiEnabled: true,
     });
 
-    expect(stats.totalUnlocked).toBe(9);
+    expect(stats.totalUnlocked).toBe(10);
     expect(stats.known).toBe(1);
     expect(stats.maintenance).toBe(3); // m-active + vp-4 + sp-4 (<21d)
     expect(stats.weakSpots).toBe(1);
-    expect(stats.sprint).toBe(2);
+    expect(stats.sprint).toBe(3);
+    expect(stats.sprintUnreviewed).toBe(1);
     expect(stats.vocabPrep).toBe(1);
+    expect(stats.vocabPrepUnreviewed).toBe(1);
     expect(stats.unreviewed).toBe(1);
     expect(stats.sprintSteps).toEqual([1, 0, 1, 0]);
-    expect(stats.vocabPrepSteps).toEqual([1, 0, 0, 0]);
+    expect(stats.vocabPrepSteps).toEqual([0, 0, 0, 0]);
   });
 });
