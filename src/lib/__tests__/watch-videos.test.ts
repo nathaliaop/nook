@@ -220,13 +220,9 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
-  it("validates curated catalog across French (1 jour, 1 question, Easy French, TED-Ed) and Japanese (N5/N4 Comprehensible Input)", () => {
-    const frVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "FR");
-    const jpVideos = CURATED_WATCH_VIDEOS.filter((v) => v.language === "JP");
-
-    expect(frVideos.length).toBeGreaterThanOrEqual(18);
-    expect(jpVideos.length).toBeGreaterThanOrEqual(10);
-    expect(frVideos.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
+  it("validates curated catalog contains only 1 jour, 1 question, Easy French, and TED-Ed videos", () => {
+    expect(CURATED_WATCH_VIDEOS.length).toBeGreaterThanOrEqual(18);
+    expect(CURATED_WATCH_VIDEOS.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
 
     const seenIds = new Set<string>();
     const seenYt = new Set<string>();
@@ -242,20 +238,14 @@ describe("Desk Watch video helpers and curated catalog", () => {
       expect(v.startSeconds).toBeUndefined();
       expect(v.endSeconds).toBeUndefined();
 
-      if (v.language === "FR") {
-        expect(["1 jour, 1 question", "Easy French", "TED-Ed"]).toContain(v.channel);
-        expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
-        expect(v.comprehension).toHaveLength(3);
-        for (const q of v.comprehension ?? []) {
-          expect(q.options.length).toBe(3);
-          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
-          expect(q.correctIndex).toBeLessThan(q.options.length);
-          expect(q.explanation.length).toBeGreaterThan(10);
-        }
-      } else {
-        expect(["Easy (N5)", "Steady (N4)"]).toContain(v.levelBadge);
-        expect(v.keyPhrases.length).toBeGreaterThanOrEqual(5);
-        expect(v.transcript?.trim().length ?? 0).toBeGreaterThan(20);
+      expect(["1 jour, 1 question", "Easy French", "TED-Ed"]).toContain(v.channel);
+      expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
+      expect(v.comprehension).toHaveLength(3);
+      for (const q of v.comprehension ?? []) {
+        expect(q.options.length).toBe(3);
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.options.length);
+        expect(q.explanation.length).toBeGreaterThan(10);
       }
     }
   });
