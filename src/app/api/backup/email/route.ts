@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { NOOK_EMAIL_ICON_BASE64 } from "@/lib/email-icon-base64";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -83,7 +84,7 @@ function buildBackupEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:16px">
           <tr>
             <td style="font-size:15px;font-weight:600;color:#1f2922;">
-              <img src="https://nook-garden.vercel.app/email-icon.png?v=1" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:8px;" />nook
+              <img src="cid:nook-icon" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:8px;" />nook
             </td>
             <td align="right" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#6f7872;">
               ${escapeHtml(dateLabel)}
@@ -252,6 +253,13 @@ export async function POST(req: Request) {
           {
             filename,
             content: Buffer.from(content, "utf-8").toString("base64"),
+            content_type: "application/json",
+          },
+          {
+            filename: "nook-icon.png",
+            content: NOOK_EMAIL_ICON_BASE64,
+            content_type: "image/png",
+            content_id: "nook-icon",
           },
         ],
       }),
