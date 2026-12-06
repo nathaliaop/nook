@@ -82,13 +82,9 @@ export function GardenCardStats() {
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
   const maintTotal = reviewedMaintTotal + stats.unreviewed;
-  const vocabReviewed = Math.max(0, stats.vocabPrep - stats.vocabPrepUnreviewed);
-  const sprintReviewed = Math.max(0, stats.sprint - stats.sprintUnreviewed);
-  const allUnreviewed =
-    stats.unreviewed + stats.sprintUnreviewed + stats.vocabPrepUnreviewed;
 
-  const [wMaintAll, wSprintAll, wVocabAll] = computeBarWidths(
-    [reviewedMaintTotal, sprintReviewed, vocabReviewed, allUnreviewed],
+  const [wVocabAll, wSprintAll, wMaintAll] = computeBarWidths(
+    [stats.vocabPrep, stats.sprint, maintTotal],
     stats.totalUnlocked
   );
 
@@ -237,7 +233,7 @@ export function GardenCardStats() {
 
         {tab === "all" && (
           <div className="space-y-3">
-            {/* Solid sage-green bar with empty track for Unreviewed */}
+            {/* Solid sage-green bar split across the 3 study buckets */}
             <div
               className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
               role="img"
@@ -250,24 +246,24 @@ export function GardenCardStats() {
               {wVocabAll > 0 && (
                 <div
                   style={{ width: `${wVocabAll}%`, backgroundColor: ramp[0] }}
-                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${vocabReviewed}`}
+                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
                 />
               )}
               {wSprintAll > 0 && (
                 <div
                   style={{ width: `${wSprintAll}%`, backgroundColor: ramp[2] }}
-                  title={`Sprint: ${sprintReviewed}`}
+                  title={`Sprint: ${stats.sprint}`}
                 />
               )}
               {wMaintAll > 0 && (
                 <div
                   style={{ width: `${wMaintAll}%`, backgroundColor: ramp[3] }}
-                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}`}
+                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${maintTotal}`}
                 />
               )}
             </div>
 
-            {/* 4 borderless top-level rows: Vocab prep, Sprint, Maintenance (reviewed), and combined Unreviewed */}
+            {/* 3 borderless bucket rows matching the Vocab, Sprint, and Maint tab totals 1-to-1 */}
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between py-0.5">
                 <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
@@ -278,9 +274,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(vocabReviewed, locale)}{" "}
+                  {formatNum(stats.vocabPrep, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(vocabReviewed, stats.totalUnlocked, locale)})
+                    ({formatPct(stats.vocabPrep, stats.totalUnlocked, locale)})
                   </span>
                 </span>
               </div>
@@ -294,9 +290,9 @@ export function GardenCardStats() {
                   <span>Sprint</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(sprintReviewed, locale)}{" "}
+                  {formatNum(stats.sprint, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(sprintReviewed, stats.totalUnlocked, locale)})
+                    ({formatPct(stats.sprint, stats.totalUnlocked, locale)})
                   </span>
                 </span>
               </div>
@@ -310,22 +306,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Manutenção" : "Maintenance"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(reviewedMaintTotal, locale)}{" "}
+                  {formatNum(maintTotal, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(reviewedMaintTotal, stats.totalUnlocked, locale)})
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between py-0.5">
-                <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
-                  <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-                  <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
-                </span>
-                <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(allUnreviewed, locale)}{" "}
-                  <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(allUnreviewed, stats.totalUnlocked, locale)})
+                    ({formatPct(maintTotal, stats.totalUnlocked, locale)})
                   </span>
                 </span>
               </div>
