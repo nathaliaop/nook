@@ -46,8 +46,8 @@ function buildBackupEmailHtml(params: {
     [isPt ? "Florações no jardim" : "Garden blooms", fmt(summary.gardenBlooms)],
     [isPt ? "Redações" : "Essays", fmt(summary.essays)],
     [isPt ? "Conversas por voz" : "Voice chats", fmt(summary.voiceChats)],
-    [isPt ? "Leituras" : "Reads", fmt(summary.reads)],
-    [isPt ? "Vídeos" : "Watches", fmt(summary.watches)],
+    [isPt ? "Leituras" : "Readings", fmt(summary.reads)],
+    [isPt ? "Vídeos" : "Videos", fmt(summary.watches)],
   ];
 
   const rowsHtml = rows
@@ -83,7 +83,7 @@ function buildBackupEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:16px">
           <tr>
             <td style="font-size:15px;font-weight:600;color:#1f2922;">
-              <img src="https://nook-garden.vercel.app/icon-192.png" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:middle;margin-right:8px;" />nook
+              <img src="https://nook-garden.vercel.app/email-icon.png?v=1" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:8px;" />nook
             </td>
             <td align="right" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#6f7872;">
               ${escapeHtml(dateLabel)}
@@ -228,7 +228,7 @@ export async function POST(req: Request) {
 
   const text = isPt
     ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nConversas por voz: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
-    : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nVoice chats: ${summary.voiceChats}\nReads: ${summary.reads}\nWatches: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
+    : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nVoice chats: ${summary.voiceChats}\nReadings: ${summary.reads}\nVideos: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
 
   const html = buildBackupEmailHtml({ isPt, dateLabel, filename, summary });
 
