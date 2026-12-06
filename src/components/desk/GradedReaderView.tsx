@@ -2184,11 +2184,11 @@ export function GradedReaderView({
             >
               {isCurrentChapterRead
                 ? locale === "pt"
-                  ? "Capítulo lido ✓"
-                  : "Chapter read ✓"
+                  ? "Capítulo concluído ✓"
+                  : "Chapter completed ✓"
                 : locale === "pt"
-                  ? "Marcar capítulo como lido"
-                  : "Mark chapter read"}
+                  ? "Marcar capítulo como concluído"
+                  : "Mark chapter completed"}
             </button>
           )}
 
