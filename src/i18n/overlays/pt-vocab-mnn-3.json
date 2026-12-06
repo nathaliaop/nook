@@ -1491,11 +1491,6 @@
     "Como está quebrada, esta máquina está proibida para uso.",
     "Observe a formação: 使用 (uso) + 禁止 (proibição). Compare com 立入禁止 (Entrada proibida)."
   ],
-  "mnn33-vocab-eigyouchuu": [
-    "aberto (para atendimento/negócios)",
-    "Aquela loja fica aberta até as dez da noite.",
-    "O sufixo 〜中 (ちゅう) indica estado em andamento: 使用中 (em uso), 会議中 (em reunião), 営業中 (aberto)."
-  ],
   "mnn33-vocab-chuui": [
     "tomar cuidado com, prestar atenção a",
     "Em ruas escuras à noite, é bom tomar cuidado com bicicletas.",
@@ -1854,35 +1849,10 @@
     "Faça um círculo na resposta correta, por favor.",
     "Verbo do Grupo II (付けます). Usado como 丸を付ける."
   ],
-  "mnn-35-v-to-pick-up-find-5": [
-    "achar, apanhar, recolher (no chão)",
-    "Achei uma carteira em frente à estação e entreguei no posto policial.",
-    "Verbo do Grupo I (拾います)."
-  ],
-  "mnn-35-v-to-get-through-on-the-6": [
-    "receber (ligação), completar-se (chamada telefônica)",
-    "Há pouco recebi uma ligação do Sr. Yamada.",
-    "Verbo intransitivo do Grupo I (かかります). Usado como 電話がかかる."
-  ],
-  "mnn-35-v-comfortable-easy-7": [
-    "confortável, fácil, tranquilo",
-    "Estes sapatos são leves e muito confortáveis para caminhar.",
-    "Adjetivo -na."
-  ],
   "mnn-35-v-correct-right-8": [
     "correto, certo",
     "Vamos aprender a ordem correta dos traços dos kanji.",
     "Adjetivo -i."
-  ],
-  "mnn-35-v-rare-uncommon-unusual-9": [
-    "raro, incomum, diferente",
-    "Comi uma fruta incomum durante a viagem.",
-    "Adjetivo -i."
-  ],
-  "mnn-35-v-person-respectful-equi-10": [
-    "pessoa (forma respeitosa de 人)",
-    "Quem é aquela pessoa?",
-    "Substantivo respeitoso para 人. Sempre acompanha この/その/あの/どの."
   ],
   "mnn-35-v-over-there-the-other-s-11": [
     "do outro lado, lá adiante, lá longe",
@@ -1891,10 +1861,6 @@
   "mnn-35-v-island-12": [
     "ilha",
     "Fui de barco a uma ilha tranquila."
-  ],
-  "mnn-35-v-village-13": [
-    "vila, aldeia, povoado",
-    "Há um pequeno vilarejo no fundo das montanhas."
   ],
   "mnn-35-v-port-harbor-14": [
     "porto",
@@ -1916,10 +1882,6 @@
     "escalada, montanhismo, subir montanha",
     "No fim de semana vou fazer trilha na montanha com meus amigos."
   ],
-  "mnn-35-v-hiking-19": [
-    "caminhada em trilha, hiking",
-    "Se o tempo estiver bom, vamos fazer uma caminhada na trilha."
-  ],
   "mnn-35-v-chance-opportunity-20": [
     "oportunidade, chance",
     "Se surgir uma oportunidade, gostaria muito de visitar Hokkaido.",
@@ -1933,14 +1895,6 @@
     "círculo, marca de certo (○)",
     "Faça um círculo nas frases corretas, por favor."
   ],
-  "mnn-35-v-operation-of-a-machine-23": [
-    "operação, manuseio (de máquina/aparelho)",
-    "Esta máquina é muito fácil de operar."
-  ],
-  "mnn-35-v-method-way-24": [
-    "método, maneira, forma",
-    "Estou procurando um método eficiente para memorizar kanji."
-  ],
   "mnn-35-v-equipment-facilities-25": [
     "equipamento, instalações, estrutura",
     "A biblioteca nova tem instalações completas."
@@ -1953,29 +1907,13 @@
     "barbante, cordão, cordinha",
     "Amarrei bem os jornais velhos com barbante."
   ],
-  "mnn-35-v-lid-cover-cap-28": [
-    "tampa",
-    "Feche a tampa da panela e espere cinco minutos, por favor."
-  ],
   "mnn-35-v-leaf-29": [
     "folha (de árvore/planta)",
     "Quando o outono chega, as folhas das árvores ficam vermelhas e amarelas."
   ],
-  "mnn-35-v-a-piece-of-music-song-30": [
-    "música, canção, peça musical",
-    "Por mais vezes que eu ouça esta música, não enjoo dela."
-  ],
-  "mnn-35-v-pleasure-enjoyment-loo-31": [
-    "prazer, expectativa boa, estar ansioso por",
-    "Estou muito animado para a viagem do fim de semana."
-  ],
   "mnn-35-v-more-32": [
     "mais",
     "Poderia falar um pouquinho mais devagar, por favor?"
-  ],
-  "mnn-35-v-first-to-begin-with-33": [
-    "primeiro, para começar, inicialmente",
-    "Primeiro, vou explicar a programação de hoje."
   ],
   "mnn-35-v-in-that-case-if-so-34": [
     "nesse caso, sendo assim, então",
@@ -2018,35 +1956,10 @@
     "Reuni os documentos necessários para o pedido de visto.",
     "Adjetivo -na."
   ],
-  "mnn-36-v-to-be-delivered-arrive-1": [
-    "chegar, ser entregue (encomendas/correspondência)",
-    "A encomenda que pedi ontem já chegou.",
-    "Verbo intransitivo do Grupo I (届きます). Usado como 荷物が届く."
-  ],
-  "mnn-36-v-to-participate-in-atte-2": [
-    "participar de, comparecer a",
-    "Estou planejando participar do torneio de tênis no mês que vem.",
-    "Verbo do Grupo II (出ます). Usado como 試合に出る."
-  ],
-  "mnn-36-v-to-type-on-a-keyboard-3": [
-    "digitar (no teclado/computador)",
-    "Passei a conseguir digitar rápido em japonês no computador.",
-    "Verbo do Grupo I (打ちます)."
-  ],
   "mnn-36-v-to-save-money-4": [
     "economizar, juntar dinheiro, poupar",
     "Estou economizando um pouquinho todo mês para viajar.",
     "Verbo do Grupo III (貯金します)."
-  ],
-  "mnn-36-v-to-gain-weight-get-fat-5": [
-    "engordar, ganhar peso",
-    "Acabei engordando um pouco por falta de exercício.",
-    "Verbo do Grupo I (太ります)."
-  ],
-  "mnn-36-v-to-lose-weight-get-sli-6": [
-    "emagrecer, perder peso",
-    "Desde que passei a caminhar todos os dias, emagreci três quilos.",
-    "Verbo do Grupo II (やせます)."
   ],
   "mnn-36-v-to-pass-a-time-hour-7": [
     "passar (de um horário)",
@@ -2057,34 +1970,6 @@
     "acostumar-se a, habituar-se a",
     "Finalmente fui me acostumando aos costumes do dia a dia no Japão.",
     "Verbo do Grupo II (慣れます). Usa a partícula に: 習慣に慣れる."
-  ],
-  "mnn-36-v-hard-tough-solid-9": [
-    "duro, firme, rígido",
-    "Este pão está um pouco duro, mas é gostoso.",
-    "Adjetivo -i."
-  ],
-  "mnn-36-v-soft-tender-10": [
-    "macio, mole, tenro",
-    "Como cozinhei bem, a carne está super macia.",
-    "Adjetivo -i. Também escrito 柔らかい."
-  ],
-  "mnn-36-v-electronic-11": [
-    "eletrônico (~)",
-    "Ter um dicionário eletrônico é muito prático para pesquisar kanji.",
-    "Prefixo: 電子辞書 (dicionário eletrônico), 電子メール (e-mail)."
-  ],
-  "mnn-36-v-portable-mobile-12": [
-    "portátil, móvel (~)",
-    "Acabei esquecendo meu telefone celular em casa.",
-    "Prefixo: 携帯電話 (telefone celular)."
-  ],
-  "mnn-36-v-factory-13": [
-    "fábrica",
-    "Fui a uma fábrica de automóveis para fazer uma visita guiada."
-  ],
-  "mnn-36-v-health-14": [
-    "saúde",
-    "Procuro comer verduras todas as manhãs pela minha saúde."
   ],
   "mnn-36-v-kendo-japanese-fencing-15": [
     "kendō (esgrima tradicional japonesa)",
@@ -2132,11 +2017,6 @@
     "ultimamente, nos últimos dias",
     "Ultimamente as noites têm ficado mais frescas."
   ],
-  "mnn-36-v-at-a-time-each-26": [
-    "de ~ em ~, ~ por vez, ~ cada",
-    "Memorizo cinco palavras novas por dia.",
-    "Liga-se após quantidades: 少しずつ (pouco a pouco), 一つずつ (um de cada vez)."
-  ],
   "mnn-36-v-guest-customer-polite-27": [
     "cliente, convidado(a) (forma polida)",
     "Senhor(a), por favor, por aqui para o seu assento."
@@ -2150,11 +2030,6 @@
     "natação",
     "Faço natação duas vezes por semana pela saúde."
   ],
-  "mnn-36-v-and-so-on-giving-examp-30": [
-    "~ ou ~, coisas como ~ e ~",
-    "Nos dias de folga, costumo ler, assistir a filmes e coisas assim.",
-    "Equivalente coloquial/falado de 〜や〜など."
-  ],
   "mnn-36-v-to-challenge-try-somet-31": [
     "desafiar-se, tentar algo novo",
     "Este ano vou tentar prestar um novo exame de certificação.",
@@ -2167,10 +2042,6 @@
   "mnn-36-v-vehicle-means-of-trans-33": [
     "veículo, meio de transporte",
     "O shinkansen (trem-bala) é um meio de transporte emblemático do Japão."
-  ],
-  "mnn-36-v-history-34": [
-    "história",
-    "Pesquisei em livros sobre a história dos meios de transporte."
   ],
   "mnn-36-v-th-century-35": [
     "século ~",
@@ -2198,23 +2069,9 @@
     "Os caminhões transportam verduras frescas para o mercado.",
     "Verbo do Grupo I (運びます)."
   ],
-  "mnn-36-v-to-fly-41": [
-    "voar",
-    "Graças aos irmãos Wright, os seres humanos também passaram a conseguir voar pelo céu.",
-    "Verbo do Grupo I (飛びます)."
-  ],
-  "mnn-36-v-safe-42": [
-    "seguro",
-    "Esta rua é bem iluminada e segura mesmo à noite.",
-    "Adjetivo -na."
-  ],
   "mnn-36-v-space-universe-43": [
     "espaço, universo",
     "Talvez um dia chegue a época em que possamos viajar ao espaço."
-  ],
-  "mnn-36-v-earth-44": [
-    "Terra (planeta)",
-    "Dizem que a Terra vista do espaço é muito azul."
   ],
   "mnn-37-v-to-praise-1": [
     "elogiar",
@@ -2230,11 +2087,6 @@
     "convidar, chamar para ir junto",
     "Fui convidado por um amigo para um show.",
     "Verbo do Grupo I (誘います)."
-  ],
-  "mnn-37-v-to-wake-someone-up-4": [
-    "acordar (alguém)",
-    "Hoje de manhã minha mãe me acordou às seis horas.",
-    "Verbo transitivo do Grupo I (起こします). Par de 起きる."
   ],
   "mnn-37-v-to-invite-formally-e-g-5": [
     "convidar (formalmente, ex.: para casamento/festa)",
@@ -2301,11 +2153,6 @@
     "Uma nova estrela foi descoberta por cientistas japoneses.",
     "Verbo do Grupo III (発見します)."
   ],
-  "mnn-37-v-to-design-plan-archite-18": [
-    "projetar, desenhar (arquitetura/engenharia)",
-    "Este museu de arte foi projetado por um arquiteto famoso.",
-    "Verbo do Grupo III (設計します)."
-  ],
   "mnn-37-v-rice-uncooked-19": [
     "arroz (cru/em grão)",
     "O saquê é feito a partir de arroz."
@@ -2334,52 +2181,9 @@
     "policial",
     "Perguntei o caminho a um policial no cruzamento."
   ],
-  "mnn-37-v-architect-26": [
-    "arquiteto(a)",
-    "Aquele arquiteto é famoso por construções que usam madeira."
-  ],
-  "mnn-37-v-scientist-27": [
-    "cientista",
-    "Muitos cientistas estão se dedicando às questões ambientais."
-  ],
-  "mnn-37-v-manga-comic-28": [
-    "mangá, história em quadrinhos",
-    "Os mangás japoneses são lidos no mundo inteiro."
-  ],
   "mnn-37-v-all-over-the-world-29": [
     "no mundo inteiro, pelo mundo todo",
     "Pessoas do mundo inteiro assistem às Olimpíadas."
-  ],
-  "mnn-37-v-by-passive-agent-for-c-30": [
-    "por ~ (agente da passiva para criações/descobertas)",
-    "“O Conto de Genji” foi escrito por Murasaki Shikibu.",
-    "Usado em vez de に para autores, inventores e criadores."
-  ],
-  "mnn-37-v-to-reclaim-land-from-s-31": [
-    "aterrar (terreno sobre o mar)",
-    "O Aeroporto de Kansai foi construído aterrando o mar.",
-    "Verbo do Grupo II (埋め立てます)."
-  ],
-  "mnn-37-v-technology-technique-32": [
-    "tecnologia, técnica",
-    "A tecnologia arquitetônica do Japão é muito bem avaliada no mundo."
-  ],
-  "mnn-37-v-land-plot-of-land-33": [
-    "terreno, terra",
-    "Era necessário um terreno amplo para construir o aeroporto."
-  ],
-  "mnn-37-v-noise-pollution-34": [
-    "poluição sonora, barulho excessivo",
-    "Como foi construído sobre o mar, não há problema de poluição sonora."
-  ],
-  "mnn-37-v-to-use-utilize-35": [
-    "utilizar, usar",
-    "Todos os dias muitas pessoas utilizam este aeroporto.",
-    "Verbo do Grupo III (利用します)."
-  ],
-  "mnn-37-v-access-transport-conne-36": [
-    "acesso, conexão de transporte",
-    "O acesso da estação até o hotel é muito prático."
   ],
   "mnn-37-v-gorgeous-luxurious-37": [
     "luxuoso, suntuoso, esplêndido",
@@ -2411,5 +2215,355 @@
   "mnn-37-v-mouse-rat-43": [
     "rato, camundongo",
     "Dizem que, graças ao Gato Adormecido (Nemuri-neko), não há um único rato ali."
+  ],
+  "mnn-34-v-supotsu-kurabu-2ed": [
+    "academia de ginástica",
+    "Vou à academia de ginástica três vezes por semana depois do trabalho.",
+    "Substantivo estrangeiro em katakana."
+  ],
+  "mnn-34-v-oshiro-2ed": [
+    "castelo",
+    "No mês que vem, planejo ir ver o castelo de Himeji com um amigo.",
+    "Substantivo. Frequentemente usado com o prefixo polido お."
+  ],
+  "mnn-34-v-shouyu-2ed": [
+    "molho de soja",
+    "Por favor, coma este sashimi com molho de soja.",
+    "Substantivo. Costuma ser escrito em hiragana no dia a dia."
+  ],
+  "mnn-34-v-soosu-2ed": [
+    "molho, molho inglês",
+    "O croquete fica delicioso quando se coloca molho por cima.",
+    "Substantivo em katakana. No Japão costuma referir-se a molho inglês ou molho espesso para frituras."
+  ],
+  "mnn-34-v-okyakusan-2ed": [
+    "visitante, cliente, freguês",
+    "Hoje vem um visitante importante, por isso limpei a sala.",
+    "Substantivo polido. Pode ser usado sem さん como お客 em referência geral."
+  ],
+  "mnn-34-v-ka-or-pattern-2ed": [
+    "〜 ou 〜",
+    "No café da manhã eu sempre como pão ou arroz.",
+    "Estrutura com partícula que liga dois ou mais substantivos como alternativas."
+  ],
+  "mnn-34-v-sadou-2ed": [
+    "cerimônia do chá",
+    "Estou aprendendo cerimônia do chá na universidade e estudando a cultura japonesa.",
+    "Substantivo que se refere à arte tradicional japonesa do chá."
+  ],
+  "mnn-34-v-ocha-o-tateru-2ed": [
+    "preparar o chá (na cerimônia do chá)",
+    "Tentei preparar o chá exatamente como o professor ensinou.",
+    "Expressão verbal do Grupo II. Refere-se especificamente a bater o chá verde em pó."
+  ],
+  "mnn-34-v-sakini-2ed": [
+    "antes de, primeiro",
+    "Com licença por sair primeiro. Até amanhã.",
+    "Advérbio que indica antes, primeiro ou à frente de alguém."
+  ],
+  "mnn-34-v-noseru-2ed": [
+    "colocar, carregar",
+    "Coloquei o bolo sobre o prato e levei para a mesa.",
+    "Verbo transitivo do Grupo II. Usa に para a superfície e を para o objeto colocado."
+  ],
+  "mnn-34-v-korede-iidesuka-2ed": [
+    "Assim, está bem?",
+    "Preenchi o documento, assim está bem?",
+    "Expressão polida de conversação usada para pedir confirmação."
+  ],
+  "mnn-34-v-ikagadesuka-2ed": [
+    "Que tal?",
+    "Preparei um chá quente, que tal?",
+    "Equivalente polido de どうですか, usado para oferecer algo ou pedir opinião."
+  ],
+  "mnn-34-v-oyakodonburi-2ed": [
+    "prato típico japonês que consiste de tigela de arroz com frango e ovo",
+    "Fiz oyakodon para o almoço hoje.",
+    "Substantivo. Literalmente tigela de pais e filhos, referindo-se ao frango e ao ovo."
+  ],
+  "mnn-34-v-counter-bun-2ed": [
+    "porção(ões) (termo usado para indicar quantidade)",
+    "Hoje à noite fiz curry para três porções.",
+    "Sufixo usado para indicar porção, parte ou quantidade correspondente."
+  ],
+  "mnn-34-v-counter-guramu-2ed": [
+    "grama(s)",
+    "Comprei duzentos gramas de frango no supermercado.",
+    "Unidade de medida em katakana usada para peso em gramas."
+  ],
+  "mnn-34-v-counter-ko-2ed": [
+    "unidade(s) (sufixo de contagem usado para contar pequenos objetos)",
+    "Sobraram três ovos na geladeira.",
+    "Sufixo de contagem usado para pequenos objetos, como ovos, maçãs ou cebolas."
+  ],
+  "mnn-34-v-tamanegi-2ed": [
+    "cebola",
+    "Corte a cebola bem fina e depois coloque na panela.",
+    "Substantivo. Frequentemente escrito em hiragana."
+  ],
+  "mnn-34-v-yonbun-no-ichi-2ed": [
+    "um quarto (1/4)",
+    "Use apenas um quarto de cebola.",
+    "Expressão de fração. Denominador + 分の + numerador."
+  ],
+  "mnn-34-v-tekitouna-ookisani-2ed": [
+    "em tamanho adequado",
+    "Por favor, corte os legumes em um tamanho adequado.",
+    "Expressão muito usada em receitas. 適当な é um adjetivo-na."
+  ],
+  "mnn-34-v-nabe-2ed": [
+    "panela",
+    "Coloque água e temperos na panela e misture.",
+    "Substantivo. Refere-se a uma panela ou a um cozido servido nela."
+  ],
+  "mnn-34-v-hi-fire-2ed": [
+    "fogo",
+    "Quando terminar de cozinhar, não deixe de apagar o fogo.",
+    "Substantivo. Usado tanto para fogo quanto para a chama do fogão."
+  ],
+  "mnn-34-v-hini-kakeru-2ed": [
+    "levar ao fogo",
+    "Depois de colocar todos os ingredientes, leve a panela ao fogo.",
+    "Expressão verbal do Grupo II usada na culinária."
+  ],
+  "mnn-34-v-nieru-2ed": [
+    "ser cozido",
+    "Quando os legumes estiverem bem cozidos e macios, acrescente o ovo.",
+    "Verbo intransitivo do Grupo II. O par transitivo é 煮る (cozinhar)."
+  ],
+  "mnn-34-v-donburi-2ed": [
+    "tigela",
+    "Por favor, sirva o arroz quente na tigela.",
+    "Substantivo. Refere-se a uma tigela funda usada para pratos com arroz ou macarrão."
+  ],
+  "mnn-34-v-tatsu-time-2ed": [
+    "passar (o tempo)",
+    "Já se passaram três anos desde que vim para o Japão.",
+    "Verbo intransitivo do Grupo I usado para a passagem do tempo."
+  ],
+  "mnn-35-v-naoru-2ed": [
+    "sarar, curar-se (doença) / ser consertado, ser reparado (avaria)",
+    "Depois que tomei remédio e descansei bem, meu resfriado sarou.",
+    "Verbo intransitivo do Grupo I. Usa-se 治る para saúde e 直る para consertos."
+  ],
+  "mnn-35-v-kurikku-suru-2ed": [
+    "clicar",
+    "Quando quiser ver a próxima página, clique aqui por favor.",
+    "Verbo do Grupo III (verbo com する) vindo do inglês."
+  ],
+  "mnn-35-v-nyuuryoku-suru-2ed": [
+    "digitar, fazer input",
+    "Digite a senha na tela e depois aperte o botão.",
+    "Verbo do Grupo III usado para inserir texto ou dados no computador."
+  ],
+  "mnn-35-v-rekishi-35-2ed": [
+    "história",
+    "Em Kyoto há muitos templos com uma longa história.",
+    "Substantivo."
+  ],
+  "mnn-35-v-furigana-2ed": [
+    "kana (leitura de kanji)",
+    "Como este kanji é difícil, deixei o furigana escrito.",
+    "Substantivo. Pequenos caracteres em kana que indicam a leitura de um kanji."
+  ],
+  "mnn-35-v-rebaa-2ed": [
+    "alavanca",
+    "Se você puxar esta alavanca para baixo, a máquina para.",
+    "Substantivo em katakana."
+  ],
+  "mnn-35-v-kii-2ed": [
+    "tecla",
+    "Depois de digitar os caracteres, aperte a tecla Enter no final.",
+    "Substantivo em katakana que se refere a uma tecla de teclado."
+  ],
+  "mnn-35-v-suihanki-2ed": [
+    "panela elétrica de arroz",
+    "Comprei uma panela elétrica de arroz nova, então posso comer arroz delicioso todos os dias.",
+    "Substantivo."
+  ],
+  "mnn-35-v-mukashi-2ed": [
+    "antigamente",
+    "Ouvi dizer que antigamente esta região era uma aldeia tranquila.",
+    "Substantivo e expressão de tempo."
+  ],
+  "mnn-35-v-korede-owarimashou-2ed": [
+    "Vamos encerrando por aqui.",
+    "Já deu a hora, então vamos encerrando a aula de hoje por aqui.",
+    "Expressão polida fixa usada para concluir uma aula, reunião ou atividade."
+  ],
+  "mnn-35-v-saa-35-2ed": [
+    "Não sei. / Que será? (expressão usada quando não se sabe bem a resposta)",
+    "Será que vai chover amanhã? Não sei, não vi a previsão do tempo.",
+    "Interjeição usada quando o falante não tem certeza sobre a questão."
+  ],
+  "mnn-35-v-shu-vermilion-2ed": [
+    "vermelho alaranjado",
+    "O portal do santuário está pintado de um belo vermelho alaranjado.",
+    "Substantivo que se refere à cor vermelho-alaranjada tradicional de santuários."
+  ],
+  "mnn-35-v-kankei-35-2ed": [
+    "relação",
+    "Há uma relação profunda entre este problema e o assunto de antes.",
+    "Substantivo. Muito usado na estrutura 〜に関係がある (ter relação com 〜)."
+  ],
+  "mnn-36-v-au-accident-2ed": [
+    "sofrer (um acidente)",
+    "Ontem sofri um acidente de bicicleta no cruzamento.",
+    "Verbo intransitivo do Grupo I. Usado com に, como em 事故にあう (sofrer um acidente)."
+  ],
+  "mnn-36-v-kusaru-2ed": [
+    "apodrecer (comida)",
+    "No verão a comida estraga rápido, então coloque na geladeira por favor.",
+    "Verbo intransitivo do Grupo I."
+  ],
+  "mnn-36-v-juudou-2ed": [
+    "judô",
+    "Meu irmão mais velho pratica judô continuamente desde o ensino médio.",
+    "Substantivo."
+  ],
+  "mnn-36-v-rasshu-2ed": [
+    "rush, pico",
+    "No horário de pico da manhã os trens ficam muito lotados.",
+    "Substantivo em katakana abreviado de rush hour."
+  ],
+  "mnn-36-v-kyoku-36-2ed": [
+    "música",
+    "Recentemente consegui passar a tocar esta música no piano.",
+    "Substantivo. Também usado como contador de músicas (一曲, 二曲)."
+  ],
+  "mnn-36-v-hotondo-2ed": [
+    "quase tudo (em frases afirmativas), quase nada (em frases negativas)",
+    "Estive ocupado, então quase não assisti televisão esta semana.",
+    "Advérbio. Significa quase tudo em frases afirmativas e quase nada em frases negativas."
+  ],
+  "mnn-36-v-shite-irasshaimasu-2ed": [
+    "estar fazendo, fazer (expressão respeitosa de しています)",
+    "O professor Yamada ainda está fazendo pesquisa na universidade.",
+    "Expressão polida respeitosa (sonkeigo) correspondente a しています."
+  ],
+  "mnn-36-v-chigau-2ed": [
+    "ser diferente",
+    "Os costumes do dia a dia são diferentes dependendo do país.",
+    "Verbo intransitivo do Grupo I."
+  ],
+  "mnn-36-v-tsukatte-irassharun-desune-2ed": [
+    "Usa 〜, não é? (expressão respeitosa de 使っているんですね)",
+    "O senhor usa este dicionário todos os dias, não é?",
+    "Expressão respeitosa de conversação que combina いらっしゃる com んですね."
+  ],
+  "mnn-36-v-mezurashii-36-2ed": [
+    "raro, incomum",
+    "Ganhei um doce incomum de lembrança de viagem.",
+    "Adjetivo-i."
+  ],
+  "mnn-36-v-riyou-suru-36-2ed": [
+    "usar, utilizar, aproveitar",
+    "Para ir ao trabalho eu sempre utilizo o metrô.",
+    "Verbo do Grupo III. Um pouco mais formal que 使う, muito usado para serviços e instalações."
+  ],
+  "mnn-36-v-jiyuuni-2ed": [
+    "livremente",
+    "Qualquer pessoa pode ler livremente os livros desta biblioteca.",
+    "Forma adverbial do adjetivo-na 自由な (livre)."
+  ],
+  "mnn-37-v-insutanto-raamen-2ed": [
+    "talharim instantâneo",
+    "O talharim instantâneo foi inventado no Japão.",
+    "Substantivo em katakana."
+  ],
+  "mnn-37-v-suffix-juu-2ed": [
+    "todo o 〜",
+    "O anime japonês hoje é assistido no mundo todo.",
+    "Sufixo ligado a lugares ou períodos de tempo para indicar em todo o 〜."
+  ],
+  "mnn-37-v-counter-seiki-2ed": [
+    "século 〜",
+    "Este edifício foi construído no século dezenove.",
+    "Sufixo de contagem usado para séculos."
+  ],
+  "mnn-37-v-nanigo-2ed": [
+    "que idioma",
+    "Que idioma é falado no Brasil?",
+    "Substantivo interrogativo formado por 何 (qual) e 語 (idioma)."
+  ],
+  "mnn-37-v-dareka-2ed": [
+    "alguém",
+    "Tenho a impressão de que alguém bateu na porta agora há pouco.",
+    "Pronome indefinido formado por だれ (quem) mais か."
+  ],
+  "mnn-37-v-yokattadesune-2ed": [
+    "Que bom, não?",
+    "Você passou na prova direitinho? Que bom, não?",
+    "Expressão polida fixa usada para demonstrar alegria ou alívio por uma boa notícia."
+  ],
+  "mnn-37-v-minasama-2ed": [
+    "senhoras e senhores (expressão respeitosa de みなさん)",
+    "Senhoras e senhores, muito obrigado por comparecerem hoje.",
+    "Substantivo muito polido usado para se dirigir a uma plateia, visitantes ou clientes."
+  ],
+  "mnn-37-v-yakeru-37-2ed": [
+    "incendiar-se (a casa)",
+    "O templo antigo acabou se incendiando no fogo.",
+    "Verbo intransitivo do Grupo II. Também usado para alimentos assados ou grelhados."
+  ],
+  "mnn-37-v-sonogo-2ed": [
+    "após isso, depois disso, posteriormente",
+    "O prédio incendiou-se, mas foi reconstruído logo depois disso.",
+    "Advérbio de tempo formal muito usado em narrações e explicações escritas."
+  ],
+  "mnn-37-v-sekai-isan-2ed": [
+    "Patrimônio Mundial",
+    "O templo Kinkaku-ji está registrado como Patrimônio Mundial.",
+    "Substantivo."
+  ],
+  "mnn-37-v-no-hitotsu-2ed": [
+    "um(a) dos(das) 〜",
+    "O Monte Fuji é uma das montanhas que representam o Japão.",
+    "Expressão nominal usada para indicar um elemento de um conjunto."
+  ],
+  "mnn-37-v-kiniro-2ed": [
+    "dourado",
+    "Iluminado pelo pôr do sol, o mar brilhava em tom dourado.",
+    "Substantivo. Modifica outro substantivo com の (金色の)."
+  ],
+  "mnn-37-v-honmono-2ed": [
+    "de verdade, autêntico",
+    "Ouvi dizer que este quadro não é uma cópia, é autêntico.",
+    "Substantivo. Modifica outro substantivo com の (本物の)."
+  ],
+  "mnn-37-v-kin-gold-2ed": [
+    "ouro",
+    "Ouro de verdade é usado neste relógio.",
+    "Substantivo que se refere ao metal ouro."
+  ],
+  "mnn-37-v-counter-kiro-2ed": [
+    "quilogramas, quilômetros",
+    "Da minha casa até a estação dá cerca de dois quilômetros a pé.",
+    "Unidade de medida em katakana. O contexto indica se significa quilogramas ou quilômetros."
+  ],
+  "mnn-37-v-utsukushii-2ed": [
+    "bonito, belo, lindo",
+    "As montanhas numa manhã de neve são realmente belas.",
+    "Adjetivo-i. Mais elegante ou literário do que きれいな."
+  ],
+  "mnn-37-v-iitsutae-2ed": [
+    "tradição, lenda",
+    "Nesta aldeia ainda resta uma antiga lenda.",
+    "Substantivo derivado de 言い伝える (transmitir oralmente de geração em geração)."
+  ],
+  "mnn-37-v-shikashi-2ed": [
+    "mas",
+    "Pratiquei muitas vezes. Mas ainda não consigo tocar bem.",
+    "Conjunção usada no início da frase. Mais formal do que でも."
+  ],
+  "mnn-37-v-sono-ato-2ed": [
+    "após isso, depois disso, posteriormente",
+    "Assisti a um filme e, depois disso, fui jantar com um amigo.",
+    "Expressão de tempo usada tanto na fala quanto na escrita."
+  ],
+  "mnn-37-v-ippikimo-imasen-2ed": [
+    "Não há nenhum (animal pequeno).",
+    "Desde que começamos a criar um gato, não há nenhum rato em casa.",
+    "Expressão negativa fixa com o contador 匹 (para animais pequenos) mais も e verbo negativo."
   ]
 }

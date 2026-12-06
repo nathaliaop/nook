@@ -80,23 +80,6 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     },
   },
   {
-    id: "mnn33-vocab-eigyouchuu",
-    unitId: "mnn-33",
-    language: "JP",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: "MNN II Trans. p.46",
-    payload: {
-      word: "営業中",
-      reading: "えいぎょうちゅう",
-      meaning: "open for business",
-      contextSentence: "入口に「営業中」と書いてあります。",
-      exampleSentence: "その店は夜十時まで営業中です。",
-      exampleEnglish: "That shop is open for business until 10 PM.",
-      askHint: "The suffix 〜中 (ちゅう) marks an ongoing state: 使用中 (in use), 会議中 (in a meeting), 営業中 (open).",
-    },
-  },
-  {
     id: "mnn33-vocab-chuui",
     unitId: "mnn-33",
     language: "JP",
