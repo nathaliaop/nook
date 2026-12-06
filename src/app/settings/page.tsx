@@ -134,53 +134,6 @@ export default function SettingsPage() {
     );
   };
 
-  const canShareBackupFile =
-    hydrated &&
-    typeof navigator !== "undefined" &&
-    typeof navigator.share === "function" &&
-    typeof navigator.canShare === "function" &&
-    typeof File !== "undefined" &&
-    (() => {
-      try {
-        return navigator.canShare({
-          files: [new File(["{}"], "nook-backup.json", { type: "application/json" })],
-        });
-      } catch {
-        return false;
-      }
-    })();
-
-  const handleShareBackup = async () => {
-    setBackupError(null);
-    setBackupNotice(null);
-    const now = new Date();
-    const filename = formatBackupFilename(now);
-    const payload = createBackupPayload(state, now, {
-      readingProgress,
-      customReadings,
-      customVideos,
-    });
-    const file = new File([JSON.stringify(payload, null, 2)], filename, {
-      type: "application/json",
-    });
-    try {
-      await navigator.share({
-        title: filename,
-        files: [file],
-      });
-      setBackupNotice(isPt ? `${filename} compartilhado.` : `Shared ${filename}.`);
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
-      }
-      setBackupError(
-        isPt
-          ? "Não foi possível abrir o compartilhamento neste dispositivo. Use Baixar."
-          : "Unable to open the share sheet on this device. Use Download instead."
-      );
-    }
-  };
-
   const handleEmailBackup = async () => {
     setBackupError(null);
     setBackupNotice(null);
@@ -841,7 +794,7 @@ export default function SettingsPage() {
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -901,32 +854,6 @@ export default function SettingsPage() {
                         ? "E-mail"
                         : "Email"}
                   </span>
-                </button>
-              )}
-              {canShareBackupFile && (
-                <button
-                  type="button"
-                  onClick={handleShareBackup}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="18" cy="5" r="3" />
-                    <circle cx="6" cy="12" r="3" />
-                    <circle cx="18" cy="19" r="3" />
-                    <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
-                    <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
-                  </svg>
-                  <span>{isPt ? "Compartilhar" : "Share"}</span>
                 </button>
               )}
               <button
