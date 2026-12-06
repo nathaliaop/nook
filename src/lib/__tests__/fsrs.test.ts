@@ -1267,12 +1267,12 @@ describe("FSRS binary scheduler & queue", () => {
 
     expect(stats.totalUnlocked).toBe(9);
     expect(stats.known).toBe(1);
-    expect(stats.maintenance).toBe(1);
+    expect(stats.maintenance).toBe(3); // m-active + vp-4 + sp-4 (<21d)
     expect(stats.weakSpots).toBe(1);
-    expect(stats.sprint).toBe(3);
-    expect(stats.vocabPrep).toBe(2);
+    expect(stats.sprint).toBe(2);
+    expect(stats.vocabPrep).toBe(1);
     expect(stats.unreviewed).toBe(1);
-    expect(stats.sprintSteps).toEqual([1, 0, 1, 0, 1]);
-    expect(stats.vocabPrepSteps).toEqual([1, 0, 0, 0, 1]);
+    expect(stats.sprintSteps).toEqual([1, 0, 1, 0]);
+    expect(stats.vocabPrepSteps).toEqual([1, 0, 0, 0]);
   });
 });

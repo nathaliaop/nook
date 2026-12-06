@@ -1080,16 +1080,17 @@ export interface CardLifecycleStats {
   sprint: number;
   vocabPrep: number;
   unreviewed: number;
-  sprintSteps: [number, number, number, number, number];
-  vocabPrepSteps: [number, number, number, number, number];
+  sprintSteps: [number, number, number, number];
+  vocabPrepSteps: [number, number, number, number];
   weakSpots: number;
 }
 
 /**
  * Partition all unlocked Study cards into mutually exclusive stages:
- * - Vocab prep (with 0x to 4x step counts)
- * - Sprint (with 0x to 4x step counts)
- * - Reviewed Maintenance: Perennials (known, 21d+), Active (maintenance, <21d), and Weak spots (zero overlap)
+ * - Vocab prep (0x to 3x still in progress)
+ * - Sprint (0x to 3x still in progress)
+ * - Reviewed Maintenance: Perennials (known, 21d+), Active (maintenance, <21d), and Weak spots (zero overlap);
+ *   includes 4x Sprint/Vocab prep cards since they now surface in the Maintenance slot when due.
  * - Unreviewed (completed Maintenance lessons waiting for first review)
  */
 export function computeCardLifecycleStats(params: {
@@ -1117,8 +1118,8 @@ export function computeCardLifecycleStats(params: {
   let sprint = 0;
   let vocabPrep = 0;
   let unreviewed = 0;
-  const sprintSteps: [number, number, number, number, number] = [0, 0, 0, 0, 0];
-  const vocabPrepSteps: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  const sprintSteps: [number, number, number, number] = [0, 0, 0, 0];
+  const vocabPrepSteps: [number, number, number, number] = [0, 0, 0, 0];
 
   for (const item of params.items) {
     if (isStudyStreamExcludedType(item.exerciseType)) continue;
@@ -1130,21 +1131,20 @@ export function computeCardLifecycleStats(params: {
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
     const rev = params.reviewStates[item.id];
-    if (status === "vocab_prep") {
+    const rightCount = Math.max(0, rev?.sprintRightCount ?? 0);
+    if (status === "vocab_prep" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       vocabPrep += 1;
-      const step = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev?.sprintRightCount ?? 0));
-      vocabPrepSteps[step] += 1;
-    } else if (status === "sprint") {
+      vocabPrepSteps[rightCount] += 1;
+    } else if (status === "sprint" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       sprint += 1;
-      const step = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev?.sprintRightCount ?? 0));
-      sprintSteps[step] += 1;
-    } else if (!rev || rev.isBacklogTrickle) {
+      sprintSteps[rightCount] += 1;
+    } else if (status === "maintenance" && (!rev || rev.isBacklogTrickle)) {
       unreviewed += 1;
     } else {
       const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);
       if (isRecent || isRecurring) {
         weakSpots += 1;
-      } else if ((rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+      } else if ((rev?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
         known += 1;
       } else {
         maintenance += 1;

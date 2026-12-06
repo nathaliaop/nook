@@ -108,7 +108,7 @@ export function GardenCardStats() {
           ? stats.sprint
           : stats.vocabPrep;
 
-  const renderStepBreakdown = (steps: [number, number, number, number, number], total: number) => {
+  const renderStepBreakdown = (steps: [number, number, number, number], total: number) => {
     if (total === 0) {
       return (
         <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
@@ -116,15 +116,14 @@ export function GardenCardStats() {
         </p>
       );
     }
-    const [w1, w2, w3, w4] = computeBarWidths(
-      [steps[1], steps[2], steps[3], steps[4], steps[0]],
+    const [w1, w2, w3] = computeBarWidths(
+      [steps[1], steps[2], steps[3], steps[0]],
       total
     );
     const activeSteps = [
       { idx: 1, count: steps[1], color: ramp[3], width: w1 },
       { idx: 2, count: steps[2], color: ramp[2], width: w2 },
-      { idx: 3, count: steps[3], color: ramp[1], width: w3 },
-      { idx: 4, count: steps[4], color: ramp[0], width: w4 },
+      { idx: 3, count: steps[3], color: ramp[0], width: w3 },
     ];
 
     return (
