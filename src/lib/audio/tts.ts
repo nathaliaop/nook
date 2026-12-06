@@ -119,3 +119,59 @@ export function speakText(
   window.speechSynthesis.speak(utter);
   return true;
 }
+
+const PURE_JP_KANA_RE = /^[\u3040-\u309f\u30a0-\u30ffー〜～・\s、。！？?!]+$/;
+const HAS_KANJI_RE = /[\u4e00-\u9fff]/;
+
+function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boolean): string | null {
+  if (!reading) return null;
+  let candidate = reading
+    .replace(/\[[^\]]*\]/g, "")
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .trim();
+  if (!keepSlashes && /[\/／]/.test(candidate)) {
+    candidate = candidate.split(/[\/／]/)[0]?.trim() ?? "";
+  }
+  if (!candidate || !PURE_JP_KANA_RE.test(candidate)) return null;
+  return candidate;
+}
+
+/**
+ * Resolve the safest string to pass to TTS for a Vocab card.
+ * For Japanese, prefer the kana reading when available so homographs like
+ * 十分 (じゅうぶん "enough" vs じゅっぷん "10 minutes") are pronounced accurately.
+ */
+export function resolveVocabSpeechText(
+  word: string,
+  reading: string | undefined,
+  language: Language
+): string {
+  if (language !== "JP") return word;
+  const wordHasSlash = /[\/／]/.test(word);
+  const cleanReading = cleanJpReadingForSpeech(reading, wordHasSlash);
+  return cleanReading ?? word;
+}
+
+/**
+ * Resolve a Vocab example sentence for TTS, substituting a multi-character kanji
+ * target word with its kana reading when standalone (not bordered by other kanji)
+ * so TTS does not misread homographs like 十分 in 時間はまだ十分ありますから.
+ */
+export function resolveVocabExampleSpeechText(
+  exampleSentence: string,
+  word: string,
+  reading: string | undefined,
+  language: Language
+): string {
+  if (language !== "JP" || !exampleSentence || !word) return exampleSentence;
+  const cleanWord = word.trim();
+  if (cleanWord.length < 2 || !HAS_KANJI_RE.test(cleanWord) || /[\/／\[\]（）()]/.test(cleanWord)) {
+    return exampleSentence;
+  }
+  const cleanReading = cleanJpReadingForSpeech(reading, false);
+  if (!cleanReading) return exampleSentence;
+
+  const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
+  const re = new RegExp(`(?<![\\u4e00-\\u9fff])${escaped}(?![\\u4e00-\\u9fff])`, "g");
+  return exampleSentence.replace(re, cleanReading);
+}

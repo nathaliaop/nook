@@ -31,7 +31,11 @@ import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { getLocalizedDailyPhrase, getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
-import { speakText } from "@/lib/audio/tts";
+import {
+  resolveVocabExampleSpeechText,
+  resolveVocabSpeechText,
+  speakText,
+} from "@/lib/audio/tts";
 import {
   getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
@@ -789,7 +793,11 @@ export function StudyStream() {
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
     lastVocabAutoPlayedRef.current = cardKey;
-    const spoken = p.word;
+    const spoken = resolveVocabSpeechText(
+      p.word,
+      p.reading,
+      currentItem.language
+    );
     const timer = window.setTimeout(() => {
       speakText(spoken, currentItem.language);
     }, 120);
@@ -1868,7 +1876,11 @@ export function StudyStream() {
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                       {revealed && (
                         <ListenButton
-                          text={displayWord}
+                          text={resolveVocabSpeechText(
+                            displayWord,
+                            overrides?.front ? undefined : p.reading,
+                            currentItem.language
+                          )}
                           language={currentItem.language}
                           label={t.common.listen}
                         />
@@ -1923,7 +1935,17 @@ export function StudyStream() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => speakText(p.exampleSentence, currentItem.language)}
+                              onClick={() =>
+                                speakText(
+                                  resolveVocabExampleSpeechText(
+                                    p.exampleSentence,
+                                    displayWord,
+                                    overrides?.front ? undefined : p.reading,
+                                    currentItem.language
+                                  ),
+                                  currentItem.language
+                                )
+                              }
                               title={
                                 locale === "pt"
                                   ? "Ouvir frase de exemplo"

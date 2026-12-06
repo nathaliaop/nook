@@ -119,4 +119,33 @@ describe("Audio-first Listening exercises", () => {
       }
     }
   });
+
+  it("uses kana reading for Japanese Vocab TTS to prevent homograph misreads like 十分 (じゅうぶん vs じゅっぷん)", async () => {
+    const { resolveVocabSpeechText, resolveVocabExampleSpeechText } = await import(
+      "@/lib/audio/tts"
+    );
+
+    expect(resolveVocabSpeechText("十分", "じゅうぶん", "JP")).toBe("じゅうぶん");
+    expect(resolveVocabSpeechText("毎月", "まいげつ / まいつき", "JP")).toBe("まいげつ");
+    expect(resolveVocabSpeechText("bonjour", "", "FR")).toBe("bonjour");
+
+    expect(
+      resolveVocabExampleSpeechText(
+        "時間はまだ十分ありますから、急がなくても大丈夫です。",
+        "十分",
+        "じゅうぶん",
+        "JP"
+      )
+    ).toBe("時間はまだじゅうぶんありますから、急がなくても大丈夫です。");
+
+    // Does not substitute inside a larger compound kanji word like 三十分
+    expect(
+      resolveVocabExampleSpeechText(
+        "毎日三十分歩きます。",
+        "十分",
+        "じゅうぶん",
+        "JP"
+      )
+    ).toBe("毎日三十分歩きます。");
+  });
 });
