@@ -553,4 +553,44 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     timeOnly = removeStudyCalendarActivity(timeOnly, "2026-12-05", "read:story-2");
     expect(timeOnly["2026-12-05"]?.timeSeconds).toEqual({ read: 300 });
   });
+
+  it("merges offline multi-device study time additively without double-counting", () => {
+    // Two devices study offline on the same day in the same category
+    const phoneLog = recordStudyCalendarDuration(undefined, "2026-12-05", "study", 1200, "d_phone");
+    const laptopLog = recordStudyCalendarDuration(undefined, "2026-12-05", "study", 900, "d_laptop");
+
+    const merged = mergeStudyCalendarLogs(phoneLog, laptopLog);
+    expect(merged["2026-12-05"]?.timeSeconds).toEqual({ study: 2100 });
+    expect(merged["2026-12-05"]?.timeByDevice).toEqual({
+      d_phone: { study: 1200 },
+      d_laptop: { study: 900 },
+    });
+
+    // Repeated syncs are idempotent (zero double-counting)
+    const remerged = mergeStudyCalendarLogs(merged, merged);
+    expect(remerged["2026-12-05"]?.timeSeconds).toEqual({ study: 2100 });
+
+    // Adding more time on one device after sync increments only that device
+    const afterMorePhone = recordStudyCalendarDuration(merged, "2026-12-05", "study", 300, "d_phone");
+    const mergedAgain = mergeStudyCalendarLogs(afterMorePhone, merged);
+    expect(mergedAgain["2026-12-05"]?.timeSeconds).toEqual({ study: 2400 });
+
+    // Legacy pre-upgrade timeSeconds migrates once without losing or doubling base time
+    const legacyBase = {
+      "2026-12-05": {
+        effortPoints: 100,
+        cardsReviewed: 5,
+        timeSeconds: { study: 600 },
+      },
+    };
+    const legacyPhone = recordStudyCalendarDuration(legacyBase, "2026-12-05", "study", 1200, "d_phone");
+    const legacyLaptop = recordStudyCalendarDuration(legacyBase, "2026-12-05", "study", 900, "d_laptop");
+    const legacyMerged = mergeStudyCalendarLogs(legacyPhone, legacyLaptop);
+    expect(legacyMerged["2026-12-05"]?.timeSeconds).toEqual({ study: 2700 });
+    expect(legacyMerged["2026-12-05"]?.timeByDevice).toEqual({
+      legacy: { study: 600 },
+      d_phone: { study: 1200 },
+      d_laptop: { study: 900 },
+    });
+  });
 });

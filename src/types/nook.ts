@@ -311,6 +311,8 @@ export interface StudyCalendarDayRecord {
   activities?: StudyCalendarActivityEntry[];
   /** Active study seconds tracked per surface (pauses when tab hidden or idle). */
   timeSeconds?: Partial<Record<StudyTimeCategory, number>>;
+  /** Per-device breakdown of active study seconds so multi-device sync merges additively without double-counting. */
+  timeByDevice?: Record<string, Partial<Record<StudyTimeCategory, number>>>;
 }
 
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;

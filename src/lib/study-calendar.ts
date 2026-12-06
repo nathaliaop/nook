@@ -100,6 +100,28 @@ function sanitizeActivityEntry(raw: unknown): StudyCalendarActivityEntry | null 
   };
 }
 
+const MAX_DAILY_CATEGORY_SECONDS = 16 * 3600;
+const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const DEVICE_ID_STORAGE_KEY = "nook_study_device_id";
+const LEGACY_DEVICE_ID = "legacy";
+
+export function getOrCreateStudyDeviceId(): string {
+  if (typeof window === "undefined") return LEGACY_DEVICE_ID;
+  try {
+    const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing && DEVICE_ID_RE.test(existing)) return existing;
+    const rand =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const nextId = `d_${rand}`;
+    window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, nextId);
+    return nextId;
+  } catch {
+    return LEGACY_DEVICE_ID;
+  }
+}
+
 function sanitizeTimeSeconds(
   raw: unknown
 ): Partial<Record<StudyTimeCategory, number>> | undefined {
@@ -111,11 +133,80 @@ function sanitizeTimeSeconds(
     const val = obj[cat];
     if (typeof val === "number" && Number.isFinite(val) && val > 0) {
       // Cap single-day single-category duration at 16h to guard against malformed inputs
-      out[cat] = Math.min(16 * 3600, Math.round(val));
+      out[cat] = Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(val));
       hasAny = true;
     }
   }
   return hasAny ? out : undefined;
+}
+
+function sanitizeTimeByDevice(
+  raw: unknown
+): Record<string, Partial<Record<StudyTimeCategory, number>>> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: Record<string, Partial<Record<StudyTimeCategory, number>>> = {};
+  let count = 0;
+  for (const [deviceId, devVal] of Object.entries(obj)) {
+    if (!DEVICE_ID_RE.test(deviceId)) continue;
+    const cleanMap = sanitizeTimeSeconds(devVal);
+    if (!cleanMap) continue;
+    out[deviceId] = cleanMap;
+    count += 1;
+    if (count >= 32) break;
+  }
+  return count > 0 ? out : undefined;
+}
+
+function sumTimeByDevice(
+  byDevice: Record<string, Partial<Record<StudyTimeCategory, number>>> | undefined
+): Partial<Record<StudyTimeCategory, number>> | undefined {
+  if (!byDevice) return undefined;
+  const totals: Partial<Record<StudyTimeCategory, number>> = {};
+  let hasAny = false;
+  for (const cat of STUDY_TIME_CATEGORIES) {
+    let sum = 0;
+    for (const devMap of Object.values(byDevice)) {
+      const v = devMap[cat];
+      if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+        sum += v;
+      }
+    }
+    if (sum > 0) {
+      totals[cat] = Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(sum));
+      hasAny = true;
+    }
+  }
+  return hasAny ? totals : undefined;
+}
+
+function normalizeTimeByDevice(
+  rec: Pick<StudyCalendarDayRecord, "timeSeconds" | "timeByDevice"> | undefined
+): Record<string, Partial<Record<StudyTimeCategory, number>>> | undefined {
+  const byDevice: Record<string, Partial<Record<StudyTimeCategory, number>>> = {};
+  if (rec?.timeByDevice) {
+    for (const [devId, devMap] of Object.entries(rec.timeByDevice)) {
+      byDevice[devId] = { ...devMap };
+    }
+  }
+  if (rec?.timeSeconds) {
+    const accounted = sumTimeByDevice(byDevice);
+    for (const cat of STUDY_TIME_CATEGORIES) {
+      const total = rec.timeSeconds[cat] ?? 0;
+      const already = accounted?.[cat] ?? 0;
+      if (total > already) {
+        const diff = total - already;
+        byDevice[LEGACY_DEVICE_ID] = {
+          ...(byDevice[LEGACY_DEVICE_ID] ?? {}),
+          [cat]: Math.min(
+            MAX_DAILY_CATEGORY_SECONDS,
+            (byDevice[LEGACY_DEVICE_ID]?.[cat] ?? 0) + diff
+          ),
+        };
+      }
+    }
+  }
+  return Object.keys(byDevice).length > 0 ? byDevice : undefined;
 }
 
 export function sumStudyTimeSeconds(
@@ -185,7 +276,11 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
     }
     const activities =
       activitiesMap.size > 0 ? Array.from(activitiesMap.values()) : undefined;
-    const timeSeconds = sanitizeTimeSeconds(obj.timeSeconds);
+    const rawTimeSeconds = sanitizeTimeSeconds(obj.timeSeconds);
+    const timeByDevice = sanitizeTimeByDevice(obj.timeByDevice);
+    const timeSeconds = timeByDevice
+      ? sumTimeByDevice(normalizeTimeByDevice({ timeSeconds: rawTimeSeconds, timeByDevice }))
+      : rawTimeSeconds;
 
     if (
       effortPoints > 0 ||
@@ -207,6 +302,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
           : {}),
         ...(activities ? { activities } : {}),
         ...(timeSeconds ? { timeSeconds } : {}),
+        ...(timeByDevice ? { timeByDevice } : {}),
       };
     }
   }
@@ -257,15 +353,36 @@ export function mergeStudyCalendarLogs(
       }
     }
 
-    const mergedTime: Partial<Record<StudyTimeCategory, number>> = {};
-    let hasTime = false;
-    for (const cat of STUDY_TIME_CATEGORIES) {
-      const maxSec = Math.max(a.timeSeconds?.[cat] ?? 0, b.timeSeconds?.[cat] ?? 0);
-      if (maxSec > 0) {
-        mergedTime[cat] = maxSec;
-        hasTime = true;
+    // Merge per-device counters via per-device max (CRDT G-Counter), then sum across devices
+    const aDevices = normalizeTimeByDevice(a);
+    const bDevices = normalizeTimeByDevice(b);
+    const allDeviceIds = new Set([
+      ...Object.keys(aDevices ?? {}),
+      ...Object.keys(bDevices ?? {}),
+    ]);
+    const mergedByDevice: Record<string, Partial<Record<StudyTimeCategory, number>>> = {};
+    for (const devId of allDeviceIds) {
+      const devMerged: Partial<Record<StudyTimeCategory, number>> = {};
+      let devHasTime = false;
+      for (const cat of STUDY_TIME_CATEGORIES) {
+        const maxSec = Math.max(
+          aDevices?.[devId]?.[cat] ?? 0,
+          bDevices?.[devId]?.[cat] ?? 0
+        );
+        if (maxSec > 0) {
+          devMerged[cat] = maxSec;
+          devHasTime = true;
+        }
+      }
+      if (devHasTime) {
+        mergedByDevice[devId] = devMerged;
       }
     }
+    const hasDeviceTime = Object.keys(mergedByDevice).length > 0;
+    const mergedTime = hasDeviceTime ? sumTimeByDevice(mergedByDevice) : undefined;
+    const keepByDevice =
+      hasDeviceTime &&
+      (Boolean(a.timeByDevice) || Boolean(b.timeByDevice) || allDeviceIds.size > 1);
 
     const languages = langSet.size > 0 ? Array.from(langSet) : undefined;
     const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
@@ -281,7 +398,8 @@ export function mergeStudyCalendarLogs(
         : {}),
       ...(graduatedUnitIds ? { graduatedUnitIds } : {}),
       ...(activities ? { activities } : {}),
-      ...(hasTime ? { timeSeconds: mergedTime } : {}),
+      ...(mergedTime ? { timeSeconds: mergedTime } : {}),
+      ...(keepByDevice ? { timeByDevice: mergedByDevice } : {}),
     };
   }
 
@@ -292,23 +410,32 @@ export function recordStudyCalendarDuration(
   log: StudyCalendarLog | undefined,
   dateKey: string,
   category: StudyTimeCategory,
-  secondsDelta: number
+  secondsDelta: number,
+  deviceId: string = LEGACY_DEVICE_ID
 ): StudyCalendarLog {
   const cleanDelta = Math.round(secondsDelta);
   if (!DATE_KEY_RE.test(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
     return sanitizeStudyCalendarLog(log);
   }
+  const cleanDeviceId = DEVICE_ID_RE.test(deviceId) ? deviceId : LEGACY_DEVICE_ID;
   const clean = sanitizeStudyCalendarLog(log);
   const existing = clean[dateKey] ?? { effortPoints: 0, cardsReviewed: 0 };
-  const nextTime: Partial<Record<StudyTimeCategory, number>> = {
-    ...(existing.timeSeconds ?? {}),
-    [category]: Math.min(16 * 3600, (existing.timeSeconds?.[category] ?? 0) + cleanDelta),
+  const nextByDevice = normalizeTimeByDevice(existing) ?? {};
+  const prevDevMap = nextByDevice[cleanDeviceId] ?? {};
+  nextByDevice[cleanDeviceId] = {
+    ...prevDevMap,
+    [category]: Math.min(
+      MAX_DAILY_CATEGORY_SECONDS,
+      (prevDevMap[category] ?? 0) + cleanDelta
+    ),
   };
+  const nextTime = sumTimeByDevice(nextByDevice);
   return {
     ...clean,
     [dateKey]: {
       ...existing,
-      timeSeconds: nextTime,
+      ...(nextTime ? { timeSeconds: nextTime } : {}),
+      timeByDevice: nextByDevice,
     },
   };
 }
@@ -351,6 +478,9 @@ export function recordStudyCalendarEffort(
       : {}),
     ...(prev?.timeSeconds && Object.keys(prev.timeSeconds).length > 0
       ? { timeSeconds: prev.timeSeconds }
+      : {}),
+    ...(prev?.timeByDevice && Object.keys(prev.timeByDevice).length > 0
+      ? { timeByDevice: prev.timeByDevice }
       : {}),
   };
 
@@ -399,6 +529,9 @@ export function recordStudyCalendarActivity(
         : {}),
       ...(prev?.timeSeconds && Object.keys(prev.timeSeconds).length > 0
         ? { timeSeconds: prev.timeSeconds }
+        : {}),
+      ...(prev?.timeByDevice && Object.keys(prev.timeByDevice).length > 0
+        ? { timeByDevice: prev.timeByDevice }
         : {}),
       activities: nextActivities,
     },

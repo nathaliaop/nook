@@ -75,6 +75,7 @@ import {
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
 import {
+  getOrCreateStudyDeviceId,
   recordStudyCalendarActivity,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
@@ -1776,7 +1777,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           prev.settings.studyCalendar,
           today,
           category,
-          secondsDelta
+          secondsDelta,
+          getOrCreateStudyDeviceId()
         ),
       };
       const nextState: NookStoreState = {
