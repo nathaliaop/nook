@@ -765,6 +765,64 @@ describe("FSRS binary scheduler & queue", () => {
     ]);
   });
 
+  it("orders Sprint cards missed -> due (1x to 3x) -> unseen (0x) and surfaces due 4x Sprint cards in the Maintenance slot", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const past = new Date("2026-11-27T12:00:00Z");
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "sprint",
+    };
+
+    const spUnseen: StudyItem = { ...items[0], id: "sp-unseen", unitId: "mnn-33" };
+    const spDue1x: StudyItem = { ...items[0], id: "sp-due-1x", unitId: "mnn-33" };
+    const spMissed: StudyItem = { ...items[0], id: "sp-missed", unitId: "mnn-33" };
+    const sp4xDue: StudyItem = { ...items[0], id: "sp-4x-due", unitId: "mnn-33" };
+
+    const revDue1x: ReviewState = {
+      ...createInitialReviewState("sp-due-1x", { now: past }),
+      sprintRightCount: 1,
+      fsrsCard: {
+        ...createInitialReviewState("sp-due-1x", { now: past }).fsrsCard,
+        due: past,
+      },
+    };
+    const revMissed: ReviewState = {
+      ...createInitialReviewState("sp-missed", { now: past }),
+      sprintRightCount: 0,
+      lapseCount: 1,
+    };
+    const rev4xDue: ReviewState = {
+      ...createInitialReviewState("sp-4x-due", { now: past }),
+      sprintRightCount: SPRINT_MASTERY_THRESHOLD,
+      fsrsCard: {
+        ...createInitialReviewState("sp-4x-due", { now: past }).fsrsCard,
+        due: past,
+      },
+    };
+
+    const queue = buildStudyQueue({
+      units,
+      unitStates,
+      items: [spUnseen, spDue1x, spMissed, sp4xDue],
+      reviewStates: {
+        "sp-due-1x": revDue1x,
+        "sp-missed": revMissed,
+        "sp-4x-due": rev4xDue,
+      },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+
+    // Sprint slot puts missed first, then due 1x, and weaves the due 4x card into the 3rd (Maintenance) slot
+    // ahead of unseen 0x in the next cycle
+    expect(queue.map((i) => i.id)).toEqual([
+      "sp-missed",
+      "sp-due-1x",
+      "sp-4x-due",
+      "sp-unseen",
+    ]);
+  });
+
   it("hides AI-only transform and produce cards when aiEnabled is false and allows unit graduation without them", () => {
     const now = new Date("2026-11-28T12:00:00Z");
     const produceItem: StudyItem = {
@@ -1081,8 +1139,19 @@ describe("FSRS binary scheduler & queue", () => {
     });
     expect(sprintQueue.map((i) => i.id)).toEqual(["item-jp-transform"]);
 
-    // Future-due grammar card in vocab_prep does not trigger getNextDueDate
+    // Future-due grammar card in vocab_prep is excluded from getNextDueDate,
+    // while the 4x vocab card still reports its real future FSRS due date
     const futureGrammarRev = gradeBinaryReview(undefined, "item-jp-transform", true, { now });
+    const nextDueGrammarOnly = getNextDueDate({
+      unitStates,
+      items,
+      reviewStates: { "item-jp-transform": futureGrammarRev },
+      langFilter: "JP",
+      quickOnly: false,
+      now,
+    });
+    expect(nextDueGrammarOnly).toBeNull();
+
     const nextDue = getNextDueDate({
       unitStates,
       items,
@@ -1091,7 +1160,7 @@ describe("FSRS binary scheduler & queue", () => {
       quickOnly: false,
       now,
     });
-    expect(nextDue).toBeNull();
+    expect(nextDue?.getTime()).toBe(new Date(vocabRev!.fsrsCard.due).getTime());
   });
 
   it("uses pure FSRS scheduling for vocab_prep and sprint and resets sprintRightCount to 0 on miss", () => {

@@ -886,11 +886,14 @@ export function buildStudyQueue(params: {
     return interleaveTier(sorted);
   }
 
-  // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen trickle).
-  // Cards already mastered in Sprint / Vocab prep (>= 4x Right) and cards whose FSRS due date is in the
-  // future are excluded from the default stream so you can truly reach "All caught up for now".
-  const vocabPrepDue: StudyItem[] = [];
-  const sprintDue: StudyItem[] = [];
+  // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen cards).
+  // Cards whose FSRS due date is in the future are excluded from the default stream so you can
+  // truly reach "All caught up for now". Cards that hit 4x Right in Sprint / Vocab prep leave
+  // their active slot immediately (future due date) and later surface in due Maintenance when due.
+  const vocabPrepReview: StudyItem[] = [];
+  const vocabPrepNew: StudyItem[] = [];
+  const sprintReview: StudyItem[] = [];
+  const sprintNew: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
   const trickle: StudyItem[] = [];
 
@@ -899,15 +902,22 @@ export function buildStudyQueue(params: {
     const rev = params.reviewStates[item.id];
     if (status === "sprint" || status === "vocab_prep") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
-        continue; // Already mastered in Sprint / Vocab prep; waits for lesson graduation or Sprint flip
+        if (rev && hydrateCard(rev.fsrsCard).due.getTime() <= now.getTime()) {
+          dueMaint.push(item);
+        }
+        continue;
       }
-      const bucket = status === "vocab_prep" ? vocabPrepDue : sprintDue;
-      if (!rev || rev.sprintRightCount === 0) {
-        bucket.push(item);
+      const reviewBucket = status === "vocab_prep" ? vocabPrepReview : sprintReview;
+      const newBucket = status === "vocab_prep" ? vocabPrepNew : sprintNew;
+      if (!rev || (rev.sprintRightCount === 0 && rev.lapseCount === 0)) {
+        newBucket.push(item);
+      } else if (rev.sprintRightCount === 0) {
+        // Recently missed (lapseCount > 0): keep immediately eligible at the front of reviewBucket
+        reviewBucket.push(item);
       } else {
         const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
         if (dueMs <= now.getTime()) {
-          bucket.push(item);
+          reviewBucket.push(item);
         }
       }
     } else if (!rev || rev.isBacklogTrickle) {
@@ -920,15 +930,15 @@ export function buildStudyQueue(params: {
     }
   }
 
-  // Recently missed active-tier items stay at the front of their exercise bucket
+  // Recently missed active-tier items stay at the front of their due review bucket
   const sortLapsedFirst = (a: StudyItem, b: StudyItem) => {
     const lapseA = params.reviewStates[a.id]?.lapseCount ?? 0;
     const lapseB = params.reviewStates[b.id]?.lapseCount ?? 0;
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
     return 0;
   };
-  vocabPrepDue.sort(sortLapsedFirst);
-  sprintDue.sort(sortLapsedFirst);
+  vocabPrepReview.sort(sortLapsedFirst);
+  sprintReview.sort(sortLapsedFirst);
 
   // Reverse-chronological backlog trickle: newest completed lessons first
   trickle.sort((a, b) => {
@@ -937,13 +947,17 @@ export function buildStudyQueue(params: {
     return orderB - orderA;
   });
 
+  const vocabPrepQueue = [
+    ...interleaveTier(vocabPrepReview),
+    ...interleaveTier(vocabPrepNew),
+  ];
+  const sprintQueue = [
+    ...interleaveTier(sprintReview),
+    ...interleaveTier(sprintNew),
+  ];
   const maintQueue = [...interleaveTier(dueMaint), ...interleaveTier(trickle)];
 
-  return weaveStudyTiers(
-    interleaveTier(vocabPrepDue),
-    interleaveTier(sprintDue),
-    maintQueue
-  );
+  return weaveStudyTiers(vocabPrepQueue, sprintQueue, maintQueue);
 }
 
 /**
@@ -995,13 +1009,6 @@ export function getNextDueDate(params: {
       if (deferMs > now.getTime() && deferMs < earliestMs) {
         earliestMs = deferMs;
       }
-      continue;
-    }
-
-    if (
-      (status === "sprint" || status === "vocab_prep") &&
-      rev.sprintRightCount >= SPRINT_MASTERY_THRESHOLD
-    ) {
       continue;
     }
 
