@@ -103,31 +103,14 @@ export function GardenCardStats() {
     { key: "vocab", label: "Vocab" },
   ];
 
-  const subtitle =
+  const activeTotal =
     tab === "all"
-      ? isPt
-        ? "Visão geral"
-        : "Overview"
+      ? stats.totalUnlocked
       : tab === "maint"
-        ? `${formatNum(reviewedMaintTotal, locale)} ${isPt ? "cartões" : "cards"}`
+        ? reviewedMaintTotal
         : tab === "sprint"
-          ? `${formatNum(stats.sprint, locale)} ${isPt ? "cartões" : "cards"}`
-          : `${formatNum(stats.vocabPrep, locale)} ${isPt ? "cartões" : "cards"}`;
-
-  const footnote =
-    tab === "all"
-      ? null
-      : tab === "maint"
-        ? isPt
-          ? "Perenes são cartões agendados para 21+ dias. Pontos fracos fazem parte da Manutenção."
-          : "Perennials are cards scheduled 21+ days out. Weak spots are part of Maintenance."
-        : tab === "sprint"
-          ? isPt
-            ? "Cartões em 4x concluíram o Sprint e aguardam a conclusão da lição."
-            : "Cards at 4x are finished for Sprint and wait for the lesson to graduate."
-          : isPt
-            ? "Cartões em 4x concluíram o Vocabulário e seguem prontos para o Sprint."
-            : "Cards at 4x are finished for Vocab prep and carry over into Sprint.";
+          ? stats.sprint
+          : stats.vocabPrep;
 
   const renderStepBars = (steps: [number, number, number, number, number], total: number) => {
     if (total === 0) {
@@ -169,20 +152,15 @@ export function GardenCardStats() {
   return (
     <section className="space-y-3">
       {/* Outside-the-card section heading matching Almanac, Tending now, and Greenhouse */}
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Raízes" : "Roots"}
-        </h2>
-        <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-          {formatNum(stats.totalUnlocked, locale)} total
-        </span>
-      </div>
+      <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+        {isPt ? "Raízes" : "Roots"}
+      </h2>
 
       <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Quiet top-right tabs matching AiCreditsCard */}
+        {/* Active tab total on left, quiet tabs on right */}
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-medium text-[var(--nook-ink-muted)]">
-            {subtitle}
+          <span className="truncate font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
+            {formatNum(activeTotal, locale)} total
           </span>
           <div className="flex shrink-0 items-center gap-1" role="tablist">
             {tabOptions.map((opt) => {
@@ -403,10 +381,6 @@ export function GardenCardStats() {
 
         {tab === "vocab" && renderStepBars(stats.vocabPrepSteps, stats.vocabPrep)}
       </div>
-
-      {footnote && (
-        <p className="px-1 text-xs text-[var(--nook-ink-subtle)]">{footnote}</p>
-      )}
     </section>
   );
 }
