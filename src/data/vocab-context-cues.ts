@@ -119,4 +119,15 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   // かかる (take time/cost money vs phone call comes in)
   "mnn-11-v-to-take-time-cost-mo-2": "時間がかかる",
   "mnn-35-v-to-get-through-on-the-6": "電話がかかる",
+
+  // Polysemous 2nd-Edition L34-L50 verbs
+  "mnn-34-v-sasu": "傘をさす",
+  "mnn-36-v-au-accident-2ed": "事故にあう",
+  "mnn-37-v-yakeru-37-2ed": "うちが焼ける",
+  "mnn-38-v-tsuku-lie-2ed": "うそをつく",
+  "mnn-39-v-suit-match-fit-2ed": "服が合う",
+  "mnn-40-v-appear-on-exam-2ed": "問題が出る",
+  "mnn-42-v-be-paid-bonus-2ed": "ボーナスが出る",
+  "mnn-46-v-mnn-46-v-yakeru-2ed": "パンが焼ける",
+  "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶をいれる",
 };

@@ -243,6 +243,14 @@ export function mergeCatalogItems(
   for (const i of remote) {
     if (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")) continue;
     if (i.unitId.startsWith("defi-1-")) continue;
+    if (
+      i.unitId.startsWith("mnn-") &&
+      i.exerciseType === "vocab" &&
+      !i.id.startsWith("custom-") &&
+      !i.id.startsWith("doc-")
+    ) {
+      continue;
+    }
     if (validUnitIds && !validUnitIds.has(i.unitId)) continue;
     if (!byId.has(i.id)) {
       byId.set(i.id, i);
