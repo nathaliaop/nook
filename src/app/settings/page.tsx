@@ -146,6 +146,30 @@ export default function SettingsPage() {
         customReadings,
         customVideos,
       });
+      let calendarReads = 0;
+      let calendarWatches = 0;
+      for (const day of Object.values(state.settings.studyCalendar ?? {})) {
+        for (const act of day.activities ?? []) {
+          if (act.kind === "read") calendarReads += 1;
+          else if (act.kind === "watch") calendarWatches += 1;
+        }
+      }
+      const completedReadingCount =
+        readingProgress.completedIds.length +
+        Object.entries(readingProgress.completedChapters).reduce(
+          (sum, [id, chapters]) =>
+            readingProgress.completedIds.includes(id) ? sum : sum + chapters.length,
+          0
+        );
+      const summary = {
+        studiedLessons: Object.values(state.unitStates).filter((s) => s !== "locked").length,
+        studiedCards: Object.keys(state.reviewStates).length,
+        gardenBlooms: state.gardenBlooms.length,
+        essays: state.compositions.filter((c) => !c.prompt.startsWith("[Chat] ")).length,
+        voiceChats: state.compositions.filter((c) => c.prompt.startsWith("[Chat] ")).length,
+        reads: Math.max(completedReadingCount, calendarReads),
+        watches: calendarWatches,
+      };
       const res = await fetch("/api/backup/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -153,6 +177,7 @@ export default function SettingsPage() {
           filename,
           content: JSON.stringify(payload, null, 2),
           uiLocale,
+          summary,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {

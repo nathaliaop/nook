@@ -4,15 +4,132 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
+interface BackupEmailSummary {
+  studiedLessons?: number;
+  studiedCards?: number;
+  gardenBlooms?: number;
+  essays?: number;
+  voiceChats?: number;
+  reads?: number;
+  watches?: number;
+}
+
+function safeCount(val: unknown): number {
+  return typeof val === "number" && Number.isFinite(val) && val >= 0
+    ? Math.round(val)
+    : 0;
+}
+
+const AMP = String.fromCharCode(38);
+const SEMI = String.fromCharCode(59);
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll(AMP, `${AMP}amp${SEMI}`)
+    .replaceAll("<", `${AMP}lt${SEMI}`)
+    .replaceAll(">", `${AMP}gt${SEMI}`)
+    .replaceAll('"', `${AMP}quot${SEMI}`);
+}
+
+function buildBackupEmailHtml(params: {
+  isPt: boolean;
+  dateLabel: string;
+  filename: string;
+  summary: Required<BackupEmailSummary>;
+}): string {
+  const { isPt, dateLabel, filename, summary } = params;
+  const fmt = (n: number) => n.toLocaleString(isPt ? "pt-BR" : "en-US");
+
+  const rows: Array<[string, string]> = [
+    [isPt ? "Lições estudadas" : "Studied lessons", fmt(summary.studiedLessons)],
+    [isPt ? "Cartões estudados" : "Studied cards", fmt(summary.studiedCards)],
+    [isPt ? "Florações no jardim" : "Garden blooms", fmt(summary.gardenBlooms)],
+    [isPt ? "Redações" : "Essays", fmt(summary.essays)],
+    [isPt ? "Conversas por voz" : "Voice chats", fmt(summary.voiceChats)],
+    [isPt ? "Leituras" : "Reads", fmt(summary.reads)],
+    [isPt ? "Vídeos" : "Watches", fmt(summary.watches)],
+  ];
+
+  const rowsHtml = rows
+    .map(
+      ([label, val]) => `
+        <tr>
+          <td style="padding:4px 0;font-size:13px;color:#6f7872;">${escapeHtml(label)}</td>
+          <td align="right" style="padding:4px 0;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#1f2922;font-variant-numeric:tabular-nums;">${escapeHtml(val)}</td>
+        </tr>`
+    )
+    .join("");
+
+  const headline = isPt
+    ? "Seu backup de progresso está em anexo"
+    : "Your progress backup is attached";
+  const intro = isPt
+    ? "Guarde este arquivo com segurança. Ele contém todo o seu agendamento FSRS, florações do jardim, leituras, vídeos e configurações."
+    : "Keep this file safe. It holds your full FSRS schedule, garden blooms, readings, videos, and settings.";
+  const restoreNote = isPt
+    ? "Para restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar."
+    : "To restore anytime, open nook -> Settings -> Backup -> Restore.";
+
+  return `<!DOCTYPE html>
+<html lang="${isPt ? "pt-BR" : "en"}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f5f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2922;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:460px;margin:0 auto;">
+    <tr>
+      <td style="background-color:#ffffff;border:1px solid #e4e2da;border-radius:16px;padding:24px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:16px">
+          <tr>
+            <td style="font-size:15px;font-weight:600;color:#1f2922;">
+              <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:#5a8f69;vertical-align:middle;margin-right:8px;"></span>nook
+            </td>
+            <td align="right" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#6f7872;">
+              ${escapeHtml(dateLabel)}
+            </td>
+          </tr>
+        </table>
+
+        <div style="font-size:15px;font-weight:600;color:#1f2922;margin-bottom:6px;">
+          ${escapeHtml(headline)}
+        </div>
+        <p style="margin:0 0 18px 0;font-size:13px;line-height:1.55;color:#5c655f;">
+          ${escapeHtml(intro)}
+        </p>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8f7f3;border:1px solid #e8e6de;border-radius:12px;padding:12px 16px;margin-bottom:18px;">
+          ${rowsHtml}
+        </table>
+
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#6f7872;">
+          ${escapeHtml(restoreNote)}
+        </p>
+        <p style="margin:8px 0 0 0;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#8c958f;">
+          ${escapeHtml(filename)}
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 export async function POST(req: Request) {
   await connection();
 
-  let body: { filename?: unknown; content?: unknown; uiLocale?: unknown };
+  let body: {
+    filename?: unknown;
+    content?: unknown;
+    uiLocale?: unknown;
+    summary?: BackupEmailSummary;
+  };
   try {
     body = (await req.json()) as {
       filename?: unknown;
       content?: unknown;
       uiLocale?: unknown;
+      summary?: BackupEmailSummary;
     };
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
@@ -69,10 +186,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const now = new Date();
   const rawFilename =
     typeof body.filename === "string" && body.filename.trim()
       ? body.filename.trim()
-      : `nook-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      : `nook-backup-${now.toISOString().slice(0, 10)}.json`;
   const filename = rawFilename.replace(/[^a-zA-Z0-9._-]/g, "");
   const content = typeof body.content === "string" ? body.content : "";
 
@@ -87,6 +205,33 @@ export async function POST(req: Request) {
     );
   }
 
+  const summary: Required<BackupEmailSummary> = {
+    studiedLessons: safeCount(body.summary?.studiedLessons),
+    studiedCards: safeCount(body.summary?.studiedCards),
+    gardenBlooms: safeCount(body.summary?.gardenBlooms),
+    essays: safeCount(body.summary?.essays),
+    voiceChats: safeCount(body.summary?.voiceChats),
+    reads: safeCount(body.summary?.reads),
+    watches: safeCount(body.summary?.watches),
+  };
+
+  const dateLabel = new Intl.DateTimeFormat(isPt ? "pt-BR" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "America/Sao_Paulo",
+  }).format(now);
+
+  const subject = isPt
+    ? `Backup do nook: ${dateLabel}`
+    : `nook backup: ${dateLabel}`;
+
+  const text = isPt
+    ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nConversas por voz: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
+    : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nVoice chats: ${summary.voiceChats}\nReads: ${summary.reads}\nWatches: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
+
+  const html = buildBackupEmailHtml({ isPt, dateLabel, filename, summary });
+
   const fromEmail =
     process.env.BACKUP_FROM_EMAIL?.trim() || "nook <onboarding@resend.dev>";
 
@@ -100,10 +245,9 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         from: fromEmail,
         to: [user.email],
-        subject: isPt ? `Backup do nook (${filename})` : `Your nook backup (${filename})`,
-        text: isPt
-          ? `Aqui está o seu backup completo do nook (${filename}). Guarde este arquivo com segurança. Você pode restaurá-lo a qualquer momento em Configurações -> Backup -> Restaurar.`
-          : `Here is your full nook progress backup (${filename}). Keep this file safe. You can restore it anytime under Settings -> Backup -> Restore.`,
+        subject,
+        text,
+        html,
         attachments: [
           {
             filename,
