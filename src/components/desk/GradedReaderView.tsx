@@ -590,7 +590,6 @@ export function GradedReaderView({
   const [showAllFurigana, setShowAllFurigana] = useState(false);
   const [peekedWords, setPeekedWords] = useState<Record<string, boolean>>({});
   const [selectionAction, setSelectionAction] = useState<SelectionAction | null>(null);
-  const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [activeEvidence, setActiveEvidence] = useState<{
     paragraphIndex: number;
     start: number;
@@ -1390,7 +1389,6 @@ export function GradedReaderView({
     const clamped = Math.min(Math.max(0, nextIdx), totalChapters - 1);
     setChapterIdx(clamped);
     setPeekedWords({});
-    setGlossaryOpen(false);
     setActiveEvidence(null);
     setCompletionBanner(null);
     if (isBook) {
@@ -2119,49 +2117,6 @@ export function GradedReaderView({
             </div>
           )}
         </div>
-
-        {/* Optional expandable Key words glossary */}
-        {chapter.glossary.length > 0 && (
-          <div className="border-t border-[var(--nook-border)] pt-4">
-            <button
-              type="button"
-              onClick={() => setGlossaryOpen((o) => !o)}
-              className="flex w-full items-center justify-between text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-            >
-              <span>
-                {t.desk.keyWords} ({chapter.glossary.length})
-              </span>
-              <span className="text-[var(--nook-ink-subtle)]">
-                {glossaryOpen ? t.common.hide : t.common.show}
-              </span>
-            </button>
-
-            {glossaryOpen && (
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {chapter.glossary.map((entry, gIdx) => (
-                  <div
-                    key={entry.word}
-                    className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-semibold text-[var(--nook-ink)]">
-                        {entry.word}
-                      </span>
-                      {entry.reading && (
-                        <span className="text-[11px] text-[var(--nook-ink-subtle)]">
-                          {entry.reading}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 text-[var(--nook-ink-muted)]">
-                      {ptChapter?.glossaryMeanings[gIdx] ?? entry.meaning}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* End-of-chapter / story reading comprehension check (JLPT / DELF style) */}
         {chapter.comprehension && chapter.comprehension.length > 0 && (
