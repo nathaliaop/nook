@@ -802,6 +802,8 @@ export function getActiveGardenPlants(
   });
 }
 
+export const WEEKLY_READ_GOAL = 3;
+export const WEEKLY_WATCH_GOAL = 3;
 export const WEEKLY_CHAT_GOAL = 2;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
 export const ESSAY_BLOOM_MIN_SCORE = 60;
@@ -829,15 +831,38 @@ export function isEssayEntry(entry: { prompt: string }): boolean {
   return !entry.prompt.startsWith("[Chat] ");
 }
 
-export function startOfIsoWeekMs(nowMs: number, timeZone?: string): number {
-  const [y, m, d] = todayIsoDate(new Date(nowMs), timeZone).split("-").map(Number);
+export function startOfIsoWeekIsoDate(todayIso: string): string {
+  const [y, m, d] = todayIso.split("-").map(Number);
   const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sun, 1 = Mon, ...
   const diffToMonday = utcDay === 0 ? 6 : utcDay - 1;
   const mondayUtc = new Date(Date.UTC(y, m - 1, d - diffToMonday));
   const my = mondayUtc.getUTCFullYear();
   const mm = String(mondayUtc.getUTCMonth() + 1).padStart(2, "0");
   const md = String(mondayUtc.getUTCDate()).padStart(2, "0");
-  return isoDateStartMs(`${my}-${mm}-${md}`, timeZone);
+  return `${my}-${mm}-${md}`;
+}
+
+export function startOfIsoWeekMs(nowMs: number, timeZone?: string): number {
+  const mondayIso = startOfIsoWeekIsoDate(todayIsoDate(new Date(nowMs), timeZone));
+  return isoDateStartMs(mondayIso, timeZone);
+}
+
+export function countWeeklyCalendarActivities(
+  studyCalendar: Record<string, { activities?: Array<{ kind: "read" | "watch" }> }> | undefined,
+  todayIso: string
+): { reads: number; watches: number } {
+  if (!studyCalendar) return { reads: 0, watches: 0 };
+  const weekStartIso = startOfIsoWeekIsoDate(todayIso);
+  let reads = 0;
+  let watches = 0;
+  for (const [dateKey, day] of Object.entries(studyCalendar)) {
+    if (dateKey < weekStartIso || dateKey > todayIso) continue;
+    for (const act of day.activities ?? []) {
+      if (act.kind === "read") reads += 1;
+      else if (act.kind === "watch") watches += 1;
+    }
+  }
+  return { reads, watches };
 }
 
 export function getMilestoneSpecies(

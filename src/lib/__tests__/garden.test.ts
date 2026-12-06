@@ -7,6 +7,7 @@ import {
   clampPlantStage,
   condenseGardenBlooms,
   countChatUserTurns,
+  countWeeklyCalendarActivities,
   DAILY_EFFORT_TARGET,
   ESSAY_BLOOM_GOAL,
   ESSAY_BLOOM_MIN_SCORE,
@@ -31,6 +32,8 @@ import {
   startOfIsoWeekMs,
   WATCH_VIDEO_EFFORT_POINTS,
   WEEKLY_CHAT_GOAL,
+  WEEKLY_READ_GOAL,
+  WEEKLY_WATCH_GOAL,
 } from "@/lib/garden";
 import { formatSpecialBloomReason } from "@/i18n/pt-garden";
 import type {
@@ -689,5 +692,28 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
         priorCompositions: Array.from({ length: 9 }, () => fullChat("FR")),
       })
     ).toEqual({ speciesId: "mimosa", reason: "Chat Milestone (FR)" });
+  });
+
+  it("counts weekly readings and videos within the current Monday-Sunday ISO week", () => {
+    expect(WEEKLY_READ_GOAL).toBe(3);
+    expect(WEEKLY_WATCH_GOAL).toBe(3);
+
+    // 2026-12-06 is a Sunday -> ISO week starts Monday 2026-11-30
+    const cal = {
+      "2026-11-29": { activities: [{ kind: "read" as const }, { kind: "watch" as const }] }, // prior week
+      "2026-11-30": { activities: [{ kind: "read" as const }] }, // Monday
+      "2026-12-03": { activities: [{ kind: "read" as const }, { kind: "watch" as const }] },
+      "2026-12-06": { activities: [{ kind: "read" as const }, { kind: "watch" as const }] },
+      "2026-12-07": { activities: [{ kind: "watch" as const }] }, // future week
+    };
+
+    expect(countWeeklyCalendarActivities(cal, "2026-12-06")).toEqual({
+      reads: 3,
+      watches: 2,
+    });
+    expect(countWeeklyCalendarActivities(undefined, "2026-12-06")).toEqual({
+      reads: 0,
+      watches: 0,
+    });
   });
 });
