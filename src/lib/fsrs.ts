@@ -1086,9 +1086,11 @@ export interface CardLifecycleStats {
 }
 
 /**
- * Partition all unlocked Study cards into 5 mutually exclusive stages
- * (Known 21d+, Maintenance <21d, Sprint, Vocab prep, Unreviewed) plus
- * 0x to 4x step counts for Sprint / Vocab prep and the Weak spots subset count.
+ * Partition all unlocked Study cards into mutually exclusive stages:
+ * - Vocab prep (with 0x to 4x step counts)
+ * - Sprint (with 0x to 4x step counts)
+ * - Reviewed Maintenance: Perennials (known, 21d+), Active (maintenance, <21d), and Weak spots (zero overlap)
+ * - Unreviewed (completed Maintenance lessons waiting for first review)
  */
 export function computeCardLifecycleStats(params: {
   items: StudyItem[];
@@ -1111,6 +1113,7 @@ export function computeCardLifecycleStats(params: {
 
   let known = 0;
   let maintenance = 0;
+  let weakSpots = 0;
   let sprint = 0;
   let vocabPrep = 0;
   let unreviewed = 0;
@@ -1137,28 +1140,20 @@ export function computeCardLifecycleStats(params: {
       sprintSteps[step] += 1;
     } else if (!rev || rev.isBacklogTrickle) {
       unreviewed += 1;
-    } else if ((rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
-      known += 1;
     } else {
-      maintenance += 1;
+      const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);
+      if (isRecent || isRecurring) {
+        weakSpots += 1;
+      } else if ((rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+        known += 1;
+      } else {
+        maintenance += 1;
+      }
     }
   }
 
-  const weakSpots = getWeakSpots(
-    params.items,
-    params.reviewStates,
-    params.unitStates,
-    params.langFilter,
-    {
-      aiEnabled,
-      defiUnlockedLessons: params.defiUnlockedLessons,
-      defiSprintLessons: params.defiSprintLessons,
-      defiVocabPrepLessons: params.defiVocabPrepLessons,
-    }
-  ).length;
-
   return {
-    totalUnlocked: known + maintenance + sprint + vocabPrep + unreviewed,
+    totalUnlocked: known + maintenance + weakSpots + sprint + vocabPrep + unreviewed,
     known,
     maintenance,
     sprint,

@@ -1220,6 +1220,7 @@ describe("FSRS binary scheduler & queue", () => {
     const sp4: StudyItem = { ...items[0], id: "sp-4", unitId: "mnn-33" };
     const mKnown: StudyItem = { ...items[2], id: "m-known", unitId: "mnn-32" };
     const mActive: StudyItem = { ...items[2], id: "m-active", unitId: "mnn-32" };
+    const mWeak: StudyItem = { ...items[2], id: "m-weak", unitId: "mnn-32" };
     const mUnrev: StudyItem = { ...items[2], id: "m-unrev", unitId: "mnn-32" };
     const lockedItem: StudyItem = { ...items[3], id: "locked-1", unitId: "defi-35" };
 
@@ -1231,38 +1232,47 @@ describe("FSRS binary scheduler & queue", () => {
         scheduled_days: 32,
       },
     };
-    const revActiveWeak: ReviewState = {
+    const revActiveClean: ReviewState = {
       ...createInitialReviewState("m-active", { isBacklogTrickle: false, now }),
       isBacklogTrickle: false,
-      lapseCount: 3,
       fsrsCard: {
         ...createInitialReviewState("m-active", { now }).fsrsCard,
         scheduled_days: 5,
       },
     };
+    const revActiveWeak: ReviewState = {
+      ...createInitialReviewState("m-weak", { isBacklogTrickle: false, now }),
+      isBacklogTrickle: false,
+      lapseCount: 3,
+      fsrsCard: {
+        ...createInitialReviewState("m-weak", { now }).fsrsCard,
+        scheduled_days: 5,
+      },
+    };
 
     const stats = computeCardLifecycleStats({
-      items: [vp0, vp4, vpNonVocab, sp0, sp2, sp4, mKnown, mActive, mUnrev, lockedItem],
+      items: [vp0, vp4, vpNonVocab, sp0, sp2, sp4, mKnown, mActive, mWeak, mUnrev, lockedItem],
       unitStates,
       reviewStates: {
         "vp-4": { ...createInitialReviewState("vp-4", { now }), sprintRightCount: 4 },
         "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 2 },
         "sp-4": { ...createInitialReviewState("sp-4", { now }), sprintRightCount: 4 },
         "m-known": revKnown,
-        "m-active": revActiveWeak,
+        "m-active": revActiveClean,
+        "m-weak": revActiveWeak,
       },
       langFilter: "ALL",
       aiEnabled: true,
     });
 
-    expect(stats.totalUnlocked).toBe(8);
+    expect(stats.totalUnlocked).toBe(9);
     expect(stats.known).toBe(1);
     expect(stats.maintenance).toBe(1);
+    expect(stats.weakSpots).toBe(1);
     expect(stats.sprint).toBe(3);
     expect(stats.vocabPrep).toBe(2);
     expect(stats.unreviewed).toBe(1);
     expect(stats.sprintSteps).toEqual([1, 0, 1, 0, 1]);
     expect(stats.vocabPrepSteps).toEqual([1, 0, 0, 0, 1]);
-    expect(stats.weakSpots).toBe(1);
   });
 });

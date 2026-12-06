@@ -84,15 +84,15 @@ export function GardenCardStats() {
 
   if (stats.totalUnlocked === 0) return null;
 
-  const reviewedMaintTotal = stats.known + stats.maintenance;
+  const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
 
   const [wMaintAll, wSprintAll, wVocabAll] = computeBarWidths(
     [reviewedMaintTotal, stats.sprint, stats.vocabPrep, stats.unreviewed],
     stats.totalUnlocked
   );
 
-  const [wPerennials, wActiveMaint] = computeBarWidths(
-    [stats.known, stats.maintenance],
+  const [wPerennials, wActiveMaint, wWeakSpots] = computeBarWidths(
+    [stats.known, stats.maintenance, stats.weakSpots],
     reviewedMaintTotal
   );
 
@@ -345,6 +345,12 @@ export function GardenCardStats() {
                       title={`${isPt ? "Ativos" : "Active"}: ${stats.maintenance}`}
                     />
                   )}
+                  {wWeakSpots > 0 && (
+                    <div
+                      style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
+                      title={`${isPt ? "Pontos fracos" : "Weak spots"}: ${stats.weakSpots}`}
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-1.5 text-xs">
@@ -380,9 +386,13 @@ export function GardenCardStats() {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--nook-border)]">
-                    <span className="text-[var(--nook-ink-muted)]">
-                      {isPt ? "Pontos fracos" : "Weak spots"}
+                  <div className="flex items-center justify-between py-0.5">
+                    <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: ramp[3] }}
+                      />
+                      <span>{isPt ? "Pontos fracos" : "Weak spots"}</span>
                     </span>
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                       {formatNum(stats.weakSpots, locale)}{" "}
