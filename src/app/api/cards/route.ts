@@ -1,0 +1,110 @@
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseAdminClient,
+  parseIncomingLanguage,
+  resolveAdminUserId,
+  verifyVocabSyncBearerToken,
+} from "@/lib/vocab-sync";
+
+/**
+ * List synced KOReader cards for verification and inspection.
+ * Supports either:
+ * 1. Static Bearer token (Authorization: Bearer <VOCAB_SYNC_API_TOKEN>)
+ * 2. Logged-in browser session cookie (returns the authenticated user's own cards via RLS)
+ */
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const includeDeleted = url.searchParams.get("include_deleted") === "true";
+  const rawLang = url.searchParams.get("language");
+  const parsedLang = parseIncomingLanguage(rawLang);
+  if (!parsedLang.ok) {
+    return NextResponse.json({ error: parsedLang.error }, { status: 400 });
+  }
+
+  const hasAuthHeader = Boolean(req.headers.get("authorization"));
+
+  if (hasAuthHeader) {
+    const auth = verifyVocabSyncBearerToken(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const admin = createSupabaseAdminClient();
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Supabase service-role credentials are not configured." },
+        { status: 503 }
+      );
+    }
+
+    const targetUser = await resolveAdminUserId(admin);
+    if (!targetUser.ok) {
+      return NextResponse.json(
+        { error: targetUser.error },
+        { status: targetUser.status }
+      );
+    }
+
+    let query = admin
+      .from("koreader_cards")
+      .select("*")
+      .eq("user_id", targetUser.userId)
+      .order("looked_up_at", { ascending: false });
+
+    if (!includeDeleted) {
+      query = query.is("deleted_at", null);
+    }
+    if (parsedLang.language) {
+      query = query.eq("language", parsedLang.language);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.error("[vocab-sync] Failed to list koreader cards:", error.message);
+      return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
+    }
+
+    const cards = data ?? [];
+    return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Supabase is not configured." },
+      { status: 503 }
+    );
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  let query = supabase
+    .from("koreader_cards")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("looked_up_at", { ascending: false });
+
+  if (!includeDeleted) {
+    query = query.is("deleted_at", null);
+  }
+  if (parsedLang.language) {
+    query = query.eq("language", parsedLang.language);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    console.error("[vocab-sync] Failed to list koreader cards:", error.message);
+    return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
+  }
+
+  const cards = data ?? [];
+  return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+}
