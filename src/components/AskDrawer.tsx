@@ -215,6 +215,8 @@ export function AskDrawer() {
     startNewChat,
     draft,
     setDraft,
+    quotedText,
+    setQuotedText,
   } = useAsk();
   const { units } = useNook();
   const { t, locale } = useMessages();
@@ -505,7 +507,7 @@ export function AskDrawer() {
 
   const handleSubmit = () => {
     const q = draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars);
-    if (!q || loading || recording || encodingAudio) return;
+    if ((!q && !quotedText) || loading || recording || encodingAudio) return;
     setDraft("");
     setMicError(null);
     limitWarning.clear();
@@ -893,6 +895,26 @@ export function AskDrawer() {
                       </div>
                     ) : msg.role === "assistant" ? (
                       <AskFormattedText text={msg.text} />
+                    ) : msg.text.startsWith("> ") ? (
+                      (() => {
+                        const splitIdx = msg.text.indexOf("\n\n");
+                        const quoteBody =
+                          splitIdx >= 0
+                            ? msg.text.slice(2, splitIdx)
+                            : msg.text.slice(2);
+                        const questionBody =
+                          splitIdx >= 0 ? msg.text.slice(splitIdx + 2) : "";
+                        return (
+                          <div className="space-y-1.5">
+                            <div className="border-l-2 border-[var(--nook-accent)]/70 pl-2.5 text-[11px] leading-relaxed text-[var(--nook-ink-muted)] sm:text-xs">
+                              {quoteBody}
+                            </div>
+                            {questionBody && (
+                              <div className="whitespace-pre-wrap">{questionBody}</div>
+                            )}
+                          </div>
+                        );
+                      })()
                     ) : (
                       <div className="whitespace-pre-wrap">{msg.text}</div>
                     )}
@@ -946,6 +968,35 @@ export function AskDrawer() {
         {/* Footer input */}
         {!showLogs && (
         <div className="space-y-1.5 border-t border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5">
+          {quotedText && (
+            <div className="flex items-start justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2">
+              <div className="min-w-0 flex-1 border-l-2 border-[var(--nook-accent)] pl-2.5">
+                <p className="line-clamp-2 text-xs leading-relaxed text-[var(--nook-ink)]">
+                  {quotedText}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuotedText(null)}
+                aria-label={isPt ? "Remover citação" : "Remove quote"}
+                className="shrink-0 rounded-md p-0.5 text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          )}
           {recording ? (
             <div className="overflow-hidden rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)]">
               <div className="h-0.5 w-full bg-[var(--nook-border)]">
@@ -1006,7 +1057,7 @@ export function AskDrawer() {
                 onPaste={limitWarning.handlePaste}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && draft.trim()) {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && (draft.trim() || quotedText)) {
                     e.preventDefault();
                     handleSubmit();
                     return;
@@ -1014,11 +1065,15 @@ export function AskDrawer() {
                   limitWarning.handleKeyDown(e);
                 }}
                 placeholder={
-                  messages.length > 0
+                  quotedText
                     ? isPt
-                      ? "Faça outra pergunta..."
-                      : "Ask a follow-up question…"
-                    : t.study.askPlaceholder
+                      ? "Pergunte sobre este trecho (ou envie direto)..."
+                      : "Ask about this excerpt (or just send)…"
+                    : messages.length > 0
+                      ? isPt
+                        ? "Faça outra pergunta..."
+                        : "Ask a follow-up question…"
+                      : t.study.askPlaceholder
                 }
                 className="max-h-32 min-h-[48px] flex-1 resize-none rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-50"
               />
@@ -1047,7 +1102,7 @@ export function AskDrawer() {
               </button>
               <button
                 type="button"
-                disabled={busy || !draft.trim()}
+                disabled={busy || (!draft.trim() && !quotedText)}
                 onClick={handleSubmit}
                 className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
               >

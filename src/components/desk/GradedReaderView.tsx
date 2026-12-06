@@ -1213,18 +1213,7 @@ export function GradedReaderView({
     setSelectionAction(null);
     setActivePopover(null);
     window.getSelection()?.removeAllRanges();
-    const hasExtraContext = Boolean(
-      sel.contextSentence && sel.contextSentence.trim() !== sel.text.trim()
-    );
-    const prompt =
-      locale === "pt"
-        ? hasExtraContext
-          ? `Explique "${sel.text}" nesta frase: ${sel.contextSentence}`
-          : `Explique este trecho: "${sel.text}"`
-        : hasExtraContext
-          ? `Explain "${sel.text}" in this sentence: ${sel.contextSentence}`
-          : `Explain this: "${sel.text}"`;
-    openAsk(prompt);
+    openAsk({ quote: sel.text });
   };
 
   const handleTranslateSelection = async (sel: SelectionAction) => {

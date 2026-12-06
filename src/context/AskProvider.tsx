@@ -49,11 +49,13 @@ export interface AskPageContext {
 interface AskContextValue {
   askOpen: boolean;
   canAsk: boolean;
-  openAsk: (prefillDraft?: string) => void;
+  openAsk: (prefill?: string | { quote?: string; draft?: string }) => void;
   closeAsk: () => void;
   toggleAsk: () => void;
   draft: string;
   setDraft: (value: string) => void;
+  quotedText: string | null;
+  setQuotedText: (value: string | null) => void;
   pageContext: AskPageContext;
   setPageContext: (ctx: AskPageContext | null) => void;
   clearThread: (threadKey: string) => void;
@@ -195,6 +197,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
+  const [quotedText, setQuotedText] = useState<string | null>(null);
   const threadGenRef = useRef<Record<string, number>>({});
   const askLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
   const askLogsRef = useRef<AskLogEntry[]>(askLogs);
@@ -318,18 +321,30 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startNewChat = useCallback(() => {
+    setQuotedText(null);
     clearThread(activeThreadKey);
   }, [activeThreadKey, clearThread]);
 
   const openAsk = useCallback(
-    (prefillDraft?: string) => {
+    (prefill?: string | { quote?: string; draft?: string }) => {
       if (!aiAllowed) return;
       setErrorByKey((prev) => {
         if (!prev[activeThreadKey]) return prev;
         return { ...prev, [activeThreadKey]: null };
       });
-      if (typeof prefillDraft === "string" && prefillDraft.trim()) {
-        setDraft(prefillDraft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
+      if (typeof prefill === "string" && prefill.trim()) {
+        setDraft(prefill.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
+      } else if (prefill && typeof prefill === "object") {
+        if (typeof prefill.quote === "string" && prefill.quote.trim()) {
+          setQuotedText(prefill.quote.trim().slice(0, 420));
+          setDraft(
+            typeof prefill.draft === "string"
+              ? prefill.draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars)
+              : ""
+          );
+        } else if (typeof prefill.draft === "string" && prefill.draft.trim()) {
+          setDraft(prefill.draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
+        }
       }
       setOpenForPath(pathname);
     },
@@ -337,6 +352,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const closeAsk = useCallback(() => {
+    setQuotedText(null);
     clearThread(activeThreadKey);
     setOpenForPath(null);
   }, [activeThreadKey, clearThread]);
@@ -353,7 +369,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const sendQuestion = useCallback(
     async (rawQuestion: string) => {
       const trimmed = rawQuestion.trim();
-      if (!trimmed || loading || !aiAllowed) return;
+      const activeQuote = quotedText?.trim() || null;
+      if ((!trimmed && !activeQuote) || loading || !aiAllowed) return;
 
       const requestKey = activeThreadKey;
       const requestGen = threadGenRef.current[requestKey] ?? 0;
@@ -365,12 +382,27 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           role: m.role,
           text: m.text,
         }));
+      const displayText = activeQuote
+        ? trimmed
+          ? `> ${activeQuote}\n\n${trimmed}`
+          : `> ${activeQuote}`
+        : trimmed;
+      const promptQuestion = activeQuote
+        ? trimmed
+          ? `Regarding this excerpt: "${activeQuote}"\n\n${trimmed}`
+          : isPt
+            ? `Explique brevemente este trecho: "${activeQuote}"`
+            : `Briefly explain this excerpt: "${activeQuote}"`
+        : trimmed;
       const userMsg: AskMessage = {
         id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         role: "user",
-        text: trimmed,
+        text: displayText,
       };
 
+      if (activeQuote) {
+        setQuotedText(null);
+      }
       setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
       setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, userMsg));
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
@@ -394,7 +426,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             language: effectiveLang,
             cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
-            question: trimmed,
+            question: promptQuestion.slice(0, AI_INPUT_LIMITS.askQuestionChars),
             history: historyPayload
               .filter((m) => m.text.trim().length > 0)
               .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
@@ -464,6 +496,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       locale,
       pageContext,
       persistThreadToLog,
+      quotedText,
       state.unitStates,
       threadsByKey,
       units,
@@ -474,6 +507,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const sendVoiceQuestion = useCallback(
     async (audioBase64Wav: string) => {
       if (!audioBase64Wav || loading || !aiAllowed) return;
+
+      const activeQuote = quotedText?.trim() || null;
+      if (activeQuote) {
+        setQuotedText(null);
+      }
 
       const requestKey = activeThreadKey;
       const requestGen = threadGenRef.current[requestKey] ?? 0;
@@ -509,13 +547,17 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           effectiveLang === "ALL"
             ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
             : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+        const baseContext = pageContext.contextText || pageContext.label || "General study";
+        const voiceContext = activeQuote
+          ? `Quoted excerpt: "${activeQuote}"\n${baseContext}`
+          : baseContext;
 
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             language: effectiveLang,
-            cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
+            cardContext: voiceContext.slice(0, 7800),
             question: "",
             audioBase64Wav,
             history: historyPayload
@@ -607,6 +649,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       locale,
       pageContext,
       persistThreadToLog,
+      quotedText,
       state.unitStates,
       threadsByKey,
       units,
@@ -623,6 +666,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       toggleAsk,
       draft,
       setDraft,
+      quotedText,
+      setQuotedText,
       pageContext,
       setPageContext,
       clearThread,
@@ -645,6 +690,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       closeAsk,
       toggleAsk,
       draft,
+      quotedText,
       pageContext,
       setPageContext,
       clearThread,
