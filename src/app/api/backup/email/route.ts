@@ -64,8 +64,8 @@ function buildBackupEmailHtml(params: {
     ? "Seu backup de progresso está em anexo"
     : "Your progress backup is attached";
   const intro = isPt
-    ? "Guarde este arquivo com segurança. Ele contém todo o seu agendamento FSRS, florações do jardim, leituras, vídeos e configurações."
-    : "Keep this file safe. It holds your full FSRS schedule, garden blooms, readings, videos, and settings.";
+    ? "Guarde este arquivo com segurança. Ele contém todo o seu agendamento FSRS, lições marcadas como estudadas, florações do jardim, atividades e configurações."
+    : "Keep this file safe. It holds your full FSRS schedule, lessons marked as studied, garden blooms, activities and settings.";
   const restoreNote = isPt
     ? "Para restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar."
     : "To restore anytime, open nook -> Settings -> Backup -> Restore.";
