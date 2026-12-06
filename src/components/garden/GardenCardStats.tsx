@@ -122,9 +122,7 @@ export function GardenCardStats() {
 
   const footnote =
     tab === "all"
-      ? isPt
-        ? "Cartões não revisados ocupam a parte vazia da barra até a primeira revisão."
-        : "Unreviewed cards sit in the empty portion of the bar until your first review."
+      ? null
       : tab === "maint"
         ? isPt
           ? "Perenes são cartões agendados para 21+ dias. Pontos fracos fazem parte da Manutenção."
@@ -412,8 +410,9 @@ export function GardenCardStats() {
         {tab === "vocab" && renderStepBars(stats.vocabPrepSteps, stats.vocabPrep)}
       </div>
 
-      {/* Quiet context-sensitive footnote outside the box */}
-      <p className="px-1 text-xs text-[var(--nook-ink-subtle)]">{footnote}</p>
+      {footnote && (
+        <p className="px-1 text-xs text-[var(--nook-ink-subtle)]">{footnote}</p>
+      )}
     </section>
   );
 }
