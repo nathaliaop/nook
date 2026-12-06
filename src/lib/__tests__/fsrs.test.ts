@@ -1279,4 +1279,129 @@ describe("FSRS binary scheduler & queue", () => {
     expect(stats.sprintSteps).toEqual([1, 0, 1, 0]);
     expect(stats.vocabPrepSteps).toEqual([0, 0, 0, 0]);
   });
+
+  it("weaves a starred priority lesson 2:1 alternating other active lessons and Maintenance, then falls back cleanly", () => {
+    const priorityUnits: CurriculumUnit[] = [
+      ...units,
+      {
+        id: "mnn-34",
+        track: "mnn",
+        language: "JP",
+        code: "MNN L34",
+        title: "Lesson 34",
+        sortOrder: 34,
+      },
+      {
+        id: "bkb-15",
+        track: "bkb",
+        language: "JP",
+        code: "BKB L15",
+        title: "Lesson 15",
+        sortOrder: 15,
+      },
+    ];
+
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-34": "sprint", // starred priority lesson
+      "bkb-15": "sprint", // other active Sprint lesson
+      "mnn-33": "vocab_prep", // other active Vocab prep lesson
+      "mnn-32": "maintenance", // Maintenance
+    };
+
+    const mkVocab = (id: string, unitId: string): StudyItem => ({
+      ...items[0],
+      id,
+      unitId,
+    });
+
+    const pool: StudyItem[] = [
+      mkVocab("p-1", "mnn-34"),
+      mkVocab("p-2", "mnn-34"),
+      mkVocab("p-3", "mnn-34"),
+      mkVocab("p-4", "mnn-34"),
+      mkVocab("v-1", "mnn-33"),
+      mkVocab("v-2", "mnn-33"),
+      mkVocab("s-1", "bkb-15"),
+      mkVocab("s-2", "bkb-15"),
+      mkVocab("m-1", "mnn-32"),
+      mkVocab("m-2", "mnn-32"),
+    ];
+
+    const queue = buildStudyQueue({
+      units: priorityUnits,
+      unitStates,
+      items: pool,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+      priorityLessonId: "mnn-34",
+    });
+
+    // First 6 cards: P, P, OtherActive (v-1), P, P, Maint (m-1)
+    expect(queue.slice(0, 6).map((i) => i.id)).toEqual([
+      "p-1",
+      "p-2",
+      "v-1",
+      "p-3",
+      "p-4",
+      "m-1",
+    ]);
+
+    // After priority cards are exhausted, remaining cards continue via normal 1:1:1 weave
+    expect(queue.slice(6).map((i) => i.id)).toEqual(["v-2", "s-1", "m-2", "s-2"]);
+
+    // Without priorityLessonId, mnn-34 shares the regular Sprint tier with bkb-15
+    const normalQueue = buildStudyQueue({
+      units: priorityUnits,
+      unitStates,
+      items: pool,
+      reviewStates: {},
+      langFilter: "JP",
+      quickOnly: false,
+    });
+    expect(normalQueue[0].unitId).toBe("mnn-33"); // Vocab prep first in 1:1:1
+  });
+
+  it("supports starring a single Défi sub-lesson via unitId:subIndex without boosting sibling sub-lessons", () => {
+    const defiUnits: CurriculumUnit[] = [
+      {
+        id: "defi-1",
+        track: "defi",
+        language: "FR",
+        code: "Défi 1 U1",
+        title: "Unité 1",
+        sortOrder: 1,
+      },
+      {
+        id: "defi-2",
+        track: "defi",
+        language: "FR",
+        code: "Défi 1 U2",
+        title: "Unité 2",
+        sortOrder: 2,
+      },
+    ];
+
+    const defiUnitItems: StudyItem[] = [
+      { ...items[3], id: "d1-0a", unitId: "defi-1" },
+      { ...items[3], id: "d1-0b", unitId: "defi-1" },
+      { ...items[3], id: "d1-0c", unitId: "defi-1" },
+      { ...items[3], id: "d1-0d", unitId: "defi-1" },
+      { ...items[3], id: "d2-m1", unitId: "defi-2" },
+    ];
+
+    const queue = buildStudyQueue({
+      units: defiUnits,
+      unitStates: { "defi-1": "sprint", "defi-2": "maintenance" },
+      items: defiUnitItems,
+      reviewStates: {},
+      langFilter: "FR",
+      quickOnly: false,
+      priorityLessonId: "defi-1:0",
+    });
+
+    // Sub-lesson 0 cards lead the queue in 2:1 priority order
+    expect(queue.length).toBe(5);
+    expect(queue[0].unitId).toBe("defi-1");
+  });
 });

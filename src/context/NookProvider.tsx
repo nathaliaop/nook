@@ -27,6 +27,7 @@ import {
   gradeBinaryReview,
   isAiOnlyExerciseType,
   isStudyStreamExcludedType,
+  makeDefiPriorityLessonId,
   previousIsoDate,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
@@ -293,6 +294,7 @@ interface NookContextValue {
     lessonIndex: number,
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => void;
+  setPriorityLesson: (lessonId: string | null) => void;
   toggleTheme: () => void;
   setShowAllLang: (v: boolean) => void;
   setAutoGuidedKanji: (v: boolean) => void;
@@ -1113,6 +1115,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canListen,
         aiEnabled: aiAllowed,
         focusUnitId,
+        priorityLessonId: state.settings.priorityLessonId,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
         defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
@@ -1129,6 +1132,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canListen,
       aiAllowed,
       focusUnitId,
+      state.settings.priorityLessonId,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
       state.settings.defiVocabPrepLessons,
@@ -1279,6 +1283,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
           });
           nextUnitStates[item.unitId] = nextStatus;
+          const graduatedDefiPriorityKey = makeDefiPriorityLessonId(item.unitId, defiSub.index);
           nextSettings = {
             ...prev.settings,
             defiSprintLessons:
@@ -1287,6 +1292,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               Object.keys(nextDefiVocabPrepLessons).length > 0
                 ? nextDefiVocabPrepLessons
                 : undefined,
+            ...(prev.settings.priorityLessonId === graduatedDefiPriorityKey
+              ? { priorityLessonId: undefined }
+              : {}),
           };
           defiSprintChanged = true;
           const unitObj = units.find((u) => u.id === item.unitId);
@@ -1309,6 +1317,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         });
         if (stats.isComplete) {
           nextUnitStates[item.unitId] = "maintenance";
+          if (prev.settings.priorityLessonId === item.unitId) {
+            nextSettings = { ...nextSettings, priorityLessonId: undefined };
+          }
           const unitObj = units.find((u) => u.id === item.unitId);
           unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
           const speciesId = getMilestoneSpecies(item.language, "lesson");
@@ -1997,6 +2008,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (
+      !studied &&
+      prev.settings.priorityLessonId &&
+      (prev.settings.priorityLessonId === unitId ||
+        prev.settings.priorityLessonId.startsWith(`${unitId}:`))
+    ) {
+      nextSettings = { ...nextSettings, priorityLessonId: undefined };
+      settingsChanged = true;
+    }
+
     const nextState: NookStoreState = {
       ...prev,
       unitStates: { ...prev.unitStates, [unitId]: status },
@@ -2049,6 +2070,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           defiVocabPrepLessons: nextVocabPrep,
         };
       }
+    }
+
+    if (
+      mode === "maintenance" &&
+      prev.settings.priorityLessonId &&
+      (prev.settings.priorityLessonId === unitId ||
+        prev.settings.priorityLessonId.startsWith(`${unitId}:`))
+    ) {
+      nextSettings = { ...nextSettings, priorityLessonId: undefined };
+      settingsChanged = true;
     }
 
     if (currentStatus === mode && !settingsChanged) return;
@@ -2107,6 +2138,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
     });
 
+    const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
+    const shouldClearPriority = !studied && prev.settings.priorityLessonId === defiPriorityKey;
     const nextSettings = {
       ...prev.settings,
       defiUnlockedLessons:
@@ -2115,6 +2148,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
       defiVocabPrepLessons:
         Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+      ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
       ...prev,
@@ -2159,12 +2193,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
       });
 
+    const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
+    const shouldClearPriority =
+      mode === "maintenance" && prev.settings.priorityLessonId === defiPriorityKey;
     const nextSettings = {
       ...prev.settings,
       defiSprintLessons:
         Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
       defiVocabPrepLessons:
         Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+      ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
       ...prev,
@@ -2187,6 +2225,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
     }
     persistCloudMutations(mutations);
+  };
+
+  const setPriorityLesson = (lessonId: string | null) => {
+    const prev = stateRef.current;
+    const nextId = lessonId && lessonId.trim() ? lessonId.trim() : undefined;
+    if (prev.settings.priorityLessonId === nextId) return;
+    const nextSettings: UserSettings = { ...prev.settings };
+    if (nextId) {
+      nextSettings.priorityLessonId = nextId;
+    } else {
+      delete nextSettings.priorityLessonId;
+    }
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+      },
+    ]);
   };
 
   const toggleTheme = () => {
@@ -3185,6 +3247,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setUnitMode,
         toggleDefiLessonStudied,
         setDefiLessonMode,
+        setPriorityLesson,
         toggleTheme,
         setShowAllLang,
         setAutoGuidedKanji,

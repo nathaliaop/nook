@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -14,6 +14,7 @@ import {
   getUnitMasteryStats,
   isAiOnlyExerciseType,
   isStudyStreamExcludedType,
+  makeDefiPriorityLessonId,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
 import type { StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
@@ -135,6 +136,65 @@ function LessonStatusCheckbox({
   );
 }
 
+function LessonPriorityStar({
+  isStarred,
+  label,
+  locale,
+  onToggle,
+}: {
+  isStarred: boolean;
+  label: string;
+  locale: UiLocale;
+  onToggle: () => void;
+}) {
+  const isPt = locale === "pt";
+  const title = isStarred
+    ? isPt
+      ? "Remover prioridade nas revisões"
+      : "Clear review priority"
+    : isPt
+      ? "Priorizar esta lição nas revisões (1 por vez)"
+      : "Prioritize this lesson in reviews (1 at a time)";
+  const ariaLabel = isStarred
+    ? isPt
+      ? `${label}: prioritária nas revisões. Remover prioridade`
+      : `${label}: prioritized in reviews. Clear priority`
+    : isPt
+      ? `Priorizar ${label} nas revisões`
+      : `Prioritize ${label} in reviews`;
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isStarred}
+      aria-label={ariaLabel}
+      title={title}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      className={`-mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+        isStarred
+          ? "text-[var(--nook-accent)] hover:bg-[var(--nook-accent-soft)]"
+          : "text-[var(--nook-ink-muted)]/60 hover:bg-[var(--nook-surface-2)]/70 hover:text-[var(--nook-accent)]"
+      }`}
+    >
+      <svg
+        className="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill={isStarred ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
+    </button>
+  );
+}
+
 export default function LessonsPage() {
   const {
     state,
@@ -150,8 +210,53 @@ export default function LessonsPage() {
     setUnitMode,
     toggleDefiLessonStudied,
     setDefiLessonMode,
+    setPriorityLesson,
   } = useNook();
   const { t, locale } = useMessages();
+  const [priorityToast, setPriorityToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showPriorityToast = (message: string) => {
+    setPriorityToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setPriorityToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  };
+
+  const handleTogglePriority = (lessonKey: string, lessonLabel: string) => {
+    const current = state.settings.priorityLessonId;
+    const isPt = locale === "pt";
+    if (current === lessonKey) {
+      setPriorityLesson(null);
+      showPriorityToast(isPt ? "Prioridade removida" : "Priority cleared");
+    } else if (current) {
+      setPriorityLesson(lessonKey);
+      showPriorityToast(
+        isPt
+          ? `Prioridade movida para ${lessonLabel} (1 lição por vez)`
+          : `Priority moved to ${lessonLabel} (1 lesson at a time)`
+      );
+    } else {
+      setPriorityLesson(lessonKey);
+      showPriorityToast(
+        isPt
+          ? `Prioridade definida para ${lessonLabel} (1 lição por vez)`
+          : `Priority set to ${lessonLabel} (1 lesson at a time)`
+      );
+    }
+  };
 
   const itemsByUnit = useMemo(() => {
     const map = new Map<string, StudyItem[]>();
@@ -200,6 +305,7 @@ export default function LessonsPage() {
   };
 
   const totalWeakSpotCount = weakSpots.length;
+  const priorityLessonId = state.settings.priorityLessonId;
   const isReady = hydrated && (hasLocalCache || cloudSyncReady);
   const restoredScrollRef = useRef(false);
 
@@ -340,6 +446,8 @@ export default function LessonsPage() {
                     const pct = subTotal > 0 ? Math.round((subMastered / subTotal) * 100) : 0;
 
                     const lessonHref = buildDefiLessonHref(unit.id, sub.index);
+                    const defiPriorityKey = makeDefiPriorityLessonId(unit.id, sub.index);
+                    const isStarred = priorityLessonId === defiPriorityKey;
 
                     return (
                       <div
@@ -395,6 +503,16 @@ export default function LessonsPage() {
                             </div>
                           )}
                         </Link>
+                        {(isSprint || isVocabPrep) && (
+                          <LessonPriorityStar
+                            isStarred={isStarred}
+                            label={lessonCode}
+                            locale={locale}
+                            onToggle={() =>
+                              handleTogglePriority(defiPriorityKey, lessonCode)
+                            }
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -422,6 +540,7 @@ export default function LessonsPage() {
                   const isStudied = status !== "locked";
                   const isVocabPrep = status === "vocab_prep";
                   const isSprint = status === "sprint";
+                  const isStarred = priorityLessonId === unit.id;
                   const stats = getUnitMasteryStats(
                     unit.id,
                     itemsByUnit.get(unit.id) ?? [],
@@ -485,6 +604,14 @@ export default function LessonsPage() {
                           </div>
                         )}
                       </Link>
+                      {(isSprint || isVocabPrep) && (
+                        <LessonPriorityStar
+                          isStarred={isStarred}
+                          label={unit.code}
+                          locale={locale}
+                          onToggle={() => handleTogglePriority(unit.id, unit.code)}
+                        />
+                      )}
                     </div>
                   );
                 })}
@@ -493,6 +620,16 @@ export default function LessonsPage() {
           );
         })}
       </div>
+
+      {priorityToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] px-4 py-2 text-center text-xs font-medium text-[var(--nook-ink)] shadow-lg sm:bottom-6"
+        >
+          {priorityToast}
+        </div>
+      )}
     </div>
   );
 }

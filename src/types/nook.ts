@@ -342,6 +342,8 @@ export interface UserSettings {
   savedForLater?: SavedForLaterState;
   /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */
   pinnedStudyCards?: Record<string, string>;
+  /** Optional single active lesson (unitId or "defi-X:subIndex") starred for 2:1 priority in Study. */
+  priorityLessonId?: string;
   /** Personal weekly Google Docs auto-sync schedule (day and hour in Brasília time). */
   weeklyDocSync?: WeeklyDocSyncSchedule;
   /** Dated study calendar history (daily effort, cards reviewed, dated reads and watched videos). */

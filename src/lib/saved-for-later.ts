@@ -62,14 +62,25 @@ export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> |
   return out;
 }
 
+const PRIORITY_LESSON_ID_RE = /^[a-z0-9-]+(?::[0-9]+)?$/i;
+
+export function sanitizePriorityLessonId(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 80) return undefined;
+  if (!PRIORITY_LESSON_ID_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 /**
- * Encode both `savedForLater` and `pinnedStudyCards` inside the existing
+ * Encode `savedForLater`, `pinnedStudyCards`, and optional `priorityLessonId` inside the existing
  * `user_settings.saved_for_later` JSONB column without requiring a DB migration.
  * Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
   savedForLater?: SavedForLaterState,
-  pinnedStudyCards?: Record<string, string>
+  pinnedStudyCards?: Record<string, string>,
+  priorityLessonId?: string
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (savedForLater && savedForLater.ids.length > 0) {
@@ -80,19 +91,32 @@ export function encodeSavedForLaterForDb(
   if (cleanPinned) {
     payload.pinnedCards = cleanPinned;
   }
+  const cleanPriority = sanitizePriorityLessonId(priorityLessonId);
+  if (cleanPriority) {
+    payload.priorityLessonId = cleanPriority;
+  }
   return payload;
 }
 
 export function decodeSavedForLaterFromDb(raw: unknown): {
   savedForLater?: SavedForLaterState;
   pinnedStudyCards?: Record<string, string>;
+  priorityLessonId?: string;
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizePinnedStudyCards((raw as { pinnedCards?: unknown }).pinnedCards)
       : undefined;
-  return { savedForLater, pinnedStudyCards };
+  const priorityLessonId =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizePriorityLessonId((raw as { priorityLessonId?: unknown }).priorityLessonId)
+      : undefined;
+  return {
+    savedForLater,
+    pinnedStudyCards,
+    ...(priorityLessonId ? { priorityLessonId } : {}),
+  };
 }
 
 /**

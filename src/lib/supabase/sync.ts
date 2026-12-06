@@ -719,6 +719,9 @@ export async function loadOrBootstrapCloudState(
           : localState.settings.savedForLater,
         pinnedStudyCards:
           decodedSaved?.pinnedStudyCards ?? localState.settings.pinnedStudyCards,
+        priorityLessonId: decodedSaved
+          ? decodedSaved.priorityLessonId
+          : localState.settings.priorityLessonId,
         weeklyDocSync:
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
@@ -1090,7 +1093,8 @@ export async function upsertUserSettings(
     defi_vocab_prep_lessons: settings.defiVocabPrepLessons ?? {},
     saved_for_later: encodeSavedForLaterForDb(
       settings.savedForLater,
-      settings.pinnedStudyCards
+      settings.pinnedStudyCards,
+      settings.priorityLessonId
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},

@@ -349,8 +349,8 @@ export default function AboutPage() {
 
         <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
           {locale === "pt"
-            ? "Com os três ativos, o fluxo alterna 1 Vocabulário, 1 Sprint e 1 Manutenção (pendentes primeiro, depois lições concluídas). Sem Sprint ou sem Vocabulário, a etapa ativa entra 2:1 com a Manutenção."
-            : "When all three are active, the stream weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance (due cards first, then completed lessons). When only Vocab prep or Sprint is active, it weaves 2:1 with Maintenance."}
+            ? "Com os três ativos, o fluxo alterna 1 Vocabulário, 1 Sprint e 1 Manutenção (pendentes primeiro, depois lições concluídas). Sem Sprint ou sem Vocabulário, a etapa ativa entra 2:1 com a Manutenção. Se você favoritar 1 lição ativa em Lições, ela ganha prioridade 2:1 enquanto estiver ativa."
+            : "When all three are active, the stream weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance (due cards first, then completed lessons). When only Vocab prep or Sprint is active, it weaves 2:1 with Maintenance. Starring 1 active lesson in Lessons gives it 2:1 priority until you clear or finish it."}
         </p>
       </section>
 
