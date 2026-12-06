@@ -147,7 +147,7 @@ const PHRASE_GLOW_CLASS =
 const FR_TAPPABLE_WORD_RE =
   /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)/g;
 const JP_KATAKANA_WORD_RE =
-  /([\u30a0-\u30ffー]{2,}|[\u4e00-\u9faf\u3005]+(?:[\u3041-\u3096]{1,2}[\u4e00-\u9faf\u3005]+)?[\u3041-\u3096]{0,4})/g;
+  /([\u30a0-\u30ffー]{2,}|[\u4e00-\u9faf\u3005]+(?:(?![をがにのでとはもへや])[\u3041-\u3096]{1,2}[\u4e00-\u9faf\u3005]+)?[\u3041-\u3096]{0,4}|(?:(?![をがにのでとはもへや])[\u3041-\u3096ー]){2,})/g;
 
 function overlapsHighlight(
   segStart: number,
