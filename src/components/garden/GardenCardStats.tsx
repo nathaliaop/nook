@@ -109,7 +109,7 @@ export function GardenCardStats() {
           <div
             style={{ width: `${wKnown}%` }}
             className="bg-[var(--nook-accent)]"
-            title={`${isPt ? "Conhecidos (21d+)" : "Known (21d+)"}: ${stats.known}`}
+            title={`${isPt ? "Perenes (21d+)" : "Perennials (21d+)"}: ${stats.known}`}
           />
         )}
         {wMaint > 0 && (
@@ -148,7 +148,7 @@ export function GardenCardStats() {
           <span className="flex items-center gap-2 text-[var(--nook-ink)]">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--nook-accent)]" />
             <span>
-              {isPt ? "Conhecidos" : "Known"}{" "}
+              {isPt ? "Perenes" : "Perennials"}{" "}
               <span className="text-[var(--nook-ink-muted)]">(21d+)</span>
             </span>
           </span>
