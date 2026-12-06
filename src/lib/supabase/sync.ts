@@ -241,16 +241,10 @@ export function mergeCatalogItems(
   const byId = new Map<string, StudyItem>();
   for (const i of bundled) byId.set(i.id, i);
   for (const i of remote) {
-    if (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")) continue;
-    if (i.unitId.startsWith("defi-1-")) continue;
-    if (
-      i.unitId.startsWith("mnn-") &&
-      i.exerciseType === "vocab" &&
-      !i.id.startsWith("custom-") &&
-      !i.id.startsWith("doc-")
-    ) {
-      continue;
-    }
+    // Bundled textbook catalogs (MNN, BKB, Defi) are authoritative from Git;
+    // only merge user-created custom or doc-synced items from remote study_items
+    // so retired textbook rows in Supabase can never resurface.
+    if (!i.id.startsWith("custom-") && !i.id.startsWith("doc-")) continue;
     if (validUnitIds && !validUnitIds.has(i.unitId)) continue;
     if (!byId.has(i.id)) {
       byId.set(i.id, i);

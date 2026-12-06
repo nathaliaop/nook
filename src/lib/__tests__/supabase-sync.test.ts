@@ -139,16 +139,17 @@ describe("Supabase cloud sync mappers", () => {
       },
     ];
     const remoteItems: StudyItem[] = [
-      { ...bundledItems[0], id: "b", unitId: "defi-2-1" },
+      { ...bundledItems[0], id: "retired-defi-2-row", unitId: "defi-2-1" },
       { ...bundledItems[0], id: "retired-defi1", unitId: "defi-1-1" },
       { ...bundledItems[0], id: "mnn-34-v-old-1st-ed", unitId: "mnn-34" },
       { ...bundledItems[0], id: "custom-mnn-34-word", unitId: "mnn-34" },
+      { ...bundledItems[0], id: "doc-synced-note", unitId: "defi-2-1" },
     ];
     const validIds = new Set([...mergedUnits.map((u) => u.id), "mnn-34"]);
     expect(mergeCatalogItems(bundledItems, remoteItems, validIds).map((i) => i.id)).toEqual([
       "a",
-      "b",
       "custom-mnn-34-word",
+      "doc-synced-note",
     ]);
   });
 
