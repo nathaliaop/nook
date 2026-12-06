@@ -83,6 +83,7 @@ export default function SettingsPage() {
     customVideos?: WatchVideoItem[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
+  const [emailingBackup, setEmailingBackup] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [dailySnapshots, setDailySnapshots] = useState<DailyBackupRecord[]>([]);
@@ -177,6 +178,57 @@ export default function SettingsPage() {
           ? "Não foi possível abrir o compartilhamento neste dispositivo. Use Baixar."
           : "Unable to open the share sheet on this device. Use Download instead."
       );
+    }
+  };
+
+  const handleEmailBackup = async () => {
+    setBackupError(null);
+    setBackupNotice(null);
+    setEmailingBackup(true);
+    try {
+      const now = new Date();
+      const filename = formatBackupFilename(now);
+      const payload = createBackupPayload(state, now, {
+        readingProgress,
+        customReadings,
+        customVideos,
+      });
+      const res = await fetch("/api/backup/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename,
+          content: JSON.stringify(payload, null, 2),
+          uiLocale,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        email?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setBackupError(
+          data.error ??
+            (isPt
+              ? "Não foi possível enviar o backup por e-mail."
+              : "Could not email your backup.")
+        );
+        return;
+      }
+      setBackupNotice(
+        isPt
+          ? `${filename} enviado para ${data.email ?? cloudUser?.email ?? "seu e-mail"}.`
+          : `Sent ${filename} to ${data.email ?? cloudUser?.email ?? "your email"}.`
+      );
+    } catch {
+      setBackupError(
+        isPt
+          ? "Erro de conexão ao enviar o backup por e-mail."
+          : "Network error while emailing your backup."
+      );
+    } finally {
+      setEmailingBackup(false);
     }
   };
 
@@ -800,17 +852,81 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
               >
-                {t.settings.downloadBackup}
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+                <span>{t.settings.downloadBackup}</span>
               </button>
+              {cloudUser?.email && (
+                <button
+                  type="button"
+                  disabled={emailingBackup}
+                  onClick={() => void handleEmailBackup()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <span>
+                    {emailingBackup
+                      ? isPt
+                        ? "Enviando…"
+                        : "Sending…"
+                      : isPt
+                        ? "E-mail"
+                        : "Email"}
+                  </span>
+                </button>
+              )}
               {canShareBackupFile && (
                 <button
                   type="button"
                   onClick={handleShareBackup}
-                  className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
                 >
-                  {isPt ? "Compartilhar" : "Share"}
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+                    <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+                  </svg>
+                  <span>{isPt ? "Compartilhar" : "Share"}</span>
                 </button>
               )}
               <button
@@ -824,9 +940,23 @@ export default function SettingsPage() {
                   }
                 }}
                 aria-expanded={dailySnapshots.length > 0 ? snapshotsOpen : undefined}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
               >
-                {t.settings.restoreBackup}
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span>{t.settings.restoreBackup}</span>
               </button>
             </div>
           </div>
