@@ -22,6 +22,7 @@ import {
 } from "@/lib/reading-progress";
 import {
   buildReadingWordLookup,
+  extractJpLookupTarget,
   lookupJpKanjiDefinition,
   splitChapterIntoAudioChunks,
   tokenizeTextWithGlossary,
@@ -355,6 +356,116 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     // Particles stay unmatched
     expect(tokens.some((tok) => tok.text === "の" && Boolean(tok.entry))).toBe(false);
     expect(tokens.some((tok) => tok.text === "を" && Boolean(tok.entry))).toBe(false);
+  });
+
+  it("resolves JP compound kanji verbs like 落ち着いた without false 落とす/着く guesses and matches FR irregular verbs", () => {
+    const plain = "きょうは前よりすこし落ち着いた顔をして、";
+    const ochiStart = plain.indexOf("落");
+    const tsukuStart = plain.indexOf("着");
+
+    const baseItems = [
+      {
+        id: "v-otosu",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "落とす",
+          reading: "おとす",
+          meaning: "drop, lose",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "v-tsuku",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "着く",
+          reading: "つく",
+          meaning: "to arrive",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+    ];
+
+    // Without 落ち着く in local dict, neither 落 nor 着 should wrongly match 落とす or 着く
+    const withoutCompound = buildReadingWordLookup({
+      language: "JP",
+      glossary: [],
+      allItems: baseItems,
+    });
+    expect(
+      lookupJpKanjiDefinition("落", "ち", withoutCompound, {
+        plainSentence: plain,
+        start: ochiStart,
+        end: ochiStart + 1,
+      })
+    ).toBeUndefined();
+    expect(
+      lookupJpKanjiDefinition("着", "いた", withoutCompound, {
+        plainSentence: plain,
+        start: tsukuStart,
+        end: tsukuStart + 1,
+      })
+    ).toBeUndefined();
+    expect(extractJpLookupTarget("落", plain, ochiStart, ochiStart + 1)).toEqual({
+      word: "落ち着いた",
+      isCompound: true,
+    });
+    expect(extractJpLookupTarget("着", plain, tsukuStart, tsukuStart + 1)).toEqual({
+      word: "落ち着いた",
+      isCompound: true,
+    });
+
+    // With 落ち着く in glossary, tapping either 落 or 着 resolves to 落ち着く
+    const withCompound = buildReadingWordLookup({
+      language: "JP",
+      glossary: [{ word: "落ち着く", reading: "おちつく", meaning: "to calm down, settle" }],
+      allItems: baseItems,
+    });
+    expect(
+      lookupJpKanjiDefinition("落", "ち", withCompound, {
+        plainSentence: plain,
+        start: ochiStart,
+        end: ochiStart + 1,
+      })?.word
+    ).toBe("落ち着く");
+    expect(
+      lookupJpKanjiDefinition("着", "いた", withCompound, {
+        plainSentence: plain,
+        start: tsukuStart,
+        end: tsukuStart + 1,
+      })?.word
+    ).toBe("落ち着く");
+
+    // French irregular glossary verbs (and prefixed compounds) match conjugated forms
+    const frLookup = buildReadingWordLookup({
+      language: "FR",
+      glossary: [
+        { word: "comprendre", meaning: "to understand" },
+        { word: "revenir", meaning: "to come back" },
+      ],
+      allItems: [],
+    });
+    const frTokens = tokenizeTextWithGlossary(
+      "Elle a compris pourquoi il revient demain.",
+      "FR",
+      frLookup
+    );
+    expect(frTokens.some((tok) => tok.text === "compris" && tok.entry?.word === "comprendre")).toBe(
+      true
+    );
+    expect(frTokens.some((tok) => tok.text === "revient" && tok.entry?.word === "revenir")).toBe(
+      true
+    );
   });
 
   it("ships 52 weekly essay prompts (26 JP + 26 FR) with valid curriculum nudges and EN/PT glosses", () => {

@@ -8,8 +8,10 @@ import type { GradedReadingItem } from "@/data/graded-reading-types";
 import { parseRubySegments, stripInlineRuby } from "@/data/seed-helpers";
 import {
   areGradedReadingPtOverlaysLoaded,
+  areStudyItemPtOverlaysLoaded,
   getGradedReadingPtOverlay,
   loadGradedReadingPtOverlays,
+  loadStudyItemPtOverlays,
 } from "@/i18n/localize";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
@@ -32,6 +34,7 @@ import {
 } from "@/lib/furigana";
 import {
   buildReadingWordLookup,
+  extractJpLookupTarget,
   getBundledSentenceTranslation,
   lookupJpKanjiDefinition,
   splitChapterIntoAudioChunks,
@@ -141,8 +144,10 @@ interface HighlightSpan {
 const PHRASE_GLOW_CLASS =
   "rounded bg-[var(--nook-accent)]/20 px-0.5 py-0.5 font-medium text-[var(--nook-ink)] ring-1 ring-[var(--nook-accent)]/40 transition-colors";
 
-const FR_TAPPABLE_WORD_RE = /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,})/g;
-const JP_KATAKANA_WORD_RE = /([\u30a0-\u30ffー]{2,})/g;
+const FR_TAPPABLE_WORD_RE =
+  /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)/g;
+const JP_KATAKANA_WORD_RE =
+  /([\u30a0-\u30ffー]{2,}|[\u4e00-\u9faf\u3005]+(?:[\u3041-\u3096]{1,2}[\u4e00-\u9faf\u3005]+)?[\u3041-\u3096]{0,4})/g;
 
 function overlapsHighlight(
   segStart: number,
@@ -490,8 +495,13 @@ function InteractiveReadingParagraph({
           showAllFurigana ||
           !isRubyTokenMastered(seg.kanji, seg.furigana, followingPlain, masteredWords);
         const shown = autoShow || Boolean(peekedWords[key]);
+        const plainFull = language === "JP" ? stripInlineRuby(text) : text;
         const defEntry = lookup
-          ? lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup)
+          ? lookupJpKanjiDefinition(seg.kanji, followingPlain, lookup, {
+              plainSentence: plainFull,
+              start,
+              end: start + len,
+            })
           : undefined;
         const isGlossary = Boolean(defEntry?.fromGlossary);
         const isOpen = activePopoverKey === key;
@@ -506,7 +516,14 @@ function InteractiveReadingParagraph({
               if (defEntry && onSelectWord) {
                 onSelectWord(key, defEntry, plainContext, e.currentTarget);
               } else if (onLookupWord && seg.kanji) {
-                onLookupWord(key, seg.kanji, seg.furigana, plainContext, e.currentTarget);
+                const target = extractJpLookupTarget(seg.kanji, plainFull, start, start + len);
+                onLookupWord(
+                  key,
+                  target.word,
+                  target.isCompound ? undefined : seg.furigana,
+                  plainContext,
+                  e.currentTarget
+                );
               }
             }}
             className={`furi-word furi-clean ${shown ? "shown" : ""} ${
@@ -547,13 +564,13 @@ export function GradedReaderView({
     removeCustomVocabItem,
   } = useNook();
   const { t, locale } = useMessages();
-  const [ptReadingReady, setPtReadingReady] = useState(() =>
-    areGradedReadingPtOverlaysLoaded()
+  const [ptReadingReady, setPtReadingReady] = useState(
+    () => areGradedReadingPtOverlaysLoaded() && areStudyItemPtOverlaysLoaded()
   );
   useEffect(() => {
     if (locale !== "pt" || ptReadingReady) return;
     let cancelled = false;
-    void loadGradedReadingPtOverlays().then(() => {
+    void Promise.all([loadGradedReadingPtOverlays(), loadStudyItemPtOverlays()]).then(() => {
       if (!cancelled) setPtReadingReady(true);
     });
     return () => {
@@ -680,16 +697,16 @@ export function GradedReaderView({
     [chapter.paragraphs, reading.language]
   );
 
-  const wordLookup = useMemo(
-    () =>
-      buildReadingWordLookup({
-        language: reading.language,
-        glossary: chapter.glossary,
-        allItems,
-        ptGlossaryMeanings: ptChapter?.glossaryMeanings,
-      }),
-    [allItems, chapter.glossary, ptChapter?.glossaryMeanings, reading.language]
-  );
+  const wordLookup = useMemo(() => {
+    void ptReadingReady;
+    return buildReadingWordLookup({
+      language: reading.language,
+      glossary: chapter.glossary,
+      allItems,
+      ptGlossaryMeanings: ptChapter?.glossaryMeanings,
+      uiLocale: locale,
+    });
+  }, [allItems, chapter.glossary, locale, ptChapter?.glossaryMeanings, ptReadingReady, reading.language]);
 
   const chapterMp3Url = useMemo(() => {
     if (reading.origin === "custom") return null;

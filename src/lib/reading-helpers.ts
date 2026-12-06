@@ -1,6 +1,7 @@
 import type { ReadingGlossaryEntry } from "@/data/graded-reading-types";
+import { getStudyItemPtOverlay } from "@/i18n/localize";
 import { stripInlineRuby } from "@/lib/reading-progress";
-import type { Language, StudyItem, VocabPayload } from "@/types/nook";
+import type { Language, StudyItem, UiLocale, VocabPayload } from "@/types/nook";
 
 export interface ReadingAudioChunk {
   index: number;
@@ -300,6 +301,154 @@ function extractJpKanaConjugationStems(
   return out;
 }
 
+const JP_HAS_KANJI_RE = /[\u4e00-\u9faf\u3005]/;
+const JP_COMPOUND_SPAN_RE =
+  /[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{1,2}[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{0,5}/g;
+
+// Common irregular French glossary verbs (also matched with prefixes like com-, re-, de-, sou-, pro-)
+const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
+  aller: ["vais", "vas", "va", "allons", "allez", "vont", "allait", "allaient", "allé", "allée", "allés", "allées", "ira", "irai"],
+  etre: ["suis", "es", "est", "sommes", "êtes", "sont", "étais", "était", "étions", "étaient", "été", "sera", "serait", "soit"],
+  avoir: ["ai", "as", "a", "avons", "avez", "ont", "avais", "avait", "avions", "avaient", "eu", "aura", "aurait", "ait"],
+  faire: ["fais", "fait", "faisons", "faites", "font", "faisait", "faisaient", "faite", "faits", "fera", "ferait", "fasse"],
+  prendre: ["prends", "prend", "prenons", "prenez", "prennent", "prenait", "prenaient", "pris", "prise", "prises", "prendra"],
+  venir: ["viens", "vient", "venons", "venez", "viennent", "venait", "venaient", "venu", "venue", "venus", "venues", "viendra"],
+  tenir: ["tiens", "tient", "tenons", "tenez", "tiennent", "tenait", "tenaient", "tenu", "tenue", "tenus", "tiendra"],
+  voir: ["vois", "voit", "voyons", "voyez", "voient", "voyait", "voyaient", "vu", "vue", "vus", "vues", "verra"],
+  mettre: ["mets", "met", "mettons", "mettez", "mettent", "mettait", "mettaient", "mis", "mise", "mises", "mettra"],
+  dire: ["dis", "dit", "disons", "dites", "disent", "disait", "disaient", "dite", "dits", "dira"],
+  savoir: ["sais", "sait", "savons", "savez", "savent", "savait", "savaient", "su", "saura", "sache"],
+  pouvoir: ["peux", "peut", "pouvons", "pouvez", "peuvent", "pouvait", "pouvaient", "pu", "pourra", "pourrait", "puisse"],
+  vouloir: ["veux", "veut", "voulons", "voulez", "veulent", "voulait", "voulaient", "voulu", "voudra", "voudrait"],
+  devoir: ["dois", "doit", "devons", "devez", "doivent", "devait", "devaient", "dû", "due", "dus", "devra", "devrait"],
+  ouvrir: ["ouvre", "ouvres", "ouvrons", "ouvrez", "ouvrent", "ouvrait", "ouvert", "ouverte", "ouverts", "ouvertes"],
+  couvrir: ["couvre", "couvres", "couvrons", "couvrez", "couvrent", "couvrait", "couvert", "couverte", "couverts"],
+  partir: ["pars", "part", "partons", "partez", "partent", "partait", "parti", "partie", "partis", "parties"],
+  sortir: ["sors", "sort", "sortons", "sortez", "sortent", "sortait", "sorti", "sortie", "sortis", "sorties"],
+  dormir: ["dors", "dort", "dormons", "dormez", "dorment", "dormait", "dormi"],
+  boire: ["bois", "boit", "buvons", "buvez", "boivent", "buvait", "bu", "bue", "bus"],
+  lire: ["lis", "lit", "lisons", "lisez", "lisent", "lisait", "lu", "lue", "lus"],
+  ecrire: ["écris", "écrit", "écrivons", "écrivez", "écrivent", "écrivait", "écrite", "écrits"],
+  suivre: ["suis", "suit", "suivons", "suivez", "suivent", "suivait", "suivi", "suivie", "suivis"],
+  vivre: ["vis", "vit", "vivons", "vivez", "vivent", "vivait", "vécu", "vécue"],
+  connaitre: ["connais", "connaît", "connaissons", "connaissez", "connaissent", "connaissait", "connu", "connue", "connus"],
+  croire: ["crois", "croit", "croyons", "croyez", "croient", "croyait", "cru", "crue"],
+  courir: ["cours", "court", "courons", "courez", "courent", "courait", "couru"],
+  recevoir: ["reçois", "reçoit", "recevons", "recevez", "reçoivent", "recevait", "reçu", "reçue", "reçus"],
+  asseoir: ["assieds", "assied", "asseyons", "asseyez", "asseyent", "assis", "assise", "assis"],
+};
+
+function stripFrAccents(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function expandFrIrregularForms(infinitiveRaw: string): string[] {
+  const clean = normalizeFrMatchKey(infinitiveRaw).replace(/^(?:se\s+|s')/i, "");
+  if (!clean || clean.includes(" ")) return [];
+  const ascii = stripFrAccents(clean);
+  if (FR_IRREGULAR_VERB_FORMS[ascii]) {
+    return [...FR_IRREGULAR_VERB_FORMS[ascii]];
+  }
+  for (const [base, forms] of Object.entries(FR_IRREGULAR_VERB_FORMS)) {
+    if (ascii.endsWith(base) && ascii.length > base.length) {
+      const prefix = clean.slice(0, clean.length - base.length);
+      if (/^[a-zà-öø-ÿ]{1,5}$/i.test(prefix)) {
+        return forms.map((f) => `${prefix}${f}`);
+      }
+    }
+  }
+  return [];
+}
+
+/**
+ * Derive conjugated stems for kanji-containing Japanese verbs and i-adjectives
+ * (e.g. 落ち着く -> 落ち着き/落ち着い/落ち着か, 落とす -> 落とし/落とさ, 思う -> 思い/思っ/思わ, 開ける -> 開け).
+ */
+function extractJpKanjiConjugationStems(
+  word: string
+): Array<{ stem: string; kind: "verb" | "i_adj" }> {
+  const clean = word
+    .trim()
+    .replace(/[〜～]/g, "")
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .trim();
+  if (!clean || !JP_HAS_KANJI_RE.test(clean) || clean.length < 2) return [];
+
+  const out: Array<{ stem: string; kind: "verb" | "i_adj" }> = [];
+  const add = (stem: string, kind: "verb" | "i_adj") => {
+    if (stem.length >= 1) out.push({ stem, kind });
+  };
+
+  if (clean.endsWith("します") && clean.length >= 4) {
+    add(clean.slice(0, -2), "verb");
+    return out;
+  }
+  if (clean.endsWith("ます") && clean.length >= 3) {
+    const masuStem = clean.slice(0, -2);
+    add(masuStem, "verb");
+    const last = masuStem.slice(-1);
+    const root = masuStem.slice(0, -1);
+    if (root.length >= 1) {
+      if (last === "り" || last === "ち" || last === "い") add(`${root}っ`, "verb");
+      else if (last === "き" || last === "ぎ") add(`${root}い`, "verb");
+      else if (last === "び" || last === "み" || last === "に") add(`${root}ん`, "verb");
+    }
+    return out;
+  }
+  if (clean.endsWith("する") && clean.length >= 3) {
+    add(`${clean.slice(0, -2)}し`, "verb");
+    return out;
+  }
+  if (clean.endsWith("る") && clean.length >= 2) {
+    const base = clean.slice(0, -1);
+    add(base, "verb");
+    add(`${base}り`, "verb");
+    add(`${base}っ`, "verb");
+    add(`${base}ら`, "verb");
+    return out;
+  }
+
+  const last = clean.slice(-1);
+  const root = clean.slice(0, -1);
+  if (root.length >= 1 && JP_HAS_KANJI_RE.test(root)) {
+    if (last === "く") {
+      add(`${root}き`, "verb");
+      add(`${root}い`, "verb");
+      add(`${root}か`, "verb");
+    } else if (last === "ぐ") {
+      add(`${root}ぎ`, "verb");
+      add(`${root}い`, "verb");
+      add(`${root}が`, "verb");
+    } else if (last === "す") {
+      add(`${root}し`, "verb");
+      add(`${root}さ`, "verb");
+    } else if (last === "つ") {
+      add(`${root}ち`, "verb");
+      add(`${root}っ`, "verb");
+      add(`${root}た`, "verb");
+    } else if (last === "ぬ") {
+      add(`${root}に`, "verb");
+      add(`${root}ん`, "verb");
+    } else if (last === "ぶ") {
+      add(`${root}び`, "verb");
+      add(`${root}ん`, "verb");
+      add(`${root}ば`, "verb");
+    } else if (last === "む") {
+      add(`${root}み`, "verb");
+      add(`${root}ん`, "verb");
+      add(`${root}ま`, "verb");
+    } else if (last === "う") {
+      add(`${root}い`, "verb");
+      add(`${root}っ`, "verb");
+      add(`${root}わ`, "verb");
+    } else if (last === "い") {
+      add(root, "i_adj");
+    }
+  }
+
+  return out;
+}
+
 export interface ReadingWordLookup {
   exactMap: Map<string, WordDefinitionEntry>;
   /** Sorted longest-first entries for inline highlighting/matching */
@@ -308,6 +457,8 @@ export interface ReadingWordLookup {
   frVerbStems: Array<{ stem: string; entry: WordDefinitionEntry }>;
   /** Japanese kana verb/i-adjective stem matchers indexed by first char */
   jpConjugatedByFirstChar: Map<string, JpConjugatedStem[]>;
+  /** Japanese kanji verb/i-adjective stem matchers indexed by first char */
+  jpKanjiConjugatedByFirstChar: Map<string, JpConjugatedStem[]>;
 }
 
 /**
@@ -319,14 +470,17 @@ export function buildReadingWordLookup(opts: {
   glossary: ReadonlyArray<ReadingGlossaryEntry>;
   allItems: ReadonlyArray<StudyItem>;
   ptGlossaryMeanings?: ReadonlyArray<string>;
+  uiLocale?: UiLocale;
 }): ReadingWordLookup {
-  const { language, glossary, allItems, ptGlossaryMeanings } = opts;
+  const { language, glossary, allItems, ptGlossaryMeanings, uiLocale } = opts;
   const exactMap = new Map<string, WordDefinitionEntry>();
   const inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }> = [];
   const frVerbStems: Array<{ stem: string; entry: WordDefinitionEntry }> = [];
   const jpConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
+  const jpKanjiConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
   const seenPatterns = new Set<string>();
   const seenJpStems = new Set<string>();
+  const seenJpKanjiStems = new Set<string>();
 
   const registerExact = (key: string, entry: WordDefinitionEntry, overwrite = false) => {
     if (!key) return;
@@ -360,6 +514,22 @@ export function buildReadingWordLookup(opts: {
     }
   };
 
+  const registerJpKanjiStems = (kanjiWord: string | undefined, entry: WordDefinitionEntry) => {
+    if (!kanjiWord) return;
+    for (const s of extractJpKanjiConjugationStems(kanjiWord)) {
+      const key = `${s.kind}:${s.stem}`;
+      if (seenJpKanjiStems.has(key)) continue;
+      seenJpKanjiStems.add(key);
+      const first = s.stem[0];
+      const bucket = jpKanjiConjugatedByFirstChar.get(first);
+      if (bucket) {
+        bucket.push({ ...s, entry });
+      } else {
+        jpKanjiConjugatedByFirstChar.set(first, [{ ...s, entry }]);
+      }
+    }
+  };
+
   // 1. Curated chapter glossary (highest priority)
   glossary.forEach((g, idx) => {
     const meaning = ptGlossaryMeanings?.[idx] ?? g.meaning;
@@ -376,6 +546,7 @@ export function buildReadingWordLookup(opts: {
       registerExact(clean, baseEntry, true);
       registerInline(clean, baseEntry);
       registerJpKanaStems(clean, baseEntry);
+      registerJpKanjiStems(clean, baseEntry);
       if (g.reading) {
         registerJpKanaStems(g.reading, baseEntry);
       }
@@ -399,8 +570,11 @@ export function buildReadingWordLookup(opts: {
         registerInline(stripped, baseEntry);
       }
 
-      // Support basic conjugated forms of single-word glossary verbs (e.g., guetter -> guette)
+      // Support regular conjugated stems and irregular forms of glossary verbs
       const singleWord = stripped || clean;
+      for (const irrForm of expandFrIrregularForms(singleWord)) {
+        registerInline(irrForm, baseEntry);
+      }
       if (!singleWord.includes(" ") && singleWord.length >= 5) {
         const lower = normalizeFrMatchKey(singleWord);
         if (lower.endsWith("er") || lower.endsWith("ir") || lower.endsWith("re")) {
@@ -428,10 +602,12 @@ export function buildReadingWordLookup(opts: {
         .replace(/[〜～]/g, "")
         .replace(/[（(][^）)]*[）)]/g, "")
         .trim();
+      const ptMeaning =
+        uiLocale === "pt" ? getStudyItemPtOverlay(item.id)?.meaning?.trim() : undefined;
       const entry: WordDefinitionEntry = {
         word: rawWord,
         reading: payload.reading,
-        meaning: payload.meaning,
+        meaning: ptMeaning || payload.meaning,
         key: cleanWord,
         fromGlossary: false,
       };
@@ -442,8 +618,9 @@ export function buildReadingWordLookup(opts: {
       if (cleanWord.endsWith("する") && cleanWord.length > 2) {
         registerExact(cleanWord.slice(0, -2), entry, false);
       }
-      // Register conjugated kana stems for verbs and i-adjectives (e.g. ならべる -> ならべている)
+      // Register conjugated kana and kanji stems for verbs and i-adjectives
       registerJpKanaStems(cleanWord, entry);
+      registerJpKanjiStems(cleanWord, entry);
       if (cleanReading && cleanReading !== cleanWord) {
         registerJpKanaStems(cleanReading, entry);
       }
@@ -452,11 +629,6 @@ export function buildReadingWordLookup(opts: {
         registerInline(cleanWord, entry);
       } else if (cleanReading && JP_PURE_HIRAGANA_RE.test(cleanReading) && cleanReading.length >= 3) {
         registerInline(cleanReading, entry);
-      }
-      // Also register dictionary-ish kanji prefix for common -ます vocab (e.g. 売ります -> 売, 飲みます -> 飲)
-      const kanjiPrefix = cleanWord.match(/^[\u4e00-\u9faf\u3005]+/)?.[0];
-      if (kanjiPrefix && kanjiPrefix.length >= 1 && !exactMap.has(kanjiPrefix)) {
-        registerExact(kanjiPrefix, entry, false);
       }
     }
   }
@@ -472,23 +644,151 @@ export function buildReadingWordLookup(opts: {
       return Number(b.entry.fromGlossary) - Number(a.entry.fromGlossary);
     });
   }
+  for (const bucket of jpKanjiConjugatedByFirstChar.values()) {
+    bucket.sort((a, b) => {
+      if (b.stem.length !== a.stem.length) return b.stem.length - a.stem.length;
+      return Number(b.entry.fromGlossary) - Number(a.entry.fromGlossary);
+    });
+  }
 
-  return { exactMap, inlineMatchers, frVerbStems, jpConjugatedByFirstChar };
+  return {
+    exactMap,
+    inlineMatchers,
+    frVerbStems,
+    jpConjugatedByFirstChar,
+    jpKanjiConjugatedByFirstChar,
+  };
+}
+
+function findSpanningCompoundChunk(
+  plainSentence: string,
+  start: number,
+  end: number
+): { text: string; start: number; end: number } | null {
+  JP_COMPOUND_SPAN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = JP_COMPOUND_SPAN_RE.exec(plainSentence)) !== null) {
+    const mStart = match.index;
+    const mEnd = mStart + match[0].length;
+    if (mStart <= start && mEnd >= end) {
+      return { text: match[0], start: mStart, end: mEnd };
+    }
+  }
+  return null;
+}
+
+function matchJpKanjiConjugatedAt(
+  text: string,
+  pos: number,
+  lookup: ReadingWordLookup
+): { len: number; entry: WordDefinitionEntry } | null {
+  const bucket = lookup.jpKanjiConjugatedByFirstChar.get(text[pos]);
+  if (!bucket) return null;
+  let best: { len: number; entry: WordDefinitionEntry } | null = null;
+  for (const cand of bucket) {
+    if (!text.startsWith(cand.stem, pos)) continue;
+    const tailSlice = text.slice(pos + cand.stem.length);
+    const tailMatch =
+      cand.kind === "verb"
+        ? tailSlice.match(JP_VERB_TAIL_RE)
+        : tailSlice.match(JP_I_ADJ_TAIL_RE);
+    if (!tailMatch) continue;
+    const totalLen = cand.stem.length + tailMatch[0].length;
+    if (
+      !best ||
+      totalLen > best.len ||
+      (totalLen === best.len && cand.entry.fromGlossary && !best.entry.fromGlossary)
+    ) {
+      best = { len: totalLen, entry: cand.entry };
+    }
+  }
+  return best;
 }
 
 /**
- * Look up a definition for a Japanese kanji segment, peeking at immediately following
- * hiragana okurigana (e.g., 古 + い -> 古い, 静 + か -> 静か, 落 + ち着 -> 落ち着く).
+ * When a tapped kanji segment has no local definition and sits inside a compound
+ * kanji-kana-kanji verb/word (e.g. 落ち着いた), return the full compound surface
+ * so AI lookup defines the actual compound word rather than a single kanji.
+ */
+export function extractJpLookupTarget(
+  kanji: string,
+  plainSentence: string,
+  start: number,
+  end: number
+): { word: string; isCompound: boolean } {
+  const compound = findSpanningCompoundChunk(plainSentence, start, end);
+  if (compound && compound.text.length > kanji.length) {
+    return { word: compound.text, isCompound: true };
+  }
+  return { word: kanji, isCompound: false };
+}
+
+/**
+ * Look up a definition for a Japanese kanji segment, checking full-sentence compound
+ * spans (e.g. 落ち着いた -> 落ち着く) and conjugated okurigana before bare kanji.
  */
 export function lookupJpKanjiDefinition(
   kanji: string,
   followingText: string,
-  lookup: ReadingWordLookup
+  lookup: ReadingWordLookup,
+  sentenceContext?: { plainSentence: string; start: number; end: number }
 ): WordDefinitionEntry | undefined {
   const cleanKanji = kanji.trim();
   if (!cleanKanji) return undefined;
 
-  // 1. Check kanji + up to 4 following hiragana characters (longest first)
+  // 1. Span-aware check across full plain sentence (handles compound verbs like 落ち着いた -> 落ち着く)
+  if (sentenceContext) {
+    const { plainSentence, start, end } = sentenceContext;
+    const compound = findSpanningCompoundChunk(plainSentence, start, end);
+    const scanFrom = Math.max(0, compound ? compound.start : start - 4);
+    const minMatchStart = compound ? compound.start : start;
+    let bestSpan: { len: number; entry: WordDefinitionEntry } | null = null;
+
+    for (let pos = scanFrom; pos <= minMatchStart; pos++) {
+      // Conjugated kanji verbs/adjectives spanning [start, end)
+      const conj = matchJpKanjiConjugatedAt(plainSentence, pos, lookup);
+      if (conj && pos + conj.len >= end) {
+        if (
+          !bestSpan ||
+          conj.len > bestSpan.len ||
+          (conj.len === bestSpan.len && conj.entry.fromGlossary && !bestSpan.entry.fromGlossary)
+        ) {
+          bestSpan = conj;
+        }
+      }
+      // Exact glossary/curriculum multi-char entries spanning [start, end)
+      const maxLen = Math.min(8, plainSentence.length - pos);
+      for (let len = maxLen; len >= Math.max(2, end - pos); len--) {
+        if (pos + len < end) break;
+        const candidate = plainSentence.slice(pos, pos + len);
+        const hit = lookup.exactMap.get(candidate);
+        if (hit) {
+          if (
+            !bestSpan ||
+            len > bestSpan.len ||
+            (len === bestSpan.len && hit.fromGlossary && !bestSpan.entry.fromGlossary)
+          ) {
+            bestSpan = { len, entry: hit };
+          }
+          break;
+        }
+      }
+    }
+    if (bestSpan) return bestSpan.entry;
+
+    // If this kanji sits inside an unknown compound kanji-kana-kanji verb/word (e.g. 落ち着いた),
+    // defer to contextual AI lookup instead of falling back to an unrelated single-kanji guess.
+    if (compound) {
+      return undefined;
+    }
+  }
+
+  // 2. Conjugated kanji verb/i-adjective starting right at this kanji + following kana
+  const localSpan = cleanKanji + followingText.slice(0, 8);
+  const localConj = matchJpKanjiConjugatedAt(localSpan, 0, lookup);
+  if (localConj) return localConj.entry;
+
+  // 3. Exact kanji + up to 4 following hiragana characters (longest first)
   const kanaTail = followingText.match(/^[\u3041-\u3096]{1,4}/)?.[0] ?? "";
   for (let len = kanaTail.length; len >= 1; len--) {
     const candidate = cleanKanji + kanaTail.slice(0, len);
@@ -496,16 +796,9 @@ export function lookupJpKanjiDefinition(
     if (hit) return hit;
   }
 
-  // 2. Exact kanji match
+  // 4. Exact standalone kanji match (nouns/compounds like 棚, 文房具屋, 顔)
   const direct = lookup.exactMap.get(cleanKanji);
   if (direct) return direct;
-
-  // 3. Glossary entry that starts with this kanji compound (e.g., 落ち着く when segment is 落)
-  for (const matcher of lookup.inlineMatchers) {
-    if (matcher.entry.fromGlossary && matcher.pattern.startsWith(cleanKanji)) {
-      return matcher.entry;
-    }
-  }
 
   return undefined;
 }
