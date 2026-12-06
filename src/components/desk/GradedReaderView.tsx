@@ -467,12 +467,12 @@ function InteractiveReadingParagraph({
                     onClick={(e) =>
                       onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
                     }
-                    className={`nook-glossary-word cursor-pointer rounded-sm px-0.5 transition-colors ${
+                    className={`${tok.entry.fromGlossary ? "nook-glossary-word " : ""}cursor-pointer rounded-sm px-0.5 transition-colors ${
                       isGlow
                         ? PHRASE_GLOW_CLASS
                         : isOpen
                           ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-                          : "hover:bg-[var(--nook-accent-soft)]"
+                          : "hover:bg-[var(--nook-accent-soft)]/50"
                     }`}
                   >
                     {tok.text}

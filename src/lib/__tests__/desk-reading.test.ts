@@ -262,6 +262,101 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(jpKanaTokens.some((tok) => tok.text === "そっと" && tok.entry?.meaning.includes("gently"))).toBe(true);
   });
 
+  it("matches conjugated Japanese hiragana verbs and i-adjectives for tap-to-define", () => {
+    const jpLookup = buildReadingWordLookup({
+      language: "JP",
+      glossary: [],
+      allItems: [
+        {
+          id: "v-naraberu",
+          unitId: "mnn-1",
+          language: "JP",
+          exerciseType: "vocab",
+          isQuickEligible: true,
+          payload: {
+            word: "並べる",
+            reading: "ならべる",
+            meaning: "to line up, arrange",
+            contextSentence: "",
+            exampleSentence: "",
+            exampleEnglish: "",
+          },
+        },
+        {
+          id: "v-furu",
+          unitId: "mnn-1",
+          language: "JP",
+          exerciseType: "vocab",
+          isQuickEligible: true,
+          payload: {
+            word: "降ります",
+            reading: "ふります",
+            meaning: "to fall (rain)",
+            contextSentence: "",
+            exampleSentence: "",
+            exampleEnglish: "",
+          },
+        },
+        {
+          id: "v-akeru",
+          unitId: "mnn-1",
+          language: "JP",
+          exerciseType: "vocab",
+          isQuickEligible: true,
+          payload: {
+            word: "開ける",
+            reading: "あける",
+            meaning: "to open",
+            contextSentence: "",
+            exampleSentence: "",
+            exampleEnglish: "",
+          },
+        },
+        {
+          id: "v-ureshii",
+          unitId: "mnn-1",
+          language: "JP",
+          exerciseType: "vocab",
+          isQuickEligible: true,
+          payload: {
+            word: "嬉しい",
+            reading: "うれしい",
+            meaning: "happy, glad",
+            contextSentence: "",
+            exampleSentence: "",
+            exampleEnglish: "",
+          },
+        },
+      ],
+    });
+
+    const tokens = tokenizeTextWithGlossary(
+      "のノートをならべていると、あめがふりました。あけながらうれしかったです。",
+      "JP",
+      jpLookup
+    );
+    expect(
+      tokens.some(
+        (tok) =>
+          tok.text === "ならべている" &&
+          tok.entry?.word === "並べる" &&
+          tok.entry?.fromGlossary === false
+      )
+    ).toBe(true);
+    expect(
+      tokens.some((tok) => tok.text === "ふりました" && tok.entry?.word === "降ります")
+    ).toBe(true);
+    expect(
+      tokens.some((tok) => tok.text === "あけながら" && tok.entry?.word === "開ける")
+    ).toBe(true);
+    expect(
+      tokens.some((tok) => tok.text === "うれしかったです" && tok.entry?.word === "嬉しい")
+    ).toBe(true);
+    // Particles stay unmatched
+    expect(tokens.some((tok) => tok.text === "の" && Boolean(tok.entry))).toBe(false);
+    expect(tokens.some((tok) => tok.text === "を" && Boolean(tok.entry))).toBe(false);
+  });
+
   it("ships 52 weekly essay prompts (26 JP + 26 FR) with valid curriculum nudges and EN/PT glosses", () => {
     expect(JP_ESSAY_PROMPTS).toHaveLength(26);
     expect(FR_ESSAY_PROMPTS).toHaveLength(26);
