@@ -50,10 +50,6 @@ export function GardenCardStats() {
   const isPt = locale === "pt";
   const isLightTheme = state.settings.theme === "light";
   const ramp = isLightTheme ? LIGHT_GREEN_RAMP : DARK_GREEN_RAMP;
-  // Step mini-bars progress from lightest (0x) to richest sage (4x)
-  const stepRamp = isLightTheme
-    ? [...LIGHT_GREEN_RAMP].reverse()
-    : [...DARK_GREEN_RAMP].reverse();
   const accentHex = isLightTheme ? "#3F6E54" : "#86B89A";
 
   const [tab, setTab] = useState<RootsTab>("all");
@@ -98,9 +94,9 @@ export function GardenCardStats() {
 
   const tabOptions: Array<{ key: RootsTab; label: string }> = [
     { key: "all", label: isPt ? "Todos" : "All" },
-    { key: "maint", label: isPt ? "Manut." : "Maint" },
-    { key: "sprint", label: "Sprint" },
     { key: "vocab", label: "Vocab" },
+    { key: "sprint", label: "Sprint" },
+    { key: "maint", label: isPt ? "Manut." : "Maint" },
   ];
 
   const activeTotal =
@@ -112,7 +108,7 @@ export function GardenCardStats() {
           ? stats.sprint
           : stats.vocabPrep;
 
-  const renderStepBars = (steps: [number, number, number, number, number], total: number) => {
+  const renderStepBreakdown = (steps: [number, number, number, number, number], total: number) => {
     if (total === 0) {
       return (
         <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
@@ -120,31 +116,67 @@ export function GardenCardStats() {
         </p>
       );
     }
-    const maxVal = Math.max(...steps, 1);
+    const [w1, w2, w3, w4] = computeBarWidths(
+      [steps[1], steps[2], steps[3], steps[4], steps[0]],
+      total
+    );
+    const activeSteps = [
+      { idx: 1, count: steps[1], color: ramp[3], width: w1 },
+      { idx: 2, count: steps[2], color: ramp[2], width: w2 },
+      { idx: 3, count: steps[3], color: ramp[1], width: w3 },
+      { idx: 4, count: steps[4], color: ramp[0], width: w4 },
+    ];
+
     return (
-      <div className="space-y-2 text-xs">
-        {steps.map((count, idx) => {
-          const pct = count > 0 ? Math.max(4, Math.round((count / maxVal) * 100)) : 0;
-          return (
-            <div key={idx} className="flex items-center gap-2.5">
-              <span className="w-6 font-mono text-[var(--nook-ink-muted)]">{idx}x</span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nook-bg)]">
-                {pct > 0 && (
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${pct}%`, backgroundColor: stepRamp[idx] }}
-                  />
-                )}
-              </div>
-              <span className="w-20 text-right font-mono tabular-nums text-[var(--nook-ink)]">
-                {formatNum(count, locale)}{" "}
+      <div className="space-y-3">
+        <div
+          className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
+          role="img"
+          aria-label={isPt ? `${total} cartões` : `${total} cards`}
+        >
+          {activeSteps.map((s) =>
+            s.width > 0 ? (
+              <div
+                key={s.idx}
+                style={{ width: `${s.width}%`, backgroundColor: s.color }}
+                title={`${s.idx}x: ${s.count}`}
+              />
+            ) : null
+          )}
+        </div>
+
+        <div className="space-y-1.5 text-xs">
+          <div className="flex items-center justify-between py-0.5">
+            <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+              <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
+              <span className="font-mono">0x</span>
+            </span>
+            <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(steps[0], locale)}{" "}
+              <span className="text-[var(--nook-ink-muted)]">
+                ({formatPct(steps[0], total, locale)})
+              </span>
+            </span>
+          </div>
+
+          {activeSteps.map((s) => (
+            <div key={s.idx} className="flex items-center justify-between py-0.5">
+              <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: s.color }}
+                />
+                <span className="font-mono">{s.idx}x</span>
+              </span>
+              <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                {formatNum(s.count, locale)}{" "}
                 <span className="text-[var(--nook-ink-muted)]">
-                  ({formatPct(count, total, locale)})
+                  ({formatPct(s.count, total, locale)})
                 </span>
               </span>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
     );
   };
@@ -157,11 +189,8 @@ export function GardenCardStats() {
       </h2>
 
       <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Active tab total on left, quiet tabs on right */}
+        {/* Quiet tabs on left, active tab total aligned with numbers column on right */}
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-            {formatNum(activeTotal, locale)} total
-          </span>
           <div className="flex shrink-0 items-center gap-1" role="tablist">
             {tabOptions.map((opt) => {
               const active = tab === opt.key;
@@ -192,6 +221,9 @@ export function GardenCardStats() {
               );
             })}
           </div>
+          <span className="truncate font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
+            {formatNum(activeTotal, locale)} total
+          </span>
         </div>
 
         {tab === "all" && (
@@ -206,10 +238,10 @@ export function GardenCardStats() {
                   : `${stats.totalUnlocked} total cards`
               }
             >
-              {wMaintAll > 0 && (
+              {wVocabAll > 0 && (
                 <div
-                  style={{ width: `${wMaintAll}%`, backgroundColor: ramp[0] }}
-                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}`}
+                  style={{ width: `${wVocabAll}%`, backgroundColor: ramp[0] }}
+                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
                 />
               )}
               {wSprintAll > 0 && (
@@ -218,15 +250,15 @@ export function GardenCardStats() {
                   title={`Sprint: ${stats.sprint}`}
                 />
               )}
-              {wVocabAll > 0 && (
+              {wMaintAll > 0 && (
                 <div
-                  style={{ width: `${wVocabAll}%`, backgroundColor: ramp[3] }}
-                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
+                  style={{ width: `${wMaintAll}%`, backgroundColor: ramp[3] }}
+                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}`}
                 />
               )}
             </div>
 
-            {/* 4 borderless top-level rows */}
+            {/* 4 borderless top-level rows: Vocab prep, Sprint, Maintenance, Unreviewed */}
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between py-0.5">
                 <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
@@ -234,12 +266,12 @@ export function GardenCardStats() {
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: ramp[0] }}
                   />
-                  <span>{isPt ? "Manutenção" : "Maintenance"}</span>
+                  <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(reviewedMaintTotal, locale)}{" "}
+                  {formatNum(stats.vocabPrep, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(reviewedMaintTotal, stats.totalUnlocked, locale)})
+                    ({formatPct(stats.vocabPrep, stats.totalUnlocked, locale)})
                   </span>
                 </span>
               </div>
@@ -266,12 +298,12 @@ export function GardenCardStats() {
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: ramp[3] }}
                   />
-                  <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
+                  <span>{isPt ? "Manutenção" : "Maintenance"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(stats.vocabPrep, locale)}{" "}
+                  {formatNum(reviewedMaintTotal, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(stats.vocabPrep, stats.totalUnlocked, locale)})
+                    ({formatPct(reviewedMaintTotal, stats.totalUnlocked, locale)})
                   </span>
                 </span>
               </div>
@@ -303,10 +335,10 @@ export function GardenCardStats() {
             ) : (
               <>
                 <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--nook-bg)]">
-                  {wPerennials > 0 && (
+                  {wWeakSpots > 0 && (
                     <div
-                      style={{ width: `${wPerennials}%`, backgroundColor: ramp[0] }}
-                      title={`${isPt ? "Perenes" : "Perennials"}: ${stats.known}`}
+                      style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
+                      title={`${isPt ? "Pontos fracos" : "Weak spots"}: ${stats.weakSpots}`}
                     />
                   )}
                   {wActiveMaint > 0 && (
@@ -315,10 +347,10 @@ export function GardenCardStats() {
                       title={`${isPt ? "Ativos" : "Active"}: ${stats.maintenance}`}
                     />
                   )}
-                  {wWeakSpots > 0 && (
+                  {wPerennials > 0 && (
                     <div
-                      style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
-                      title={`${isPt ? "Pontos fracos" : "Weak spots"}: ${stats.weakSpots}`}
+                      style={{ width: `${wPerennials}%`, backgroundColor: ramp[0] }}
+                      title={`${isPt ? "Perenes" : "Perennials"}: ${stats.known}`}
                     />
                   )}
                 </div>
@@ -328,14 +360,14 @@ export function GardenCardStats() {
                     <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: ramp[0] }}
+                        style={{ backgroundColor: ramp[3] }}
                       />
-                      <span>{isPt ? "Perenes" : "Perennials"}</span>
+                      <span>{isPt ? "Pontos fracos" : "Weak spots"}</span>
                     </span>
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.known, locale)}{" "}
+                      {formatNum(stats.weakSpots, locale)}{" "}
                       <span className="text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.known, reviewedMaintTotal, locale)})
+                        ({formatPct(stats.weakSpots, reviewedMaintTotal, locale)})
                       </span>
                     </span>
                   </div>
@@ -360,14 +392,14 @@ export function GardenCardStats() {
                     <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: ramp[3] }}
+                        style={{ backgroundColor: ramp[0] }}
                       />
-                      <span>{isPt ? "Pontos fracos" : "Weak spots"}</span>
+                      <span>{isPt ? "Perenes" : "Perennials"}</span>
                     </span>
                     <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.weakSpots, locale)}{" "}
+                      {formatNum(stats.known, locale)}{" "}
                       <span className="text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.weakSpots, reviewedMaintTotal, locale)})
+                        ({formatPct(stats.known, reviewedMaintTotal, locale)})
                       </span>
                     </span>
                   </div>
@@ -377,9 +409,9 @@ export function GardenCardStats() {
           </div>
         )}
 
-        {tab === "sprint" && renderStepBars(stats.sprintSteps, stats.sprint)}
+        {tab === "sprint" && renderStepBreakdown(stats.sprintSteps, stats.sprint)}
 
-        {tab === "vocab" && renderStepBars(stats.vocabPrepSteps, stats.vocabPrep)}
+        {tab === "vocab" && renderStepBreakdown(stats.vocabPrepSteps, stats.vocabPrep)}
       </div>
     </section>
   );
