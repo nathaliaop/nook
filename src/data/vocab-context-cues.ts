@@ -130,4 +130,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-42-v-be-paid-bonus-2ed": "ボーナスが出る",
   "mnn-46-v-mnn-46-v-yakeru-2ed": "パンが焼ける",
   "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶をいれる",
+
+  // あと〜 (~ left, in ~ more vs あとで later)
+  "mnn-33-v-left-in-more-38": "あと五分",
 };
