@@ -159,15 +159,16 @@ export function GardenRhythmCard() {
   );
   const chatsDone = chatsThisWeek >= WEEKLY_CHAT_GOAL;
 
-  const essayDone = useMemo(
+  const essaysThisWeek = useMemo(
     () =>
-      state.compositions.some(
+      state.compositions.filter(
         (c) =>
           !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
           new Date(c.createdAt).getTime() >= weekStartMs
-      ),
+      ).length,
     [state.compositions, weekStartMs]
   );
+  const essayDone = essaysThisWeek >= 1;
 
   return (
     <section className="space-y-3">
@@ -202,7 +203,7 @@ export function GardenRhythmCard() {
               label={isPt ? "Luz do sol" : "Sunlight"}
               sublabel={isPt ? "Leituras" : "Readings"}
               done={readsDone}
-              meta={readsDone ? null : `${readsThisWeek}/${WEEKLY_READ_GOAL}`}
+              meta={`${readsThisWeek}/${WEEKLY_READ_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=watch"
@@ -210,7 +211,7 @@ export function GardenRhythmCard() {
               label={isPt ? "Ar fresco" : "Fresh air"}
               sublabel={isPt ? "Vídeos" : "Videos"}
               done={watchesDone}
-              meta={watchesDone ? null : `${watchesThisWeek}/${WEEKLY_WATCH_GOAL}`}
+              meta={`${watchesThisWeek}/${WEEKLY_WATCH_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=chat"
@@ -218,7 +219,7 @@ export function GardenRhythmCard() {
               label={isPt ? "Poda" : "Pruning"}
               sublabel={isPt ? "Conversas" : "Voice chats"}
               done={chatsDone}
-              meta={chatsDone ? null : `${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
+              meta={`${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=essays"
@@ -226,7 +227,7 @@ export function GardenRhythmCard() {
               label={isPt ? "Adubo" : "Compost"}
               sublabel={isPt ? "Redação semanal" : "Weekly essay"}
               done={essayDone}
-              meta={essayDone ? null : "0/1"}
+              meta={`${essaysThisWeek}/1`}
             />
           </div>
         </div>
