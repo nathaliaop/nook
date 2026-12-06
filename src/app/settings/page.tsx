@@ -133,6 +133,53 @@ export default function SettingsPage() {
     );
   };
 
+  const canShareBackupFile =
+    hydrated &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    typeof File !== "undefined" &&
+    (() => {
+      try {
+        return navigator.canShare({
+          files: [new File(["{}"], "nook-backup.json", { type: "application/json" })],
+        });
+      } catch {
+        return false;
+      }
+    })();
+
+  const handleShareBackup = async () => {
+    setBackupError(null);
+    setBackupNotice(null);
+    const now = new Date();
+    const filename = formatBackupFilename(now);
+    const payload = createBackupPayload(state, now, {
+      readingProgress,
+      customReadings,
+      customVideos,
+    });
+    const file = new File([JSON.stringify(payload, null, 2)], filename, {
+      type: "application/json",
+    });
+    try {
+      await navigator.share({
+        title: filename,
+        files: [file],
+      });
+      setBackupNotice(isPt ? `${filename} compartilhado.` : `Shared ${filename}.`);
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      setBackupError(
+        isPt
+          ? "Não foi possível abrir o compartilhamento neste dispositivo. Use Baixar."
+          : "Unable to open the share sheet on this device. Use Download instead."
+      );
+    }
+  };
+
   const handleDownloadDailySnapshot = (snap: DailyBackupRecord) => {
     setBackupError(null);
     setBackupNotice(null);
@@ -742,7 +789,7 @@ export default function SettingsPage() {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -757,6 +804,15 @@ export default function SettingsPage() {
               >
                 {t.settings.downloadBackup}
               </button>
+              {canShareBackupFile && (
+                <button
+                  type="button"
+                  onClick={handleShareBackup}
+                  className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                >
+                  {isPt ? "Compartilhar" : "Share"}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={restoringBackup}

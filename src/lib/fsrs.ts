@@ -1072,3 +1072,101 @@ export function getWeakSpots(
     return b.review.lapseCount - a.review.lapseCount;
   });
 }
+
+export interface CardLifecycleStats {
+  totalUnlocked: number;
+  known: number;
+  maintenance: number;
+  sprint: number;
+  vocabPrep: number;
+  unreviewed: number;
+  sprintSteps: [number, number, number, number, number];
+  vocabPrepSteps: [number, number, number, number, number];
+  weakSpots: number;
+}
+
+/**
+ * Partition all unlocked Study cards into 5 mutually exclusive stages
+ * (Known 21d+, Maintenance <21d, Sprint, Vocab prep, Unreviewed) plus
+ * 0x to 4x step counts for Sprint / Vocab prep and the Weak spots subset count.
+ */
+export function computeCardLifecycleStats(params: {
+  items: StudyItem[];
+  unitStates: Record<string, UnitStatus>;
+  reviewStates: Record<string, ReviewState>;
+  langFilter: LanguageFilter;
+  aiEnabled?: boolean;
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
+}): CardLifecycleStats {
+  const aiEnabled = params.aiEnabled ?? true;
+  const defiStatusMap = buildDefiItemStatusMap(
+    params.items,
+    params.unitStates,
+    params.defiUnlockedLessons,
+    params.defiSprintLessons,
+    params.defiVocabPrepLessons
+  );
+
+  let known = 0;
+  let maintenance = 0;
+  let sprint = 0;
+  let vocabPrep = 0;
+  let unreviewed = 0;
+  const sprintSteps: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  const vocabPrepSteps: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+
+  for (const item of params.items) {
+    if (isStudyStreamExcludedType(item.exerciseType)) continue;
+    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+    if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
+
+    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
+    if (status === "locked") continue;
+    if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
+
+    const rev = params.reviewStates[item.id];
+    if (status === "vocab_prep") {
+      vocabPrep += 1;
+      const step = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev?.sprintRightCount ?? 0));
+      vocabPrepSteps[step] += 1;
+    } else if (status === "sprint") {
+      sprint += 1;
+      const step = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev?.sprintRightCount ?? 0));
+      sprintSteps[step] += 1;
+    } else if (!rev || rev.isBacklogTrickle) {
+      unreviewed += 1;
+    } else if ((rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+      known += 1;
+    } else {
+      maintenance += 1;
+    }
+  }
+
+  const weakSpots = getWeakSpots(
+    params.items,
+    params.reviewStates,
+    params.unitStates,
+    params.langFilter,
+    {
+      aiEnabled,
+      defiUnlockedLessons: params.defiUnlockedLessons,
+      defiSprintLessons: params.defiSprintLessons,
+      defiVocabPrepLessons: params.defiVocabPrepLessons,
+    }
+  ).length;
+
+  return {
+    totalUnlocked: known + maintenance + sprint + vocabPrep + unreviewed,
+    known,
+    maintenance,
+    sprint,
+    vocabPrep,
+    unreviewed,
+    sprintSteps,
+    vocabPrepSteps,
+    weakSpots,
+  };
+}
+

@@ -17,6 +17,7 @@ import {
   type CondensedSpecimen,
 } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
+import { GardenCardStats } from "@/components/garden/GardenCardStats";
 import { GardenRhythmCard } from "@/components/garden/GardenRhythmCard";
 import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
 import type { UiLocale } from "@/types/nook";
@@ -141,6 +142,9 @@ export default function GardenPage() {
 
       {/* 7-day Study Calendar preview strip */}
       <GardenWeekStrip />
+
+      {/* Unlocked card lifecycle breakdown */}
+      <GardenCardStats />
 
       {/* Active Tending Plant(s): Card Footnote layout */}
       <section className="space-y-3">
