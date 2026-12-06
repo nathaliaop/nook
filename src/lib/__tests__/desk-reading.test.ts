@@ -358,7 +358,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(tokens.some((tok) => tok.text === "を" && Boolean(tok.entry))).toBe(false);
   });
 
-  it("resolves JP compound kanji verbs like 落ち着いた without false 落とす/着く guesses and matches FR irregular verbs", () => {
+  it("resolves JP compound kanji verbs via shared map without false single-kanji guesses and matches FR irregular verbs", () => {
     const plain = "きょうは前よりすこし落ち着いた顔をして、";
     const ochiStart = plain.indexOf("落");
     const tsukuStart = plain.indexOf("着");
@@ -394,57 +394,85 @@ describe("Desk Graded Reading library & Garden rewards", () => {
           exampleEnglish: "",
         },
       },
+      {
+        id: "v-nukeru",
+        unitId: "mnn-1",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "抜ける",
+          reading: "ぬける",
+          meaning: "to come out, fall out",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
     ];
 
-    // Without 落ち着く in local dict, neither 落 nor 着 should wrongly match 落とす or 着く
-    const withoutCompound = buildReadingWordLookup({
+    // Shared compound map resolves 落ち着いた -> 落ち着く automatically (fromGlossary: false)
+    const sharedEn = buildReadingWordLookup({
       language: "JP",
       glossary: [],
       allItems: baseItems,
+      uiLocale: "en",
     });
-    expect(
-      lookupJpKanjiDefinition("落", "ち", withoutCompound, {
-        plainSentence: plain,
-        start: ochiStart,
-        end: ochiStart + 1,
-      })
-    ).toBeUndefined();
-    expect(
-      lookupJpKanjiDefinition("着", "いた", withoutCompound, {
-        plainSentence: plain,
-        start: tsukuStart,
-        end: tsukuStart + 1,
-      })
-    ).toBeUndefined();
-    expect(extractJpLookupTarget("落", plain, ochiStart, ochiStart + 1)).toEqual({
-      word: "落ち着いた",
-      isCompound: true,
+    const ochiHit = lookupJpKanjiDefinition("落", "ち", sharedEn, {
+      plainSentence: plain,
+      start: ochiStart,
+      end: ochiStart + 1,
     });
-    expect(extractJpLookupTarget("着", plain, tsukuStart, tsukuStart + 1)).toEqual({
-      word: "落ち着いた",
-      isCompound: true,
-    });
+    expect(ochiHit?.word).toBe("落ち着く");
+    expect(ochiHit?.fromGlossary).toBe(false);
+    expect(ochiHit?.meaning).toContain("calm down");
 
-    // With 落ち着く in glossary, tapping either 落 or 着 resolves to 落ち着く
-    const withCompound = buildReadingWordLookup({
+    const tsukuHit = lookupJpKanjiDefinition("着", "いた", sharedEn, {
+      plainSentence: plain,
+      start: tsukuStart,
+      end: tsukuStart + 1,
+    });
+    expect(tsukuHit?.word).toBe("落ち着く");
+    expect(tsukuHit?.fromGlossary).toBe(false);
+
+    // PT-BR locale returns Portuguese meaning for shared compounds
+    const sharedPt = buildReadingWordLookup({
       language: "JP",
-      glossary: [{ word: "落ち着く", reading: "おちつく", meaning: "to calm down, settle" }],
+      glossary: [],
       allItems: baseItems,
+      uiLocale: "pt",
     });
     expect(
-      lookupJpKanjiDefinition("落", "ち", withCompound, {
+      lookupJpKanjiDefinition("落", "ち", sharedPt, {
         plainSentence: plain,
         start: ochiStart,
         end: ochiStart + 1,
-      })?.word
-    ).toBe("落ち着く");
+      })?.meaning
+    ).toContain("acalmar-se");
+
+    // Unknown compound verb (not in glossary, curriculum, or shared map) defers to AI lookup
+    // instead of returning a wrong single-kanji guess like 抜ける
+    const unknownPlain = "森を駆け抜けた。";
+    const kakeStart = unknownPlain.indexOf("駆");
+    const nukeStart = unknownPlain.indexOf("抜");
     expect(
-      lookupJpKanjiDefinition("着", "いた", withCompound, {
-        plainSentence: plain,
-        start: tsukuStart,
-        end: tsukuStart + 1,
-      })?.word
-    ).toBe("落ち着く");
+      lookupJpKanjiDefinition("駆", "け", sharedEn, {
+        plainSentence: unknownPlain,
+        start: kakeStart,
+        end: kakeStart + 1,
+      })
+    ).toBeUndefined();
+    expect(
+      lookupJpKanjiDefinition("抜", "けた", sharedEn, {
+        plainSentence: unknownPlain,
+        start: nukeStart,
+        end: nukeStart + 1,
+      })
+    ).toBeUndefined();
+    expect(extractJpLookupTarget("抜", unknownPlain, nukeStart, nukeStart + 1)).toEqual({
+      word: "駆け抜けた",
+      isCompound: true,
+    });
 
     // French irregular glossary verbs (and prefixed compounds) match conjugated forms
     const frLookup = buildReadingWordLookup({

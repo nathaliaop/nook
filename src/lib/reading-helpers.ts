@@ -301,9 +301,63 @@ function extractJpKanaConjugationStems(
   return out;
 }
 
+const SHARED_JP_COMPOUND_WORDS: ReadonlyArray<{
+  word: string;
+  reading: string;
+  meaning: string;
+  meaningPt: string;
+}> = [
+  { word: "落ち着く", reading: "おちつく", meaning: "to calm down, settle", meaningPt: "acalmar-se, ficar tranquilo" },
+  { word: "見上げる", reading: "みあげる", meaning: "to look up at", meaningPt: "olhar para cima" },
+  { word: "見下ろす", reading: "みおろす", meaning: "to look down at", meaningPt: "olhar para baixo" },
+  { word: "見つける", reading: "みつける", meaning: "to find", meaningPt: "encontrar" },
+  { word: "見つかる", reading: "みつかる", meaning: "to be found", meaningPt: "ser encontrado" },
+  { word: "見つめる", reading: "みつめる", meaning: "to stare at, gaze at", meaningPt: "fitar, olhar fixamente" },
+  { word: "見送る", reading: "みおくる", meaning: "to see someone off", meaningPt: "despedir-se, acompanhar até a saída" },
+  { word: "見直す", reading: "みなおす", meaning: "to review, look again", meaningPt: "revisar, rever" },
+  { word: "思い出す", reading: "おもいだす", meaning: "to remember, recall", meaningPt: "lembrar-se, recordar" },
+  { word: "思い出", reading: "おもいで", meaning: "memory, recollection", meaningPt: "lembrança, memória" },
+  { word: "思い込む", reading: "おもいこむ", meaning: "to assume, be convinced", meaningPt: "presumir, convencer-se" },
+  { word: "引っ越す", reading: "ひっこす", meaning: "to move house", meaningPt: "mudar de casa" },
+  { word: "飛び出す", reading: "とびだす", meaning: "to jump out, rush out", meaningPt: "sair correndo, pular para fora" },
+  { word: "取り出す", reading: "とりだす", meaning: "to take out, pull out", meaningPt: "tirar de dentro, retirar" },
+  { word: "取り替える", reading: "とりかえる", meaning: "to replace, exchange", meaningPt: "trocar, substituir" },
+  { word: "振り向く", reading: "ふりむく", meaning: "to turn around, look back", meaningPt: "virar-se, olhar para trás" },
+  { word: "振り返る", reading: "ふりかえる", meaning: "to look back, reflect on", meaningPt: "olhar para trás, refletir" },
+  { word: "立ち上がる", reading: "たちあがる", meaning: "to stand up", meaningPt: "levantar-se" },
+  { word: "持ち帰る", reading: "もちかえる", meaning: "to take home, carry back", meaningPt: "levar para casa" },
+  { word: "差し出す", reading: "さしだす", meaning: "to hold out, submit", meaningPt: "estender, entregar" },
+  { word: "引き出す", reading: "ひきだす", meaning: "to pull out, withdraw", meaningPt: "puxar para fora, sacar" },
+  { word: "引き受ける", reading: "ひきうける", meaning: "to take on, accept", meaningPt: "assumir, aceitar" },
+  { word: "気づく", reading: "きづく", meaning: "to notice, realize", meaningPt: "perceber, notar" },
+  { word: "気をつける", reading: "きをつける", meaning: "to be careful, pay attention", meaningPt: "tomar cuidado, prestar atenção" },
+  { word: "受け取る", reading: "うけとる", meaning: "to receive, accept", meaningPt: "receber, aceitar" },
+  { word: "受け入れる", reading: "うけいれる", meaning: "to accept, welcome", meaningPt: "aceitar, acolher" },
+  { word: "申し込む", reading: "もうしこむ", meaning: "to apply for, sign up", meaningPt: "inscrever-se, solicitar" },
+  { word: "片付ける", reading: "かたづける", meaning: "to tidy up, put away", meaningPt: "arrumar, guardar" },
+  { word: "通り過ぎる", reading: "とおりすぎる", meaning: "to pass by, go past", meaningPt: "passar direto, atravessar" },
+  { word: "通り抜ける", reading: "とおりぬける", meaning: "to pass through", meaningPt: "atravessar, passar por dentro" },
+  { word: "話しかける", reading: "はなしかける", meaning: "to speak to, start a conversation", meaningPt: "puxar assunto, falar com" },
+  { word: "出かける", reading: "でかける", meaning: "to go out, leave home", meaningPt: "sair de casa" },
+  { word: "手伝う", reading: "てつだう", meaning: "to help, assist", meaningPt: "ajudar" },
+  { word: "絵はがき", reading: "えはがき", meaning: "picture postcard", meaningPt: "cartão-postal ilustrado" },
+  { word: "書き直す", reading: "かきなおす", meaning: "to rewrite", meaningPt: "reescrever" },
+  { word: "読み終わる", reading: "よみおわる", meaning: "to finish reading", meaningPt: "terminar de ler" },
+  { word: "食べ終わる", reading: "たべおわる", meaning: "to finish eating", meaningPt: "terminar de comer" },
+  { word: "降り出す", reading: "ふりだす", meaning: "to start raining or snowing", meaningPt: "começar a chover ou nevar" },
+  { word: "歩き出す", reading: "あるきだす", meaning: "to start walking", meaningPt: "começar a andar" },
+  { word: "走り出す", reading: "はしりだす", meaning: "to start running", meaningPt: "começar a correr" },
+  { word: "笑い出す", reading: "わらいだす", meaning: "to burst out laughing", meaningPt: "começar a rir" },
+  { word: "泣き出す", reading: "なきだす", meaning: "to burst into tears", meaningPt: "começar a chorar" },
+  { word: "組み立てる", reading: "くみたてる", meaning: "to assemble, put together", meaningPt: "montar" },
+  { word: "切り替える", reading: "きりかえる", meaning: "to switch, change over", meaningPt: "trocar, alternar" },
+  { word: "追い越す", reading: "おいこす", meaning: "to overtake, pass", meaningPt: "ultrapassar" },
+];
+
 const JP_HAS_KANJI_RE = /[\u4e00-\u9faf\u3005]/;
+// Compound kanji-kana-kanji verb/noun span (excludes sentence particles like を/が/に/の/で/と/は/も/へ/や between the kanji)
 const JP_COMPOUND_SPAN_RE =
-  /[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{1,2}[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{0,5}/g;
+  /[\u4e00-\u9faf\u3005]+(?![をがにのでとはもへや])[\u3041-\u3096](?:(?![をがにのでとはもへや])[\u3041-\u3096])?[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{0,5}/g;
 
 // Common irregular French glossary verbs (also matched with prefixes like com-, re-, de-, sou-, pro-)
 const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
@@ -630,6 +684,20 @@ export function buildReadingWordLookup(opts: {
       } else if (cleanReading && JP_PURE_HIRAGANA_RE.test(cleanReading) && cleanReading.length >= 3) {
         registerInline(cleanReading, entry);
       }
+    }
+
+    // 3. Shared common JP compound verbs and expressions (0ms, $0 across all stories, no glossary underline)
+    for (const c of SHARED_JP_COMPOUND_WORDS) {
+      const entry: WordDefinitionEntry = {
+        word: c.word,
+        reading: c.reading,
+        meaning: uiLocale === "pt" ? c.meaningPt : c.meaning,
+        key: c.word,
+        fromGlossary: false,
+      };
+      registerExact(c.word, entry, false);
+      registerJpKanjiStems(c.word, entry);
+      registerJpKanaStems(c.reading, entry);
     }
   }
 
