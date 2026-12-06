@@ -14,6 +14,7 @@ import {
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   SPRINT_MASTERY_THRESHOLD,
+  stabilizeStudyQueueOrder,
   todayIsoDate,
   tomorrowIsoDate,
 } from "@/lib/fsrs";
@@ -1403,5 +1404,85 @@ describe("FSRS binary scheduler & queue", () => {
     // Sub-lesson 0 cards lead the queue in 2:1 priority order
     expect(queue.length).toBe(5);
     expect(queue[0].unitId).toBe("defi-1");
+  });
+
+  it("preserves the woven language and exercise-type rotation across consecutive Right answers instead of resetting to slot 0", () => {
+    const unitStates: Record<string, UnitStatus> = {
+      "mnn-33": "sprint",
+      "defi-35": "sprint",
+    };
+
+    const mkFr = (id: string, exerciseType: "cloze" | "nuance" | "transform"): StudyItem => ({
+      ...items[3],
+      id,
+      unitId: "defi-35",
+      language: "FR",
+      exerciseType,
+    });
+    const mkJp = (id: string): StudyItem => ({
+      ...items[0],
+      id,
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+    });
+
+    const pool: StudyItem[] = [
+      mkJp("jp-1"),
+      mkJp("jp-2"),
+      mkFr("fr-cloze-1", "cloze"),
+      mkFr("fr-cloze-2", "cloze"),
+      mkFr("fr-nuance-1", "nuance"),
+      mkFr("fr-nuance-2", "nuance"),
+      mkFr("fr-transform-1", "transform"),
+      mkFr("fr-transform-2", "transform"),
+    ];
+
+    const now = new Date("2026-12-06T12:00:00Z");
+    const reviewStates: Record<string, ReviewState> = {};
+
+    const initial = buildStudyQueue({
+      units,
+      unitStates,
+      items: pool,
+      reviewStates,
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    const snapshotIds = initial.map((i) => i.id);
+
+    const seenInSession: StudyItem[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      const fresh = buildStudyQueue({
+        units,
+        unitStates,
+        items: pool,
+        reviewStates,
+        langFilter: "ALL",
+        quickOnly: false,
+        now,
+      });
+      const stabilized = stabilizeStudyQueueOrder(fresh, snapshotIds);
+      const current = stabilized[0];
+      seenInSession.push(current);
+
+      // Simulate answering Right -> card moves to future due date and leaves queue
+      reviewStates[current.id] = gradeBinaryReview(
+        reviewStates[current.id],
+        current.id,
+        true,
+        { now }
+      );
+    }
+
+    // Without stabilization, index 0 would have drained fr-cloze-1, fr-cloze-2, fr-transform-1, fr-transform-2 in a row.
+    // With stabilization, we walk the exact woven order (JP + varied FR types).
+    expect(seenInSession.map((i) => i.id)).toEqual(snapshotIds.slice(0, 6));
+    expect(seenInSession.some((i) => i.language === "JP")).toBe(true);
+    const frTypesSeen = seenInSession
+      .filter((i) => i.language === "FR")
+      .map((i) => i.exerciseType);
+    expect(new Set(frTypesSeen).size).toBeGreaterThanOrEqual(2);
   });
 });

@@ -18,6 +18,7 @@ import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/roma
 import {
   resolveEffectiveStudyDate,
   SPRINT_MASTERY_THRESHOLD,
+  stabilizeStudyQueueOrder,
 } from "@/lib/fsrs";
 import {
   findDefiSubLessonForItem,
@@ -362,11 +363,58 @@ export function StudyStream() {
   );
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const showDayComplete = dayJustCompleted && !effectiveSavedMode;
-  const regularQueue = useMemo(
+  const streamStructureKey = useMemo(
     () =>
-      studyQueue.filter((item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)),
-    [studyQueue, savedIdSet, skippedIdSet]
+      JSON.stringify({
+        langFilter,
+        focusUnitId: focusUnitId ?? null,
+        quickOnly,
+        canSpeak,
+        canListen,
+        aiAllowed,
+        priorityLessonId: state.settings.priorityLessonId ?? null,
+        unitStates: state.unitStates,
+        defiUnlocked: state.settings.defiUnlockedLessons ?? null,
+        defiSprint: state.settings.defiSprintLessons ?? null,
+        defiVocabPrep: state.settings.defiVocabPrepLessons ?? null,
+      }),
+    [
+      langFilter,
+      focusUnitId,
+      quickOnly,
+      canSpeak,
+      canListen,
+      aiAllowed,
+      state.settings.priorityLessonId,
+      state.unitStates,
+      state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
+    ]
   );
+  const [sessionQueueOrder, setSessionQueueOrder] = useState<{
+    key: string;
+    ids: string[];
+  }>({ key: "", ids: [] });
+  const captureSessionQueueOrder = useCallback(() => {
+    if (studyQueue.length === 0) return;
+    setSessionQueueOrder((prev) => {
+      if (prev.key === streamStructureKey && prev.ids.length > 0) {
+        return prev;
+      }
+      return { key: streamStructureKey, ids: studyQueue.map((item) => item.id) };
+    });
+  }, [streamStructureKey, studyQueue]);
+
+  const regularQueue = useMemo(() => {
+    const filtered = studyQueue.filter(
+      (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
+    );
+    if (sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0) {
+      return filtered;
+    }
+    return stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
+  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey]);
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
 
   const studiedBkbKanji = useMemo(
@@ -519,6 +567,7 @@ export function StudyStream() {
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
       if (!currentItem) return;
+      captureSessionQueueOrder();
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
@@ -574,6 +623,7 @@ export function StudyStream() {
     },
     [
       advance,
+      captureSessionQueueOrder,
       clearThread,
       currentItem,
       effectiveSavedMode,

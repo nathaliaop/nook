@@ -1074,6 +1074,41 @@ export function buildStudyQueue(params: {
 }
 
 /**
+ * Preserve the woven Study queue order across Right/Wrong answers so popping
+ * the front card advances to the true next woven card instead of rebuilding
+ * from slot 0 (which would otherwise drain one tier, language, or exercise
+ * type completely before rotating).
+ */
+export function stabilizeStudyQueueOrder(
+  freshQueue: StudyItem[],
+  previousOrderIds: readonly string[]
+): StudyItem[] {
+  if (previousOrderIds.length === 0 || freshQueue.length <= 1) {
+    return freshQueue;
+  }
+  const freshById = new Map<string, StudyItem>();
+  for (const item of freshQueue) {
+    freshById.set(item.id, item);
+  }
+  const out: StudyItem[] = [];
+  const placed = new Set<string>();
+  for (const id of previousOrderIds) {
+    const item = freshById.get(id);
+    if (item && !placed.has(id)) {
+      out.push(item);
+      placed.add(id);
+    }
+  }
+  for (const item of freshQueue) {
+    if (!placed.has(item.id)) {
+      out.push(item);
+      placed.add(item.id);
+    }
+  }
+  return out;
+}
+
+/**
  * Find the earliest upcoming review timestamp across all unlocked cards
  * scheduled in the future (or deferred), used for the calm "All caught up" state.
  */
