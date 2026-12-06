@@ -2159,94 +2159,96 @@ export function GradedReaderView({
         )}
 
         {/* Footer chapter navigation / single-chapter tracking / finish */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isBook && chapterIdx > 0 && (
-              <button
-                type="button"
-                onClick={() => goToChapter(chapterIdx - 1)}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-              >
-                ← {t.desk.prevChapter}
-              </button>
-            )}
+        <footer className="flex flex-col gap-2.5 border-t border-[var(--nook-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          {isBook && !isCompleted && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEvidence(null);
+                const nextChapters = new Set(completedChapterSet);
+                nextChapters.add(chapterIdx);
+                const allChaptersDone =
+                  !isCurrentChapterRead && nextChapters.size >= reading.chapters.length;
+                toggleReadingChapterCompleted(
+                  reading.id,
+                  chapterIdx,
+                  reading.language,
+                  { title: reading.title, bookFinished: allChaptersDone }
+                );
+              }}
+              className={`w-full rounded-xl border px-3 py-2 text-center text-xs font-medium transition-colors sm:order-2 sm:ml-auto sm:w-auto ${
+                isCurrentChapterRead
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              {isCurrentChapterRead
+                ? locale === "pt"
+                  ? "Capítulo lido ✓"
+                  : "Chapter read ✓"
+                : locale === "pt"
+                  ? "Marcar capítulo como lido"
+                  : "Mark chapter read"}
+            </button>
+          )}
 
-            {isBook && !isCompleted && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveEvidence(null);
-                  const nextChapters = new Set(completedChapterSet);
-                  nextChapters.add(chapterIdx);
-                  const allChaptersDone =
-                    !isCurrentChapterRead && nextChapters.size >= reading.chapters.length;
-                  toggleReadingChapterCompleted(
-                    reading.id,
-                    chapterIdx,
-                    reading.language,
-                    { title: reading.title, bookFinished: allChaptersDone }
-                  );
-                }}
-                className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
-                  isCurrentChapterRead
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                }`}
-              >
-                {isCurrentChapterRead
-                  ? locale === "pt"
-                    ? "Capítulo lido ✓"
-                    : "Chapter read ✓"
-                  : locale === "pt"
-                    ? "Marcar capítulo como lido"
-                    : "Mark chapter read"}
-              </button>
-            )}
+          <div className="flex items-center justify-between gap-2 sm:contents">
+            <div className="flex items-center gap-2.5 sm:order-1">
+              {isBook && chapterIdx > 0 && (
+                <button
+                  type="button"
+                  onClick={() => goToChapter(chapterIdx - 1)}
+                  className="whitespace-nowrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                >
+                  ← {t.desk.prevChapter}
+                </button>
+              )}
 
-            {onDeleteCustom && (
-              <button
-                type="button"
-                onClick={() => {
-                  stopAudio();
-                  onDeleteCustom();
-                }}
-                className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-danger)]"
-              >
-                {locale === "pt" ? "Remover" : "Remove"}
-              </button>
-            )}
-          </div>
+              {onDeleteCustom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAudio();
+                    onDeleteCustom();
+                  }}
+                  className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-danger)]"
+                >
+                  {locale === "pt" ? "Remover" : "Remove"}
+                </button>
+              )}
+            </div>
 
-          <div className="flex items-center gap-2">
-            {isBook && !isLastChapter ? (
-              <button
-                type="button"
-                onClick={() => goToChapter(chapterIdx + 1)}
-                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-              >
-                {t.desk.nextChapter} →
-              </button>
-            ) : isCompleted ? (
-              <button
-                type="button"
-                onClick={() => {
-                  toggleReadingCompleted(reading.id, false);
-                  setCompletionBanner(null);
-                }}
-                title={t.desk.moveBackToUnread}
-                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-              >
-                {t.desk.readBadge}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleFinish}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
-              >
-                {isBook ? t.desk.finishMiniBook : t.desk.markAsRead}
-              </button>
-            )}
+            <div className="ml-auto flex items-center gap-2 sm:order-3 sm:ml-0">
+              {isBook && !isLastChapter ? (
+                <button
+                  type="button"
+                  onClick={() => goToChapter(chapterIdx + 1)}
+                  className="whitespace-nowrap rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                >
+                  {t.desk.nextChapter} →
+                </button>
+              ) : isCompleted ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleReadingCompleted(reading.id, false);
+                    setCompletionBanner(null);
+                  }}
+                  title={t.desk.moveBackToUnread}
+                  className="whitespace-nowrap rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                >
+                  {t.desk.readBadge}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleFinish}
+                  className="whitespace-nowrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                >
+                  {isBook ? t.desk.finishMiniBook : t.desk.markAsRead}
+                </button>
+              )}
+            </div>
           </div>
         </footer>
       </article>
