@@ -83,7 +83,7 @@ function buildBackupEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:16px">
           <tr>
             <td style="font-size:15px;font-weight:600;color:#1f2922;">
-              <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:#5a8f69;vertical-align:middle;margin-right:8px;"></span>nook
+              <img src="https://nook-garden.vercel.app/icon-192.png" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:middle;margin-right:8px;" />nook
             </td>
             <td align="right" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#6f7872;">
               ${escapeHtml(dateLabel)}
