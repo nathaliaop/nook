@@ -1078,12 +1078,7 @@ export function StudyStream() {
   }
 
   if (showSessionBreather) {
-    return (
-      <SessionBreatherCard
-        cardsReviewed={todayCardsReviewed}
-        onKeepStudying={handleDismissBreather}
-      />
-    );
+    return <SessionBreatherCard onKeepStudying={handleDismissBreather} />;
   }
 
   const unit = currentItem ? unitMap.get(currentItem.unitId) : null;

@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useMessages } from "@/i18n/useMessages";
 
 interface SessionBreatherCardProps {
-  cardsReviewed: number;
   onKeepStudying: () => void;
 }
 
 export function SessionBreatherCard({
-  cardsReviewed,
   onKeepStudying,
 }: SessionBreatherCardProps) {
   const { locale } = useMessages();
@@ -20,7 +18,7 @@ export function SessionBreatherCard({
       <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-6 py-7 text-center sm:px-8">
         <div className="space-y-1.5">
           <div className="text-xs font-medium text-[var(--nook-accent)]">
-            {isPt ? `${cardsReviewed} cartões hoje` : `${cardsReviewed} cards today`}
+            {isPt ? "Boa sessão hoje" : "Nice long session"}
           </div>
           <h2 className="text-base font-semibold text-[var(--nook-ink)]">
             {isPt ? "Um bom momento para pausar" : "A good place to pause"}
