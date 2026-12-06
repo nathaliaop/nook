@@ -40,11 +40,7 @@ import {
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
-import { SessionBreatherCard } from "./SessionBreatherCard";
 import { LinkedCueText } from "./LinkedCueText";
-
-const SESSION_BREATHER_CARD_COUNT = 60;
-const BREATHER_DISMISSED_KEY = "nook_breather_dismissed_date";
 import { ListenCard } from "./ListenCard";
 import {
   ClozeFeedbackCard,
@@ -362,29 +358,6 @@ export function StudyStream() {
   );
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const showDayComplete = dayJustCompleted && !effectiveSavedMode;
-  const [breatherDismissedDate, setBreatherDismissedDate] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      return window.localStorage.getItem(BREATHER_DISMISSED_KEY);
-    } catch {
-      return null;
-    }
-  });
-  const todayCardsReviewed =
-    state.settings.studyCalendar?.[todayKey]?.cardsReviewed ?? 0;
-  const showSessionBreather =
-    !showDayComplete &&
-    !effectiveSavedMode &&
-    todayCardsReviewed >= SESSION_BREATHER_CARD_COUNT &&
-    breatherDismissedDate !== todayKey;
-  const handleDismissBreather = () => {
-    setBreatherDismissedDate(todayKey);
-    try {
-      window.localStorage.setItem(BREATHER_DISMISSED_KEY, todayKey);
-    } catch {
-      // Ignore storage errors
-    }
-  };
   const regularQueue = useMemo(
     () =>
       studyQueue.filter((item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)),
@@ -806,8 +779,7 @@ export function StudyStream() {
       !audioAutoPlayActive ||
       !revealed ||
       !currentItem ||
-      showDayComplete ||
-      showSessionBreather
+      showDayComplete
     ) {
       return;
     }
@@ -830,7 +802,6 @@ export function StudyStream() {
     cardStep,
     currentItem,
     showDayComplete,
-    showSessionBreather,
     hydrated,
     revealed,
   ]);
@@ -863,15 +834,14 @@ export function StudyStream() {
       if (
         e.key.toLowerCase() === "z" &&
         (lastSkippedUndo || lastRepUndo) &&
-        !showDayComplete &&
-        !showSessionBreather
+        !showDayComplete
       ) {
         e.preventDefault();
         handleUndo();
         return;
       }
 
-      if (showDayComplete || showSessionBreather || !currentItem || askOpen) return;
+      if (showDayComplete || !currentItem || askOpen) return;
 
       const isTapReveal =
         currentItem.exerciseType === "vocab" || currentItem.exerciseType === "reading";
@@ -913,7 +883,6 @@ export function StudyStream() {
     askOpen,
     currentItem,
     showDayComplete,
-    showSessionBreather,
     handleContinueAutoGraded,
     handleGrade,
     handleUndo,
@@ -1075,10 +1044,6 @@ export function StudyStream() {
         onSelectNextSeed={dismissDayCompleteAndPlant}
       />
     );
-  }
-
-  if (showSessionBreather) {
-    return <SessionBreatherCard onKeepStudying={handleDismissBreather} />;
   }
 
   const unit = currentItem ? unitMap.get(currentItem.unitId) : null;
