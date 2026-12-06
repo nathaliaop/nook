@@ -116,6 +116,12 @@ html.nook-light ::selection {
   padding-bottom: 1px;
 }
 
+button.nook-glossary-word {
+  display: inline;
+  line-height: 1.15;
+  vertical-align: baseline;
+}
+
 .furi-word:hover {
   background-color: var(--nook-accent-soft);
 }
