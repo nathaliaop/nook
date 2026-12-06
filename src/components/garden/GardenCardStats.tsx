@@ -109,16 +109,10 @@ export function GardenCardStats() {
         ? "Visão geral"
         : "Overview"
       : tab === "maint"
-        ? isPt
-          ? `${formatNum(reviewedMaintTotal, locale)} revisados em Manutenção`
-          : `${formatNum(reviewedMaintTotal, locale)} reviewed in Maintenance`
+        ? `${formatNum(reviewedMaintTotal, locale)} ${isPt ? "cartões" : "cards"}`
         : tab === "sprint"
-          ? isPt
-            ? `${formatNum(stats.sprint, locale)} cartões em Sprint`
-            : `${formatNum(stats.sprint, locale)} cards in Sprint`
-          : isPt
-            ? `${formatNum(stats.vocabPrep, locale)} cartões em Vocabulário`
-            : `${formatNum(stats.vocabPrep, locale)} cards in Vocab prep`;
+          ? `${formatNum(stats.sprint, locale)} ${isPt ? "cartões" : "cards"}`
+          : `${formatNum(stats.vocabPrep, locale)} ${isPt ? "cartões" : "cards"}`;
 
   const footnote =
     tab === "all"
@@ -186,11 +180,11 @@ export function GardenCardStats() {
 
       <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
         {/* Quiet top-right tabs matching AiCreditsCard */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[var(--nook-ink-muted)]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-medium text-[var(--nook-ink-muted)]">
             {subtitle}
           </span>
-          <div className="flex items-center gap-1" role="tablist">
+          <div className="flex shrink-0 items-center gap-1" role="tablist">
             {tabOptions.map((opt) => {
               const active = tab === opt.key;
               return (
