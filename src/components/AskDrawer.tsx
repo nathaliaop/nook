@@ -46,9 +46,9 @@ function isCurrentLessonPill(
   return currentLesson === pillLesson;
 }
 
-function AskInlineFormatted({ text }: { text: string }) {
+function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number }) {
   const inlineMdRe =
-    /\*\*([^*\n]+?)\*\*|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
+    /\*\*\*([^*\n]+?)\*\*\*|\*\*((?:(?!\*\*(?!\*))[^\n])+?)\*\*|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
   const nodes: React.ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;
@@ -61,23 +61,38 @@ function AskInlineFormatted({ text }: { text: string }) {
     }
     if (match[1] !== undefined) {
       nodes.push(
-        <strong key={`b-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
-          <RubyText text={match[1]} showAll />
+        <strong key={`bi-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
+          <em className="italic">
+            <RubyText text={match[1]} showAll />
+          </em>
         </strong>
       );
     } else if (match[2] !== undefined) {
+      nodes.push(
+        <strong key={`b-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
+          {depth < 3 ? (
+            <AskInlineFormatted text={match[2]} depth={depth + 1} />
+          ) : (
+            <RubyText text={match[2]} showAll />
+          )}
+        </strong>
+      );
+    } else if (match[3] !== undefined) {
       nodes.push(
         <code
           key={`c-${match.index}`}
           className="rounded bg-[var(--nook-surface-2)] px-1 py-0.5 font-mono text-[0.92em] text-[var(--nook-ink)]"
         >
-          <RubyText text={match[2]} showAll />
+          <RubyText text={match[3]} showAll />
         </code>
       );
-    } else if (match[3] !== undefined) {
+    } else if (match[4] !== undefined) {
       nodes.push(
-        <em key={`i-${match.index}`} className="italic text-[var(--nook-ink-muted)]">
-          <RubyText text={match[3]} showAll />
+        <em
+          key={`i-${match.index}`}
+          className={depth > 0 ? "italic" : "italic text-[var(--nook-ink-muted)]"}
+        >
+          <RubyText text={match[4]} showAll />
         </em>
       );
     }
