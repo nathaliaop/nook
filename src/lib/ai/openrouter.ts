@@ -106,6 +106,7 @@ export type AiFeatureSurface =
   | "reading"
   | "watch"
   | "dictionary"
+  | "koreader_definitions"
   | "docs_sync"
   | "default";
 
@@ -2239,5 +2240,100 @@ export async function translateHighlightSelection(params: {
   const out = raw.trim().replace(/^["“]|["”]$/g, "").trim();
   return out || null;
 }
+
+export interface KoreaderAiDefinitionResult {
+  definition: string;
+  definitions: Array<{ part_of_speech: string | null; text: string }>;
+  phonetic: string | null;
+}
+
+/**
+ * Context-aware fallback definition generator for KOReader vocabulary cards.
+ * Logged under AI Credits surface "koreader_definitions".
+ */
+export async function enrichKoreaderDefinitionWithAi(params: {
+  word: string;
+  bcp47: string;
+  contextSentence?: string | null;
+  book?: string | null;
+}): Promise<KoreaderAiDefinitionResult | null> {
+  if (!isOpenRouterConfigured()) return null;
+
+  const base = params.bcp47.toLowerCase().split("-")[0] ?? "en";
+  const outputLanguage =
+    base === "pt"
+      ? "natural Brazilian Portuguese (PT-BR)"
+      : "concise plain English";
+  const phoneticGuidance =
+    base === "ja"
+      ? "Set phonetic to the hiragana reading (e.g. こもれび), or null if already kana."
+      : "Set phonetic to IPA pronunciation if helpful (e.g. /ɪˈfɛmərəl/), or null.";
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    jsonMode: true,
+    timeoutMs: 12_000,
+    surface: "koreader_definitions",
+    system: [
+      "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
+      `Write the definition in ${outputLanguage}.`,
+      "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
+      phoneticGuidance,
+      CLEAN_TYPOGRAPHY_RULE,
+      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "phonetic": string | null}.',
+      "Keep definition short (under 18 words) and include 1 to 3 entries in definitions.",
+    ].join(" "),
+    user: [
+      `Word: ${params.word}`,
+      `Language (BCP 47): ${params.bcp47}`,
+      params.contextSentence ? `Context sentence: ${params.contextSentence}` : null,
+      params.book ? `Book: ${params.book}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  });
+
+  const parsed = parseAiJson<{
+    definition?: unknown;
+    definitions?: unknown;
+    phonetic?: unknown;
+  }>(raw);
+
+  const primary =
+    typeof parsed.definition === "string" ? parsed.definition.trim() : "";
+  const rawDefs = Array.isArray(parsed.definitions) ? parsed.definitions : [];
+  const definitions = rawDefs
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return null;
+      const obj = entry as { part_of_speech?: unknown; text?: unknown };
+      const text = typeof obj.text === "string" ? obj.text.trim() : "";
+      if (!text) return null;
+      const pos =
+        typeof obj.part_of_speech === "string" && obj.part_of_speech.trim()
+          ? obj.part_of_speech.trim()
+          : null;
+      return { part_of_speech: pos, text };
+    })
+    .filter((d): d is { part_of_speech: string | null; text: string } => d !== null)
+    .slice(0, 3);
+
+  const finalPrimary = primary || definitions[0]?.text || "";
+  if (!finalPrimary) return null;
+
+  const phonetic =
+    typeof parsed.phonetic === "string" && parsed.phonetic.trim()
+      ? parsed.phonetic.trim()
+      : null;
+
+  return {
+    definition: finalPrimary,
+    definitions:
+      definitions.length > 0
+        ? definitions
+        : [{ part_of_speech: null, text: finalPrimary }],
+    phonetic,
+  };
+}
+
 
 

@@ -89,6 +89,8 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
       return isPt ? "Quiz de vídeo" : "Watch Quizzes";
     case "dictionary":
       return isPt ? "Dicionário" : "Dictionary";
+    case "koreader_definitions":
+      return isPt ? "Definições da API KOReader" : "KOReader API definitions";
     case "transform":
       return isPt ? "Exercício de reescrita" : "Transform study exercise";
     case "produce":

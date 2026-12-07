@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as vocabSync from "@/lib/vocab-sync";
+import * as koreaderEnrich from "@/lib/koreader-enrich";
 import * as supabaseServer from "@/lib/supabase/server";
 import { DELETE, PUT } from "@/app/api/cards/[external_id]/route";
 import { GET as GET_CARDS } from "@/app/api/cards/route";
@@ -90,15 +91,17 @@ function createMockSupabaseAdmin() {
         return { data: [{ ...created, was_created: true }], error: null };
       }
 
+      const incomingDefs =
+        (args.p_definitions as vocabSync.KoreaderCardRow["definitions"]) ?? [];
       const updated: vocabSync.KoreaderCardRow = {
         ...existing,
         word: String(args.p_word),
         language: existing.language_locked
           ? existing.language
           : (args.p_language as vocabSync.KoreaderCardLanguage),
-        definition: (args.p_definition as string | null) ?? null,
-        definitions: (args.p_definitions as vocabSync.KoreaderCardRow["definitions"]) ?? [],
-        phonetic: (args.p_phonetic as string | null) ?? null,
+        definition: (args.p_definition as string | null) ?? existing.definition,
+        definitions: incomingDefs.length > 0 ? incomingDefs : existing.definitions,
+        phonetic: (args.p_phonetic as string | null) ?? existing.phonetic,
         context: (args.p_context as vocabSync.KoreaderCardRow["context"]) ?? null,
         book: (args.p_book as string | null) ?? null,
         looked_up_at: String(args.p_looked_up_at),
@@ -358,6 +361,7 @@ describe("Vocabulary Sync API routes", () => {
   beforeEach(() => {
     process.env.VOCAB_SYNC_API_TOKEN = TEST_TOKEN;
     process.env.ADMIN_EMAILS = TEST_ADMIN_EMAIL;
+    vi.spyOn(koreaderEnrich, "enrichKoreaderCardDefinition").mockResolvedValue(null);
   });
 
   afterEach(() => {

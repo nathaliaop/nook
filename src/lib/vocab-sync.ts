@@ -5,11 +5,6 @@ import { parseAdminEmails } from "@/lib/supabase/ai-auth";
 
 export type KoreaderCardLanguage = string;
 
-const koreaderDefinitionSchema = z.object({
-  part_of_speech: z.string().nullable(),
-  text: z.string(),
-});
-
 const koreaderContextSchema = z.object({
   before: z.string().nullable(),
   highlight: z.string().nullable(),
@@ -28,11 +23,8 @@ export const koreaderCardUpsertSchema = z.object({
   external_id: z.string().trim().min(1),
   word: z.string().trim().min(1),
   language: z.string().trim().nullable().optional(),
-  definition: z.string().nullable(),
-  definitions: z.array(koreaderDefinitionSchema),
-  phonetic: z.string().nullable(),
-  context: koreaderContextSchema.nullable(),
-  book: z.string().nullable(),
+  context: koreaderContextSchema.nullable().optional(),
+  book: z.string().nullable().optional(),
   looked_up_at: isoDateTimeStringSchema,
   source: z.string().trim().min(1),
 });

@@ -15,6 +15,7 @@ export type AiCreditFeatureId =
   | "reading"
   | "watch"
   | "dictionary"
+  | "koreader_definitions"
   | "transform"
   | "produce"
   | "speech"
@@ -107,6 +108,7 @@ export function normalizeCreditFeatureId(
     case "reading":
     case "watch":
     case "dictionary":
+    case "koreader_definitions":
     case "transform":
     case "produce":
     case "speech":

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createEmptyCard } from "ts-fsrs";
+import { enrichKoreaderCardDefinition } from "@/lib/koreader-enrich";
 import {
   createSupabaseAdminClient,
   decodeExternalIdParam,
@@ -73,7 +74,7 @@ export async function PUT(req: Request, context: RouteContext) {
     inferKoreaderCardLanguage({
       word: payload.word,
       contextSentence: payload.context?.sentence ?? null,
-      book: payload.book,
+      book: payload.book ?? null,
     });
 
   const admin = createSupabaseAdminClient();
@@ -99,11 +100,11 @@ export async function PUT(req: Request, context: RouteContext) {
       p_external_id: externalId,
       p_word: payload.word,
       p_language: resolvedLanguage,
-      p_definition: payload.definition,
-      p_definitions: payload.definitions,
-      p_phonetic: payload.phonetic,
-      p_context: payload.context,
-      p_book: payload.book,
+      p_definition: null,
+      p_definitions: [],
+      p_phonetic: null,
+      p_context: payload.context ?? null,
+      p_book: payload.book ?? null,
       p_looked_up_at: payload.looked_up_at,
       p_source: payload.source,
     }
@@ -123,6 +124,42 @@ export async function PUT(req: Request, context: RouteContext) {
       { error: "Failed to read upserted card." },
       { status: 500 }
     );
+  }
+
+  // Enrich definition internally if the card does not have one yet.
+  // Best-effort: never fail the sync PUT if upstream dictionaries are unreachable.
+  let finalRow: UpsertRpcRow = row;
+  if (!row.definition) {
+    const enriched = await enrichKoreaderCardDefinition({
+      word: row.word,
+      bcp47: row.language,
+      contextSentence: row.context?.sentence ?? null,
+      book: row.book,
+    }).catch(() => null);
+
+    if (enriched) {
+      const enrichedAt = new Date().toISOString();
+      const { error: enrichUpdateErr } = await admin
+        .from("koreader_cards")
+        .update({
+          definition: enriched.definition,
+          definitions: enriched.definitions,
+          phonetic: enriched.phonetic,
+          updated_at: enrichedAt,
+        })
+        .eq("user_id", targetUser.userId)
+        .eq("external_id", externalId);
+
+      if (!enrichUpdateErr) {
+        finalRow = {
+          ...row,
+          definition: enriched.definition,
+          definitions: enriched.definitions,
+          phonetic: enriched.phonetic,
+          updated_at: enrichedAt,
+        };
+      }
+    }
   }
 
   // Initialize FSRS review_states row only if one does not already exist.
@@ -154,7 +191,7 @@ export async function PUT(req: Request, context: RouteContext) {
     );
   }
 
-  const { was_created, ...card } = row;
+  const { was_created, ...card } = finalRow;
   return NextResponse.json(
     {
       status: was_created ? "created" : "updated",
