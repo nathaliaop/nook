@@ -247,6 +247,7 @@ export function AskDrawer() {
   const [draggingSheet, setDraggingSheet] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const recordStartRef = useRef<number>(0);
@@ -512,17 +513,37 @@ export function AskDrawer() {
 
   useEffect(() => {
     if (!askOpen) return;
+    isNearBottomRef.current = true;
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [askOpen]);
+
+  useEffect(() => {
+    if (!askOpen || !isNearBottomRef.current) return;
     const el = scrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
   }, [askOpen, messages, loading]);
 
+  useEffect(() => {
+    const ta = inputRef.current;
+    if (!ta) return;
+    ta.style.height = "auto";
+    const maxHeight = 128;
+    const nextHeight = Math.min(ta.scrollHeight, maxHeight);
+    ta.style.height = `${nextHeight}px`;
+    ta.style.overflowY = ta.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [draft, askOpen]);
+
   if (!askOpen) return null;
 
   const handleSubmit = () => {
     const q = draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars);
     if ((!q && !quotedText) || loading || recording || encodingAudio) return;
+    isNearBottomRef.current = true;
     setDraft("");
     setMicError(null);
     limitWarning.clear();
@@ -859,7 +880,16 @@ export function AskDrawer() {
             })()}
           </div>
         ) : (
-        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3.5 sm:py-4">
+        <div
+          ref={scrollRef}
+          onScroll={() => {
+            const el = scrollRef.current;
+            if (!el) return;
+            const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+            isNearBottomRef.current = distanceFromBottom <= 64;
+          }}
+          className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3.5 sm:py-4"
+        >
           {messages.length === 0 ? (
             <div className="space-y-4 py-2">
               <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
@@ -1060,7 +1090,7 @@ export function AskDrawer() {
             <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}
-                rows={2}
+                rows={1}
                 maxLength={AI_INPUT_LIMITS.askQuestionChars}
                 value={draft}
                 disabled={busy}

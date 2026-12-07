@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --nook-bg: #0D0E11;
   --nook-surface: #14161B;
   --nook-surface-2: #1B1E25;
@@ -26,6 +27,7 @@
 }
 
 html.nook-light {
+  color-scheme: light;
   --nook-bg: #F9F9F8;
   --nook-surface: #FFFFFF;
   --nook-surface-2: #F2F3F1;
