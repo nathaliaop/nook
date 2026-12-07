@@ -27,7 +27,7 @@ import {
   getDefiSubLessonStatus,
   isDefiUnitId,
 } from "@/lib/defi-lessons";
-import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import { DAILY_EFFORT_TARGET, KEEP_STUDYING_BONUS_CAP } from "@/lib/garden";
 import {
   isKoreaderStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -213,6 +213,7 @@ export function StudyStream() {
     dayJustCompleted,
     activeBloomedSpecies,
     todayPlantGrowths,
+    todayPlantWater,
     dismissDayCompleteAndPlant,
     reopenDayComplete,
     startTomorrowEarly,
@@ -1178,9 +1179,30 @@ export function StudyStream() {
       : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
   const dailyRingCircumference = 2 * Math.PI * 11.5;
   const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
-  const dailyPhrase = dailyDone
-    ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
-    : getLocalizedDailyPhrase(todayEffort, locale);
+  const wateredForFilter =
+    langFilter === "JP"
+      ? todayPlantWater.JP
+      : langFilter === "FR"
+        ? todayPlantWater.FR
+        : Math.max(todayPlantWater.JP, todayPlantWater.FR);
+  const bonusWateredToday = dailyDone
+    ? Math.max(0, wateredForFilter - DAILY_EFFORT_TARGET)
+    : 0;
+  const bonusRatio = Math.min(1, bonusWateredToday / KEEP_STUDYING_BONUS_CAP);
+  const isFruitTier = dailyDone && bonusWateredToday > KEEP_STUDYING_BONUS_CAP;
+  const isBloomingBonus =
+    dailyDone && bonusWateredToday > 0 && bonusWateredToday <= KEEP_STUDYING_BONUS_CAP;
+  const dailyPhrase = isFruitTier
+    ? locale === "pt"
+      ? "Frutificando"
+      : "Fruiting"
+    : isBloomingBonus
+      ? locale === "pt"
+        ? "Florescendo"
+        : "Blooming"
+      : dailyDone
+        ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
+        : getLocalizedDailyPhrase(todayEffort, locale);
   const sprintRightCount = currentItem
     ? Math.min(
         SPRINT_MASTERY_THRESHOLD,
@@ -1428,6 +1450,17 @@ export function StudyStream() {
 
           <Link
             href="/garden"
+            title={
+              isFruitTier
+                ? locale === "pt"
+                  ? `Frutificando (+${bonusWateredToday} pts extras hoje)`
+                  : `Fruiting (+${bonusWateredToday} bonus pts today)`
+                : isBloomingBonus
+                  ? locale === "pt"
+                    ? `Florescendo (+${bonusWateredToday}/${KEEP_STUDYING_BONUS_CAP} pts extras)`
+                    : `Blooming (+${bonusWateredToday}/${KEEP_STUDYING_BONUS_CAP} bonus pts)`
+                  : undefined
+            }
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
             className="inline-flex items-center gap-2 text-xs transition-opacity hover:opacity-85"
           >
@@ -1460,13 +1493,75 @@ export function StudyStream() {
                 )}
               </svg>
               <svg
-                width="15"
-                height="15"
+                width="16"
+                height="16"
                 viewBox="0 0 64 64"
                 fill="none"
                 className="absolute inset-0 m-auto"
               >
-                {dailyRatio < 0.35 ? (
+                {isFruitTier ? (
+                  <>
+                    {/* Ripened fruit (Tier 3: past +150 bonus pts) */}
+                    <path
+                      d="M32 20c0-5 2-8 6-10"
+                      stroke="var(--nook-ink)"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M33 17c5-6 12-7 16-3-3 5-9 7-16 3z"
+                      fill="var(--nook-accent)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                    />
+                    <circle
+                      cx="32"
+                      cy="37"
+                      r="14.5"
+                      fill="var(--nook-warn)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.8"
+                    />
+                    <circle cx="27" cy="32" r="3" fill="var(--nook-surface)" opacity="0.7" />
+                  </>
+                ) : isBloomingBonus ? (
+                  <>
+                    {/* Progressive 5-petal blossom (Tier 2: +0 to +150 bonus pts) */}
+                    {Array.from({ length: 5 }, (_, idx) => {
+                      const start = idx / 5;
+                      const end = (idx + 1) / 5;
+                      const p = Math.max(0, Math.min(1, (bonusRatio - start) / (end - start)));
+                      if (p <= 0) return null;
+                      const angle = -90 + idx * 72;
+                      const scale = 0.4 + 0.6 * p;
+                      const opacity = 0.3 + 0.7 * p;
+                      return (
+                        <g
+                          key={idx}
+                          transform={`translate(32 32) rotate(${angle}) translate(0 -14) scale(${scale.toFixed(2)})`}
+                          opacity={opacity.toFixed(2)}
+                        >
+                          <ellipse
+                            cx="0"
+                            cy="0"
+                            rx="6.2"
+                            ry="10.2"
+                            fill="var(--nook-accent-soft)"
+                            stroke="var(--nook-accent)"
+                            strokeWidth="2.8"
+                          />
+                        </g>
+                      );
+                    })}
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r={bonusRatio >= 1 ? 5.5 : 4}
+                      fill={bonusRatio >= 1 ? "var(--nook-warn)" : "var(--nook-accent)"}
+                    />
+                  </>
+                ) : dailyRatio < 0.35 ? (
                   <>
                     <path
                       d="M20 46c4-2 8-3 12-3s8 1 12 3"

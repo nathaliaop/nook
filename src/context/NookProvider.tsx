@@ -273,6 +273,7 @@ interface NookContextValue {
   resumeSpeak: () => void;
   canListen: boolean;
   setCanListen: (v: boolean) => void;
+  todayPlantWater: { JP: number; FR: number };
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
@@ -493,6 +494,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
+  const [dailyPlantWater, setDailyPlantWater] = useState<{
+    date: string;
+    JP: number;
+    FR: number;
+  }>({
+    date: "",
+    JP: 0,
+    FR: 0,
+  });
   const dailyPlantWaterRef = useRef<{ date: string; JP: number; FR: number }>({
     date: "",
     JP: 0,
@@ -884,11 +894,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         if (rawWater) {
           const parsed = JSON.parse(rawWater) as { date?: string; JP?: number; FR?: number };
           if (parsed?.date === today || parsed?.date === yesterday) {
-            dailyPlantWaterRef.current = {
+            const hydratedWater = {
               date: parsed.date,
               JP: Number(parsed.JP) || 0,
               FR: Number(parsed.FR) || 0,
             };
+            dailyPlantWaterRef.current = hydratedWater;
+            setDailyPlantWater(hydratedWater);
           }
         }
         const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
@@ -1546,15 +1558,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         };
 
     if (effortRes.appliedPlantEffort > 0) {
-      dailyPlantWaterRef.current = {
+      const nextWater = {
         ...dailyPlantWaterRef.current,
         date: today,
         [item.language]: dailyPlantWaterRef.current[item.language] + effortRes.appliedPlantEffort,
       };
+      dailyPlantWaterRef.current = nextWater;
+      setDailyPlantWater(nextWater);
       try {
         window.localStorage.setItem(
           DAILY_PLANT_WATER_KEY,
-          JSON.stringify(dailyPlantWaterRef.current)
+          JSON.stringify(nextWater)
         );
       } catch {
         // Ignore storage write errors
@@ -1736,17 +1750,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     clearRepUndo();
 
     if (appliedWater && dailyPlantWaterRef.current.date === appliedWater.date) {
-      dailyPlantWaterRef.current = {
+      const nextWater = {
         ...dailyPlantWaterRef.current,
         [appliedWater.language]: Math.max(
           0,
           dailyPlantWaterRef.current[appliedWater.language] - appliedWater.applied
         ),
       };
+      dailyPlantWaterRef.current = nextWater;
+      setDailyPlantWater(nextWater);
       try {
         window.localStorage.setItem(
           DAILY_PLANT_WATER_KEY,
-          JSON.stringify(dailyPlantWaterRef.current)
+          JSON.stringify(nextWater)
         );
       } catch {
         // Ignore storage write errors
@@ -3486,6 +3502,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         resumeSpeak,
         canListen,
         setCanListen,
+        todayPlantWater:
+          dailyPlantWater.date === todayKey
+            ? { JP: dailyPlantWater.JP, FR: dailyPlantWater.FR }
+            : { JP: 0, FR: 0 },
         focusUnitId,
         setFocusUnitId,
         dayJustCompleted: effectiveDayJustCompleted,
