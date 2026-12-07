@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
+import { KoreaderSettingsCard } from "@/components/settings/KoreaderSettingsCard";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -21,7 +22,7 @@ import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabas
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
-import type { NookStoreState, StudyItem, UiLocale } from "@/types/nook";
+import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
 
 function localizeSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
@@ -47,7 +48,9 @@ export default function SettingsPage() {
     readingProgress,
     customReadings,
     customVideos,
+    setStudyLanguages,
     setShowAllLang,
+    setKoreaderSync,
     setAutoGuidedKanji,
     setAutoPlayAudio,
     setChatTtsProvider,
@@ -463,17 +466,58 @@ export default function SettingsPage() {
 
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {t.settings.showAllLang}
-          </span>
-          <input
-            type="checkbox"
-            className="nook-check"
-            checked={state.settings.showAllLang}
-            onChange={(e) => setShowAllLang(e.target.checked)}
-          />
-        </label>
+        {/* Study languages (Japanese / French / Both) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
+              {isPt ? "Idiomas de estudo" : "Study languages"}
+            </div>
+            <p className="text-xs text-[var(--nook-ink-muted)]">
+              {isPt
+                ? "Escolha quais idiomas aparecem no app"
+                : "Choose which languages appear across the app"}
+            </p>
+          </div>
+          <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+            {(
+              [
+                { key: "JP", label: isPt ? "Japonês" : "Japanese" },
+                { key: "FR", label: isPt ? "Francês" : "French" },
+                { key: "BOTH", label: isPt ? "Ambos" : "Both" },
+              ] as Array<{ key: StudyLanguageMode; label: string }>
+            ).map((opt) => {
+              const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setStudyLanguages(opt.key)}
+                  className={`rounded-md px-3 py-1.5 transition-colors ${
+                    active
+                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
+          <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+            <span className="text-sm font-medium text-[var(--nook-ink)]">
+              {t.settings.showAllLang}
+            </span>
+            <input
+              type="checkbox"
+              className="nook-check"
+              checked={state.settings.showAllLang}
+              onChange={(e) => setShowAllLang(e.target.checked)}
+            />
+          </label>
+        )}
 
         <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
           <span className="text-sm font-medium text-[var(--nook-ink)]">
@@ -567,6 +611,14 @@ export default function SettingsPage() {
         </div>
 
       </section>
+
+      {isAdmin && (
+        <KoreaderSettingsCard
+          value={state.settings.koreaderSync}
+          uiLocale={uiLocale}
+          onChange={setKoreaderSync}
+        />
+      )}
 
       {/* Multi-device Cloud Sync + Offline Queue Status */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">

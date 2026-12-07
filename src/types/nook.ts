@@ -318,11 +318,22 @@ export interface StudyCalendarDayRecord {
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;
 
 export type ChatTtsProvider = "elevenlabs" | "edge";
+export type StudyLanguageMode = "JP" | "FR" | "BOTH";
+
+export interface KoreaderSyncSettings {
+  enabled: boolean;
+  /** Canonical BCP 47 language tags included in Study (e.g. "en", "pt-BR", "fr", "ja"). */
+  languages: string[];
+}
 
 export interface UserSettings {
   theme: "dark" | "light";
   uiLocale?: UiLocale;
+  /** Active study languages shown across TopNav, Study, Lessons, Desk and Garden. */
+  studyLanguages?: StudyLanguageMode;
   showAllLang: boolean;
+  /** Admin-only Kindle / KOReader vocabulary inclusion settings. */
+  koreaderSync?: KoreaderSyncSettings;
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;

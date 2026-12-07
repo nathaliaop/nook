@@ -310,14 +310,14 @@ describe("vocab-sync pure helpers", () => {
         word: "efêmero",
         contextSentence: "A alegria não durou muito para ele naquele dia.",
       })
-    ).toBe("pt");
+    ).toBe("pt-BR");
 
     expect(
       vocabSync.inferKoreaderCardLanguage({
         word: "coração",
         contextSentence: null,
       })
-    ).toBe("pt");
+    ).toBe("pt-BR");
 
     expect(
       vocabSync.inferKoreaderCardLanguage({
@@ -601,9 +601,9 @@ describe("Vocabulary Sync API routes", () => {
     expect(body.scanned).toBe(1);
     expect(body.updated).toBe(1);
     expect(body.changes).toEqual([
-      { external_id: ptId, word: "efêmero", from: "fr", to: "pt" },
+      { external_id: ptId, word: "efêmero", from: "fr", to: "pt-BR" },
     ]);
-    expect(mock.cards.get(`${TEST_USER_ID}::${ptId}`)?.language).toBe("pt");
+    expect(mock.cards.get(`${TEST_USER_ID}::${ptId}`)?.language).toBe("pt-BR");
     expect(mock.cards.get(`${TEST_USER_ID}::${lockedId}`)?.language).toBe("fr");
   });
 

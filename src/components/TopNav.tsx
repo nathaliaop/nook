@@ -83,9 +83,13 @@ export function TopNav() {
     };
   }, [pathname]);
 
-  const langOptions: LanguageFilter[] = state.settings.showAllLang
-    ? ["ALL", "JP", "FR"]
-    : ["JP", "FR"];
+  const studyLanguages = state.settings.studyLanguages ?? "BOTH";
+  const langOptions: LanguageFilter[] =
+    studyLanguages !== "BOTH"
+      ? []
+      : state.settings.showAllLang
+        ? ["ALL", "JP", "FR"]
+        : ["JP", "FR"];
 
   const navTabs = [
     { href: "/", label: t.nav.study },
@@ -132,25 +136,27 @@ export function TopNav() {
               nook
             </Link>
 
-            <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
-              {langOptions.map((opt) => {
-                const active = langFilter === opt;
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setLangFilter(opt)}
-                    className={`rounded-md px-2 py-1 transition-colors sm:px-2.5 ${
-                      active
-                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {opt === "ALL" ? t.nav.all : opt}
-                  </button>
-                );
-              })}
-            </div>
+            {langOptions.length > 1 && (
+              <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
+                {langOptions.map((opt) => {
+                  const active = langFilter === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setLangFilter(opt)}
+                      className={`rounded-md px-2 py-1 transition-colors sm:px-2.5 ${
+                        active
+                          ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                          : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                      }`}
+                    >
+                      {opt === "ALL" ? t.nav.all : opt}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Center (Desktop >= 640px): 4 calm nav tabs */}

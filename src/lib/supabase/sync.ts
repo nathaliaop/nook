@@ -14,6 +14,12 @@ import {
 } from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import {
+  DEFAULT_KOREADER_SYNC_SETTINGS,
+  DEFAULT_STUDY_LANGUAGES,
+  sanitizeKoreaderSyncSettings,
+  sanitizeStudyLanguages,
+} from "@/lib/language-settings";
+import {
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
 } from "@/lib/saved-for-later";
@@ -707,7 +713,15 @@ export async function loadOrBootstrapCloudState(
           settingsRes.data.ui_locale === "pt" || settingsRes.data.ui_locale === "en"
             ? settingsRes.data.ui_locale
             : (localState.settings.uiLocale ?? "en"),
+        studyLanguages:
+          "study_languages" in settingsRes.data
+            ? sanitizeStudyLanguages(settingsRes.data.study_languages)
+            : (localState.settings.studyLanguages ?? DEFAULT_STUDY_LANGUAGES),
         showAllLang: Boolean(settingsRes.data.show_all_lang),
+        koreaderSync:
+          "koreader_sync_settings" in settingsRes.data
+            ? sanitizeKoreaderSyncSettings(settingsRes.data.koreader_sync_settings)
+            : (localState.settings.koreaderSync ?? DEFAULT_KOREADER_SYNC_SETTINGS),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
           "auto_play_audio" in settingsRes.data
@@ -1093,7 +1107,9 @@ export async function upsertUserSettings(
   const row: Record<string, unknown> = {
     user_id: userId,
     theme: settings.theme,
+    study_languages: sanitizeStudyLanguages(settings.studyLanguages),
     show_all_lang: settings.showAllLang,
+    koreader_sync_settings: sanitizeKoreaderSyncSettings(settings.koreaderSync),
     auto_guided_kanji: settings.autoGuidedKanji,
     auto_play_audio: Boolean(settings.autoPlayAudio),
     trip_mode_started_at: settings.tripModeStartedAt,
@@ -1116,6 +1132,8 @@ export async function upsertUserSettings(
   };
 
   const optionalCols = [
+    "study_languages",
+    "koreader_sync_settings",
     "defi_vocab_prep_lessons",
     "study_calendar",
     "auto_play_audio",

@@ -335,7 +335,7 @@ export function inferKoreaderCardLanguage(input: {
     return "en";
   }
   if (ptScore > frScore && ptScore > enScore) {
-    return "pt";
+    return "pt-BR";
   }
   if (frScore > ptScore && frScore > enScore) {
     return "fr";
@@ -344,10 +344,10 @@ export function inferKoreaderCardLanguage(input: {
   // Fallback for single-word lookups with no context sentence
   if (SHARED_ROMANCE_ACCENT_RE.test(input.word) && enScore === 0) {
     if (/ç(?:ão|ões)$/i.test(input.word)) {
-      return "pt";
+      return "pt-BR";
     }
     if (input.book && PORTUGUESE_UNIQUE_RE.test(input.book)) {
-      return "pt";
+      return "pt-BR";
     }
     return "fr";
   }

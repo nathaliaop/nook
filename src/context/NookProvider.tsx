@@ -120,6 +120,12 @@ import {
   localizeStudyItem,
   localizeUnit,
 } from "@/i18n/localize";
+import {
+  DEFAULT_KOREADER_SYNC_SETTINGS,
+  DEFAULT_STUDY_LANGUAGES,
+  sanitizeKoreaderSyncSettings,
+  sanitizeStudyLanguages,
+} from "@/lib/language-settings";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
   AskLogEntry,
@@ -130,10 +136,12 @@ import type {
   EssayGradingResult,
   GardenActiveState,
   GardenBloomEvent,
+  KoreaderSyncSettings,
   Language,
   LanguageFilter,
   NookStoreState,
   ReviewState,
+  StudyLanguageMode,
   UnitStatus,
   StudyItem,
   StudyTimeCategory,
@@ -217,7 +225,12 @@ export function buildDefaultState(
     settings: {
       theme: "dark",
       uiLocale: "en",
+      studyLanguages: DEFAULT_STUDY_LANGUAGES,
       showAllLang: true,
+      koreaderSync: {
+        enabled: DEFAULT_KOREADER_SYNC_SETTINGS.enabled,
+        languages: [...DEFAULT_KOREADER_SYNC_SETTINGS.languages],
+      },
       autoGuidedKanji: true,
       autoPlayAudio: false,
       tripModeStartedAt: null,
@@ -299,7 +312,9 @@ interface NookContextValue {
   ) => void;
   setPriorityLesson: (lessonId: string | null) => void;
   toggleTheme: () => void;
+  setStudyLanguages: (mode: StudyLanguageMode) => void;
   setShowAllLang: (v: boolean) => void;
+  setKoreaderSync: (next: KoreaderSyncSettings) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
   setChatTtsProvider: (provider: ChatTtsProvider) => void;
@@ -400,7 +415,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
 
-  const [langFilter, setLangFilter] = useState<LanguageFilter>("ALL");
+  const [rawLangFilter, setRawLangFilter] = useState<LanguageFilter>("ALL");
+  const activeStudyLanguages = sanitizeStudyLanguages(state.settings.studyLanguages);
+  const langFilter: LanguageFilter =
+    activeStudyLanguages === "BOTH" ? rawLangFilter : activeStudyLanguages;
+  const setLangFilter = useCallback(
+    (next: LanguageFilter) => {
+      if (activeStudyLanguages !== "BOTH") {
+        setRawLangFilter(activeStudyLanguages);
+        return;
+      }
+      setRawLangFilter(next);
+    },
+    [activeStudyLanguages]
+  );
   const [quickOnly, setQuickOnly] = useState(false);
   const [canSpeak, setCanSpeakState] = useState(true);
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
@@ -2323,13 +2351,44 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const setStudyLanguages = (mode: StudyLanguageMode) => {
+    const cleanMode = sanitizeStudyLanguages(mode);
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, studyLanguages: cleanMode };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+    if (cleanMode !== "BOTH") {
+      setRawLangFilter(cleanMode);
+    } else if (nextSettings.showAllLang) {
+      setRawLangFilter("ALL");
+    }
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
+  };
+
   const setShowAllLang = (v: boolean) => {
     const prev = stateRef.current;
     const nextSettings = { ...prev.settings, showAllLang: v };
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
     setState(nextState);
-    if (!v && langFilter === "ALL") setLangFilter("JP");
+    if (!v && langFilter === "ALL") setRawLangFilter("JP");
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+    ]);
+  };
+
+  const setKoreaderSync = (next: KoreaderSyncSettings) => {
+    const clean = sanitizeKoreaderSyncSettings(next);
+    const prev = stateRef.current;
+    const nextSettings = { ...prev.settings, koreaderSync: clean };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
 
     persistCloudMutations([
       { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
@@ -3291,7 +3350,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setDefiLessonMode,
         setPriorityLesson,
         toggleTheme,
+        setStudyLanguages,
         setShowAllLang,
+        setKoreaderSync,
         setAutoGuidedKanji,
         setAutoPlayAudio,
         setChatTtsProvider,

@@ -5,6 +5,10 @@ import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
 import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import {
+  sanitizeKoreaderSyncSettings,
+  sanitizeStudyLanguages,
+} from "@/lib/language-settings";
+import {
   sanitizePinnedStudyCards,
   sanitizePriorityLessonId,
   sanitizeSavedForLaterState,
@@ -322,10 +326,17 @@ export function parseBackupPayload(
       rawSettings.uiLocale === "pt" || rawSettings.uiLocale === "en"
         ? rawSettings.uiLocale
         : (fallbackDefaults.settings.uiLocale ?? "en"),
+    studyLanguages:
+      rawSettings.studyLanguages !== undefined
+        ? sanitizeStudyLanguages(rawSettings.studyLanguages)
+        : (fallbackDefaults.settings.studyLanguages ?? "BOTH"),
     showAllLang:
       typeof rawSettings.showAllLang === "boolean"
         ? rawSettings.showAllLang
         : fallbackDefaults.settings.showAllLang,
+    ...(rawSettings.koreaderSync !== undefined
+      ? { koreaderSync: sanitizeKoreaderSyncSettings(rawSettings.koreaderSync) }
+      : {}),
     autoGuidedKanji:
       typeof rawSettings.autoGuidedKanji === "boolean"
         ? rawSettings.autoGuidedKanji
