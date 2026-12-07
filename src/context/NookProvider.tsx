@@ -129,7 +129,6 @@ import {
 import {
   filterDueKoreaderStudyItems,
   isKoreaderStudyItem,
-  koreaderCardMatchesCoreLanguage,
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
@@ -1452,14 +1451,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (dailyPlantWaterRef.current.date !== today) {
       dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
     }
-    const koreaderWatersPlant =
-      !isKoreader ||
-      koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") !== null;
-    const remainingLanguagePlantCap = koreaderWatersPlant
-      ? Math.max(0, DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language])
-      : 0;
+    const remainingLanguagePlantCap = Math.max(
+      0,
+      DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language]
+    );
 
-    const effortRes = koreaderWatersPlant
+    const effortRes = !isKoreader
       ? applyStudyEffort(
           prev.dailyEffort,
           prev.gardenActive,
