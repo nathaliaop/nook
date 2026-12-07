@@ -532,7 +532,11 @@ export function AskDrawer() {
     const ta = inputRef.current;
     if (!ta) return;
     ta.style.height = "auto";
-    const maxHeight = 128;
+    const isDesktop =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 640px)").matches;
+    const maxHeight = isDesktop ? 192 : 128;
     const nextHeight = Math.min(ta.scrollHeight, maxHeight);
     ta.style.height = `${nextHeight}px`;
     ta.style.overflowY = ta.scrollHeight > maxHeight ? "auto" : "hidden";
@@ -1130,7 +1134,7 @@ export function AskDrawer() {
                         : "Ask a follow-up question…"
                       : t.study.askPlaceholder
                 }
-                className="max-h-32 min-h-[48px] flex-1 resize-none rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-50"
+                className="max-h-32 min-h-[48px] flex-1 resize-none rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-50 sm:max-h-48"
               />
               <button
                 type="button"
