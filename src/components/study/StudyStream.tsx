@@ -17,6 +17,7 @@ import {
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   canStartTomorrowEarly,
+  isNewStudyItem,
   resolveEffectiveStudyDate,
   SPRINT_MASTERY_THRESHOLD,
   stabilizeStudyQueueOrder,
@@ -423,6 +424,18 @@ export function StudyStream() {
     return stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
   }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey]);
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
+  const queuePhaseCounts = useMemo(() => {
+    let due = 0;
+    let newCards = 0;
+    for (const item of regularQueue) {
+      if (isNewStudyItem(state.reviewStates[item.id])) {
+        newCards += 1;
+      } else {
+        due += 1;
+      }
+    }
+    return { due, newCards, total: due + newCards };
+  }, [regularQueue, state.reviewStates]);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -1262,27 +1275,88 @@ export function StudyStream() {
   return (
     <section className="space-y-5">
       {/* Minimalist utility row: Options popover (desktop + mobile) + Saved pill + Five pips daily goal */}
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <div ref={optionsMenuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setOptionsOpen((v) => !v)}
-            aria-expanded={optionsOpen}
-            aria-haspopup="true"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-              optionsOpen || customOptionCount > 0
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            <span>{locale === "pt" ? "Opções" : "Options"}</span>
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <div ref={optionsMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setOptionsOpen((v) => !v)}
+              aria-expanded={optionsOpen}
+              aria-haspopup="true"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                optionsOpen || customOptionCount > 0
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              <span>{locale === "pt" ? "Opções" : "Options"}</span>
+            </button>
 
-          {optionsOpen && (
-            <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3.5 shadow-xl">
-              {renderToggleCheckboxes()}
-            </div>
-          )}
+            {optionsOpen && (
+              <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3.5 shadow-xl">
+                {renderToggleCheckboxes()}
+              </div>
+            )}
+          </div>
+
+          {!effectiveSavedMode && !focusUnit && queuePhaseCounts.total > 0 && (() => {
+            const isInNewPhase = currentItem
+              ? isNewStudyItem(state.reviewStates[currentItem.id])
+              : queuePhaseCounts.due === 0;
+            const dueLabel =
+              locale === "pt"
+                ? `${queuePhaseCounts.due} rev`
+                : `${queuePhaseCounts.due} due`;
+            const newLabel =
+              locale === "pt"
+                ? `${queuePhaseCounts.newCards} ${queuePhaseCounts.newCards === 1 ? "novo" : "novos"}`
+                : `${queuePhaseCounts.newCards} new`;
+            const totalTitle =
+              locale === "pt"
+                ? `${queuePhaseCounts.total} restantes hoje`
+                : `${queuePhaseCounts.total} left today`;
+            return (
+              <div
+                title={totalTitle}
+                aria-label={`${totalTitle}: ${dueLabel}, ${newLabel}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-mono text-[11px] tabular-nums"
+              >
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    !isInNewPhase
+                      ? "font-semibold text-[var(--nook-ink)]"
+                      : "text-[var(--nook-ink-subtle)]"
+                  }`}
+                >
+                  {!isInNewPhase && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
+                    />
+                  )}
+                  <span>{dueLabel}</span>
+                </span>
+                <span aria-hidden="true" className="text-[var(--nook-ink-subtle)] opacity-50">
+                  /
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    isInNewPhase
+                      ? "font-semibold text-[var(--nook-ink)]"
+                      : "text-[var(--nook-ink-muted)]"
+                  }`}
+                >
+                  {isInNewPhase && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
+                    />
+                  )}
+                  <span>{newLabel}</span>
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5">
