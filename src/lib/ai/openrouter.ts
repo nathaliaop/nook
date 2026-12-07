@@ -2244,7 +2244,6 @@ export async function translateHighlightSelection(params: {
 export interface KoreaderAiDefinitionResult {
   definition: string;
   definitions: Array<{ part_of_speech: string | null; text: string }>;
-  phonetic: string | null;
 }
 
 /**
@@ -2264,10 +2263,6 @@ export async function enrichKoreaderDefinitionWithAi(params: {
     base === "pt"
       ? "natural Brazilian Portuguese (PT-BR)"
       : "concise plain English";
-  const phoneticGuidance =
-    base === "ja"
-      ? "Set phonetic to the hiragana reading (e.g. こもれび), or null if already kana."
-      : "Set phonetic to IPA pronunciation if helpful (e.g. /ɪˈfɛmərəl/), or null.";
 
   const raw = await callOpenRouter({
     model: getFastModel(),
@@ -2278,9 +2273,8 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
       `Write the definition in ${outputLanguage}.`,
       "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
-      phoneticGuidance,
       CLEAN_TYPOGRAPHY_RULE,
-      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "phonetic": string | null}.',
+      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}]}.',
       "Keep definition short (under 18 words) and include 1 to 3 entries in definitions.",
     ].join(" "),
     user: [
@@ -2296,7 +2290,6 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   const parsed = parseAiJson<{
     definition?: unknown;
     definitions?: unknown;
-    phonetic?: unknown;
   }>(raw);
 
   const primary =
@@ -2320,18 +2313,12 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   const finalPrimary = primary || definitions[0]?.text || "";
   if (!finalPrimary) return null;
 
-  const phonetic =
-    typeof parsed.phonetic === "string" && parsed.phonetic.trim()
-      ? parsed.phonetic.trim()
-      : null;
-
   return {
     definition: finalPrimary,
     definitions:
       definitions.length > 0
         ? definitions
         : [{ part_of_speech: null, text: finalPrimary }],
-    phonetic,
   };
 }
 

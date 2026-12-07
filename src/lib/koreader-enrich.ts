@@ -8,7 +8,6 @@ export interface KoreaderDefinitionEntry {
 export interface KoreaderEnrichmentResult {
   definition: string;
   definitions: KoreaderDefinitionEntry[];
-  phonetic: string | null;
   provider: "free_dictionary" | "jisho" | "en_wiktionary" | "pt_wiktionary" | "openrouter";
 }
 
@@ -36,8 +35,6 @@ export async function lookupFreeEnglishDictionary(
     if (!res.ok) return null;
 
     const data = (await res.json()) as Array<{
-      phonetic?: string;
-      phonetics?: Array<{ text?: string }>;
       meanings?: Array<{
         partOfSpeech?: string;
         definitions?: Array<{ definition?: string }>;
@@ -45,11 +42,6 @@ export async function lookupFreeEnglishDictionary(
     }>;
     const entry = Array.isArray(data) ? data[0] : null;
     if (!entry) return null;
-
-    const phonetic =
-      entry.phonetic?.trim() ||
-      entry.phonetics?.find((p) => p.text?.trim())?.text?.trim() ||
-      null;
 
     const definitions: KoreaderDefinitionEntry[] = [];
     for (const meaning of entry.meanings ?? []) {
@@ -68,7 +60,6 @@ export async function lookupFreeEnglishDictionary(
     return {
       definition: definitions[0].text,
       definitions,
-      phonetic,
       provider: "free_dictionary",
     };
   } catch {
@@ -77,7 +68,7 @@ export async function lookupFreeEnglishDictionary(
 }
 
 /**
- * Tier 1b (Japanese): Jisho API (English definitions + hiragana reading).
+ * Tier 1b (Japanese): Jisho API (English definitions).
  */
 export async function lookupJishoDictionary(
   word: string,
@@ -94,7 +85,6 @@ export async function lookupJishoDictionary(
 
     const data = (await res.json()) as {
       data?: Array<{
-        japanese?: Array<{ word?: string; reading?: string }>;
         senses?: Array<{
           parts_of_speech?: string[];
           english_definitions?: string[];
@@ -104,7 +94,6 @@ export async function lookupJishoDictionary(
     const first = data.data?.[0];
     if (!first) return null;
 
-    const reading = first.japanese?.[0]?.reading?.trim() || null;
     const definitions: KoreaderDefinitionEntry[] = [];
     for (const sense of (first.senses ?? []).slice(0, 3)) {
       const text = (sense.english_definitions ?? []).slice(0, 3).join(", ").trim();
@@ -117,7 +106,6 @@ export async function lookupJishoDictionary(
     return {
       definition: definitions[0].text,
       definitions,
-      phonetic: reading,
       provider: "jisho",
     };
   } catch {
@@ -172,7 +160,6 @@ export async function lookupEnglishWiktionary(
     return {
       definition: definitions[0].text,
       definitions,
-      phonetic: null,
       provider: "en_wiktionary",
     };
   } catch {
@@ -315,7 +302,6 @@ export async function lookupPtWiktionaryActionApi(
         return {
           definition: definitions[0].text,
           definitions,
-          phonetic: null,
           provider: "pt_wiktionary",
         };
       }

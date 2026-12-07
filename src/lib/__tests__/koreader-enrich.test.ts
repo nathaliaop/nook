@@ -66,19 +66,17 @@ Que dura poco.
     expect(result).toEqual({
       definition: "Lasting for a very short time.",
       definitions: [{ part_of_speech: "adjective", text: "Lasting for a very short time." }],
-      phonetic: "/ɪˈfɛmərəl/",
       provider: "free_dictionary",
     });
     expect(aiFallback).not.toHaveBeenCalled();
   });
 
-  it("uses Jisho API for Japanese and returns reading + English definitions", async () => {
+  it("uses Jisho API for Japanese and returns English definitions", async () => {
     const mockFetch = vi.fn(async () =>
       new Response(
         JSON.stringify({
           data: [
             {
-              japanese: [{ word: "木漏れ日", reading: "こもれび" }],
               senses: [
                 {
                   parts_of_speech: ["Noun"],
@@ -103,7 +101,6 @@ Que dura poco.
       definitions: [
         { part_of_speech: "Noun", text: "sunlight filtering through trees" },
       ],
-      phonetic: "こもれび",
       provider: "jisho",
     });
     expect(aiFallback).not.toHaveBeenCalled();
@@ -114,7 +111,6 @@ Que dura poco.
     const aiFallback = vi.fn(async () => ({
       definition: "trouxe: passado do verbo trazer",
       definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
-      phonetic: null,
     }));
 
     const result = await enrichKoreaderCardDefinition(
@@ -130,7 +126,6 @@ Que dura poco.
     expect(result).toEqual({
       definition: "trouxe: passado do verbo trazer",
       definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
-      phonetic: null,
       provider: "openrouter",
     });
   });

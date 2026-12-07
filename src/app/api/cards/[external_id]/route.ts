@@ -144,7 +144,6 @@ export async function PUT(req: Request, context: RouteContext) {
         .update({
           definition: enriched.definition,
           definitions: enriched.definitions,
-          phonetic: enriched.phonetic,
           updated_at: enrichedAt,
         })
         .eq("user_id", targetUser.userId)
@@ -155,7 +154,6 @@ export async function PUT(req: Request, context: RouteContext) {
           ...row,
           definition: enriched.definition,
           definitions: enriched.definitions,
-          phonetic: enriched.phonetic,
           updated_at: enrichedAt,
         };
       }
