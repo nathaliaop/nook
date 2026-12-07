@@ -1459,18 +1459,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ? Math.max(0, DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language])
       : 0;
 
-    const effortRes = applyStudyEffort(
-      prev.dailyEffort,
-      prev.gardenActive,
-      item.exerciseType,
-      now,
-      {
-        language: item.language,
-        plantWateringMultiplier,
-        remainingLanguagePlantCap,
-        effortMultiplier: getActiveEffortMultiplier(now),
-      }
-    );
+    const effortRes = koreaderWatersPlant
+      ? applyStudyEffort(
+          prev.dailyEffort,
+          prev.gardenActive,
+          item.exerciseType,
+          now,
+          {
+            language: item.language,
+            plantWateringMultiplier,
+            remainingLanguagePlantCap,
+            effortMultiplier: getActiveEffortMultiplier(now),
+          }
+        )
+      : {
+          dailyEffort: prev.dailyEffort,
+          gardenActive: prev.gardenActive,
+          justCompletedDay: false,
+          justBloomedActivePlant: false,
+          advancedLanguages: [] as Language[],
+          bloomedLanguages: [] as Language[],
+          appliedPlantEffort: 0,
+        };
 
     if (effortRes.appliedPlantEffort > 0) {
       dailyPlantWaterRef.current = {
