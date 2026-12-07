@@ -314,12 +314,13 @@ export async function lookupPtWiktionaryActionApi(
 
 /**
  * 2-step enrichment pipeline for a KOReader card:
- * 1. Free dictionary API first ($0):
+ * 1. Context-aware OpenRouter lookup first (surface "koreader_definitions")
+ *    using word + context.sentence so every card gets the exact sense from the book.
+ * 2. Free dictionary fallback ($0) if OpenRouter is unconfigured or unavailable:
  *    - en: Free Dictionary API -> en.wiktionary.org REST
  *    - pt / pt-BR / pt-PT: pt.wiktionary.org Action API (native Portuguese)
- *    - ja: Jisho API (reading + English definitions)
+ *    - ja: Jisho API (English definitions)
  *    - fr / other: en.wiktionary.org REST (English definitions)
- * 2. OpenRouter fallback (surface "koreader_definitions") only when Step 1 finds nothing.
  */
 export async function enrichKoreaderCardDefinition(
   params: {
@@ -334,33 +335,13 @@ export async function enrichKoreaderCardDefinition(
   }
 ): Promise<KoreaderEnrichmentResult | null> {
   const fetchImpl = deps?.fetchImpl ?? fetch;
-  const aiFallback = deps?.aiFallback ?? enrichKoreaderDefinitionWithAi;
+  const aiLookup = deps?.aiFallback ?? enrichKoreaderDefinitionWithAi;
   const cleanWord = params.word.trim();
   if (!cleanWord) return null;
 
-  const base = params.bcp47.toLowerCase().split("-")[0] ?? "en";
-
-  // Step 1: Free dictionary lookup
-  let freeResult: KoreaderEnrichmentResult | null = null;
-  if (base === "en") {
-    freeResult =
-      (await lookupFreeEnglishDictionary(cleanWord, fetchImpl)) ??
-      (await lookupEnglishWiktionary(cleanWord, "en", fetchImpl));
-  } else if (base === "pt") {
-    freeResult = await lookupPtWiktionaryActionApi(cleanWord, fetchImpl);
-  } else if (base === "ja") {
-    freeResult = await lookupJishoDictionary(cleanWord, fetchImpl);
-  } else {
-    freeResult = await lookupEnglishWiktionary(cleanWord, base, fetchImpl);
-  }
-
-  if (freeResult) {
-    return freeResult;
-  }
-
-  // Step 2: Context-aware OpenRouter fallback (logged under "koreader_definitions")
+  // Step 1: Context-aware OpenRouter definition (logged under "koreader_definitions")
   try {
-    const aiResult = await aiFallback({
+    const aiResult = await aiLookup({
       word: cleanWord,
       bcp47: params.bcp47,
       contextSentence: params.contextSentence,
@@ -373,8 +354,22 @@ export async function enrichKoreaderCardDefinition(
       };
     }
   } catch (err) {
-    console.error("[koreader-enrich] OpenRouter fallback failed:", err);
+    console.error("[koreader-enrich] OpenRouter lookup failed, falling back to free dictionary:", err);
   }
 
-  return null;
+  // Step 2: Free dictionary fallback
+  const base = params.bcp47.toLowerCase().split("-")[0] ?? "en";
+  if (base === "en") {
+    return (
+      (await lookupFreeEnglishDictionary(cleanWord, fetchImpl)) ??
+      (await lookupEnglishWiktionary(cleanWord, "en", fetchImpl))
+    );
+  }
+  if (base === "pt") {
+    return lookupPtWiktionaryActionApi(cleanWord, fetchImpl);
+  }
+  if (base === "ja") {
+    return lookupJishoDictionary(cleanWord, fetchImpl);
+  }
+  return lookupEnglishWiktionary(cleanWord, base, fetchImpl);
 }

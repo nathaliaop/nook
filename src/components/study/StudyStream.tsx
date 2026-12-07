@@ -1952,10 +1952,6 @@ export function StudyStream() {
                   koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47) !== null;
                 const hasContext = Boolean(p.contextSentence?.trim());
                 const hasExample = Boolean(p.exampleSentence?.trim());
-                const extraDefinitions =
-                  koreaderMeta && koreaderMeta.definitions.length > 1
-                    ? koreaderMeta.definitions.slice(1, 4)
-                    : [];
                 return (
                   <div className="space-y-3 py-6 text-center">
                     <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
@@ -2037,20 +2033,6 @@ export function StudyStream() {
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {overrides?.meaning || p.meaning}
                         </div>
-                        {extraDefinitions.length > 0 && (
-                          <div className="space-y-1 pt-1 text-xs text-[var(--nook-ink-muted)]">
-                            {extraDefinitions.map((def, idx) => (
-                              <div key={`${def.part_of_speech ?? "def"}-${idx}`}>
-                                {def.part_of_speech && (
-                                  <span className="mr-1.5 italic text-[var(--nook-ink-subtle)]">
-                                    {def.part_of_speech}
-                                  </span>
-                                )}
-                                <span>{def.text}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
                         {(hasExample || p.exampleEnglish) && (
                           <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
                             {hasExample && (

@@ -39,12 +39,36 @@ Que dura poco.
     ]);
   });
 
-  it("uses Free Dictionary API for English and skips OpenRouter fallback", async () => {
+  it("uses OpenRouter first for context-aware definitions and skips free APIs", async () => {
+    const mockFetch = vi.fn() as unknown as typeof fetch;
+    const aiFallback = vi.fn(async () => ({
+      definition: "trouxe: passado do verbo trazer",
+      definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
+    }));
+
+    const result = await enrichKoreaderCardDefinition(
+      {
+        word: "trouxe",
+        bcp47: "pt-BR",
+        contextSentence: "Ele trouxe o livro ontem.",
+      },
+      { fetchImpl: mockFetch, aiFallback }
+    );
+
+    expect(aiFallback).toHaveBeenCalledTimes(1);
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      definition: "trouxe: passado do verbo trazer",
+      definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
+      provider: "openrouter",
+    });
+  });
+
+  it("falls back to Free Dictionary API for English when OpenRouter returns null", async () => {
     const mockFetch = vi.fn(async () =>
       new Response(
         JSON.stringify([
           {
-            phonetic: "/ɪˈfɛmərəl/",
             meanings: [
               {
                 partOfSpeech: "adjective",
@@ -56,22 +80,22 @@ Que dura poco.
         { status: 200 }
       )
     ) as unknown as typeof fetch;
-    const aiFallback = vi.fn();
+    const aiFallback = vi.fn(async () => null);
 
     const result = await enrichKoreaderCardDefinition(
       { word: "ephemeral", bcp47: "en" },
       { fetchImpl: mockFetch, aiFallback }
     );
 
+    expect(aiFallback).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
       definition: "Lasting for a very short time.",
       definitions: [{ part_of_speech: "adjective", text: "Lasting for a very short time." }],
       provider: "free_dictionary",
     });
-    expect(aiFallback).not.toHaveBeenCalled();
   });
 
-  it("uses Jisho API for Japanese and returns English definitions", async () => {
+  it("falls back to Jisho API for Japanese when OpenRouter fails", async () => {
     const mockFetch = vi.fn(async () =>
       new Response(
         JSON.stringify({
@@ -89,7 +113,9 @@ Que dura poco.
         { status: 200 }
       )
     ) as unknown as typeof fetch;
-    const aiFallback = vi.fn();
+    const aiFallback = vi.fn(async () => {
+      throw new Error("OpenRouter timeout");
+    });
 
     const result = await enrichKoreaderCardDefinition(
       { word: "木漏れ日", bcp47: "ja" },
@@ -102,31 +128,6 @@ Que dura poco.
         { part_of_speech: "Noun", text: "sunlight filtering through trees" },
       ],
       provider: "jisho",
-    });
-    expect(aiFallback).not.toHaveBeenCalled();
-  });
-
-  it("falls back to OpenRouter only when free dictionary APIs find nothing", async () => {
-    const mockFetch = vi.fn(async () => new Response("Not Found", { status: 404 })) as unknown as typeof fetch;
-    const aiFallback = vi.fn(async () => ({
-      definition: "trouxe: passado do verbo trazer",
-      definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
-    }));
-
-    const result = await enrichKoreaderCardDefinition(
-      {
-        word: "trouxe",
-        bcp47: "pt-BR",
-        contextSentence: "Ele trouxe o livro ontem.",
-      },
-      { fetchImpl: mockFetch, aiFallback }
-    );
-
-    expect(aiFallback).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({
-      definition: "trouxe: passado do verbo trazer",
-      definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
-      provider: "openrouter",
     });
   });
 });
