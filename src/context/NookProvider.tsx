@@ -126,6 +126,13 @@ import {
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
+import {
+  filterDueKoreaderStudyItems,
+  isKoreaderStudyItem,
+  koreaderCardMatchesCoreLanguage,
+  sprinkleKoreaderItems,
+  type KoreaderClientCard,
+} from "@/lib/koreader-study";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
   AskLogEntry,
@@ -406,6 +413,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [cloudUser, setCloudUser] = useState<CloudUserInfo | null>(null);
   const [aiAllowed, setAiAllowed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [koreaderCards, setKoreaderCards] = useState<KoreaderClientCard[]>([]);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
@@ -1133,43 +1141,86 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ].map((item) => localizeStudyItem(item, uiLocale));
   }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady]);
 
-  const studyQueue = useMemo(
-    () =>
-      buildStudyQueue({
-        units,
-        unitStates: state.unitStates,
-        items: allItems,
-        reviewStates: state.reviewStates,
-        langFilter,
-        quickOnly,
-        canSpeak,
-        canListen,
-        aiEnabled: aiAllowed,
-        focusUnitId,
-        priorityLessonId: state.settings.priorityLessonId,
-        defiUnlockedLessons: state.settings.defiUnlockedLessons,
-        defiSprintLessons: state.settings.defiSprintLessons,
-        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-        now: clientNow,
-      }),
-    [
+  const koreaderEnabled = state.settings.koreaderSync?.enabled ?? true;
+
+  useEffect(() => {
+    if (!hydrated || !isAdmin || !koreaderEnabled) {
+      return;
+    }
+    let cancelled = false;
+    void fetch("/api/cards")
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as { cards?: KoreaderClientCard[] };
+        return Array.isArray(data.cards) ? data.cards : [];
+      })
+      .then((cards) => {
+        if (!cancelled && cards) {
+          setKoreaderCards(cards);
+        }
+      })
+      .catch(() => {
+        // Ignore network errors while offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, isAdmin, koreaderEnabled]);
+
+  const studyQueue = useMemo(() => {
+    const textbookQueue = buildStudyQueue({
       units,
-      state.unitStates,
-      allItems,
-      state.reviewStates,
+      unitStates: state.unitStates,
+      items: allItems,
+      reviewStates: state.reviewStates,
       langFilter,
       quickOnly,
       canSpeak,
       canListen,
-      aiAllowed,
+      aiEnabled: aiAllowed,
       focusUnitId,
-      state.settings.priorityLessonId,
-      state.settings.defiUnlockedLessons,
-      state.settings.defiSprintLessons,
-      state.settings.defiVocabPrepLessons,
-      clientNow,
-    ]
-  );
+      priorityLessonId: state.settings.priorityLessonId,
+      defiUnlockedLessons: state.settings.defiUnlockedLessons,
+      defiSprintLessons: state.settings.defiSprintLessons,
+      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+      now: clientNow,
+    });
+
+    if (!isAdmin || focusUnitId) {
+      return textbookQueue;
+    }
+
+    const dueKoreader = filterDueKoreaderStudyItems({
+      cards: koreaderCards,
+      koreaderSync: state.settings.koreaderSync,
+      langFilter,
+      reviewStates: state.reviewStates,
+      now: clientNow,
+      uiLocale,
+    });
+
+    return sprinkleKoreaderItems(textbookQueue, dueKoreader);
+  }, [
+    units,
+    state.unitStates,
+    allItems,
+    state.reviewStates,
+    langFilter,
+    quickOnly,
+    canSpeak,
+    canListen,
+    aiAllowed,
+    focusUnitId,
+    state.settings.priorityLessonId,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiSprintLessons,
+    state.settings.defiVocabPrepLessons,
+    state.settings.koreaderSync,
+    clientNow,
+    isAdmin,
+    koreaderCards,
+    uiLocale,
+  ]);
 
   const nextDueDate = useMemo(
     () =>
@@ -1258,14 +1309,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const now = new Date();
     setClientNow(now);
     const nowIso = now.toISOString();
-    const rawUnitStatus = prev.unitStates[item.unitId] ?? "locked";
-    const defiSub = isDefiUnitId(item.unitId)
-      ? findDefiSubLessonForItem(
-          item.unitId,
-          item.id,
-          allItems.filter((candidate) => candidate.unitId === item.unitId)
-        )
-      : null;
+    const isKoreader = isKoreaderStudyItem(item);
+    const rawUnitStatus = isKoreader ? "maintenance" : (prev.unitStates[item.unitId] ?? "locked");
+    const defiSub =
+      !isKoreader && isDefiUnitId(item.unitId)
+        ? findDefiSubLessonForItem(
+            item.unitId,
+            item.id,
+            allItems.filter((candidate) => candidate.unitId === item.unitId)
+          )
+        : null;
     const effectiveStatus = defiSub
       ? getDefiSubLessonStatus(
           item.unitId,
@@ -1399,10 +1452,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (dailyPlantWaterRef.current.date !== today) {
       dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
     }
-    const remainingLanguagePlantCap = Math.max(
-      0,
-      DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language]
-    );
+    const koreaderWatersPlant =
+      !isKoreader ||
+      koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") !== null;
+    const remainingLanguagePlantCap = koreaderWatersPlant
+      ? Math.max(0, DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language])
+      : 0;
 
     const effortRes = applyStudyEffort(
       prev.dailyEffort,

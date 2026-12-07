@@ -27,6 +27,10 @@ import {
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import {
+  isKoreaderStudyItem,
+  koreaderCardMatchesCoreLanguage,
+} from "@/lib/koreader-study";
 import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
@@ -1733,29 +1737,36 @@ export function StudyStream() {
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
-              <Link
-                href={
-                  defiSubLesson
-                    ? `/lessons/${currentItem.unitId}?lesson=${defiSubLesson.index}`
-                    : `/lessons/${currentItem.unitId}`
-                }
-                title={
-                  locale === "pt"
-                    ? `Abrir resumo de ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId}`
-                    : `Open ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId} lesson recap`
-                }
-                className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-              >
-                {currentItem.language} / {unit ? unit.code : currentItem.unitId}
-                {defiSubLesson ? ` ${defiSubLesson.code}` : ""} /{" "}
-                {unitStatus === "vocab_prep"
-                  ? t.lessons.vocabPrep
-                  : unitStatus === "sprint"
-                    ? t.lessons.sprint
-                    : locale === "pt"
-                      ? "Manut."
-                      : "Maint"}
-              </Link>
+              {isKoreaderStudyItem(currentItem) && currentItem.koreaderMeta ? (
+                <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
+                  {currentItem.koreaderMeta.bcp47.toUpperCase()} / Kindle
+                  {currentItem.koreaderMeta.book ? ` / ${currentItem.koreaderMeta.book}` : ""}
+                </span>
+              ) : (
+                <Link
+                  href={
+                    defiSubLesson
+                      ? `/lessons/${currentItem.unitId}?lesson=${defiSubLesson.index}`
+                      : `/lessons/${currentItem.unitId}`
+                  }
+                  title={
+                    locale === "pt"
+                      ? `Abrir resumo de ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId}`
+                      : `Open ${unit ? `${unit.code}${defiSubLesson ? ` ${defiSubLesson.code}` : ""} ${unit.title}` : currentItem.unitId} lesson recap`
+                  }
+                  className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                >
+                  {currentItem.language} / {unit ? unit.code : currentItem.unitId}
+                  {defiSubLesson ? ` ${defiSubLesson.code}` : ""} /{" "}
+                  {unitStatus === "vocab_prep"
+                    ? t.lessons.vocabPrep
+                    : unitStatus === "sprint"
+                      ? t.lessons.sprint
+                      : locale === "pt"
+                        ? "Manut."
+                        : "Maint"}
+                </Link>
+              )}
             </div>
 
             {/* Sprint / Vocab prep mastery pips (4x Right to master) + universal overflow menu */}
@@ -1928,6 +1939,16 @@ export function StudyStream() {
               {currentItem.exerciseType === "vocab" && (() => {
                 const p = currentItem.payload as VocabPayload;
                 const displayWord = overrides?.front || p.word;
+                const koreaderMeta = currentItem.koreaderMeta;
+                const showSpeechButton =
+                  !koreaderMeta ||
+                  koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47) !== null;
+                const hasContext = Boolean(p.contextSentence?.trim());
+                const hasExample = Boolean(p.exampleSentence?.trim());
+                const extraDefinitions =
+                  koreaderMeta && koreaderMeta.definitions.length > 1
+                    ? koreaderMeta.definitions.slice(1, 4)
+                    : [];
                 return (
                   <div className="space-y-3 py-6 text-center">
                     <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
@@ -1959,7 +1980,7 @@ export function StudyStream() {
                       </div>
                     )}
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      {revealed && (
+                      {revealed && showSpeechButton && (
                         <ListenButton
                           text={resolveVocabSpeechText(
                             displayWord,
@@ -1970,7 +1991,7 @@ export function StudyStream() {
                           label={t.common.listen}
                         />
                       )}
-                      {!revealed && (
+                      {!revealed && hasContext && (
                         <button
                           type="button"
                           onClick={() => setContextPeeked((v) => !v)}
@@ -1986,7 +2007,7 @@ export function StudyStream() {
                       )}
                     </div>
                     {!revealed ? (
-                      contextPeeked && (
+                      contextPeeked && hasContext && (
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
                             <RubyText
@@ -2009,48 +2030,72 @@ export function StudyStream() {
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {overrides?.meaning || p.meaning}
                         </div>
-                        <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
-                          <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
-                            <span>
-                              {currentItem.language === "JP" ? (
-                                <RubyText text={p.exampleSentence} showAll />
-                              ) : (
-                                p.exampleSentence
-                              )}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                speakText(
-                                  resolveVocabExampleSpeechText(
-                                    p.exampleSentence,
-                                    displayWord,
-                                    overrides?.front ? undefined : p.reading,
-                                    currentItem.language
-                                  ),
-                                  currentItem.language
-                                )
-                              }
-                              title={
-                                locale === "pt"
-                                  ? "Ouvir frase de exemplo"
-                                  : "Listen to example sentence"
-                              }
-                              aria-label={
-                                locale === "pt"
-                                  ? "Ouvir frase de exemplo"
-                                  : "Listen to example sentence"
-                              }
-                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
-                            >
-                              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                              </svg>
-                            </button>
+                        {extraDefinitions.length > 0 && (
+                          <div className="space-y-1 pt-1 text-xs text-[var(--nook-ink-muted)]">
+                            {extraDefinitions.map((def, idx) => (
+                              <div key={`${def.part_of_speech ?? "def"}-${idx}`}>
+                                {def.part_of_speech && (
+                                  <span className="mr-1.5 italic text-[var(--nook-ink-subtle)]">
+                                    {def.part_of_speech}
+                                  </span>
+                                )}
+                                <span>{def.text}</span>
+                              </div>
+                            ))}
                           </div>
-                          <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
-                        </div>
+                        )}
+                        {(hasExample || p.exampleEnglish) && (
+                          <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+                            {hasExample && (
+                              <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+                                <span>
+                                  {currentItem.language === "JP" ? (
+                                    <RubyText text={p.exampleSentence} showAll />
+                                  ) : (
+                                    p.exampleSentence
+                                  )}
+                                </span>
+                                {showSpeechButton && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      speakText(
+                                        resolveVocabExampleSpeechText(
+                                          p.exampleSentence,
+                                          displayWord,
+                                          overrides?.front ? undefined : p.reading,
+                                          currentItem.language
+                                        ),
+                                        currentItem.language
+                                      )
+                                    }
+                                    title={
+                                      locale === "pt"
+                                        ? "Ouvir frase de exemplo"
+                                        : "Listen to example sentence"
+                                    }
+                                    aria-label={
+                                      locale === "pt"
+                                        ? "Ouvir frase de exemplo"
+                                        : "Listen to example sentence"
+                                    }
+                                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
+                                  >
+                                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                    </svg>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            {p.exampleEnglish && (
+                              <div className="text-[var(--nook-ink-subtle)]">
+                                {p.exampleEnglish}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

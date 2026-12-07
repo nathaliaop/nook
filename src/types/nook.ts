@@ -139,6 +139,14 @@ export type StudyItemPayload =
   | SpeakPayload
   | ListenPayload;
 
+export interface KoreaderCardMeta {
+  /** Original canonical BCP 47 tag (e.g. "en", "pt-BR", "fr", "ja"). */
+  bcp47: string;
+  book: string | null;
+  lookedUpAt: string;
+  definitions: Array<{ part_of_speech: string | null; text: string }>;
+}
+
 export interface StudyItem {
   id: string;
   unitId: string;
@@ -147,6 +155,7 @@ export interface StudyItem {
   isQuickEligible: boolean;
   payload: StudyItemPayload;
   sourceRef?: string;
+  koreaderMeta?: KoreaderCardMeta;
 }
 
 export interface WeakSpotMemory {
