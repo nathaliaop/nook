@@ -4,6 +4,7 @@ import * as vocabSync from "@/lib/vocab-sync";
 import * as supabaseServer from "@/lib/supabase/server";
 import { DELETE, PUT } from "@/app/api/cards/[external_id]/route";
 import { GET as GET_CARDS } from "@/app/api/cards/route";
+import { POST as POST_RECLASSIFY } from "@/app/api/cards/reclassify/route";
 import { GET as GET_HEALTH } from "@/app/api/health/route";
 
 const TEST_TOKEN = "test-secret-vocab-sync-token-1234567890";
@@ -129,29 +130,47 @@ function createMockSupabaseAdmin() {
 
       if (table === "koreader_cards") {
         return {
-          update: vi.fn((patch: { deleted_at: string; updated_at: string }) => {
-            const filters: { user_id?: string; external_id?: string; onlyActive?: boolean } = {};
+          update: vi.fn((patch: Partial<vocabSync.KoreaderCardRow>) => {
+            const filters: {
+              user_id?: string;
+              external_id?: string;
+              onlyActive?: boolean;
+              language_locked?: boolean;
+            } = {};
+            const applyUpdate = () => {
+              const key = `${filters.user_id}::${filters.external_id}`;
+              const existing = cards.get(key);
+              if (!existing) return { data: [], error: null };
+              if (filters.onlyActive && existing.deleted_at !== null) {
+                return { data: [], error: null };
+              }
+              if (
+                filters.language_locked !== undefined &&
+                existing.language_locked !== filters.language_locked
+              ) {
+                return { data: [], error: null };
+              }
+              const next = { ...existing, ...patch };
+              cards.set(key, next);
+              return { data: [{ external_id: next.external_id }], error: null };
+            };
             const chain = {
-              eq(col: string, val: string) {
-                if (col === "user_id") filters.user_id = val;
-                if (col === "external_id") filters.external_id = val;
+              eq(col: string, val: string | boolean) {
+                if (col === "user_id") filters.user_id = String(val);
+                if (col === "external_id") filters.external_id = String(val);
+                if (col === "language_locked") filters.language_locked = Boolean(val);
                 return chain;
               },
               is(col: string, val: null) {
                 if (col === "deleted_at" && val === null) filters.onlyActive = true;
                 return chain;
               },
-              select: vi.fn(async () => {
-                const key = `${filters.user_id}::${filters.external_id}`;
-                const existing = cards.get(key);
-                if (!existing) return { data: [], error: null };
-                if (filters.onlyActive && existing.deleted_at !== null) {
-                  return { data: [], error: null };
-                }
-                const next = { ...existing, ...patch };
-                cards.set(key, next);
-                return { data: [{ external_id: next.external_id }], error: null };
-              }),
+              select: vi.fn(async () => applyUpdate()),
+              then(
+                resolve: (value: { data: Array<{ external_id: string }>; error: null }) => void
+              ) {
+                resolve(applyUpdate());
+              },
             };
             return chain;
           }),
@@ -159,12 +178,22 @@ function createMockSupabaseAdmin() {
             const filters: {
               user_id?: string;
               language?: string;
+              languagePrefix?: string;
+              language_locked?: boolean;
               onlyActive?: boolean;
             } = {};
             const chain = {
-              eq(col: string, val: string) {
-                if (col === "user_id") filters.user_id = val;
-                if (col === "language") filters.language = val;
+              eq(col: string, val: string | boolean) {
+                if (col === "user_id") filters.user_id = String(val);
+                if (col === "language") filters.language = String(val);
+                if (col === "language_locked") filters.language_locked = Boolean(val);
+                return chain;
+              },
+              or(expr: string) {
+                const match = /^language\.eq\.([^,]+),language\.like\.([^,]+)-%$/.exec(expr);
+                if (match) {
+                  filters.languagePrefix = match[1];
+                }
                 return chain;
               },
               is(col: string, val: null) {
@@ -181,6 +210,19 @@ function createMockSupabaseAdmin() {
                   if (filters.user_id && c.user_id !== filters.user_id) return false;
                   if (filters.onlyActive && c.deleted_at !== null) return false;
                   if (filters.language && c.language !== filters.language) return false;
+                  if (
+                    filters.languagePrefix &&
+                    c.language !== filters.languagePrefix &&
+                    !c.language.startsWith(`${filters.languagePrefix}-`)
+                  ) {
+                    return false;
+                  }
+                  if (
+                    filters.language_locked !== undefined &&
+                    c.language_locked !== filters.language_locked
+                  ) {
+                    return false;
+                  }
                   return true;
                 });
                 resolve({ data: matched, error: null });
@@ -240,37 +282,65 @@ describe("vocab-sync pure helpers", () => {
     expect(vocabSync.decodeExternalIdParam("%E0%A4%A")).toBeNull();
   });
 
-  it("normalizes explicit language codes and rejects unknown ones", () => {
-    expect(vocabSync.parseIncomingLanguage("en")).toEqual({ ok: true, language: "EN" });
-    expect(vocabSync.parseIncomingLanguage("FR-fr")).toEqual({ ok: true, language: "FR" });
-    expect(vocabSync.parseIncomingLanguage("ja")).toEqual({ ok: true, language: "JP" });
-    expect(vocabSync.parseIncomingLanguage("jp")).toEqual({ ok: true, language: "JP" });
+  it("normalizes canonical BCP 47 (RFC 5646) tags and rejects malformed values", () => {
+    expect(vocabSync.parseIncomingLanguage("en")).toEqual({ ok: true, language: "en" });
+    expect(vocabSync.parseIncomingLanguage("pt-br")).toEqual({ ok: true, language: "pt-BR" });
+    expect(vocabSync.parseIncomingLanguage("PT_pt")).toEqual({ ok: true, language: "pt-PT" });
+    expect(vocabSync.parseIncomingLanguage("FR-fr")).toEqual({ ok: true, language: "fr-FR" });
+    expect(vocabSync.parseIncomingLanguage("zh-hans")).toEqual({ ok: true, language: "zh-Hans" });
+    expect(vocabSync.parseIncomingLanguage("es")).toEqual({ ok: true, language: "es" });
+    expect(vocabSync.parseIncomingLanguage("ja")).toEqual({ ok: true, language: "ja" });
+    expect(vocabSync.parseIncomingLanguage("jp")).toEqual({ ok: true, language: "ja" });
     expect(vocabSync.parseIncomingLanguage(null)).toEqual({ ok: true, language: null });
     expect(vocabSync.parseIncomingLanguage(undefined)).toEqual({ ok: true, language: null });
-    expect(vocabSync.parseIncomingLanguage("de").ok).toBe(false);
+    expect(vocabSync.parseIncomingLanguage("english").ok).toBe(false);
+    expect(vocabSync.parseIncomingLanguage("12").ok).toBe(false);
   });
 
-  it("infers JP, FR, and EN deterministically when language is omitted", () => {
+  it("infers ja, pt, fr, and en deterministically when language is omitted", () => {
     expect(
       vocabSync.inferKoreaderCardLanguage({
         word: "木漏れ日",
         contextSentence: "木漏れ日が心地よい。",
       })
-    ).toBe("JP");
+    ).toBe("ja");
+
+    expect(
+      vocabSync.inferKoreaderCardLanguage({
+        word: "efêmero",
+        contextSentence: "A alegria não durou muito para ele naquele dia.",
+      })
+    ).toBe("pt");
+
+    expect(
+      vocabSync.inferKoreaderCardLanguage({
+        word: "coração",
+        contextSentence: null,
+      })
+    ).toBe("pt");
 
     expect(
       vocabSync.inferKoreaderCardLanguage({
         word: "éphémère",
-        contextSentence: "La joie était éphémère.",
+        contextSentence: "La joie était éphémère dans l'ombre.",
       })
-    ).toBe("FR");
+    ).toBe("fr");
 
     expect(
       vocabSync.inferKoreaderCardLanguage({
         word: "moment",
         contextSentence: "Dans le silence de la nuit, un moment passe.",
       })
-    ).toBe("FR");
+    ).toBe("fr");
+
+    // English sentence containing a French loanword or accented author name stays en
+    expect(
+      vocabSync.inferKoreaderCardLanguage({
+        word: "naïve",
+        contextSentence: "She was not naïve about what they had done at the café.",
+        book: "Charlotte Brontë",
+      })
+    ).toBe("en");
 
     expect(
       vocabSync.inferKoreaderCardLanguage({
@@ -278,7 +348,7 @@ describe("vocab-sync pure helpers", () => {
         contextSentence: "The joy was ephemeral, gone by morning.",
         book: "The Remains of the Day",
       })
-    ).toBe("EN");
+    ).toBe("en");
   });
 });
 
@@ -333,11 +403,11 @@ describe("Vocabulary Sync API routes", () => {
     expect(createRes.status).toBe(201);
     const createdBody = await createRes.json();
     expect(createdBody.status).toBe("created");
-    expect(createdBody.card.language).toBe("EN");
+    expect(createdBody.card.language).toBe("en");
     expect(mock.cards.size).toBe(1);
     expect(mock.reviews.size).toBe(1);
 
-    // Simulate user making FSRS progress + locking language to FR in nook
+    // Simulate user making FSRS progress + locking language to fr in nook
     const reviewKey = `${TEST_USER_ID}::${SAMPLE_EXTERNAL_ID}`;
     const cardKey = `${TEST_USER_ID}::${SAMPLE_EXTERNAL_ID}`;
     mock.reviews.set(reviewKey, {
@@ -348,7 +418,7 @@ describe("Vocabulary Sync API routes", () => {
       lapse_count: 1,
     });
     const existingCard = mock.cards.get(cardKey)!;
-    mock.cards.set(cardKey, { ...existingCard, language: "FR", language_locked: true });
+    mock.cards.set(cardKey, { ...existingCard, language: "fr", language_locked: true });
 
     // 2. Second PUT updates content without resetting FSRS or overwriting locked language
     const updateReq = new Request(`https://example.com/api/cards/${SAMPLE_EXTERNAL_ID}`, {
@@ -377,7 +447,7 @@ describe("Vocabulary Sync API routes", () => {
     const updatedBody = await updateRes.json();
     expect(updatedBody.status).toBe("updated");
     expect(updatedBody.card.book).toBe("Never Let Me Go");
-    expect(updatedBody.card.language).toBe("FR");
+    expect(updatedBody.card.language).toBe("fr");
     expect(mock.cards.size).toBe(1);
     expect(mock.reviews.get(reviewKey)?.sprint_right_count).toBe(4);
     expect(mock.reviews.get(reviewKey)?.fsrs_card).toEqual({ reps: 5, stability: 42 });
@@ -417,7 +487,7 @@ describe("Vocabulary Sync API routes", () => {
     expect(body.card.phonetic).toBeNull();
     expect(body.card.context).toBeNull();
     expect(body.card.book).toBeNull();
-    expect(body.card.language).toBe("EN");
+    expect(body.card.language).toBe("en");
   });
 
   it("rejects empty word, invalid JSON, mismatched external_id, and invalid language with 400", async () => {
@@ -462,11 +532,79 @@ describe("Vocabulary Sync API routes", () => {
       new Request(`https://example.com/api/cards/${SAMPLE_EXTERNAL_ID}`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${TEST_TOKEN}`, "Content-Type": "application/json" },
-        body: JSON.stringify(buildValidPayload({ language: "es" })),
+        body: JSON.stringify(buildValidPayload({ language: "english-invalid" })),
       }),
       { params: Promise.resolve({ external_id: SAMPLE_EXTERNAL_ID }) }
     );
     expect(badLangRes.status).toBe(400);
+  });
+
+  it("reclassifies unlocked cards via POST /api/cards/reclassify while skipping locked cards", async () => {
+    const mock = createMockSupabaseAdmin();
+    vi.spyOn(vocabSync, "createSupabaseAdminClient").mockReturnValue(mock.admin);
+
+    const ptId = "koreader:pt0001";
+    const lockedId = "koreader:locked0001";
+
+    // Seed a mislabeled Portuguese card (marked fr, unlocked) and a locked card
+    mock.cards.set(`${TEST_USER_ID}::${ptId}`, {
+      id: "id-pt",
+      user_id: TEST_USER_ID,
+      external_id: ptId,
+      word: "efêmero",
+      language: "fr",
+      language_locked: false,
+      definition: "passageiro",
+      definitions: [],
+      phonetic: null,
+      context: {
+        before: "Tudo era",
+        highlight: "efêmero",
+        after: "para ele.",
+        sentence: "Tudo era efêmero e não durava para ele.",
+      },
+      book: "Dom Casmurro",
+      looked_up_at: "2026-12-06T12:00:00Z",
+      source: "koreader",
+      deleted_at: null,
+      created_at: "2026-12-06T12:00:00Z",
+      updated_at: "2026-12-06T12:00:00Z",
+    });
+
+    mock.cards.set(`${TEST_USER_ID}::${lockedId}`, {
+      id: "id-locked",
+      user_id: TEST_USER_ID,
+      external_id: lockedId,
+      word: "coração",
+      language: "fr",
+      language_locked: true,
+      definition: null,
+      definitions: [],
+      phonetic: null,
+      context: null,
+      book: null,
+      looked_up_at: "2026-12-06T12:00:00Z",
+      source: "koreader",
+      deleted_at: null,
+      created_at: "2026-12-06T12:00:00Z",
+      updated_at: "2026-12-06T12:00:00Z",
+    });
+
+    const res = await POST_RECLASSIFY(
+      new Request("https://example.com/api/cards/reclassify", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TEST_TOKEN}` },
+      })
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.scanned).toBe(1);
+    expect(body.updated).toBe(1);
+    expect(body.changes).toEqual([
+      { external_id: ptId, word: "efêmero", from: "fr", to: "pt" },
+    ]);
+    expect(mock.cards.get(`${TEST_USER_ID}::${ptId}`)?.language).toBe("pt");
+    expect(mock.cards.get(`${TEST_USER_ID}::${lockedId}`)?.language).toBe("fr");
   });
 
   it("soft-deletes on DELETE (204), returns 404 on repeat DELETE, and restores on subsequent PUT", async () => {

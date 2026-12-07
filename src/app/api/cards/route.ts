@@ -56,7 +56,9 @@ export async function GET(req: Request) {
       query = query.is("deleted_at", null);
     }
     if (parsedLang.language) {
-      query = query.eq("language", parsedLang.language);
+      query = parsedLang.language.includes("-")
+        ? query.eq("language", parsedLang.language)
+        : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
     }
 
     const { data, error } = await query;
@@ -96,7 +98,9 @@ export async function GET(req: Request) {
     query = query.is("deleted_at", null);
   }
   if (parsedLang.language) {
-    query = query.eq("language", parsedLang.language);
+    query = parsedLang.language.includes("-")
+      ? query.eq("language", parsedLang.language)
+      : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
   }
 
   const { data, error } = await query;
