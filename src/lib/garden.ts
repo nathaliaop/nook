@@ -11,6 +11,9 @@ import type {
 import { isoDateStartMs, resolveEffectiveStudyDate, todayIsoDate } from "./fsrs";
 
 export const DAILY_EFFORT_TARGET = 300;
+export const KEEP_STUDYING_BONUS_CAP = 150;
+export const KEEP_STUDYING_WATERING_RATE = 0.5;
+export const DEEP_STUDY_TRICKLE_POINTS = 1;
 export const PLANT_STAGE_EFFORT = 600;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
@@ -528,12 +531,59 @@ export interface EffortUpdateResult {
 }
 
 /**
+ * 3-tier daily watering curve for study cards per language:
+ * - Tier 1 (0 to 300 pts): 100% proportional watering (Daily goal)
+ * - Tier 2 (300 to 450 pts): 50% proportional watering (Keep studying bonus, +150 pts/day)
+ * - Tier 3 (450+ pts): +1 pt per card trickle (no card goes unrewarded, impossible to insta-bloom)
+ */
+export function computeTieredPlantWatering(
+  rawEffort: number,
+  plantWateringMultiplier: number,
+  alreadyWateredToday: number
+): number {
+  if (rawEffort <= 0) return 0;
+  const watered = Math.max(0, alreadyWateredToday);
+  const mult = plantWateringMultiplier > 0 ? plantWateringMultiplier : 1;
+  const baseRemaining = Math.max(0, DAILY_EFFORT_TARGET - watered);
+  const bonusCapTotal = DAILY_EFFORT_TARGET + KEEP_STUDYING_BONUS_CAP;
+  const bonusRemaining = Math.max(
+    0,
+    bonusCapTotal - Math.max(watered, DAILY_EFFORT_TARGET)
+  );
+
+  if (baseRemaining > 0) {
+    const tier1Scaled = Math.round(rawEffort * mult);
+    if (tier1Scaled <= baseRemaining) {
+      return tier1Scaled;
+    }
+    const tier1Fraction = tier1Scaled > 0 ? baseRemaining / tier1Scaled : 1;
+    const leftoverRaw = rawEffort * Math.max(0, 1 - tier1Fraction);
+    const tier2Points = Math.min(
+      bonusRemaining,
+      Math.round(leftoverRaw * mult * KEEP_STUDYING_WATERING_RATE)
+    );
+    return baseRemaining + tier2Points;
+  }
+
+  if (bonusRemaining > 0) {
+    const tier2Scaled = Math.max(
+      DEEP_STUDY_TRICKLE_POINTS,
+      Math.round(rawEffort * mult * KEEP_STUDYING_WATERING_RATE)
+    );
+    return Math.min(tier2Scaled, bonusRemaining);
+  }
+
+  return DEEP_STUDY_TRICKLE_POINTS;
+}
+
+/**
  * Apply effort points to today's daily goal and water the matching language's active plant.
  * - Each plant stage requires PLANT_STAGE_EFFORT (600 pts; 6 stages = 3,600 pts to Full Bloom).
- * - Study cards share a daily cap of DAILY_EFFORT_TARGET (300 pts/day = 1/2 stage -> 12 days/bloom alone).
+ * - Study cards fill DAILY_EFFORT_TARGET (300 pts/day = 1/2 stage -> 12 days/bloom alone).
+ * - When `languagePlantWateredToday` is passed, study cards use the 3-tier curve:
+ *   100% up to 300 pts, 50% for the next +150 bonus pts, then +1 pt/card trickle past 450 pts.
  * - First Short Read/chapter of the day (+150 pts = +1/4 stage) and first Watch video of the day (+150 pts = +1/4 stage)
- *   water the matching language's plant outside the 300-pt card cap (8 days with either, 6 days with both).
- * - Language-matched proportional watering scales JP and FR card shares fairly (capped at 300 watering pts/day per plant from cards).
+ *   water the matching language's plant outside the card cap (8 days with either, 6 days with both).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */
 export function applyStudyEffort(
@@ -545,6 +595,7 @@ export function applyStudyEffort(
     language?: Language;
     plantWateringMultiplier?: number;
     remainingLanguagePlantCap?: number;
+    languagePlantWateredToday?: number;
     effortMultiplier?: number;
   }
 ): EffortUpdateResult {
@@ -576,13 +627,22 @@ export function applyStudyEffort(
     options.plantWateringMultiplier > 0
       ? options.plantWateringMultiplier
       : 1;
-  const scaledPlantDelta = isSeparateImmersionBonus
-    ? effectiveDelta
-    : Math.round(effectiveDelta * multiplier);
-  const plantDelta =
-    !isSeparateImmersionBonus && options?.remainingLanguagePlantCap !== undefined
-      ? Math.min(scaledPlantDelta, Math.max(0, options.remainingLanguagePlantCap))
-      : scaledPlantDelta;
+  let plantDelta: number;
+  if (isSeparateImmersionBonus) {
+    plantDelta = delta;
+  } else if (options?.languagePlantWateredToday !== undefined) {
+    plantDelta = computeTieredPlantWatering(
+      delta,
+      multiplier,
+      options.languagePlantWateredToday
+    );
+  } else {
+    const scaledPlantDelta = Math.round(effectiveDelta * multiplier);
+    plantDelta =
+      options?.remainingLanguagePlantCap !== undefined
+        ? Math.min(scaledPlantDelta, Math.max(0, options.remainingLanguagePlantCap))
+        : scaledPlantDelta;
+  }
 
   let justCompletedDay = false;
   let justBloomedActivePlant = false;

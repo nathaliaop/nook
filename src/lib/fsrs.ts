@@ -919,16 +919,31 @@ function weavePriorityStudyTiers(
   return out;
 }
 
+/** Default daily cap on unseen regular cards introduced per study day. */
+export const DAILY_NEW_CARDS_CAP = 15;
+
+/**
+ * Returns true if a card has never been reviewed yet (neither passed nor lapsed).
+ * Used to separate Phase 1 (due reviews) from Phase 2 (new cards) and to count
+ * newly introduced cards against the daily cap.
+ */
+export function isNewStudyItem(rev: ReviewState | undefined): boolean {
+  if (!rev) return true;
+  if (rev.isBacklogTrickle) return true;
+  return (
+    (rev.fsrsCard?.reps ?? 0) === 0 &&
+    rev.sprintRightCount === 0 &&
+    rev.lapseCount === 0
+  );
+}
+
 /**
  * Build the prioritized Study queue:
- * - When a single active lesson is starred (`priorityLessonId`), it weaves 2 priority : 1 other
- *   (alternating other active lessons and Maintenance in the 3rd slot), falling back to the
- *   normal weave once the priority lesson's due/unseen cards are exhausted.
- * - Otherwise, when Vocab prep, Sprint, and Maintenance are all available: 1 Vocab prep : 1 Sprint : 1 Maintenance.
- * - When only one active tier (Vocab prep or Sprint) is available: 2 active : 1 Maintenance.
- * - Inside the Maintenance slot: due Maintenance comes first, followed immediately by
- *   reverse-chronological unseen Maintenance trickle (newest completed lessons first) so
- *   finished lessons never sit untouched while Sprint is active.
+ * - Phase 1 (Due cards first): all due reviews across priority lesson, Vocab prep,
+ *   Sprint, and Maintenance woven together using the priority cadence.
+ * - Phase 2 (New cards after due cards are cleared): unseen cards across priority lesson,
+ *   Vocab prep, Sprint, and reverse-chronological Maintenance backlog trickle, woven together
+ *   and capped to `maxNewCards` when provided.
  * Within each priority tier:
  * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
  * - FR rotates equally across all exercise types (grammar, nuance, listening, speaking, vocab).
@@ -948,6 +963,7 @@ export function buildStudyQueue(params: {
   defiUnlockedLessons?: Record<string, number[]>;
   defiSprintLessons?: Record<string, number[]>;
   defiVocabPrepLessons?: Record<string, number[]>;
+  maxNewCards?: number;
   now?: Date;
 }): StudyItem[] {
   const now = params.now ?? new Date();
@@ -1081,21 +1097,27 @@ export function buildStudyQueue(params: {
     return orderB - orderA;
   });
 
-  const priorityQueue = [
-    ...interleaveTier(priorityReview),
-    ...interleaveTier(priorityNew),
-  ];
-  const vocabPrepQueue = [
-    ...interleaveTier(vocabPrepReview),
-    ...interleaveTier(vocabPrepNew),
-  ];
-  const sprintQueue = [
-    ...interleaveTier(sprintReview),
-    ...interleaveTier(sprintNew),
-  ];
-  const maintQueue = [...interleaveTier(dueMaint), ...interleaveTier(trickle)];
+  // Phase 1: All due reviews first, woven across active and Maintenance tiers
+  const dueQueue = weavePriorityStudyTiers(
+    interleaveTier(priorityReview),
+    interleaveTier(vocabPrepReview),
+    interleaveTier(sprintReview),
+    interleaveTier(dueMaint)
+  );
 
-  return weavePriorityStudyTiers(priorityQueue, vocabPrepQueue, sprintQueue, maintQueue);
+  // Phase 2: Unseen/new cards only after due cards are cleared, capped by daily allowance
+  const rawNewQueue = weavePriorityStudyTiers(
+    interleaveTier(priorityNew),
+    interleaveTier(vocabPrepNew),
+    interleaveTier(sprintNew),
+    interleaveTier(trickle)
+  );
+  const cappedNewQueue =
+    params.maxNewCards !== undefined
+      ? rawNewQueue.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
+      : rawNewQueue;
+
+  return [...dueQueue, ...cappedNewQueue];
 }
 
 /**

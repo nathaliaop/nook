@@ -1,11 +1,13 @@
 import { createEmptyCard } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
+  DAILY_KOREADER_NEW_CARDS_CAP,
   filterDueKoreaderStudyItems,
   isKoreaderStudyItem,
   KOREADER_UNIT_ID,
   KOREADER_WEAVE_EVERY_N_CARDS,
   mapKoreaderCardToStudyItem,
+  partitionKoreaderStudyItems,
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
@@ -152,5 +154,55 @@ describe("koreader-study queue integration", () => {
     expect(woven[30].id).toBe("koreader:1");
     expect(woven[61].id).toBe("koreader:2");
     expect(woven[67].id).toBe("koreader:3");
+  });
+
+  it("partitions uncapped due KOReader reviews from daily-capped new KOReader cards", () => {
+    expect(DAILY_KOREADER_NEW_CARDS_CAP).toBe(2);
+    const now = new Date("2026-12-06T12:00:00Z");
+    const past = new Date("2026-12-05T12:00:00Z");
+
+    const cards = [
+      mkKoreaderCard({ external_id: "koreader:due1", looked_up_at: "2026-12-01T10:00:00Z" }),
+      mkKoreaderCard({ external_id: "koreader:due2", looked_up_at: "2026-12-01T11:00:00Z" }),
+      mkKoreaderCard({ external_id: "koreader:due3", looked_up_at: "2026-12-01T12:00:00Z" }),
+      mkKoreaderCard({ external_id: "koreader:new1", looked_up_at: "2026-12-02T10:00:00Z" }),
+      mkKoreaderCard({ external_id: "koreader:new2", looked_up_at: "2026-12-03T10:00:00Z" }),
+      mkKoreaderCard({ external_id: "koreader:new3", looked_up_at: "2026-12-04T10:00:00Z" }),
+    ];
+
+    const mkDueReview = (itemId: string): ReviewState => ({
+      itemId,
+      fsrsCard: { ...createEmptyCard(past), due: past, reps: 1 },
+      sprintRightCount: 1,
+      isBacklogTrickle: false,
+      deferredUntil: null,
+      lapseCount: 0,
+      lastMissedAt: null,
+    });
+
+    const result = partitionKoreaderStudyItems({
+      cards,
+      koreaderSync: { enabled: true, languages: ["en"] },
+      langFilter: "ALL",
+      reviewStates: {
+        "koreader:due1": mkDueReview("koreader:due1"),
+        "koreader:due2": mkDueReview("koreader:due2"),
+        "koreader:due3": mkDueReview("koreader:due3"),
+      },
+      now,
+      uiLocale: "en",
+      maxNewCards: DAILY_KOREADER_NEW_CARDS_CAP,
+    });
+
+    // All 3 due reviews remain uncapped; new cards are capped at 2 (oldest first)
+    expect(result.due.map((i) => i.id)).toEqual([
+      "koreader:due1",
+      "koreader:due2",
+      "koreader:due3",
+    ]);
+    expect(result.newItems.map((i) => i.id)).toEqual([
+      "koreader:new1",
+      "koreader:new2",
+    ]);
   });
 });

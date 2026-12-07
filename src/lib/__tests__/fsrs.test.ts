@@ -689,16 +689,47 @@ describe("FSRS binary scheduler & queue", () => {
     });
 
     expect(queue.map((i) => i.id)).toEqual([
+      "maint-due",
       "vp-0",
       "sp-0",
-      "maint-due",
+      "maint-trickle-0",
       "vp-1",
       "sp-1",
-      "maint-trickle-0",
+      "maint-trickle-1",
       "vp-2",
       "sp-2",
-      "maint-trickle-1",
     ]);
+
+    // Capping new cards keeps all due cards uncapped and limits only Phase 2 unseen cards
+    const cappedQueue = buildStudyQueue({
+      units: extraUnits,
+      unitStates,
+      items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
+      reviewStates: { "maint-due": dueRev },
+      langFilter: "JP",
+      quickOnly: false,
+      maxNewCards: 3,
+      now,
+    });
+    expect(cappedQueue.map((i) => i.id)).toEqual([
+      "maint-due",
+      "vp-0",
+      "sp-0",
+      "maint-trickle-0",
+    ]);
+
+    // When daily new-card budget is exhausted (0), only due reviews remain
+    const dueOnlyQueue = buildStudyQueue({
+      units: extraUnits,
+      unitStates,
+      items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
+      reviewStates: { "maint-due": dueRev },
+      langFilter: "JP",
+      quickOnly: false,
+      maxNewCards: 0,
+      now,
+    });
+    expect(dueOnlyQueue.map((i) => i.id)).toEqual(["maint-due"]);
   });
 
   it("weaves 2 Vocab prep to 1 Maintenance when Sprint is empty, and 2 Sprint to 1 Maintenance when Vocab prep is empty", () => {

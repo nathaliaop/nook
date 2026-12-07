@@ -16,6 +16,8 @@ import type {
 export const KOREADER_UNIT_ID = "koreader";
 /** 1 Kindle card per 10 textbook cycles (30 textbook cards). */
 export const KOREADER_WEAVE_EVERY_N_CARDS = 30;
+/** Daily cap on newly introduced KOReader cards (due reviews remain uncapped). */
+export const DAILY_KOREADER_NEW_CARDS_CAP = 2;
 
 export interface KoreaderClientCard {
   id: string;
@@ -91,23 +93,25 @@ export function mapKoreaderCardToStudyItem(
   };
 }
 
-export function filterDueKoreaderStudyItems(params: {
+export function partitionKoreaderStudyItems(params: {
   cards: KoreaderClientCard[];
   koreaderSync: KoreaderSyncSettings | undefined;
   langFilter: LanguageFilter;
   reviewStates: Record<string, ReviewState>;
   now: Date;
   uiLocale: UiLocale;
-}): StudyItem[] {
+  maxNewCards?: number;
+}): { due: StudyItem[]; newItems: StudyItem[] } {
   const settings = sanitizeKoreaderSyncSettings(params.koreaderSync);
   if (!settings.enabled || settings.languages.length === 0) {
-    return [];
+    return { due: [], newItems: [] };
   }
 
   const allowedSet = new Set(settings.languages);
   const today = todayIsoDate(params.now);
   const nowMs = params.now.getTime();
   const dueCards: Array<{ card: KoreaderClientCard; sortMs: number }> = [];
+  const unseenCards: Array<{ card: KoreaderClientCard; sortMs: number }> = [];
 
   for (const card of params.cards) {
     const canonicalLang = canonicalizeBcp47Tag(card.language) ?? card.language;
@@ -124,15 +128,45 @@ export function filterDueKoreaderStudyItems(params: {
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     if (rev?.fsrsCard?.due && new Date(rev.fsrsCard.due).getTime() > nowMs) continue;
 
-    const dueMs = rev?.fsrsCard?.due
-      ? new Date(rev.fsrsCard.due).getTime()
-      : Date.parse(card.looked_up_at) || 0;
-    dueCards.push({ card, sortMs: dueMs });
+    const isNew =
+      !rev ||
+      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
+
+    if (isNew) {
+      unseenCards.push({ card, sortMs: Date.parse(card.looked_up_at) || 0 });
+    } else {
+      const dueMs = rev.fsrsCard?.due
+        ? new Date(rev.fsrsCard.due).getTime()
+        : Date.parse(card.looked_up_at) || 0;
+      dueCards.push({ card, sortMs: dueMs });
+    }
   }
 
   dueCards.sort((a, b) => a.sortMs - b.sortMs);
+  unseenCards.sort((a, b) => a.sortMs - b.sortMs);
 
-  return dueCards.map(({ card }) => mapKoreaderCardToStudyItem(card, params.uiLocale));
+  const cappedUnseen =
+    params.maxNewCards !== undefined
+      ? unseenCards.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
+      : unseenCards;
+
+  return {
+    due: dueCards.map(({ card }) => mapKoreaderCardToStudyItem(card, params.uiLocale)),
+    newItems: cappedUnseen.map(({ card }) => mapKoreaderCardToStudyItem(card, params.uiLocale)),
+  };
+}
+
+export function filterDueKoreaderStudyItems(params: {
+  cards: KoreaderClientCard[];
+  koreaderSync: KoreaderSyncSettings | undefined;
+  langFilter: LanguageFilter;
+  reviewStates: Record<string, ReviewState>;
+  now: Date;
+  uiLocale: UiLocale;
+  maxNewCards?: number;
+}): StudyItem[] {
+  const { due, newItems } = partitionKoreaderStudyItems(params);
+  return [...due, ...newItems];
 }
 
 /**

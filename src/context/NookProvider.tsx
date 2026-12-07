@@ -20,6 +20,7 @@ import {
   buildStudyQueue,
   canStartTomorrowEarly,
   createInitialReviewState,
+  DAILY_NEW_CARDS_CAP,
   deferReviewToTomorrow,
   getDefiSubLessonMasteryStats,
   getNextDueDate,
@@ -27,6 +28,7 @@ import {
   getWeakSpots,
   gradeBinaryReview,
   isAiOnlyExerciseType,
+  isNewStudyItem,
   isStudyStreamExcludedType,
   makeDefiPriorityLessonId,
   previousIsoDate,
@@ -127,8 +129,9 @@ import {
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
 import {
-  filterDueKoreaderStudyItems,
+  DAILY_KOREADER_NEW_CARDS_CAP,
   isKoreaderStudyItem,
+  partitionKoreaderStudyItems,
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
@@ -160,6 +163,7 @@ const STORAGE_KEY = "nook_v1_state";
 const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
 const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
+const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
 export type DailyPlantGrowths = Partial<
@@ -494,10 +498,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     JP: 0,
     FR: 0,
   });
+  const [dailyNewCards, setDailyNewCards] = useState<{
+    date: string;
+    regular: number;
+    koreader: number;
+  }>({
+    date: "",
+    regular: 0,
+    koreader: 0,
+  });
+  const dailyNewCardsRef = useRef<{
+    date: string;
+    regular: number;
+    koreader: number;
+  }>({
+    date: "",
+    regular: 0,
+    koreader: 0,
+  });
   const lastAppliedPlantWaterRef = useRef<{
     date: string;
     language: Language;
     applied: number;
+  } | null>(null);
+  const lastIncrementedNewCardRef = useRef<{
+    date: string;
+    kind: "regular" | "koreader";
   } | null>(null);
 
   const enqueueCloudWork = useCallback((task: () => Promise<void>): Promise<void> => {
@@ -509,6 +535,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const clearRepUndo = useCallback(() => {
     repUndoRef.current = null;
     lastAppliedPlantWaterRef.current = null;
+    lastIncrementedNewCardRef.current = null;
     setRepUndoSnapshot(null);
   }, []);
 
@@ -864,6 +891,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             };
           }
         }
+        const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
+        if (rawNewCards) {
+          const parsed = JSON.parse(rawNewCards) as {
+            date?: string;
+            regular?: number;
+            koreader?: number;
+          };
+          if (parsed?.date === today || parsed?.date === yesterday) {
+            const hydratedNewCards = {
+              date: parsed.date,
+              regular: Math.max(0, Number(parsed.regular) || 0),
+              koreader: Math.max(0, Number(parsed.koreader) || 0),
+            };
+            dailyNewCardsRef.current = hydratedNewCards;
+            setDailyNewCards(hydratedNewCards);
+          }
+        }
         const rawGrowth = window.localStorage.getItem(DAILY_PLANT_GROWTH_KEY);
         if (rawGrowth) {
           const parsed = JSON.parse(rawGrowth) as {
@@ -1167,6 +1211,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [hydrated, isAdmin, koreaderEnabled]);
 
   const studyQueue = useMemo(() => {
+    const effectiveToday = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
+    const usedRegularNew =
+      dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
+    const usedKoreaderNew =
+      dailyNewCards.date === effectiveToday ? dailyNewCards.koreader : 0;
+    const remainingRegularNew = Math.max(0, DAILY_NEW_CARDS_CAP - usedRegularNew);
+    const remainingKoreaderNew = Math.max(
+      0,
+      DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew
+    );
+
     const textbookQueue = buildStudyQueue({
       units,
       unitStates: state.unitStates,
@@ -1182,6 +1237,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       defiUnlockedLessons: state.settings.defiUnlockedLessons,
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+      maxNewCards: focusUnitId ? undefined : remainingRegularNew,
       now: clientNow,
     });
 
@@ -1189,19 +1245,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return textbookQueue;
     }
 
-    const dueKoreader = filterDueKoreaderStudyItems({
+    const koreaderBuckets = partitionKoreaderStudyItems({
       cards: koreaderCards,
       koreaderSync: state.settings.koreaderSync,
       langFilter,
       reviewStates: state.reviewStates,
       now: clientNow,
       uiLocale,
+      maxNewCards: remainingKoreaderNew,
     });
 
-    return sprinkleKoreaderItems(textbookQueue, dueKoreader);
+    const firstNewIdx = textbookQueue.findIndex((item) =>
+      isNewStudyItem(state.reviewStates[item.id])
+    );
+    const dueTextbook =
+      firstNewIdx === -1 ? textbookQueue : textbookQueue.slice(0, firstNewIdx);
+    const newTextbook =
+      firstNewIdx === -1 ? [] : textbookQueue.slice(firstNewIdx);
+
+    const phase1Due = sprinkleKoreaderItems(dueTextbook, koreaderBuckets.due);
+    const phase2New = sprinkleKoreaderItems(newTextbook, koreaderBuckets.newItems);
+    return [...phase1Due, ...phase2New];
   }, [
     units,
     state.unitStates,
+    state.dailyEffort,
     allItems,
     state.reviewStates,
     langFilter,
@@ -1216,6 +1284,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     state.settings.defiVocabPrepLessons,
     state.settings.koreaderSync,
     clientNow,
+    dailyNewCards,
     isAdmin,
     koreaderCards,
     uiLocale,
@@ -1451,10 +1520,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (dailyPlantWaterRef.current.date !== today) {
       dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
     }
-    const remainingLanguagePlantCap = Math.max(
-      0,
-      DAILY_EFFORT_TARGET - dailyPlantWaterRef.current[item.language]
-    );
+    const languagePlantWateredToday = dailyPlantWaterRef.current[item.language];
 
     const effortRes = !isKoreader
       ? applyStudyEffort(
@@ -1465,7 +1531,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           {
             language: item.language,
             plantWateringMultiplier,
-            remainingLanguagePlantCap,
+            languagePlantWateredToday,
             effortMultiplier: getActiveEffortMultiplier(now),
           }
         )
@@ -1597,11 +1663,34 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
+    const wasNewCard = isNewStudyItem(prev.reviewStates[item.id]);
+    const newCardKind: "regular" | "koreader" = isKoreader ? "koreader" : "regular";
+    if (wasNewCard) {
+      const baseNewCards =
+        dailyNewCardsRef.current.date === today
+          ? dailyNewCardsRef.current
+          : { date: today, regular: 0, koreader: 0 };
+      const nextNewCards = {
+        ...baseNewCards,
+        [newCardKind]: baseNewCards[newCardKind] + 1,
+      };
+      dailyNewCardsRef.current = nextNewCards;
+      setDailyNewCards(nextNewCards);
+      try {
+        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextNewCards));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
     repUndoRef.current = undoSnapshot;
     lastAppliedPlantWaterRef.current =
       effortRes.appliedPlantEffort > 0
         ? { date: today, language: item.language, applied: effortRes.appliedPlantEffort }
         : null;
+    lastIncrementedNewCardRef.current = wasNewCard
+      ? { date: today, kind: newCardKind }
+      : null;
     setRepUndoSnapshot(undoSnapshot);
 
     const mutations: OfflineMutation[] = [
@@ -1643,6 +1732,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!snap) return null;
 
     const appliedWater = lastAppliedPlantWaterRef.current;
+    const incrementedNewCard = lastIncrementedNewCardRef.current;
     clearRepUndo();
 
     if (appliedWater && dailyPlantWaterRef.current.date === appliedWater.date) {
@@ -1658,6 +1748,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           DAILY_PLANT_WATER_KEY,
           JSON.stringify(dailyPlantWaterRef.current)
         );
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
+    if (incrementedNewCard && dailyNewCardsRef.current.date === incrementedNewCard.date) {
+      const nextNewCards = {
+        ...dailyNewCardsRef.current,
+        [incrementedNewCard.kind]: Math.max(
+          0,
+          dailyNewCardsRef.current[incrementedNewCard.kind] - 1
+        ),
+      };
+      dailyNewCardsRef.current = nextNewCards;
+      setDailyNewCards(nextNewCards);
+      try {
+        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextNewCards));
       } catch {
         // Ignore storage write errors
       }
