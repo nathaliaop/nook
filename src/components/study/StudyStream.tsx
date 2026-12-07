@@ -41,6 +41,7 @@ import {
   resolveVocabExampleSpeechText,
   resolveVocabSpeechText,
   speakText,
+  warmUpVoices,
 } from "@/lib/audio/tts";
 import {
   getMasteredJapaneseWords,
@@ -829,6 +830,12 @@ export function StudyStream() {
     streamCardStorageKey,
     undoLastRep,
   ]);
+
+  // Pre-load browser speechSynthesis voices on mount so the first card reveal
+  // does not fall back to the raw OS default voice while voices initialize.
+  useEffect(() => {
+    warmUpVoices();
+  }, []);
 
   // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
   // is checked in Settings and "Can listen" is enabled.

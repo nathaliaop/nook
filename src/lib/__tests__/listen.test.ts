@@ -148,4 +148,44 @@ describe("Audio-first Listening exercises", () => {
       )
     ).toBe("毎日三十分歩きます。");
   });
+
+  it("ranks female browser TTS voices ahead of male voices at each quality tier", async () => {
+    const { scoreVoiceForLanguage } = await import("@/lib/audio/tts");
+
+    const v = (name: string, lang: string) => ({
+      name,
+      lang,
+      localService: true,
+      default: false,
+    });
+
+    // JP: female neural beats male neural, female macOS beats male macOS
+    expect(
+      scoreVoiceForLanguage(v("Microsoft Nanami Online (Natural)", "ja-JP"), "JP")
+    ).toBeGreaterThan(
+      scoreVoiceForLanguage(v("Microsoft Keita Online (Natural)", "ja-JP"), "JP")
+    );
+    expect(
+      scoreVoiceForLanguage(v("Kyoko", "ja-JP"), "JP")
+    ).toBeGreaterThan(
+      scoreVoiceForLanguage(v("Otoya", "ja-JP"), "JP")
+    );
+    expect(
+      scoreVoiceForLanguage(v("O-Ren", "ja-JP"), "JP")
+    ).toBeGreaterThan(
+      scoreVoiceForLanguage(v("Hattori", "ja-JP"), "JP")
+    );
+
+    // FR: female neural beats male neural, female macOS beats male macOS
+    expect(
+      scoreVoiceForLanguage(v("Microsoft Denise Online (Natural)", "fr-FR"), "FR")
+    ).toBeGreaterThan(
+      scoreVoiceForLanguage(v("Microsoft Henri Online (Natural)", "fr-FR"), "FR")
+    );
+    expect(
+      scoreVoiceForLanguage(v("Marie", "fr-FR"), "FR")
+    ).toBeGreaterThan(
+      scoreVoiceForLanguage(v("Thomas", "fr-FR"), "FR")
+    );
+  });
 });

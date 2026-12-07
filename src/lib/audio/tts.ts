@@ -9,6 +9,14 @@ export function isTtsSupported(): boolean {
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesListenerAttached = false;
+let pendingSpeakCleanup: (() => void) | null = null;
+
+function cancelPendingSpeak(): void {
+  if (pendingSpeakCleanup) {
+    pendingSpeakCleanup();
+    pendingSpeakCleanup = null;
+  }
+}
 
 function refreshVoices(): SpeechSynthesisVoice[] {
   if (!isTtsSupported()) return [];
@@ -24,7 +32,16 @@ function refreshVoices(): SpeechSynthesisVoice[] {
   return cachedVoices.length > 0 ? cachedVoices : list;
 }
 
+/**
+ * Wake up the browser's speechSynthesis voice list early so the first card
+ * reveal does not fall back to the raw OS default voice while voices load.
+ */
+export function warmUpVoices(): void {
+  refreshVoices();
+}
+
 export function stopSpeaking(): void {
+  cancelPendingSpeak();
   if (!isTtsSupported()) return;
   activeUtterance = null;
   window.speechSynthesis.cancel();
@@ -51,18 +68,26 @@ export function scoreVoiceForLanguage(
   if (/enhanced/i.test(name)) score += 95;
   if (/siri/i.test(name)) score += 90;
 
-  // High-quality named voices (Edge Neural, macOS/iOS modern voices, Google)
+  // High-quality named voices, preferring female voices ahead of male voices at each tier
   if (language === "JP") {
-    if (/nanami|keita|shiori|mayu|daichi|naoki/i.test(name)) score += 80;
-    if (/google/i.test(name)) score += 70;
-    if (/o-ren|hattori/i.test(name)) score += 45;
-    if (/kyoko|otoya/i.test(name)) score += 30;
+    if (/nanami|shiori|mayu|aoi|haruka|ayumi/i.test(name)) score += 85;
+    else if (/google/i.test(name)) score += 75;
+    else if (/o-ren/i.test(name)) score += 55;
+    else if (/keita|daichi|naoki/i.test(name)) score += 50;
+    else if (/kyoko/i.test(name)) score += 45;
+    else if (/hattori|otoya|ichiro/i.test(name)) score += 20;
   } else {
-    if (/denise|henri|eloise|vivienne|remy|brigitte/i.test(name)) score += 80;
-    if (/google/i.test(name)) score += 70;
-    if (/audrey|am[eé]lie|aur[eé]lie/i.test(name)) score += 45;
-    if (/thomas|marie/i.test(name)) score += 30;
+    if (/denise|eloise|vivienne|brigitte|c[eé]leste|coralie|jos[eé]phine|yvette|julie|hortense/i.test(name)) score += 85;
+    else if (/google/i.test(name)) score += 75;
+    else if (/audrey|am[eé]lie|aur[eé]lie/i.test(name)) score += 55;
+    else if (/henri|r[eé]my|alain|claude|j[eé]r[oô]me|maurice|paul/i.test(name)) score += 50;
+    else if (/marie|virginie/i.test(name)) score += 45;
+    else if (/thomas|nicolas|daniel|jacques/i.test(name)) score += 20;
   }
+
+  // Tie-break explicit gender labels when browsers expose generic voice names
+  if (/\bfemale\b/i.test(name)) score += 15;
+  if (/\bmale\b/i.test(name)) score -= 15;
 
   // Penalize robotic / compact / novelty voices
   if (/compact|espeak|festival|eloquence|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(name)) {
@@ -98,25 +123,55 @@ export function speakText(
 ): boolean {
   const spoken = text.replace(/\[[^\]\s]{1,24}\]/g, "").trim();
   if (!isTtsSupported() || !spoken) return false;
+  cancelPendingSpeak();
   window.speechSynthesis.cancel();
 
-  const utter = new SpeechSynthesisUtterance(spoken);
-  utter.lang = language === "JP" ? "ja-JP" : "fr-FR";
-  utter.rate = options?.rate ?? (language === "JP" ? 0.94 : 0.96);
+  const dispatchUtterance = () => {
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = language === "JP" ? "ja-JP" : "fr-FR";
+    utter.rate = options?.rate ?? (language === "JP" ? 0.94 : 0.96);
 
-  const voice = pickBestVoice(language);
-  if (voice) utter.voice = voice;
+    const voice = pickBestVoice(language);
+    if (voice) utter.voice = voice;
 
-  if (options?.onStart) utter.onstart = options.onStart;
-  const finish = () => {
-    if (activeUtterance === utter) activeUtterance = null;
-    options?.onEnd?.();
+    if (options?.onStart) utter.onstart = options.onStart;
+    const finish = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+      options?.onEnd?.();
+    };
+    utter.onend = finish;
+    utter.onerror = finish;
+
+    activeUtterance = utter;
+    window.speechSynthesis.speak(utter);
   };
-  utter.onend = finish;
-  utter.onerror = finish;
 
-  activeUtterance = utter;
-  window.speechSynthesis.speak(utter);
+  // If the browser has not populated getVoices() yet on a cold load, wait briefly
+  // for voiceschanged before speaking so we do not fall back to a raw OS voice.
+  const voices = refreshVoices();
+  if (voices.length === 0 && typeof window.speechSynthesis.addEventListener === "function") {
+    let settled = false;
+    const finishWait = () => {
+      if (settled) return;
+      settled = true;
+      cancelPendingSpeak();
+      dispatchUtterance();
+    };
+    const onVoicesChanged = () => {
+      if (refreshVoices().length > 0) {
+        finishWait();
+      }
+    };
+    const timer = window.setTimeout(finishWait, 250);
+    window.speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
+    pendingSpeakCleanup = () => {
+      window.clearTimeout(timer);
+      window.speechSynthesis.removeEventListener?.("voiceschanged", onVoicesChanged);
+    };
+    return true;
+  }
+
+  dispatchUtterance();
   return true;
 }
 
