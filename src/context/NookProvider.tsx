@@ -18,6 +18,7 @@ import {
 } from "@/data/curriculum-seed";
 import {
   buildStudyQueue,
+  canStartTomorrowEarly,
   createInitialReviewState,
   deferReviewToTomorrow,
   getDefiSubLessonMasteryStats,
@@ -32,6 +33,7 @@ import {
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   todayIsoDate,
+  tomorrowIsoDate,
   type WeakSpotEntry,
 } from "@/lib/fsrs";
 import {
@@ -260,6 +262,7 @@ interface NookContextValue {
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
   reopenDayComplete: () => void;
+  startTomorrowEarly: () => string | null;
   setStarterGardenSeeds: (
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
@@ -1742,6 +1745,44 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage write errors
     }
   }, []);
+
+  const startTomorrowEarly = (): string | null => {
+    const prev = stateRef.current;
+    const now = new Date();
+    if (!canStartTomorrowEarly(prev.dailyEffort, now, DAILY_EFFORT_TARGET)) {
+      return null;
+    }
+    const tomorrow = tomorrowIsoDate(now);
+    const nowIso = now.toISOString();
+    clearRepUndo();
+
+    const nextDailyEffort: NookStoreState["dailyEffort"] = {
+      studyDate: tomorrow,
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      dailyEffort: nextDailyEffort,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+    setDayJustCompleted(false);
+    setActiveBloomedSpecies(null);
+    setDailyPlantGrowthRecord({ date: "", growths: {} });
+    setDismissedDayDate(null);
+    try {
+      window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
+      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: nextDailyEffort },
+    ]);
+    return tomorrow;
+  };
 
   const setStarterGardenSeeds = (
     jpSpecies: BotanicalSpeciesId,
@@ -3227,6 +3268,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
         reopenDayComplete,
+        startTomorrowEarly,
         setStarterGardenSeeds,
         recordStudyTime,
         studyQueue,

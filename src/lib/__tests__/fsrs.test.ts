@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildStudyQueue,
+  canStartTomorrowEarly,
   computeCardLifecycleStats,
   createInitialReviewState,
   deferReviewToTomorrow,
@@ -1484,5 +1485,41 @@ describe("FSRS binary scheduler & queue", () => {
       .filter((i) => i.language === "FR")
       .map((i) => i.exerciseType);
     expect(new Set(frTypesSeen).size).toBeGreaterThanOrEqual(2);
+  });
+
+  it("allows starting tomorrow early from 22:00 onward once today is complete, and transitions cleanly across midnight", () => {
+    const tz = "America/Sao_Paulo";
+    const doneToday = {
+      studyDate: "2026-12-06",
+      effortPoints: 300,
+      dailyStageAwarded: true,
+    };
+    const unfinishedToday = {
+      studyDate: "2026-12-06",
+      effortPoints: 180,
+      dailyStageAwarded: false,
+    };
+
+    // 21:59 BRT -> too early
+    const beforeCutoff = new Date("2026-12-06T21:59:00-03:00");
+    expect(canStartTomorrowEarly(doneToday, beforeCutoff, 300, tz)).toBe(false);
+
+    // 22:00 BRT -> unlocked when today is done, still blocked when unfinished
+    const atCutoff = new Date("2026-12-06T22:00:00-03:00");
+    expect(canStartTomorrowEarly(doneToday, atCutoff, 300, tz)).toBe(true);
+    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz)).toBe(false);
+
+    // Once user starts tomorrow (2026-12-07), effective date stays 2026-12-07 and cannot skip +2 days
+    const startedTomorrow = {
+      studyDate: "2026-12-07",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    expect(resolveEffectiveStudyDate(startedTomorrow, atCutoff, tz)).toBe("2026-12-07");
+    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, 300, tz)).toBe(false);
+
+    // After midnight (00:05 BRT on 2026-12-07), continues 2026-12-07 seamlessly without resetting
+    const afterMidnight = new Date("2026-12-07T00:05:00-03:00");
+    expect(resolveEffectiveStudyDate(startedTomorrow, afterMidnight, tz)).toBe("2026-12-07");
   });
 });

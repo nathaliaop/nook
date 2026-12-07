@@ -16,6 +16,7 @@ import {
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
+  canStartTomorrowEarly,
   resolveEffectiveStudyDate,
   SPRINT_MASTERY_THRESHOLD,
   stabilizeStudyQueueOrder,
@@ -208,6 +209,7 @@ export function StudyStream() {
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
     reopenDayComplete,
+    startTomorrowEarly,
     setStarterGardenSeeds,
     recordRep,
     lastRepUndo,
@@ -1092,6 +1094,10 @@ export function StudyStream() {
     );
   }
 
+  const canStartTomorrow =
+    hydrated &&
+    canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), DAILY_EFFORT_TARGET);
+
   if (showDayComplete) {
     return (
       <DayCompleteCard
@@ -1100,6 +1106,10 @@ export function StudyStream() {
         bloomedSpecies={activeBloomedSpecies}
         todayPlantGrowths={todayPlantGrowths}
         onSelectNextSeed={dismissDayCompleteAndPlant}
+        canStartTomorrow={canStartTomorrow}
+        onStartTomorrow={() => {
+          startTomorrowEarly();
+        }}
       />
     );
   }
@@ -1510,6 +1520,31 @@ export function StudyStream() {
             className="shrink-0 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-85"
           >
             {t.common.undo}
+          </button>
+        </div>
+      )}
+
+      {/* Quiet late-evening (22:00+) Start tomorrow banner when already on Study */}
+      {canStartTomorrow && !showDayComplete && !effectiveSavedMode && !focusUnitId && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs">
+          <div className="min-w-0">
+            <div className="font-medium text-[var(--nook-ink)]">
+              {locale === "pt" ? "Concluído hoje" : "Done for today"}
+            </div>
+            <div className="text-[11px] text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Quer adiantar o estudo de amanhã?"
+                : "Want to get a head start on tomorrow?"}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              startTomorrowEarly();
+            }}
+            className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+          >
+            {locale === "pt" ? "Começar amanhã →" : "Start tomorrow →"}
           </button>
         </div>
       )}

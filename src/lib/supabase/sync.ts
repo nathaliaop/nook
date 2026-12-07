@@ -19,11 +19,13 @@ import {
 } from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
+  EARLY_TOMORROW_START_HOUR,
   getBrasiliaHour,
   hydrateCard,
   previousIsoDate,
   sanitizeWeakSpotMemory,
   todayIsoDate,
+  tomorrowIsoDate,
 } from "@/lib/fsrs";
 import {
   BOTANICAL_SPECIES,
@@ -362,6 +364,17 @@ export function selectCloudDailyEffort(
 ): DailyEffortState {
   const calendarToday = todayIsoDate(now);
   const calendarYesterday = previousIsoDate(now);
+  if (getBrasiliaHour(now) >= EARLY_TOMORROW_START_HOUR) {
+    const calendarTomorrow = tomorrowIsoDate(now);
+    const tomorrowRow = rows.find((r) => r.study_date === calendarTomorrow);
+    if (tomorrowRow) {
+      return {
+        studyDate: tomorrowRow.study_date,
+        effortPoints: Number(tomorrowRow.effort_points ?? 0),
+        dailyStageAwarded: Boolean(tomorrowRow.daily_stage_awarded),
+      };
+    }
+  }
   const rawTodayRow = rows.find((r) => r.study_date === calendarToday);
   const rawYesterdayRow = rows.find((r) => r.study_date === calendarYesterday);
 
@@ -473,7 +486,7 @@ export async function loadOrBootstrapCloudState(
       .from("daily_effort")
       .select("*")
       .eq("user_id", userId)
-      .in("study_date", [yesterday, today]),
+      .in("study_date", [yesterday, today, tomorrowIsoDate(now)]),
     supabase.from("garden_active").select("*").eq("user_id", userId).maybeSingle(),
     fetchAllPagedRows<Record<string, unknown>>((from, to) =>
       supabase

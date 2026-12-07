@@ -202,13 +202,22 @@ export function tomorrowIsoDate(now: Date = new Date(), timeZone?: string): stri
  *     the next day starts right at 00:00 local midnight.
  *   - Otherwise, the previous calendar day remains open until 04:00 local so late-night study still finishes yesterday.
  */
+export const EARLY_TOMORROW_START_HOUR = 22;
+
 export function resolveEffectiveStudyDate(
   currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
   now: Date = new Date(),
   timeZone?: string
 ): string {
   const calendarToday = todayIsoDate(now, timeZone);
-  if (getLocalHour(now, timeZone) >= DAY_GRACE_CUTOFF_HOUR_BRT) {
+  const hour = getLocalHour(now, timeZone);
+  if (hour >= EARLY_TOMORROW_START_HOUR) {
+    const calendarTomorrow = tomorrowIsoDate(now, timeZone);
+    if (currentDaily?.studyDate === calendarTomorrow) {
+      return calendarTomorrow;
+    }
+  }
+  if (hour >= DAY_GRACE_CUTOFF_HOUR_BRT) {
     return calendarToday;
   }
 
@@ -220,6 +229,22 @@ export function resolveEffectiveStudyDate(
     return calendarToday;
   }
   return calendarYesterday;
+}
+
+/**
+ * True during the late-evening window (22:00 to 23:59 local time) once today's
+ * daily study goal is already complete and the user has not yet started tomorrow.
+ */
+export function canStartTomorrowEarly(
+  currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
+  now: Date = new Date(),
+  dailyTarget: number = 300,
+  timeZone?: string
+): boolean {
+  if (getLocalHour(now, timeZone) < EARLY_TOMORROW_START_HOUR) return false;
+  const calendarToday = todayIsoDate(now, timeZone);
+  if (!currentDaily || currentDaily.studyDate !== calendarToday) return false;
+  return Boolean(currentDaily.dailyStageAwarded) || (currentDaily.effortPoints ?? 0) >= dailyTarget;
 }
 
 export function createInitialReviewState(

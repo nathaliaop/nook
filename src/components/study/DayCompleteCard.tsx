@@ -30,6 +30,8 @@ interface DayCompleteCardProps {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
+  canStartTomorrow?: boolean;
+  onStartTomorrow?: () => void;
 }
 
 export function DayCompleteCard({
@@ -38,6 +40,8 @@ export function DayCompleteCard({
   bloomedSpecies,
   todayPlantGrowths,
   onSelectNextSeed,
+  canStartTomorrow,
+  onStartTomorrow,
 }: DayCompleteCardProps) {
   const router = useRouter();
   const { t, locale } = useMessages();
@@ -308,7 +312,7 @@ export function DayCompleteCard({
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-start pt-2">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
           <button
             type="button"
             onClick={handleDismissNonBloom}
@@ -316,6 +320,15 @@ export function DayCompleteCard({
           >
             ← {t.study.celebration.keepStudying}
           </button>
+          {canStartTomorrow && onStartTomorrow && (
+            <button
+              type="button"
+              onClick={onStartTomorrow}
+              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            >
+              {locale === "pt" ? "Começar amanhã →" : "Start tomorrow →"}
+            </button>
+          )}
         </div>
       )}
       </div>
