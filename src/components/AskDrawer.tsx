@@ -1057,10 +1057,20 @@ export function AskDrawer() {
                 onPaste={limitWarning.handlePaste}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && (draft.trim() || quotedText)) {
-                    e.preventDefault();
-                    handleSubmit();
-                    return;
+                  if (e.key === "Enter") {
+                    const isTouchDevice =
+                      typeof window !== "undefined" &&
+                      typeof window.matchMedia === "function" &&
+                      window.matchMedia("(pointer: coarse)").matches;
+                    const shouldSend =
+                      e.metaKey || e.ctrlKey || (!isTouchDevice && !e.shiftKey);
+                    if (shouldSend) {
+                      e.preventDefault();
+                      if (draft.trim() || quotedText) {
+                        handleSubmit();
+                      }
+                      return;
+                    }
                   }
                   limitWarning.handleKeyDown(e);
                 }}
