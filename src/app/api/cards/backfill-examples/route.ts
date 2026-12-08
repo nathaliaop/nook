@@ -84,13 +84,20 @@ export async function POST(req: Request) {
   }
 
   const allCards = (rows ?? []) as KoreaderCardRow[];
-  const missing = allCards.filter((card) => !card.context?.example?.trim());
+  const isFrenchCard = (card: KoreaderCardRow) =>
+    card.language.toLowerCase() === "fr" || card.language.toLowerCase().startsWith("fr-");
+
+  const missing = allCards.filter((card) => {
+    const needsExample = !card.context?.example?.trim();
+    const needsNativeDef = isFrenchCard(card) && !card.context?.native_definition?.trim();
+    return needsExample || needsNativeDef;
+  });
   if (missing.length === 0) {
     return NextResponse.json({ updated: 0, remaining: 0, total: allCards.length });
   }
 
   const batch = missing.slice(0, batchSize);
-  let generated: Map<string, string>;
+  let generated: Awaited<ReturnType<typeof generateKoreaderExamplesBatchWithAi>>;
   try {
     generated = await generateKoreaderExamplesBatchWithAi(
       batch.map((card) => ({
@@ -99,6 +106,8 @@ export async function POST(req: Request) {
         bcp47: card.language,
         definition: card.definition,
         contextSentence: card.context?.sentence ?? null,
+        needsExample: !card.context?.example?.trim(),
+        needsNativeDefinition: isFrenchCard(card) && !card.context?.native_definition?.trim(),
       }))
     );
   } catch (err) {
@@ -113,14 +122,21 @@ export async function POST(req: Request) {
   let updated = 0;
 
   for (const card of batch) {
-    const example = generated.get(card.external_id)?.trim();
-    if (!example) continue;
+    const out = generated.get(card.external_id);
+    const nextExample = out?.example?.trim() || card.context?.example?.trim() || null;
+    const nextNativeDef =
+      (isFrenchCard(card) ? out?.nativeDefinition?.trim() : null) ||
+      card.context?.native_definition?.trim() ||
+      null;
+    if (!out?.example?.trim() && !out?.nativeDefinition?.trim()) continue;
+
     const nextContext = {
       before: card.context?.before ?? null,
       highlight: card.context?.highlight ?? null,
       after: card.context?.after ?? null,
       sentence: card.context?.sentence ?? "",
-      example,
+      ...(nextExample ? { example: nextExample } : {}),
+      ...(nextNativeDef ? { native_definition: nextNativeDef } : {}),
     };
     const { error: updateErr } = await admin
       .from("koreader_cards")

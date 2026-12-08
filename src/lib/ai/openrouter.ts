@@ -2245,10 +2245,13 @@ export interface KoreaderAiDefinitionResult {
   definition: string;
   definitions: Array<{ part_of_speech: string | null; text: string }>;
   example?: string | null;
+  nativeDefinition?: string | null;
 }
 
 /**
  * Context-aware definition and example generator for KOReader vocabulary cards.
+ * For French (fr) cards, also returns a concise monolingual French `nativeDefinition`
+ * alongside the English definition in the same single JSON call.
  * Logged under AI Credits surface "koreader_definitions".
  */
 export async function enrichKoreaderDefinitionWithAi(params: {
@@ -2260,6 +2263,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   if (!isOpenRouterConfigured()) return null;
 
   const base = params.bcp47.toLowerCase().split("-")[0] ?? "en";
+  const isFrench = base === "fr";
   const outputLanguage =
     base === "pt"
       ? "natural Brazilian Portuguese (PT-BR)"
@@ -2275,10 +2279,17 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       `Write the definition in ${outputLanguage}.`,
       "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
       "Also write one natural, self-contained example sentence in the word's own language (under 22 words) that clearly highlights that exact meaning in context.",
+      isFrench
+        ? "Because this is a French word, also write native_definition: a concise, natural monolingual French definition (under 18 words, French dictionary style) for that exact sense."
+        : null,
       CLEAN_TYPOGRAPHY_RULE,
-      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string}.',
+      isFrench
+        ? 'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string, "native_definition": string}.'
+        : 'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string}.',
       "Keep definition short (under 18 words) and include 1 to 3 entries in definitions.",
-    ].join(" "),
+    ]
+      .filter(Boolean)
+      .join(" "),
     user: [
       `Word: ${params.word}`,
       `Language (BCP 47): ${params.bcp47}`,
@@ -2293,6 +2304,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
     definition?: unknown;
     definitions?: unknown;
     example?: unknown;
+    native_definition?: unknown;
   }>(raw);
 
   const primary =
@@ -2321,6 +2333,13 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       ? parsed.example.trim()
       : null;
 
+  const nativeDefinition =
+    isFrench &&
+    typeof parsed.native_definition === "string" &&
+    parsed.native_definition.trim()
+      ? parsed.native_definition.trim()
+      : null;
+
   return {
     definition: finalPrimary,
     definitions:
@@ -2328,6 +2347,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
         ? definitions
         : [{ part_of_speech: null, text: finalPrimary }],
     ...(example ? { example } : {}),
+    ...(nativeDefinition ? { nativeDefinition } : {}),
   };
 }
 
@@ -2337,17 +2357,25 @@ export interface KoreaderExampleBackfillInput {
   bcp47: string;
   definition?: string | null;
   contextSentence?: string | null;
+  needsExample?: boolean;
+  needsNativeDefinition?: boolean;
+}
+
+export interface KoreaderBackfillOutput {
+  example?: string;
+  nativeDefinition?: string;
 }
 
 /**
- * Generates clean, self-contained 1-sentence examples for a batch of KOReader
- * vocabulary cards in a single fast OpenRouter JSON call.
+ * Generates clean, self-contained 1-sentence examples (and monolingual French
+ * definitions for French cards) for a batch of KOReader vocabulary cards in a
+ * single fast OpenRouter JSON call.
  * Logged under AI Credits surface "koreader_definitions".
  */
 export async function generateKoreaderExamplesBatchWithAi(
   items: KoreaderExampleBackfillInput[]
-): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
+): Promise<Map<string, KoreaderBackfillOutput>> {
+  const result = new Map<string, KoreaderBackfillOutput>();
   if (!isOpenRouterConfigured() || items.length === 0) return result;
 
   const payload = items.map((item) => ({
@@ -2356,6 +2384,8 @@ export async function generateKoreaderExamplesBatchWithAi(
     lang: item.bcp47,
     ...(item.definition ? { def: item.definition } : {}),
     ...(item.contextSentence ? { book_excerpt: item.contextSentence.slice(0, 220) } : {}),
+    ...(item.needsExample === false ? { skip_example: true } : {}),
+    ...(item.needsNativeDefinition ? { want_native_definition: true } : {}),
   }));
 
   const raw = await callOpenRouter({
@@ -2364,11 +2394,12 @@ export async function generateKoreaderExamplesBatchWithAi(
     timeoutMs: 25_000,
     surface: "koreader_definitions",
     system: [
-      "You are a concise, accurate dictionary example writer for a personal reading flashcard app.",
-      "For each item in the input array, write ONE natural, self-contained example sentence in that item's own language (lang) that clearly highlights the exact meaning shown in def / book_excerpt.",
-      "Each sentence must use the target word naturally, be under 22 words, and stand completely on its own without truncated fragments.",
+      "You are a concise, accurate dictionary writer for a personal reading flashcard app.",
+      "For each item in the input array:",
+      "1) Unless skip_example is true, write ONE natural, self-contained example sentence in that item's own language (lang) under 22 words that clearly highlights the exact meaning shown in def / book_excerpt.",
+      "2) When want_native_definition is true (French items), also write native_definition: a concise, natural monolingual French definition (under 18 words, French dictionary style) matching the exact sense in def / book_excerpt.",
       CLEAN_TYPOGRAPHY_RULE,
-      'Return valid JSON only: {"examples": [{"id": string, "example": string}]}.',
+      'Return valid JSON only: {"examples": [{"id": string, "example"?: string, "native_definition"?: string}]}.',
     ].join(" "),
     user: JSON.stringify(payload),
   });
@@ -2377,11 +2408,19 @@ export async function generateKoreaderExamplesBatchWithAi(
   const rows = Array.isArray(parsed.examples) ? parsed.examples : [];
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const obj = row as { id?: unknown; example?: unknown };
-    if (typeof obj.id !== "string" || typeof obj.example !== "string") continue;
-    const clean = obj.example.trim();
-    if (clean) {
-      result.set(obj.id, clean);
+    const obj = row as { id?: unknown; example?: unknown; native_definition?: unknown };
+    if (typeof obj.id !== "string") continue;
+    const example =
+      typeof obj.example === "string" && obj.example.trim() ? obj.example.trim() : undefined;
+    const nativeDefinition =
+      typeof obj.native_definition === "string" && obj.native_definition.trim()
+        ? obj.native_definition.trim()
+        : undefined;
+    if (example || nativeDefinition) {
+      result.set(obj.id, {
+        ...(example ? { example } : {}),
+        ...(nativeDefinition ? { nativeDefinition } : {}),
+      });
     }
   }
   return result;

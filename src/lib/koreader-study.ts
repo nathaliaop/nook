@@ -34,6 +34,7 @@ export interface KoreaderClientCard {
     after: string | null;
     sentence: string;
     example?: string | null;
+    native_definition?: string | null;
   } | null;
   book: string | null;
   looked_up_at: string;
@@ -68,6 +69,8 @@ export function mapKoreaderCardToStudyItem(
     (uiLocale === "pt" ? "Sem definição encontrada" : "No definition found");
   const rawSentence = card.context?.sentence?.trim() ?? "";
   const displayExample = card.context?.example?.trim() || rawSentence;
+  const nativeDefinition =
+    coreLang === "FR" ? card.context?.native_definition?.trim() || null : null;
 
   const payload: VocabPayload = {
     word: card.word,
@@ -91,6 +94,7 @@ export function mapKoreaderCardToStudyItem(
       book: card.book ?? null,
       lookedUpAt: card.looked_up_at,
       definitions: defs,
+      ...(nativeDefinition ? { nativeDefinition } : {}),
     },
   };
 }

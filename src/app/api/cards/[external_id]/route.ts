@@ -139,13 +139,17 @@ export async function PUT(req: Request, context: RouteContext) {
 
     if (enriched) {
       const enrichedAt = new Date().toISOString();
-      const nextContext = enriched.example
+      const hasContextUpdate = Boolean(enriched.example || enriched.nativeDefinition);
+      const nextContext = hasContextUpdate
         ? {
             before: row.context?.before ?? null,
             highlight: row.context?.highlight ?? null,
             after: row.context?.after ?? null,
             sentence: row.context?.sentence ?? "",
-            example: enriched.example,
+            ...(enriched.example ? { example: enriched.example } : {}),
+            ...(enriched.nativeDefinition
+              ? { native_definition: enriched.nativeDefinition }
+              : {}),
           }
         : row.context;
       const { error: enrichUpdateErr } = await admin
@@ -153,7 +157,7 @@ export async function PUT(req: Request, context: RouteContext) {
         .update({
           definition: enriched.definition,
           definitions: enriched.definitions,
-          ...(enriched.example ? { context: nextContext } : {}),
+          ...(hasContextUpdate ? { context: nextContext } : {}),
           updated_at: enrichedAt,
         })
         .eq("user_id", targetUser.userId)

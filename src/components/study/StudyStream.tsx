@@ -308,6 +308,7 @@ export function StudyStream() {
   const [hasNavigated, setHasNavigated] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
+  const [englishDefPeeked, setEnglishDefPeeked] = useState(false);
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
   const [textInput, setTextInput] = useState("");
   const answerLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.exerciseAnswerChars);
@@ -586,6 +587,7 @@ export function StudyStream() {
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
     setContextPeeked(false);
+    setEnglishDefPeeked(false);
     setSelectedNuance(null);
     setTextInput("");
     setEvalResult(null);
@@ -2346,9 +2348,49 @@ export function StudyStream() {
                             {p.reading}
                           </div>
                         )}
-                        <div className="text-base font-medium text-[var(--nook-ink)]">
-                          {overrides?.meaning || p.meaning}
-                        </div>
+                        {(() => {
+                          const hasFrenchNativeDef =
+                            !overrides?.meaning &&
+                            Boolean(koreaderMeta?.nativeDefinition?.trim());
+                          if (!hasFrenchNativeDef) {
+                            return (
+                              <div className="text-base font-medium text-[var(--nook-ink)]">
+                                {overrides?.meaning || p.meaning}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div className="space-y-1.5">
+                              <div className="text-base font-medium text-[var(--nook-ink)]">
+                                {koreaderMeta!.nativeDefinition}
+                              </div>
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => setEnglishDefPeeked((v) => !v)}
+                                  aria-expanded={englishDefPeeked}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                                >
+                                  <span>
+                                    {englishDefPeeked
+                                      ? locale === "pt"
+                                        ? "Ocultar inglês"
+                                        : "Hide English"
+                                      : locale === "pt"
+                                        ? "Inglês"
+                                        : "English"}
+                                  </span>
+                                  <span aria-hidden="true">{englishDefPeeked ? "▴" : "▾"}</span>
+                                </button>
+                              </div>
+                              {englishDefPeeked && (
+                                <div className="text-sm text-[var(--nook-ink-muted)]">
+                                  {p.meaning}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {(hasExample || p.exampleEnglish) && (
                           <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
                             {hasExample && (

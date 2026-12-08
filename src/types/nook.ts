@@ -193,6 +193,8 @@ export interface KoreaderCardMeta {
   book: string | null;
   lookedUpAt: string;
   definitions: Array<{ part_of_speech: string | null; text: string }>;
+  /** Optional monolingual target-language definition (used for French KOReader cards). */
+  nativeDefinition?: string | null;
 }
 
 export interface StudyItem {

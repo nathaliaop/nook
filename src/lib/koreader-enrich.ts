@@ -9,6 +9,7 @@ export interface KoreaderEnrichmentResult {
   definition: string;
   definitions: KoreaderDefinitionEntry[];
   example?: string | null;
+  nativeDefinition?: string | null;
   provider: "free_dictionary" | "jisho" | "en_wiktionary" | "pt_wiktionary" | "openrouter";
 }
 
