@@ -220,6 +220,7 @@ export function AskDrawer() {
     messages,
     loading,
     error,
+    errorKind,
     canRetry,
     sendQuestion,
     sendVoiceQuestion,
@@ -1008,37 +1009,68 @@ export function AskDrawer() {
             </div>
           )}
 
-          {(error || micError) && (
-            <div className="flex items-end gap-1.5">
-              <div className="min-w-0 flex-1 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-                {micError ?? error}
-              </div>
-              {error && !micError && canRetry && !loading && (
-                <button
-                  type="button"
-                  onClick={() => void retryLastQuestion()}
-                  title={isPt ? "Tentar novamente" : "Retry"}
-                  aria-label={isPt ? "Tentar novamente" : "Retry"}
-                  className="inline-flex h-6 w-6 -mb-1.5 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+          {(error || micError) && (() => {
+            const isOfflineNotice = Boolean(error && !micError && errorKind === "offline");
+            return (
+              <div className="flex items-end gap-1.5">
+                <div
+                  className={
+                    isOfflineNotice
+                      ? "flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]"
+                      : "min-w-0 flex-1 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]"
+                  }
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                  {isOfflineNotice && (
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0 opacity-80"
+                      aria-hidden="true"
+                    >
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                      <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                      <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+                      <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+                      <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+                      <path d="M5 13a10 10 0 0 1 5.24-2.76" />
+                      <line x1="12" y1="20" x2="12.01" y2="20" />
+                    </svg>
+                  )}
+                  <span>{micError ?? error}</span>
+                </div>
+                {error && !micError && canRetry && !loading && (
+                  <button
+                    type="button"
+                    onClick={() => void retryLastQuestion()}
+                    title={isPt ? "Tentar novamente" : "Retry"}
+                    aria-label={isPt ? "Tentar novamente" : "Retry"}
+                    className="inline-flex h-6 w-6 -mb-1.5 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                   >
-                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                    <polyline points="21 3 21 9 15 9" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          )}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                      <polyline points="21 3 21 9 15 9" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </div>
         )}
 

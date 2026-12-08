@@ -59,6 +59,48 @@ type FailedAskRequest =
       activeQuote: string | null;
     };
 
+type AskErrorKind = "offline" | "server";
+
+interface AskErrorState {
+  message: string;
+  kind: AskErrorKind;
+}
+
+function isNetworkOrOfflineError(err: unknown): boolean {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return true;
+  }
+  if (err instanceof TypeError) {
+    return true;
+  }
+  if (err instanceof Error) {
+    return /failed to fetch|networkerror|load failed|network request failed|internet|offline/i.test(
+      err.message
+    );
+  }
+  return false;
+}
+
+function buildAskError(err: unknown, isPt: boolean): AskErrorState {
+  if (isNetworkOrOfflineError(err)) {
+    return {
+      kind: "offline",
+      message: isPt
+        ? "Sem conexão com a internet. Reconecte e toque para tentar novamente."
+        : "No internet connection. Reconnect and tap retry.",
+    };
+  }
+  return {
+    kind: "server",
+    message:
+      err instanceof Error && err.message.trim()
+        ? err.message
+        : isPt
+          ? "O tutor de IA está temporariamente indisponível."
+          : "AI tutor is temporarily unavailable.",
+  };
+}
+
 interface AskContextValue {
   askOpen: boolean;
   canAsk: boolean;
@@ -75,6 +117,7 @@ interface AskContextValue {
   messages: AskMessage[];
   loading: boolean;
   error: string | null;
+  errorKind: AskErrorKind | null;
   canRetry: boolean;
   sendQuestion: (question: string) => Promise<void>;
   sendVoiceQuestion: (audioBase64Wav: string, overrideQuote?: string | null) => Promise<void>;
@@ -209,7 +252,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const [threadsByKey, setThreadsByKey] = useState<AskThreadStore>({});
   const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
-  const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
+  const [errorByKey, setErrorByKey] = useState<Record<string, AskErrorState | null>>({});
   const [lastFailedByKey, setLastFailedByKey] = useState<Record<string, FailedAskRequest | null>>({});
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
@@ -229,7 +272,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const askOpen = aiAllowed && openForPath === pathname;
   const messages = threadsByKey[activeThreadKey] ?? EMPTY_MESSAGES;
   const loading = Boolean(loadingByKey[activeThreadKey]);
-  const error = errorByKey[activeThreadKey] ?? null;
+  const activeError = errorByKey[activeThreadKey] ?? null;
+  const error = activeError?.message ?? null;
+  const errorKind = activeError?.kind ?? null;
 
   const setPageContext = useCallback(
     (ctx: AskPageContext | null) => {
@@ -443,6 +488,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
             : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
 
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          throw new TypeError("offline");
+        }
+
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -501,12 +550,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }));
         setErrorByKey((prev) => ({
           ...prev,
-          [requestKey]:
-            err instanceof Error
-              ? err.message
-              : isPt
-                ? "O tutor de IA está temporariamente indisponível."
-                : "AI tutor is temporarily unavailable.",
+          [requestKey]: buildAskError(err, isPt),
         }));
       } finally {
         if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
@@ -586,6 +630,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           ? `Quoted excerpt: "${activeQuote}"\n${baseContext}`
           : baseContext;
 
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          throw new TypeError("offline");
+        }
+
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -664,12 +712,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }));
         setErrorByKey((prev) => ({
           ...prev,
-          [requestKey]:
-            err instanceof Error
-              ? err.message
-              : isPt
-                ? "O tutor de IA está temporariamente indisponível."
-                : "AI tutor is temporarily unavailable.",
+          [requestKey]: buildAskError(err, isPt),
         }));
       } finally {
         if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
@@ -735,6 +778,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
           : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
 
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        throw new TypeError("offline");
+      }
+
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -785,12 +832,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setLastFailedByKey((prev) => ({ ...prev, [requestKey]: failed }));
       setErrorByKey((prev) => ({
         ...prev,
-        [requestKey]:
-          err instanceof Error
-            ? err.message
-            : isPt
-              ? "O tutor de IA está temporariamente indisponível."
-              : "AI tutor is temporarily unavailable.",
+        [requestKey]: buildAskError(err, isPt),
       }));
     } finally {
       if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
@@ -837,6 +879,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       messages,
       loading,
       error,
+      errorKind,
       canRetry,
       sendQuestion,
       sendVoiceQuestion,
@@ -862,6 +905,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       messages,
       loading,
       error,
+      errorKind,
       canRetry,
       sendQuestion,
       sendVoiceQuestion,
