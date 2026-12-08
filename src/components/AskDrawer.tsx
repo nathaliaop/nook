@@ -241,7 +241,7 @@ export function AskDrawer() {
   const isPt = locale === "pt";
 
   const [showLogs, setShowLogs] = useState(false);
-  const [logTab, setLogTab] = useState<"saved" | "recent">("saved");
+  const [logTab, setLogTab] = useState<"recent" | "saved">("recent");
   const [recording, setRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
@@ -622,7 +622,7 @@ export function AskDrawer() {
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nook-ink)] hover:text-[var(--nook-accent)]"
                 >
                   <span aria-hidden="true">←</span>
-                  <span>{isPt ? "Histórico" : "Saved and recent"}</span>
+                  <span>{isPt ? "Histórico" : "Recent and saved"}</span>
                 </button>
               ) : (
                 <span className="text-sm font-semibold text-[var(--nook-ink)]">
@@ -695,13 +695,12 @@ export function AskDrawer() {
                   type="button"
                   onClick={() => {
                     if (!showLogs) {
-                      const hasStarred = askLogs.some((l) => l.starred);
-                      setLogTab(hasStarred ? "saved" : "recent");
+                      setLogTab("recent");
                     }
                     setShowLogs((v) => !v);
                   }}
-                  aria-label={isPt ? "Ver conversas salvas e recentes" : "View saved and recent chats"}
-                  title={isPt ? "Salvos e recentes" : "Saved and recent"}
+                  aria-label={isPt ? "Ver conversas recentes e salvas" : "View recent and saved chats"}
+                  title={isPt ? "Recentes e salvos" : "Recent and saved"}
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--nook-bg)] ${
                     showLogs
                       ? "bg-[var(--nook-bg)] text-[var(--nook-accent)]"
@@ -762,17 +761,6 @@ export function AskDrawer() {
                     <div className="inline-flex rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
                       <button
                         type="button"
-                        onClick={() => setLogTab("saved")}
-                        className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                          logTab === "saved"
-                            ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
-                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                        }`}
-                      >
-                        {isPt ? `Salvos (${savedLogs.length})` : `Saved (${savedLogs.length})`}
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setLogTab("recent")}
                         className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                           logTab === "recent"
@@ -781,6 +769,17 @@ export function AskDrawer() {
                         }`}
                       >
                         {isPt ? `Recentes (${askLogs.length})` : `Recent (${askLogs.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogTab("saved")}
+                        className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                          logTab === "saved"
+                            ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
+                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {isPt ? `Salvos (${savedLogs.length})` : `Saved (${savedLogs.length})`}
                       </button>
                     </div>
                   </div>
