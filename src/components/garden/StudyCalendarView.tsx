@@ -569,7 +569,9 @@ export function StudyCalendarView() {
         const timeLabel = (cat: StudyTimeCategory) => {
           switch (cat) {
             case "study":
-              return isPt ? "Estudo" : "Study";
+              return isPt ? "Meta diária" : "Daily goal";
+            case "extra_study":
+              return isPt ? "Estudo extra" : "Extra study";
             case "read":
               return isPt ? "Leitura" : "Read";
             case "watch":

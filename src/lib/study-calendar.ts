@@ -24,6 +24,7 @@ export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay"
 
 export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "study",
+  "extra_study",
   "read",
   "watch",
   "chat",

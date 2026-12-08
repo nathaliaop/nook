@@ -353,7 +353,13 @@ export interface StudyCalendarActivityEntry {
   bookFinished?: boolean;
 }
 
-export type StudyTimeCategory = "study" | "read" | "watch" | "chat" | "essay";
+export type StudyTimeCategory =
+  | "study"
+  | "extra_study"
+  | "read"
+  | "watch"
+  | "chat"
+  | "essay";
 
 export interface StudyCalendarDayRecord {
   effortPoints: number;

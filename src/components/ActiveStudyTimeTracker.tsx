@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import type { StudyTimeCategory } from "@/types/nook";
 
 const TICK_MS = 5_000;
@@ -11,7 +13,8 @@ const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
 
 function resolveCategory(
   pathname: string | null,
-  tabParam: string | null
+  tabParam: string | null,
+  dailyGoalDone: boolean
 ): StudyTimeCategory | null {
   if (!pathname) return null;
   if (
@@ -20,7 +23,7 @@ function resolveCategory(
     pathname.startsWith("/lessons/") ||
     pathname === "/weak-spots"
   ) {
-    return "study";
+    return dailyGoalDone ? "extra_study" : "study";
   }
   if (pathname === "/chat") return "chat";
   if (pathname === "/essays") return "essay";
@@ -35,7 +38,7 @@ function resolveCategory(
 
 /**
  * Quiet background active-time tracker.
- * Counts active seconds across Study, Read, Watch, Chat, and Essays,
+ * Counts active seconds across Daily goal, Extra study, Read, Watch, Chat, and Essays,
  * waiting for real interaction before counting and pausing when idle or hidden.
  * For Watch, listens to exact YouTube iframe play/pause state so long videos
  * count every playing second and stop immediately on pause or end.
@@ -44,9 +47,15 @@ export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const { hydrated, recordStudyTime } = useNook();
+  const { hydrated, state, recordStudyTime } = useNook();
 
-  const category = resolveCategory(pathname, tabParam);
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort);
+  const dailyGoalDone =
+    state.dailyEffort.studyDate === todayKey &&
+    (state.dailyEffort.dailyStageAwarded ||
+      state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET);
+
+  const category = resolveCategory(pathname, tabParam, dailyGoalDone);
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
@@ -76,15 +85,22 @@ export function ActiveStudyTimeTracker() {
       }
     };
 
+    const prevCategory = categoryRef.current;
+    const isGoalTransition =
+      prevCategory === "study" && category === "extra_study";
+
     // Flush previous category before switching
-    if (categoryRef.current !== category) {
+    if (prevCategory !== category) {
       flushPending();
       categoryRef.current = category;
     }
 
     const now = Date.now();
-    // Do not start counting merely on page load or route mount; wait for real interaction
-    lastInteractionRef.current = 0;
+    // Preserve active session seamlessly when crossing from Daily goal into Extra study;
+    // otherwise wait for real interaction before counting on a new route.
+    if (!isGoalTransition) {
+      lastInteractionRef.current = 0;
+    }
     watchPlayingRef.current = false;
     lastTickRef.current = now;
 
