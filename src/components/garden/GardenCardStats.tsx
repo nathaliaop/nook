@@ -8,6 +8,7 @@ import { koreaderCardMatchesCoreLanguage } from "@/lib/koreader-study";
 import {
   canonicalizeBcp47Tag,
   formatBcp47LanguageLabel,
+  sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
 
 type RootsTab = "all" | "maint" | "sprint" | "vocab" | "external";
@@ -57,8 +58,14 @@ export function GardenCardStats() {
   const ramp = isLightTheme ? LIGHT_GREEN_RAMP : DARK_GREEN_RAMP;
   const accentHex = isLightTheme ? "#3F6E54" : "#86B89A";
 
+  const koreaderSync = useMemo(
+    () => sanitizeKoreaderSyncSettings(state.settings.koreaderSync),
+    [state.settings.koreaderSync]
+  );
+  const showExternal = isAdmin && koreaderSync.enabled;
+
   const [tab, setTab] = useState<RootsTab>("all");
-  const effectiveTab: RootsTab = !isAdmin && tab === "external" ? "all" : tab;
+  const effectiveTab: RootsTab = !showExternal && tab === "external" ? "all" : tab;
 
   const stats = useMemo(
     () =>
@@ -85,7 +92,7 @@ export function GardenCardStats() {
   );
 
   const externalStats = useMemo(() => {
-    if (!isAdmin) {
+    if (!showExternal || koreaderSync.languages.length === 0) {
       return {
         total: 0,
         reviewed: 0,
@@ -93,12 +100,14 @@ export function GardenCardStats() {
         byLanguage: [] as Array<{ tag: string; label: string; count: number }>,
       };
     }
+    const allowedLanguages = new Set(koreaderSync.languages);
     const countsByLang = new Map<string, number>();
     let total = 0;
     let reviewed = 0;
 
     for (const card of koreaderCards) {
       const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
+      if (!allowedLanguages.has(canonical)) continue;
       if (langFilter === "JP" && koreaderCardMatchesCoreLanguage(canonical) !== "JP") {
         continue;
       }
@@ -126,9 +135,9 @@ export function GardenCardStats() {
       unreviewed: Math.max(0, total - reviewed),
       byLanguage,
     };
-  }, [isAdmin, koreaderCards, langFilter, locale, state.reviewStates]);
+  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal, state.reviewStates]);
 
-  const allTotal = stats.totalUnlocked + (isAdmin ? externalStats.total : 0);
+  const allTotal = stats.totalUnlocked + (showExternal ? externalStats.total : 0);
   if (allTotal === 0) return null;
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
@@ -139,14 +148,14 @@ export function GardenCardStats() {
     stats.unreviewed +
     stats.sprintUnreviewed +
     stats.vocabPrepUnreviewed +
-    (isAdmin ? externalStats.unreviewed : 0);
+    (showExternal ? externalStats.unreviewed : 0);
 
   const [wMaintAll, wSprintAll, wVocabAll, wExternalAll] = computeBarWidths(
     [
       reviewedMaintTotal,
       sprintReviewed,
       vocabReviewed,
-      isAdmin ? externalStats.reviewed : 0,
+      showExternal ? externalStats.reviewed : 0,
       allUnreviewed,
     ],
     allTotal
@@ -162,7 +171,7 @@ export function GardenCardStats() {
     { key: "vocab", label: "Vocab" },
     { key: "sprint", label: "Sprint" },
     { key: "maint", label: isPt ? "Manut." : "Maint" },
-    ...(isAdmin ? [{ key: "external" as const, label: isPt ? "Externo" : "External" }] : []),
+    ...(showExternal ? [{ key: "external" as const, label: isPt ? "Externo" : "External" }] : []),
   ];
 
   const activeTotal =
@@ -328,7 +337,7 @@ export function GardenCardStats() {
                   title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}`}
                 />
               )}
-              {isAdmin && wExternalAll > 0 && (
+              {showExternal && wExternalAll > 0 && (
                 <div
                   style={{ width: `${wExternalAll}%`, backgroundColor: ramp[4] }}
                   title={`${isPt ? "Externo" : "External"}: ${externalStats.reviewed}`}
@@ -386,7 +395,7 @@ export function GardenCardStats() {
                 </span>
               </div>
 
-              {isAdmin && (
+              {showExternal && (
                 <div className="flex items-center justify-between py-0.5">
                   <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
                     <span
@@ -528,7 +537,7 @@ export function GardenCardStats() {
         {effectiveTab === "vocab" &&
           renderStepBreakdown(stats.vocabPrepUnreviewed, stats.vocabPrepSteps, stats.vocabPrep)}
 
-        {isAdmin && effectiveTab === "external" && (
+        {showExternal && effectiveTab === "external" && (
           <div className="space-y-3">
             {externalStats.total === 0 ? (
               <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
