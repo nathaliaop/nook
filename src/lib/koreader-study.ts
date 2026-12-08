@@ -33,6 +33,7 @@ export interface KoreaderClientCard {
     highlight: string | null;
     after: string | null;
     sentence: string;
+    example?: string | null;
   } | null;
   book: string | null;
   looked_up_at: string;
@@ -65,14 +66,15 @@ export function mapKoreaderCardToStudyItem(
     card.definition?.trim() ||
     defs[0]?.text?.trim() ||
     (uiLocale === "pt" ? "Sem definição encontrada" : "No definition found");
-  const sentence = card.context?.sentence?.trim() ?? "";
+  const rawSentence = card.context?.sentence?.trim() ?? "";
+  const displayExample = card.context?.example?.trim() || rawSentence;
 
   const payload: VocabPayload = {
     word: card.word,
     reading: card.phonetic?.trim() ?? "",
     meaning: primaryMeaning,
-    contextSentence: sentence,
-    exampleSentence: sentence,
+    contextSentence: displayExample,
+    exampleSentence: displayExample,
     exampleEnglish: card.book?.trim() ?? "",
   };
 

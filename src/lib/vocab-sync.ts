@@ -46,6 +46,7 @@ export interface KoreaderCardRow {
     highlight: string | null;
     after: string | null;
     sentence: string;
+    example?: string | null;
   } | null;
   book: string | null;
   looked_up_at: string;

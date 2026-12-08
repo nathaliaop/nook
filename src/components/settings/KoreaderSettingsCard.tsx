@@ -28,6 +28,10 @@ export function KoreaderSettingsCard({
   );
 
   const [availableLangs, setAvailableLangs] = useState<KoreaderLanguageCount[]>([]);
+  const [missingExamples, setMissingExamples] = useState(0);
+  const [backfilling, setBackfilling] = useState(false);
+  const [backfillProgress, setBackfillProgress] = useState<{ done: number; total: number } | null>(null);
+  const [backfillError, setBackfillError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -36,15 +40,24 @@ export function KoreaderSettingsCard({
     let cancelled = false;
     void fetch("/api/cards")
       .then(async (res) => {
-        if (!res.ok) return [];
+        if (!res.ok) return { counts: [], missing: 0 };
         const data = (await res.json()) as {
-          cards?: Array<{ language?: string | null }>;
+          cards?: Array<{
+            language?: string | null;
+            context?: { example?: string | null } | null;
+          }>;
         };
-        return summarizeKoreaderLanguageCounts(data.cards ?? []);
+        const cards = data.cards ?? [];
+        const missing = cards.filter((c) => !c.context?.example?.trim()).length;
+        return {
+          counts: summarizeKoreaderLanguageCounts(cards),
+          missing,
+        };
       })
-      .then((counts) => {
+      .then(({ counts, missing }) => {
         if (!cancelled) {
           setAvailableLangs(counts);
+          setMissingExamples(missing);
           setLoading(false);
         }
       })
@@ -55,6 +68,52 @@ export function KoreaderSettingsCard({
       cancelled = true;
     };
   }, []);
+
+  const handleBackfillExamples = async () => {
+    if (backfilling || missingExamples <= 0) return;
+    setBackfilling(true);
+    setBackfillError(null);
+    const initialTotal = missingExamples;
+    let done = 0;
+    setBackfillProgress({ done: 0, total: initialTotal });
+
+    try {
+      let remaining = initialTotal;
+      let guard = 0;
+      while (remaining > 0 && guard < 60) {
+        guard += 1;
+        const res = await fetch("/api/cards/backfill-examples", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ batchSize: 20 }),
+        });
+        if (!res.ok) {
+          throw new Error(
+            isPt
+              ? "Não foi possível gerar os exemplos agora."
+              : "Could not generate examples right now."
+          );
+        }
+        const data = (await res.json()) as { updated?: number; remaining?: number };
+        const batchUpdated = data.updated ?? 0;
+        remaining = data.remaining ?? 0;
+        done += batchUpdated;
+        setMissingExamples(remaining);
+        setBackfillProgress({ done: Math.min(initialTotal, done), total: initialTotal });
+        if (batchUpdated === 0) break;
+      }
+    } catch (err) {
+      setBackfillError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível gerar os exemplos agora."
+            : "Could not generate examples right now."
+      );
+    } finally {
+      setBackfilling(false);
+    }
+  };
 
   const countsByCode = useMemo(() => {
     const map = new Map<string, number>();
@@ -257,6 +316,37 @@ export function KoreaderSettingsCard({
                 </div>
               )}
             </div>
+          )}
+
+          {!loading && (missingExamples > 0 || backfilling) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-3 text-xs">
+              <span className="text-[var(--nook-ink-muted)]">
+                {backfilling && backfillProgress
+                  ? isPt
+                    ? `Gerando exemplos (${backfillProgress.done}/${backfillProgress.total})...`
+                    : `Generating examples (${backfillProgress.done}/${backfillProgress.total})...`
+                  : isPt
+                    ? `${missingExamples} cartões ainda usam trechos brutos do livro`
+                    : `${missingExamples} cards still using raw book excerpts`}
+              </span>
+              <button
+                type="button"
+                disabled={backfilling}
+                onClick={() => void handleBackfillExamples()}
+                className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85 disabled:opacity-50"
+              >
+                {backfilling
+                  ? isPt
+                    ? "Gerando..."
+                    : "Generating..."
+                  : isPt
+                    ? "Gerar exemplos"
+                    : "Generate examples"}
+              </button>
+            </div>
+          )}
+          {backfillError && (
+            <p className="text-xs text-[var(--nook-danger)]">{backfillError}</p>
           )}
         </div>
       )}

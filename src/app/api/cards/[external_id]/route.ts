@@ -139,11 +139,21 @@ export async function PUT(req: Request, context: RouteContext) {
 
     if (enriched) {
       const enrichedAt = new Date().toISOString();
+      const nextContext = enriched.example
+        ? {
+            before: row.context?.before ?? null,
+            highlight: row.context?.highlight ?? null,
+            after: row.context?.after ?? null,
+            sentence: row.context?.sentence ?? "",
+            example: enriched.example,
+          }
+        : row.context;
       const { error: enrichUpdateErr } = await admin
         .from("koreader_cards")
         .update({
           definition: enriched.definition,
           definitions: enriched.definitions,
+          ...(enriched.example ? { context: nextContext } : {}),
           updated_at: enrichedAt,
         })
         .eq("user_id", targetUser.userId)
@@ -154,6 +164,7 @@ export async function PUT(req: Request, context: RouteContext) {
           ...row,
           definition: enriched.definition,
           definitions: enriched.definitions,
+          context: nextContext,
           updated_at: enrichedAt,
         };
       }

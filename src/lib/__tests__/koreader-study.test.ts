@@ -79,6 +79,26 @@ describe("koreader-study queue integration", () => {
     expect(payload.meaning).toBe("No definition found");
     expect(payload.reading).toBe("");
     expect(payload.contextSentence).toBe("");
+
+    const withCraftedExample = mapKoreaderCardToStudyItem(
+      mkKoreaderCard({
+        context: {
+          before: "du",
+          highlight: "cimetière",
+          after: ", de la rue",
+          sentence: "du cimetière, de la rue Claude-Monet, et",
+          example: "Nous avons déposé des fleurs au cimetière dimanche matin.",
+        },
+      }),
+      "en"
+    );
+    const craftedPayload = withCraftedExample.payload as VocabPayload;
+    expect(craftedPayload.exampleSentence).toBe(
+      "Nous avons déposé des fleurs au cimetière dimanche matin."
+    );
+    expect(craftedPayload.contextSentence).toBe(
+      "Nous avons déposé des fleurs au cimetière dimanche matin."
+    );
   });
 
   it("filters by koreaderSync toggle, selected BCP 47 languages, langFilter, and FSRS due date", () => {

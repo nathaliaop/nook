@@ -2244,10 +2244,11 @@ export async function translateHighlightSelection(params: {
 export interface KoreaderAiDefinitionResult {
   definition: string;
   definitions: Array<{ part_of_speech: string | null; text: string }>;
+  example?: string | null;
 }
 
 /**
- * Context-aware fallback definition generator for KOReader vocabulary cards.
+ * Context-aware definition and example generator for KOReader vocabulary cards.
  * Logged under AI Credits surface "koreader_definitions".
  */
 export async function enrichKoreaderDefinitionWithAi(params: {
@@ -2273,8 +2274,9 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
       `Write the definition in ${outputLanguage}.`,
       "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
+      "Also write one natural, self-contained example sentence in the word's own language (under 22 words) that clearly highlights that exact meaning in context.",
       CLEAN_TYPOGRAPHY_RULE,
-      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}]}.',
+      'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string}.',
       "Keep definition short (under 18 words) and include 1 to 3 entries in definitions.",
     ].join(" "),
     user: [
@@ -2290,6 +2292,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   const parsed = parseAiJson<{
     definition?: unknown;
     definitions?: unknown;
+    example?: unknown;
   }>(raw);
 
   const primary =
@@ -2313,13 +2316,75 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   const finalPrimary = primary || definitions[0]?.text || "";
   if (!finalPrimary) return null;
 
+  const example =
+    typeof parsed.example === "string" && parsed.example.trim()
+      ? parsed.example.trim()
+      : null;
+
   return {
     definition: finalPrimary,
     definitions:
       definitions.length > 0
         ? definitions
         : [{ part_of_speech: null, text: finalPrimary }],
+    ...(example ? { example } : {}),
   };
+}
+
+export interface KoreaderExampleBackfillInput {
+  id: string;
+  word: string;
+  bcp47: string;
+  definition?: string | null;
+  contextSentence?: string | null;
+}
+
+/**
+ * Generates clean, self-contained 1-sentence examples for a batch of KOReader
+ * vocabulary cards in a single fast OpenRouter JSON call.
+ * Logged under AI Credits surface "koreader_definitions".
+ */
+export async function generateKoreaderExamplesBatchWithAi(
+  items: KoreaderExampleBackfillInput[]
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  if (!isOpenRouterConfigured() || items.length === 0) return result;
+
+  const payload = items.map((item) => ({
+    id: item.id,
+    word: item.word,
+    lang: item.bcp47,
+    ...(item.definition ? { def: item.definition } : {}),
+    ...(item.contextSentence ? { book_excerpt: item.contextSentence.slice(0, 220) } : {}),
+  }));
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    jsonMode: true,
+    timeoutMs: 25_000,
+    surface: "koreader_definitions",
+    system: [
+      "You are a concise, accurate dictionary example writer for a personal reading flashcard app.",
+      "For each item in the input array, write ONE natural, self-contained example sentence in that item's own language (lang) that clearly highlights the exact meaning shown in def / book_excerpt.",
+      "Each sentence must use the target word naturally, be under 22 words, and stand completely on its own without truncated fragments.",
+      CLEAN_TYPOGRAPHY_RULE,
+      'Return valid JSON only: {"examples": [{"id": string, "example": string}]}.',
+    ].join(" "),
+    user: JSON.stringify(payload),
+  });
+
+  const parsed = parseAiJson<{ examples?: unknown }>(raw);
+  const rows = Array.isArray(parsed.examples) ? parsed.examples : [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const obj = row as { id?: unknown; example?: unknown };
+    if (typeof obj.id !== "string" || typeof obj.example !== "string") continue;
+    const clean = obj.example.trim();
+    if (clean) {
+      result.set(obj.id, clean);
+    }
+  }
+  return result;
 }
 
 
