@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { computeCardLifecycleStats, isNewStudyItem } from "@/lib/fsrs";
+import { computeCardLifecycleStats } from "@/lib/fsrs";
 import { koreaderCardMatchesCoreLanguage } from "@/lib/koreader-study";
 import {
   canonicalizeBcp47Tag,
@@ -95,15 +95,12 @@ export function GardenCardStats() {
     if (!showExternal || koreaderSync.languages.length === 0) {
       return {
         total: 0,
-        reviewed: 0,
-        unreviewed: 0,
         byLanguage: [] as Array<{ tag: string; label: string; count: number }>,
       };
     }
     const allowedLanguages = new Set(koreaderSync.languages);
     const countsByLang = new Map<string, number>();
     let total = 0;
-    let reviewed = 0;
 
     for (const card of koreaderCards) {
       const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
@@ -115,9 +112,6 @@ export function GardenCardStats() {
         continue;
       }
       total += 1;
-      if (!isNewStudyItem(state.reviewStates[card.external_id])) {
-        reviewed += 1;
-      }
       countsByLang.set(canonical, (countsByLang.get(canonical) ?? 0) + 1);
     }
 
@@ -131,32 +125,22 @@ export function GardenCardStats() {
 
     return {
       total,
-      reviewed,
-      unreviewed: Math.max(0, total - reviewed),
       byLanguage,
     };
-  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal, state.reviewStates]);
+  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal]);
 
   const allTotal = stats.totalUnlocked + (showExternal ? externalStats.total : 0);
   if (allTotal === 0) return null;
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
   const maintTotal = reviewedMaintTotal + stats.unreviewed;
-  const vocabReviewed = Math.max(0, stats.vocabPrep - stats.vocabPrepUnreviewed);
-  const sprintReviewed = Math.max(0, stats.sprint - stats.sprintUnreviewed);
-  const allUnreviewed =
-    stats.unreviewed +
-    stats.sprintUnreviewed +
-    stats.vocabPrepUnreviewed +
-    (showExternal ? externalStats.unreviewed : 0);
 
-  const [wMaintAll, wSprintAll, wVocabAll, wExternalAll] = computeBarWidths(
+  const [wVocabAll, wSprintAll, wMaintAll, wExternalAll] = computeBarWidths(
     [
-      reviewedMaintTotal,
-      sprintReviewed,
-      vocabReviewed,
-      showExternal ? externalStats.reviewed : 0,
-      allUnreviewed,
+      stats.vocabPrep,
+      stats.sprint,
+      maintTotal,
+      showExternal ? externalStats.total : 0,
     ],
     allTotal
   );
@@ -309,7 +293,7 @@ export function GardenCardStats() {
 
         {effectiveTab === "all" && (
           <div className="space-y-3">
-            {/* Solid sage-green bar with empty track for Unreviewed */}
+            {/* Solid sage-green bar across all bucket totals */}
             <div
               className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
               role="img"
@@ -322,30 +306,30 @@ export function GardenCardStats() {
               {wVocabAll > 0 && (
                 <div
                   style={{ width: `${wVocabAll}%`, backgroundColor: ramp[0] }}
-                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${vocabReviewed}`}
+                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
                 />
               )}
               {wSprintAll > 0 && (
                 <div
                   style={{ width: `${wSprintAll}%`, backgroundColor: ramp[2] }}
-                  title={`Sprint: ${sprintReviewed}`}
+                  title={`Sprint: ${stats.sprint}`}
                 />
               )}
               {wMaintAll > 0 && (
                 <div
                   style={{ width: `${wMaintAll}%`, backgroundColor: ramp[3] }}
-                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}`}
+                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${maintTotal}`}
                 />
               )}
               {showExternal && wExternalAll > 0 && (
                 <div
                   style={{ width: `${wExternalAll}%`, backgroundColor: ramp[4] }}
-                  title={`${isPt ? "Externo" : "External"}: ${externalStats.reviewed}`}
+                  title={`${isPt ? "Externo" : "External"}: ${externalStats.total}`}
                 />
               )}
             </div>
 
-            {/* Borderless top-level rows: Vocab prep, Sprint, Maintenance, admin-only External, and combined Unreviewed */}
+            {/* Borderless top-level rows showing total cards in each bucket */}
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between py-0.5">
                 <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
@@ -356,9 +340,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(vocabReviewed, locale)}{" "}
+                  {formatNum(stats.vocabPrep, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(vocabReviewed, allTotal, locale)})
+                    ({formatPct(stats.vocabPrep, allTotal, locale)})
                   </span>
                 </span>
               </div>
@@ -372,9 +356,9 @@ export function GardenCardStats() {
                   <span>Sprint</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(sprintReviewed, locale)}{" "}
+                  {formatNum(stats.sprint, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(sprintReviewed, allTotal, locale)})
+                    ({formatPct(stats.sprint, allTotal, locale)})
                   </span>
                 </span>
               </div>
@@ -388,9 +372,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Manutenção" : "Maintenance"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(reviewedMaintTotal, locale)}{" "}
+                  {formatNum(maintTotal, locale)}{" "}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(reviewedMaintTotal, allTotal, locale)})
+                    ({formatPct(maintTotal, allTotal, locale)})
                   </span>
                 </span>
               </div>
@@ -405,26 +389,13 @@ export function GardenCardStats() {
                     <span>{isPt ? "Externo" : "External"}</span>
                   </span>
                   <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                    {formatNum(externalStats.reviewed, locale)}{" "}
+                    {formatNum(externalStats.total, locale)}{" "}
                     <span className="text-[var(--nook-ink-muted)]">
-                      ({formatPct(externalStats.reviewed, allTotal, locale)})
+                      ({formatPct(externalStats.total, allTotal, locale)})
                     </span>
                   </span>
                 </div>
               )}
-
-              <div className="flex items-center justify-between py-0.5">
-                <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
-                  <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-                  <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
-                </span>
-                <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(allUnreviewed, locale)}{" "}
-                  <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(allUnreviewed, allTotal, locale)})
-                  </span>
-                </span>
-              </div>
             </div>
           </div>
         )}
