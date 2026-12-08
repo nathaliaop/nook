@@ -971,6 +971,13 @@ export function StudyStream() {
       return;
     }
     if (currentItem.exerciseType !== "vocab") return;
+    if (
+      isKoreaderStudyItem(currentItem) &&
+      currentItem.koreaderMeta &&
+      koreaderCardMatchesCoreLanguage(currentItem.koreaderMeta.bcp47) === null
+    ) {
+      return;
+    }
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
@@ -1255,16 +1262,18 @@ export function StudyStream() {
         )
       : null;
   const unitStatus = currentItem
-    ? defiSubLesson
-      ? getDefiSubLessonStatus(
-          currentItem.unitId,
-          defiSubLesson.index,
-          state.unitStates[currentItem.unitId] ?? "sprint",
-          state.settings.defiUnlockedLessons,
-          state.settings.defiSprintLessons,
-          state.settings.defiVocabPrepLessons
-        )
-      : (state.unitStates[currentItem.unitId] ?? "sprint")
+    ? isKoreaderStudyItem(currentItem)
+      ? "maintenance"
+      : defiSubLesson
+        ? getDefiSubLessonStatus(
+            currentItem.unitId,
+            defiSubLesson.index,
+            state.unitStates[currentItem.unitId] ?? "sprint",
+            state.settings.defiUnlockedLessons,
+            state.settings.defiSprintLessons,
+            state.settings.defiVocabPrepLessons
+          )
+        : (state.unitStates[currentItem.unitId] ?? "sprint")
     : "sprint";
   const overrides = currentItem ? state.reviewStates[currentItem.id]?.customOverrides : undefined;
   const hasUnlockedUnits = units.some((u) => {
