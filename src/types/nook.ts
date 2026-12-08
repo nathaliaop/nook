@@ -7,6 +7,7 @@ export type UnitStatus = "locked" | "vocab_prep" | "sprint" | "maintenance";
 
 export type ExerciseType =
   | "vocab"
+  | "kanji_read"
   | "nuance"
   | "reading"
   | "kanji"
@@ -29,6 +30,8 @@ export interface CurriculumUnit {
 export interface VocabPayload {
   word: string;
   reading: string;
+  /** Optional per-kanji inline ruby breakdown (e.g. "天[てん]気[き]") for Kanji read cards */
+  kanjiRuby?: string;
   meaning: string;
   /** Optional short target-language collocation cue shown below the headword to disambiguate homonyms/polysemy */
   contextCue?: string;

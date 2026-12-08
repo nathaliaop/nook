@@ -50,10 +50,11 @@ import type {
   VocabPayload,
 } from "@/types/nook";
 
-type PracticeFilter = "all" | "vocab" | "kanji" | "grammar";
+type PracticeFilter = "all" | "vocab" | "kanji_read" | "kanji" | "grammar";
 
 function classifyItem(item: StudyItem): Exclude<PracticeFilter, "all"> {
   if (item.exerciseType === "vocab") return "vocab";
+  if (item.exerciseType === "kanji_read") return "kanji_read";
   if (item.exerciseType === "kanji") return "kanji";
   return "grammar";
 }
@@ -149,10 +150,16 @@ export function LessonPracticeDeck({
         label: `${t.exerciseTypes.vocab} (${items.filter((i) => classifyItem(i) === "vocab").length})`,
       });
     }
+    if (groups.has("kanji_read")) {
+      list.push({
+        key: "kanji_read",
+        label: `${t.exerciseTypes.kanji_read} (${items.filter((i) => classifyItem(i) === "kanji_read").length})`,
+      });
+    }
     if (groups.has("kanji")) {
       list.push({
         key: "kanji",
-        label: `${t.lessons.kanji} (${items.filter((i) => classifyItem(i) === "kanji").length})`,
+        label: `${t.exerciseTypes.kanji} (${items.filter((i) => classifyItem(i) === "kanji").length})`,
       });
     }
     if (groups.has("grammar")) {
@@ -162,7 +169,14 @@ export function LessonPracticeDeck({
       });
     }
     return list;
-  }, [items, t.exerciseTypes.vocab, t.lessons.all, t.lessons.grammar, t.lessons.kanji]);
+  }, [
+    items,
+    t.exerciseTypes.kanji,
+    t.exerciseTypes.kanji_read,
+    t.exerciseTypes.vocab,
+    t.lessons.all,
+    t.lessons.grammar,
+  ]);
 
   const [filter, setFilter] = useState<PracticeFilter>("all");
   const [deck, setDeck] = useState<StudyItem[]>(() => [...items]);
@@ -231,7 +245,7 @@ export function LessonPracticeDeck({
   // Listen and Speak cards never autoplay. They always wait for you to tap Listen.
   useEffect(() => {
     if (!audioAutoPlayActive || !revealed || !currentItem || completed) return;
-    if (currentItem.exerciseType !== "vocab") return;
+    if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
     const cardKey = `${currentItem.id}:${index}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
@@ -607,7 +621,9 @@ export function LessonPracticeDeck({
                 />
               )}
 
-              {currentItem.exerciseType === "vocab" && (() => {
+              {(currentItem.exerciseType === "vocab" ||
+                currentItem.exerciseType === "kanji_read") && (() => {
+                const isKanjiRead = currentItem.exerciseType === "kanji_read";
                 const p = currentItem.payload as VocabPayload;
                 return (
                   <div className="space-y-3 py-5 text-center">
@@ -616,8 +632,10 @@ export function LessonPracticeDeck({
                         <RubyText
                           text={p.word}
                           reading={p.reading}
+                          kanjiRuby={p.kanjiRuby}
+                          kanjiReadMode={isKanjiRead}
                           studiedKanji={studiedKanji}
-                          masteredWords={masteredWords}
+                          masteredWords={isKanjiRead ? undefined : masteredWords}
                           scale="display"
                         />
                       ) : (
@@ -631,7 +649,7 @@ export function LessonPracticeDeck({
                           <RubyText
                             text={p.contextCue}
                             studiedKanji={studiedKanji}
-                            masteredWords={masteredWords}
+                            masteredWords={isKanjiRead ? undefined : masteredWords}
                           />
                         ) : (
                           p.contextCue
@@ -669,7 +687,7 @@ export function LessonPracticeDeck({
                             <RubyText
                               text={p.contextSentence}
                               studiedKanji={studiedKanji}
-                              masteredWords={masteredWords}
+                              masteredWords={isKanjiRead ? undefined : masteredWords}
                             />
                           ) : (
                             p.contextSentence

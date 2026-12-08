@@ -3,6 +3,7 @@
 import React from "react";
 import {
   annotateJapaneseText,
+  segmentKanjiReadWord,
   segmentWordWithReading,
   type MasteredJapaneseWords,
   type RubySegment,
@@ -14,6 +15,10 @@ interface RubyTextProps {
   text: string;
   /** Optional explicit kana reading for single vocab words (aligned per kanji run) */
   reading?: string;
+  /** Optional per-kanji inline ruby breakdown (e.g. "天[てん]気[き]") for Kanji read cards */
+  kanjiRuby?: string;
+  /** When true, hide furigana on every studied kanji individually and show it only on unstudied kanji */
+  kanjiReadMode?: boolean;
   studiedKanji?: Set<string>;
   /** Word-level mastery set (word + conjugations) for Smart Furigana */
   masteredWords?: MasteredJapaneseWords;
@@ -27,15 +32,19 @@ interface RubyTextProps {
 export function RubyText({
   text,
   reading,
+  kanjiRuby,
+  kanjiReadMode = false,
   studiedKanji = EMPTY_KANJI_SET,
   masteredWords,
   showAll = false,
   scale = "body",
   className,
 }: RubyTextProps) {
-  const segments: RubySegment[] = reading
-    ? segmentWordWithReading(text, reading, studiedKanji, masteredWords, showAll)
-    : annotateJapaneseText(text, studiedKanji, showAll, masteredWords);
+  const segments: RubySegment[] = kanjiReadMode
+    ? segmentKanjiReadWord(text, reading ?? "", studiedKanji, kanjiRuby, showAll)
+    : reading
+      ? segmentWordWithReading(text, reading, studiedKanji, masteredWords, showAll)
+      : annotateJapaneseText(text, studiedKanji, showAll, masteredWords);
 
   const rtClass =
     scale === "display"

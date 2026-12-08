@@ -696,7 +696,7 @@ function interleaveJapaneseTier(tierItems: StudyItem[]): StudyItem[] {
   const rawGrammarQ: StudyItem[] = [];
 
   for (const item of tierItems) {
-    if (item.exerciseType === "vocab") vocabQ.push(item);
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") vocabQ.push(item);
     else if (item.exerciseType === "kanji") kanjiQ.push(item);
     else rawGrammarQ.push(item);
   }

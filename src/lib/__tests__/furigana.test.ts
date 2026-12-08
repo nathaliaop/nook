@@ -278,3 +278,158 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("Kanji read per-kanji furigana and full-catalog compliance", () => {
+  const bkbL1to16States = makeBkbL1to16State();
+  const studiedL1to16 = getStudiedBkbKanjiSet(bkbL1to16States);
+
+  it("hides all furigana when every kanji is studied, and annotates only unstudied kanji in compounds", async () => {
+    const { segmentKanjiReadWord } = await import("@/lib/furigana");
+
+    // 早朝 (BKB L16): both 早 and 朝 are studied -> zero furigana
+    expect(segmentKanjiReadWord("早朝", "そうちょう", studiedL1to16, "早[そう]朝[ちょう]")).toEqual([
+      { text: "早朝" },
+    ]);
+
+    // 天気 (BKB L16): 気 is studied, 天 is unseen -> furigana ONLY on 天
+    expect(segmentKanjiReadWord("天気", "てんき", studiedL1to16, "天[てん]気[き]")).toEqual([
+      { text: "天", furigana: "てん" },
+      { text: "気" },
+    ]);
+
+    // 航空便 (BKB L16): 便 is studied, 航 and 空 are unseen -> furigana ONLY on 航 and 空
+    expect(
+      segmentKanjiReadWord("航空便", "こうくうびん", studiedL1to16, "航[こう]空[くう]便[びん]")
+    ).toEqual([
+      { text: "航", furigana: "こう" },
+      { text: "空", furigana: "くう" },
+      { text: "便" },
+    ]);
+
+    // 切符 (BKB L16): 切 is studied, 符 is unseen -> 切 bare, 符 has ぷ
+    expect(segmentKanjiReadWord("切符", "きっぷ", studiedL1to16, "切[きっ]符[ぷ]")).toEqual([
+      { text: "切" },
+      { text: "符", furigana: "ぷ" },
+    ]);
+
+    // 様々な (BKB L20): 々 inherits studied status of 様
+    expect(segmentKanjiReadWord("様々な", "さまざまな", new Set(["様"]), "様[さま]々[ざま]な")).toEqual([
+      { text: "様々な" },
+    ]);
+    expect(segmentKanjiReadWord("様々な", "さまざまな", new Set(), "様[さま]々[ざま]な")).toEqual([
+      { text: "様", furigana: "さま" },
+      { text: "々", furigana: "ざま" },
+      { text: "な" },
+    ]);
+  });
+
+  it("supports future kanji textbooks (e.g. Intermediate Kanji Book) automatically", async () => {
+    const { segmentKanjiReadWord } = await import("@/lib/furigana");
+
+    const futureIkbKanji: StudyItem = {
+      id: "ikb-1-kanji-航",
+      unitId: "ikb-1",
+      language: "JP",
+      exerciseType: "kanji",
+      isQuickEligible: false,
+      payload: {
+        targetKanji: "航",
+        promptKana: "[こう]くう",
+        promptMeaning: "navigate",
+        fullWord: "航空",
+        strokeCount: 10,
+      },
+    };
+
+    const studiedWithIkb = getStudiedBkbKanjiSet(
+      { ...bkbL1to16States, "ikb-1": "sprint" },
+      [...(await import("@/data/curriculum-seed")).SEED_STUDY_ITEMS, futureIkbKanji]
+    );
+    expect(studiedWithIkb.has("航")).toBe(true);
+
+    // Now 航 and 便 are studied, only 空 is unseen!
+    expect(
+      segmentKanjiReadWord("航空便", "こうくうびん", studiedWithIkb, "航[こう]空[くう]便[びん]")
+    ).toEqual([
+      { text: "航" },
+      { text: "空", furigana: "くう" },
+      { text: "便" },
+    ]);
+  });
+
+  it("audits ALL kanji_read cards in SEED_STUDY_ITEMS for strict per-kanji furigana compliance", async () => {
+    const { SEED_STUDY_ITEMS, CURRICULUM_UNITS } = await import("@/data/curriculum-seed");
+    const { segmentKanjiReadWord } = await import("@/lib/furigana");
+
+    const kanjiRe = /[\u4E00-\u9FFF]/;
+    const kanjiRunRe = /[\u4E00-\u9FFF々]+/g;
+    const unitOrderById = new Map(CURRICULUM_UNITS.map((u) => [u.id, u.sortOrder]));
+
+    // Map each kanji character to the lowest sortOrder unit that introduces it
+    const kanjiIntroOrder = new Map<string, number>();
+    for (const item of SEED_STUDY_ITEMS) {
+      if (item.exerciseType !== "kanji") continue;
+      const order = unitOrderById.get(item.unitId) ?? Number.MAX_SAFE_INTEGER;
+      const ch = (item.payload as { targetKanji: string }).targetKanji;
+      const prev = kanjiIntroOrder.get(ch);
+      if (prev === undefined || order < prev) {
+        kanjiIntroOrder.set(ch, order);
+      }
+    }
+
+    const kanjiReadItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji_read");
+    expect(kanjiReadItems.length).toBeGreaterThanOrEqual(1089);
+
+    const violations: string[] = [];
+
+    for (const item of kanjiReadItems) {
+      const p = item.payload as { word: string; reading: string; kanjiRuby?: string };
+      const unitOrder = unitOrderById.get(item.unitId) ?? Number.MAX_SAFE_INTEGER;
+
+      // 1. Every multi-kanji run card must provide a valid per-kanji kanjiRuby breakdown
+      const runs = [...p.word.matchAll(kanjiRunRe)];
+      if (runs.some((m) => m[0].length >= 2)) {
+        if (!p.kanjiRuby) {
+          violations.push(`${item.id}: missing kanjiRuby for multi-kanji word "${p.word}"`);
+          continue;
+        }
+        const stripped = p.kanjiRuby.replace(/\[[^\]]+\]/g, "");
+        if (stripped !== p.word) {
+          violations.push(
+            `${item.id}: kanjiRuby "${p.kanjiRuby}" strips to "${stripped}" !== "${p.word}"`
+          );
+        }
+      }
+
+      // 2. Build the studied kanji set at the point this lesson is unlocked
+      const studiedAtLesson = new Set<string>();
+      for (const [ch, introOrder] of kanjiIntroOrder.entries()) {
+        if (introOrder <= unitOrder) studiedAtLesson.add(ch);
+      }
+
+      const segs = segmentKanjiReadWord(p.word, p.reading, studiedAtLesson, p.kanjiRuby);
+      const renderedText = segs.map((s) => s.text).join("");
+      if (renderedText !== p.word) {
+        violations.push(`${item.id}: rendered "${renderedText}" !== "${p.word}"`);
+      }
+
+      // 3. Strictly verify: NO studied kanji gets furigana, EVERY unstudied kanji gets furigana
+      for (const seg of segs) {
+        for (const ch of seg.text) {
+          if (!kanjiRe.test(ch)) continue;
+          const isStudied = studiedAtLesson.has(ch);
+          if (isStudied && seg.furigana) {
+            violations.push(
+              `${item.id} (${p.word}): studied kanji "${ch}" leaked furigana "${seg.furigana}"`
+            );
+          }
+          if (!isStudied && !seg.furigana) {
+            violations.push(`${item.id} (${p.word}): unstudied kanji "${ch}" missing furigana`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+});

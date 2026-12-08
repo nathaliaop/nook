@@ -266,9 +266,10 @@ export const EN_MESSAGES: Messages = {
   },
   exerciseTypes: {
     vocab: "Vocab",
+    kanji_read: "Kanji read",
     nuance: "Nuance",
     reading: "Reading",
-    kanji: "Kanji",
+    kanji: "Kanji write",
     cloze: "Cloze",
     transform: "Transform",
     produce: "Produce",

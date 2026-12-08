@@ -63,7 +63,7 @@ describe("Full-lesson exercise coverage across all curriculum units", () => {
     expect(missing).toEqual([]);
   });
 
-  it("gives every BKB lesson (L1–L22) both kanji and vocab and keeps kanji cards BKB-only", () => {
+  it("gives every BKB lesson (L1–L22) both kanji write and kanji read and keeps kanji cards BKB-only", () => {
     const bkbUnits = CURRICULUM_UNITS.filter((u) => u.track === "bkb");
     expect(bkbUnits).toHaveLength(22);
 
@@ -71,11 +71,12 @@ describe("Full-lesson exercise coverage across all curriculum units", () => {
       const unitItems = SEED_STUDY_ITEMS.filter((i) => i.unitId === unit.id);
       const types = new Set(unitItems.map((i) => i.exerciseType));
       expect(types.has("kanji")).toBe(true);
-      expect(types.has("vocab")).toBe(true);
+      expect(types.has("kanji_read")).toBe(true);
+      expect(types.has("vocab")).toBe(false);
     }
 
     const nonBkbKanji = SEED_STUDY_ITEMS.filter(
-      (i) => i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-")
+      (i) => (i.exerciseType === "kanji" || i.exerciseType === "kanji_read") && !i.unitId.startsWith("bkb-")
     );
     expect(nonBkbKanji).toEqual([]);
   });

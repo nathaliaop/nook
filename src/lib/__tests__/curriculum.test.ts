@@ -34,7 +34,7 @@ describe("Curriculum seed integrity & clean starting state", () => {
 
     for (const item of SEED_STUDY_ITEMS) {
       counts.set(item.unitId, (counts.get(item.unitId) ?? 0) + 1);
-      if (item.exerciseType === "vocab") {
+      if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
         vocabCounts.set(item.unitId, (vocabCounts.get(item.unitId) ?? 0) + 1);
       } else if (item.exerciseType === "kanji") {
         kanjiCounts.set(item.unitId, (kanjiCounts.get(item.unitId) ?? 0) + 1);

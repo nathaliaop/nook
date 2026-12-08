@@ -558,7 +558,12 @@ export function ChatPracticePanel({
   const localVocabMap = useMemo(() => {
     const map = new Map<string, { baseWord: string; reading?: string; meaning: string }>();
     for (const rawItem of allItems) {
-      if (rawItem.language !== language || rawItem.exerciseType !== "vocab") continue;
+      if (
+        rawItem.language !== language ||
+        (rawItem.exerciseType !== "vocab" && rawItem.exerciseType !== "kanji_read")
+      ) {
+        continue;
+      }
       const item = localizeStudyItem(rawItem, locale);
       const p = item.payload as VocabPayload;
       if (!p.word || !p.meaning) continue;

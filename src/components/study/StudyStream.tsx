@@ -796,7 +796,8 @@ export function StudyStream() {
 
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
     switch (item.exerciseType) {
-      case "vocab": {
+      case "vocab":
+      case "kanji_read": {
         const p = item.payload as VocabPayload;
         return { front: p.word, meaning: p.meaning };
       }
@@ -996,7 +997,7 @@ export function StudyStream() {
     ) {
       return;
     }
-    if (currentItem.exerciseType !== "vocab") return;
+    if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
     if (
       isKoreaderStudyItem(currentItem) &&
       currentItem.koreaderMeta &&
@@ -1068,7 +1069,9 @@ export function StudyStream() {
       if (showDayComplete || !currentItem || askOpen) return;
 
       const isTapReveal =
-        currentItem.exerciseType === "vocab" || currentItem.exerciseType === "reading";
+        currentItem.exerciseType === "vocab" ||
+        currentItem.exerciseType === "kanji_read" ||
+        currentItem.exerciseType === "reading";
       const isAutoGraded =
         currentItem.exerciseType === "nuance" ||
         currentItem.exerciseType === "listen" ||
@@ -2252,7 +2255,9 @@ export function StudyStream() {
                 />
               )}
 
-              {currentItem.exerciseType === "vocab" && (() => {
+              {(currentItem.exerciseType === "vocab" ||
+                currentItem.exerciseType === "kanji_read") && (() => {
+                const isKanjiRead = currentItem.exerciseType === "kanji_read";
                 const p = currentItem.payload as VocabPayload;
                 const displayWord = overrides?.front || p.word;
                 const koreaderMeta = currentItem.koreaderMeta;
@@ -2268,8 +2273,10 @@ export function StudyStream() {
                         <RubyText
                           text={displayWord}
                           reading={overrides?.front ? undefined : p.reading}
+                          kanjiRuby={overrides?.front ? undefined : p.kanjiRuby}
+                          kanjiReadMode={isKanjiRead}
                           studiedKanji={studiedBkbKanji}
-                          masteredWords={masteredWords}
+                          masteredWords={isKanjiRead ? undefined : masteredWords}
                           scale="display"
                         />
                       ) : (
@@ -2283,7 +2290,7 @@ export function StudyStream() {
                           <RubyText
                             text={p.contextCue}
                             studiedKanji={studiedBkbKanji}
-                            masteredWords={masteredWords}
+                            masteredWords={isKanjiRead ? undefined : masteredWords}
                           />
                         ) : (
                           p.contextCue
@@ -2325,7 +2332,7 @@ export function StudyStream() {
                             <RubyText
                               text={p.contextSentence}
                               studiedKanji={studiedBkbKanji}
-                              masteredWords={masteredWords}
+                              masteredWords={isKanjiRead ? undefined : masteredWords}
                             />
                           ) : (
                             p.contextSentence
@@ -2814,6 +2821,7 @@ export function StudyStream() {
                       disabled={evaluating}
                       onClick={() =>
                         currentItem.exerciseType === "vocab" ||
+                        currentItem.exerciseType === "kanji_read" ||
                         currentItem.exerciseType === "reading"
                           ? setRevealed(true)
                           : checkClozeOrProduction()
@@ -2824,12 +2832,14 @@ export function StudyStream() {
                         {evaluating
                           ? t.common.checking
                           : currentItem.exerciseType === "vocab" ||
+                              currentItem.exerciseType === "kanji_read" ||
                               currentItem.exerciseType === "reading"
                             ? t.common.reveal
                             : t.common.check}
                       </span>
                     </button>
                   ) : currentItem.exerciseType === "vocab" ||
+                    currentItem.exerciseType === "kanji_read" ||
                     currentItem.exerciseType === "reading" ? (
                     <div className="flex items-center gap-2">
                       <button

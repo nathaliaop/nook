@@ -36,7 +36,8 @@ export function hasUnstudiedKanji(text: string, studiedKanji: Set<string>): bool
 }
 
 /**
- * Collect every targetKanji from unlocked (sprint or maintenance) BKB units.
+ * Collect every targetKanji from unlocked (sprint or maintenance) kanji units across
+ * all kanji textbooks (Basic Kanji Book, future Intermediate Kanji Book, etc.).
  * Any kanji outside this set receives automatic furigana on Japanese cards.
  */
 export function getStudiedBkbKanjiSet(
@@ -45,7 +46,7 @@ export function getStudiedBkbKanjiSet(
 ): Set<string> {
   const studied = new Set<string>();
   for (const item of items) {
-    if (item.exerciseType !== "kanji" || !item.unitId.startsWith("bkb-")) continue;
+    if (item.exerciseType !== "kanji") continue;
     const status = unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
     const payload = item.payload as KanjiPayload;
@@ -57,18 +58,21 @@ export function getStudiedBkbKanjiSet(
 }
 
 /**
- * Map each Basic Kanji Book kanji character to its canonical unit code (e.g. "BKB L5").
+ * Map each kanji character from any kanji textbook unit to its canonical unit code (e.g. "BKB L5").
  */
 export function getBkbKanjiUnitCodeMap(
   items: StudyItem[] = SEED_STUDY_ITEMS
 ): Map<string, string> {
   const map = new Map<string, string>();
   for (const item of items) {
-    if (item.exerciseType !== "kanji" || !item.unitId.startsWith("bkb-")) continue;
+    if (item.exerciseType !== "kanji") continue;
     const payload = item.payload as KanjiPayload;
     if (!payload.targetKanji || map.has(payload.targetKanji)) continue;
-    const num = item.unitId.replace(/^bkb-/, "");
-    map.set(payload.targetKanji, `BKB L${num}`);
+    const match = item.unitId.match(/^([a-z]+)-(\d+)$/i);
+    const code = match
+      ? `${match[1].toUpperCase()} L${match[2]}`
+      : item.unitId.toUpperCase();
+    map.set(payload.targetKanji, code);
   }
   return map;
 }
@@ -262,7 +266,7 @@ export function getMasteredJapaneseWords(
     if (item.language !== "JP") continue;
     if (!isReviewMastered(reviewStates[item.id])) continue;
 
-    if (item.exerciseType === "vocab") {
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const payload = item.payload as VocabPayload;
       if (payload.word) {
         registerMasteredWord(payload.word, payload.reading ?? "", result);
@@ -435,6 +439,92 @@ export function segmentWordWithReading(
 
   // Fallback: attach full reading over the whole word if alignment differed (e.g. special notes)
   return [{ text: word, furigana: cleanReading }];
+}
+
+const KANJI_READ_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
+
+/**
+ * Segment a Kanji read card word so that:
+ * - Studied kanji (in `studiedKanji`) NEVER receive furigana (regardless of word-level FSRS mastery).
+ * - Unstudied kanji receive furigana ONLY on the individual unstudied kanji characters,
+ *   never spoiling studied kanji in the same compound word.
+ * - `々` (iteration mark) inherits the studied status of the preceding kanji character.
+ *
+ * Uses explicit per-kanji `kanjiRuby` (e.g. "天[てん]気[き]") when available, and falls back
+ * to okurigana-aligned per-run segmentation (returning bare text whenever all kanji are studied).
+ */
+export function segmentKanjiReadWord(
+  word: string,
+  reading: string,
+  studiedKanji: Set<string>,
+  kanjiRuby?: string,
+  showAll = false
+): RubySegment[] {
+  if (!word || !KANJI_CHAR_RE.test(word)) {
+    return [{ text: word }];
+  }
+
+  if (!showAll && !hasUnstudiedKanji(word, studiedKanji)) {
+    return [{ text: word }];
+  }
+
+  if (kanjiRuby && kanjiRuby.includes("[") && KANJI_READ_RUBY_TOKEN_RE.test(kanjiRuby)) {
+    KANJI_READ_RUBY_TOKEN_RE.lastIndex = 0;
+    const segments: RubySegment[] = [];
+    let lastIndex = 0;
+    let lastKanjiChar = "";
+    let match: RegExpExecArray | null;
+
+    while ((match = KANJI_READ_RUBY_TOKEN_RE.exec(kanjiRuby)) !== null) {
+      if (match.index > lastIndex) {
+        const plain = kanjiRuby.slice(lastIndex, match.index);
+        segments.push({ text: plain });
+      }
+      const tokenKanji = match[1];
+      const tokenFuri = match[2];
+
+      let tokenHasUnstudied = false;
+      for (const ch of tokenKanji) {
+        if (ch === "々") {
+          if (lastKanjiChar && !studiedKanji.has(lastKanjiChar)) {
+            tokenHasUnstudied = true;
+          }
+        } else if (KANJI_CHAR_RE.test(ch)) {
+          lastKanjiChar = ch;
+          if (!studiedKanji.has(ch)) {
+            tokenHasUnstudied = true;
+          }
+        }
+      }
+
+      if (showAll || tokenHasUnstudied) {
+        segments.push({ text: tokenKanji, furigana: tokenFuri });
+      } else {
+        segments.push({ text: tokenKanji });
+      }
+      lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < kanjiRuby.length) {
+      segments.push({ text: kanjiRuby.slice(lastIndex) });
+    }
+
+    // Merge adjacent plain segments for clean rendering
+    const merged: RubySegment[] = [];
+    for (const seg of segments) {
+      const prev = merged[merged.length - 1];
+      if (prev && !prev.furigana && !seg.furigana) {
+        prev.text += seg.text;
+      } else {
+        merged.push({ ...seg });
+      }
+    }
+    return merged;
+  }
+
+  // Fallback for future kanji-read cards without explicit kanjiRuby:
+  // use character-level studiedKanji (never word-level masteredWords).
+  return segmentWordWithReading(word, reading, studiedKanji, undefined, showAll);
 }
 
 /**
@@ -1051,9 +1141,14 @@ function getSentenceDict(): DictEntry[] {
   const primaryVerbStems: DictEntry[] = [];
   const secondaryVerbStems: DictEntry[] = [];
 
-  // 1. Auto-harvest all JP vocab items from SEED_STUDY_ITEMS
+  // 1. Auto-harvest all JP vocab & kanji_read items from SEED_STUDY_ITEMS
   for (const item of SEED_STUDY_ITEMS) {
-    if (item.language !== "JP" || item.exerciseType !== "vocab") continue;
+    if (
+      item.language !== "JP" ||
+      (item.exerciseType !== "vocab" && item.exerciseType !== "kanji_read")
+    ) {
+      continue;
+    }
     const p = item.payload as VocabPayload;
     const word = p.word;
     const reading = primaryReading(p.reading);

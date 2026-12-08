@@ -1033,7 +1033,11 @@ export function computeKnownSoFar(params: {
   for (const item of items) {
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
 
-    if (item.exerciseType === "vocab" || item.exerciseType === "kanji") {
+    if (
+      item.exerciseType === "vocab" ||
+      item.exerciseType === "kanji_read" ||
+      item.exerciseType === "kanji"
+    ) {
       const rev = reviewStates[item.id];
       const interval = rev?.fsrsCard?.scheduled_days ?? 0;
       if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;

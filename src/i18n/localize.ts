@@ -222,7 +222,8 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
   if (!overlay) return item;
 
   switch (item.exerciseType) {
-    case "vocab": {
+    case "vocab":
+    case "kanji_read": {
       const p = item.payload as VocabPayload;
       const next: VocabPayload = {
         ...p,

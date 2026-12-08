@@ -212,17 +212,18 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     },
   },
 
-  // ==================== BKB Compound Vocab ====================
+  // ==================== BKB Compound Kanji Read ====================
   {
     id: "bkb16-vocab-souchou",
     unitId: "bkb-16",
     language: "JP",
-    exerciseType: "vocab",
+    exerciseType: "kanji_read",
     isQuickEligible: true,
     sourceRef: "BKB Vol.1 L16",
     payload: {
       word: "早朝",
       reading: "そうちょう",
+      kanjiRuby: "早[そう]朝[ちょう]",
       meaning: "early morning",
       contextSentence: "早朝に公園を散歩するのが好きです。",
       exampleSentence: "明日は早朝の電車に乗る予定です。",
@@ -234,12 +235,13 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     id: "bkb14-vocab-chikoku",
     unitId: "bkb-14",
     language: "JP",
-    exerciseType: "vocab",
+    exerciseType: "kanji_read",
     isQuickEligible: true,
     sourceRef: "BKB Vol.1 L14",
     payload: {
       word: "遅刻",
       reading: "ちこく",
+      kanjiRuby: "遅[ち]刻[こく]",
       meaning: "lateness, arriving late",
       contextSentence: "電車が止まったので、遅刻してしまいました。",
       exampleSentence: "会議に遅刻しないように早めに出ます。",
@@ -373,7 +375,7 @@ function deduplicateSeedItems(raw: StudyItem[]): StudyItem[] {
 
   for (const item of raw) {
     if (seenIds.has(item.id)) continue;
-    if (item.exerciseType === "vocab") {
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const p = item.payload as VocabPayload;
       const vocabKey = `${item.unitId}::${p.word.trim()}::${p.reading.trim()}`;
       if (seenVocab.has(vocabKey)) continue;

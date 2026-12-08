@@ -644,7 +644,12 @@ export function buildReadingWordLookup(opts: {
   // 2. Bundled JP curriculum vocabulary (fills in almost all remaining kanji/vocab words)
   if (language === "JP") {
     for (const item of allItems) {
-      if (item.language !== "JP" || item.exerciseType !== "vocab") continue;
+      if (
+        item.language !== "JP" ||
+        (item.exerciseType !== "vocab" && item.exerciseType !== "kanji_read")
+      ) {
+        continue;
+      }
       const payload = item.payload as VocabPayload;
       const rawWord = payload.word.trim();
       if (!rawWord) continue;

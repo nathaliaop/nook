@@ -173,6 +173,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
 
   const unitMetaByType: Record<ExerciseType, string> = {
     vocab: `JP / MNN L33 / ${t.lessons.sprint}`,
+    kanji_read: `JP / BKB L16 / ${t.lessons.sprint}`,
     nuance: `JP / MNN L33 / ${t.lessons.sprint}`,
     reading: `JP / MNN L32 / ${t.lessons.sprint}`,
     kanji: `JP / BKB L16 / ${t.lessons.sprint}`,
@@ -190,6 +191,94 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
         unitMeta={unitMetaByType[type]}
         locale={locale}
       />
+
+      {type === "kanji_read" && (
+        <div className="space-y-4">
+          <div className="space-y-3 py-4 text-center">
+            <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
+              <RubyText
+                text="天気"
+                reading="てんき"
+                kanjiRuby="天[てん]気[き]"
+                kanjiReadMode
+                studiedKanji={new Set(["気"])}
+                scale="display"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {revealed && (
+                <button
+                  type="button"
+                  onClick={() => speakText("天気", "JP")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                >
+                  <SpeakerIcon />
+                  <span>{t.common.listen}</span>
+                </button>
+              )}
+
+              {!revealed && (
+                <button
+                  type="button"
+                  onClick={() => setContextPeeked((v) => !v)}
+                  aria-expanded={contextPeeked}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                    contextPeeked
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                  }`}
+                >
+                  {contextPeeked ? t.common.hide : isPt ? "Contexto" : "Context"}
+                </button>
+              )}
+            </div>
+
+            {!revealed && contextPeeked && (
+              <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
+                <RubyText
+                  text="今日はいい天[てん]気ですね。"
+                  studiedKanji={new Set(["今", "日", "気"])}
+                />
+              </p>
+            )}
+
+            {revealed && (
+              <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
+                <div className="text-base font-medium text-[var(--nook-accent)]">てんき</div>
+                <div className="text-base font-medium text-[var(--nook-ink)]">
+                  {isPt ? "tempo, clima" : "weather"}
+                </div>
+                <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
+                    <RubyText
+                      text="今日はいい天[てん]気ですね。"
+                      studiedKanji={new Set(["今", "日", "気"])}
+                    />
+                  </div>
+                  <div>{isPt ? "O tempo está bom hoje, né." : "The weather is nice today, isn’t it."}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            >
+              {t.common.reveal}
+            </button>
+          ) : (
+            <ExampleGradeRow
+              onReset={resetPreview}
+              wrongLabel={t.common.wrong}
+              rightLabel={t.common.right}
+            />
+          )}
+        </div>
+      )}
 
       {type === "vocab" && (
         <div className="space-y-4">

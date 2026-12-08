@@ -846,7 +846,9 @@ function LessonRecapContent() {
   const bkbKanjiEntries = useMemo(() => {
     if (!unit || unit.track !== "bkb") return [];
     const kanjiItems = unitItems.filter((i) => i.exerciseType === "kanji");
-    const vocabItems = unitItems.filter((i) => i.exerciseType === "vocab");
+    const vocabItems = unitItems.filter(
+      (i) => i.exerciseType === "vocab" || i.exerciseType === "kanji_read"
+    );
 
     return kanjiItems.map((ki) => {
       const p = ki.payload as KanjiPayload;

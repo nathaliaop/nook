@@ -16,9 +16,10 @@ export const PT_MESSAGES: Messages = {
   },
   exerciseTypes: {
     vocab: "Vocabulário",
+    kanji_read: "Leitura de kanji",
     nuance: "Nuance",
     reading: "Leitura",
-    kanji: "Kanji",
+    kanji: "Escrita de kanji",
     cloze: "Lacuna",
     transform: "Reescrita",
     produce: "Produção",

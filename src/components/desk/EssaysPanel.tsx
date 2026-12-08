@@ -578,7 +578,7 @@ export function EssaysPanel() {
                 const label =
                   item.exerciseType === "kanji"
                     ? (item.payload as { fullWord: string }).fullWord
-                    : item.exerciseType === "vocab"
+                    : item.exerciseType === "vocab" || item.exerciseType === "kanji_read"
                       ? (item.payload as { word: string }).word
                       : item.unitId.toUpperCase();
                 return (

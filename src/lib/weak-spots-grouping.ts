@@ -109,7 +109,11 @@ export function groupWeakSpots(
     const { item } = entry;
     const unitItems = itemsByUnit.get(item.unitId);
 
-    if (item.exerciseType === "vocab" || item.exerciseType === "kanji") {
+    if (
+      item.exerciseType === "vocab" ||
+      item.exerciseType === "kanji_read" ||
+      item.exerciseType === "kanji"
+    ) {
       const unit = unitById.get(item.unitId);
       const sub =
         isDefiUnitId(item.unitId) && unitItems && unitItems.length > 0
@@ -122,7 +126,7 @@ export function groupWeakSpots(
         ? `${unit?.code ?? item.unitId} ${sub.code}`
         : unit?.code ?? item.unitId;
 
-      if (item.exerciseType === "vocab") {
+      if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
         const p = item.payload as { word: string; meaning: string };
         wordItems.push({
           entry,

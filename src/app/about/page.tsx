@@ -23,6 +23,20 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         summary: "Lembre o significado de uma palavra, com frase de contexto opcional.",
       },
       {
+        type: "kanji_read",
+        label: "Leitura de kanji",
+        quickEligible: true,
+        summary:
+          "Leia palavras com os kanji que você já estudou, sem furigana neles. Se aparecer um kanji ainda não visto na mesma palavra, o furigana aparece só nele.",
+      },
+      {
+        type: "kanji",
+        label: "Escrita de kanji",
+        quickEligible: false,
+        summary:
+          "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
+      },
+      {
         type: "nuance",
         label: "Nuance",
         quickEligible: true,
@@ -39,12 +53,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         label: "Escuta",
         quickEligible: true,
         summary: "Ouça o áudio e responda a uma pergunta de interpretação mais sutil.",
-      },
-      {
-        type: "kanji",
-        label: "Kanji",
-        quickEligible: false,
-        summary: "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
       },
       {
         type: "cloze",
@@ -77,6 +85,20 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       summary: "Recall a word’s meaning from memory, with an optional context sentence.",
     },
     {
+      type: "kanji_read",
+      label: "Kanji read",
+      quickEligible: true,
+      summary:
+        "Read words built from kanji you have studied, with no furigana on learned kanji. Unseen kanji in a compound still show furigana individually.",
+    },
+    {
+      type: "kanji",
+      label: "Kanji write",
+      quickEligible: false,
+      summary:
+        "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
+    },
+    {
       type: "nuance",
       label: "Nuance",
       quickEligible: true,
@@ -93,12 +115,6 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       label: "Listen",
       quickEligible: true,
       summary: "Understand spoken audio and answer a nuanced interpretation question.",
-    },
-    {
-      type: "kanji",
-      label: "Kanji",
-      quickEligible: false,
-      summary: "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
     },
     {
       type: "cloze",
@@ -140,7 +156,7 @@ export default function AboutPage() {
             {t.about.exerciseTypesHeading}
           </h2>
           <div className="flex flex-wrap items-center gap-1.5">
-            {current.type === "kanji" && (
+            {(current.type === "kanji" || current.type === "kanji_read") && (
               <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] text-[var(--nook-ink-muted)]">
                 {locale === "pt" ? "Apenas japonês" : "Japanese only"}
               </span>
@@ -287,12 +303,14 @@ export default function AboutPage() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--nook-ink-muted)]">
-                  {locale === "pt" ? "Vocabulário" : "Vocab"}
+                  {locale === "pt" ? "Vocabulário e Leitura de kanji" : "Vocab and Kanji read"}
                 </span>
                 <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[var(--nook-ink-muted)]">Kanji</span>
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Escrita de kanji" : "Kanji write"}
+                </span>
                 <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
               </div>
               <div className="flex items-center justify-between gap-3">

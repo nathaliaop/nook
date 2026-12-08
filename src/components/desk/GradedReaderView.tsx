@@ -2046,7 +2046,7 @@ export function GradedReaderView({
                     allItems.some(
                       (item) =>
                         item.language === reading.language &&
-                        item.exerciseType === "vocab" &&
+                        (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") &&
                         "word" in item.payload &&
                         normalizeVocabKey(item.payload.word) === targetKey
                     );

@@ -222,7 +222,7 @@ function normalizeFrTerm(raw: string | undefined): string {
 }
 
 function getItemWordAndReading(item: StudyItem): { word: string; reading: string } | null {
-  if (item.exerciseType === "vocab") {
+  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
     const p = item.payload as VocabPayload;
     return { word: p.word ?? "", reading: p.reading ?? "" };
   }
