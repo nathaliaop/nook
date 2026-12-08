@@ -27,7 +27,7 @@ import {
   getDefiSubLessonStatus,
   isDefiUnitId,
 } from "@/lib/defi-lessons";
-import { DAILY_EFFORT_TARGET, KEEP_STUDYING_BONUS_CAP } from "@/lib/garden";
+import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import {
   isKoreaderStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -214,7 +214,6 @@ export function StudyStream() {
     dayJustCompleted,
     activeBloomedSpecies,
     todayPlantGrowths,
-    todayPlantWater,
     dismissDayCompleteAndPlant,
     reopenDayComplete,
     startTomorrowEarly,
@@ -236,6 +235,24 @@ export function StudyStream() {
 
   const [starterJpSeed, setStarterJpSeed] = useState<BotanicalSpeciesId>("camellia");
   const [starterFrSeed, setStarterFrSeed] = useState<BotanicalSpeciesId>("lavender");
+  const [keepStudyingBaseline, setKeepStudyingBaseline] = useState<Record<string, number>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem("nook_keep_studying_baseline_v1");
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== "object") return {};
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+          out[k] = v;
+        }
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  });
 
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
   const audioAutoPlayActive = canListen && Boolean(state.settings.autoPlayAudio);
@@ -628,6 +645,26 @@ export function StudyStream() {
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
+      const isAlreadyDailyDone =
+        state.dailyEffort.studyDate === todayKey &&
+        state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET;
+      if (isAlreadyDailyDone && !effectiveSavedMode && !focusUnitId && regularQueue.length > 0) {
+        const baselineKey = `${todayKey}:${langFilter}`;
+        setKeepStudyingBaseline((prev) => {
+          const existing = prev[baselineKey] ?? 0;
+          if (existing >= regularQueue.length) return prev;
+          const next = { ...prev, [baselineKey]: regularQueue.length };
+          try {
+            window.localStorage.setItem(
+              "nook_keep_studying_baseline_v1",
+              JSON.stringify(next)
+            );
+          } catch {
+            // Ignore storage write errors
+          }
+          return next;
+        });
+      }
       const { unitGraduated } = recordRep(currentItem, isRight);
 
       if (effectiveSavedMode) {
@@ -685,11 +722,14 @@ export function StudyStream() {
       currentItem,
       effectiveSavedMode,
       focusUnitId,
+      langFilter,
       locale,
       nowMs,
       recordRep,
       regularQueue.length,
       savedItems.length,
+      state.dailyEffort.effortPoints,
+      state.dailyEffort.studyDate,
       todayKey,
     ]
   );
@@ -1286,27 +1326,31 @@ export function StudyStream() {
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
   const dailyDone = dailyRatio >= 1;
-  // Reserve a visible ~40-degree gap (accounting for round stroke caps) until actually done
-  const dailyRingFillRatio = dailyDone
+  const keepBaselineKey = `${todayKey}:${langFilter}`;
+  const keepBaseline = Math.max(
+    keepStudyingBaseline[keepBaselineKey] ?? 0,
+    queuePhaseCounts.total
+  );
+  const keepCleared = Math.max(0, keepBaseline - queuePhaseCounts.total);
+  const isFruitTier = dailyDone && queuePhaseCounts.total === 0;
+  const isBloomingBonus = dailyDone && queuePhaseCounts.total > 0;
+  const keepProgressRatio = isFruitTier
     ? 1
-    : dailyRatio === 0
-      ? 0
-      : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
+    : keepBaseline > 0
+      ? Math.min(1, Math.max(0, keepCleared / keepBaseline))
+      : 0;
+  // Reserve a visible ~40-degree gap until actually done (both in Daily Goal and in Blooming lap)
+  const dailyRingFillRatio = isFruitTier
+    ? 1
+    : isBloomingBonus
+      ? keepProgressRatio === 0
+        ? 0
+        : Math.min(0.9, Math.max(0.08, keepProgressRatio * 0.9))
+      : dailyRatio === 0
+        ? 0
+        : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
   const dailyRingCircumference = 2 * Math.PI * 11.5;
   const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
-  const wateredForFilter =
-    langFilter === "JP"
-      ? todayPlantWater.JP
-      : langFilter === "FR"
-        ? todayPlantWater.FR
-        : Math.max(todayPlantWater.JP, todayPlantWater.FR);
-  const bonusWateredToday = dailyDone
-    ? Math.max(0, wateredForFilter - DAILY_EFFORT_TARGET)
-    : 0;
-  const bonusRatio = Math.min(1, bonusWateredToday / KEEP_STUDYING_BONUS_CAP);
-  const isFruitTier = dailyDone && bonusWateredToday > KEEP_STUDYING_BONUS_CAP;
-  const isBloomingBonus =
-    dailyDone && bonusWateredToday > 0 && bonusWateredToday <= KEEP_STUDYING_BONUS_CAP;
   const dailyPhrase = isFruitTier
     ? locale === "pt"
       ? "Frutificando"
@@ -1315,9 +1359,7 @@ export function StudyStream() {
       ? locale === "pt"
         ? "Florescendo"
         : "Blooming"
-      : dailyDone
-        ? `${getLocalizedDailyPhrase(DAILY_EFFORT_TARGET, locale)} ✓`
-        : getLocalizedDailyPhrase(todayEffort, locale);
+      : getLocalizedDailyPhrase(todayEffort, locale);
   const sprintRightCount = currentItem
     ? Math.min(
         SPRINT_MASTERY_THRESHOLD,
@@ -1568,12 +1610,12 @@ export function StudyStream() {
             title={
               isFruitTier
                 ? locale === "pt"
-                  ? `Frutificando (+${bonusWateredToday} pts extras hoje)`
-                  : `Fruiting (+${bonusWateredToday} bonus pts today)`
+                  ? "Frutificando (todos os cartões de hoje concluídos)"
+                  : "Fruiting (all cards for today cleared)"
                 : isBloomingBonus
                   ? locale === "pt"
-                    ? `Florescendo (+${bonusWateredToday}/${KEEP_STUDYING_BONUS_CAP} pts extras)`
-                    : `Blooming (+${bonusWateredToday}/${KEEP_STUDYING_BONUS_CAP} bonus pts)`
+                    ? `Florescendo (${keepCleared}/${keepBaseline} restantes concluídos)`
+                    : `Blooming (${keepCleared}/${keepBaseline} remaining cleared)`
                   : undefined
             }
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
@@ -1616,7 +1658,7 @@ export function StudyStream() {
               >
                 {isFruitTier ? (
                   <>
-                    {/* Ripened fruit (Tier 3: past +150 bonus pts) */}
+                    {/* Ripened fruit (all remaining cards for today cleared) */}
                     <path
                       d="M32 20c0-5 2-8 6-10"
                       stroke="var(--nook-ink)"
@@ -1642,29 +1684,32 @@ export function StudyStream() {
                   </>
                 ) : isBloomingBonus ? (
                   <>
-                    {/* Progressive 5-petal blossom (Tier 2: +0 to +150 bonus pts) */}
+                    {/* Progressive 5-petal blossom across all remaining cards today */}
                     {Array.from({ length: 5 }, (_, idx) => {
                       const start = idx / 5;
                       const end = (idx + 1) / 5;
-                      const p = Math.max(0, Math.min(1, (bonusRatio - start) / (end - start)));
+                      const p = Math.max(
+                        0,
+                        Math.min(1, (keepProgressRatio - start) / (end - start))
+                      );
                       if (p <= 0) return null;
                       const angle = -90 + idx * 72;
-                      const scale = 0.4 + 0.6 * p;
-                      const opacity = 0.3 + 0.7 * p;
+                      const scale = 0.45 + 0.55 * p;
+                      const opacity = 0.4 + 0.6 * p;
                       return (
                         <g
                           key={idx}
-                          transform={`translate(32 32) rotate(${angle}) translate(0 -14) scale(${scale.toFixed(2)})`}
+                          transform={`translate(32 32) rotate(${angle}) translate(0 -15) scale(${scale.toFixed(2)})`}
                           opacity={opacity.toFixed(2)}
                         >
                           <ellipse
                             cx="0"
                             cy="0"
-                            rx="6.2"
-                            ry="10.2"
+                            rx="7.4"
+                            ry="11.2"
                             fill="var(--nook-accent-soft)"
                             stroke="var(--nook-accent)"
-                            strokeWidth="2.8"
+                            strokeWidth="3.2"
                           />
                         </g>
                       );
@@ -1672,8 +1717,8 @@ export function StudyStream() {
                     <circle
                       cx="32"
                       cy="32"
-                      r={bonusRatio >= 1 ? 5.5 : 4}
-                      fill={bonusRatio >= 1 ? "var(--nook-warn)" : "var(--nook-accent)"}
+                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.5}
+                      fill={keepProgressRatio >= 0.85 ? "var(--nook-warn)" : "var(--nook-accent)"}
                     />
                   </>
                 ) : dailyRatio < 0.35 ? (
