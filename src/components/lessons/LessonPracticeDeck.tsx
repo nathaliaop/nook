@@ -16,6 +16,7 @@ import {
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
+import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import { speakText } from "@/lib/audio/tts";
 import {
   hasUnstudiedKanji,
@@ -199,7 +200,11 @@ export function LessonPracticeDeck({
     setShownFurigana({});
   };
 
-  const currentItem = deck[index] ?? null;
+  const rawCurrentItem = deck[index] ?? null;
+  const currentItem = useMemo(
+    () => (rawCurrentItem ? resolveExerciseVariant(rawCurrentItem, undefined, 0) : null),
+    [rawCurrentItem]
+  );
   const currentUnit = (currentItem ? unitById?.get(currentItem.unitId) : undefined) ?? unit;
   const currentUnitId = currentUnit?.id ?? currentItem?.unitId ?? "practice";
   const currentUnitCode = currentUnit?.code ?? currentItem?.unitId ?? "";

@@ -44,10 +44,18 @@ export interface NuanceOption {
   explanation: string;
 }
 
+export interface NuanceVariant {
+  prompt: string;
+  options: NuanceOption[];
+  askHint?: string;
+}
+
 export interface NuancePayload {
   prompt: string;
   options: NuanceOption[];
   askHint?: string;
+  /** Optional additional curated variants; full rotation pool is [primary, ...variants]. */
+  variants?: NuanceVariant[];
 }
 
 export interface ReadingSegment {
@@ -73,7 +81,7 @@ export interface KanjiPayload {
   askHint?: string;
 }
 
-export interface ClozePayload {
+export interface ClozeVariant {
   cue: string;
   before: string;
   baseVerb: string;
@@ -84,9 +92,44 @@ export interface ClozePayload {
   askHint?: string;
 }
 
+export interface ClozePayload {
+  cue: string;
+  before: string;
+  baseVerb: string;
+  after: string;
+  acceptedAnswers: string[];
+  answerDisplay: string;
+  explanation: string;
+  askHint?: string;
+  /** Optional additional curated variants; full rotation pool is [primary, ...variants]. */
+  variants?: ClozeVariant[];
+}
+
+export interface TransformVariant {
+  cue: string;
+  sourceSentence: string;
+  placeholder: string;
+  sampleAnswer: string;
+  requiredKeywords: string[];
+  explanation: string;
+  askHint?: string;
+}
+
 export interface TransformPayload {
   cue: string;
   sourceSentence: string;
+  placeholder: string;
+  sampleAnswer: string;
+  requiredKeywords: string[];
+  explanation: string;
+  askHint?: string;
+  /** Optional additional curated variants; full rotation pool is [primary, ...variants]. */
+  variants?: TransformVariant[];
+}
+
+export interface ProduceVariant {
+  cue: string;
+  patternHint: string;
   placeholder: string;
   sampleAnswer: string;
   requiredKeywords: string[];
@@ -102,6 +145,8 @@ export interface ProducePayload {
   requiredKeywords: string[];
   explanation: string;
   askHint?: string;
+  /** Optional additional curated variants; full rotation pool is [primary, ...variants]. */
+  variants?: ProduceVariant[];
 }
 
 export interface SpeakPayload {

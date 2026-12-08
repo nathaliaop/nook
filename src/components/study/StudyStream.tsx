@@ -28,6 +28,7 @@ import {
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import { DAILY_EFFORT_TARGET } from "@/lib/garden";
+import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import {
   isKoreaderStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -501,7 +502,14 @@ export function StudyStream() {
     state.reviewStates,
     cursor,
   ]);
-  const currentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
+  const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
+  const currentItem = useMemo(
+    () =>
+      rawCurrentItem
+        ? resolveExerciseVariant(rawCurrentItem, state.reviewStates[rawCurrentItem.id])
+        : null,
+    [rawCurrentItem, state.reviewStates]
+  );
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   useEffect(() => {

@@ -17,6 +17,8 @@ import { MNN_EXERCISES_3 } from "./seed-mnn-exercises-3";
 import { MNN_FULL_VOCAB_ITEMS, MNN_SPEAK_ITEMS } from "./seed-mnn-full";
 import { MNN_GRAMMAR_STUDY_ITEMS } from "./seed-mnn-grammar";
 import { parseRubySegments } from "./seed-helpers";
+import { attachExerciseVariants } from "@/lib/exercise-variants";
+import { ACTIVE_UNIT_EXERCISE_VARIANTS } from "./exercise-variants-active";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -383,27 +385,30 @@ function deduplicateSeedItems(raw: StudyItem[]): StudyItem[] {
   return result;
 }
 
-export const SEED_STUDY_ITEMS: StudyItem[] = deduplicateSeedItems([
-  ...FRONTIER_STUDY_ITEMS,
-  ...SEED_LISTENING_ITEMS,
-  ...MNN_FULL_VOCAB_ITEMS,
-  ...MNN_SPEAK_ITEMS,
-  ...MNN_GRAMMAR_STUDY_ITEMS,
-  ...MNN_EXERCISES_1,
-  ...MNN_EXERCISES_2,
-  ...MNN_EXERCISES_3.filter((item) => item.exerciseType !== "vocab"),
-  ...BKB_KANJI_STUDY_ITEMS,
-  ...BKB_ALL_VOCAB_ITEMS,
-  ...DEFI_FULL_VOCAB_ITEMS,
-  ...DEFI_EXTRA_LISTENING_ITEMS,
-  ...DEFI_EXTRA_AND_SPEAK_ITEMS,
-  ...DEFI_CONJUGATION_ITEMS,
-  ...DEFI_1_EXERCISES,
-  ...DEFI_EXERCISES_1,
-  ...DEFI_EXERCISES_2,
-  ...CLASS_NOTES_STUDY_ITEMS,
-  ...EARLIER_LESSONS_STUDY_ITEMS,
-]);
+export const SEED_STUDY_ITEMS: StudyItem[] = attachExerciseVariants(
+  deduplicateSeedItems([
+    ...FRONTIER_STUDY_ITEMS,
+    ...SEED_LISTENING_ITEMS,
+    ...MNN_FULL_VOCAB_ITEMS,
+    ...MNN_SPEAK_ITEMS,
+    ...MNN_GRAMMAR_STUDY_ITEMS,
+    ...MNN_EXERCISES_1,
+    ...MNN_EXERCISES_2,
+    ...MNN_EXERCISES_3.filter((item) => item.exerciseType !== "vocab"),
+    ...BKB_KANJI_STUDY_ITEMS,
+    ...BKB_ALL_VOCAB_ITEMS,
+    ...DEFI_FULL_VOCAB_ITEMS,
+    ...DEFI_EXTRA_LISTENING_ITEMS,
+    ...DEFI_EXTRA_AND_SPEAK_ITEMS,
+    ...DEFI_CONJUGATION_ITEMS,
+    ...DEFI_1_EXERCISES,
+    ...DEFI_EXERCISES_1,
+    ...DEFI_EXERCISES_2,
+    ...CLASS_NOTES_STUDY_ITEMS,
+    ...EARLIER_LESSONS_STUDY_ITEMS,
+  ]),
+  ACTIVE_UNIT_EXERCISE_VARIANTS
+);
 
 /**
  * Clean real starting state: zero demo trees or blooms until the learner earns them.
