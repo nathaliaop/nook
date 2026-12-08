@@ -425,11 +425,22 @@ export function StudyStream() {
     const filtered = studyQueue.filter(
       (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
     );
-    if (sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0) {
-      return filtered;
+    const stabilized =
+      sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0
+        ? filtered
+        : stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
+    if (focusUnitId) return stabilized;
+    const due: StudyItem[] = [];
+    const unseen: StudyItem[] = [];
+    for (const item of stabilized) {
+      if (isNewStudyItem(state.reviewStates[item.id])) {
+        unseen.push(item);
+      } else {
+        due.push(item);
+      }
     }
-    return stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
-  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey]);
+    return [...due, ...unseen];
+  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey, focusUnitId, state.reviewStates]);
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
   const queuePhaseCounts = useMemo(() => {
     let due = 0;
@@ -471,12 +482,30 @@ export function StudyStream() {
       const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
       if (idx >= 0) return idx;
     }
+    const restrictToDue = !effectiveSavedMode && !focusUnitId && queuePhaseCounts.due > 0;
     if (effectivePinnedId) {
       const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
-      if (idx >= 0) return idx;
+      if (idx >= 0) {
+        const pinnedIsNew = isNewStudyItem(state.reviewStates[activeQueue[idx].id]);
+        if (!restrictToDue || !pinnedIsNew) {
+          return idx;
+        }
+      }
+    }
+    if (restrictToDue) {
+      return cursor % queuePhaseCounts.due;
     }
     return cursor % activeQueue.length;
-  }, [activeQueue, pendingUndoItemId, effectivePinnedId, cursor]);
+  }, [
+    activeQueue,
+    pendingUndoItemId,
+    effectiveSavedMode,
+    focusUnitId,
+    queuePhaseCounts.due,
+    effectivePinnedId,
+    state.reviewStates,
+    cursor,
+  ]);
   const currentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
