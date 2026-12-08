@@ -46,6 +46,19 @@ export interface AskPageContext {
   quickPrompts?: string[];
 }
 
+type FailedAskRequest =
+  | {
+      kind: "text";
+      promptQuestion: string;
+      userMsg: AskMessage;
+      baseMessages: AskMessage[];
+    }
+  | {
+      kind: "voice";
+      audioBase64Wav: string;
+      activeQuote: string | null;
+    };
+
 interface AskContextValue {
   askOpen: boolean;
   canAsk: boolean;
@@ -62,8 +75,10 @@ interface AskContextValue {
   messages: AskMessage[];
   loading: boolean;
   error: string | null;
+  canRetry: boolean;
   sendQuestion: (question: string) => Promise<void>;
-  sendVoiceQuestion: (audioBase64Wav: string) => Promise<void>;
+  sendVoiceQuestion: (audioBase64Wav: string, overrideQuote?: string | null) => Promise<void>;
+  retryLastQuestion: () => Promise<void>;
   askLogs: AskLogEntry[];
   activeLogEntry: AskLogEntry | null;
   toggleStarLog: (logId: string) => void;
@@ -195,6 +210,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [threadsByKey, setThreadsByKey] = useState<AskThreadStore>({});
   const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
   const [errorByKey, setErrorByKey] = useState<Record<string, string | null>>({});
+  const [lastFailedByKey, setLastFailedByKey] = useState<Record<string, FailedAskRequest | null>>({});
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
   const [quotedText, setQuotedText] = useState<string | null>(null);
@@ -244,6 +260,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
     setErrorByKey((prev) => {
+      if (!(threadKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[threadKey];
+      return next;
+    });
+    setLastFailedByKey((prev) => {
       if (!(threadKey in prev)) return prev;
       const next = { ...prev };
       delete next[threadKey];
@@ -404,6 +426,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setQuotedText(null);
       }
       setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+      setLastFailedByKey((prev) => ({ ...prev, [requestKey]: null }));
       setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, userMsg));
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
@@ -467,6 +490,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        setLastFailedByKey((prev) => ({
+          ...prev,
+          [requestKey]: {
+            kind: "text",
+            promptQuestion,
+            userMsg,
+            baseMessages: currentMessages,
+          },
+        }));
         setErrorByKey((prev) => ({
           ...prev,
           [requestKey]:
@@ -505,11 +537,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendVoiceQuestion = useCallback(
-    async (audioBase64Wav: string) => {
+    async (audioBase64Wav: string, overrideQuote?: string | null) => {
       if (!audioBase64Wav || loading || !aiAllowed) return;
 
-      const activeQuote = quotedText?.trim() || null;
-      if (activeQuote) {
+      const activeQuote =
+        overrideQuote !== undefined ? overrideQuote?.trim() || null : quotedText?.trim() || null;
+      if (overrideQuote === undefined && activeQuote) {
         setQuotedText(null);
       }
 
@@ -532,6 +565,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       };
 
       setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+      setLastFailedByKey((prev) => ({ ...prev, [requestKey]: null }));
       setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, placeholderMsg));
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
@@ -620,6 +654,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
         setThreadsByKey((prev) => removeMessageFromThread(prev, requestKey, placeholderId));
+        setLastFailedByKey((prev) => ({
+          ...prev,
+          [requestKey]: {
+            kind: "voice",
+            audioBase64Wav,
+            activeQuote,
+          },
+        }));
         setErrorByKey((prev) => ({
           ...prev,
           [requestKey]:
@@ -657,6 +699,127 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const retryLastQuestion = useCallback(async () => {
+    const requestKey = activeThreadKey;
+    const failed = lastFailedByKey[requestKey];
+    if (!failed || loading || !aiAllowed) return;
+
+    if (failed.kind === "voice") {
+      await sendVoiceQuestion(failed.audioBase64Wav, failed.activeQuote);
+      return;
+    }
+
+    const requestGen = threadGenRef.current[requestKey] ?? 0;
+    const historyPayload = failed.baseMessages
+      .filter((m) => !m.transcribing)
+      .slice(-14)
+      .map((m) => ({
+        role: m.role,
+        text: m.text,
+      }));
+
+    setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+    setLastFailedByKey((prev) => ({ ...prev, [requestKey]: null }));
+    setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
+
+    try {
+      const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
+      const unitById = new Map(units.map((u) => [u.id, u]));
+      const weakList = summarizeWeakSpotLabels(
+        weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
+        unitById,
+        6
+      );
+      const unlockedBoundary =
+        effectiveLang === "ALL"
+          ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
+          : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+
+      const res = await fetch("/api/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: effectiveLang,
+          cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
+          question: failed.promptQuestion.slice(0, AI_INPUT_LIMITS.askQuestionChars),
+          history: historyPayload
+            .filter((m) => m.text.trim().length > 0)
+            .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
+          weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
+          defaultHint: pageContext.defaultHint?.slice(0, 950),
+          unlockedBoundary: unlockedBoundary.slice(0, 950),
+          source: requestKey.slice(0, 200),
+          uiLocale: locale,
+        }),
+      });
+      const data = (await res.json()) as { answer?: string; error?: string };
+      if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+      if (!res.ok) {
+        throw new Error(
+          data.error ??
+            (isPt
+              ? "O tutor de IA está temporariamente indisponível. Tente novamente em instantes."
+              : "AI tutor is temporarily unavailable. Please try again in a moment.")
+        );
+      }
+      const assistantMsg: AskMessage = {
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        role: "assistant",
+        text:
+          data.answer?.trim() ||
+          (isPt
+            ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
+            : "I couldn’t put together a reply just now. Try asking another way."),
+      };
+      const nextThreadMessages = [...failed.baseMessages, failed.userMsg, assistantMsg];
+      setThreadsByKey((prev) => {
+        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
+        return appendMessageToThread(prev, requestKey, assistantMsg);
+      });
+      persistThreadToLog(requestKey, nextThreadMessages, {
+        language: effectiveLang,
+        contextLabel: pageContext.label,
+      });
+    } catch (err) {
+      if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+      setLastFailedByKey((prev) => ({ ...prev, [requestKey]: failed }));
+      setErrorByKey((prev) => ({
+        ...prev,
+        [requestKey]:
+          err instanceof Error
+            ? err.message
+            : isPt
+              ? "O tutor de IA está temporariamente indisponível."
+              : "AI tutor is temporarily unavailable.",
+      }));
+    } finally {
+      if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+        setLoadingByKey((prev) => {
+          if (!prev[requestKey]) return prev;
+          const next = { ...prev };
+          delete next[requestKey];
+          return next;
+        });
+      }
+    }
+  }, [
+    activeThreadKey,
+    aiAllowed,
+    isPt,
+    langFilter,
+    lastFailedByKey,
+    loading,
+    locale,
+    pageContext,
+    persistThreadToLog,
+    sendVoiceQuestion,
+    state.unitStates,
+    units,
+    weakSpots,
+  ]);
+
+  const canRetry = Boolean(lastFailedByKey[activeThreadKey]);
+
   const value = useMemo<AskContextValue>(
     () => ({
       askOpen,
@@ -674,8 +837,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       messages,
       loading,
       error,
+      canRetry,
       sendQuestion,
       sendVoiceQuestion,
+      retryLastQuestion,
       askLogs,
       activeLogEntry,
       toggleStarLog,
@@ -697,8 +862,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       messages,
       loading,
       error,
+      canRetry,
       sendQuestion,
       sendVoiceQuestion,
+      retryLastQuestion,
       askLogs,
       activeLogEntry,
       toggleStarLog,

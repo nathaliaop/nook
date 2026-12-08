@@ -220,8 +220,10 @@ export function AskDrawer() {
     messages,
     loading,
     error,
+    canRetry,
     sendQuestion,
     sendVoiceQuestion,
+    retryLastQuestion,
     askLogs,
     activeLogEntry,
     toggleStarLog,
@@ -1007,8 +1009,35 @@ export function AskDrawer() {
           )}
 
           {(error || micError) && (
-            <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-              {micError ?? error}
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+                {micError ?? error}
+              </div>
+              {error && !micError && canRetry && !loading && (
+                <button
+                  type="button"
+                  onClick={() => void retryLastQuestion()}
+                  title={isPt ? "Tentar novamente" : "Retry"}
+                  aria-label={isPt ? "Tentar novamente" : "Retry"}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="rotate-45"
+                  >
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <polyline points="21 3 21 9 15 9" />
+                  </svg>
+                </button>
+              )}
             </div>
           )}
         </div>
