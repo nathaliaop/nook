@@ -11,6 +11,10 @@ import {
   INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
+import {
+  MobileCopyPill,
+  useMobileLongPressCopy,
+} from "@/hooks/useMobileLongPressCopy";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { extractAskLessonPills } from "@/lib/ask-lesson-links";
@@ -19,6 +23,16 @@ import {
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
+
+function cleanAskMessageForCopy(text: string): string {
+  return text
+    .replace(/([一-龯々ヶ]+)\[[^\]]+\]/g, "$1")
+    .replace(/\*\*\*([^*\n]+?)\*\*\*/g, "$1")
+    .replace(/\*\*((?:(?!\*\*(?!\*))[^\n])+?)\*\*/g, "$1")
+    .replace(/`([^`\n]+?)`/g, "$1")
+    .replace(/\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g, "$1")
+    .trim();
+}
 
 const MAX_ASK_VOICE_SECONDS = 30;
 const DEFAULT_MOBILE_HEIGHT_DVH = 56;
@@ -242,6 +256,7 @@ export function AskDrawer() {
 
   const [showLogs, setShowLogs] = useState(false);
   const [logTab, setLogTab] = useState<"recent" | "saved">("recent");
+  const longPressCopy = useMobileLongPressCopy();
   const [recording, setRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
@@ -888,13 +903,16 @@ export function AskDrawer() {
         ) : (
         <div
           ref={scrollRef}
+          {...longPressCopy.containerProps}
           onScroll={() => {
             const el = scrollRef.current;
             if (!el) return;
             const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
             isNearBottomRef.current = distanceFromBottom <= 64;
           }}
-          className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3.5 sm:py-4"
+          className={`flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3.5 sm:py-4 ${
+            longPressCopy.isTouch ? "select-none" : ""
+          }`}
         >
           {messages.length === 0 ? (
             <div className="space-y-4 py-2">
@@ -928,17 +946,21 @@ export function AskDrawer() {
                       (pill) => !isCurrentLessonPill(pill.href, pathname, currentSearch)
                     )
                   : [];
+              const isHighlighted = longPressCopy.activeKey === msg.id;
               return (
                 <div
                   key={msg.id}
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
+                    {...(!msg.transcribing
+                      ? longPressCopy.getTargetProps(msg.id, cleanAskMessageForCopy(msg.text))
+                      : {})}
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed transition-shadow sm:text-[13px] ${
                       msg.role === "user"
                         ? "whitespace-pre-wrap border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
                         : "border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
-                    }`}
+                    } ${isHighlighted ? "ring-1 ring-[var(--nook-accent)]" : ""}`}
                   >
                     {msg.transcribing ? (
                       <div className="whitespace-pre-wrap text-[var(--nook-ink-muted)]">
@@ -1240,6 +1262,12 @@ export function AskDrawer() {
         </div>
         )}
       </aside>
+      <MobileCopyPill
+        selection={longPressCopy.selection}
+        copied={longPressCopy.copied}
+        isPt={isPt}
+        onCopy={longPressCopy.handleCopy}
+      />
     </div>
   );
 }

@@ -11,6 +11,10 @@ import {
   INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
+import {
+  MobileCopyPill,
+  useMobileLongPressCopy,
+} from "@/hooks/useMobileLongPressCopy";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import {
   getDeskChatLobbyThreadKey,
@@ -576,7 +580,10 @@ export function ChatPracticePanel({
     return map;
   }, [allItems, language, locale]);
 
+  const longPressCopy = useMobileLongPressCopy();
+
   const handleTapWord = async (msgIdx: number, word: string, sentence: string) => {
+    if (longPressCopy.wasJustLongPressed()) return;
     const cleaned = word.trim();
     if (!cleaned) return;
     if (activeGloss && activeGloss.msgIdx === msgIdx && activeGloss.word === cleaned) {
@@ -1598,20 +1605,26 @@ export function ChatPracticePanel({
       </div>
 
       {/* Conversation Bubbles */}
-      <div className="space-y-3">
+      <div
+        {...longPressCopy.containerProps}
+        className={`space-y-3 ${longPressCopy.isTouch ? "select-none" : ""}`}
+      >
         {messages.map((msg, idx) => {
           const glossHere = activeGloss?.msgIdx === idx ? activeGloss : null;
+          const bubbleKey = `chat-${idx}`;
+          const isHighlighted = longPressCopy.activeKey === bubbleKey;
           return (
             <div
               key={idx}
               className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[88%] space-y-1.5 rounded-2xl border px-4 py-3 text-sm leading-loose ${
+                {...longPressCopy.getTargetProps(bubbleKey, stripInlineFurigana(msg.text))}
+                className={`max-w-[88%] space-y-1.5 rounded-2xl border px-4 py-3 text-sm leading-loose transition-shadow ${
                   msg.role === "user"
                     ? "rounded-tr-sm border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
                     : "rounded-tl-sm border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)]"
-                }`}
+                } ${isHighlighted ? "ring-1 ring-[var(--nook-accent)]" : ""}`}
               >
                 <div>
                   {msg.role === "assistant" ? (
@@ -1934,6 +1947,12 @@ export function ChatPracticePanel({
           )}
         </div>
       )}
+      <MobileCopyPill
+        selection={longPressCopy.selection}
+        copied={longPressCopy.copied}
+        isPt={isPt}
+        onCopy={longPressCopy.handleCopy}
+      />
     </div>
   );
 }
