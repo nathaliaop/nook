@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { computeCardLifecycleStats, isNewStudyItem } from "@/lib/fsrs";
@@ -284,32 +284,39 @@ export function GardenCardStats() {
         {/* Quiet tabs on left, active tab total aligned with numbers column on right */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1" role="tablist">
-            {tabOptions.map((opt) => {
+            {tabOptions.map((opt, idx) => {
               const active = effectiveTab === opt.key;
               return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(opt.key)}
-                  className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--nook-accent-soft)",
-                          borderColor: "var(--nook-accent-border)",
-                          color: accentHex,
-                        }
-                      : {
-                          backgroundColor: "transparent",
-                          borderColor: "transparent",
-                          color: "var(--nook-ink-muted)",
-                        }
-                  }
-                >
-                  {opt.label}
-                </button>
+                <Fragment key={opt.key}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(opt.key)}
+                    className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--nook-accent-soft)",
+                            borderColor: "var(--nook-accent-border)",
+                            color: accentHex,
+                          }
+                        : {
+                            backgroundColor: "transparent",
+                            borderColor: "transparent",
+                            color: "var(--nook-ink-muted)",
+                          }
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                  {idx === 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="mx-1 h-3.5 w-px bg-[var(--nook-border)]"
+                    />
+                  )}
+                </Fragment>
               );
             })}
           </div>
