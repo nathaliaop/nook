@@ -97,11 +97,11 @@ export function GardenCardStats() {
         total: 0,
         reviewed: 0,
         unreviewed: 0,
-        byLanguage: [] as Array<{ tag: string; label: string; count: number }>,
+        byLanguage: [] as Array<{ tag: string; label: string; count: number; reviewed: number }>,
       };
     }
     const allowedLanguages = new Set(koreaderSync.languages);
-    const countsByLang = new Map<string, number>();
+    const countsByLang = new Map<string, { count: number; reviewed: number }>();
     let total = 0;
     let reviewed = 0;
 
@@ -115,17 +115,23 @@ export function GardenCardStats() {
         continue;
       }
       total += 1;
-      if (!isNewStudyItem(state.reviewStates[card.external_id])) {
+      const isReviewed = !isNewStudyItem(state.reviewStates[card.external_id]);
+      if (isReviewed) {
         reviewed += 1;
       }
-      countsByLang.set(canonical, (countsByLang.get(canonical) ?? 0) + 1);
+      const prev = countsByLang.get(canonical) ?? { count: 0, reviewed: 0 };
+      countsByLang.set(canonical, {
+        count: prev.count + 1,
+        reviewed: prev.reviewed + (isReviewed ? 1 : 0),
+      });
     }
 
     const byLanguage = Array.from(countsByLang.entries())
-      .map(([tag, count]) => ({
+      .map(([tag, counts]) => ({
         tag,
         label: formatBcp47LanguageLabel(tag, locale),
-        count,
+        count: counts.count,
+        reviewed: counts.reviewed,
       }))
       .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 
@@ -308,6 +314,13 @@ export function GardenCardStats() {
               <>
                 {" "}
                 ({formatNum(allUnreviewed, locale)}{" "}
+                {isPt ? "não revisados" : "unreviewed"})
+              </>
+            )}
+            {effectiveTab === "external" && externalStats.unreviewed > 0 && (
+              <>
+                {" "}
+                ({formatNum(externalStats.unreviewed, locale)}{" "}
                 {isPt ? "não revisados" : "unreviewed"})
               </>
             )}
@@ -541,7 +554,10 @@ export function GardenCardStats() {
               </p>
             ) : (() => {
               const langWidths = computeBarWidths(
-                externalStats.byLanguage.map((entry) => entry.count),
+                [
+                  ...externalStats.byLanguage.map((entry) => entry.reviewed),
+                  externalStats.unreviewed,
+                ],
                 externalStats.total
               );
               return (
@@ -551,8 +567,8 @@ export function GardenCardStats() {
                     role="img"
                     aria-label={
                       isPt
-                        ? `${externalStats.total} cartões externos`
-                        : `${externalStats.total} external cards`
+                        ? `${externalStats.total} cartões externos, ${externalStats.unreviewed} não revisados`
+                        : `${externalStats.total} external cards, ${externalStats.unreviewed} unreviewed`
                     }
                   >
                     {externalStats.byLanguage.map((entry, idx) =>
@@ -563,7 +579,7 @@ export function GardenCardStats() {
                             width: `${langWidths[idx]}%`,
                             backgroundColor: ramp[idx % ramp.length],
                           }}
-                          title={`${entry.label}: ${entry.count}`}
+                          title={`${entry.label}: ${entry.reviewed}/${entry.count}`}
                         />
                       ) : null
                     )}
@@ -583,9 +599,9 @@ export function GardenCardStats() {
                           </span>
                         </span>
                         <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                          {formatNum(entry.count, locale)}{" "}
+                          {formatNum(entry.reviewed, locale)}
                           <span className="text-[var(--nook-ink-muted)]">
-                            ({formatPct(entry.count, externalStats.total, locale)})
+                            /{formatNum(entry.count, locale)}
                           </span>
                         </span>
                       </div>
