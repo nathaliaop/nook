@@ -1323,15 +1323,15 @@ export function StudyStream() {
     queuePhaseCounts.total
   );
   const keepCleared = Math.max(0, keepBaseline - queuePhaseCounts.total);
-  const isFruitTier = dailyDone && queuePhaseCounts.total === 0;
+  const isFullBloomTier = dailyDone && queuePhaseCounts.total === 0;
   const isBloomingBonus = dailyDone && queuePhaseCounts.total > 0;
-  const keepProgressRatio = isFruitTier
+  const keepProgressRatio = isFullBloomTier
     ? 1
     : keepBaseline > 0
       ? Math.min(1, Math.max(0, keepCleared / keepBaseline))
       : 0;
   // Reserve a visible ~40-degree gap until actually done (both in Daily Goal and in Blooming lap)
-  const dailyRingFillRatio = isFruitTier
+  const dailyRingFillRatio = isFullBloomTier
     ? 1
     : isBloomingBonus
       ? keepProgressRatio === 0
@@ -1342,22 +1342,18 @@ export function StudyStream() {
         : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
   const dailyRingCircumference = 2 * Math.PI * 11.5;
   const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
-  const dailyPhrase = isFruitTier
+  const dailyPhrase = isFullBloomTier
     ? locale === "pt"
-      ? "Frutificando"
-      : "Fruiting"
+      ? "Em flor"
+      : "Full bloom"
     : isBloomingBonus
       ? keepProgressRatio === 0
         ? locale === "pt"
           ? "Brotando"
           : "Budding"
-        : keepProgressRatio < 0.6
-          ? locale === "pt"
-            ? "Florescendo"
-            : "Blooming"
-          : locale === "pt"
-            ? "Em flor"
-            : "Full bloom"
+        : locale === "pt"
+          ? "Florescendo"
+          : "Blooming"
       : getLocalizedDailyPhrase(todayEffort, locale);
   const sprintRightCount = currentItem
     ? Math.min(
@@ -1519,10 +1515,10 @@ export function StudyStream() {
           <Link
             href="/garden"
             title={
-              isFruitTier
+              isFullBloomTier
                 ? locale === "pt"
-                  ? "Frutificando (todos os cartões de hoje concluídos)"
-                  : "Fruiting (all cards for today cleared)"
+                  ? "Em flor (todos os cartões de hoje concluídos)"
+                  : "Full bloom (all cards for today cleared)"
                 : isBloomingBonus
                   ? locale === "pt"
                     ? `${dailyPhrase} (${keepCleared}/${keepBaseline} restantes concluídos)`
@@ -1567,42 +1563,18 @@ export function StudyStream() {
                 fill="none"
                 className="absolute inset-0 m-auto"
               >
-                {isFruitTier ? (
+                {isFullBloomTier || isBloomingBonus ? (
                   <>
-                    {/* Ripened fruit (all remaining cards for today cleared) */}
-                    <path
-                      d="M32 20c0-5 2-8 6-10"
-                      stroke="var(--nook-ink)"
-                      strokeWidth="3.2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M33 17c5-6 12-7 16-3-3 5-9 7-16 3z"
-                      fill="var(--nook-accent)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                    <circle
-                      cx="32"
-                      cy="37"
-                      r="14.5"
-                      fill="var(--nook-warn)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2.8"
-                    />
-                    <circle cx="27" cy="32" r="3" fill="var(--nook-surface)" opacity="0.7" />
-                  </>
-                ) : isBloomingBonus ? (
-                  <>
-                    {/* Ghost 5-petal flower silhouette filling in petal by petal across remaining cards today */}
+                    {/* 5-petal flower silhouette filling petal by petal, reaching full bloom when all cards are cleared */}
                     {Array.from({ length: 5 }, (_, idx) => {
                       const start = idx / 5;
                       const end = (idx + 1) / 5;
-                      const p = Math.max(
-                        0,
-                        Math.min(1, (keepProgressRatio - start) / (end - start))
-                      );
+                      const p = isFullBloomTier
+                        ? 1
+                        : Math.max(
+                            0,
+                            Math.min(1, (keepProgressRatio - start) / (end - start))
+                          );
                       const angle = -90 + idx * 72;
                       if (p <= 0) {
                         return (
@@ -1644,8 +1616,12 @@ export function StudyStream() {
                     <circle
                       cx="32"
                       cy="32"
-                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.6}
-                      fill={keepProgressRatio >= 0.85 ? "var(--nook-warn)" : "var(--nook-accent)"}
+                      r={isFullBloomTier || keepProgressRatio >= 0.85 ? 5.5 : 4.6}
+                      fill={
+                        isFullBloomTier || keepProgressRatio >= 0.85
+                          ? "var(--nook-warn)"
+                          : "var(--nook-accent)"
+                      }
                     />
                   </>
                 ) : dailyRatio < 0.35 ? (
