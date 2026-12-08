@@ -164,6 +164,7 @@ const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
 const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
+const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
 export type DailyPlantGrowths = Partial<
@@ -921,6 +922,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setDailyNewCards(hydratedNewCards);
           }
         }
+        const rawKoreaderCards = window.localStorage.getItem(KOREADER_CARDS_CACHE_KEY);
+        if (rawKoreaderCards) {
+          const parsed = JSON.parse(rawKoreaderCards) as unknown;
+          if (Array.isArray(parsed)) {
+            setKoreaderCards(parsed as KoreaderClientCard[]);
+          }
+        }
         const rawGrowth = window.localStorage.getItem(DAILY_PLANT_GROWTH_KEY);
         if (rawGrowth) {
           const parsed = JSON.parse(rawGrowth) as {
@@ -1213,6 +1221,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       .then((cards) => {
         if (!cancelled && cards) {
           setKoreaderCards(cards);
+          try {
+            window.localStorage.setItem(KOREADER_CARDS_CACHE_KEY, JSON.stringify(cards));
+          } catch {
+            // Ignore storage write errors
+          }
         }
       })
       .catch(() => {
