@@ -72,6 +72,7 @@ import type {
   ProducePayload,
   ReadingPayload,
   SpeakPayload,
+  StudyItem,
   TransformPayload,
   UiLocale,
   VocabPayload,
@@ -225,9 +226,11 @@ export function StudyStream() {
     saveForLater,
     removeFromSavedForLater,
     setPinnedStudyCard,
+    editItem,
     getLessonKaiwaAudioUrl,
     cloudUser,
     cloudSyncReady,
+    isAdmin,
     aiAllowed,
   } = useNook();
 
@@ -240,6 +243,9 @@ export function StudyStream() {
   const [cursor, setCursor] = useState(0);
   const [savedMode, setSavedMode] = useState(false);
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editFront, setEditFront] = useState("");
+  const [editMeaning, setEditMeaning] = useState("");
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
@@ -555,6 +561,7 @@ export function StudyStream() {
     setParticleHint(null);
     setShownFurigana({});
     setCardMenuOpen(false);
+    setEditModalOpen(false);
   }, []);
 
   const advance = useCallback(
@@ -731,6 +738,76 @@ export function StudyStream() {
     regularQueue.length,
     todayKey,
   ]);
+
+  const getEditableCardDefaults = useCallback((item: StudyItem) => {
+    switch (item.exerciseType) {
+      case "vocab": {
+        const p = item.payload as VocabPayload;
+        return { front: p.word, meaning: p.meaning };
+      }
+      case "kanji": {
+        const p = item.payload as KanjiPayload;
+        return { front: p.fullWord || p.targetKanji, meaning: p.promptMeaning };
+      }
+      case "nuance": {
+        const p = item.payload as NuancePayload;
+        const correct = p.options.find((o) => o.correct);
+        return { front: p.prompt, meaning: correct?.explanation ?? "" };
+      }
+      case "cloze": {
+        const p = item.payload as ClozePayload;
+        return { front: `${p.before}${p.baseVerb}${p.after}`, meaning: p.answerDisplay };
+      }
+      case "transform": {
+        const p = item.payload as TransformPayload;
+        return { front: p.sourceSentence, meaning: p.sampleAnswer };
+      }
+      case "produce": {
+        const p = item.payload as ProducePayload;
+        return { front: p.cue, meaning: p.sampleAnswer };
+      }
+      case "reading": {
+        const p = item.payload as ReadingPayload;
+        return { front: p.instruction, meaning: p.translation };
+      }
+      case "speak": {
+        const p = item.payload as SpeakPayload;
+        return { front: p.targetText, meaning: p.englishGloss };
+      }
+      case "listen": {
+        const p = item.payload as ListenPayload;
+        const first = p.variants[0];
+        return { front: first?.question ?? "", meaning: first?.transcript ?? "" };
+      }
+      default:
+        return { front: "", meaning: "" };
+    }
+  }, []);
+
+  const handleOpenEditCurrent = useCallback(() => {
+    if (!currentItem || !isAdmin) return;
+    setCardMenuOpen(false);
+    const defaults = getEditableCardDefaults(currentItem);
+    const existing = state.reviewStates[currentItem.id]?.customOverrides;
+    setEditFront(existing?.front?.trim() ? existing.front : defaults.front);
+    setEditMeaning(existing?.meaning?.trim() ? existing.meaning : defaults.meaning);
+    setEditModalOpen(true);
+  }, [currentItem, getEditableCardDefaults, isAdmin, state.reviewStates]);
+
+  const handleSaveEditCurrent = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!currentItem || !isAdmin) return;
+      const defaults = getEditableCardDefaults(currentItem);
+      const trimmedFront = editFront.trim();
+      const trimmedMeaning = editMeaning.trim();
+      const nextFront = trimmedFront === defaults.front.trim() ? "" : trimmedFront;
+      const nextMeaning = trimmedMeaning === defaults.meaning.trim() ? "" : trimmedMeaning;
+      editItem(currentItem.id, nextFront, nextMeaning);
+      setEditModalOpen(false);
+    },
+    [currentItem, editFront, editItem, editMeaning, getEditableCardDefaults, isAdmin]
+  );
 
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
@@ -2068,6 +2145,31 @@ export function StudyStream() {
                     </svg>
                     <span>{locale === "pt" ? "Pular" : "Skip"}</span>
                   </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleOpenEditCurrent}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-left text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0 text-[var(--nook-ink-muted)]"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                      <span>{locale === "pt" ? "Editar" : "Edit"}</span>
+                    </button>
+                  )}
                 </div>
               )}
               </div>
@@ -2774,6 +2876,82 @@ export function StudyStream() {
               {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
             </button>
           )}
+        </div>
+      )}
+
+      {isAdmin && editModalOpen && currentItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={locale === "pt" ? "Editar cartão" : "Edit card"}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditModalOpen(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setEditModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleSaveEditCurrent}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                {locale === "pt" ? "Editar cartão" : "Edit card"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                aria-label={locale === "pt" ? "Fechar" : "Close"}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Frente" : "Front"}
+                </span>
+                <input
+                  type="text"
+                  value={editFront}
+                  onChange={(e) => setEditFront(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-sm text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Significado" : "Meaning"}
+                </span>
+                <textarea
+                  rows={3}
+                  value={editMeaning}
+                  onChange={(e) => setEditMeaning(e.target.value)}
+                  className="w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-sm text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              >
+                {locale === "pt" ? "Cancelar" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
+                {locale === "pt" ? "Salvar" : "Save"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>
