@@ -150,6 +150,11 @@ export function GardenCardStats() {
   const maintTotal = reviewedMaintTotal + stats.unreviewed;
   const vocabReviewed = Math.max(0, stats.vocabPrep - stats.vocabPrepUnreviewed);
   const sprintReviewed = Math.max(0, stats.sprint - stats.sprintUnreviewed);
+  const allReviewed =
+    vocabReviewed +
+    sprintReviewed +
+    reviewedMaintTotal +
+    (showExternal ? externalStats.reviewed : 0);
   const allUnreviewed =
     stats.unreviewed +
     stats.sprintUnreviewed +
@@ -309,20 +314,18 @@ export function GardenCardStats() {
             })}
           </div>
           <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-            {formatNum(activeTotal, locale)} total
-            {effectiveTab === "all" && allUnreviewed > 0 && (
+            {effectiveTab === "all" ? (
               <>
-                {" "}
-                ({formatNum(allUnreviewed, locale)}{" "}
-                {isPt ? "não revisados" : "unreviewed"})
+                {formatNum(allReviewed, locale)}/{formatNum(allTotal, locale)}{" "}
+                {isPt ? "revisados" : "reviewed"}
               </>
-            )}
-            {effectiveTab === "external" && externalStats.unreviewed > 0 && (
+            ) : effectiveTab === "external" ? (
               <>
-                {" "}
-                ({formatNum(externalStats.unreviewed, locale)}{" "}
-                {isPt ? "não revisados" : "unreviewed"})
+                {formatNum(externalStats.reviewed, locale)}/{formatNum(externalStats.total, locale)}{" "}
+                {isPt ? "revisados" : "reviewed"}
               </>
+            ) : (
+              <>{formatNum(activeTotal, locale)} total</>
             )}
           </span>
         </div>
