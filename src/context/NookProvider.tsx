@@ -390,6 +390,7 @@ interface NookContextValue {
   cloudUser: CloudUserInfo | null;
   aiAllowed: boolean;
   isAdmin: boolean;
+  koreaderCards: KoreaderClientCard[];
   isBirthdayBoostActive: boolean;
   docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
@@ -3568,6 +3569,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUser,
         aiAllowed,
         isAdmin,
+        koreaderCards,
         isBirthdayBoostActive,
         docsSyncAvailable,
         weeklyDocSyncEligible,
