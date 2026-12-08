@@ -775,7 +775,10 @@ export function AskDrawer() {
                     <div className="inline-flex rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
                       <button
                         type="button"
-                        onClick={() => setLogTab("recent")}
+                        onClick={() => {
+                          setLogTab("recent");
+                          setLogSearch("");
+                        }}
                         className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                           logTab === "recent"
                             ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
@@ -786,7 +789,10 @@ export function AskDrawer() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLogTab("saved")}
+                        onClick={() => {
+                          setLogTab("saved");
+                          setLogSearch("");
+                        }}
                         className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                           logTab === "saved"
                             ? "bg-[var(--nook-surface)] text-[var(--nook-ink)] shadow-sm"
@@ -798,7 +804,7 @@ export function AskDrawer() {
                     </div>
                   </div>
 
-                  {tabLogs.length > 0 && (
+                  {tabLogs.length >= 8 && (
                     <div className="relative">
                       <svg
                         className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nook-ink-subtle)]"
