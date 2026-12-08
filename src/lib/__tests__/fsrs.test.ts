@@ -1553,4 +1553,87 @@ describe("FSRS binary scheduler & queue", () => {
     const afterMidnight = new Date("2026-12-07T00:05:00-03:00");
     expect(resolveEffectiveStudyDate(startedTomorrow, afterMidnight, tz)).toBe("2026-12-07");
   });
+
+  it("pulls Learning/Relearning cards due within 10 minutes ONLY when no other due/new cards remain", async () => {
+    const { State } = await import("ts-fsrs");
+    const now = new Date("2026-12-08T17:00:00Z");
+
+    const maintUnit: CurriculumUnit = {
+      id: "mnn-1",
+      track: "mnn",
+      language: "JP",
+      sortOrder: 1,
+      code: "L1",
+      title: "Lesson 1",
+    };
+
+    const mkItem = (id: string): StudyItem => ({
+      ...items[0],
+      id,
+      unitId: "mnn-1",
+      language: "JP",
+      exerciseType: "vocab",
+    });
+
+    const missedMaint = mkItem("maint-missed");
+    const dueMaint = mkItem("maint-due");
+    const reviewSoon = mkItem("maint-review-soon");
+
+    // Grade missedMaint Wrong -> enters Learning/Relearning with due within 1-10 min
+    const missedState = gradeBinaryReview(undefined, missedMaint.id, false, {
+      unitStatus: "maintenance",
+      now,
+    });
+    expect(
+      missedState.fsrsCard.state === State.Learning ||
+        missedState.fsrsCard.state === State.Relearning
+    ).toBe(true);
+
+    // dueMaint is already due now
+    const dueState = gradeBinaryReview(undefined, dueMaint.id, true, {
+      unitStatus: "maintenance",
+      now: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+    });
+    dueState.fsrsCard.due = new Date(now.getTime() - 60_000);
+
+    // reviewSoon is a regular State.Review card due in 5 minutes (must NOT be pulled early!)
+    const reviewSoonState = gradeBinaryReview(undefined, reviewSoon.id, true, {
+      unitStatus: "maintenance",
+      now: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+    });
+    reviewSoonState.fsrsCard.state = State.Review;
+    reviewSoonState.fsrsCard.due = new Date(now.getTime() + 5 * 60_000);
+
+    // 1. While dueMaint is still in the queue, missedMaint waits its short-term spacing delay
+    const queueWithDue = buildStudyQueue({
+      items: [missedMaint, dueMaint, reviewSoon],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates: {
+        [missedMaint.id]: missedState,
+        [dueMaint.id]: dueState,
+        [reviewSoon.id]: reviewSoonState,
+      },
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(queueWithDue.map((i) => i.id)).toEqual([dueMaint.id]);
+
+    // 2. Once dueMaint is cleared (no other due/new cards left), missedMaint is pulled in
+    // via 10-minute learn-ahead, while State.Review card reviewSoon stays scheduled for later!
+    const queueEmptyMain = buildStudyQueue({
+      items: [missedMaint, reviewSoon],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates: {
+        [missedMaint.id]: missedState,
+        [reviewSoon.id]: reviewSoonState,
+      },
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(queueEmptyMain.map((i) => i.id)).toEqual([missedMaint.id]);
+  });
 });

@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, Rating, type Card } from "ts-fsrs";
+import { createEmptyCard, fsrs, Rating, State, type Card } from "ts-fsrs";
 import {
   buildDefiItemStatusMap,
   buildLockedDefiItemIdSet,
@@ -17,6 +17,7 @@ import type {
 } from "@/types/nook";
 
 export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
+export const LEARN_AHEAD_WINDOW_MS = 10 * 60 * 1000; // 10-minute learn-ahead for short-term Learning/Relearning cards
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
 export const WEAK_SPOT_RECURRING_ENTRIES = 2; // 2 total entries into Recent -> Recurring
@@ -1036,14 +1037,33 @@ export function buildStudyQueue(params: {
   const sprintNew: StudyItem[] = [];
   const dueMaint: StudyItem[] = [];
   const trickle: StudyItem[] = [];
+  const learnAhead: Array<{ item: StudyItem; dueMs: number }> = [];
+  const nowMs = now.getTime();
+
+  const maybeQueueLearnAhead = (item: StudyItem, rev: ReviewState, card: Card) => {
+    const dueMs = card.due.getTime();
+    if (
+      rev.sprintRightCount === 0 &&
+      dueMs > nowMs &&
+      dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
+      (card.state === State.Learning || card.state === State.Relearning)
+    ) {
+      learnAhead.push({ item, dueMs });
+    }
+  };
 
   for (const item of eligible) {
     const status = getItemStatus(item);
     const rev = params.reviewStates[item.id];
     if (status === "sprint" || status === "vocab_prep") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
-        if (rev && hydrateCard(rev.fsrsCard).due.getTime() <= now.getTime()) {
-          dueMaint.push(item);
+        if (rev) {
+          const card = hydrateCard(rev.fsrsCard);
+          if (card.due.getTime() <= nowMs) {
+            dueMaint.push(item);
+          } else {
+            maybeQueueLearnAhead(item, rev, card);
+          }
         }
         continue;
       }
@@ -1064,17 +1084,21 @@ export function buildStudyQueue(params: {
         // Recently missed (lapseCount > 0): keep immediately eligible at the front of reviewBucket
         reviewBucket.push(item);
       } else {
-        const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
-        if (dueMs <= now.getTime()) {
+        const card = hydrateCard(rev.fsrsCard);
+        if (card.due.getTime() <= nowMs) {
           reviewBucket.push(item);
+        } else {
+          maybeQueueLearnAhead(item, rev, card);
         }
       }
     } else if (!rev || rev.isBacklogTrickle) {
       trickle.push(item);
     } else {
-      const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
-      if (dueMs <= now.getTime()) {
+      const card = hydrateCard(rev.fsrsCard);
+      if (card.due.getTime() <= nowMs) {
         dueMaint.push(item);
+      } else {
+        maybeQueueLearnAhead(item, rev, card);
       }
     }
   }
@@ -1116,6 +1140,11 @@ export function buildStudyQueue(params: {
     params.maxNewCards !== undefined
       ? rawNewQueue.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
       : rawNewQueue;
+
+  if (dueQueue.length === 0 && cappedNewQueue.length === 0 && learnAhead.length > 0) {
+    learnAhead.sort((a, b) => a.dueMs - b.dueMs);
+    return learnAhead.map((entry) => entry.item);
+  }
 
   return [...dueQueue, ...cappedNewQueue];
 }
