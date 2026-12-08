@@ -66,6 +66,8 @@ interface ListenCardProps {
   repIndex?: number;
   /** Whether to auto-play audio when this card appears */
   autoPlay?: boolean;
+  /** Optional handler to snooze Listen cards for 1 hour */
+  onCantListenNow?: () => void;
   onAnswered: (isRight: boolean) => void;
 }
 
@@ -77,6 +79,7 @@ export function ListenCard({
   masteredWords,
   repIndex,
   autoPlay = false,
+  onCantListenNow,
   onAnswered,
 }: ListenCardProps) {
   const { t, locale } = useMessages();
@@ -182,6 +185,20 @@ export function ListenCard({
               : "Playing slowly..."
             : t.common.playSlowly}
         </button>
+
+        {!revealed && onCantListenNow && (
+          <button
+            type="button"
+            onClick={() => {
+              stopAllAudio();
+              setPlayingMode(null);
+              onCantListenNow();
+            }}
+            className="pt-1 text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-4 transition-colors hover:text-[var(--nook-ink)]"
+          >
+            {locale === "pt" ? "Não posso ouvir agora" : "Can't listen now"}
+          </button>
+        )}
       </div>
 
       {/* Question cleanly above the 3 shuffled choices */}

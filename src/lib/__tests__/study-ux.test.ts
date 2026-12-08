@@ -141,6 +141,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     const t0 = 1_765_000_000_000;
     expect(DEFAULT_STUDY_TOGGLE_PREFS.canSpeak).toBe(true);
     expect(DEFAULT_STUDY_TOGGLE_PREFS.speakSnoozedUntil).toBeNull();
+    expect(DEFAULT_STUDY_TOGGLE_PREFS.listenSnoozedUntil).toBeNull();
     expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
 
     // Legacy v2 storage preserves quickOnly and canListen while upgrading canSpeak default to true
@@ -153,25 +154,34 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       canSpeak: true,
       canListen: false,
       speakSnoozedUntil: null,
+      listenSnoozedUntil: null,
     });
 
-    // Active 1-hour snooze pauses Speak cards and automatically resumes after 1 hour
+    // Active 1-hour snooze pauses Speak and Listen cards and automatically resumes after 1 hour
     const snoozeUntil = t0 + 60 * 60 * 1000;
     writeStudyTogglePrefs(
-      { quickOnly: false, canSpeak: false, canListen: true, speakSnoozedUntil: snoozeUntil },
+      {
+        quickOnly: false,
+        canSpeak: false,
+        canListen: false,
+        speakSnoozedUntil: snoozeUntil,
+        listenSnoozedUntil: snoozeUntil,
+      },
       fakeStorage
     );
     expect(readStudyTogglePrefs(fakeStorage, t0 + 15 * 60 * 1000)).toEqual({
       quickOnly: false,
       canSpeak: false,
-      canListen: true,
+      canListen: false,
       speakSnoozedUntil: snoozeUntil,
+      listenSnoozedUntil: snoozeUntil,
     });
     expect(readStudyTogglePrefs(fakeStorage, snoozeUntil + 1000)).toEqual({
       quickOnly: false,
       canSpeak: true,
       canListen: true,
       speakSnoozedUntil: null,
+      listenSnoozedUntil: null,
     });
 
     map.set(STUDY_PREFS_STORAGE_KEY, "{broken json");

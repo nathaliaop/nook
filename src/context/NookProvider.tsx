@@ -75,6 +75,7 @@ import {
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import {
+  LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
   SPEAK_SNOOZE_MS,
   writeStudyTogglePrefs,
@@ -274,6 +275,9 @@ interface NookContextValue {
   resumeSpeak: () => void;
   canListen: boolean;
   setCanListen: (v: boolean) => void;
+  listenSnoozedUntil: number | null;
+  snoozeListenOneHour: () => void;
+  resumeListen: () => void;
   todayPlantWater: { JP: number; FR: number };
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
@@ -446,7 +450,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [quickOnly, setQuickOnly] = useState(false);
   const [canSpeak, setCanSpeakState] = useState(true);
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
-  const [canListen, setCanListen] = useState(true);
+  const [canListen, setCanListenState] = useState(true);
+  const [listenSnoozedUntil, setListenSnoozedUntil] = useState<number | null>(null);
 
   const snoozeSpeakOneHour = useCallback(() => {
     setCanSpeakState(false);
@@ -465,6 +470,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     } else {
       setCanSpeakState(false);
       setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
+    }
+  }, []);
+
+  const snoozeListenOneHour = useCallback(() => {
+    setCanListenState(false);
+    setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
+  }, []);
+
+  const resumeListen = useCallback(() => {
+    setCanListenState(true);
+    setListenSnoozedUntil(null);
+  }, []);
+
+  const setCanListen = useCallback((v: boolean) => {
+    if (v) {
+      setCanListenState(true);
+      setListenSnoozedUntil(null);
+    } else {
+      setCanListenState(false);
+      setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
     }
   }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
@@ -883,10 +908,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         // Ignore malformed storage
       }
       const savedPrefs = readStudyTogglePrefs(undefined, liveNow.getTime());
-      setQuickOnly(savedPrefs.quickOnly);
+      setQuickOnly(false);
       setCanSpeakState(savedPrefs.canSpeak);
       setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
-      setCanListen(savedPrefs.canListen);
+      setCanListenState(savedPrefs.canListen);
+      setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
       try {
         const dismissed = window.sessionStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
         if (dismissed) setDismissedDayDate(dismissed);
@@ -1111,11 +1137,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, state, readingProgress, customReadings, customVideos]);
 
-  // Persist Study session toggles (Quick only, Can speak, Speak snooze, Can listen) across refreshes
+  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze) across refreshes
   useEffect(() => {
     if (!hydrated) return;
-    writeStudyTogglePrefs({ quickOnly, canSpeak, canListen, speakSnoozedUntil });
-  }, [quickOnly, canSpeak, canListen, speakSnoozedUntil, hydrated]);
+    writeStudyTogglePrefs({
+      quickOnly,
+      canSpeak,
+      canListen,
+      speakSnoozedUntil,
+      listenSnoozedUntil,
+    });
+  }, [quickOnly, canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, hydrated]);
 
   // Automatically turn Speak cards back on when the 1-hour snooze expires
   useEffect(() => {
@@ -1137,6 +1169,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [hydrated, speakSnoozedUntil]);
+
+  // Automatically turn Listen cards back on when the 1-hour snooze expires
+  useEffect(() => {
+    if (!hydrated || listenSnoozedUntil === null) return;
+    const checkExpiry = () => {
+      if (Date.now() >= listenSnoozedUntil) {
+        setCanListenState(true);
+        setListenSnoozedUntil(null);
+      }
+    };
+    const remainingMs = listenSnoozedUntil - Date.now();
+    const timer = window.setTimeout(checkExpiry, Math.max(0, remainingMs));
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkExpiry();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [hydrated, listenSnoozedUntil]);
 
   // Persist Graded Reading shelf & chapter progress locally
   useEffect(() => {
@@ -3516,6 +3569,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         resumeSpeak,
         canListen,
         setCanListen,
+        listenSnoozedUntil,
+        snoozeListenOneHour,
+        resumeListen,
         todayPlantWater:
           dailyPlantWater.date === todayKey
             ? { JP: dailyPlantWater.JP, FR: dailyPlantWater.FR }

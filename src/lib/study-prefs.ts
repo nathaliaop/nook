@@ -1,6 +1,7 @@
 export const STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v3";
 const LEGACY_STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v2";
 export const SPEAK_SNOOZE_MS = 60 * 60 * 1000;
+export const LISTEN_SNOOZE_MS = 60 * 60 * 1000;
 
 export interface StudyTogglePrefs {
   quickOnly: boolean;
@@ -8,6 +9,8 @@ export interface StudyTogglePrefs {
   canListen: boolean;
   /** Epoch ms when a 1-hour Speak snooze expires, or null when not snoozed. */
   speakSnoozedUntil: number | null;
+  /** Epoch ms when a 1-hour Listen snooze expires, or null when not snoozed. */
+  listenSnoozedUntil: number | null;
 }
 
 export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
@@ -15,11 +18,18 @@ export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
   canSpeak: true,
   canListen: true,
   speakSnoozedUntil: null,
+  listenSnoozedUntil: null,
 };
 
 export interface ResolvedSpeakState {
   canSpeak: boolean;
   speakSnoozedUntil: number | null;
+  remainingMinutes: number;
+}
+
+export interface ResolvedListenState {
+  canListen: boolean;
+  listenSnoozedUntil: number | null;
   remainingMinutes: number;
 }
 
@@ -56,6 +66,39 @@ export function resolveSpeakState(
   };
 }
 
+/**
+ * Resolves the effective Listen toggle state against the current clock.
+ * When a 1-hour snooze has expired, Listen automatically turns back on.
+ */
+export function resolveListenState(
+  prefs: Pick<StudyTogglePrefs, "canListen" | "listenSnoozedUntil">,
+  nowMs: number = Date.now()
+): ResolvedListenState {
+  if (
+    typeof prefs.listenSnoozedUntil === "number" &&
+    Number.isFinite(prefs.listenSnoozedUntil)
+  ) {
+    const remainingMs = prefs.listenSnoozedUntil - nowMs;
+    if (remainingMs > 0) {
+      return {
+        canListen: false,
+        listenSnoozedUntil: prefs.listenSnoozedUntil,
+        remainingMinutes: Math.max(1, Math.ceil(remainingMs / 60_000)),
+      };
+    }
+    return {
+      canListen: true,
+      listenSnoozedUntil: null,
+      remainingMinutes: 0,
+    };
+  }
+  return {
+    canListen: prefs.canListen,
+    listenSnoozedUntil: null,
+    remainingMinutes: 0,
+  };
+}
+
 export function readStudyTogglePrefs(
   storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
     ? window.localStorage
@@ -81,6 +124,7 @@ export function readStudyTogglePrefs(
             ? legacy.canListen
             : DEFAULT_STUDY_TOGGLE_PREFS.canListen,
         speakSnoozedUntil: null,
+        listenSnoozedUntil: null,
       };
     }
     const parsed = JSON.parse(raw) as Partial<StudyTogglePrefs>;
@@ -88,13 +132,26 @@ export function readStudyTogglePrefs(
       typeof parsed.canSpeak === "boolean"
         ? parsed.canSpeak
         : DEFAULT_STUDY_TOGGLE_PREFS.canSpeak;
-    const rawSnooze =
+    const rawSpeakSnooze =
       typeof parsed.speakSnoozedUntil === "number" &&
       Number.isFinite(parsed.speakSnoozedUntil)
         ? parsed.speakSnoozedUntil
         : null;
     const resolvedSpeak = resolveSpeakState(
-      { canSpeak: rawCanSpeak, speakSnoozedUntil: rawSnooze },
+      { canSpeak: rawCanSpeak, speakSnoozedUntil: rawSpeakSnooze },
+      nowMs
+    );
+    const rawCanListen =
+      typeof parsed.canListen === "boolean"
+        ? parsed.canListen
+        : DEFAULT_STUDY_TOGGLE_PREFS.canListen;
+    const rawListenSnooze =
+      typeof parsed.listenSnoozedUntil === "number" &&
+      Number.isFinite(parsed.listenSnoozedUntil)
+        ? parsed.listenSnoozedUntil
+        : null;
+    const resolvedListen = resolveListenState(
+      { canListen: rawCanListen, listenSnoozedUntil: rawListenSnooze },
       nowMs
     );
     return {
@@ -103,11 +160,9 @@ export function readStudyTogglePrefs(
           ? parsed.quickOnly
           : DEFAULT_STUDY_TOGGLE_PREFS.quickOnly,
       canSpeak: resolvedSpeak.canSpeak,
-      canListen:
-        typeof parsed.canListen === "boolean"
-          ? parsed.canListen
-          : DEFAULT_STUDY_TOGGLE_PREFS.canListen,
+      canListen: resolvedListen.canListen,
       speakSnoozedUntil: resolvedSpeak.speakSnoozedUntil,
+      listenSnoozedUntil: resolvedListen.listenSnoozedUntil,
     };
   } catch {
     return { ...DEFAULT_STUDY_TOGGLE_PREFS };

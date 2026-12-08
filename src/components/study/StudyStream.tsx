@@ -202,13 +202,10 @@ export function StudyStream() {
     studyQueue,
     nextDueDate,
     quickOnly,
-    setQuickOnly,
     canSpeak,
-    setCanSpeak,
-    speakSnoozedUntil,
     snoozeSpeakOneHour,
     canListen,
-    setCanListen,
+    snoozeListenOneHour,
     focusUnitId,
     setFocusUnitId,
     dayJustCompleted,
@@ -266,6 +263,7 @@ export function StudyStream() {
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
+  const [listenSnoozeToastOpen, setListenSnoozeToastOpen] = useState(false);
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, SkippedEntry>>({});
   const [skippedLoaded, setSkippedLoaded] = useState(false);
@@ -326,26 +324,6 @@ export function StudyStream() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingAdvance, setPendingAdvance] = useState<{ incrementCursor: boolean } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const optionsMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!optionsOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
-        setOptionsOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOptionsOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [optionsOpen]);
 
   useEffect(() => {
     if (!cardMenuOpen) return;
@@ -1375,14 +1353,6 @@ export function StudyStream() {
       )
     : 0;
 
-  const customOptionCount =
-    (quickOnly ? 1 : 0) + (!canSpeak ? 1 : 0) + (!canListen ? 1 : 0);
-
-  const speakSnoozeMinutesLeft =
-    !canSpeak && speakSnoozedUntil !== null && speakSnoozedUntil > nowMs
-      ? Math.max(1, Math.ceil((speakSnoozedUntil - nowMs) / 60_000))
-      : 0;
-
   const handleCantSpeakNow = () => {
     stopAllAudio();
     snoozeSpeakOneHour();
@@ -1392,100 +1362,20 @@ export function StudyStream() {
     setSpeakSnoozeToastOpen(true);
   };
 
-  const renderToggleCheckboxes = () => (
-    <div className="flex flex-col gap-2.5">
-      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-        <input
-          type="checkbox"
-          className="nook-check"
-          checked={quickOnly}
-          onChange={(e) => {
-            setQuickOnly(e.target.checked);
-            setCursor(0);
-            resetLocalCard();
-          }}
-        />
-        <span>{t.study.quickOnly}</span>
-      </label>
-
-      <label className="inline-flex cursor-pointer select-none items-center justify-between gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-        <span className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="nook-check"
-            checked={canSpeak}
-            onChange={(e) => {
-              const next = e.target.checked;
-              setCanSpeak(next);
-              setSpeakSnoozeToastOpen(!next);
-              setCursor(0);
-              resetLocalCard();
-            }}
-          />
-          <span>
-            {canSpeak
-              ? t.study.canSpeak
-              : locale === "pt"
-                ? "Fala pausada"
-                : "Speak paused"}
-          </span>
-        </span>
-        {speakSnoozeMinutesLeft > 0 && (
-          <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-            {speakSnoozeMinutesLeft}m
-          </span>
-        )}
-      </label>
-
-      <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]">
-        <input
-          type="checkbox"
-          className="nook-check"
-          checked={canListen}
-          onChange={(e) => {
-            setCanListen(e.target.checked);
-            setCursor(0);
-            resetLocalCard();
-          }}
-        />
-        <span>
-          {canListen
-            ? t.study.canListen
-            : locale === "pt"
-              ? "Áudio pausado"
-              : "Can’t listen"}
-        </span>
-      </label>
-    </div>
-  );
+  const handleCantListenNow = () => {
+    stopAllAudio();
+    snoozeListenOneHour();
+    setCursor(0);
+    setCardStep((s) => s + 1);
+    resetLocalCard();
+    setListenSnoozeToastOpen(true);
+  };
 
   return (
     <section className="space-y-5">
-      {/* Minimalist utility row: Options popover (desktop + mobile) + Saved pill + Five pips daily goal */}
+      {/* Minimalist utility row: Due/New pill (left) + Saved / Wrap up + Daily/Blooming Ring (right) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <div ref={optionsMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setOptionsOpen((v) => !v)}
-              aria-expanded={optionsOpen}
-              aria-haspopup="true"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                optionsOpen || customOptionCount > 0
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              <span>{locale === "pt" ? "Opções" : "Options"}</span>
-            </button>
-
-            {optionsOpen && (
-              <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3.5 shadow-xl">
-                {renderToggleCheckboxes()}
-              </div>
-            )}
-          </div>
-
           {!effectiveSavedMode && !focusUnit && queuePhaseCounts.total > 0 && (() => {
             const isInNewPhase = currentItem
               ? isNewStudyItem(state.reviewStates[currentItem.id])
@@ -1611,6 +1501,19 @@ export function StudyStream() {
                 ×
               </button>
             </div>
+          )}
+
+          {dailyDone && !showDayComplete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (effectiveSavedMode) setSavedMode(false);
+                reopenDayComplete();
+              }}
+              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+            >
+              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
+            </button>
           )}
 
           <Link
@@ -1846,6 +1749,25 @@ export function StudyStream() {
           <button
             type="button"
             onClick={() => setSpeakSnoozeToastOpen(false)}
+            aria-label={t.common.close}
+            className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Quiet inline Listen snooze banner */}
+      {listenSnoozeToastOpen && !canListen && !showDayComplete && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
+          <span className="text-[var(--nook-ink-muted)]">
+            {locale === "pt"
+              ? "Cartões de escuta pausados por 1 hora. Eles voltam automaticamente."
+              : "Listen cards paused for 1 hour. They will return automatically."}
+          </span>
+          <button
+            type="button"
+            onClick={() => setListenSnoozeToastOpen(false)}
             aria-label={t.common.close}
             className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
           >
@@ -2298,6 +2220,7 @@ export function StudyStream() {
                   masteredWords={masteredWords}
                   repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
                   autoPlay={false}
+                  onCantListenNow={handleCantListenNow}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);
@@ -2926,47 +2849,31 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Bottom row outside the card: subtle Undo arrow (left) and Wrap up button when today's goal is done (right) */}
-      {((lastSkippedUndo || lastRepUndo) || dailyDone) && !showDayComplete && (
-        <div className="flex items-center justify-between pt-0.5">
-          <div>
-            {(lastSkippedUndo || lastRepUndo) && (
-              <button
-                type="button"
-                onClick={handleUndo}
-                aria-label={t.common.undo}
-                title={`${t.common.undo} (Z)`}
-                className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M9 14 4 9l5-5" />
-                  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-                </svg>
-              </button>
-            )}
-          </div>
-          {dailyDone && (
-            <button
-              type="button"
-              onClick={() => {
-                if (effectiveSavedMode) setSavedMode(false);
-                reopenDayComplete();
-              }}
-              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+      {/* Bottom row outside the card: subtle Undo arrow (left) */}
+      {(lastSkippedUndo || lastRepUndo) && !showDayComplete && (
+        <div className="flex items-center pt-0.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            aria-label={t.common.undo}
+            title={`${t.common.undo} (Z)`}
+            className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
-            </button>
-          )}
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </button>
         </div>
       )}
 
