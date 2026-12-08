@@ -33,6 +33,8 @@ export interface WeakSpotEntry {
 const scheduler = fsrs({
   enable_fuzz: true,
   maximum_interval: 365,
+  learning_steps: ["1m"],
+  relearning_steps: ["10m"],
 });
 
 export const NOOK_TIMEZONE = "America/Sao_Paulo";

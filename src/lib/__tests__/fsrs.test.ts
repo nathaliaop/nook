@@ -1201,15 +1201,15 @@ describe("FSRS binary scheduler & queue", () => {
     const day1 = new Date("2026-12-01T12:00:00Z");
 
     for (const status of ["vocab_prep", "sprint"] as const) {
-      // 1st Right -> pure FSRS (learning step ~10 min, not clamped to +1d)
+      // 1st Right -> graduates straight past the 1m step to 1+ days (no 10m boomerang)
       const r1 = gradeBinaryReview(undefined, `item-${status}`, true, {
         unitStatus: status,
         now: day1,
       });
       expect(r1.sprintRightCount).toBe(1);
-      expect(r1.fsrsCard.scheduled_days).toBe(0);
+      expect(r1.fsrsCard.scheduled_days).toBeGreaterThanOrEqual(1);
 
-      // 2nd Right -> pure FSRS (~2d)
+      // 2nd Right -> grows further on pure FSRS
       const r2 = gradeBinaryReview(r1, `item-${status}`, true, {
         unitStatus: status,
         now: new Date(r1.fsrsCard.due),
@@ -1217,12 +1217,13 @@ describe("FSRS binary scheduler & queue", () => {
       expect(r2.sprintRightCount).toBe(2);
       expect(r2.fsrsCard.scheduled_days).toBeGreaterThanOrEqual(1);
 
-      // Miss -> resets sprintRightCount to 0
+      // Miss -> resets sprintRightCount to 0 and schedules intraday relearning (10m)
       const missed = gradeBinaryReview(r2, `item-${status}`, false, {
         unitStatus: status,
         now: new Date(r2.fsrsCard.due),
       });
       expect(missed.sprintRightCount).toBe(0);
+      expect(missed.fsrsCard.scheduled_days).toBe(0);
 
       // Recover back to 1, 2, 3, 4 on pure FSRS
       let cur = missed;
