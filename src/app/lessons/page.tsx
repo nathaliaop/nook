@@ -294,7 +294,7 @@ export default function LessonsPage() {
     currentStatus: UnitStatus
   ) => {
     if (currentStatus === "locked") {
-      toggleDefiLessonStudied(unitId, lessonIndex, true, "vocab_prep");
+      toggleDefiLessonStudied(unitId, lessonIndex, true, "sprint");
     } else if (currentStatus === "vocab_prep") {
       setDefiLessonMode(unitId, lessonIndex, "sprint");
     } else if (currentStatus === "sprint") {
@@ -464,7 +464,7 @@ export default function LessonsPage() {
                           status={subStatus}
                           label={`${lessonCode} ${rowTitle}`}
                           locale={locale}
-                          supportsVocabPrep
+                          supportsVocabPrep={false}
                           onCycle={() =>
                             cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
                           }
@@ -521,7 +521,7 @@ export default function LessonsPage() {
             );
           }
 
-          const supportsVocabPrep = book.track !== "bkb";
+          const supportsVocabPrep = book.track === "mnn";
 
           return (
             <section
