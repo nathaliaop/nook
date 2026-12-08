@@ -2164,8 +2164,8 @@ export function StudyStream() {
                         aria-hidden="true"
                         className="shrink-0 text-[var(--nook-ink-muted)]"
                       >
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                        <path d="m15 5 4 4" />
                       </svg>
                       <span>{locale === "pt" ? "Editar" : "Edit"}</span>
                     </button>
