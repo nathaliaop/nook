@@ -1356,9 +1356,17 @@ export function StudyStream() {
       ? "Frutificando"
       : "Fruiting"
     : isBloomingBonus
-      ? locale === "pt"
-        ? "Florescendo"
-        : "Blooming"
+      ? keepProgressRatio === 0
+        ? locale === "pt"
+          ? "Brotando"
+          : "Budding"
+        : keepProgressRatio < 0.6
+          ? locale === "pt"
+            ? "Florescendo"
+            : "Blooming"
+          : locale === "pt"
+            ? "Em flor"
+            : "Full bloom"
       : getLocalizedDailyPhrase(todayEffort, locale);
   const sprintRightCount = currentItem
     ? Math.min(
@@ -1614,8 +1622,8 @@ export function StudyStream() {
                   : "Fruiting (all cards for today cleared)"
                 : isBloomingBonus
                   ? locale === "pt"
-                    ? `Florescendo (${keepCleared}/${keepBaseline} restantes concluídos)`
-                    : `Blooming (${keepCleared}/${keepBaseline} remaining cleared)`
+                    ? `${dailyPhrase} (${keepCleared}/${keepBaseline} restantes concluídos)`
+                    : `${dailyPhrase} (${keepCleared}/${keepBaseline} remaining cleared)`
                   : undefined
             }
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
