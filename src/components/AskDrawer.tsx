@@ -245,6 +245,7 @@ export function AskDrawer() {
 
   const [showLogs, setShowLogs] = useState(false);
   const [logTab, setLogTab] = useState<"recent" | "saved">("recent");
+  const [logSearch, setLogSearch] = useState("");
   const [recording, setRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
@@ -757,7 +758,17 @@ export function AskDrawer() {
           <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
             {(() => {
               const savedLogs = askLogs.filter((l) => l.starred);
-              const visibleLogs = logTab === "saved" ? savedLogs : askLogs;
+              const tabLogs = logTab === "saved" ? savedLogs : askLogs;
+              const q = logSearch.trim().toLowerCase();
+              const visibleLogs = q
+                ? tabLogs.filter(
+                    (l) =>
+                      l.title.toLowerCase().includes(q) ||
+                      l.contextLabel.toLowerCase().includes(q) ||
+                      l.language.toLowerCase().includes(q) ||
+                      l.messages.some((m) => m.text.toLowerCase().includes(q))
+                  )
+                : tabLogs;
               return (
                 <>
                   <div className="flex items-center justify-between gap-2">
@@ -787,15 +798,55 @@ export function AskDrawer() {
                     </div>
                   </div>
 
+                  {tabLogs.length > 0 && (
+                    <div className="relative">
+                      <svg
+                        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nook-ink-subtle)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg>
+                      <input
+                        type="text"
+                        value={logSearch}
+                        onChange={(e) => setLogSearch(e.target.value)}
+                        placeholder={isPt ? "Buscar conversas..." : "Search chats..."}
+                        aria-label={isPt ? "Buscar conversas" : "Search chats"}
+                        className="w-full rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] py-1.5 pl-8 pr-7 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      />
+                      {logSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setLogSearch("")}
+                          aria-label={isPt ? "Limpar busca" : "Clear search"}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {visibleLogs.length === 0 ? (
                     <p className="py-6 text-center text-xs text-[var(--nook-ink-muted)]">
-                      {logTab === "saved"
+                      {q
                         ? isPt
-                          ? "Toque na estrela em qualquer conversa para mantê-la salva aqui."
-                          : "Tap the star on any chat to keep it saved here."
-                        : isPt
-                          ? "Suas conversas recentes do Perguntar ao nook aparecem aqui."
-                          : "Your recent Ask nook chats appear here."}
+                          ? "Nenhuma conversa encontrada."
+                          : "No matching chats found."
+                        : logTab === "saved"
+                          ? isPt
+                            ? "Toque na estrela em qualquer conversa para mantê-la salva aqui."
+                            : "Tap the star on any chat to keep it saved here."
+                          : isPt
+                            ? "Suas conversas recentes do Perguntar ao nook aparecem aqui."
+                            : "Your recent Ask nook chats appear here."}
                     </p>
                   ) : (
                     <div className="space-y-2">
