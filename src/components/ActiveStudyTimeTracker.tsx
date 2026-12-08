@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
@@ -10,20 +10,26 @@ import type { StudyTimeCategory } from "@/types/nook";
 const TICK_MS = 5_000;
 const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
+const LESSON_PRACTICE_EVENT = "nook:lesson-practice";
+
+export function dispatchLessonPracticeActive(active: boolean) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(LESSON_PRACTICE_EVENT, { detail: { active } }));
+}
 
 function resolveCategory(
   pathname: string | null,
   tabParam: string | null,
-  dailyGoalDone: boolean
+  dailyGoalDone: boolean,
+  lessonPracticeActive: boolean
 ): StudyTimeCategory | null {
   if (!pathname) return null;
-  if (
-    pathname === "/" ||
-    pathname === "/lessons" ||
-    pathname.startsWith("/lessons/") ||
-    pathname === "/weak-spots"
-  ) {
+  if (pathname === "/") {
     return dailyGoalDone ? "extra_study" : "study";
+  }
+  if (pathname === "/weak-spots") return "weak_spots";
+  if (pathname === "/lessons" || pathname.startsWith("/lessons/")) {
+    return lessonPracticeActive ? "lesson_practice" : "lesson_recap";
   }
   if (pathname === "/chat") return "chat";
   if (pathname === "/essays") return "essay";
@@ -38,7 +44,8 @@ function resolveCategory(
 
 /**
  * Quiet background active-time tracker.
- * Counts active seconds across Daily goal, Extra study, Read, Watch, Chat, and Essays,
+ * Counts active seconds across Study, Extra study, Lessons (granularly stored as
+ * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, and Essays,
  * waiting for real interaction before counting and pausing when idle or hidden.
  * For Watch, listens to exact YouTube iframe play/pause state so long videos
  * count every playing second and stop immediately on pause or end.
@@ -48,6 +55,20 @@ export function ActiveStudyTimeTracker() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
   const { hydrated, state, recordStudyTime } = useNook();
+  const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
+
+  useEffect(() => {
+    const onLessonPractice = (event: Event) => {
+      const active = Boolean(
+        (event as CustomEvent<{ active?: boolean }>).detail?.active
+      );
+      setLessonPracticeActive(active);
+    };
+    window.addEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
+    return () => {
+      window.removeEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
+    };
+  }, []);
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort);
   const dailyGoalDone =
@@ -55,7 +76,12 @@ export function ActiveStudyTimeTracker() {
     (state.dailyEffort.dailyStageAwarded ||
       state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET);
 
-  const category = resolveCategory(pathname, tabParam, dailyGoalDone);
+  const category = resolveCategory(
+    pathname,
+    tabParam,
+    dailyGoalDone,
+    lessonPracticeActive
+  );
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
@@ -86,8 +112,10 @@ export function ActiveStudyTimeTracker() {
     };
 
     const prevCategory = categoryRef.current;
-    const isGoalTransition =
-      prevCategory === "study" && category === "extra_study";
+    const isSeamlessTransition =
+      (prevCategory === "study" && category === "extra_study") ||
+      (prevCategory === "lesson_recap" && category === "lesson_practice") ||
+      (prevCategory === "lesson_practice" && category === "lesson_recap");
 
     // Flush previous category before switching
     if (prevCategory !== category) {
@@ -96,9 +124,10 @@ export function ActiveStudyTimeTracker() {
     }
 
     const now = Date.now();
-    // Preserve active session seamlessly when crossing from Daily goal into Extra study;
-    // otherwise wait for real interaction before counting on a new route.
-    if (!isGoalTransition) {
+    // Preserve active session seamlessly when crossing from Study into Extra study
+    // or toggling between a lesson recap and its practice deck; otherwise wait for
+    // real interaction before counting on a new route.
+    if (!isSeamlessTransition) {
       lastInteractionRef.current = 0;
     }
     watchPlayingRef.current = false;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { dispatchLessonPracticeActive } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
 import {
   formatInputLimitWarning,
@@ -138,6 +139,13 @@ export function LessonPracticeDeck({
   const isPt = locale === "pt";
   const audioAutoPlayActive = canListen && autoPlayAudio;
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    dispatchLessonPracticeActive(true);
+    return () => {
+      dispatchLessonPracticeActive(false);
+    };
+  }, []);
 
   const availableFilters = useMemo(() => {
     const groups = new Set(items.map(classifyItem));

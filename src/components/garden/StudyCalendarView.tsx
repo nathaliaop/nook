@@ -22,10 +22,8 @@ import {
   getYearDateKeys,
   isCalendarDayActive,
   parseDateKey,
-  STUDY_TIME_CATEGORIES,
   summarizeCalendarRange,
 } from "@/lib/study-calendar";
-import type { StudyTimeCategory } from "@/types/nook";
 import {
   CalendarDayIconStack,
   CalendarGlyph,
@@ -559,29 +557,51 @@ export function StudyCalendarView() {
 
       {/* Calm Day Journal Card below the Month grid */}
       {viewMode === "month" && (() => {
-        const timeEntries = selectedDay
-          ? STUDY_TIME_CATEGORIES.map((cat) => ({
-              cat,
-              seconds: selectedDay.timeSeconds[cat] ?? 0,
-            })).filter((e) => e.seconds >= 1)
+        const lessonsSeconds = selectedDay
+          ? (selectedDay.timeSeconds.lesson_recap ?? 0) +
+            (selectedDay.timeSeconds.lesson_practice ?? 0) +
+            (selectedDay.timeSeconds.weak_spots ?? 0)
+          : 0;
+        const timeEntries: Array<{ key: string; label: string; seconds: number }> = selectedDay
+          ? [
+              {
+                key: "study",
+                label: isPt ? "Estudo" : "Study",
+                seconds: selectedDay.timeSeconds.study ?? 0,
+              },
+              {
+                key: "extra_study",
+                label: isPt ? "Estudo extra" : "Extra study",
+                seconds: selectedDay.timeSeconds.extra_study ?? 0,
+              },
+              {
+                key: "lessons",
+                label: isPt ? "Lições" : "Lessons",
+                seconds: lessonsSeconds,
+              },
+              {
+                key: "read",
+                label: isPt ? "Leitura" : "Read",
+                seconds: selectedDay.timeSeconds.read ?? 0,
+              },
+              {
+                key: "watch",
+                label: isPt ? "Assistir" : "Watch",
+                seconds: selectedDay.timeSeconds.watch ?? 0,
+              },
+              {
+                key: "chat",
+                label: isPt ? "Conversa" : "Chat",
+                seconds: selectedDay.timeSeconds.chat ?? 0,
+              },
+              {
+                key: "essay",
+                label: isPt ? "Redação" : "Essays",
+                seconds: selectedDay.timeSeconds.essay ?? 0,
+              },
+            ].filter((e) => e.seconds >= 1)
           : [];
         const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 1);
-        const timeLabel = (cat: StudyTimeCategory) => {
-          switch (cat) {
-            case "study":
-              return isPt ? "Estudo" : "Study";
-            case "extra_study":
-              return isPt ? "Estudo extra" : "Extra study";
-            case "read":
-              return isPt ? "Leitura" : "Read";
-            case "watch":
-              return isPt ? "Assistir" : "Watch";
-            case "chat":
-              return isPt ? "Conversa" : "Chat";
-            case "essay":
-              return isPt ? "Redação" : "Essays";
-          }
-        };
 
         return (
           <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
@@ -625,8 +645,8 @@ export function StudyCalendarView() {
             {hasStudyTime && timeBreakdownOpen && timeEntries.length > 0 && (
               <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
                 {timeEntries.map((entry) => (
-                  <span key={entry.cat}>
-                    {timeLabel(entry.cat)}{" "}
+                  <span key={entry.key}>
+                    {entry.label}{" "}
                     <strong className="font-medium text-[var(--nook-ink)]">
                       {formatStudyDuration(entry.seconds)}
                     </strong>
