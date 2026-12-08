@@ -161,7 +161,6 @@ import type {
 } from "@/types/nook";
 
 const STORAGE_KEY = "nook_v1_state";
-const DAY_COMPLETE_DISMISSED_KEY = "nook_day_complete_dismissed_v1";
 const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
@@ -494,7 +493,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
-  const [dismissedDayDate, setDismissedDayDate] = useState<string | null>(null);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
   const dismissSpecialBloom = useCallback(() => {
@@ -914,8 +912,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setCanListenState(savedPrefs.canListen);
       setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
       try {
-        const dismissed = window.sessionStorage.getItem(DAY_COMPLETE_DISMISSED_KEY);
-        if (dismissed) setDismissedDayDate(dismissed);
         const today = todayIsoDate(liveNow);
         const yesterday = previousIsoDate(liveNow);
         const rawWater = window.localStorage.getItem(DAILY_PLANT_WATER_KEY);
@@ -1912,15 +1908,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ),
     [state.gardenActive, studiedLanguages]
   );
-  const hasUndismissedDayComplete =
-    hydrated &&
-    state.dailyEffort.studyDate === todayKey &&
-    state.dailyEffort.dailyStageAwarded &&
-    dismissedDayDate !== todayKey;
   const effectiveDayJustCompleted =
-    dayJustCompleted ||
-    hasPendingActiveBloom ||
-    (hasUndismissedDayComplete && !focusUnitId);
+    dayJustCompleted || hasPendingActiveBloom;
 
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
@@ -1930,10 +1919,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
-    const dismissedDate =
-      prev.dailyEffort.dailyStageAwarded && prev.dailyEffort.studyDate
-        ? prev.dailyEffort.studyDate
-        : resolveEffectiveStudyDate(prev.dailyEffort, now);
     const nextBlooms = [...prev.gardenBlooms];
     let nextActive: GardenActiveState = { ...prev.gardenActive };
     const createdBlooms: GardenBloomEvent[] = [];
@@ -1993,9 +1978,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
     setDailyPlantGrowthRecord({ date: "", growths: {} });
-    setDismissedDayDate(dismissedDate);
     try {
-      window.sessionStorage.setItem(DAY_COMPLETE_DISMISSED_KEY, dismissedDate);
       window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
     } catch {
       // Ignore storage write errors
@@ -2017,13 +2000,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const reopenDayComplete = useCallback(() => {
-    setDismissedDayDate(null);
     setDayJustCompleted(true);
-    try {
-      window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
-    } catch {
-      // Ignore storage write errors
-    }
   }, []);
 
   const startTomorrowEarly = (): string | null => {
@@ -2050,9 +2027,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setDayJustCompleted(false);
     setActiveBloomedSpecies(null);
     setDailyPlantGrowthRecord({ date: "", growths: {} });
-    setDismissedDayDate(null);
     try {
-      window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
       window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
     } catch {
       // Ignore storage errors
@@ -3481,12 +3456,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setClientNow(new Date());
       setDayJustCompleted(false);
       setActiveBloomedSpecies(null);
-      setDismissedDayDate(null);
-      try {
-        window.sessionStorage.removeItem(DAY_COMPLETE_DISMISSED_KEY);
-      } catch {
-        // Ignore storage write errors
-      }
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
       if (reading?.readingProgress || reading?.customReadings || reading?.customVideos) {
