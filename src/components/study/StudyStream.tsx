@@ -1511,19 +1511,6 @@ export function StudyStream() {
             </div>
           )}
 
-          {dailyDone && !showDayComplete && (
-            <button
-              type="button"
-              onClick={() => {
-                if (effectiveSavedMode) setSavedMode(false);
-                reopenDayComplete();
-              }}
-              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
-            >
-              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
-            </button>
-          )}
-
           <Link
             href="/garden"
             title={
@@ -1715,6 +1702,19 @@ export function StudyStream() {
               {dailyPhrase}
             </span>
           </Link>
+
+          {dailyDone && !showDayComplete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (effectiveSavedMode) setSavedMode(false);
+                reopenDayComplete();
+              }}
+              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
+            >
+              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
+            </button>
+          )}
         </div>
       </div>
 
