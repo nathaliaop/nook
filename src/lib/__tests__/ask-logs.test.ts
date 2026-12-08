@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
-  MAX_RECENT_ASK_LOGS,
   sanitizeAskLogs,
   toggleAskLogStar,
   upsertAskLogEntry,
@@ -26,7 +25,7 @@ describe("Ask nook auto-log and starred favorites", () => {
     expect(longTitle.endsWith("…")).toBe(true);
   });
 
-  it("caps unstarred recent logs at 30 while preserving all starred favorites indefinitely", () => {
+  it("preserves both starred favorites and unstarred recent chats indefinitely without capping", () => {
     let logs: AskLogEntry[] = [];
 
     // Create 1 starred favorite early on
@@ -60,11 +59,12 @@ describe("Ask nook auto-log and starred favorites", () => {
       });
     }
 
-    // Starred favorite survives + exactly MAX_RECENT_ASK_LOGS unstarred remain
+    // Both starred favorite and all 35 unstarred recent chats survive, newest first
     expect(logs.some((l) => l.id === "fav-1" && l.starred)).toBe(true);
     const unstarred = logs.filter((l) => !l.starred);
-    expect(unstarred.length).toBe(MAX_RECENT_ASK_LOGS);
+    expect(unstarred.length).toBe(35);
     expect(unstarred[0].id).toBe("recent-35");
+    expect(unstarred[34].id).toBe("recent-1");
   });
 
   it("updates an existing thread in place preserving its starred status and deletes cleanly", () => {

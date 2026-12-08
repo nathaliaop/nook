@@ -1,6 +1,5 @@
 import type { AskLogEntry, AskLogMessage, Language } from "@/types/nook";
 
-export const MAX_RECENT_ASK_LOGS = 30;
 const MAX_TITLE_CHARS = 58;
 
 /**
@@ -26,7 +25,7 @@ export function deriveAskLogTitle(firstUserText: string, contextLabel?: string):
 
 /**
  * Insert or update an Ask log entry, keeping newest first.
- * Starred entries are preserved indefinitely; unstarred recent entries are capped at MAX_RECENT_ASK_LOGS.
+ * All chats (both Recent and Saved/starred) are preserved indefinitely.
  */
 export function upsertAskLogEntry(
   logs: AskLogEntry[] | undefined,
@@ -56,17 +55,9 @@ export function upsertAskLogEntry(
     messages: entry.messages.map((m) => ({ id: m.id, role: m.role, text: m.text })),
   };
 
-  const merged = [nextItem, ...list.filter((item) => item.id !== entry.id)].sort((a, b) =>
+  return [nextItem, ...list.filter((item) => item.id !== entry.id)].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
   );
-
-  // Preserve all starred logs; cap only unstarred recent logs at MAX_RECENT_ASK_LOGS
-  let unstarredSeen = 0;
-  return merged.filter((item) => {
-    if (item.starred) return true;
-    unstarredSeen += 1;
-    return unstarredSeen <= MAX_RECENT_ASK_LOGS;
-  });
 }
 
 export function toggleAskLogStar(
