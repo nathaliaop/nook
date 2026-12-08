@@ -162,7 +162,7 @@ export function GardenCardStats() {
     { key: "vocab", label: "Vocab" },
     { key: "sprint", label: "Sprint" },
     { key: "maint", label: isPt ? "Manut." : "Maint" },
-    ...(isAdmin ? [{ key: "external" as const, label: isPt ? "Externos" : "External" }] : []),
+    ...(isAdmin ? [{ key: "external" as const, label: isPt ? "Externo" : "External" }] : []),
   ];
 
   const activeTotal =
@@ -331,7 +331,7 @@ export function GardenCardStats() {
               {isAdmin && wExternalAll > 0 && (
                 <div
                   style={{ width: `${wExternalAll}%`, backgroundColor: ramp[4] }}
-                  title={`${isPt ? "Externos" : "External"}: ${externalStats.reviewed}`}
+                  title={`${isPt ? "Externo" : "External"}: ${externalStats.reviewed}`}
                 />
               )}
             </div>
@@ -393,7 +393,7 @@ export function GardenCardStats() {
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: ramp[4] }}
                     />
-                    <span>{isPt ? "Externos" : "External"}</span>
+                    <span>{isPt ? "Externo" : "External"}</span>
                   </span>
                   <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                     {formatNum(externalStats.reviewed, locale)}{" "}
