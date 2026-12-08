@@ -18,7 +18,7 @@ import { MNN_FULL_VOCAB_ITEMS, MNN_SPEAK_ITEMS } from "./seed-mnn-full";
 import { MNN_GRAMMAR_STUDY_ITEMS } from "./seed-mnn-grammar";
 import { parseRubySegments } from "./seed-helpers";
 import { attachExerciseVariants } from "@/lib/exercise-variants";
-import { ACTIVE_UNIT_EXERCISE_VARIANTS } from "./exercise-variants-active";
+import { ALL_EXERCISE_VARIANTS } from "./exercise-variants-catalog";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -407,7 +407,7 @@ export const SEED_STUDY_ITEMS: StudyItem[] = attachExerciseVariants(
     ...CLASS_NOTES_STUDY_ITEMS,
     ...EARLIER_LESSONS_STUDY_ITEMS,
   ]),
-  ACTIVE_UNIT_EXERCISE_VARIANTS
+  ALL_EXERCISE_VARIANTS
 );
 
 /**

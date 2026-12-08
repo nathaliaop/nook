@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyCard } from "ts-fsrs";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
-import { ACTIVE_UNIT_EXERCISE_VARIANTS } from "@/data/exercise-variants-active";
+import { ALL_EXERCISE_VARIANTS } from "@/data/exercise-variants-catalog";
 import {
   getExerciseVariantIndex,
   resolveExerciseVariant,
@@ -86,49 +86,49 @@ describe("exercise-variants rotation", () => {
     expect((v1.payload as ClozePayload).askHint).toBe((v0.payload as ClozePayload).askHint);
   });
 
-  it("attaches valid 3+ prompt pools to all 31 grammar cards in mnn-33, mnn-34, defi-3-5, defi-3-6", () => {
-    const activeUnits = new Set(["mnn-33", "mnn-34", "defi-3-5", "defi-3-6"]);
+  it("attaches valid 3+ prompt pools to all 492 grammar cards across the full catalog", () => {
     const grammarTypes = new Set(["cloze", "transform", "nuance", "produce"]);
-    const activeGrammar = SEED_STUDY_ITEMS.filter(
-      (i) => activeUnits.has(i.unitId) && grammarTypes.has(i.exerciseType)
-    );
+    const allGrammar = SEED_STUDY_ITEMS.filter((i) => grammarTypes.has(i.exerciseType));
 
-    expect(activeGrammar.length).toBe(31);
+    expect(allGrammar.length).toBe(492);
 
     // Every registry key should match an actual seed item
     const seedIds = new Set(SEED_STUDY_ITEMS.map((i) => i.id));
-    for (const key of Object.keys(ACTIVE_UNIT_EXERCISE_VARIANTS)) {
+    for (const key of Object.keys(ALL_EXERCISE_VARIANTS)) {
       expect(seedIds.has(key)).toBe(true);
     }
 
-    for (const item of activeGrammar) {
+    for (const item of allGrammar) {
       if (item.exerciseType === "cloze") {
         const p = item.payload as ClozePayload;
-        expect(p.variants?.length ?? 0).toBeGreaterThanOrEqual(2);
+        expect(p.variants?.length ?? 0, `cloze ${item.id}`).toBeGreaterThanOrEqual(2);
         for (const v of p.variants ?? []) {
-          expect(v.acceptedAnswers.length).toBeGreaterThan(0);
-          expect(v.baseVerb.trim().length).toBeGreaterThan(0);
+          expect(v.acceptedAnswers.length, `cloze ${item.id}`).toBeGreaterThan(0);
+          expect(v.answerDisplay.trim().length, `cloze ${item.id}`).toBeGreaterThan(0);
         }
       } else if (item.exerciseType === "transform") {
         const p = item.payload as TransformPayload;
-        expect(p.variants?.length ?? 0).toBeGreaterThanOrEqual(2);
+        expect(p.variants?.length ?? 0, `transform ${item.id}`).toBeGreaterThanOrEqual(2);
         for (const v of p.variants ?? []) {
-          expect(v.sourceSentence.trim().length).toBeGreaterThan(0);
-          expect(v.sampleAnswer.trim().length).toBeGreaterThan(0);
+          expect(v.sourceSentence.trim().length, `transform ${item.id}`).toBeGreaterThan(0);
+          expect(v.sampleAnswer.trim().length, `transform ${item.id}`).toBeGreaterThan(0);
         }
       } else if (item.exerciseType === "nuance") {
         const p = item.payload as NuancePayload;
-        expect(p.variants?.length ?? 0).toBeGreaterThanOrEqual(2);
+        expect(p.variants?.length ?? 0, `nuance ${item.id}`).toBeGreaterThanOrEqual(2);
         for (const v of p.variants ?? []) {
-          expect(v.options.filter((o) => o.correct).length).toBe(1);
-          expect(v.options.filter((o) => !o.correct).length).toBeGreaterThanOrEqual(1);
+          expect(v.options.filter((o) => o.correct).length, `nuance ${item.id}`).toBe(1);
+          expect(
+            v.options.filter((o) => !o.correct).length,
+            `nuance ${item.id}`
+          ).toBeGreaterThanOrEqual(1);
         }
       } else if (item.exerciseType === "produce") {
         const p = item.payload as ProducePayload;
-        expect(p.variants?.length ?? 0).toBeGreaterThanOrEqual(2);
+        expect(p.variants?.length ?? 0, `produce ${item.id}`).toBeGreaterThanOrEqual(2);
         for (const v of p.variants ?? []) {
-          expect(v.cue.trim().length).toBeGreaterThan(0);
-          expect(v.sampleAnswer.trim().length).toBeGreaterThan(0);
+          expect(v.cue.trim().length, `produce ${item.id}`).toBeGreaterThan(0);
+          expect(v.sampleAnswer.trim().length, `produce ${item.id}`).toBeGreaterThan(0);
         }
       }
     }
