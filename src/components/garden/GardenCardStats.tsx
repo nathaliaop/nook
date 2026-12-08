@@ -213,10 +213,10 @@ export function GardenCardStats() {
       total
     );
     const activeSteps = [
-      { idx: 0, count: steps[0], color: ramp[4], width: w0 },
-      { idx: 1, count: steps[1], color: ramp[3], width: w1 },
-      { idx: 2, count: steps[2], color: ramp[2], width: w2 },
-      { idx: 3, count: steps[3], color: ramp[0], width: w3 },
+      { idx: 0, label: isPt ? "Errados" : "Missed", mono: false, count: steps[0], color: ramp[4], width: w0 },
+      { idx: 1, label: "1/4", mono: true, count: steps[1], color: ramp[3], width: w1 },
+      { idx: 2, label: "2/4", mono: true, count: steps[2], color: ramp[2], width: w2 },
+      { idx: 3, label: "3/4", mono: true, count: steps[3], color: ramp[0], width: w3 },
     ];
 
     return (
@@ -231,7 +231,7 @@ export function GardenCardStats() {
               <div
                 key={s.idx}
                 style={{ width: `${s.width}%`, backgroundColor: s.color }}
-                title={`${s.idx}x: ${s.count}`}
+                title={`${s.label}: ${s.count}`}
               />
             ) : null
           )}
@@ -245,7 +245,7 @@ export function GardenCardStats() {
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className="font-mono">{s.idx}x</span>
+                <span className={s.mono ? "font-mono" : undefined}>{s.label}</span>
               </span>
               <span className="font-mono tabular-nums text-[var(--nook-ink)]">
                 {formatNum(s.count, locale)}{" "}
