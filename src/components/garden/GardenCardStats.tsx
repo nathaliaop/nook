@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { computeCardLifecycleStats } from "@/lib/fsrs";
+import { computeCardLifecycleStats, isNewStudyItem } from "@/lib/fsrs";
 import { koreaderCardMatchesCoreLanguage } from "@/lib/koreader-study";
 import {
   canonicalizeBcp47Tag,
@@ -95,12 +95,15 @@ export function GardenCardStats() {
     if (!showExternal || koreaderSync.languages.length === 0) {
       return {
         total: 0,
+        reviewed: 0,
+        unreviewed: 0,
         byLanguage: [] as Array<{ tag: string; label: string; count: number }>,
       };
     }
     const allowedLanguages = new Set(koreaderSync.languages);
     const countsByLang = new Map<string, number>();
     let total = 0;
+    let reviewed = 0;
 
     for (const card of koreaderCards) {
       const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
@@ -112,6 +115,9 @@ export function GardenCardStats() {
         continue;
       }
       total += 1;
+      if (!isNewStudyItem(state.reviewStates[card.external_id])) {
+        reviewed += 1;
+      }
       countsByLang.set(canonical, (countsByLang.get(canonical) ?? 0) + 1);
     }
 
@@ -125,22 +131,32 @@ export function GardenCardStats() {
 
     return {
       total,
+      reviewed,
+      unreviewed: Math.max(0, total - reviewed),
       byLanguage,
     };
-  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal]);
+  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal, state.reviewStates]);
 
   const allTotal = stats.totalUnlocked + (showExternal ? externalStats.total : 0);
   if (allTotal === 0) return null;
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
   const maintTotal = reviewedMaintTotal + stats.unreviewed;
+  const vocabReviewed = Math.max(0, stats.vocabPrep - stats.vocabPrepUnreviewed);
+  const sprintReviewed = Math.max(0, stats.sprint - stats.sprintUnreviewed);
+  const allUnreviewed =
+    stats.unreviewed +
+    stats.sprintUnreviewed +
+    stats.vocabPrepUnreviewed +
+    (showExternal ? externalStats.unreviewed : 0);
 
   const [wVocabAll, wSprintAll, wMaintAll, wExternalAll] = computeBarWidths(
     [
-      stats.vocabPrep,
-      stats.sprint,
-      maintTotal,
-      showExternal ? externalStats.total : 0,
+      vocabReviewed,
+      sprintReviewed,
+      reviewedMaintTotal,
+      showExternal ? externalStats.reviewed : 0,
+      allUnreviewed,
     ],
     allTotal
   );
@@ -286,50 +302,57 @@ export function GardenCardStats() {
               );
             })}
           </div>
-          <span className="truncate font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
+          <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
             {formatNum(activeTotal, locale)} total
+            {effectiveTab === "all" && allUnreviewed > 0 && (
+              <>
+                {" "}
+                ({formatNum(allUnreviewed, locale)}{" "}
+                {isPt ? "não revisados" : "unreviewed"})
+              </>
+            )}
           </span>
         </div>
 
         {effectiveTab === "all" && (
           <div className="space-y-3">
-            {/* Solid sage-green bar across all bucket totals */}
+            {/* Solid sage-green bar for reviewed cards with empty track for unreviewed */}
             <div
               className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
               role="img"
               aria-label={
                 isPt
-                  ? `${allTotal} cartões no total`
-                  : `${allTotal} total cards`
+                  ? `${allTotal} cartões no total, ${allUnreviewed} não revisados`
+                  : `${allTotal} total cards, ${allUnreviewed} unreviewed`
               }
             >
               {wVocabAll > 0 && (
                 <div
                   style={{ width: `${wVocabAll}%`, backgroundColor: ramp[0] }}
-                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${stats.vocabPrep}`}
+                  title={`${isPt ? "Vocabulário" : "Vocab prep"}: ${vocabReviewed}/${stats.vocabPrep}`}
                 />
               )}
               {wSprintAll > 0 && (
                 <div
                   style={{ width: `${wSprintAll}%`, backgroundColor: ramp[2] }}
-                  title={`Sprint: ${stats.sprint}`}
+                  title={`Sprint: ${sprintReviewed}/${stats.sprint}`}
                 />
               )}
               {wMaintAll > 0 && (
                 <div
                   style={{ width: `${wMaintAll}%`, backgroundColor: ramp[3] }}
-                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${maintTotal}`}
+                  title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}/${maintTotal}`}
                 />
               )}
               {showExternal && wExternalAll > 0 && (
                 <div
                   style={{ width: `${wExternalAll}%`, backgroundColor: ramp[4] }}
-                  title={`${isPt ? "Externo" : "External"}: ${externalStats.total}`}
+                  title={`${isPt ? "Externo" : "External"}: ${externalStats.reviewed}/${externalStats.total}`}
                 />
               )}
             </div>
 
-            {/* Borderless top-level rows showing total cards in each bucket */}
+            {/* Borderless top-level rows showing reviewed/total in each bucket */}
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between py-0.5">
                 <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
@@ -340,9 +363,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(stats.vocabPrep, locale)}{" "}
+                  {formatNum(vocabReviewed, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(stats.vocabPrep, allTotal, locale)})
+                    /{formatNum(stats.vocabPrep, locale)}
                   </span>
                 </span>
               </div>
@@ -356,9 +379,9 @@ export function GardenCardStats() {
                   <span>Sprint</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(stats.sprint, locale)}{" "}
+                  {formatNum(sprintReviewed, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(stats.sprint, allTotal, locale)})
+                    /{formatNum(stats.sprint, locale)}
                   </span>
                 </span>
               </div>
@@ -372,9 +395,9 @@ export function GardenCardStats() {
                   <span>{isPt ? "Manutenção" : "Maintenance"}</span>
                 </span>
                 <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                  {formatNum(maintTotal, locale)}{" "}
+                  {formatNum(reviewedMaintTotal, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    ({formatPct(maintTotal, allTotal, locale)})
+                    /{formatNum(maintTotal, locale)}
                   </span>
                 </span>
               </div>
@@ -389,9 +412,9 @@ export function GardenCardStats() {
                     <span>{isPt ? "Externo" : "External"}</span>
                   </span>
                   <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                    {formatNum(externalStats.total, locale)}{" "}
+                    {formatNum(externalStats.reviewed, locale)}
                     <span className="text-[var(--nook-ink-muted)]">
-                      ({formatPct(externalStats.total, allTotal, locale)})
+                      /{formatNum(externalStats.total, locale)}
                     </span>
                   </span>
                 </div>
