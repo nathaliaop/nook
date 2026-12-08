@@ -1590,7 +1590,7 @@ export function StudyStream() {
                   </>
                 ) : isBloomingBonus ? (
                   <>
-                    {/* Progressive 5-petal blossom across all remaining cards today */}
+                    {/* Ghost 5-petal flower silhouette filling in petal by petal across remaining cards today */}
                     {Array.from({ length: 5 }, (_, idx) => {
                       const start = idx / 5;
                       const end = (idx + 1) / 5;
@@ -1598,15 +1598,31 @@ export function StudyStream() {
                         0,
                         Math.min(1, (keepProgressRatio - start) / (end - start))
                       );
-                      if (p <= 0) return null;
                       const angle = -90 + idx * 72;
-                      const scale = 0.45 + 0.55 * p;
-                      const opacity = 0.4 + 0.6 * p;
+                      if (p <= 0) {
+                        return (
+                          <g
+                            key={idx}
+                            transform={`translate(32 32) rotate(${angle}) translate(0 -14.5)`}
+                            opacity="0.45"
+                          >
+                            <ellipse
+                              cx="0"
+                              cy="0"
+                              rx="6.8"
+                              ry="10.2"
+                              fill="none"
+                              stroke="var(--nook-border-strong)"
+                              strokeWidth="2.6"
+                            />
+                          </g>
+                        );
+                      }
+                      const scale = 0.78 + 0.22 * p;
                       return (
                         <g
                           key={idx}
                           transform={`translate(32 32) rotate(${angle}) translate(0 -15) scale(${scale.toFixed(2)})`}
-                          opacity={opacity.toFixed(2)}
                         >
                           <ellipse
                             cx="0"
@@ -1623,7 +1639,7 @@ export function StudyStream() {
                     <circle
                       cx="32"
                       cy="32"
-                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.5}
+                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.6}
                       fill={keepProgressRatio >= 0.85 ? "var(--nook-warn)" : "var(--nook-accent)"}
                     />
                   </>
