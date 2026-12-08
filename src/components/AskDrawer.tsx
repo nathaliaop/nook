@@ -1009,7 +1009,7 @@ export function AskDrawer() {
           )}
 
           {(error || micError) && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-end gap-1.5">
               <div className="min-w-0 flex-1 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
                 {micError ?? error}
               </div>
@@ -1019,7 +1019,7 @@ export function AskDrawer() {
                   onClick={() => void retryLastQuestion()}
                   title={isPt ? "Tentar novamente" : "Retry"}
                   aria-label={isPt ? "Tentar novamente" : "Retry"}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                  className="inline-flex h-6 w-6 -mb-1.5 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                 >
                   <svg
                     width="14"
@@ -1031,7 +1031,6 @@ export function AskDrawer() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="rotate-45"
                   >
                     <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                     <polyline points="21 3 21 9 15 9" />
