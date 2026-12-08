@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
 import {
   CURRICULUM_UNITS,
   INITIAL_GARDEN_BLOOMS,
@@ -1107,10 +1108,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [hydrated, syncDownForUser]);
 
   // Persist every rep & state mutation immediately to localStorage
+  // (Ask logs are trimmed to newest 50 recent + all starred for local cache; full history lives in Supabase)
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const stateForCache: NookStoreState = state.settings.askLogs
+        ? {
+            ...state,
+            settings: {
+              ...state.settings,
+              askLogs: trimAskLogsForLocalCache(state.settings.askLogs),
+            },
+          }
+        : state;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateForCache));
     } catch {
       // Ignore quota errors
     }

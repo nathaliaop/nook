@@ -15,7 +15,10 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
+  LOCAL_CACHE_RECENT_ASK_LOGS,
+  mergeAskLogs,
   toggleAskLogStar,
+  trimAskLogsForLocalCache,
   upsertAskLogEntry,
 } from "@/lib/ask-logs";
 import {
@@ -27,6 +30,14 @@ import {
   type AskThreadStore,
 } from "@/lib/ask-threads";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  deleteAskLogRow,
+  fetchInitialAskLogs,
+  fetchOlderAskLogs,
+  upsertAskLogRow,
+  upsertAskLogsBatch,
+} from "@/lib/supabase/sync";
 import { summarizeWeakSpotLabels } from "@/lib/weak-spots-grouping";
 import type { AskLogEntry, Language } from "@/types/nook";
 
@@ -124,6 +135,9 @@ interface AskContextValue {
   retryLastQuestion: () => Promise<void>;
   askLogs: AskLogEntry[];
   activeLogEntry: AskLogEntry | null;
+  hasMoreOlderLogs: boolean;
+  loadingOlderLogs: boolean;
+  loadOlderLogs: () => Promise<void>;
   toggleStarLog: (logId: string) => void;
   deleteLog: (logId: string) => void;
   openLogEntry: (logId: string) => void;
@@ -223,7 +237,7 @@ function getDefaultRouteContext(
 
 export function AskProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const { state, units, langFilter, weakSpots, aiAllowed, saveAskLogs } = useNook();
+  const { state, units, langFilter, weakSpots, aiAllowed, cloudUser, saveAskLogs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -258,11 +272,97 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState("");
   const [quotedText, setQuotedText] = useState<string | null>(null);
   const threadGenRef = useRef<Record<string, number>>({});
-  const askLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
+
+  // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
+  const [olderRemoteLogs, setOlderRemoteLogs] = useState<AskLogEntry[]>([]);
+  const [hasMoreOlderLogs, setHasMoreOlderLogs] = useState(false);
+  const [loadingOlderLogs, setLoadingOlderLogs] = useState(false);
+
+  const localAskLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
+  const askLogs = useMemo(
+    () => (olderRemoteLogs.length > 0 ? mergeAskLogs(localAskLogs, olderRemoteLogs) : localAskLogs),
+    [localAskLogs, olderRemoteLogs]
+  );
   const askLogsRef = useRef<AskLogEntry[]>(askLogs);
   React.useEffect(() => {
     askLogsRef.current = askLogs;
   }, [askLogs]);
+
+  // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in
+  // and backfill any pre-existing local-only logs once.
+  const syncedAskLogsUserRef = useRef<string | null>(null);
+  React.useEffect(() => {
+    const userId = cloudUser?.id ?? null;
+    if (!userId || !isSupabaseConfigured()) {
+      syncedAskLogsUserRef.current = null;
+      setOlderRemoteLogs([]);
+      setHasMoreOlderLogs(false);
+      return;
+    }
+    if (syncedAskLogsUserRef.current === userId) return;
+    syncedAskLogsUserRef.current = userId;
+
+    let cancelled = false;
+    const client = createSupabaseBrowserClient();
+    if (!client) return;
+
+    void fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS)
+      .then((res) => {
+        if (cancelled || !res.tableAvailable) return;
+        const currentLocal = askLogsRef.current;
+        const remoteIds = new Set(res.logs.map((l) => l.id));
+        const localOnly = currentLocal.filter((l) => !remoteIds.has(l.id));
+        if (localOnly.length > 0) {
+          void upsertAskLogsBatch(client, userId, localOnly).catch((err) => {
+            console.error("[ask-logs] backfill failed:", err);
+          });
+        }
+        const merged = mergeAskLogs(res.logs, currentLocal);
+        setHasMoreOlderLogs(res.hasMoreOlder);
+        askLogsRef.current = merged;
+        saveAskLogs(trimAskLogsForLocalCache(merged));
+      })
+      .catch((err) => {
+        console.error("[ask-logs] initial fetch failed:", err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id, saveAskLogs]);
+
+  const loadOlderLogs = useCallback(async () => {
+    const userId = cloudUser?.id;
+    if (!userId || !isSupabaseConfigured() || loadingOlderLogs || !hasMoreOlderLogs) return;
+    const client = createSupabaseBrowserClient();
+    if (!client) return;
+
+    const unstarred = askLogsRef.current.filter((l) => !l.starred);
+    const oldest = unstarred[unstarred.length - 1];
+    if (!oldest) {
+      setHasMoreOlderLogs(false);
+      return;
+    }
+
+    setLoadingOlderLogs(true);
+    try {
+      const res = await fetchOlderAskLogs(
+        client,
+        userId,
+        oldest.updatedAt,
+        LOCAL_CACHE_RECENT_ASK_LOGS
+      );
+      if (res.logs.length > 0) {
+        setOlderRemoteLogs((prev) => mergeAskLogs(prev, res.logs));
+      }
+      setHasMoreOlderLogs(res.hasMoreOlder);
+    } catch (err) {
+      console.error("[ask-logs] load older failed:", err);
+    } finally {
+      setLoadingOlderLogs(false);
+    }
+  }, [cloudUser?.id, hasMoreOlderLogs, loadingOlderLogs]);
+
   const activeLogId = activeLogIdByKey[activeThreadKey] ?? null;
   const activeLogEntry = useMemo(
     () => (activeLogId ? askLogs.find((l) => l.id === activeLogId) ?? null : null),
@@ -346,30 +446,68 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         messages: cleanMessages,
       });
       askLogsRef.current = nextLogs;
-      saveAskLogs(nextLogs);
+      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+
+      const savedEntry = nextLogs.find((l) => l.id === logId);
+      const userId = cloudUser?.id;
+      if (savedEntry && userId && isSupabaseConfigured()) {
+        const client = createSupabaseBrowserClient();
+        if (client) {
+          void upsertAskLogRow(client, userId, savedEntry).catch((err) => {
+            console.error("[ask-logs] upsert failed:", err);
+          });
+        }
+      }
     },
-    [activeLogIdByKey, saveAskLogs]
+    [activeLogIdByKey, cloudUser?.id, saveAskLogs]
   );
 
   const toggleStarLog = useCallback(
     (logId: string) => {
       const nextLogs = toggleAskLogStar(askLogsRef.current, logId);
       askLogsRef.current = nextLogs;
-      saveAskLogs(nextLogs);
+      setOlderRemoteLogs((prev) =>
+        prev.some((l) => l.id === logId) ? toggleAskLogStar(prev, logId) : prev
+      );
+      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+
+      const updated = nextLogs.find((l) => l.id === logId);
+      const userId = cloudUser?.id;
+      if (updated && userId && isSupabaseConfigured()) {
+        const client = createSupabaseBrowserClient();
+        if (client) {
+          void upsertAskLogRow(client, userId, updated).catch((err) => {
+            console.error("[ask-logs] star sync failed:", err);
+          });
+        }
+      }
     },
-    [saveAskLogs]
+    [cloudUser?.id, saveAskLogs]
   );
 
   const deleteLog = useCallback(
     (logId: string) => {
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
       askLogsRef.current = nextLogs;
-      saveAskLogs(nextLogs);
+      setOlderRemoteLogs((prev) =>
+        prev.some((l) => l.id === logId) ? deleteAskLogEntry(prev, logId) : prev
+      );
+      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+
+      const userId = cloudUser?.id;
+      if (userId && isSupabaseConfigured()) {
+        const client = createSupabaseBrowserClient();
+        if (client) {
+          void deleteAskLogRow(client, userId, logId).catch((err) => {
+            console.error("[ask-logs] delete sync failed:", err);
+          });
+        }
+      }
       if (activeLogIdByKey[activeThreadKey] === logId) {
         clearThread(activeThreadKey);
       }
     },
-    [activeLogIdByKey, activeThreadKey, clearThread, saveAskLogs]
+    [activeLogIdByKey, activeThreadKey, clearThread, cloudUser?.id, saveAskLogs]
   );
 
   const openLogEntry = useCallback(
@@ -886,6 +1024,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       retryLastQuestion,
       askLogs,
       activeLogEntry,
+      hasMoreOlderLogs,
+      loadingOlderLogs,
+      loadOlderLogs,
       toggleStarLog,
       deleteLog,
       openLogEntry,
@@ -912,6 +1053,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       retryLastQuestion,
       askLogs,
       activeLogEntry,
+      hasMoreOlderLogs,
+      loadingOlderLogs,
+      loadOlderLogs,
       toggleStarLog,
       deleteLog,
       openLogEntry,

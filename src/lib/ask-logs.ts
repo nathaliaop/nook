@@ -1,5 +1,6 @@
 import type { AskLogEntry, AskLogMessage, Language } from "@/types/nook";
 
+export const LOCAL_CACHE_RECENT_ASK_LOGS = 50;
 const MAX_TITLE_CHARS = 58;
 
 /**
@@ -60,13 +61,52 @@ export function upsertAskLogEntry(
   );
 }
 
+/**
+ * Trim Ask logs for localStorage caching: keeps ALL starred/Saved chats
+ * and only the newest `maxRecent` unstarred Recent chats.
+ * Older chats remain in Supabase `user_ask_logs` and load on demand.
+ */
+export function trimAskLogsForLocalCache(
+  logs: AskLogEntry[] | undefined,
+  maxRecent = LOCAL_CACHE_RECENT_ASK_LOGS
+): AskLogEntry[] {
+  const list = Array.isArray(logs) ? logs : [];
+  const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  let unstarredSeen = 0;
+  return sorted.filter((item) => {
+    if (item.starred) return true;
+    unstarredSeen += 1;
+    return unstarredSeen <= maxRecent;
+  });
+}
+
+/**
+ * Merge two lists of AskLogEntry by id, keeping the entry with the newer updatedAt
+ * and sorting newest-first.
+ */
+export function mergeAskLogs(
+  primary: AskLogEntry[] | undefined,
+  secondary: AskLogEntry[] | undefined
+): AskLogEntry[] {
+  const byId = new Map<string, AskLogEntry>();
+  for (const item of [...(secondary ?? []), ...(primary ?? [])]) {
+    const existing = byId.get(item.id);
+    if (!existing || item.updatedAt >= existing.updatedAt) {
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export function toggleAskLogStar(
   logs: AskLogEntry[] | undefined,
   logId: string
 ): AskLogEntry[] {
   const list = Array.isArray(logs) ? logs : [];
   return list.map((item) =>
-    item.id === logId ? { ...item, starred: !item.starred } : item
+    item.id === logId
+      ? { ...item, starred: !item.starred, updatedAt: new Date().toISOString() }
+      : item
   );
 }
 

@@ -227,6 +227,9 @@ export function AskDrawer() {
     retryLastQuestion,
     askLogs,
     activeLogEntry,
+    hasMoreOlderLogs,
+    loadingOlderLogs,
+    loadOlderLogs,
     toggleStarLog,
     deleteLog,
     openLogEntry,
@@ -879,6 +882,25 @@ export function AskDrawer() {
                           </button>
                         </div>
                       ))}
+
+                      {logTab === "recent" && hasMoreOlderLogs && (
+                        <div className="pt-1 text-center">
+                          <button
+                            type="button"
+                            onClick={() => void loadOlderLogs()}
+                            disabled={loadingOlderLogs}
+                            className="inline-flex items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-50"
+                          >
+                            {loadingOlderLogs
+                              ? isPt
+                                ? "Carregando..."
+                                : "Loading..."
+                              : isPt
+                                ? "Carregar conversas antigas"
+                                : "Load older chats"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </>

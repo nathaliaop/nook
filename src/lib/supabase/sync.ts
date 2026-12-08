@@ -48,7 +48,13 @@ import {
   mergeStudyCalendarLogs,
   sanitizeStudyCalendarLog,
 } from "@/lib/study-calendar";
+import {
+  LOCAL_CACHE_RECENT_ASK_LOGS,
+  mergeAskLogs,
+  sanitizeAskLogs,
+} from "@/lib/ask-logs";
 import type {
+  AskLogEntry,
   BotanicalSpeciesId,
   CompositionEntry,
   CurriculumUnit,
@@ -1553,5 +1559,185 @@ export async function replayOfflineMutation(
     case "delete_custom_video":
       await deleteCustomVideo(supabase, userId, mutation.videoId);
       return;
+  }
+}
+
+interface DbAskLogRow {
+  id: string;
+  user_id: string;
+  thread_key: string;
+  title: string;
+  language: "JP" | "FR" | "ALL";
+  context_label: string;
+  starred: boolean;
+  messages: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapDbAskLogRow(row: DbAskLogRow): AskLogEntry | null {
+  const sanitized = sanitizeAskLogs([
+    {
+      id: row.id,
+      threadKey: row.thread_key,
+      title: row.title,
+      language: row.language,
+      contextLabel: row.context_label,
+      starred: row.starred,
+      messages: row.messages,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    },
+  ]);
+  return sanitized?.[0] ?? null;
+}
+
+function toDbAskLogRow(userId: string, entry: AskLogEntry): DbAskLogRow {
+  return {
+    id: entry.id,
+    user_id: userId,
+    thread_key: entry.threadKey,
+    title: entry.title,
+    language: entry.language,
+    context_label: entry.contextLabel,
+    starred: entry.starred,
+    messages: entry.messages.map((m) => ({ id: m.id, role: m.role, text: m.text })),
+    created_at: entry.createdAt,
+    updated_at: entry.updatedAt,
+  };
+}
+
+/**
+ * Fetch all starred/Saved Ask nook logs plus the newest `recentLimit` unstarred Recent logs
+ * from the dedicated `user_ask_logs` table. Gracefully degrades if the migration hasn't run yet.
+ */
+export async function fetchInitialAskLogs(
+  supabase: SupabaseClient,
+  userId: string,
+  recentLimit = LOCAL_CACHE_RECENT_ASK_LOGS
+): Promise<{ logs: AskLogEntry[]; hasMoreOlder: boolean; tableAvailable: boolean }> {
+  const [starredRes, recentRes] = await Promise.all([
+    supabase
+      .from("user_ask_logs")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("starred", true)
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("user_ask_logs")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("starred", false)
+      .order("updated_at", { ascending: false })
+      .limit(recentLimit + 1),
+  ]);
+
+  if (starredRes.error || recentRes.error) {
+    const err = starredRes.error ?? recentRes.error;
+    if (isMissingRelationError(err)) {
+      return { logs: [], hasMoreOlder: false, tableAvailable: false };
+    }
+    throw err;
+  }
+
+  const starredEntries = ((starredRes.data ?? []) as DbAskLogRow[])
+    .map(mapDbAskLogRow)
+    .filter((e): e is AskLogEntry => e !== null);
+
+  const rawRecent = (recentRes.data ?? []) as DbAskLogRow[];
+  const hasMoreOlder = rawRecent.length > recentLimit;
+  const recentEntries = rawRecent
+    .slice(0, recentLimit)
+    .map(mapDbAskLogRow)
+    .filter((e): e is AskLogEntry => e !== null);
+
+  return {
+    logs: mergeAskLogs(starredEntries, recentEntries),
+    hasMoreOlder,
+    tableAvailable: true,
+  };
+}
+
+/**
+ * Load the next page of older unstarred Recent Ask nook logs from Supabase on demand.
+ */
+export async function fetchOlderAskLogs(
+  supabase: SupabaseClient,
+  userId: string,
+  beforeUpdatedAtIso: string,
+  limit = LOCAL_CACHE_RECENT_ASK_LOGS
+): Promise<{ logs: AskLogEntry[]; hasMoreOlder: boolean }> {
+  const { data, error } = await supabase
+    .from("user_ask_logs")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("starred", false)
+    .lt("updated_at", beforeUpdatedAtIso)
+    .order("updated_at", { ascending: false })
+    .limit(limit + 1);
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { logs: [], hasMoreOlder: false };
+    }
+    throw error;
+  }
+
+  const rows = (data ?? []) as DbAskLogRow[];
+  const hasMoreOlder = rows.length > limit;
+  const logs = rows
+    .slice(0, limit)
+    .map(mapDbAskLogRow)
+    .filter((e): e is AskLogEntry => e !== null);
+
+  return { logs, hasMoreOlder };
+}
+
+export async function upsertAskLogRow(
+  supabase: SupabaseClient,
+  userId: string,
+  entry: AskLogEntry
+): Promise<void> {
+  const { error } = await supabase
+    .from("user_ask_logs")
+    .upsert(toDbAskLogRow(userId, entry), { onConflict: "user_id,id" });
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
+}
+
+export async function upsertAskLogsBatch(
+  supabase: SupabaseClient,
+  userId: string,
+  entries: AskLogEntry[]
+): Promise<void> {
+  if (entries.length === 0) return;
+  const rows = entries.map((e) => toDbAskLogRow(userId, e));
+  for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error } = await supabase
+      .from("user_ask_logs")
+      .upsert(chunk, { onConflict: "user_id,id" });
+    if (error) {
+      if (isMissingRelationError(error)) return;
+      throw error;
+    }
+  }
+}
+
+export async function deleteAskLogRow(
+  supabase: SupabaseClient,
+  userId: string,
+  logId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("user_ask_logs")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", logId);
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
   }
 }

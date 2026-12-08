@@ -125,4 +125,56 @@ describe("Ask nook auto-log and starred favorites", () => {
     expect(cleaned?.length).toBe(1);
     expect(cleaned?.[0].id).toBe("valid-1");
   });
+
+  it("trims localStorage cache to 50 newest unstarred chats while keeping all starred chats and merges cleanly", async () => {
+    const { LOCAL_CACHE_RECENT_ASK_LOGS, mergeAskLogs, trimAskLogsForLocalCache } = await import(
+      "@/lib/ask-logs"
+    );
+
+    let logs: AskLogEntry[] = [];
+    // 2 older starred chats
+    for (let s = 1; s <= 2; s++) {
+      logs = upsertAskLogEntry(logs, {
+        id: `star-${s}`,
+        threadKey: `study:s-${s}`,
+        title: `Starred ${s}`,
+        language: "FR",
+        contextLabel: "Défi 3",
+        messages: [
+          { id: `su-${s}`, role: "user", text: "Q" },
+          { id: `sa-${s}`, role: "assistant", text: "A" },
+        ],
+        nowIso: `2026-11-0${s}T10:00:00Z`,
+      });
+      logs = toggleAskLogStar(logs, `star-${s}`);
+    }
+
+    // 65 unstarred recent chats
+    for (let i = 1; i <= 65; i++) {
+      logs = upsertAskLogEntry(logs, {
+        id: `rec-${i}`,
+        threadKey: `study:${i}`,
+        title: `Recent ${i}`,
+        language: "JP",
+        contextLabel: "MNN L33",
+        messages: [
+          { id: `u-${i}`, role: "user", text: `Q ${i}` },
+          { id: `a-${i}`, role: "assistant", text: `A ${i}` },
+        ],
+        nowIso: new Date(Date.parse("2026-12-01T00:00:00Z") + i * 60_000).toISOString(),
+      });
+    }
+
+    const cached = trimAskLogsForLocalCache(logs);
+    expect(cached.filter((l) => l.starred)).toHaveLength(2);
+    expect(cached.filter((l) => !l.starred)).toHaveLength(LOCAL_CACHE_RECENT_ASK_LOGS);
+    expect(cached.some((l) => l.id === "rec-65")).toBe(true);
+    expect(cached.some((l) => l.id === "rec-1")).toBe(false);
+
+    // Merging older remote logs back in restores full list without duplicates
+    const olderPage = logs.filter((l) => !l.starred && !cached.some((c) => c.id === l.id));
+    const merged = mergeAskLogs(cached, olderPage);
+    expect(merged).toHaveLength(67);
+    expect(merged.some((l) => l.id === "rec-1")).toBe(true);
+  });
 });
