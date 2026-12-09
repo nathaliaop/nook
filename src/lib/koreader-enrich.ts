@@ -6,6 +6,7 @@ export interface KoreaderDefinitionEntry {
 }
 
 export interface KoreaderEnrichmentResult {
+  baseWord?: string | null;
   definition: string;
   definitions: KoreaderDefinitionEntry[];
   example?: string | null;

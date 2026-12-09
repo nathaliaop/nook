@@ -139,7 +139,12 @@ export async function PUT(req: Request, context: RouteContext) {
 
     if (enriched) {
       const enrichedAt = new Date().toISOString();
-      const hasContextUpdate = Boolean(enriched.example || enriched.nativeDefinition);
+      const normalizedWord = enriched.baseWord?.trim() || row.word;
+      const hasDistinctLemma =
+        normalizedWord.toLowerCase() !== row.word.trim().toLowerCase();
+      const hasContextUpdate = Boolean(
+        enriched.example || enriched.nativeDefinition || hasDistinctLemma
+      );
       const nextContext = hasContextUpdate
         ? {
             before: row.context?.before ?? null,
@@ -150,11 +155,13 @@ export async function PUT(req: Request, context: RouteContext) {
             ...(enriched.nativeDefinition
               ? { native_definition: enriched.nativeDefinition }
               : {}),
+            ...(hasDistinctLemma ? { surface_word: row.word } : {}),
           }
         : row.context;
       const { error: enrichUpdateErr } = await admin
         .from("koreader_cards")
         .update({
+          ...(hasDistinctLemma ? { word: normalizedWord } : {}),
           definition: enriched.definition,
           definitions: enriched.definitions,
           ...(hasContextUpdate ? { context: nextContext } : {}),
@@ -166,6 +173,7 @@ export async function PUT(req: Request, context: RouteContext) {
       if (!enrichUpdateErr) {
         finalRow = {
           ...row,
+          word: normalizedWord,
           definition: enriched.definition,
           definitions: enriched.definitions,
           context: nextContext,

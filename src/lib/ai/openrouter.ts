@@ -2248,6 +2248,7 @@ export async function translateHighlightSelection(params: {
 }
 
 export interface KoreaderAiDefinitionResult {
+  baseWord?: string | null;
   definition: string;
   definitions: Array<{ part_of_speech: string | null; text: string }>;
   example?: string | null;
@@ -2255,7 +2256,7 @@ export interface KoreaderAiDefinitionResult {
 }
 
 /**
- * Context-aware definition and example generator for KOReader vocabulary cards.
+ * Context-aware definition, lemma, and example generator for KOReader vocabulary cards.
  * For French (fr) cards, also returns a concise monolingual French `nativeDefinition`
  * alongside the English definition in the same single JSON call.
  * Logged under AI Credits surface "koreader_definitions".
@@ -2270,10 +2271,17 @@ export async function enrichKoreaderDefinitionWithAi(params: {
 
   const base = params.bcp47.toLowerCase().split("-")[0] ?? "en";
   const isFrench = base === "fr";
+  const isJapanese = base === "ja";
   const outputLanguage =
     base === "pt"
       ? "natural Brazilian Portuguese (PT-BR)"
       : "concise plain English";
+
+  const lemmaRule = isFrench
+    ? "Also return base_word: the French dictionary/lemma form (infinitive for verbs like 'nouer', singular with un/une for nouns like 'un renard', masculine singular for adjectives, keeping multi-word idioms as-is)."
+    : isJapanese
+      ? "Also return base_word: the Japanese dictionary/lemma form (e.g. '食べる' for '食べていた', '静か' for '静かな')."
+      : "Also return base_word: the base dictionary/lemma form in that language (infinitive for verbs like 'run' or 'trazer', singular for nouns, base form for adjectives, keeping multi-word idioms as-is).";
 
   const raw = await callOpenRouter({
     model: getFastModel(),
@@ -2284,14 +2292,15 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
       `Write the definition in ${outputLanguage}.`,
       "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
+      lemmaRule,
       "Also write one natural, self-contained example sentence in the word's own language (under 22 words) that clearly highlights that exact meaning in context.",
       isFrench
         ? "Because this is a French word, also write native_definition: a concise, natural monolingual French definition (under 18 words, French dictionary style) for that exact sense."
         : null,
       CLEAN_TYPOGRAPHY_RULE,
       isFrench
-        ? 'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string, "native_definition": string}.'
-        : 'Return valid JSON only: {"definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string}.',
+        ? 'Return valid JSON only: {"base_word": string, "definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string, "native_definition": string}.'
+        : 'Return valid JSON only: {"base_word": string, "definition": string, "definitions": [{"part_of_speech": string | null, "text": string}], "example": string}.',
       "Keep definition short (under 18 words) and include 1 to 3 entries in definitions.",
     ]
       .filter(Boolean)
@@ -2307,6 +2316,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   });
 
   const parsed = parseAiJson<{
+    base_word?: unknown;
     definition?: unknown;
     definitions?: unknown;
     example?: unknown;
@@ -2334,6 +2344,11 @@ export async function enrichKoreaderDefinitionWithAi(params: {
   const finalPrimary = primary || definitions[0]?.text || "";
   if (!finalPrimary) return null;
 
+  const baseWord =
+    typeof parsed.base_word === "string" && parsed.base_word.trim()
+      ? parsed.base_word.trim()
+      : null;
+
   const example =
     typeof parsed.example === "string" && parsed.example.trim()
       ? parsed.example.trim()
@@ -2347,6 +2362,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       : null;
 
   return {
+    ...(baseWord ? { baseWord } : {}),
     definition: finalPrimary,
     definitions:
       definitions.length > 0

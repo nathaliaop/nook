@@ -42,7 +42,8 @@ Que dura poco.
   it("uses OpenRouter first for context-aware definitions and skips free APIs", async () => {
     const mockFetch = vi.fn() as unknown as typeof fetch;
     const aiFallback = vi.fn(async () => ({
-      definition: "trouxe: passado do verbo trazer",
+      baseWord: "trazer",
+      definition: "passado do verbo trazer",
       definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
     }));
 
@@ -58,7 +59,8 @@ Que dura poco.
     expect(aiFallback).toHaveBeenCalledTimes(1);
     expect(mockFetch).not.toHaveBeenCalled();
     expect(result).toEqual({
-      definition: "trouxe: passado do verbo trazer",
+      baseWord: "trazer",
+      definition: "passado do verbo trazer",
       definitions: [{ part_of_speech: "verbo", text: "passado do verbo trazer" }],
       provider: "openrouter",
     });
