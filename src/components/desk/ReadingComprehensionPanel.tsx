@@ -82,10 +82,32 @@ export function ReadingComprehensionPanel({
             const options = q.options;
             const explanation =
               isPt && q.explanationPt ? q.explanationPt : q.explanation;
-            const explanationParts =
+            const rawExplanationParts =
               isAnswered && explanation && onJumpToClue
                 ? splitExplanationClues(explanation)
                 : null;
+            const explanationParts = rawExplanationParts
+              ? (() => {
+                  const cloned = rawExplanationParts.map((p) => ({ ...p }));
+                  for (let i = 0; i < cloned.length; i += 1) {
+                    if (cloned[i].type !== "clue") continue;
+                    const prev = i > 0 ? cloned[i - 1] : null;
+                    const next = i + 1 < cloned.length ? cloned[i + 1] : null;
+                    if (
+                      prev &&
+                      prev.type === "text" &&
+                      next &&
+                      next.type === "text" &&
+                      /[(\uFF08]\s*$/.test(prev.text) &&
+                      /^\s*[)\uFF09]/.test(next.text)
+                    ) {
+                      prev.text = prev.text.replace(/[(\uFF08]\s*$/, "");
+                      next.text = next.text.replace(/^\s*[)\uFF09]/, "");
+                    }
+                  }
+                  return cloned;
+                })()
+              : null;
 
             return (
               <div
@@ -201,7 +223,7 @@ export function ReadingComprehensionPanel({
                                 ? "Destacar este trecho no texto acima"
                                 : "Highlight this phrase in the passage above"
                             }
-                            className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
+                            className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-left align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
                           >
                             <span aria-hidden="true">↑</span>
                             <span>
