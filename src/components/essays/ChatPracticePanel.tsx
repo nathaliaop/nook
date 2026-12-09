@@ -912,10 +912,31 @@ export function ChatPracticePanel({
 
   const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
 
-  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic
+  const completedTopicTitles = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of state.compositions) {
+      if (c.language !== language) continue;
+      if (!c.prompt.startsWith(CHAT_PROMPT_PREFIX)) continue;
+      const title = c.prompt.slice(CHAT_PROMPT_PREFIX.length).trim().toLowerCase();
+      if (title) set.add(title);
+    }
+    return set;
+  }, [state.compositions, language]);
+
+  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic,
+  // excluding topics already completed for this language (falling back only once a category is exhausted).
   const visibleTopics = useMemo(() => {
-    const favorites = allTopics.filter((t) => t.category === "favorites");
-    const challenges = allTopics.filter((t) => t.category === "challenge");
+    const isTopicCompleted = (topic: ChatTopic) =>
+      completedTopicTitles.has(topic.title.trim().toLowerCase()) ||
+      (topic.titlePt ? completedTopicTitles.has(topic.titlePt.trim().toLowerCase()) : false);
+
+    const preferUncompleted = (pool: ChatTopic[]) => {
+      const fresh = pool.filter((t) => !isTopicCompleted(t));
+      return fresh.length > 0 ? fresh : pool;
+    };
+
+    const favorites = preferUncompleted(allTopics.filter((t) => t.category === "favorites"));
+    const challenges = preferUncompleted(allTopics.filter((t) => t.category === "challenge"));
     const staticGrammar = allTopics.filter((t) => t.category === "grammar");
 
     const unlockedStaticGrammar = staticGrammar.filter(
@@ -937,10 +958,11 @@ export function ChatPracticePanel({
       category: "grammar" as const,
     }));
 
-    const grammarPool =
+    const rawGrammarPool =
       unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
         ? [...unlockedStaticGrammar, ...dynamicUnlockedGrammar]
         : staticGrammar;
+    const grammarPool = preferUncompleted(rawGrammarPool);
 
     const pick = <T,>(arr: T[], idx: number): T | undefined =>
       arr.length > 0 ? arr[((idx % arr.length) + arr.length) % arr.length] : undefined;
@@ -956,7 +978,7 @@ export function ChatPracticePanel({
     if (fav2 && fav2.title !== fav1?.title) out.push({ ...fav2, tag: null });
     if (stretch1) out.push({ ...stretch1, tag: "Stretch" });
     return out;
-  }, [allTopics, language, locale, topicBatch, unitStates, units]);
+  }, [allTopics, completedTopicTitles, language, locale, topicBatch, unitStates, units]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
