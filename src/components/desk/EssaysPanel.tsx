@@ -618,23 +618,53 @@ export function EssaysPanel() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[var(--nook-ink-subtle)]">
-              {activeLang === "JP"
-                ? (() => {
-                    const count = essayText.trim().length;
-                    return `${count} ${count === 1 ? (isPt ? "caractere" : "character") : t.desk.characters}`;
-                  })()
-                : (() => {
-                    const count = essayText.trim() ? essayText.trim().split(/\s+/).length : 0;
-                    return `${count} ${count === 1 ? (isPt ? "palavra" : "word") : t.desk.words}`;
-                  })()}
-              {essayText.length >= Math.round(AI_INPUT_LIMITS.essayChars * 0.8)
-                ? ` (${essayText.length.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")} / ${AI_INPUT_LIMITS.essayChars.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")})`
-                : ""}
-              {essayText.trim().length > 0
-                ? `, ${isPt ? t.desk.draftSaved.toLowerCase() : t.desk.draftSaved}`
-                : ""}
-            </span>
+            {(() => {
+              const isJpEssay = activeLang === "JP";
+              const count = isJpEssay
+                ? essayText.trim().length
+                : essayText.trim()
+                  ? essayText.trim().split(/\s+/).length
+                  : 0;
+              const unitLabel = isJpEssay
+                ? count === 1
+                  ? isPt
+                    ? "caractere"
+                    : "character"
+                  : t.desk.characters
+                : count === 1
+                  ? isPt
+                    ? "palavra"
+                    : "word"
+                  : t.desk.words;
+              const targetMin = isJpEssay ? 120 : 50;
+              const rangeLabel = isJpEssay ? "120–200" : "50–100";
+              const reachedTarget = count >= targetMin;
+
+              return (
+                <span className="text-xs text-[var(--nook-ink-subtle)]">
+                  <span>{`${count} ${unitLabel}`}</span>{" "}
+                  <span
+                    className={
+                      reachedTarget
+                        ? "font-medium text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-subtle)]"
+                    }
+                  >
+                    {reachedTarget
+                      ? `(${rangeLabel} ✓)`
+                      : isPt
+                        ? `(meta: ${rangeLabel})`
+                        : `(aim for ${rangeLabel})`}
+                  </span>
+                  {essayText.length >= Math.round(AI_INPUT_LIMITS.essayChars * 0.8)
+                    ? ` (${essayText.length.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")} / ${AI_INPUT_LIMITS.essayChars.toLocaleString(locale === "pt" ? "pt-BR" : "en-US")})`
+                    : ""}
+                  {essayText.trim().length > 0
+                    ? `, ${isPt ? t.desk.draftSaved.toLowerCase() : t.desk.draftSaved}`
+                    : ""}
+                </span>
+              );
+            })()}
 
             <button
               type="button"
