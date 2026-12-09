@@ -528,7 +528,14 @@ export function StudyStream() {
       return;
     }
     const unit = unitMap.get(currentItem.unitId);
-    const unitCode = unit?.code ?? currentItem.unitId;
+    const koreaderMeta = isKoreaderStudyItem(currentItem) ? currentItem.koreaderMeta : undefined;
+    const koreaderCoreLang = koreaderMeta
+      ? koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47)
+      : null;
+    const isNonCoreKoreader = Boolean(koreaderMeta && koreaderCoreLang === null);
+    const unitCode = koreaderMeta
+      ? `${koreaderMeta.bcp47.toUpperCase()} Kindle`
+      : (unit?.code ?? currentItem.unitId);
     const payload = currentItem.payload;
     const defaultHint = "askHint" in payload ? payload.askHint : undefined;
     const shortHead =
@@ -538,19 +545,28 @@ export function StudyStream() {
           ? payload.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
     const isPt = locale === "pt";
+    const baseRevealNote = revealed
+      ? "Card is already revealed. Explain freely."
+      : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
+    const instructionNote = isNonCoreKoreader
+      ? `${baseRevealNote} This is a Kindle vocabulary card in language '${koreaderMeta!.bcp47}'. Explain it in the context of that language and do NOT translate it into French or Japanese unless the learner explicitly asks.`
+      : baseRevealNote;
     setPageContext({
       label: `${t.nav.study}: ${unitCode} (${shortHead})`,
       threadKey: getStudyThreadKey(currentItem.id),
       contextText: JSON.stringify({
-        unit: unit ? `${unit.code}: ${unit.title}` : currentItem.unitId,
+        unit: koreaderMeta
+          ? `${koreaderMeta.bcp47.toUpperCase()} Kindle${koreaderMeta.book ? ` (${koreaderMeta.book})` : ""}`
+          : unit
+            ? `${unit.code}: ${unit.title}`
+            : currentItem.unitId,
+        ...(koreaderMeta ? { cardLanguage: koreaderMeta.bcp47 } : {}),
         exerciseType: currentItem.exerciseType,
         revealed,
-        instructionNote: revealed
-          ? "Card is already revealed. Explain freely."
-          : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.",
+        instructionNote,
         card: payload,
       }),
-      language: currentItem.language,
+      language: isNonCoreKoreader ? "ALL" : currentItem.language,
       defaultHint,
       quickPrompts: isPt
         ? revealed
@@ -643,9 +659,10 @@ export function StudyStream() {
         setLastSavedUndoId(null);
       }
 
-      // In the default stream, a Right answer schedules the card into the future so it leaves
-      // activeQueue immediately; in saved mode, any graded card leaves savedItems immediately.
-      const itemStaysInQueue = !effectiveSavedMode && (!isRight || Boolean(focusUnitId));
+      // In the default stream, both Right and Wrong answers schedule the card into the future
+      // (days out or 1m/10m spacing) so it leaves activeQueue immediately; only focus-lesson
+      // practice keeps graded cards in activeQueue.
+      const itemStaysInQueue = !effectiveSavedMode && Boolean(focusUnitId);
 
       const msg =
         customMsg ??
