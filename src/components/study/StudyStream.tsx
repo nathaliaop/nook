@@ -1572,24 +1572,60 @@ export function StudyStream() {
                 )}
               </svg>
               <svg
-                width="16"
-                height="16"
+                width={isFullBloomTier ? "18" : "16"}
+                height={isFullBloomTier ? "18" : "16"}
                 viewBox="0 0 64 64"
                 fill="none"
                 className="absolute inset-0 m-auto"
               >
-                {isFullBloomTier || isBloomingBonus ? (
+                {isFullBloomTier ? (
                   <>
-                    {/* 5-petal flower silhouette filling petal by petal, reaching full bloom when all cards are cleared */}
+                    {/* Upright blush tulip bloom with sage stem and leaves */}
+                    <path
+                      d="M32 34 V54"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 48 C23 47 17 41 16 34 C23 35 29 40 32 48 Z"
+                      fill="var(--nook-accent-soft)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.6"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M32 50 C41 49 47 43 48 36 C41 37 35 42 32 50 Z"
+                      fill="var(--nook-accent-soft)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.6"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M18 22 C18 33 24 38 32 38 C40 38 46 33 46 22 C46 15 41 11 37 15 L32 10 L27 15 C23 11 18 15 18 22 Z"
+                      fill="var(--nook-blush-soft)"
+                      stroke="var(--nook-blush)"
+                      strokeWidth="2.8"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M25 18 C27 25 29 31 32 37 C35 31 37 25 39 18"
+                      stroke="var(--nook-blush)"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      opacity="0.75"
+                    />
+                  </>
+                ) : isBloomingBonus ? (
+                  <>
+                    {/* 5-petal flower silhouette filling petal by petal while clearing remaining cards */}
                     {Array.from({ length: 5 }, (_, idx) => {
                       const start = idx / 5;
                       const end = (idx + 1) / 5;
-                      const p = isFullBloomTier
-                        ? 1
-                        : Math.max(
-                            0,
-                            Math.min(1, (keepProgressRatio - start) / (end - start))
-                          );
+                      const p = Math.max(
+                        0,
+                        Math.min(1, (keepProgressRatio - start) / (end - start))
+                      );
                       const angle = -90 + idx * 72;
                       if (p <= 0) {
                         return (
@@ -1631,9 +1667,9 @@ export function StudyStream() {
                     <circle
                       cx="32"
                       cy="32"
-                      r={isFullBloomTier || keepProgressRatio >= 0.85 ? 5.5 : 4.6}
+                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.6}
                       fill={
-                        isFullBloomTier || keepProgressRatio >= 0.85
+                        keepProgressRatio >= 0.85
                           ? "var(--nook-warn)"
                           : "var(--nook-accent)"
                       }
