@@ -231,13 +231,13 @@ describe("koreader-study queue integration", () => {
     const now = new Date("2026-12-08T12:00:00Z");
     const in1Min = new Date(now.getTime() + 60 * 1000);
     const in10Min = new Date(now.getTime() + 10 * 60 * 1000);
-    const in5Min = new Date(now.getTime() + 5 * 60 * 1000);
+    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
     const in15Min = new Date(now.getTime() + 15 * 60 * 1000);
 
     const cards = [
       mkKoreaderCard({ external_id: "koreader:missed-10m" }),
       mkKoreaderCard({ external_id: "koreader:missed-1m" }),
-      mkKoreaderCard({ external_id: "koreader:review-5m" }),
+      mkKoreaderCard({ external_id: "koreader:review-tomorrow" }),
       mkKoreaderCard({ external_id: "koreader:missed-15m" }),
     ];
 
@@ -260,9 +260,9 @@ describe("koreader-study queue integration", () => {
         lapseCount: 1,
         lastMissedAt: now.toISOString(),
       },
-      "koreader:review-5m": {
-        itemId: "koreader:review-5m",
-        fsrsCard: { ...createEmptyCard(now), state: State.Review, due: in5Min, reps: 2 },
+      "koreader:review-tomorrow": {
+        itemId: "koreader:review-tomorrow",
+        fsrsCard: { ...createEmptyCard(now), state: State.Review, due: tomorrow, reps: 2 },
         sprintRightCount: 2,
         isBacklogTrickle: false,
         deferredUntil: null,

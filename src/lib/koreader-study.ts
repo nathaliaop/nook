@@ -1,5 +1,10 @@
 import { State } from "ts-fsrs";
-import { LEARN_AHEAD_WINDOW_MS, hydrateCard, todayIsoDate } from "@/lib/fsrs";
+import {
+  LEARN_AHEAD_WINDOW_MS,
+  hydrateCard,
+  isCardDueNow,
+  studyDateForTimestamp,
+} from "@/lib/fsrs";
 import {
   canonicalizeBcp47Tag,
   sanitizeKoreaderSyncSettings,
@@ -106,6 +111,7 @@ export function partitionKoreaderStudyItems(params: {
   langFilter: LanguageFilter;
   reviewStates: Record<string, ReviewState>;
   now: Date;
+  effectiveStudyDate?: string;
   uiLocale: UiLocale;
   maxNewCards?: number;
 }): { due: StudyItem[]; newItems: StudyItem[]; learnAhead: StudyItem[] } {
@@ -115,7 +121,7 @@ export function partitionKoreaderStudyItems(params: {
   }
 
   const allowedSet = new Set(settings.languages);
-  const today = todayIsoDate(params.now);
+  const today = params.effectiveStudyDate ?? studyDateForTimestamp(params.now);
   const nowMs = params.now.getTime();
   const dueCards: Array<{ card: KoreaderClientCard; sortMs: number }> = [];
   const unseenCards: Array<{ card: KoreaderClientCard; sortMs: number }> = [];
@@ -136,10 +142,11 @@ export function partitionKoreaderStudyItems(params: {
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
-      const dueMs = hydrated.due.getTime();
-      if (dueMs > nowMs) {
+      if (!isCardDueNow(hydrated, nowMs, today)) {
+        const dueMs = hydrated.due.getTime();
         if (
           rev.sprintRightCount === 0 &&
+          dueMs > nowMs &&
           dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
           (hydrated.state === State.Learning || hydrated.state === State.Relearning)
         ) {
@@ -187,6 +194,7 @@ export function filterDueKoreaderStudyItems(params: {
   langFilter: LanguageFilter;
   reviewStates: Record<string, ReviewState>;
   now: Date;
+  effectiveStudyDate?: string;
   uiLocale: UiLocale;
   maxNewCards?: number;
 }): StudyItem[] {

@@ -1324,6 +1324,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
       maxNewCards: focusUnitId ? undefined : remainingRegularNew,
+      effectiveStudyDate: effectiveToday,
       now: clientNow,
     });
 
@@ -1337,6 +1338,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       langFilter,
       reviewStates: state.reviewStates,
       now: clientNow,
+      effectiveStudyDate: effectiveToday,
       uiLocale,
       maxNewCards: remainingKoreaderNew,
     });
@@ -1391,10 +1393,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
         defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+        effectiveStudyDate: resolveEffectiveStudyDate(state.dailyEffort, clientNow),
         now: clientNow,
       }),
     [
       state.unitStates,
+      state.dailyEffort,
       allItems,
       state.reviewStates,
       langFilter,

@@ -198,6 +198,42 @@ export function tomorrowIsoDate(now: Date = new Date(), timeZone?: string): stri
 }
 
 /**
+ * Resolve which study date (YYYY-MM-DD) a timestamp belongs to under the 4 AM cutoff.
+ * Timestamps between 00:00 and 03:59 local time belong to the previous calendar day.
+ */
+export function studyDateForTimestamp(date: Date, timeZone?: string): string {
+  return getLocalHour(date, timeZone) < DAY_GRACE_CUTOFF_HOUR_BRT
+    ? previousIsoDate(date, timeZone)
+    : todayIsoDate(date, timeZone);
+}
+
+/**
+ * Timestamp (ms) when `isoDate` (YYYY-MM-DD) becomes active under the 4 AM study-day cutoff.
+ */
+export function studyDateRolloverMs(isoDate: string, timeZone?: string): number {
+  return isoDateStartMs(isoDate, timeZone) + DAY_GRACE_CUTOFF_HOUR_BRT * 60 * 60 * 1000;
+}
+
+/**
+ * True when an FSRS card is due for review now:
+ * - Intraday Learning/Relearning cards use exact timestamp comparison (`due <= now`).
+ * - Multi-day Review cards roll over by study day (`studyDate(due) <= effectiveStudyDate`),
+ *   matching Anki's 4 AM day boundary and syncing with Start tomorrow early / grace window.
+ */
+export function isCardDueNow(
+  card: Card,
+  nowMs: number,
+  effectiveStudyDate: string,
+  timeZone?: string
+): boolean {
+  if (card.due.getTime() <= nowMs) return true;
+  if (card.state === State.Review) {
+    return studyDateForTimestamp(card.due, timeZone) <= effectiveStudyDate;
+  }
+  return false;
+}
+
+/**
  * Effective study date (YYYY-MM-DD in local time) with a conditional 00:00–04:00 grace window:
  * - 04:00–23:59 local: always the current calendar date.
  * - 00:00–03:59 local:
@@ -465,7 +501,7 @@ export function gradeBinaryReview(
     ...base,
     fsrsCard: nextCard,
     sprintRightCount: nextSprintRightCount,
-    isBacklogTrickle: isRight ? false : base.isBacklogTrickle,
+    isBacklogTrickle: false,
     deferredUntil: null,
     lapseCount: isRight ? base.lapseCount : base.lapseCount + 1,
     lastMissedAt: isRight ? base.lastMissedAt : nowIso,
@@ -967,10 +1003,11 @@ export function buildStudyQueue(params: {
   defiSprintLessons?: Record<string, number[]>;
   defiVocabPrepLessons?: Record<string, number[]>;
   maxNewCards?: number;
+  effectiveStudyDate?: string;
   now?: Date;
 }): StudyItem[] {
   const now = params.now ?? new Date();
-  const today = todayIsoDate(now);
+  const today = params.effectiveStudyDate ?? studyDateForTimestamp(now);
   const unitMap = new Map(params.units.map((u) => [u.id, u]));
   const defiStatusMap = buildDefiItemStatusMap(
     params.items,
@@ -1061,7 +1098,7 @@ export function buildStudyQueue(params: {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
         if (rev) {
           const card = hydrateCard(rev.fsrsCard);
-          if (card.due.getTime() <= nowMs) {
+          if (isCardDueNow(card, nowMs, today)) {
             dueMaint.push(item);
           } else {
             maybeQueueLearnAhead(item, rev, card);
@@ -1087,7 +1124,7 @@ export function buildStudyQueue(params: {
         reviewBucket.push(item);
       } else {
         const card = hydrateCard(rev.fsrsCard);
-        if (card.due.getTime() <= nowMs) {
+        if (isCardDueNow(card, nowMs, today)) {
           reviewBucket.push(item);
         } else {
           maybeQueueLearnAhead(item, rev, card);
@@ -1097,7 +1134,7 @@ export function buildStudyQueue(params: {
       trickle.push(item);
     } else {
       const card = hydrateCard(rev.fsrsCard);
-      if (card.due.getTime() <= nowMs) {
+      if (isCardDueNow(card, nowMs, today)) {
         dueMaint.push(item);
       } else {
         maybeQueueLearnAhead(item, rev, card);
@@ -1202,10 +1239,12 @@ export function getNextDueDate(params: {
   defiUnlockedLessons?: Record<string, number[]>;
   defiSprintLessons?: Record<string, number[]>;
   defiVocabPrepLessons?: Record<string, number[]>;
+  effectiveStudyDate?: string;
   now?: Date;
 }): Date | null {
   const now = params.now ?? new Date();
-  const today = todayIsoDate(now);
+  const nowMs = now.getTime();
+  const today = params.effectiveStudyDate ?? studyDateForTimestamp(now);
   const defiStatusMap = buildDefiItemStatusMap(
     params.items,
     params.unitStates,
@@ -1231,16 +1270,22 @@ export function getNextDueDate(params: {
     if (!rev) continue;
 
     if (rev.deferredUntil && rev.deferredUntil > today) {
-      const deferMs = isoDateStartMs(rev.deferredUntil);
-      if (deferMs > now.getTime() && deferMs < earliestMs) {
+      const deferMs = studyDateRolloverMs(rev.deferredUntil);
+      if (deferMs > nowMs && deferMs < earliestMs) {
         earliestMs = deferMs;
       }
       continue;
     }
 
-    const dueMs = hydrateCard(rev.fsrsCard).due.getTime();
-    if (dueMs > now.getTime() && dueMs < earliestMs) {
-      earliestMs = dueMs;
+    const card = hydrateCard(rev.fsrsCard);
+    if (isCardDueNow(card, nowMs, today)) continue;
+
+    const nextMs =
+      card.state === State.Review
+        ? studyDateRolloverMs(studyDateForTimestamp(card.due))
+        : card.due.getTime();
+    if (nextMs > nowMs && nextMs < earliestMs) {
+      earliestMs = nextMs;
     }
   }
 

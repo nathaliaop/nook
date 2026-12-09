@@ -1,3 +1,4 @@
+import { State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
   buildStudyQueue,
@@ -16,6 +17,8 @@ import {
   shiftReviewsForTripResume,
   SPRINT_MASTERY_THRESHOLD,
   stabilizeStudyQueueOrder,
+  studyDateForTimestamp,
+  studyDateRolloverMs,
   todayIsoDate,
   tomorrowIsoDate,
 } from "@/lib/fsrs";
@@ -1194,7 +1197,9 @@ describe("FSRS binary scheduler & queue", () => {
       quickOnly: false,
       now,
     });
-    expect(nextDue?.getTime()).toBe(new Date(vocabRev!.fsrsCard.due).getTime());
+    expect(nextDue?.getTime()).toBe(
+      studyDateRolloverMs(studyDateForTimestamp(new Date(vocabRev!.fsrsCard.due)))
+    );
   });
 
   it("uses pure FSRS scheduling for vocab_prep and sprint and resets sprintRightCount to 0 on miss", () => {
@@ -1597,13 +1602,13 @@ describe("FSRS binary scheduler & queue", () => {
     });
     dueState.fsrsCard.due = new Date(now.getTime() - 60_000);
 
-    // reviewSoon is a regular State.Review card due in 5 minutes (must NOT be pulled early!)
+    // reviewTomorrow is a regular State.Review card due tomorrow (must NOT be pulled early!)
     const reviewSoonState = gradeBinaryReview(undefined, reviewSoon.id, true, {
       unitStatus: "maintenance",
       now: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
     });
     reviewSoonState.fsrsCard.state = State.Review;
-    reviewSoonState.fsrsCard.due = new Date(now.getTime() + 5 * 60_000);
+    reviewSoonState.fsrsCard.due = new Date(now.getTime() + 24 * 60 * 60_000);
 
     // 1. While dueMaint is still in the queue, missedMaint waits its short-term spacing delay
     const queueWithDue = buildStudyQueue({
@@ -1622,7 +1627,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(queueWithDue.map((i) => i.id)).toEqual([dueMaint.id]);
 
     // 2. Once dueMaint is cleared (no other due/new cards left), missedMaint is pulled in
-    // via 10-minute learn-ahead, while State.Review card reviewSoon stays scheduled for later!
+    // via 10-minute learn-ahead, while tomorrow's State.Review card stays scheduled for tomorrow!
     const queueEmptyMain = buildStudyQueue({
       items: [missedMaint, reviewSoon],
       units: [maintUnit],
@@ -1636,5 +1641,141 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(queueEmptyMain.map((i) => i.id)).toEqual([missedMaint.id]);
+  });
+
+  it("rolls multi-day State.Review cards over by effectiveStudyDate (morning, Start tomorrow early, and 4 AM grace window)", () => {
+    const maintUnit: CurriculumUnit = {
+      id: "mnn-1",
+      track: "mnn",
+      language: "JP",
+      code: "MNN L1",
+      title: "Unit 1",
+      sortOrder: 1,
+    };
+    const cardItem: StudyItem = {
+      id: "maint-evening-card",
+      unitId: "mnn-1",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "テスト",
+        reading: "てすと",
+        meaning: "test",
+        contextSentence: "テストを受けます。",
+        exampleSentence: "テストを受けます。",
+        exampleEnglish: "I take a test.",
+      },
+    };
+
+    // Card due Thursday at 21:20 local (2026-12-10T21:20:00-03:00 = 2026-12-11T00:20:00Z in BRT)
+    const rev = gradeBinaryReview(undefined, cardItem.id, true, {
+      unitStatus: "maintenance",
+      now: new Date("2026-12-08T15:00:00Z"),
+    });
+    rev.fsrsCard.state = State.Review;
+    rev.fsrsCard.due = new Date("2026-12-10T22:00:00Z"); // 2026-12-10 in UTC & BRT (19:00 BRT)
+
+    const reviewStates = { [cardItem.id]: rev };
+
+    // 1. On Wednesday (effectiveStudyDate = 2026-12-09), card is not due yet
+    const wedNow = new Date("2026-12-09T15:00:00Z");
+    const wedQueue = buildStudyQueue({
+      items: [cardItem],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates,
+      langFilter: "ALL",
+      quickOnly: false,
+      effectiveStudyDate: "2026-12-09",
+      now: wedNow,
+    });
+    expect(wedQueue).toEqual([]);
+
+    // 2. Wednesday night after clicking Start tomorrow early (effectiveStudyDate = 2026-12-10):
+    // Thursday's State.Review card unlocks immediately!
+    const wedEarlyQueue = buildStudyQueue({
+      items: [cardItem],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates,
+      langFilter: "ALL",
+      quickOnly: false,
+      effectiveStudyDate: "2026-12-10",
+      now: new Date("2026-12-09T22:30:00Z"),
+    });
+    expect(wedEarlyQueue.map((i) => i.id)).toEqual([cardItem.id]);
+
+    // 3. Thursday morning at 10:00 (hours before 22:00 timestamp, effectiveStudyDate = 2026-12-10):
+    // already due via study-day rollover, and getNextDueDate returns null (not "today at 22:00")
+    const thuMorning = new Date("2026-12-10T10:00:00Z");
+    const thuMorningQueue = buildStudyQueue({
+      items: [cardItem],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates,
+      langFilter: "ALL",
+      quickOnly: false,
+      effectiveStudyDate: "2026-12-10",
+      now: thuMorning,
+    });
+    expect(thuMorningQueue.map((i) => i.id)).toEqual([cardItem.id]);
+    expect(
+      getNextDueDate({
+        unitStates: { "mnn-1": "maintenance" },
+        items: [cardItem],
+        reviewStates,
+        langFilter: "ALL",
+        quickOnly: false,
+        effectiveStudyDate: "2026-12-10",
+        now: thuMorning,
+      })
+    ).toBeNull();
+  });
+
+  it("clears isBacklogTrickle on miss so a missed Maintenance trickle card returns via learn-ahead even when maxNewCards is 0", () => {
+    const now = new Date("2026-12-08T15:00:00Z");
+    const maintUnit: CurriculumUnit = {
+      id: "mnn-1",
+      track: "mnn",
+      language: "JP",
+      code: "MNN L1",
+      title: "Unit 1",
+      sortOrder: 1,
+    };
+    const trickleItem: StudyItem = {
+      id: "maint-trickle-missed",
+      unitId: "mnn-1",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "水",
+        reading: "みず",
+        meaning: "water",
+        contextSentence: "水を飲みます。",
+        exampleSentence: "水を飲みます。",
+        exampleEnglish: "I drink water.",
+      },
+    };
+
+    const missed = gradeBinaryReview(undefined, trickleItem.id, false, {
+      isBacklogTrickle: true,
+      unitStatus: "maintenance",
+      now,
+    });
+    expect(missed.isBacklogTrickle).toBe(false);
+
+    const queue = buildStudyQueue({
+      items: [trickleItem],
+      units: [maintUnit],
+      unitStates: { "mnn-1": "maintenance" },
+      reviewStates: { [trickleItem.id]: missed },
+      langFilter: "ALL",
+      quickOnly: false,
+      maxNewCards: 0,
+      now,
+    });
+    expect(queue.map((i) => i.id)).toEqual([trickleItem.id]);
   });
 });
