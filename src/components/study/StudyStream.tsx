@@ -116,36 +116,6 @@ function ListenButton({
   );
 }
 
-function formatNextDue(nextDue: Date, nowMs: number, locale: UiLocale): string {
-  const diffMs = nextDue.getTime() - nowMs;
-  if (diffMs <= 0) return locale === "pt" ? "em breve" : "shortly";
-  const diffMins = Math.round(diffMs / 60000);
-  if (diffMins < 60) {
-    if (locale === "pt") {
-      return diffMins <= 1 ? "em 1 minuto" : `em ${diffMins} minutos`;
-    }
-    return diffMins <= 1 ? "in 1 minute" : `in ${diffMins} minutes`;
-  }
-  const nowDate = new Date(nowMs);
-  const sameDay =
-    nextDue.getFullYear() === nowDate.getFullYear() &&
-    nextDue.getMonth() === nowDate.getMonth() &&
-    nextDue.getDate() === nowDate.getDate();
-  const dateLocale = locale === "pt" ? "pt-BR" : undefined;
-  if (sameDay) {
-    const timeStr = nextDue.toLocaleTimeString(dateLocale, { hour: "numeric", minute: "2-digit" });
-    return locale === "pt" ? `hoje às ${timeStr}` : `today at ${timeStr}`;
-  }
-  const tomorrow = new Date(nowMs + 24 * 60 * 60 * 1000);
-  const isTomorrow =
-    nextDue.getFullYear() === tomorrow.getFullYear() &&
-    nextDue.getMonth() === tomorrow.getMonth() &&
-    nextDue.getDate() === tomorrow.getDate();
-  if (isTomorrow) return locale === "pt" ? "amanhã" : "tomorrow";
-  const dayStr = nextDue.toLocaleDateString(dateLocale, { weekday: "short", month: "short", day: "numeric" });
-  return locale === "pt" ? dayStr : `on ${dayStr}`;
-}
-
 const SKIP_SNOOZE_STORAGE_KEY = "nook_skipped_until_v1";
 const SKIP_SNOOZE_MS = 60 * 60 * 1000;
 
@@ -209,7 +179,6 @@ export function StudyStream() {
     langFilter,
     studiedLanguages,
     studyQueue,
-    nextDueDate,
     quickOnly,
     canSpeak,
     snoozeSpeakOneHour,
@@ -2006,7 +1975,6 @@ export function StudyStream() {
                 ? allActivePlants
                 : allActivePlants.filter((p) => p.language === langFilter);
             const displayedPlants = caughtUpPlants.length > 0 ? caughtUpPlants : allActivePlants;
-            const nextDueStr = nextDueDate ? formatNextDue(nextDueDate, nowMs, locale) : null;
             return (
               <div className="space-y-5 py-1">
                 <div className="space-y-1.5">
@@ -2057,31 +2025,6 @@ export function StudyStream() {
                         </div>
                       );
                     })}
-                  </div>
-                )}
-
-                {nextDueStr && (
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1 text-xs text-[var(--nook-ink-muted)]">
-                      <svg
-                        className="h-3.5 w-3.5 text-[var(--nook-accent)]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                      <span>
-                        {locale === "pt"
-                          ? `Próxima revisão: ${nextDueStr}`
-                          : `Next review ${nextDueStr}`}
-                      </span>
-                    </span>
                   </div>
                 )}
 
