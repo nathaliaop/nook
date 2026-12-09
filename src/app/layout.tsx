@@ -5,6 +5,7 @@ import { NookProvider } from "@/context/NookProvider";
 import { AskProvider } from "@/context/AskProvider";
 import { TopNav } from "@/components/TopNav";
 import { AskDrawer } from "@/components/AskDrawer";
+import { ActiveBloomModal } from "@/components/garden/ActiveBloomModal";
 import { SpecialBloomModal } from "@/components/garden/SpecialBloomModal";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { ActiveStudyTimeTracker } from "@/components/ActiveStudyTimeTracker";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 {children}
               </main>
               <AskDrawer />
+              <ActiveBloomModal />
               <SpecialBloomModal />
             </AskProvider>
           </Suspense>

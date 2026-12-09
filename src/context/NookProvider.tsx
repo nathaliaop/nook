@@ -2017,15 +2017,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
-  const hasPendingActiveBloom = useMemo(
-    () =>
-      getActiveGardenPlants(state.gardenActive, studiedLanguages).some(
-        (p) => p.stage === MAX_PLANT_STAGE
-      ),
-    [state.gardenActive, studiedLanguages]
-  );
-  const effectiveDayJustCompleted =
-    dayJustCompleted || hasPendingActiveBloom;
+  const effectiveDayJustCompleted = dayJustCompleted;
 
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
@@ -2039,7 +2031,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextActive: GardenActiveState = { ...prev.gardenActive };
     const createdBlooms: GardenBloomEvent[] = [];
 
-    const currentLangs = getStudiedLanguages(units, prev.unitStates, langFilter);
+    const currentLangs = getStudiedLanguages(units, prev.unitStates, "ALL");
     const activePlants = getActiveGardenPlants(prev.gardenActive, currentLangs);
     const bloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
 

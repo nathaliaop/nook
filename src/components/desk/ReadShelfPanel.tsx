@@ -28,12 +28,14 @@ import type { ExtractedArticleLanguage } from "@/lib/article-extract";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
+import { isNewStudyItem } from "@/lib/fsrs";
+import { isReaderVocabStudyItem } from "@/lib/koreader-study";
 import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
-import type { Language } from "@/types/nook";
+import type { Language, VocabPayload } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
 
@@ -48,12 +50,15 @@ export function ReadShelfPanel() {
   const {
     state,
     units,
+    allItems,
     langFilter,
     weakSpots,
     readingProgress,
     customReadings,
     addCustomReading,
     deleteCustomReading,
+    editItem,
+    removeCustomVocabItem,
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
@@ -62,7 +67,10 @@ export function ReadShelfPanel() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
+  const [shelfTab, setShelfTab] = useState<"unread" | "read" | "words">("unread");
+  const [editingWordId, setEditingWordId] = useState<string | null>(null);
+  const [editFront, setEditFront] = useState("");
+  const [editMeaning, setEditMeaning] = useState("");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
   const [openedCustomReading, setOpenedCustomReading] =
     useState<GradedReadingItem | null>(null);
@@ -75,7 +83,17 @@ export function ReadShelfPanel() {
     areGradedReadingPtOverlaysLoaded()
   );
 
-  // Sync open story (?story=<id>) and shelf tab (?view=read) with URL so refresh and back work cleanly
+  const savedWords = useMemo(
+    () =>
+      allItems.filter(
+        (item) =>
+          isReaderVocabStudyItem(item) &&
+          (langFilter === "ALL" || item.language === langFilter)
+      ),
+    [allItems, langFilter]
+  );
+
+  // Sync open story (?story=<id>) and shelf tab (?view=read|words) with URL so refresh and back work cleanly
   useEffect(() => {
     let cancelled = false;
     const syncFromUrl = () => {
@@ -86,7 +104,8 @@ export function ReadShelfPanel() {
         pushedStoryRef.current = false;
         setOpenedCustomReading(null);
       }
-      setShelfTab(params.get("view") === "read" ? "read" : "unread");
+      const view = params.get("view");
+      setShelfTab(view === "read" ? "read" : view === "words" ? "words" : "unread");
       setUrlSynced(true);
     };
     queueMicrotask(() => {
@@ -99,13 +118,14 @@ export function ReadShelfPanel() {
     };
   }, []);
 
-  const handleSelectShelfTab = useCallback((nextTab: "unread" | "read") => {
+  const handleSelectShelfTab = useCallback((nextTab: "unread" | "read" | "words") => {
     setShelfTab(nextTab);
+    setEditingWordId(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "read");
-      if (nextTab === "read") {
-        url.searchParams.set("view", "read");
+      if (nextTab === "read" || nextTab === "words") {
+        url.searchParams.set("view", nextTab);
       } else {
         url.searchParams.delete("view");
       }
@@ -716,7 +736,7 @@ export function ReadShelfPanel() {
       {/* Sub-mode: Read | Archive + Add text */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-3">
-          {(["unread", "read"] as const).map((tab) => (
+          {(["unread", "read", "words"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
@@ -727,7 +747,13 @@ export function ReadShelfPanel() {
                   : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               }`}
             >
-              {tab === "unread" ? t.desk.read : `${t.desk.archive} (${archivedCount})`}
+              {tab === "unread"
+                ? t.desk.read
+                : tab === "read"
+                  ? `${t.desk.archive} (${archivedCount})`
+                  : isPt
+                    ? `Palavras salvas (${savedWords.length})`
+                    : `Saved words (${savedWords.length})`}
             </button>
           ))}
         </div>
@@ -1233,7 +1259,139 @@ export function ReadShelfPanel() {
         </div>
       )}
 
-      {visibleItems.length === 0 && visibleTadokuBooks.length === 0 ? (
+      {shelfTab === "words" ? (
+        savedWords.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
+            {isPt
+              ? "Nenhuma palavra salva ainda. Toque em qualquer palavra durante uma leitura e escolha + Adicionar ao Estudo."
+              : "No saved story words yet. Tap any word while reading and choose + Add to Study."}
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--nook-border)] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+            {savedWords.map((item) => {
+              const payload = item.payload as VocabPayload;
+              const rev = state.reviewStates[item.id];
+              const overrides = rev?.customOverrides;
+              const displayWord = overrides?.front?.trim() || payload.word;
+              const displayMeaning = overrides?.meaning?.trim() || payload.meaning;
+              const reviewed = !isNewStudyItem(rev);
+              const storyTitle =
+                item.sourceRef && item.sourceRef !== "Reader"
+                  ? item.sourceRef
+                  : payload.askHint?.replace(/^Saved from reading:\s*/i, "").trim() || "";
+              const isEditing = editingWordId === item.id;
+
+              return (
+                <div key={item.id} className="px-4 py-3">
+                  {isEditing ? (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={editFront}
+                          onChange={(e) => setEditFront(e.target.value)}
+                          placeholder={isPt ? "Palavra" : "Word"}
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={editMeaning}
+                          onChange={(e) => setEditMeaning(e.target.value)}
+                          placeholder={isPt ? "Significado" : "Meaning"}
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setEditingWordId(null)}
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                        >
+                          {isPt ? "Cancelar" : "Cancel"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!editFront.trim() || !editMeaning.trim()}
+                          onClick={() => {
+                            editItem(item.id, editFront.trim(), editMeaning.trim());
+                            setEditingWordId(null);
+                          }}
+                          className="rounded-lg bg-[var(--nook-accent)] px-3 py-1 font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                        >
+                          {isPt ? "Salvar" : "Save"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-semibold text-[var(--nook-ink)]">
+                            {displayWord}
+                          </span>
+                          {payload.reading && payload.reading !== displayWord && (
+                            <span className="text-xs text-[var(--nook-accent)]">
+                              {payload.reading}
+                            </span>
+                          )}
+                          <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
+                            {item.language}
+                          </span>
+                          <span
+                            className={`text-[11px] ${
+                              reviewed
+                                ? "text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-subtle)]"
+                            }`}
+                          >
+                            {reviewed
+                              ? isPt
+                                ? "Revisado"
+                                : "Reviewed"
+                              : isPt
+                                ? "Novo"
+                                : "Unreviewed"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--nook-ink-muted)]">
+                          {displayMeaning}
+                        </p>
+                        {storyTitle && (
+                          <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+                            {storyTitle}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingWordId(item.id);
+                            setEditFront(displayWord);
+                            setEditMeaning(displayMeaning);
+                          }}
+                          className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                        >
+                          {isPt ? "Editar" : "Edit"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeCustomVocabItem(item.id)}
+                          title={isPt ? "Remover do Estudo" : "Remove from Study"}
+                          aria-label={isPt ? "Remover do Estudo" : "Remove from Study"}
+                          className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-danger)]/40 hover:text-[var(--nook-danger)]"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : visibleItems.length === 0 && visibleTadokuBooks.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
           {builtInReadings.length === 0
             ? isPt

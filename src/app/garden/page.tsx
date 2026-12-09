@@ -230,6 +230,20 @@ export default function GardenPage() {
                         );
                       })}
                     </div>
+
+                    {plant.stage === MAX_PLANT_STAGE && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.dispatchEvent(new Event("nook:open-bloom-picker"))
+                        }
+                        className="w-full rounded-xl bg-[var(--nook-accent)] py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                      >
+                        {locale === "pt"
+                          ? "Colher e escolher nova semente"
+                          : "Harvest and pick new seed"}
+                      </button>
+                    )}
                   </div>
 
                   {/* Card Footnote with bold Did you know? */}
