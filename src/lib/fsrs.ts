@@ -1131,9 +1131,6 @@ export function buildStudyQueue(params: {
           : sprintNew;
       if (!rev || (rev.sprintRightCount === 0 && rev.lapseCount === 0)) {
         newBucket.push(item);
-      } else if (rev.sprintRightCount === 0) {
-        // Recently missed (lapseCount > 0): keep immediately eligible at the front of reviewBucket
-        reviewBucket.push(item);
       } else {
         const card = hydrateCard(rev.fsrsCard);
         if (isCardDueNow(card, nowMs, today)) {

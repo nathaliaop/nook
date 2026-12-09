@@ -1799,4 +1799,78 @@ describe("FSRS binary scheduler & queue", () => {
     expect(deferredGrace.deferredUntil).toBe("2026-12-09");
     expect(deferredGrace.isBacklogTrickle).toBe(false);
   });
+
+  it("spaces a missed new Sprint card by its 1m learning step while other new cards remain, and pulls it via learn-ahead once empty", () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const sprintUnit: CurriculumUnit = {
+      id: "mnn-33",
+      track: "mnn",
+      language: "JP",
+      code: "MNN L33",
+      title: "Imperatives",
+      sortOrder: 33,
+    };
+    const mkSprintVocab = (id: string): StudyItem => ({
+      id,
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: id,
+        reading: id,
+        meaning: id,
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    });
+
+    const cardA = mkSprintVocab("sprint-new-a");
+    const cardB = mkSprintVocab("sprint-new-b");
+
+    // Miss cardA -> due in 1 minute (State.Learning)
+    const missedA = gradeBinaryReview(undefined, cardA.id, false, {
+      unitStatus: "sprint",
+      now,
+    });
+
+    // 1. Right after missing cardA, cardB is served first instead of repeating cardA immediately
+    const queueWithOtherNew = buildStudyQueue({
+      items: [cardA, cardB],
+      units: [sprintUnit],
+      unitStates: { "mnn-33": "sprint" },
+      reviewStates: { [cardA.id]: missedA },
+      langFilter: "ALL",
+      quickOnly: false,
+      now,
+    });
+    expect(queueWithOtherNew.map((i) => i.id)).toEqual([cardB.id]);
+
+    // 2. Once 1 minute elapses, cardA becomes genuinely due and returns ahead of new cards
+    const afterOneMin = new Date(now.getTime() + 60 * 1000);
+    const queueAfter1m = buildStudyQueue({
+      items: [cardA, cardB],
+      units: [sprintUnit],
+      unitStates: { "mnn-33": "sprint" },
+      reviewStates: { [cardA.id]: missedA },
+      langFilter: "ALL",
+      quickOnly: false,
+      now: afterOneMin,
+    });
+    expect(queueAfter1m.map((i) => i.id)).toEqual([cardA.id, cardB.id]);
+
+    // 3. If no other cards remain (maxNewCards = 0), 10-minute learn-ahead pulls cardA right away
+    const queueOnlyMissed = buildStudyQueue({
+      items: [cardA, cardB],
+      units: [sprintUnit],
+      unitStates: { "mnn-33": "sprint" },
+      reviewStates: { [cardA.id]: missedA },
+      langFilter: "ALL",
+      quickOnly: false,
+      maxNewCards: 0,
+      now,
+    });
+    expect(queueOnlyMissed.map((i) => i.id)).toEqual([cardA.id]);
+  });
 });
