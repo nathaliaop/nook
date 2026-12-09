@@ -695,8 +695,8 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
   });
 
   it("counts weekly readings and videos within the current Monday-Sunday ISO week", () => {
-    expect(WEEKLY_READ_GOAL).toBe(3);
-    expect(WEEKLY_WATCH_GOAL).toBe(3);
+    expect(WEEKLY_READ_GOAL).toBe(2);
+    expect(WEEKLY_WATCH_GOAL).toBe(2);
 
     // 2026-12-06 is a Sunday -> ISO week starts Monday 2026-11-30
     const cal = {

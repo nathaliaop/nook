@@ -862,8 +862,8 @@ export function getActiveGardenPlants(
   });
 }
 
-export const WEEKLY_READ_GOAL = 3;
-export const WEEKLY_WATCH_GOAL = 3;
+export const WEEKLY_READ_GOAL = 2;
+export const WEEKLY_WATCH_GOAL = 2;
 export const WEEKLY_CHAT_GOAL = 2;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
 export const ESSAY_BLOOM_MIN_SCORE = 60;
