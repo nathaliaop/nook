@@ -81,7 +81,7 @@ interface SelectionAction {
   left: number;
 }
 
-const READING_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v1";
+const READING_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v2";
 const MAX_STORED_LOOKUPS = 250;
 
 function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
@@ -1099,6 +1099,7 @@ export function GradedReaderView({
       });
       const data = (await res.json()) as {
         word?: string;
+        baseWord?: string;
         reading?: string;
         meaning?: string;
         error?: string;
@@ -1125,10 +1126,15 @@ export function GradedReaderView({
         });
         return;
       }
+      const cleanBaseWord = data.baseWord?.trim() || undefined;
+      const surfaceWord = data.word || word;
       const entry: WordDefinitionEntry = {
         key: cacheKey,
-        word: data.word || word,
-        reading: data.reading || readingHint,
+        word: surfaceWord,
+        ...(cleanBaseWord ? { baseWord: cleanBaseWord } : {}),
+        reading:
+          data.reading ||
+          (cleanBaseWord && cleanBaseWord !== surfaceWord ? undefined : readingHint),
         meaning: data.meaning,
         fromGlossary: false,
       };
@@ -1882,8 +1888,16 @@ export function GradedReaderView({
                   <span className="text-sm font-semibold text-[var(--nook-ink)]">
                     {activePopover.entry.word}
                   </span>
+                  {activePopover.entry.baseWord &&
+                    normalizeVocabKey(activePopover.entry.baseWord) !==
+                      normalizeVocabKey(activePopover.entry.word) && (
+                      <span className="text-xs font-medium text-[var(--nook-accent)]">
+                        → {activePopover.entry.baseWord}
+                      </span>
+                    )}
                   {activePopover.entry.reading &&
-                    activePopover.entry.reading !== activePopover.entry.word && (
+                    activePopover.entry.reading !== activePopover.entry.word &&
+                    activePopover.entry.reading !== activePopover.entry.baseWord && (
                       <span className="font-medium text-[var(--nook-accent)]">
                         {activePopover.entry.reading}
                       </span>
@@ -1894,7 +1908,10 @@ export function GradedReaderView({
                     type="button"
                     onClick={() => {
                       stopAudio();
-                      speakText(activePopover.entry.word, reading.language);
+                      speakText(
+                        activePopover.entry.baseWord || activePopover.entry.word,
+                        reading.language
+                      );
                     }}
                     title={t.common.listen}
                     aria-label={t.common.listen}
@@ -1922,7 +1939,15 @@ export function GradedReaderView({
                 !activePopover.failed &&
                 isEligibleVocabHighlight(activePopover.entry.word) &&
                 (() => {
-                  const targetKey = normalizeVocabKey(activePopover.entry.word);
+                  const studyWord =
+                    activePopover.entry.baseWord || activePopover.entry.word;
+                  const hasDistinctLemma =
+                    normalizeVocabKey(studyWord) !==
+                    normalizeVocabKey(activePopover.entry.word);
+                  const targetKeys = new Set([
+                    normalizeVocabKey(studyWord),
+                    normalizeVocabKey(activePopover.entry.word),
+                  ]);
                   const alreadyInStudy =
                     !activePopover.addedVocabId &&
                     allItems.some(
@@ -1930,7 +1955,7 @@ export function GradedReaderView({
                         item.language === reading.language &&
                         (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") &&
                         "word" in item.payload &&
-                        normalizeVocabKey(item.payload.word) === targetKey
+                        targetKeys.has(normalizeVocabKey(item.payload.word))
                     );
 
                   if (activePopover.addedVocabId) {
@@ -1975,7 +2000,7 @@ export function GradedReaderView({
                         onClick={() => {
                           const created = addCustomVocabItem({
                             language: reading.language,
-                            word: activePopover.entry.word,
+                            word: studyWord,
                             reading: activePopover.entry.reading,
                             meaning: activePopover.entry.meaning,
                             contextSentence: activePopover.contextSentence,
@@ -1988,9 +2013,13 @@ export function GradedReaderView({
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-80"
                       >
                         <span>
-                          {locale === "pt"
-                            ? "+ Adicionar ao Estudo"
-                            : "+ Add to Study"}
+                          {hasDistinctLemma
+                            ? locale === "pt"
+                              ? `+ Adicionar "${studyWord}" ao Estudo`
+                              : `+ Add "${studyWord}" to Study`
+                            : locale === "pt"
+                              ? "+ Adicionar ao Estudo"
+                              : "+ Add to Study"}
                         </span>
                       </button>
                     </div>

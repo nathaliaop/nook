@@ -1638,6 +1638,7 @@ export async function defineWordInContext(params: {
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
       `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
+      "Translate ONLY the tapped word in its sentence context, never the entire sentence.",
       CLEAN_TYPOGRAPHY_RULE,
       params.language === "JP"
         ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる, or empty string if already kana-only)."

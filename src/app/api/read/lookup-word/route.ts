@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { translateHighlightSelection } from "@/lib/ai/openrouter";
+import {
+  defineWordInContext,
+  translateHighlightSelection,
+} from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
@@ -108,18 +111,36 @@ export async function POST(req: Request) {
     try {
       const auth = await requireAllowedAiUser(uiLocale);
       if (auth.allowed) {
-        const aiTranslation = await translateHighlightSelection({
-          text: cleanWord,
-          language,
-          contextSentence: cleanContext,
-          isSingleWord: !isSelection && !phraseMode,
-          uiLocale,
-        });
-        if (aiTranslation) {
-          return NextResponse.json({
+        const isSingleWord = !isSelection && !phraseMode;
+        if (isSingleWord) {
+          const def = await defineWordInContext({
+            language,
             word: cleanWord,
-            meaning: aiTranslation,
+            sentence: cleanContext,
+            uiLocale,
           });
+          if (def.meaning) {
+            return NextResponse.json({
+              word: cleanWord,
+              baseWord: def.baseWord || cleanWord,
+              reading: def.reading || undefined,
+              meaning: def.meaning,
+            });
+          }
+        } else {
+          const aiTranslation = await translateHighlightSelection({
+            text: cleanWord,
+            language,
+            contextSentence: cleanContext,
+            isSingleWord: false,
+            uiLocale,
+          });
+          if (aiTranslation) {
+            return NextResponse.json({
+              word: cleanWord,
+              meaning: aiTranslation,
+            });
+          }
         }
       }
     } catch {

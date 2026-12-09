@@ -11,6 +11,8 @@ export interface ReadingAudioChunk {
 
 export interface WordDefinitionEntry {
   word: string;
+  /** Optional dictionary/lemma form (e.g. "nouer" for "noué", "un renard" for "renards", "食べる" for "食べていた") */
+  baseWord?: string;
   reading?: string;
   meaning: string;
   /** Lowercased / normalized lookup key */
