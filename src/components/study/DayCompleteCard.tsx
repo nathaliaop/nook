@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
@@ -43,7 +42,6 @@ export function DayCompleteCard({
   canStartTomorrow,
   onStartTomorrow,
 }: DayCompleteCardProps) {
-  const router = useRouter();
   const { t, locale } = useMessages();
   const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
   const bloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
@@ -145,7 +143,6 @@ export function DayCompleteCard({
     } else {
       onSelectNextSeed((needsJpPick ? pickedJp : pickedFr) ?? undefined);
     }
-    router.push("/garden");
   };
 
   const handleDismissNonBloom = () => {
