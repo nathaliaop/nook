@@ -200,6 +200,7 @@ export function StudyStream() {
     saveForLater,
     removeFromSavedForLater,
     setPinnedStudyCard,
+    koreaderCards,
     editItem,
     getLessonKaiwaAudioUrl,
     cloudUser,
@@ -456,16 +457,13 @@ export function StudyStream() {
       const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
       if (idx >= 0) return idx;
     }
-    const restrictToDue = !effectiveSavedMode && !focusUnitId && queuePhaseCounts.due > 0;
     if (effectivePinnedId) {
       const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
       if (idx >= 0) {
-        const pinnedIsNew = isNewStudyItem(state.reviewStates[activeQueue[idx].id]);
-        if (!restrictToDue || !pinnedIsNew) {
-          return idx;
-        }
+        return idx;
       }
     }
+    const restrictToDue = !effectiveSavedMode && !focusUnitId && queuePhaseCounts.due > 0;
     if (restrictToDue) {
       return cursor % queuePhaseCounts.due;
     }
@@ -477,7 +475,6 @@ export function StudyStream() {
     focusUnitId,
     queuePhaseCounts.due,
     effectivePinnedId,
-    state.reviewStates,
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
@@ -489,13 +486,18 @@ export function StudyStream() {
     [rawCurrentItem, state.reviewStates]
   );
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
+  const awaitingPinnedKoreader =
+    Boolean(persistedPinnedId?.startsWith("koreader:")) &&
+    koreaderCards.length === 0 &&
+    !hasNavigated;
 
   useEffect(() => {
-    if (!hydrated || !currentItem || showDayComplete) return;
+    if (!hydrated || !currentItem || showDayComplete || awaitingPinnedKoreader) return;
     if (!cloudSyncReady && !hasNavigated) return;
     if (persistedPinnedId === currentItem.id) return;
     setPinnedStudyCard(studyCardStorageKey, currentItem.id);
   }, [
+    awaitingPinnedKoreader,
     cloudSyncReady,
     currentItem,
     showDayComplete,

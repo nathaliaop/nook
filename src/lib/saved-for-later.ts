@@ -217,3 +217,43 @@ export function clearLegacySavedForLaterIds(): void {
     // Ignore storage access errors
   }
 }
+
+export const PINNED_STUDY_CARDS_LOCAL_KEY = "nook_pinned_study_cards_v1";
+
+export function readLocalPinnedStudyCards(): {
+  cards: Record<string, string>;
+  updatedAt: number;
+} | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PINNED_STUDY_CARDS_LOCAL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { cards?: unknown; updatedAt?: unknown };
+    const cards = sanitizePinnedStudyCards(parsed?.cards);
+    const updatedAt = Number(parsed?.updatedAt);
+    if (!cards || !Number.isFinite(updatedAt) || updatedAt <= 0) return null;
+    return { cards, updatedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalPinnedStudyCards(
+  cards: Record<string, string> | undefined,
+  updatedAt: number = Date.now()
+): void {
+  if (typeof window === "undefined") return;
+  const clean = sanitizePinnedStudyCards(cards);
+  try {
+    if (!clean) {
+      window.localStorage.removeItem(PINNED_STUDY_CARDS_LOCAL_KEY);
+      return;
+    }
+    window.localStorage.setItem(
+      PINNED_STUDY_CARDS_LOCAL_KEY,
+      JSON.stringify({ cards: clean, updatedAt })
+    );
+  } catch {
+    // Ignore storage access errors
+  }
+}

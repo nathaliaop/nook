@@ -93,8 +93,10 @@ import {
   clearLegacySavedForLaterIds,
   getActiveSavedForLaterIds,
   readLegacySavedForLaterIds,
+  readLocalPinnedStudyCards,
   removeSavedForLaterForDate,
   sanitizePinnedStudyCards,
+  writeLocalPinnedStudyCards,
 } from "@/lib/saved-for-later";
 import {
   buildLockedDefiItemIdSet,
@@ -899,6 +901,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               savedForLater: { date: activeDate, ids: legacySaved },
             };
             clearLegacySavedForLaterIds();
+          }
+          const localPinned = readLocalPinnedStudyCards();
+          if (localPinned) {
+            fresh.settings = {
+              ...fresh.settings,
+              pinnedStudyCards: {
+                ...(fresh.settings.pinnedStudyCards ?? {}),
+                ...localPinned.cards,
+              },
+            };
           }
           stateRef.current = fresh;
           setState(fresh);
@@ -2199,6 +2211,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextState: NookStoreState = { ...prev, settings: nextSettings };
       stateRef.current = nextState;
       setState(nextState);
+      writeLocalPinnedStudyCards(nextPinned, now.getTime());
       persistCloudMutations([
         {
           id: createUuid(),

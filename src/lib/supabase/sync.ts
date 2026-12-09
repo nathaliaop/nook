@@ -22,6 +22,7 @@ import {
 import {
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
+  readLocalPinnedStudyCards,
 } from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
@@ -712,6 +713,16 @@ export async function loadOrBootstrapCloudState(
       ? decodeSavedForLaterFromDb(settingsRes.data.saved_for_later)
       : null;
 
+  const localPinned = readLocalPinnedStudyCards();
+  const cloudSettingsUpdatedMs =
+    typeof settingsRes.data?.updated_at === "string"
+      ? Date.parse(settingsRes.data.updated_at)
+      : Number.NaN;
+  const preferLocalPinned =
+    Boolean(localPinned) &&
+    (!Number.isFinite(cloudSettingsUpdatedMs) ||
+      localPinned!.updatedAt > cloudSettingsUpdatedMs);
+
   const settings: UserSettings = settingsRes.data
     ? {
         theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
@@ -752,8 +763,9 @@ export async function loadOrBootstrapCloudState(
         savedForLater: decodedSaved
           ? decodedSaved.savedForLater
           : localState.settings.savedForLater,
-        pinnedStudyCards:
-          decodedSaved?.pinnedStudyCards ?? localState.settings.pinnedStudyCards,
+        pinnedStudyCards: preferLocalPinned
+          ? localPinned!.cards
+          : (decodedSaved?.pinnedStudyCards ?? localState.settings.pinnedStudyCards),
         priorityLessonId: decodedSaved
           ? decodedSaved.priorityLessonId
           : localState.settings.priorityLessonId,
