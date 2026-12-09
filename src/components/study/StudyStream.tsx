@@ -1268,7 +1268,7 @@ export function StudyStream() {
         bloomedSpecies={activeBloomedSpecies}
         todayPlantGrowths={todayPlantGrowths}
         onSelectNextSeed={dismissDayCompleteAndPlant}
-        canStartTomorrow={canStartTomorrow}
+        canStartTomorrow={canStartTomorrow && queuePhaseCounts.total === 0}
         onStartTomorrow={() => {
           startTomorrowEarly();
         }}
@@ -1698,7 +1698,7 @@ export function StudyStream() {
             </span>
           </Link>
 
-          {dailyDone && !showDayComplete && (
+          {dailyDone && !showDayComplete && Boolean(currentItem) && (
             <button
               type="button"
               onClick={() => {
@@ -1797,8 +1797,8 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet late-evening (22:00+) Start tomorrow banner when already on Study */}
-      {canStartTomorrow && !showDayComplete && !effectiveSavedMode && !focusUnitId && (
+      {/* Quiet late-evening (22:00+) Start tomorrow banner when still mid-queue */}
+      {canStartTomorrow && currentItem && !showDayComplete && !effectiveSavedMode && !focusUnitId && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs">
           <div className="min-w-0">
             <div className="font-medium text-[var(--nook-ink)]">
@@ -2028,19 +2028,25 @@ export function StudyStream() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <Link
-                    href="/desk"
-                    className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                  >
-                    {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
-                  </Link>
-                  <Link
-                    href="/garden"
-                    className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                  >
-                    {locale === "pt" ? "Abrir Jardim" : "Open Garden"}
-                  </Link>
+                <div className="flex items-center justify-center pt-1">
+                  {canStartTomorrow ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        startTomorrowEarly();
+                      }}
+                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    >
+                      {locale === "pt" ? "Começar amanhã →" : "Start tomorrow early →"}
+                    </button>
+                  ) : (
+                    <Link
+                      href="/desk"
+                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    >
+                      {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
+                    </Link>
+                  )}
                 </div>
               </div>
             );

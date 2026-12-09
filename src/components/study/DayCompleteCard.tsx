@@ -312,21 +312,22 @@ export function DayCompleteCard({
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-          <button
-            type="button"
-            onClick={handleDismissNonBloom}
-            className="text-xs text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
-          >
-            ← {t.study.celebration.keepStudying}
-          </button>
-          {canStartTomorrow && onStartTomorrow && (
+        <div className="flex items-center justify-center pt-1">
+          {canStartTomorrow && onStartTomorrow ? (
             <button
               type="button"
               onClick={onStartTomorrow}
-              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
-              {locale === "pt" ? "Começar amanhã →" : "Start tomorrow →"}
+              {locale === "pt" ? "Começar amanhã →" : "Start tomorrow early →"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleDismissNonBloom}
+              className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            >
+              {t.study.celebration.keepStudying}
             </button>
           )}
         </div>
