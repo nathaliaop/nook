@@ -101,9 +101,10 @@ export async function POST(req: Request) {
   const cleanContext = contextSentence?.trim() || undefined;
   const phraseMode = isPhraseOrSentence(cleanWord);
 
-  // For highlighted selections with sentence context, prefer context-aware AI translation first
-  // so clipped words or grammar chunks are translated accurately in context.
-  if (isSelection && cleanContext) {
+  // Whenever sentence context is available (both single-tap words and highlighted selections),
+  // prefer context-aware AI translation first so multi-sense words and grammar suffixes match
+  // the sentence cleanly, falling back to free dictionaries if AI is unavailable.
+  if (cleanContext) {
     try {
       const auth = await requireAllowedAiUser(uiLocale);
       if (auth.allowed) {
@@ -111,6 +112,7 @@ export async function POST(req: Request) {
           text: cleanWord,
           language,
           contextSentence: cleanContext,
+          isSingleWord: !isSelection && !phraseMode,
           uiLocale,
         });
         if (aiTranslation) {

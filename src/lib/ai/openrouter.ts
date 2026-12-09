@@ -2206,6 +2206,7 @@ export async function translateHighlightSelection(params: {
   text: string;
   language: Language;
   contextSentence?: string;
+  isSingleWord?: boolean;
   uiLocale?: UiLocale;
 }): Promise<string | null> {
   if (!isOpenRouterConfigured()) return null;
@@ -2218,6 +2219,12 @@ export async function translateHighlightSelection(params: {
   const sourceLang = params.language === "JP" ? "Japanese" : "French";
 
   const hasExtraContext = Boolean(cleanContext && cleanContext !== clean);
+  const singleWordPrompt = hasExtraContext
+    ? `Give a short, natural ${targetLang} gloss (typically 1-6 words) for ONLY the tapped ${sourceLang} word or grammar token in this sentence. Use the surrounding sentence to pick the exact sense used here instead of unrelated dictionary senses. If the tapped token is a grammar suffix, auxiliary, or particle (such as そう, ながら, らしい, or French en/y), gloss that token's own role in context (for example, "seeming, looking like") rather than returning the meaning of the neighboring stem word.`
+    : `Give a short, natural ${targetLang} gloss for this ${sourceLang} word.`;
+  const selectionPrompt = hasExtraContext
+    ? `Translate the learner's highlighted ${sourceLang} snippet into ${targetLang} using the surrounding sentence for context. If the highlighted snippet accidentally clips part of a word (for example, part of a compound word), translate the full word or natural phrase it belongs to in that sentence.`
+    : `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`;
 
   const raw = await callOpenRouter({
     model: getFastModel(),
@@ -2225,14 +2232,12 @@ export async function translateHighlightSelection(params: {
     uiLocale: params.uiLocale,
     system: [
       `You are a concise ${sourceLang} translator.`,
-      hasExtraContext
-        ? `Translate the learner's highlighted ${sourceLang} snippet into ${targetLang} using the surrounding sentence for context. If the highlighted snippet accidentally clips part of a word (for example, part of a compound word), translate the full word or natural phrase it belongs to in that sentence.`
-        : `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`,
+      params.isSingleWord ? singleWordPrompt : selectionPrompt,
       "Return ONLY the translation text with no quotes, labels, or extra explanation.",
       CLEAN_TYPOGRAPHY_RULE,
     ].join(" "),
     user: hasExtraContext
-      ? `Highlighted: ${clean}\nSentence: ${cleanContext}`
+      ? `${params.isSingleWord ? "Word" : "Highlighted"}: ${clean}\nSentence: ${cleanContext}`
       : clean,
     timeoutMs: 12_000,
   });
