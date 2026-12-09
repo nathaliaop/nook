@@ -923,22 +923,8 @@ export function ChatPracticePanel({
     return set;
   }, [state.compositions, language]);
 
-  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic,
-  // excluding topics already completed for this language (falling back only once a category is exhausted).
-  const visibleTopics = useMemo(() => {
-    const isTopicCompleted = (topic: ChatTopic) =>
-      completedTopicTitles.has(topic.title.trim().toLowerCase()) ||
-      (topic.titlePt ? completedTopicTitles.has(topic.titlePt.trim().toLowerCase()) : false);
-
-    const preferUncompleted = (pool: ChatTopic[]) => {
-      const fresh = pool.filter((t) => !isTopicCompleted(t));
-      return fresh.length > 0 ? fresh : pool;
-    };
-
-    const favorites = preferUncompleted(allTopics.filter((t) => t.category === "favorites"));
-    const challenges = preferUncompleted(allTopics.filter((t) => t.category === "challenge"));
+  const unlockedGrammarPool = useMemo(() => {
     const staticGrammar = allTopics.filter((t) => t.category === "grammar");
-
     const unlockedStaticGrammar = staticGrammar.filter(
       (t) =>
         !t.unitIds ||
@@ -951,18 +937,36 @@ export function ChatPracticePanel({
       unitStates,
       language,
       excludeUnitIds: coveredUnitIds,
-      maxCount: 4,
+      maxCount: 8,
       locale,
     }).map((t) => ({
       ...t,
       category: "grammar" as const,
     }));
 
-    const rawGrammarPool =
-      unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
-        ? [...unlockedStaticGrammar, ...dynamicUnlockedGrammar]
-        : staticGrammar;
-    const grammarPool = preferUncompleted(rawGrammarPool);
+    return unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
+      ? [...dynamicUnlockedGrammar, ...unlockedStaticGrammar]
+      : staticGrammar;
+  }, [allTopics, language, locale, unitStates, units]);
+
+  const defaultCustomGrammar = unlockedGrammarPool[0]?.targetGrammar;
+
+  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic,
+  // excluding topics already completed for this language (falling back only once a category is exhausted),
+  // and pairing every card with a distinct unlocked lesson grammar focus.
+  const visibleTopics = useMemo(() => {
+    const isTopicCompleted = (topic: ChatTopic) =>
+      completedTopicTitles.has(topic.title.trim().toLowerCase()) ||
+      (topic.titlePt ? completedTopicTitles.has(topic.titlePt.trim().toLowerCase()) : false);
+
+    const preferUncompleted = (pool: ChatTopic[]) => {
+      const fresh = pool.filter((t) => !isTopicCompleted(t));
+      return fresh.length > 0 ? fresh : pool;
+    };
+
+    const favorites = preferUncompleted(allTopics.filter((t) => t.category === "favorites"));
+    const challenges = preferUncompleted(allTopics.filter((t) => t.category === "challenge"));
+    const grammarPool = preferUncompleted(unlockedGrammarPool);
 
     const pick = <T,>(arr: T[], idx: number): T | undefined =>
       arr.length > 0 ? arr[((idx % arr.length) + arr.length) % arr.length] : undefined;
@@ -972,13 +976,35 @@ export function ChatPracticePanel({
     const gram1 = pick(grammarPool, topicBatch);
     const stretch1 = pick(challenges, topicBatch);
 
+    const allGrammarTargets = Array.from(
+      new Set(
+        unlockedGrammarPool
+          .map((t) => t.targetGrammar)
+          .filter((g): g is string => Boolean(g))
+      )
+    );
+    const secondaryGrammars = allGrammarTargets.filter((g) => g !== gram1?.targetGrammar);
+    const extraPool = secondaryGrammars.length > 0 ? secondaryGrammars : allGrammarTargets;
+    const pickExtraGrammar = (offset: number) => pick(extraPool, topicBatch * 3 + offset);
+
     const out: Array<ChatTopic & { tag?: string | null }> = [];
-    if (fav1) out.push({ ...fav1, tag: null });
-    if (gram1) out.push({ ...gram1, tag: shortGrammarTag(gram1.targetGrammar) });
-    if (fav2 && fav2.title !== fav1?.title) out.push({ ...fav2, tag: null });
-    if (stretch1) out.push({ ...stretch1, tag: "Stretch" });
+    if (fav1) {
+      const g = pickExtraGrammar(0);
+      out.push({ ...fav1, targetGrammar: g, tag: shortGrammarTag(g) });
+    }
+    if (gram1) {
+      out.push({ ...gram1, tag: shortGrammarTag(gram1.targetGrammar) });
+    }
+    if (fav2 && fav2.title !== fav1?.title) {
+      const g = pickExtraGrammar(1);
+      out.push({ ...fav2, targetGrammar: g, tag: shortGrammarTag(g) });
+    }
+    if (stretch1) {
+      const g = pickExtraGrammar(2);
+      out.push({ ...stretch1, targetGrammar: g, tag: "Stretch" });
+    }
     return out;
-  }, [allTopics, completedTopicTitles, language, locale, topicBatch, unitStates, units]);
+  }, [allTopics, completedTopicTitles, topicBatch, unlockedGrammarPool]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1475,7 +1501,11 @@ export function ChatPracticePanel({
                 if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter" && customTopic.trim()) {
                   e.preventDefault();
-                  void startConversation({ title: customTopic, category: "custom" });
+                  void startConversation({
+                    title: customTopic,
+                    category: "custom",
+                    targetGrammar: defaultCustomGrammar,
+                  });
                   setCustomTopic("");
                   topicLimitWarning.clear();
                   return;
@@ -1489,7 +1519,11 @@ export function ChatPracticePanel({
               type="button"
               disabled={!customTopic.trim() || sending}
               onClick={() => {
-                void startConversation({ title: customTopic, category: "custom" });
+                void startConversation({
+                  title: customTopic,
+                  category: "custom",
+                  targetGrammar: defaultCustomGrammar,
+                });
                 setCustomTopic("");
                 topicLimitWarning.clear();
               }}
