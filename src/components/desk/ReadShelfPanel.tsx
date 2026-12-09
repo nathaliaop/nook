@@ -659,12 +659,20 @@ export function ReadShelfPanel() {
   }
 
   if (openReading) {
-    const savedChapter = readingProgress.chapterProgress[openReading.id] ?? 0;
+    const chapterCount = openReading.chapters?.length ?? 0;
+    const doneChapters = new Set(readingProgress.completedChapters[openReading.id] ?? []);
+    let initialChapterIndex = 0;
+    if (chapterCount > 1) {
+      const nextUnread = Array.from({ length: chapterCount }, (_, idx) => idx).find(
+        (idx) => !doneChapters.has(idx)
+      );
+      initialChapterIndex = nextUnread ?? 0;
+    }
     return (
       <GradedReaderView
         key={openReading.id}
         reading={openReading}
-        initialChapterIndex={savedChapter}
+        initialChapterIndex={initialChapterIndex}
         isCompleted={completedSet.has(openReading.id)}
         onBack={closeStory}
         onDeleteCustom={
