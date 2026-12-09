@@ -1519,7 +1519,7 @@ export function GradedReaderView({
         : -1;
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4${audioChunks.length > 0 ? " pb-24 sm:pb-20" : ""}`}>
       {/* Top reader bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
@@ -1666,124 +1666,6 @@ export function GradedReaderView({
             </div>
           )}
 
-          {/* Play / Pause audio player with scrubbing slider + speed toggle */}
-          {audioChunks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2">
-              <button
-                type="button"
-                onClick={handleTogglePlayPause}
-                aria-label={
-                  isPlaying
-                    ? locale === "pt"
-                      ? "Pausar áudio"
-                      : "Pause audio"
-                    : hasAudioProgress
-                      ? locale === "pt"
-                        ? "Retomar áudio"
-                        : "Resume audio"
-                      : locale === "pt"
-                        ? "Tocar áudio"
-                        : "Play audio"
-                }
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--nook-accent)] px-3 py-1 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-              >
-                {isPlaying ? (
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
-                  </svg>
-                ) : (
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <polygon points="6 4 20 12 6 20 6 4" />
-                  </svg>
-                )}
-                <span>
-                  {isPlaying
-                    ? locale === "pt"
-                      ? "Pausar"
-                      : "Pause"
-                    : hasAudioProgress
-                      ? locale === "pt"
-                        ? "Retomar"
-                        : "Resume"
-                      : locale === "pt"
-                        ? "Ouvir"
-                        : "Play"}
-                </span>
-              </button>
-
-              {audioEngine === "mp3" && mp3Duration > 0 ? (
-                <>
-                  <input
-                    type="range"
-                    min={0}
-                    max={mp3Duration}
-                    step={0.5}
-                    value={Math.min(mp3Time, mp3Duration)}
-                    onChange={(e) => handleScrub(Number(e.target.value))}
-                    aria-label={
-                      locale === "pt" ? "Posição do áudio" : "Audio playback position"
-                    }
-                    className="min-w-[100px] flex-1 accent-[var(--nook-accent)]"
-                  />
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
-                    {formatAudioTime(mp3Time)}/{formatAudioTime(mp3Duration)}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, audioChunks.length - 1)}
-                    step={1}
-                    value={Math.min(chunkIdx, Math.max(0, audioChunks.length - 1))}
-                    onChange={(e) => handleScrub(Number(e.target.value))}
-                    aria-label={
-                      locale === "pt" ? "Posição do áudio por frase" : "Audio sentence position"
-                    }
-                    className="min-w-[100px] flex-1 accent-[var(--nook-accent)]"
-                  />
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
-                    {chunkIdx + 1}/{audioChunks.length}
-                  </span>
-                </>
-              )}
-
-              {hasAudioProgress && (
-                <button
-                  type="button"
-                  onClick={handleRestartAudio}
-                  title={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
-                  aria-label={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
-                  className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-                >
-                  ↺
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleSpeedToggle}
-                className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
-                  speedMode === "slow"
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                    : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                }`}
-                title={
-                  speedMode === "slow"
-                    ? locale === "pt"
-                      ? "Velocidade lenta (0,8×)"
-                      : "Slow speed (0.8×)"
-                    : locale === "pt"
-                      ? "Velocidade normal (1×)"
-                      : "Normal speed (1×)"
-                }
-              >
-                {speedMode === "slow" ? (locale === "pt" ? "0,8×" : "0.8×") : "1×"}
-              </button>
-            </div>
-          )}
         </header>
 
         {/* Story paragraphs + tap-for-definition + nook-native long-press sentence highlight */}
@@ -2252,6 +2134,122 @@ export function GradedReaderView({
           </div>
         </footer>
       </article>
+
+      {/* Floating bottom audio player pill */}
+      {audioChunks.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[15] px-3 sm:bottom-5 sm:px-6">
+          <div
+            role="region"
+            aria-label={locale === "pt" ? "Player de áudio" : "Audio player"}
+            className="pointer-events-auto mx-auto flex max-w-2xl items-center gap-3 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)]/95 px-3 py-2 shadow-lg backdrop-blur"
+          >
+            <button
+              type="button"
+              onClick={handleTogglePlayPause}
+              aria-label={
+                isPlaying
+                  ? locale === "pt"
+                    ? "Pausar áudio"
+                    : "Pause audio"
+                  : hasAudioProgress
+                    ? locale === "pt"
+                      ? "Retomar áudio"
+                      : "Resume audio"
+                    : locale === "pt"
+                      ? "Tocar áudio"
+                      : "Play audio"
+              }
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] shadow-sm transition-opacity hover:opacity-90"
+            >
+              {isPlaying ? (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4 translate-x-px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              )}
+            </button>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {audioEngine === "mp3" && mp3Duration > 0 ? (
+                <>
+                  <input
+                    type="range"
+                    min={0}
+                    max={mp3Duration}
+                    step={0.5}
+                    value={Math.min(mp3Time, mp3Duration)}
+                    onChange={(e) => handleScrub(Number(e.target.value))}
+                    aria-label={
+                      locale === "pt" ? "Posição do áudio" : "Audio playback position"
+                    }
+                    className="h-3.5 w-full cursor-pointer accent-[var(--nook-accent)]"
+                  />
+                  <div className="flex items-center justify-between font-mono text-[10px] leading-none tabular-nums text-[var(--nook-ink-subtle)]">
+                    <span>{formatAudioTime(mp3Time)}</span>
+                    <span>{formatAudioTime(mp3Duration)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, audioChunks.length - 1)}
+                    step={1}
+                    value={Math.min(chunkIdx, Math.max(0, audioChunks.length - 1))}
+                    onChange={(e) => handleScrub(Number(e.target.value))}
+                    aria-label={
+                      locale === "pt" ? "Posição do áudio por frase" : "Audio sentence position"
+                    }
+                    className="h-3.5 w-full cursor-pointer accent-[var(--nook-accent)]"
+                  />
+                  <div className="flex items-center justify-between font-mono text-[10px] leading-none tabular-nums text-[var(--nook-ink-subtle)]">
+                    <span>{chunkIdx + 1}</span>
+                    <span>{audioChunks.length}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {hasAudioProgress && (
+              <button
+                type="button"
+                onClick={handleRestartAudio}
+                title={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
+                aria-label={locale === "pt" ? "Voltar ao início" : "Restart chapter audio"}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+              >
+                ↺
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSpeedToggle}
+              className={`shrink-0 rounded-lg border px-2 py-1 font-mono text-[11px] leading-none transition-colors ${
+                speedMode === "slow"
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              }`}
+              title={
+                speedMode === "slow"
+                  ? locale === "pt"
+                    ? "Velocidade lenta (0,8×)"
+                    : "Slow speed (0.8×)"
+                  : locale === "pt"
+                    ? "Velocidade normal (1×)"
+                    : "Normal speed (1×)"
+              }
+            >
+              {speedMode === "slow" ? (locale === "pt" ? "0,8×" : "0.8×") : "1×"}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
