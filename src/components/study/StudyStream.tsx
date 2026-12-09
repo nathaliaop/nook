@@ -90,10 +90,12 @@ import type {
 function ListenButton({
   text,
   language,
+  bcp47,
   label = "Listen",
 }: {
   text: string;
   language: "JP" | "FR";
+  bcp47?: string;
   label?: string;
 }) {
   return (
@@ -101,7 +103,7 @@ function ListenButton({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        speakText(text, language);
+        speakText(text, language, bcp47 ? { bcp47 } : undefined);
       }}
       title={label}
       aria-label={label}
@@ -996,25 +998,21 @@ export function StudyStream() {
       return;
     }
     if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
-    if (
-      isKoreaderStudyItem(currentItem) &&
-      currentItem.koreaderMeta &&
-      koreaderCardMatchesCoreLanguage(currentItem.koreaderMeta.bcp47) === null
-    ) {
-      return;
-    }
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
     lastVocabAutoPlayedRef.current = cardKey;
+    const koreaderBcp47 = isKoreaderStudyItem(currentItem)
+      ? currentItem.koreaderMeta?.bcp47
+      : undefined;
     const spoken = resolveVocabSpeechText(
       p.word,
       p.reading,
       currentItem.language
     );
     const timer = window.setTimeout(() => {
-      speakText(spoken, currentItem.language);
+      speakText(spoken, currentItem.language, koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined);
     }, 120);
     return () => {
       window.clearTimeout(timer);
@@ -2310,9 +2308,7 @@ export function StudyStream() {
                 const p = currentItem.payload as VocabPayload;
                 const displayWord = overrides?.front || p.word;
                 const koreaderMeta = currentItem.koreaderMeta;
-                const showSpeechButton =
-                  !koreaderMeta ||
-                  koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47) !== null;
+                const koreaderBcp47 = koreaderMeta?.bcp47;
                 const hasContext = Boolean(p.contextSentence?.trim());
                 const hasExample = Boolean(p.exampleSentence?.trim());
                 return (
@@ -2348,7 +2344,7 @@ export function StudyStream() {
                       </div>
                     )}
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      {revealed && showSpeechButton && (
+                      {revealed && (
                         <ListenButton
                           text={resolveVocabSpeechText(
                             displayWord,
@@ -2356,6 +2352,7 @@ export function StudyStream() {
                             currentItem.language
                           )}
                           language={currentItem.language}
+                          bcp47={koreaderBcp47}
                           label={t.common.listen}
                         />
                       )}
@@ -2449,20 +2446,20 @@ export function StudyStream() {
                                     p.exampleSentence
                                   )}
                                 </span>
-                                {showSpeechButton && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      speakText(
-                                        resolveVocabExampleSpeechText(
-                                          p.exampleSentence,
-                                          displayWord,
-                                          overrides?.front ? undefined : p.reading,
-                                          currentItem.language
-                                        ),
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    speakText(
+                                      resolveVocabExampleSpeechText(
+                                        p.exampleSentence,
+                                        displayWord,
+                                        overrides?.front ? undefined : p.reading,
                                         currentItem.language
-                                      )
-                                    }
+                                      ),
+                                      currentItem.language,
+                                      koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined
+                                    )
+                                  }
                                     title={
                                       locale === "pt"
                                         ? "Ouvir frase de exemplo"
@@ -2480,7 +2477,6 @@ export function StudyStream() {
                                       <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                                     </svg>
                                   </button>
-                                )}
                               </div>
                             )}
                             {p.exampleEnglish && (

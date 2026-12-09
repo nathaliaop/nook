@@ -98,16 +98,74 @@ export function scoreVoiceForLanguage(
   return score;
 }
 
-function pickBestVoice(language: Language): SpeechSynthesisVoice | null {
+const DEFAULT_REGION_FOR_SUBTAG: Record<string, string> = {
+  en: "en-US",
+  es: "es-ES",
+  pt: "pt-BR",
+  de: "de-DE",
+  it: "it-IT",
+  ja: "ja-JP",
+  fr: "fr-FR",
+  ko: "ko-KR",
+  zh: "zh-CN",
+  nl: "nl-NL",
+  ru: "ru-RU",
+};
+
+export function resolveSpeechBcp47(
+  bcp47: string | undefined,
+  fallbackLanguage: Language
+): string {
+  const clean = bcp47?.trim();
+  if (!clean) return fallbackLanguage === "JP" ? "ja-JP" : "fr-FR";
+  const lower = clean.toLowerCase();
+  if (DEFAULT_REGION_FOR_SUBTAG[lower]) {
+    return DEFAULT_REGION_FOR_SUBTAG[lower];
+  }
+  return clean;
+}
+
+export function scoreVoiceForBcp47(
+  voice: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService" | "default">,
+  bcp47: string
+): number {
+  const target = bcp47.toLowerCase();
+  const primary = target.split("-")[0] ?? target;
+  if (primary === "ja") return scoreVoiceForLanguage(voice, "JP");
+  if (primary === "fr") return scoreVoiceForLanguage(voice, "FR");
+
+  const lang = voice.lang.toLowerCase();
+  if (!lang.startsWith(primary)) return -1000;
+
+  let score = 0;
+  const name = voice.name;
+
+  if (lang === target) score += 12;
+  if (/natural|neural|online/i.test(name)) score += 120;
+  if (/premium/i.test(name)) score += 110;
+  if (/enhanced/i.test(name)) score += 95;
+  if (/siri/i.test(name)) score += 90;
+  if (/google/i.test(name)) score += 75;
+  if (/\bfemale\b/i.test(name)) score += 10;
+  if (/\bmale\b/i.test(name)) score -= 10;
+  if (/compact|espeak|festival|eloquence|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(name)) {
+    score -= 100;
+  }
+  if (voice.default) score += 2;
+  return score;
+}
+
+function pickBestVoice(language: Language, bcp47?: string): SpeechSynthesisVoice | null {
   const voices = refreshVoices();
-  const prefix = language === "JP" ? "ja" : "fr";
-  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  const target = resolveSpeechBcp47(bcp47, language);
+  const primary = target.toLowerCase().split("-")[0] ?? (language === "JP" ? "ja" : "fr");
+  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(primary));
   if (matching.length === 0) return null;
 
   let best = matching[0];
-  let bestScore = scoreVoiceForLanguage(best, language);
+  let bestScore = scoreVoiceForBcp47(best, target);
   for (let i = 1; i < matching.length; i++) {
-    const s = scoreVoiceForLanguage(matching[i], language);
+    const s = scoreVoiceForBcp47(matching[i], target);
     if (s > bestScore) {
       best = matching[i];
       bestScore = s;
@@ -119,19 +177,22 @@ function pickBestVoice(language: Language): SpeechSynthesisVoice | null {
 export function speakText(
   text: string,
   language: Language,
-  options?: { rate?: number; onStart?: () => void; onEnd?: () => void }
+  options?: { rate?: number; bcp47?: string; onStart?: () => void; onEnd?: () => void }
 ): boolean {
   const spoken = text.replace(/\[[^\]\s]{1,24}\]/g, "").trim();
   if (!isTtsSupported() || !spoken) return false;
   cancelPendingSpeak();
   window.speechSynthesis.cancel();
 
+  const targetBcp47 = resolveSpeechBcp47(options?.bcp47, language);
+  const isJa = targetBcp47.toLowerCase().startsWith("ja");
+
   const dispatchUtterance = () => {
     const utter = new SpeechSynthesisUtterance(spoken);
-    utter.lang = language === "JP" ? "ja-JP" : "fr-FR";
-    utter.rate = options?.rate ?? (language === "JP" ? 0.94 : 0.96);
+    utter.lang = targetBcp47;
+    utter.rate = options?.rate ?? (isJa ? 0.94 : 0.96);
 
-    const voice = pickBestVoice(language);
+    const voice = pickBestVoice(language, options?.bcp47);
     if (voice) utter.voice = voice;
 
     if (options?.onStart) utter.onstart = options.onStart;
