@@ -188,13 +188,18 @@ export function previousIsoDate(now: Date = new Date(), timeZone?: string): stri
   return `${py}-${pm}-${pd}`;
 }
 
-export function tomorrowIsoDate(now: Date = new Date(), timeZone?: string): string {
-  const [y, m, d] = todayIsoDate(now, timeZone).split("-").map(Number);
+export function nextIsoDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return tomorrowIsoDate();
   const nextUtc = new Date(Date.UTC(y, m - 1, d + 1));
   const ny = nextUtc.getUTCFullYear();
   const nm = String(nextUtc.getUTCMonth() + 1).padStart(2, "0");
   const nd = String(nextUtc.getUTCDate()).padStart(2, "0");
   return `${ny}-${nm}-${nd}`;
+}
+
+export function tomorrowIsoDate(now: Date = new Date(), timeZone?: string): string {
+  return nextIsoDate(todayIsoDate(now, timeZone));
 }
 
 /**
@@ -513,12 +518,19 @@ export function gradeBinaryReview(
 export function deferReviewToTomorrow(
   existing: ReviewState | undefined,
   itemId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: { effectiveStudyDate?: string; isBacklogTrickle?: boolean }
 ): ReviewState {
-  const base = existing ?? createInitialReviewState(itemId, { now });
+  const base =
+    existing ??
+    createInitialReviewState(itemId, {
+      isBacklogTrickle: options?.isBacklogTrickle,
+      now,
+    });
+  const baseDate = options?.effectiveStudyDate ?? studyDateForTimestamp(now);
   return {
     ...base,
-    deferredUntil: tomorrowIsoDate(now),
+    deferredUntil: nextIsoDate(baseDate),
   };
 }
 

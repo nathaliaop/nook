@@ -2233,9 +2233,39 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [persistCloudMutations]
   );
 
+  const isUnseenMaintenanceItem = (prev: NookStoreState, itemId: string): boolean => {
+    if (prev.reviewStates[itemId]) return false;
+    const item = allItems.find((candidate) => candidate.id === itemId);
+    if (!item || isKoreaderStudyItem(item)) return false;
+    const rawStatus = prev.unitStates[item.unitId] ?? "locked";
+    const defiSub = isDefiUnitId(item.unitId)
+      ? findDefiSubLessonForItem(
+          item.unitId,
+          item.id,
+          allItems.filter((candidate) => candidate.unitId === item.unitId)
+        )
+      : null;
+    const effectiveStatus = defiSub
+      ? getDefiSubLessonStatus(
+          item.unitId,
+          defiSub.index,
+          rawStatus,
+          prev.settings.defiUnlockedLessons,
+          prev.settings.defiSprintLessons,
+          prev.settings.defiVocabPrepLessons
+        )
+      : rawStatus;
+    return effectiveStatus === "maintenance";
+  };
+
   const deferItem = (itemId: string) => {
     const prev = stateRef.current;
-    const nextRev = deferReviewToTomorrow(prev.reviewStates[itemId], itemId);
+    const now = new Date();
+    const effectiveToday = resolveEffectiveStudyDate(prev.dailyEffort, now);
+    const nextRev = deferReviewToTomorrow(prev.reviewStates[itemId], itemId, now, {
+      effectiveStudyDate: effectiveToday,
+      isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
+    });
     const nextState: NookStoreState = {
       ...prev,
       reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
@@ -2246,7 +2276,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations([
       {
         id: createUuid(),
-        createdAt: new Date().toISOString(),
+        createdAt: now.toISOString(),
         kind: "upsert_reviews",
         reviews: [nextRev],
       },
@@ -2255,7 +2285,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const editItem = (itemId: string, front: string, meaning: string) => {
     const prev = stateRef.current;
-    const existing = prev.reviewStates[itemId] ?? createInitialReviewState(itemId);
+    const existing =
+      prev.reviewStates[itemId] ??
+      createInitialReviewState(itemId, {
+        isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
+      });
     const nextRev: ReviewState = {
       ...existing,
       customOverrides: { front, meaning },

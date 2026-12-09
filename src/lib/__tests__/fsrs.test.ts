@@ -1778,4 +1778,25 @@ describe("FSRS binary scheduler & queue", () => {
     });
     expect(queue.map((i) => i.id)).toEqual([trickleItem.id]);
   });
+
+  it("defers cards relative to effectiveStudyDate (Start tomorrow early & 4 AM grace) and preserves isBacklogTrickle", () => {
+    // 1. Start tomorrow early (Tuesday 22:30 local, effectiveStudyDate already = 2026-12-09):
+    // deferring moves the card to 2026-12-10 so it actually leaves the 2026-12-09 queue!
+    const earlyNow = new Date("2026-12-08T22:30:00-03:00");
+    const deferredEarly = deferReviewToTomorrow(undefined, "item-early", earlyNow, {
+      effectiveStudyDate: "2026-12-09",
+      isBacklogTrickle: true,
+    });
+    expect(deferredEarly.deferredUntil).toBe("2026-12-10");
+    expect(deferredEarly.isBacklogTrickle).toBe(true);
+
+    // 2. Late-night grace window (Wednesday 01:30 local, effectiveStudyDate still = 2026-12-08):
+    // deferring moves the card to 2026-12-09 (1 study day ahead, not 2!)
+    const graceNow = new Date("2026-12-09T01:30:00-03:00");
+    const deferredGrace = deferReviewToTomorrow(undefined, "item-grace", graceNow, {
+      effectiveStudyDate: "2026-12-08",
+    });
+    expect(deferredGrace.deferredUntil).toBe("2026-12-09");
+    expect(deferredGrace.isBacklogTrickle).toBe(false);
+  });
 });
