@@ -136,7 +136,10 @@ import {
 import {
   DAILY_KOREADER_NEW_CARDS_CAP,
   isKoreaderStudyItem,
+  isReaderVocabStudyItem,
   partitionKoreaderStudyItems,
+  partitionReaderVocabStudyItems,
+  READER_VOCAB_UNIT_ID,
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
@@ -1358,10 +1361,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew
     );
 
+    const textbookItems = allItems.filter((item) => !isReaderVocabStudyItem(item));
+
     const textbookQueue = buildStudyQueue({
       units,
       unitStates: state.unitStates,
-      items: allItems,
+      items: textbookItems,
       reviewStates: state.reviewStates,
       langFilter,
       quickOnly,
@@ -1378,20 +1383,49 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       now: clientNow,
     });
 
-    if (!isAdmin || focusUnitId) {
+    if (focusUnitId) {
       return textbookQueue;
     }
 
-    const koreaderBuckets = partitionKoreaderStudyItems({
-      cards: koreaderCards,
-      koreaderSync: state.settings.koreaderSync,
+    const koreaderBuckets = isAdmin
+      ? partitionKoreaderStudyItems({
+          cards: koreaderCards,
+          koreaderSync: state.settings.koreaderSync,
+          langFilter,
+          reviewStates: state.reviewStates,
+          now: clientNow,
+          effectiveStudyDate: effectiveToday,
+          uiLocale,
+          maxNewCards: remainingKoreaderNew,
+        })
+      : { due: [], newItems: [], learnAhead: [] };
+
+    const readerBuckets = partitionReaderVocabStudyItems({
+      items: allItems,
       langFilter,
       reviewStates: state.reviewStates,
       now: clientNow,
       effectiveStudyDate: effectiveToday,
-      uiLocale,
       maxNewCards: remainingKoreaderNew,
     });
+
+    const readingDue = [...koreaderBuckets.due, ...readerBuckets.due];
+    // Interleave Reader and Kindle new cards under the shared daily reading quota
+    const readingNew: StudyItem[] = [];
+    const maxLen = Math.max(readerBuckets.newItems.length, koreaderBuckets.newItems.length);
+    for (let i = 0; i < maxLen && readingNew.length < remainingKoreaderNew; i += 1) {
+      if (i < readerBuckets.newItems.length && readingNew.length < remainingKoreaderNew) {
+        readingNew.push(readerBuckets.newItems[i]);
+      }
+      if (i < koreaderBuckets.newItems.length && readingNew.length < remainingKoreaderNew) {
+        readingNew.push(koreaderBuckets.newItems[i]);
+      }
+    }
+    const readingLearnAhead = [...koreaderBuckets.learnAhead, ...readerBuckets.learnAhead];
+
+    if (readingDue.length === 0 && readingNew.length === 0 && readingLearnAhead.length === 0) {
+      return textbookQueue;
+    }
 
     const firstNewIdx = textbookQueue.findIndex((item) =>
       isNewStudyItem(state.reviewStates[item.id])
@@ -1401,10 +1435,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const newTextbook =
       firstNewIdx === -1 ? [] : textbookQueue.slice(firstNewIdx);
 
-    const phase1Due = sprinkleKoreaderItems(dueTextbook, koreaderBuckets.due);
-    const phase2New = sprinkleKoreaderItems(newTextbook, koreaderBuckets.newItems);
+    const phase1Due = sprinkleKoreaderItems(dueTextbook, readingDue);
+    const phase2New = sprinkleKoreaderItems(newTextbook, readingNew);
     const combined = [...phase1Due, ...phase2New];
-    return combined.length > 0 ? combined : koreaderBuckets.learnAhead;
+    return combined.length > 0 ? combined : readingLearnAhead;
   }, [
     units,
     state.unitStates,
@@ -1519,9 +1553,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setClientNow(now);
     const nowIso = now.toISOString();
     const isKoreader = isKoreaderStudyItem(item);
-    const rawUnitStatus = isKoreader ? "maintenance" : (prev.unitStates[item.unitId] ?? "locked");
+    const isReadingPool = isKoreader || isReaderVocabStudyItem(item);
+    const rawUnitStatus = isReadingPool ? "maintenance" : (prev.unitStates[item.unitId] ?? "locked");
     const defiSub =
-      !isKoreader && isDefiUnitId(item.unitId)
+      !isReadingPool && isDefiUnitId(item.unitId)
         ? findDefiSubLessonForItem(
             item.unitId,
             item.id,
@@ -1807,7 +1842,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     const wasNewCard = isNewStudyItem(prev.reviewStates[item.id]);
-    const newCardKind: "regular" | "koreader" = isKoreader ? "koreader" : "regular";
+    const newCardKind: "regular" | "koreader" = isReadingPool ? "koreader" : "regular";
     if (wasNewCard) {
       const baseNewCards =
         dailyNewCardsRef.current.date === today
@@ -3503,23 +3538,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const cleanMeaning = params.meaning.trim();
       const cleanContext = (params.contextSentence ?? "").trim();
 
-      // Attach to an active unlocked unit for this language so it enters the Study stream right away
-      const langUnits = units.filter((u) => u.language === params.language);
-      const currentUnitStates = stateRef.current.unitStates;
-      const pickUnit =
-        langUnits.find((u) => currentUnitStates[u.id] === "sprint") ??
-        langUnits.find((u) => currentUnitStates[u.id] === "vocab_prep") ??
-        langUnits.find((u) => currentUnitStates[u.id] === "maintenance") ??
-        langUnits[langUnits.length - 1];
-      const fallbackUnitId = params.language === "JP" ? "mnn-1" : "defi-1-1";
-      const unitId = pickUnit?.id ?? fallbackUnitId;
+      const cleanSourceTitle = params.sourceTitle?.trim() || "";
 
       const created: StudyItem = {
         id: `read-vocab-${params.language.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        unitId,
+        unitId: READER_VOCAB_UNIT_ID,
         language: params.language,
         exerciseType: "vocab",
         isQuickEligible: true,
+        sourceRef: cleanSourceTitle || "Reader",
         payload: {
           word: cleanWord,
           reading: cleanReading,
@@ -3527,8 +3554,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           contextSentence: cleanContext,
           exampleSentence: cleanContext,
           exampleEnglish: cleanMeaning,
-          ...(params.sourceTitle
-            ? { askHint: `Saved from reading: ${params.sourceTitle}` }
+          ...(cleanSourceTitle
+            ? { askHint: `Saved from reading: ${cleanSourceTitle}` }
             : {}),
         },
       };
@@ -3544,7 +3571,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       return created;
     },
-    [units]
+    []
   );
 
   const removeCustomVocabItem = useCallback((itemId: string) => {

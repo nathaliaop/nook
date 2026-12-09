@@ -35,6 +35,7 @@ import {
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import {
   isKoreaderStudyItem,
+  isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
 } from "@/lib/koreader-study";
 import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
@@ -1303,7 +1304,7 @@ export function StudyStream() {
         )
       : null;
   const unitStatus = currentItem
-    ? isKoreaderStudyItem(currentItem)
+    ? isKoreaderStudyItem(currentItem) || isReaderVocabStudyItem(currentItem)
       ? "maintenance"
       : defiSubLesson
         ? getDefiSubLessonStatus(
@@ -2117,6 +2118,13 @@ export function StudyStream() {
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
                   {currentItem.koreaderMeta.bcp47.toUpperCase()} / Kindle
                   {currentItem.koreaderMeta.book ? ` / ${currentItem.koreaderMeta.book}` : ""}
+                </span>
+              ) : isReaderVocabStudyItem(currentItem) ? (
+                <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
+                  {currentItem.language} / {locale === "pt" ? "Leitura" : "Reader"}
+                  {currentItem.sourceRef && currentItem.sourceRef !== "Reader"
+                    ? ` / ${currentItem.sourceRef}`
+                    : ""}
                 </span>
               ) : (
                 <Link

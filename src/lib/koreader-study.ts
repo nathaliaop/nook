@@ -20,9 +20,10 @@ import type {
 } from "@/types/nook";
 
 export const KOREADER_UNIT_ID = "koreader";
-/** 1 Kindle card per 10 textbook cycles (30 textbook cards). */
+export const READER_VOCAB_UNIT_ID = "reader-vocab";
+/** 1 Kindle / Reader card per 10 textbook cycles (30 textbook cards). */
 export const KOREADER_WEAVE_EVERY_N_CARDS = 30;
-/** Daily cap on newly introduced KOReader cards (due reviews remain uncapped). */
+/** Daily cap on newly introduced KOReader + Reader vocab cards (due reviews remain uncapped). */
 export const DAILY_KOREADER_NEW_CARDS_CAP = 2;
 
 export interface KoreaderClientCard {
@@ -49,6 +50,13 @@ export interface KoreaderClientCard {
 
 export function isKoreaderStudyItem(item: StudyItem | null | undefined): boolean {
   return Boolean(item && item.unitId === KOREADER_UNIT_ID && item.koreaderMeta);
+}
+
+export function isReaderVocabStudyItem(item: StudyItem | null | undefined): boolean {
+  return Boolean(
+    item &&
+      (item.unitId === READER_VOCAB_UNIT_ID || item.id.startsWith("read-vocab-"))
+  );
 }
 
 /**
@@ -185,6 +193,79 @@ export function partitionKoreaderStudyItems(params: {
     learnAhead: learnAheadCards.map(({ card }) =>
       mapKoreaderCardToStudyItem(card, params.uiLocale)
     ),
+  };
+}
+
+/**
+ * Partition Reader-added vocab cards (`read-vocab-*`) into the same due / new / learn-ahead
+ * buckets as KOReader cards so they share the gentle 2/day new-card reading quota instead of
+ * attaching to textbook Sprint lessons.
+ */
+export function partitionReaderVocabStudyItems(params: {
+  items: StudyItem[];
+  langFilter: LanguageFilter;
+  reviewStates: Record<string, ReviewState>;
+  now: Date;
+  effectiveStudyDate?: string;
+  maxNewCards?: number;
+}): { due: StudyItem[]; newItems: StudyItem[]; learnAhead: StudyItem[] } {
+  const today = params.effectiveStudyDate ?? studyDateForTimestamp(params.now);
+  const nowMs = params.now.getTime();
+  const dueItems: Array<{ item: StudyItem; sortMs: number }> = [];
+  const unseenItems: Array<{ item: StudyItem; sortMs: number }> = [];
+  const learnAheadItems: Array<{ item: StudyItem; sortMs: number }> = [];
+
+  for (const item of params.items) {
+    if (!isReaderVocabStudyItem(item)) continue;
+    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+
+    const rev = params.reviewStates[item.id];
+    if (rev?.deferredUntil && rev.deferredUntil > today) continue;
+    if (rev?.fsrsCard) {
+      const hydrated = hydrateCard(rev.fsrsCard);
+      if (!isCardDueNow(hydrated, nowMs, today)) {
+        const dueMs = hydrated.due.getTime();
+        if (
+          rev.sprintRightCount === 0 &&
+          dueMs > nowMs &&
+          dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
+          (hydrated.state === State.Learning || hydrated.state === State.Relearning)
+        ) {
+          learnAheadItems.push({ item, sortMs: dueMs });
+        }
+        continue;
+      }
+    }
+
+    const isNew =
+      !rev ||
+      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
+
+    // Extract timestamp from `read-vocab-<lang>-<ms>-<rand>` so oldest-added words surface first
+    const tsMatch = /^read-vocab-[a-z]+-(\d+)-/.exec(item.id);
+    const createdMs = tsMatch ? Number(tsMatch[1]) : 0;
+
+    if (isNew) {
+      unseenItems.push({ item, sortMs: createdMs });
+    } else {
+      const dueMs = rev.fsrsCard?.due ? new Date(rev.fsrsCard.due).getTime() : createdMs;
+      dueItems.push({ item, sortMs: dueMs });
+    }
+  }
+
+  dueItems.sort((a, b) => a.sortMs - b.sortMs);
+  unseenItems.sort((a, b) => a.sortMs - b.sortMs);
+  learnAheadItems.sort((a, b) => a.sortMs - b.sortMs);
+
+  const cappedUnseen =
+    params.maxNewCards !== undefined
+      ? unseenItems.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
+      : unseenItems;
+
+  return {
+    due: dueItems.map(({ item }) => item),
+    newItems: cappedUnseen.map(({ item }) => item),
+    learnAhead: learnAheadItems.map(({ item }) => item),
   };
 }
 

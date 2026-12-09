@@ -4,10 +4,13 @@ import {
   DAILY_KOREADER_NEW_CARDS_CAP,
   filterDueKoreaderStudyItems,
   isKoreaderStudyItem,
+  isReaderVocabStudyItem,
   KOREADER_UNIT_ID,
   KOREADER_WEAVE_EVERY_N_CARDS,
   mapKoreaderCardToStudyItem,
   partitionKoreaderStudyItems,
+  partitionReaderVocabStudyItems,
+  READER_VOCAB_UNIT_ID,
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
@@ -310,5 +313,69 @@ describe("koreader-study queue integration", () => {
       "koreader:missed-1m",
       "koreader:missed-10m",
     ]);
+  });
+
+  it("partitions Reader-added vocab (both new and legacy unitIds) under the shared reading quota", () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const pastDue = new Date(now.getTime() - 60_000);
+    const makeReaderItem = (
+      id: string,
+      language: "JP" | "FR",
+      unitId: string = READER_VOCAB_UNIT_ID
+    ): StudyItem => ({
+      id,
+      unitId,
+      language,
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      sourceRef: "Le chat du rebord",
+      payload: {
+        word: id,
+        reading: "",
+        meaning: "test",
+      } as VocabPayload,
+    });
+
+    const items: StudyItem[] = [
+      makeReaderItem("read-vocab-fr-1000-a", "FR", "defi-1-1"), // legacy unitId still recognized
+      makeReaderItem("read-vocab-fr-2000-b", "FR"),
+      makeReaderItem("read-vocab-fr-3000-c", "FR"),
+      makeReaderItem("read-vocab-jp-1500-d", "JP"),
+      {
+        id: "regular-unit-item",
+        unitId: "defi-1-1",
+        language: "FR",
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: { word: "bonjour", reading: "", meaning: "hello" } as VocabPayload,
+      },
+    ];
+
+    expect(isReaderVocabStudyItem(items[0])).toBe(true);
+    expect(isReaderVocabStudyItem(items[4])).toBe(false);
+
+    const reviewStates: Record<string, ReviewState> = {
+      "read-vocab-fr-1000-a": {
+        itemId: "read-vocab-fr-1000-a",
+        fsrsCard: { ...createEmptyCard(now), state: State.Review, due: pastDue, reps: 2 },
+        sprintRightCount: 2,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+    };
+
+    const frBuckets = partitionReaderVocabStudyItems({
+      items,
+      langFilter: "FR",
+      reviewStates,
+      now,
+      maxNewCards: 1,
+    });
+
+    expect(frBuckets.due.map((i) => i.id)).toEqual(["read-vocab-fr-1000-a"]);
+    expect(frBuckets.newItems.map((i) => i.id)).toEqual(["read-vocab-fr-2000-b"]);
+    expect(frBuckets.learnAhead).toEqual([]);
   });
 });
