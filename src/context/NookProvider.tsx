@@ -28,6 +28,7 @@ import {
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
+  hydrateCard,
   isAiOnlyExerciseType,
   isNewStudyItem,
   isStudyStreamExcludedType,
@@ -167,6 +168,7 @@ const STORAGE_KEY = "nook_v1_state";
 const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
+const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
@@ -575,6 +577,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     lastAppliedPlantWaterRef.current = null;
     lastIncrementedNewCardRef.current = null;
     setRepUndoSnapshot(null);
+    try {
+      window.localStorage.removeItem(LAST_REP_UNDO_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   useEffect(() => {
@@ -955,6 +962,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             };
             dailyNewCardsRef.current = hydratedNewCards;
             setDailyNewCards(hydratedNewCards);
+          }
+        }
+        const rawLastUndo = window.localStorage.getItem(LAST_REP_UNDO_KEY);
+        if (rawLastUndo) {
+          const parsedUndo = JSON.parse(rawLastUndo) as {
+            date?: string;
+            snapshot?: RepUndoSnapshot;
+            appliedWater?: { date: string; language: Language; applied: number } | null;
+            incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
+          };
+          const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
+          if (
+            parsedUndo?.date === activeStudyDate &&
+            parsedUndo.snapshot &&
+            typeof parsedUndo.snapshot.itemId === "string"
+          ) {
+            const hydratedSnap: RepUndoSnapshot = {
+              ...parsedUndo.snapshot,
+              prevReviewState: parsedUndo.snapshot.prevReviewState
+                ? {
+                    ...parsedUndo.snapshot.prevReviewState,
+                    fsrsCard: hydrateCard(parsedUndo.snapshot.prevReviewState.fsrsCard),
+                  }
+                : undefined,
+            };
+            repUndoRef.current = hydratedSnap;
+            lastAppliedPlantWaterRef.current = parsedUndo.appliedWater ?? null;
+            lastIncrementedNewCardRef.current = parsedUndo.incrementedNewCard ?? null;
+            setRepUndoSnapshot(hydratedSnap);
+          } else {
+            window.localStorage.removeItem(LAST_REP_UNDO_KEY);
           }
         }
         const rawKoreaderCards = window.localStorage.getItem(KOREADER_CARDS_CACHE_KEY);
@@ -1788,15 +1826,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    repUndoRef.current = undoSnapshot;
-    lastAppliedPlantWaterRef.current =
+    const appliedWater =
       effortRes.appliedPlantEffort > 0
         ? { date: today, language: item.language, applied: effortRes.appliedPlantEffort }
         : null;
-    lastIncrementedNewCardRef.current = wasNewCard
+    const incrementedNewCard = wasNewCard
       ? { date: today, kind: newCardKind }
       : null;
+    repUndoRef.current = undoSnapshot;
+    lastAppliedPlantWaterRef.current = appliedWater;
+    lastIncrementedNewCardRef.current = incrementedNewCard;
     setRepUndoSnapshot(undoSnapshot);
+    try {
+      window.localStorage.setItem(
+        LAST_REP_UNDO_KEY,
+        JSON.stringify({
+          date: today,
+          snapshot: undoSnapshot,
+          appliedWater,
+          incrementedNewCard,
+        })
+      );
+    } catch {
+      // Ignore storage write errors
+    }
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
