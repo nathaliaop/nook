@@ -188,7 +188,6 @@ export function EssaysPanel() {
     units,
     allItems,
     langFilter,
-    weakSpots,
     saveComposition,
     aiAllowed,
     aiStatusLoaded,
@@ -350,7 +349,6 @@ export function EssaysPanel() {
   const credits = state.settings.essayCredits;
   const canSubmit = aiAllowed && credits > 0 && essayText.trim().length >= 12 && !submitting;
 
-  const langWeakSpots = weakSpots.filter((w) => w.item.language === activeLang).slice(0, 3);
   const visibleArchive = state.compositions.filter(
     (c) =>
       !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
@@ -566,28 +564,6 @@ export function EssaysPanel() {
                       {nudge.unitCode}
                     </span>
                   </Link>
-                );
-              })}
-            </div>
-          )}
-
-          {langWeakSpots.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
-              <span>{t.desk.weakSpotNudges}</span>
-              {langWeakSpots.map(({ item }) => {
-                const label =
-                  item.exerciseType === "kanji"
-                    ? (item.payload as { fullWord: string }).fullWord
-                    : item.exerciseType === "vocab" || item.exerciseType === "kanji_read"
-                      ? (item.payload as { word: string }).word
-                      : item.unitId.toUpperCase();
-                return (
-                  <span
-                    key={item.id}
-                    className="max-w-full truncate rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[var(--nook-ink)]"
-                  >
-                    {label}
-                  </span>
                 );
               })}
             </div>
