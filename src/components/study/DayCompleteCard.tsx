@@ -319,7 +319,7 @@ export function DayCompleteCard({
               onClick={onStartTomorrow}
               className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
-              {locale === "pt" ? "Começar amanhã →" : "Start tomorrow early →"}
+              {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
             </button>
           ) : (
             <button
