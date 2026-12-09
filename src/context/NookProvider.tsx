@@ -1351,7 +1351,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const phase1Due = sprinkleKoreaderItems(dueTextbook, koreaderBuckets.due);
     const phase2New = sprinkleKoreaderItems(newTextbook, koreaderBuckets.newItems);
-    return [...phase1Due, ...phase2New];
+    const combined = [...phase1Due, ...phase2New];
+    return combined.length > 0 ? combined : koreaderBuckets.learnAhead;
   }, [
     units,
     state.unitStates,

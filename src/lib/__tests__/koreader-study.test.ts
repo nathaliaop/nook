@@ -1,4 +1,4 @@
-import { createEmptyCard } from "ts-fsrs";
+import { createEmptyCard, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
   DAILY_KOREADER_NEW_CARDS_CAP,
@@ -223,6 +223,92 @@ describe("koreader-study queue integration", () => {
     expect(result.newItems.map((i) => i.id)).toEqual([
       "koreader:new1",
       "koreader:new2",
+    ]);
+    expect(result.learnAhead).toEqual([]);
+  });
+
+  it("pulls missed Learning/Relearning KOReader cards due within 10 minutes into learnAhead when main queue is empty", () => {
+    const now = new Date("2026-12-08T12:00:00Z");
+    const in1Min = new Date(now.getTime() + 60 * 1000);
+    const in10Min = new Date(now.getTime() + 10 * 60 * 1000);
+    const in5Min = new Date(now.getTime() + 5 * 60 * 1000);
+    const in15Min = new Date(now.getTime() + 15 * 60 * 1000);
+
+    const cards = [
+      mkKoreaderCard({ external_id: "koreader:missed-10m" }),
+      mkKoreaderCard({ external_id: "koreader:missed-1m" }),
+      mkKoreaderCard({ external_id: "koreader:review-5m" }),
+      mkKoreaderCard({ external_id: "koreader:missed-15m" }),
+    ];
+
+    const reviewStates: Record<string, ReviewState> = {
+      "koreader:missed-10m": {
+        itemId: "koreader:missed-10m",
+        fsrsCard: { ...createEmptyCard(now), state: State.Relearning, due: in10Min, reps: 2 },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: now.toISOString(),
+      },
+      "koreader:missed-1m": {
+        itemId: "koreader:missed-1m",
+        fsrsCard: { ...createEmptyCard(now), state: State.Learning, due: in1Min, reps: 1 },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: now.toISOString(),
+      },
+      "koreader:review-5m": {
+        itemId: "koreader:review-5m",
+        fsrsCard: { ...createEmptyCard(now), state: State.Review, due: in5Min, reps: 2 },
+        sprintRightCount: 2,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+      "koreader:missed-15m": {
+        itemId: "koreader:missed-15m",
+        fsrsCard: { ...createEmptyCard(now), state: State.Relearning, due: in15Min, reps: 2 },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: now.toISOString(),
+      },
+    };
+
+    const partitioned = partitionKoreaderStudyItems({
+      cards,
+      koreaderSync: { enabled: true, languages: ["en"] },
+      langFilter: "ALL",
+      reviewStates,
+      now,
+      uiLocale: "en",
+      maxNewCards: 0,
+    });
+
+    expect(partitioned.due).toEqual([]);
+    expect(partitioned.newItems).toEqual([]);
+    expect(partitioned.learnAhead.map((i) => i.id)).toEqual([
+      "koreader:missed-1m",
+      "koreader:missed-10m",
+    ]);
+
+    const fallback = filterDueKoreaderStudyItems({
+      cards,
+      koreaderSync: { enabled: true, languages: ["en"] },
+      langFilter: "ALL",
+      reviewStates,
+      now,
+      uiLocale: "en",
+      maxNewCards: 0,
+    });
+    expect(fallback.map((i) => i.id)).toEqual([
+      "koreader:missed-1m",
+      "koreader:missed-10m",
     ]);
   });
 });
