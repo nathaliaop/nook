@@ -105,7 +105,18 @@ export function ReadingComprehensionPanel({
                       next.text = next.text.replace(/^\s*[)\uFF09]/, "");
                     }
                   }
-                  return cloned;
+                  const last = cloned[cloned.length - 1];
+                  const prevToLast = cloned.length >= 2 ? cloned[cloned.length - 2] : null;
+                  if (
+                    last &&
+                    last.type === "text" &&
+                    prevToLast &&
+                    prevToLast.type === "clue" &&
+                    /^\s*[.。]\s*$/.test(last.text)
+                  ) {
+                    last.text = "";
+                  }
+                  return cloned.filter((p) => p.type !== "text" || p.text.length > 0);
                 })()
               : null;
 
@@ -223,7 +234,7 @@ export function ReadingComprehensionPanel({
                                 ? "Destacar este trecho no texto acima"
                                 : "Highlight this phrase in the passage above"
                             }
-                            className="mx-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-left align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
+                            className="mx-0.5 inline-flex cursor-pointer items-baseline gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-left align-baseline font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)]/20"
                           >
                             <span aria-hidden="true">↑</span>
                             <span>
