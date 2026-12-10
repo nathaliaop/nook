@@ -288,27 +288,27 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     askLogsRef.current = askLogs;
   }, [askLogs]);
 
-  // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in
-  // and backfill any pre-existing local-only logs once.
-  const syncedAskLogsUserRef = useRef<string | null>(null);
-  React.useEffect(() => {
-    const userId = cloudUser?.id ?? null;
-    if (!userId || !isSupabaseConfigured()) {
-      syncedAskLogsUserRef.current = null;
-      setOlderRemoteLogs([]);
-      setHasMoreOlderLogs(false);
-      return;
-    }
-    if (syncedAskLogsUserRef.current === userId) return;
-    syncedAskLogsUserRef.current = userId;
+  // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
+  // when opening the Ask drawer, and when returning to the tab/PWA.
+  const askLogsSyncInFlightRef = useRef(false);
+  const lastAskLogsSyncMsRef = useRef(0);
+  const activeAskUserIdRef = useRef<string | null>(null);
 
-    let cancelled = false;
-    const client = createSupabaseBrowserClient();
-    if (!client) return;
+  const syncAskLogsFromCloud = useCallback(
+    async (userId: string, options?: { force?: boolean }) => {
+      if (!isSupabaseConfigured()) return;
+      const nowMs = Date.now();
+      if (askLogsSyncInFlightRef.current) return;
+      if (!options?.force && nowMs - lastAskLogsSyncMsRef.current < 15_000) return;
 
-    void fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS)
-      .then((res) => {
-        if (cancelled || !res.tableAvailable) return;
+      const client = createSupabaseBrowserClient();
+      if (!client) return;
+
+      askLogsSyncInFlightRef.current = true;
+      try {
+        const res = await fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS);
+        if (activeAskUserIdRef.current !== userId || !res.tableAvailable) return;
+        lastAskLogsSyncMsRef.current = Date.now();
         const currentLocal = askLogsRef.current;
         const remoteIds = new Set(res.logs.map((l) => l.id));
         const localOnly = currentLocal.filter((l) => !remoteIds.has(l.id));
@@ -321,15 +321,43 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setHasMoreOlderLogs(res.hasMoreOlder);
         askLogsRef.current = merged;
         saveAskLogs(trimAskLogsForLocalCache(merged));
-      })
-      .catch((err) => {
-        console.error("[ask-logs] initial fetch failed:", err);
-      });
+      } catch (err) {
+        console.error("[ask-logs] sync failed:", err);
+      } finally {
+        askLogsSyncInFlightRef.current = false;
+      }
+    },
+    [saveAskLogs]
+  );
 
-    return () => {
-      cancelled = true;
+  React.useEffect(() => {
+    const userId = cloudUser?.id ?? null;
+    activeAskUserIdRef.current = userId;
+    if (!userId || !isSupabaseConfigured()) {
+      lastAskLogsSyncMsRef.current = 0;
+      setOlderRemoteLogs([]);
+      setHasMoreOlderLogs(false);
+      return;
+    }
+
+    void syncAskLogsFromCloud(userId, { force: true });
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void syncAskLogsFromCloud(userId);
+      }
     };
-  }, [cloudUser?.id, saveAskLogs]);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [cloudUser?.id, syncAskLogsFromCloud]);
+
+  React.useEffect(() => {
+    const userId = cloudUser?.id ?? null;
+    if (!userId || !openForPath) return;
+    void syncAskLogsFromCloud(userId);
+  }, [cloudUser?.id, openForPath, syncAskLogsFromCloud]);
 
   const loadOlderLogs = useCallback(async () => {
     const userId = cloudUser?.id;

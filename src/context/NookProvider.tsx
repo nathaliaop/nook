@@ -2883,13 +2883,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
   };
 
-  const saveAskLogs = (logs: AskLogEntry[]) => {
+  const saveAskLogs = useCallback((logs: AskLogEntry[]) => {
     const prev = stateRef.current;
     const nextSettings = { ...prev.settings, askLogs: logs };
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
     setState(nextState);
-  };
+  }, []);
 
   const setTripMode = (enabled: boolean) => {
     const prev = stateRef.current;
