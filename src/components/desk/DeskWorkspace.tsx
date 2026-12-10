@@ -1,14 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNook } from "@/context/NookProvider";
-import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { useMessages } from "@/i18n/useMessages";
-import {
-  isCompletedChatEntry,
-  startOfIsoWeekMs,
-  WEEKLY_CHAT_GOAL,
-} from "@/lib/garden";
 import { ChatTabPanel } from "./ChatTabPanel";
 import { daysUntilCredit, EssaysPanel } from "./EssaysPanel";
 import { ReadShelfPanel } from "./ReadShelfPanel";
@@ -65,16 +59,6 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   ];
 
   const credits = state.settings.essayCredits;
-
-  const chatsThisWeek = useMemo(() => {
-    const weekStart = startOfIsoWeekMs(nowMs);
-    return state.compositions.filter(
-      (c) =>
-        c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
-        isCompletedChatEntry(c) &&
-        new Date(c.createdAt).getTime() >= weekStart
-    ).length;
-  }, [state.compositions, nowMs]);
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
     return (
@@ -176,7 +160,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
           })}
         </div>
 
-        {/* Quiet right status: blank on Read/Watch, credit status on Essays, 2-pip weekly cadence on Chat */}
+        {/* Quiet right status: blank on Read/Watch/Chat, credit status on Essays */}
         {activeTab === "essays" && (
           <div className="flex justify-end text-xs text-[var(--nook-ink-muted)]">
             {credits > 0 ? (
@@ -188,32 +172,6 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                 {t.desk.nextCreditDays(daysUntilCredit(state.settings.essayNextCreditAt, nowMs))}
               </span>
             )}
-          </div>
-        )}
-
-        {activeTab === "chat" && (
-          <div className="flex items-center justify-end gap-2 text-xs text-[var(--nook-ink-muted)]">
-            <span className="inline-flex items-center gap-1" aria-hidden="true">
-              {Array.from({ length: WEEKLY_CHAT_GOAL }, (_, pip) => (
-                <span
-                  key={pip}
-                  className={`h-2 w-2 rounded-full ${
-                    pip < chatsThisWeek
-                      ? "bg-[var(--nook-accent)]"
-                      : "border border-[var(--nook-border-strong)] bg-transparent"
-                  }`}
-                />
-              ))}
-            </span>
-            <span
-              className={
-                chatsThisWeek >= WEEKLY_CHAT_GOAL
-                  ? "font-medium text-[var(--nook-accent)]"
-                  : ""
-              }
-            >
-              {t.desk.thisWeek(chatsThisWeek, WEEKLY_CHAT_GOAL)}
-            </span>
           </div>
         )}
       </div>
