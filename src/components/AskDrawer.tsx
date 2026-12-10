@@ -353,12 +353,18 @@ export function AskDrawer() {
     return () => window.clearInterval(id);
   }, [recording, stopAndSendRecording]);
 
-  // Ensure mic is released if the drawer closes or unmounts while recording
+  // Ensure mic is released and history view resets if the drawer closes or unmounts
   useEffect(() => {
-    if (!askOpen && recorderRef.current) {
-      recorderRef.current.cancel();
-      recorderRef.current = null;
-      autoStoppingRef.current = false;
+    if (!askOpen) {
+      if (recorderRef.current) {
+        recorderRef.current.cancel();
+        recorderRef.current = null;
+        autoStoppingRef.current = false;
+      }
+      queueMicrotask(() => {
+        setShowLogs(false);
+        setLogSearch("");
+      });
     }
     return () => {
       if (recorderRef.current) {
@@ -371,6 +377,8 @@ export function AskDrawer() {
   const handleClose = useCallback(() => {
     cancelActiveRecording();
     setMicError(null);
+    setShowLogs(false);
+    setLogSearch("");
     sheetDragRef.current = null;
     setDraggingSheet(false);
     mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
