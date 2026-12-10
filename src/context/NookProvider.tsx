@@ -301,7 +301,7 @@ interface NookContextValue {
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
   reopenDayComplete: () => void;
-  startTomorrowEarly: () => string | null;
+  startTomorrowEarly: (options?: { queueEmpty?: boolean }) => string | null;
   setStarterGardenSeeds: (
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
@@ -2176,10 +2176,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setDayJustCompleted(true);
   }, []);
 
-  const startTomorrowEarly = (): string | null => {
+  const startTomorrowEarly = (options?: { queueEmpty?: boolean }): string | null => {
     const prev = stateRef.current;
     const now = new Date();
-    if (!canStartTomorrowEarly(prev.dailyEffort, now, DAILY_EFFORT_TARGET)) {
+    if (!canStartTomorrowEarly(prev.dailyEffort, now, DAILY_EFFORT_TARGET, undefined, options)) {
       return null;
     }
     const tomorrow = tomorrowIsoDate(now);

@@ -1541,10 +1541,12 @@ describe("FSRS binary scheduler & queue", () => {
     const beforeCutoff = new Date("2026-12-06T21:59:00-03:00");
     expect(canStartTomorrowEarly(doneToday, beforeCutoff, 300, tz)).toBe(false);
 
-    // 22:00 BRT -> unlocked when today is done, still blocked when unfinished
+    // 22:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
     const atCutoff = new Date("2026-12-06T22:00:00-03:00");
     expect(canStartTomorrowEarly(doneToday, atCutoff, 300, tz)).toBe(true);
     expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz)).toBe(false);
+    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
+    expect(canStartTomorrowEarly(null, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
 
     // Once user starts tomorrow (2026-12-07), effective date stays 2026-12-07 and cannot skip +2 days
     const startedTomorrow = {
@@ -1554,6 +1556,7 @@ describe("FSRS binary scheduler & queue", () => {
     };
     expect(resolveEffectiveStudyDate(startedTomorrow, atCutoff, tz)).toBe("2026-12-07");
     expect(canStartTomorrowEarly(startedTomorrow, atCutoff, 300, tz)).toBe(false);
+    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, 300, tz, { queueEmpty: true })).toBe(false);
 
     // After midnight (00:05 BRT on 2026-12-07), continues 2026-12-07 seamlessly without resetting
     const afterMidnight = new Date("2026-12-07T00:05:00-03:00");

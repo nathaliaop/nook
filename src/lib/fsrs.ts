@@ -283,10 +283,14 @@ export function canStartTomorrowEarly(
   currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
   now: Date = new Date(),
   dailyTarget: number = 300,
-  timeZone?: string
+  timeZone?: string,
+  options?: { queueEmpty?: boolean }
 ): boolean {
   if (getLocalHour(now, timeZone) < EARLY_TOMORROW_START_HOUR) return false;
   const calendarToday = todayIsoDate(now, timeZone);
+  const calendarTomorrow = tomorrowIsoDate(now, timeZone);
+  if (currentDaily?.studyDate === calendarTomorrow) return false;
+  if (options?.queueEmpty) return true;
   if (!currentDaily || currentDaily.studyDate !== calendarToday) return false;
   return Boolean(currentDaily.dailyStageAwarded) || (currentDaily.effortPoints ?? 0) >= dailyTarget;
 }

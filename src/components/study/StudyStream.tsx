@@ -1274,9 +1274,24 @@ export function StudyStream() {
     );
   }
 
+  const hasUnlockedUnits = units.some((u) => {
+    if (langFilter !== "ALL" && u.language !== langFilter) return false;
+    const st = state.unitStates[u.id] ?? "locked";
+    return st !== "locked";
+  });
+  const queueGenuinelyEmpty =
+    langFilter === "ALL" &&
+    hasUnlockedUnits &&
+    !focusUnitId &&
+    !effectiveSavedMode &&
+    visibleSavedItems.length === 0 &&
+    queuePhaseCounts.total === 0;
+
   const canStartTomorrow =
     hydrated &&
-    canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), DAILY_EFFORT_TARGET);
+    canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), DAILY_EFFORT_TARGET, undefined, {
+      queueEmpty: queueGenuinelyEmpty,
+    });
 
   if (showDayComplete) {
     return (
@@ -1288,7 +1303,7 @@ export function StudyStream() {
         onSelectNextSeed={dismissDayCompleteAndPlant}
         canStartTomorrow={canStartTomorrow && queuePhaseCounts.total === 0}
         onStartTomorrow={() => {
-          startTomorrowEarly();
+          startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
       />
     );
@@ -1318,11 +1333,6 @@ export function StudyStream() {
         : (state.unitStates[currentItem.unitId] ?? "sprint")
     : "sprint";
   const overrides = currentItem ? state.reviewStates[currentItem.id]?.customOverrides : undefined;
-  const hasUnlockedUnits = units.some((u) => {
-    if (langFilter !== "ALL" && u.language !== langFilter) return false;
-    const st = state.unitStates[u.id] ?? "locked";
-    return st !== "locked";
-  });
 
   const todayEffort =
     state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
@@ -1343,7 +1353,9 @@ export function StudyStream() {
       storedFullBloomDate = null;
     }
   }
-  const isFullBloomTier = dailyDone && (clearedNow || storedFullBloomDate === todayKey);
+  const isFullBloomTier =
+    (dailyDone && (clearedNow || storedFullBloomDate === todayKey)) ||
+    (queueGenuinelyEmpty && todayEffort > 0);
   const isBloomingBonus = dailyDone && !isFullBloomTier && queuePhaseCounts.total > 0;
   const keepProgressRatio = isFullBloomTier
     ? 1
@@ -2087,7 +2099,7 @@ export function StudyStream() {
                     <button
                       type="button"
                       onClick={() => {
-                        startTomorrowEarly();
+                        startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
                       }}
                       className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                     >
