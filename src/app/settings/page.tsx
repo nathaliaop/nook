@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
+import { SHOW_ARCHIVED_SETTINGS_UI } from "@/components/settings/flags";
 import { KoreaderSettingsCard } from "@/components/settings/KoreaderSettingsCard";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -23,9 +24,6 @@ import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
-
-const SHOW_STUDY_LANGUAGES_UI: boolean = false;
-const SHOW_CHAT_VOICE_UI: boolean = false;
 
 function localizeSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
@@ -470,7 +468,7 @@ export default function SettingsPage() {
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {/* Study languages (Japanese / French / Both) — hidden in UI, code preserved */}
-        {SHOW_STUDY_LANGUAGES_UI && (
+        {SHOW_ARCHIVED_SETTINGS_UI && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0 space-y-0.5">
               <div className="text-sm font-medium text-[var(--nook-ink)]">
@@ -549,7 +547,7 @@ export default function SettingsPage() {
         </label>
 
         {/* Chat voice provider (ElevenLabs vs Edge TTS) — hidden in UI, code preserved */}
-        {SHOW_CHAT_VOICE_UI && (
+        {SHOW_ARCHIVED_SETTINGS_UI && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0 space-y-0.5">
               <div className="text-sm font-medium text-[var(--nook-ink)]">

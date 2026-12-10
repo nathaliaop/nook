@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SHOW_ARCHIVED_SETTINGS_UI } from "@/components/settings/flags";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type {
@@ -9,8 +10,6 @@ import type {
 } from "@/lib/ai/credits";
 
 type CreditPeriod = "today" | "week" | "month";
-
-const SHOW_ELEVENLABS_CREDITS_UI: boolean = false;
 
 // 100% solid hex ramps calibrated for Nook dark and light surfaces (zero opacity)
 const DARK_GREEN_RAMP = [
@@ -505,7 +504,7 @@ export function AiCreditsCard() {
       </div>
 
       {/* Dedicated ElevenLabs Voice Chat monthly cap block (hidden in UI, code preserved) */}
-      {SHOW_ELEVENLABS_CREDITS_UI && elevenLabs?.configured && (() => {
+      {SHOW_ARCHIVED_SETTINGS_UI && elevenLabs?.configured && (() => {
         const elWarn = elevenLabs.isLow || elevenLabs.capReached;
         const elHex = elWarn
           ? isLightTheme
