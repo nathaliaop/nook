@@ -172,4 +172,35 @@ describe("JSON Backup & Restore", () => {
     expect(parsed.customReadings).toHaveLength(1);
     expect(parsed.customReadings?.[0].id).toBe("custom-fr-1");
   });
+
+  it("preserves plantedAt dates and full 4-lesson Défi sprint/vocab maps on restore", () => {
+    const sample = makeSampleState();
+    sample.gardenActive = {
+      ...sample.gardenActive,
+      plantedAt: "2026-12-01T10:00:00Z",
+      secondaryPlantedAt: "2026-12-03T10:00:00Z",
+    };
+    sample.gardenBlooms = [
+      {
+        ...sample.gardenBlooms[0],
+        plantedAt: "2026-11-18T10:00:00Z",
+      },
+    ];
+    sample.settings = {
+      ...sample.settings,
+      defiSprintLessons: { "defi-3-5": [0, 1, 2, 3] },
+      defiVocabPrepLessons: { "defi-3-6": [0, 1, 2, 3] },
+    };
+
+    const payload = createBackupPayload(sample, new Date("2026-12-10T15:00:00Z"));
+    const parsed = parseBackupPayload(JSON.stringify(payload), makeSampleState());
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.state.gardenActive.plantedAt).toBe("2026-12-01T10:00:00Z");
+    expect(parsed.state.gardenActive.secondaryPlantedAt).toBe("2026-12-03T10:00:00Z");
+    expect(parsed.state.gardenBlooms[0].plantedAt).toBe("2026-11-18T10:00:00Z");
+    expect(parsed.state.settings.defiSprintLessons).toEqual({ "defi-3-5": [0, 1, 2, 3] });
+    expect(parsed.state.settings.defiVocabPrepLessons).toEqual({ "defi-3-6": [0, 1, 2, 3] });
+  });
 });

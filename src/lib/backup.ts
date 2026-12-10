@@ -210,12 +210,18 @@ export function parseBackupPayload(
     ...(typeof rawActive?.effortInStage === "number"
       ? { effortInStage: Math.max(0, rawActive.effortInStage) }
       : {}),
+    ...(typeof rawActive?.plantedAt === "string" && rawActive.plantedAt.trim()
+      ? { plantedAt: rawActive.plantedAt }
+      : {}),
     ...(secondarySpecies ? { secondarySpeciesId: secondarySpecies } : {}),
     ...(typeof rawActive?.secondaryStage === "number"
       ? { secondaryStage: clampPlantStage(rawActive.secondaryStage) }
       : {}),
     ...(typeof rawActive?.secondaryEffortInStage === "number"
       ? { secondaryEffortInStage: Math.max(0, rawActive.secondaryEffortInStage) }
+      : {}),
+    ...(typeof rawActive?.secondaryPlantedAt === "string" && rawActive.secondaryPlantedAt.trim()
+      ? { secondaryPlantedAt: rawActive.secondaryPlantedAt }
       : {}),
   };
 
@@ -232,6 +238,9 @@ export function parseBackupPayload(
       reason: typeof b.reason === "string" ? b.reason : "Garden bloom",
       bloomedAt:
         typeof b.bloomedAt === "string" ? b.bloomedAt : new Date().toISOString(),
+      ...(typeof b.plantedAt === "string" && b.plantedAt.trim()
+        ? { plantedAt: b.plantedAt }
+        : {}),
     });
   }
 
@@ -282,7 +291,7 @@ export function parseBackupPayload(
             .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
         )
       ).sort((a, b) => a - b);
-      if (validIndices.length > 0 && validIndices.length < 4) {
+      if (validIndices.length > 0) {
         cleanedSprint[unitId] = validIndices;
       }
     }
@@ -303,7 +312,7 @@ export function parseBackupPayload(
             .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
         )
       ).sort((a, b) => a - b);
-      if (validIndices.length > 0 && validIndices.length < 4) {
+      if (validIndices.length > 0) {
         cleanedVocabPrep[unitId] = validIndices;
       }
     }
