@@ -116,12 +116,6 @@ html.nook-light ::selection {
   border-bottom: none;
 }
 
-.nook-glossary-word,
-.furi-word.nook-glossary-word {
-  border-bottom: 1.8px solid color-mix(in srgb, var(--nook-accent) 82%, transparent);
-  padding-bottom: 1px;
-}
-
 button.nook-glossary-word {
   display: inline;
   line-height: 1.15;
