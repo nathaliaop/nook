@@ -1,14 +1,21 @@
 /* Lightweight static-shell Service Worker for nook PWA offline reopening.
- * - Caches app shell navigations and Next.js static assets (_next/static/*, icons, manifest)
- * - Strictly bypasses /api/*, Supabase, OpenRouter, and non-GET requests
+ * - Caches app shell navigations, Next.js RSC client navigations, and static assets (_next/static/*, icons, manifest)
+ * - Caps static chunk cache size so old Vercel deploy bundles don't accumulate indefinitely
+ * - Strictly bypasses /api/*, /auth/*, Supabase, OpenRouter, and non-GET requests
  */
 
-const CACHE_NAME = "nook-shell-v3";
+const SHELL_CACHE = "nook-shell-v4";
+const STATIC_CACHE = "nook-static-v4";
+const VALID_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
+const MAX_STATIC_ENTRIES = 120;
+
 const CORE_ASSETS = [
   "/",
   "/lessons",
+  "/weak-spots",
   "/desk",
   "/garden",
+  "/garden/calendar",
   "/settings",
   "/about",
   "/manifest.json",
@@ -18,10 +25,22 @@ const CORE_ASSETS = [
   "/apple-touch-icon.png",
 ];
 
+async function trimStaticCache() {
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+    const keys = await cache.keys();
+    if (keys.length <= MAX_STATIC_ENTRIES) return;
+    const excess = keys.slice(0, keys.length - MAX_STATIC_ENTRIES);
+    await Promise.all(excess.map((k) => cache.delete(k)));
+  } catch {
+    // Ignore quota/cache errors
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_NAME)
+      .open(SHELL_CACHE)
       .then((cache) =>
         Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
       )
@@ -36,7 +55,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => !VALID_CACHES.has(key))
             .map((key) => caches.delete(key))
         )
       )
@@ -54,20 +73,22 @@ self.addEventListener("fetch", (event) => {
   // Never cache API routes or auth callbacks
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
-  // Navigation requests: network-first with cached shell fallback so reopening offline works
+  // Navigation requests: network-first with cached shell fallback (ignoring query strings like ?tab=read)
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(req);
-          if (cached) return cached;
+          const exact = await caches.match(req);
+          if (exact) return exact;
+          const byPath = await caches.match(req, { ignoreSearch: true });
+          if (byPath) return byPath;
           const root = await caches.match("/");
           return root || Response.error();
         })
@@ -75,7 +96,33 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Next.js immutable static chunks & public icons: stale-while-revalidate
+  // Next.js client-side RSC navigations (next/link tab switches offline): network-first with pathname cache
+  const isRscRequest =
+    req.headers.get("RSC") === "1" ||
+    url.searchParams.has("_rsc");
+
+  if (isRscRequest) {
+    const rscCacheKey = new Request(`${url.origin}${url.pathname}__rsc`, {
+      method: "GET",
+    });
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && res.type === "basic") {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(rscCacheKey, copy));
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(rscCacheKey);
+          return cached || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Next.js immutable static chunks & public icons: stale-while-revalidate with bounded cache size
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.endsWith(".png") ||
@@ -85,13 +132,21 @@ self.addEventListener("fetch", (event) => {
 
   if (!isStaticAsset) return;
 
+  const targetCache = url.pathname.startsWith("/_next/static/")
+    ? STATIC_CACHE
+    : SHELL_CACHE;
+
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(targetCache).then((cache) => {
+              cache.put(req, copy).then(() => {
+                if (targetCache === STATIC_CACHE) void trimStaticCache();
+              });
+            });
           }
           return res;
         })

@@ -128,7 +128,7 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 sm:gap-2 sm:px-4">
           {/* Left: Clean wordmark (no dot) + All | JP | FR */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
