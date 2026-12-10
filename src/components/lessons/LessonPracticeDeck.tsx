@@ -208,7 +208,7 @@ export function LessonPracticeDeck({
   const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
-  const { setPageContext, clearThread } = useAsk();
+  const { askOpen, setPageContext, clearThread } = useAsk();
 
   const resetCardUi = () => {
     stopAllAudio();
@@ -601,6 +601,7 @@ export function LessonPracticeDeck({
               payload={currentItem.payload as KanjiPayload}
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
+              askOpen={askOpen}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
