@@ -116,6 +116,32 @@ describe("Minor spelling and accent slip helpers", () => {
       ])
     ).toBe("spelling");
   });
+
+  it("highlights missing Japanese kana in minor slips via diffWordChars and sentence segmentation", () => {
+    const answer = "たちりきんしはなかにはいるなといういみです。";
+    const slips = sanitizeMinorSlips(
+      [{ typed: "たちりきんし", corrected: "たちいりきんし" }],
+      answer
+    );
+    expect(slips).toEqual([{ typed: "たちりきんし", corrected: "たちいりきんし" }]);
+
+    const { typedSegments, correctedSegments } = diffWordChars(
+      "たちりきんし",
+      "たちいりきんし"
+    );
+    expect(typedSegments).toEqual([{ text: "たちりきんし", changed: false }]);
+    expect(correctedSegments).toEqual([
+      { text: "たち", changed: false },
+      { text: "い", changed: true },
+      { text: "りきんし", changed: false },
+    ]);
+
+    const segs = segmentSentenceWithSlips(answer, slips, "typed");
+    expect(segs).toEqual([
+      { text: "たちりきんし", slip: slips[0] },
+      { text: "はなかにはいるなといういみです。" },
+    ]);
+  });
 });
 
 describe("Ask nook curriculum syllabus tool lookup", () => {
