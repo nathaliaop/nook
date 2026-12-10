@@ -5,7 +5,11 @@ import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
   computeCardLifecycleStats,
+  DAILY_NEW_CARDS_CAP,
+  isAiOnlyExerciseType,
   isNewStudyItem,
+  isStudyStreamExcludedType,
+  MASTERED_INTERVAL_DAYS,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
 import {
@@ -58,7 +62,7 @@ function computeBarWidths(counts: number[], total: number): number[] {
 }
 
 export function GardenCardStats() {
-  const { state, allItems, langFilter, aiAllowed, isAdmin, koreaderCards } = useNook();
+  const { state, allItems, langFilter, aiAllowed, isAdmin, koreaderCards, nowMs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
   const isLightTheme = state.settings.theme === "light";
@@ -149,6 +153,67 @@ export function GardenCardStats() {
       state.settings.defiVocabPrepLessons,
     ]
   );
+
+  const masteryHorizon = useMemo(() => {
+    if (!isAdmin) return null;
+    let totalCurriculum = 0;
+    let masteredCount = 0;
+    let unseenCount = 0;
+    let otherLangUnseen = 0;
+
+    for (const item of textbookItems) {
+      if (isStudyStreamExcludedType(item.exerciseType)) continue;
+      if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
+      const rev = state.reviewStates[item.id];
+      const isUnseen = isNewStudyItem(rev);
+      if (langFilter !== "ALL" && item.language !== langFilter) {
+        if (isUnseen) otherLangUnseen += 1;
+        continue;
+      }
+      totalCurriculum += 1;
+      if ((rev?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+        masteredCount += 1;
+      }
+      if (isUnseen) {
+        unseenCount += 1;
+      }
+    }
+
+    if (totalCurriculum === 0) return null;
+    const target = Math.ceil(totalCurriculum * 0.95);
+    if (masteredCount >= target) {
+      return { done: true as const, monthLabel: "", durationLabel: "" };
+    }
+
+    const dailyPace =
+      langFilter !== "ALL" && otherLangUnseen > 0
+        ? DAILY_NEW_CARDS_CAP / 2
+        : DAILY_NEW_CARDS_CAP;
+    const daysToIntroduce = Math.ceil(unseenCount / dailyPace);
+    const remainingInFlight = Math.max(0, target - masteredCount - unseenCount);
+    // 95% FSRS mastery follows ~18 days after the final new card is introduced
+    const estimatedDays =
+      unseenCount > 0
+        ? daysToIntroduce + 18
+        : Math.min(21, Math.max(7, Math.ceil(remainingInFlight / 5) + 7));
+
+    const targetDate = new Date(nowMs + estimatedDays * 86_400_000);
+    const monthLabel = `~${targetDate.toLocaleDateString(isPt ? "pt-BR" : "en-US", {
+      month: "short",
+      year: "numeric",
+    })}`;
+    const months = estimatedDays / 30.4;
+    const durationLabel =
+      months < 1.5
+        ? isPt
+          ? `~${Math.max(1, Math.round(estimatedDays / 7))} sem.`
+          : `~${Math.max(1, Math.round(estimatedDays / 7))} wk`
+        : isPt
+          ? `~${months.toFixed(1).replace(".", ",")} meses`
+          : `~${months.toFixed(1)} mo`;
+
+    return { done: false as const, monthLabel, durationLabel };
+  }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, nowMs, isPt]);
 
   const externalStats = useMemo(() => {
     if (!showExternal || koreaderSync.languages.length === 0) {
@@ -549,6 +614,31 @@ export function GardenCardStats() {
                 </div>
               )}
             </div>
+
+            {isAdmin && masteryHorizon && (
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3 text-xs">
+                <div className="min-w-0">
+                  <div className="font-medium text-[var(--nook-ink)]">
+                    {isPt ? "Todos dominados" : "All mastered"}
+                  </div>
+                  <div className="text-[11px] text-[var(--nook-ink-muted)]">
+                    {isPt ? "Inclui aulas semanais" : "Includes weekly classes"}
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--nook-accent)]">
+                  {masteryHorizon.done ? (
+                    isPt ? "Concluído ✓" : "Done ✓"
+                  ) : (
+                    <>
+                      {masteryHorizon.monthLabel}{" "}
+                      <span className="font-normal text-[var(--nook-ink-muted)]">
+                        ({masteryHorizon.durationLabel})
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
           </div>
         )}
 
