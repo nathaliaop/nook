@@ -788,13 +788,17 @@ export async function loadOrBootstrapCloudState(
   let readingProgress: ReadingProgressState | undefined;
   let customReadings: GradedReadingItem[] | undefined;
   let customVideos: WatchVideoItem[] | undefined;
+  const cloudReaderVocab: StudyItem[] = [];
 
   if (readingProgressOutcome.available || customReadingsOutcome.available) {
     const cloudHasReadingRow = Boolean(readingProgressOutcome.row);
     const cloudCustomReadings: GradedReadingItem[] = [];
     const cloudCustomVideos: WatchVideoItem[] = [];
     for (const row of customReadingsOutcome.rows) {
-      if (isCustomWatchRowPayload(row.payload)) {
+      if (isReaderVocabRowPayload(row.payload)) {
+        const cleanVocab = sanitizeReaderVocabItem(row.payload);
+        if (cleanVocab) cloudReaderVocab.push(cleanVocab);
+      } else if (isCustomWatchRowPayload(row.payload)) {
         const cleanVideo = sanitizeCustomWatchVideo(row.payload);
         if (cleanVideo) cloudCustomVideos.push(cleanVideo);
       } else {
@@ -845,6 +849,16 @@ export async function loadOrBootstrapCloudState(
     }
   }
 
+  // Backfill any device-local Reader saved words that were created before cloud sync existed
+  const cloudVocabIds = new Set(cloudReaderVocab.map((i) => i.id));
+  const unsyncedLocalReaderVocab = localState.extraItems.filter(
+    (item) => item.id.startsWith("read-vocab-") && !cloudVocabIds.has(item.id)
+  );
+  if (customReadingsOutcome.available && unsyncedLocalReaderVocab.length > 0) {
+    await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {});
+  }
+  const mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
+
   return {
     catalogUnits,
     catalogItems,
@@ -856,7 +870,7 @@ export async function loadOrBootstrapCloudState(
       gardenBlooms,
       compositions,
       settings,
-      extraItems: extraItemsFromDocs,
+      extraItems: [...mergedReaderVocab, ...extraItemsFromDocs],
     },
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
@@ -1571,6 +1585,115 @@ export async function replayOfflineMutation(
     case "delete_custom_video":
       await deleteCustomVideo(supabase, userId, mutation.videoId);
       return;
+    case "upsert_reader_vocab":
+      await upsertReaderVocabItem(supabase, userId, mutation.item);
+      return;
+    case "delete_reader_vocab":
+      await deleteReaderVocabItem(supabase, userId, mutation.itemId);
+      return;
+  }
+}
+
+interface ReaderVocabRowEnvelope {
+  __kind: "reader_vocab";
+  item: StudyItem;
+}
+
+function isReaderVocabRowPayload(raw: unknown): raw is ReaderVocabRowEnvelope {
+  return Boolean(
+    raw &&
+      typeof raw === "object" &&
+      (raw as { __kind?: unknown }).__kind === "reader_vocab" &&
+      (raw as { item?: unknown }).item &&
+      typeof (raw as { item?: unknown }).item === "object"
+  );
+}
+
+function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
+  if (!isReaderVocabRowPayload(raw)) return null;
+  const item = raw.item;
+  if (
+    typeof item.id !== "string" ||
+    !item.id.startsWith("read-vocab-") ||
+    (item.language !== "JP" && item.language !== "FR") ||
+    item.exerciseType !== "vocab" ||
+    !item.payload ||
+    typeof item.payload !== "object" ||
+    typeof (item.payload as { word?: unknown }).word !== "string"
+  ) {
+    return null;
+  }
+  return item;
+}
+
+function toReaderVocabRowPayload(item: StudyItem): ReaderVocabRowEnvelope {
+  return { __kind: "reader_vocab", item };
+}
+
+export async function upsertReaderVocabItem(
+  supabase: SupabaseClient,
+  userId: string,
+  item: StudyItem
+) {
+  if (!item.id.startsWith("read-vocab-")) return;
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from("user_custom_readings").upsert(
+    {
+      id: item.id,
+      user_id: userId,
+      language: item.language,
+      payload: toReaderVocabRowPayload(item),
+      updated_at: nowIso,
+    },
+    { onConflict: "user_id,id" }
+  );
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
+  }
+}
+
+export async function upsertReaderVocabBatch(
+  supabase: SupabaseClient,
+  userId: string,
+  items: StudyItem[]
+) {
+  const valid = items.filter((item) => item.id.startsWith("read-vocab-"));
+  if (valid.length === 0) return;
+  const baseMs = Date.now();
+  const rows = valid.map((item, idx) => ({
+    id: item.id,
+    user_id: userId,
+    language: item.language,
+    payload: toReaderVocabRowPayload(item),
+    created_at: new Date(baseMs - idx * 1000).toISOString(),
+    updated_at: new Date(baseMs).toISOString(),
+  }));
+  for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+    const { error } = await supabase
+      .from("user_custom_readings")
+      .upsert(chunk, { onConflict: "user_id,id" });
+    if (error) {
+      if (isMissingRelationError(error)) return;
+      throw error;
+    }
+  }
+}
+
+export async function deleteReaderVocabItem(
+  supabase: SupabaseClient,
+  userId: string,
+  itemId: string
+) {
+  const { error } = await supabase
+    .from("user_custom_readings")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", itemId);
+  if (error) {
+    if (isMissingRelationError(error)) return;
+    throw error;
   }
 }
 

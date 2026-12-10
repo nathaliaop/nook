@@ -7,6 +7,7 @@ import type {
   GardenActiveState,
   GardenBloomEvent,
   ReviewState,
+  StudyItem,
   UnitStatus,
   UserSettings,
 } from "@/types/nook";
@@ -25,7 +26,9 @@ export type OfflineMutation =
   | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }
   | { id: string; createdAt: string; kind: "delete_custom_reading"; readingId: string }
   | { id: string; createdAt: string; kind: "upsert_custom_video"; video: WatchVideoItem }
-  | { id: string; createdAt: string; kind: "delete_custom_video"; videoId: string };
+  | { id: string; createdAt: string; kind: "delete_custom_video"; videoId: string }
+  | { id: string; createdAt: string; kind: "upsert_reader_vocab"; item: StudyItem }
+  | { id: string; createdAt: string; kind: "delete_reader_vocab"; itemId: string };
 
 const DB_NAME = "nook_offline_sync_v1";
 const STORE_NAME = "mutations";

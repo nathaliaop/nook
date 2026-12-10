@@ -3561,26 +3561,54 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return nextState;
       });
 
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reader_vocab",
+          item: created,
+        },
+      ]);
+
       return created;
     },
-    []
+    [persistCloudMutations]
   );
 
-  const removeCustomVocabItem = useCallback((itemId: string) => {
-    localMutationEpochRef.current += 1;
-    setState((prev) => {
-      const nextExtra = prev.extraItems.filter((i) => i.id !== itemId);
-      const nextReviews = { ...prev.reviewStates };
-      delete nextReviews[itemId];
-      const nextState: NookStoreState = {
-        ...prev,
-        extraItems: nextExtra,
-        reviewStates: nextReviews,
-      };
-      stateRef.current = nextState;
-      return nextState;
-    });
-  }, []);
+  const removeCustomVocabItem = useCallback(
+    (itemId: string) => {
+      localMutationEpochRef.current += 1;
+      setState((prev) => {
+        const nextExtra = prev.extraItems.filter((i) => i.id !== itemId);
+        const nextReviews = { ...prev.reviewStates };
+        delete nextReviews[itemId];
+        const nextState: NookStoreState = {
+          ...prev,
+          extraItems: nextExtra,
+          reviewStates: nextReviews,
+        };
+        stateRef.current = nextState;
+        return nextState;
+      });
+
+      const nowIso = new Date().toISOString();
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "delete_reader_vocab",
+          itemId,
+        },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "delete_review",
+          itemId,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
 
   const restoreBackupState = useCallback(
     async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
