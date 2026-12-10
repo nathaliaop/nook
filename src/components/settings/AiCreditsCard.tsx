@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SHOW_ARCHIVED_SETTINGS_UI } from "@/components/settings/flags";
+import { WIRE_ELEVEN_LABS } from "@/components/settings/flags";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type {
@@ -504,7 +504,7 @@ export function AiCreditsCard() {
       </div>
 
       {/* Dedicated ElevenLabs Voice Chat monthly cap block (hidden in UI, code preserved) */}
-      {SHOW_ARCHIVED_SETTINGS_UI && elevenLabs?.configured && (() => {
+      {WIRE_ELEVEN_LABS && elevenLabs?.configured && (() => {
         const elWarn = elevenLabs.isLow || elevenLabs.capReached;
         const elHex = elWarn
           ? isLightTheme

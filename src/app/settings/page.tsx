@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
-import { SHOW_ARCHIVED_SETTINGS_UI } from "@/components/settings/flags";
+import { WIRE_ELEVEN_LABS } from "@/components/settings/flags";
 import { KoreaderSettingsCard } from "@/components/settings/KoreaderSettingsCard";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -468,7 +468,7 @@ export default function SettingsPage() {
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {/* Study languages (Japanese / French / Both) — hidden in UI, code preserved */}
-        {SHOW_ARCHIVED_SETTINGS_UI && (
+        {WIRE_ELEVEN_LABS && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0 space-y-0.5">
               <div className="text-sm font-medium text-[var(--nook-ink)]">
@@ -547,7 +547,7 @@ export default function SettingsPage() {
         </label>
 
         {/* Chat voice provider (ElevenLabs vs Edge TTS) — hidden in UI, code preserved */}
-        {SHOW_ARCHIVED_SETTINGS_UI && (
+        {WIRE_ELEVEN_LABS && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0 space-y-0.5">
               <div className="text-sm font-medium text-[var(--nook-ink)]">
