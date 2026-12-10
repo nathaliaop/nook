@@ -600,17 +600,20 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             </div>
 
             {speakDemoMsg && (
-              <div className="w-full rounded-xl bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
-                {speakDemoMsg}
+              <div className="w-full space-y-2.5">
+                <div className="rounded-xl bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
+                  {speakDemoMsg}
+                </div>
+                <button
+                  type="button"
+                  onClick={resetPreview}
+                  className="w-full rounded-xl bg-[var(--nook-accent)] py-2.5 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                >
+                  {t.common.continue}
+                </button>
               </div>
             )}
           </div>
-
-          <ExampleGradeRow
-            onReset={resetPreview}
-            wrongLabel={t.common.wrong}
-            rightLabel={t.common.right}
-          />
         </div>
       )}
 

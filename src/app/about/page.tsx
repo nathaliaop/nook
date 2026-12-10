@@ -46,7 +46,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
         type: "speak",
         label: "Fala",
         quickEligible: true,
-        summary: "Fale a frase em voz alta para treinar a pronúncia.",
+        summary: "Fale a frase em voz alta para praticar a pronúncia.",
       },
       {
         type: "listen",
@@ -108,7 +108,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       type: "speak",
       label: "Speak",
       quickEligible: true,
-      summary: "Say the sentence aloud to train pronunciation.",
+      summary: "Say the sentence aloud to practice pronunciation.",
     },
     {
       type: "listen",
