@@ -191,48 +191,44 @@ export function GardenRhythmCard() {
           />
         </div>
 
-        {/* This week (Left column: passive Read & Watch; Right column: active Chat & Essays) */}
+        {/* This week (Top row: passive Read & Watch; Bottom row: active Chat & Essays) */}
         <div className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4">
           <div className="pb-0.5 font-medium text-[var(--nook-ink-subtle)]">
             {isPt ? "Esta semana" : "This week"}
           </div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <RhythmRow
-                href="/desk?tab=read"
-                icon="sun"
-                label={isPt ? "Luz do sol" : "Sunlight"}
-                sublabel={isPt ? "Leituras" : "Readings"}
-                done={readsDone}
-                meta={`${readsThisWeek}/${WEEKLY_READ_GOAL}`}
-              />
-              <RhythmRow
-                href="/desk?tab=watch"
-                icon="air"
-                label={isPt ? "Ar fresco" : "Fresh air"}
-                sublabel={isPt ? "Vídeos" : "Videos"}
-                done={watchesDone}
-                meta={`${watchesThisWeek}/${WEEKLY_WATCH_GOAL}`}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <RhythmRow
-                href="/desk?tab=chat"
-                icon="prune"
-                label={isPt ? "Poda" : "Pruning"}
-                sublabel={isPt ? "Conversas" : "Voice chats"}
-                done={chatsDone}
-                meta={`${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
-              />
-              <RhythmRow
-                href="/desk?tab=essays"
-                icon="compost"
-                label={isPt ? "Adubo" : "Compost"}
-                sublabel={isPt ? "Redação semanal" : "Weekly essay"}
-                done={essayDone}
-                meta={`${essaysThisWeek}/1`}
-              />
-            </div>
+            <RhythmRow
+              href="/desk?tab=read"
+              icon="sun"
+              label={isPt ? "Luz do sol" : "Sunlight"}
+              sublabel={isPt ? "Leituras" : "Readings"}
+              done={readsDone}
+              meta={`${readsThisWeek}/${WEEKLY_READ_GOAL}`}
+            />
+            <RhythmRow
+              href="/desk?tab=watch"
+              icon="air"
+              label={isPt ? "Ar fresco" : "Fresh air"}
+              sublabel={isPt ? "Vídeos" : "Videos"}
+              done={watchesDone}
+              meta={`${watchesThisWeek}/${WEEKLY_WATCH_GOAL}`}
+            />
+            <RhythmRow
+              href="/desk?tab=chat"
+              icon="prune"
+              label={isPt ? "Poda" : "Pruning"}
+              sublabel={isPt ? "Conversas" : "Voice chats"}
+              done={chatsDone}
+              meta={`${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
+            />
+            <RhythmRow
+              href="/desk?tab=essays"
+              icon="compost"
+              label={isPt ? "Adubo" : "Compost"}
+              sublabel={isPt ? "Redação semanal" : "Weekly essay"}
+              done={essayDone}
+              meta={`${essaysThisWeek}/1`}
+            />
           </div>
         </div>
       </div>
