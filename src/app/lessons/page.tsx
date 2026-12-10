@@ -491,8 +491,8 @@ export default function LessonsPage() {
                                     ? "vocabulário"
                                     : "vocab"
                                   : locale === "pt"
-                                    ? "dominados"
-                                    : "mastered"}
+                                    ? "enraizados"
+                                    : "rooted"}
                               </span>
                               <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                                 <div
@@ -592,8 +592,8 @@ export default function LessonsPage() {
                                   ? "vocabulário"
                                   : "vocab"
                                 : locale === "pt"
-                                  ? "dominados"
-                                  : "mastered"}
+                                  ? "enraizados"
+                                  : "rooted"}
                             </span>
                             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                               <div

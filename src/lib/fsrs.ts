@@ -16,7 +16,7 @@ import type {
   WeakSpotMemory,
 } from "@/types/nook";
 
-export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item
+export const SPRINT_MASTERY_THRESHOLD = 2; // Fixed 2x Right per item (~1 week to root a lesson)
 export const LEARN_AHEAD_WINDOW_MS = 10 * 60 * 1000; // 10-minute learn-ahead for short-term Learning/Relearning cards
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent

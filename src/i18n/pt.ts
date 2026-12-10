@@ -257,7 +257,7 @@ export const PT_MESSAGES: Messages = {
     fullSession: "Produção",
     sprintAndMaintenanceTitle: "Sprint e Manutenção",
     sprintAndMaintenanceBody:
-      "Lições ativas passam para a Manutenção FSRS após 4 acertos. Lições antigas entram aos poucos.",
+      "Lições ativas passam para a Manutenção FSRS após 2 acertos. Lições antigas entram aos poucos.",
     weakSpotsTitle: "Pontos de atenção",
     weakSpotsBody:
       "Cartões que você continua errando na Manutenção se reúnem no topo de Lições para treino extra.",

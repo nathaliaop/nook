@@ -95,8 +95,8 @@ const items: StudyItem[] = [
 ];
 
 describe("FSRS binary scheduler & queue", () => {
-  it("grades Right/Wrong cleanly and graduates Sprint unit at fixed 4x Right", () => {
-    expect(SPRINT_MASTERY_THRESHOLD).toBe(4);
+  it("grades Right/Wrong cleanly and graduates Sprint unit at fixed 2x Right", () => {
+    expect(SPRINT_MASTERY_THRESHOLD).toBe(2);
     const now = new Date("2026-11-28T12:00:00Z");
     const reviewStates: Record<string, ReviewState> = {};
 
@@ -1296,7 +1296,7 @@ describe("FSRS binary scheduler & queue", () => {
       reviewStates: {
         "vp-4": { ...createInitialReviewState("vp-4", { now }), sprintRightCount: 4 },
         "sp-missed-0": { ...createInitialReviewState("sp-missed-0", { now }), sprintRightCount: 0, lapseCount: 1 },
-        "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 2 },
+        "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 1 },
         "sp-4": { ...createInitialReviewState("sp-4", { now }), sprintRightCount: 4 },
         "m-known": revKnown,
         "m-active": revActiveClean,
@@ -1315,7 +1315,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(stats.vocabPrep).toBe(1);
     expect(stats.vocabPrepUnreviewed).toBe(1);
     expect(stats.unreviewed).toBe(1);
-    expect(stats.sprintSteps).toEqual([1, 0, 1, 0]);
+    expect(stats.sprintSteps).toEqual([1, 1, 0, 0]);
     expect(stats.vocabPrepSteps).toEqual([0, 0, 0, 0]);
   });
 

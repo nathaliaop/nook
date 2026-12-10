@@ -2232,7 +2232,7 @@ export function StudyStream() {
               )}
             </div>
 
-            {/* Sprint / Vocab prep mastery pips (4x Right to master) + universal overflow menu */}
+            {/* Sprint / Vocab prep progress pips (2x Right to root) + universal overflow menu */}
             <div className="flex shrink-0 items-center gap-2">
               {(unitStatus === "sprint" || unitStatus === "vocab_prep") && (
                 <div
@@ -2240,20 +2240,20 @@ export function StudyStream() {
                   title={
                     unitStatus === "vocab_prep"
                       ? locale === "pt"
-                        ? `Domínio de vocabulário: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
-                        : `Vocab mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        ? `Vocab. enraizado: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        : `Vocab rooted: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
                       : locale === "pt"
-                        ? `Domínio no Sprint: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
-                        : `Sprint mastery: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        ? `Sprint enraizado: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
+                        : `Sprint rooted: ${sprintRightCount}/${SPRINT_MASTERY_THRESHOLD}`
                   }
                   aria-label={
                     unitStatus === "vocab_prep"
                       ? locale === "pt"
-                        ? `Domínio de vocabulário: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
-                        : `Vocab mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
+                        ? `Vocab. enraizado: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
+                        : `Vocab rooted: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
                       : locale === "pt"
-                        ? `Domínio no Sprint: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
-                        : `Sprint mastery: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
+                        ? `Sprint enraizado: ${sprintRightCount} de ${SPRINT_MASTERY_THRESHOLD}`
+                        : `Sprint rooted: ${sprintRightCount} of ${SPRINT_MASTERY_THRESHOLD}`
                   }
                 >
                   {Array.from({ length: SPRINT_MASTERY_THRESHOLD }, (_, idx) => {
