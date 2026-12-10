@@ -253,8 +253,8 @@ export const PT_MESSAGES: Messages = {
     title: "Sobre",
     subtitle: "Repetição espaçada de japonês e francês, sem ofensivas e sem culpa.",
     exerciseTypesHeading: "Tipos de exercício",
-    includedInQuick: "Só rápidos",
-    fullSession: "Sessão completa",
+    includedInQuick: "Reconhecimento",
+    fullSession: "Produção",
     sprintAndMaintenanceTitle: "Sprint e Manutenção",
     sprintAndMaintenanceBody:
       "Lições ativas passam para a Manutenção FSRS após 4 acertos. Lições antigas entram aos poucos.",

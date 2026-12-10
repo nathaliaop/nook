@@ -497,8 +497,8 @@ export const EN_MESSAGES: Messages = {
     title: "About",
     subtitle: "Japanese and French spaced repetition, with zero streaks and zero guilt.",
     exerciseTypesHeading: "Exercise types",
-    includedInQuick: "Quick only",
-    fullSession: "Full session",
+    includedInQuick: "Recall",
+    fullSession: "Production",
     sprintAndMaintenanceTitle: "Sprint and Maintenance",
     sprintAndMaintenanceBody:
       "Active lessons graduate to FSRS Maintenance after 4× Right. Older units trickle in quietly.",
