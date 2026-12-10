@@ -24,12 +24,14 @@ export function KanjiCanvas({
   payload,
   autoGuided,
   onGrade,
+  askOpen = false,
 }: KanjiCanvasProps) {
   const { t, locale } = useMessages();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
   const [strokes, setStrokes] = useState<Point[][]>([]);
+  const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [freestyleChecked, setFreestyleChecked] = useState(false);
@@ -130,9 +132,38 @@ export function KanjiCanvas({
   }, []);
 
   useEffect(() => {
+    strokesCountRef.current = strokes.length;
     redraw(strokes, mode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strokes, mode, payload.targetKanji, themeRevision]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (askOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (strokesCountRef.current > 0) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setStrokes((prev) => prev.slice(0, -1));
+          setFeedback(null);
+          setFreestyleChecked(false);
+          setFreestylePassed(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [askOpen]);
 
   const getPos = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
     const rect = e.currentTarget.getBoundingClientRect();

@@ -2314,6 +2314,7 @@ export function StudyStream() {
               payload={currentItem.payload as KanjiPayload}
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
+              askOpen={askOpen}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
