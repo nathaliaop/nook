@@ -106,14 +106,9 @@ html.nook-light ::selection {
 
 .furi-word {
   cursor: pointer;
-  border-bottom: 1px dashed var(--nook-accent-border);
   padding-bottom: 1px;
   border-radius: 2px;
   transition: background-color 120ms ease;
-}
-
-.furi-word.furi-clean {
-  border-bottom: none;
 }
 
 button.nook-glossary-word {
