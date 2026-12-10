@@ -793,6 +793,75 @@ export interface ActiveGardenPlant {
   language: Language;
   stage: GardenActiveState["stage"];
   effortInStage?: number;
+  plantedAt?: string;
+}
+
+/**
+ * Compute inclusive calendar days between `plantedAtIso` and `endAtIso` (minimum 1 day).
+ */
+export function computePlantGrowDays(
+  plantedAtIso: string,
+  endAtIso: string,
+  timeZone?: string
+): number {
+  const startDate = new Date(plantedAtIso);
+  const endDate = new Date(endAtIso);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return 1;
+  }
+  const startIso = todayIsoDate(startDate, timeZone);
+  const endIso = todayIsoDate(endDate, timeZone);
+  const startMs = isoDateStartMs(startIso, timeZone);
+  const endMs = isoDateStartMs(endIso, timeZone);
+  const diffDays = Math.round((endMs - startMs) / (24 * 60 * 60 * 1000));
+  return Math.max(1, diffDays + 1);
+}
+
+function formatGardenShortDate(iso: string, locale: "en" | "pt"): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(locale === "pt" ? "pt-BR" : "en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+/**
+ * Format a completed plant's grow window consistently using full day/days (dia/dias),
+ * e.g. "Nov 28 – Dec 9 (12 days)" or "28 de nov. – 9 de dez. (12 dias)".
+ */
+export function formatGrowWindow(
+  plantedAtIso: string,
+  bloomedAtIso: string,
+  locale: "en" | "pt"
+): string {
+  const days = computePlantGrowDays(plantedAtIso, bloomedAtIso);
+  const dayLabel =
+    locale === "pt"
+      ? `${days} ${days === 1 ? "dia" : "dias"}`
+      : `${days} ${days === 1 ? "day" : "days"}`;
+  const startStr = formatGardenShortDate(plantedAtIso, locale);
+  const endStr = formatGardenShortDate(bloomedAtIso, locale);
+  if (startStr === endStr) {
+    return `${endStr} (${dayLabel})`;
+  }
+  return `${startStr} – ${endStr} (${dayLabel})`;
+}
+
+/**
+ * Format an active growing plant's planted date and elapsed day count for the Potting bench,
+ * e.g. "Planted Dec 9, Day 2" or "Plantada em 9 de dez., Dia 2".
+ */
+export function formatPlantedSince(
+  plantedAtIso: string,
+  now: Date,
+  locale: "en" | "pt"
+): string {
+  const dayNum = computePlantGrowDays(plantedAtIso, now.toISOString());
+  const dateStr = formatGardenShortDate(plantedAtIso, locale);
+  return locale === "pt"
+    ? `Plantada em ${dateStr}, Dia ${dayNum}`
+    : `Planted ${dateStr}, Day ${dayNum}`;
 }
 
 /**
@@ -839,6 +908,7 @@ export function getActiveGardenPlants(
         language: lang,
         stage: gardenActive.stage,
         ...(gardenActive.effortInStage ? { effortInStage: gardenActive.effortInStage } : {}),
+        ...(gardenActive.plantedAt ? { plantedAt: gardenActive.plantedAt } : {}),
       };
     }
 
@@ -858,6 +928,9 @@ export function getActiveGardenPlants(
       language: lang,
       stage: companionStage,
       ...(companionEffort ? { effortInStage: companionEffort } : {}),
+      ...(gardenActive.secondaryPlantedAt
+        ? { plantedAt: gardenActive.secondaryPlantedAt }
+        : {}),
     };
   });
 }

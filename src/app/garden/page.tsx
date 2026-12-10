@@ -12,6 +12,8 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import {
   condenseGardenBlooms,
+  formatGrowWindow,
+  formatPlantedSince,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   type CondensedSpecimen,
@@ -48,6 +50,7 @@ export default function GardenPage() {
     langFilter,
     studiedLanguages,
     isBirthdayBoostActive,
+    nowMs,
   } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
@@ -200,8 +203,13 @@ export default function GardenPage() {
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[var(--nook-ink-muted)]">
-                          {stageName}
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-[var(--nook-ink-muted)]">
+                          <span>{stageName}</span>
+                          {plant.plantedAt && (
+                            <span className="text-[var(--nook-ink-subtle)]">
+                              {formatPlantedSince(plant.plantedAt, new Date(nowMs), locale)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -281,34 +289,70 @@ export default function GardenPage() {
             {specimens.map((spec) => {
               const displayName = getLocalizedSpeciesName(spec.speciesId, locale, spec.tier);
               const countText = getLocalizedSpeciesCountLabel(spec.speciesId, spec.count, locale);
+              const latestWithWindow =
+                spec.history.find((ev) => Boolean(ev.plantedAt)) ?? spec.history[0];
+              const latestDateText = latestWithWindow
+                ? latestWithWindow.plantedAt
+                  ? formatGrowWindow(
+                      latestWithWindow.plantedAt,
+                      latestWithWindow.bloomedAt,
+                      locale
+                    )
+                  : new Date(latestWithWindow.bloomedAt).toLocaleDateString(
+                      locale === "pt" ? "pt-BR" : undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }
+                    )
+                : null;
+              const hoverTooltip = latestDateText
+                ? spec.count > 1
+                  ? locale === "pt"
+                    ? `Mais recente: ${latestDateText}, toque para ver todas as ${spec.count}`
+                    : `Latest: ${latestDateText}, tap for all ${spec.count}`
+                  : latestDateText
+                : undefined;
+
               return (
-                <button
-                  key={spec.speciesId}
-                  type="button"
-                  onClick={() => openSpecimen(spec)}
-                  className="flex items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
-                >
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                    <SpecimenSvg
-                      speciesId={spec.speciesId}
-                      tier={spec.tier}
-                      className="h-14 w-14"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
-                        {displayName}
+                <div key={spec.speciesId} className="group relative">
+                  {hoverTooltip && (
+                    <div
+                      role="tooltip"
+                      className="pointer-events-none absolute -top-9 left-1/2 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:block"
+                    >
+                      {hoverTooltip}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openSpecimen(spec)}
+                    title={hoverTooltip}
+                    className="flex w-full items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
+                  >
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                      <SpecimenSvg
+                        speciesId={spec.speciesId}
+                        tier={spec.tier}
+                        className="h-14 w-14"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                          {displayName}
+                        </div>
+                        <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                          ×{spec.count}
+                        </span>
                       </div>
-                      <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                        ×{spec.count}
-                      </span>
+                      <div className="text-xs text-[var(--nook-ink-muted)]">
+                        {countText}
+                      </div>
                     </div>
-                    <div className="text-xs text-[var(--nook-ink-muted)]">
-                      {countText}
-                    </div>
-                  </div>
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -374,14 +418,16 @@ export default function GardenPage() {
                     {localizeBloomReason(ev.reason, locale)}
                   </span>
                   <span className="shrink-0 text-[var(--nook-ink-subtle)]">
-                    {new Date(ev.bloomedAt).toLocaleDateString(
-                      locale === "pt" ? "pt-BR" : undefined,
-                      {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      }
-                    )}
+                    {ev.plantedAt
+                      ? formatGrowWindow(ev.plantedAt, ev.bloomedAt, locale)
+                      : new Date(ev.bloomedAt).toLocaleDateString(
+                          locale === "pt" ? "pt-BR" : undefined,
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          }
+                        )}
                   </span>
                 </div>
               ))}

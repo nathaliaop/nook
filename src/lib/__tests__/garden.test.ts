@@ -783,4 +783,38 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(active.stage).toBe(0);
     expect(active.effortInStage).toBe(470);
   });
+
+  it("computes inclusive plant grow days and formats consistent day/days windows in EN and PT", async () => {
+    const { computePlantGrowDays, formatGrowWindow, formatPlantedSince } = await import(
+      "@/lib/garden"
+    );
+
+    expect(
+      computePlantGrowDays("2026-11-28T15:00:00Z", "2026-12-09T15:00:00Z", "UTC")
+    ).toBe(12);
+    expect(
+      computePlantGrowDays("2026-12-09T10:00:00Z", "2026-12-09T18:00:00Z", "UTC")
+    ).toBe(1);
+
+    const enWindow = formatGrowWindow("2026-11-28T15:00:00Z", "2026-12-09T15:00:00Z", "en");
+    expect(enWindow).toContain("12 days");
+    const ptWindow = formatGrowWindow("2026-11-28T15:00:00Z", "2026-12-09T15:00:00Z", "pt");
+    expect(ptWindow).toContain("12 dias");
+
+    const enPlanted = formatPlantedSince(
+      "2026-12-08T15:00:00Z",
+      new Date("2026-12-09T15:00:00Z"),
+      "en"
+    );
+    expect(enPlanted).toContain("Planted");
+    expect(enPlanted).toContain("Day 2");
+
+    const ptPlanted = formatPlantedSince(
+      "2026-12-08T15:00:00Z",
+      new Date("2026-12-09T15:00:00Z"),
+      "pt"
+    );
+    expect(ptPlanted).toContain("Plantada em");
+    expect(ptPlanted).toContain("Dia 2");
+  });
 });

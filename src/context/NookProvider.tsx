@@ -2056,6 +2056,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           language: plant.language,
           reason: "Bloomed from daily study",
           bloomedAt: nowIso,
+          ...(plant.plantedAt ? { plantedAt: plant.plantedAt } : {}),
         };
         createdBlooms.push(bloomEvent);
         nextBlooms.unshift(bloomEvent);
@@ -2077,6 +2078,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             language: BOTANICAL_SPECIES[pickedForLang].language,
             stage: 0,
             effortInStage: 0,
+            plantedAt: nowIso,
           };
         } else {
           nextActive = {
@@ -2084,6 +2086,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             secondarySpeciesId: pickedForLang,
             secondaryStage: 0,
             secondaryEffortInStage: 0,
+            secondaryPlantedAt: nowIso,
           };
         }
       }
@@ -2173,13 +2176,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             ...prev.gardenActive,
             speciesId: frSpecies,
             language: "FR",
+            plantedAt: prev.gardenActive.plantedAt ?? nowIso,
             secondarySpeciesId: jpSpecies,
+            secondaryPlantedAt: prev.gardenActive.secondaryPlantedAt ?? nowIso,
           }
         : {
             ...prev.gardenActive,
             speciesId: jpSpecies,
             language: "JP",
+            plantedAt: prev.gardenActive.plantedAt ?? nowIso,
             secondarySpeciesId: frSpecies,
+            secondaryPlantedAt: prev.gardenActive.secondaryPlantedAt ?? nowIso,
           };
     const nextState: NookStoreState = {
       ...prev,

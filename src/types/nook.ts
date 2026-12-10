@@ -268,12 +268,16 @@ export interface GardenActiveState {
   stage: PlantStage; // Seed -> Sprout -> Seedling -> Leaves -> Budding -> Opening -> Full Bloom
   /** Effort points accumulated toward the next stage for the primary plant (0..PLANT_STAGE_EFFORT-1). */
   effortInStage?: number;
+  /** ISO timestamp when the primary plant seed was planted. */
+  plantedAt?: string;
   /** Companion active species when studying both JP and FR simultaneously. */
   secondarySpeciesId?: BotanicalSpeciesId;
   /** Independent growth stage (0..6) for the companion plant. */
   secondaryStage?: PlantStage;
   /** Effort points accumulated toward the next stage for the companion plant (0..PLANT_STAGE_EFFORT-1). */
   secondaryEffortInStage?: number;
+  /** ISO timestamp when the companion plant seed was planted. */
+  secondaryPlantedAt?: string;
 }
 
 export interface GardenBloomEvent {
@@ -282,6 +286,8 @@ export interface GardenBloomEvent {
   language: Language;
   reason: string;
   bloomedAt: string; // ISO date
+  /** ISO timestamp when this daily-study plant was originally planted (omitted for instant milestone blooms and legacy blooms). */
+  plantedAt?: string;
 }
 
 export type EssayCorrectionCategory =

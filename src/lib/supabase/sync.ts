@@ -640,9 +640,11 @@ export async function loadOrBootstrapCloudState(
     species_id?: string | null;
     stage?: number | null;
     effort_in_stage?: number | null;
+    planted_at?: string | null;
     secondary_species_id?: string | null;
     secondary_stage?: number | null;
     secondary_effort_in_stage?: number | null;
+    secondary_planted_at?: string | null;
   } | null;
 
   const rawActiveSpecies = rawActiveRow?.species_id ?? undefined;
@@ -669,6 +671,11 @@ export async function loadOrBootstrapCloudState(
           : localState.gardenActive.effortInStage
             ? { effortInStage: localState.gardenActive.effortInStage }
             : {}),
+        ...(typeof rawActiveRow.planted_at === "string"
+          ? { plantedAt: rawActiveRow.planted_at }
+          : localState.gardenActive.plantedAt
+            ? { plantedAt: localState.gardenActive.plantedAt }
+            : {}),
         ...(resolvedSecondarySpecies ? { secondarySpeciesId: resolvedSecondarySpecies } : {}),
         ...(typeof rawActiveRow.secondary_stage === "number"
           ? { secondaryStage: clampPlantStage(rawActiveRow.secondary_stage) }
@@ -680,18 +687,36 @@ export async function loadOrBootstrapCloudState(
           : localState.gardenActive.secondaryEffortInStage
             ? { secondaryEffortInStage: localState.gardenActive.secondaryEffortInStage }
             : {}),
+        ...(typeof rawActiveRow.secondary_planted_at === "string"
+          ? { secondaryPlantedAt: rawActiveRow.secondary_planted_at }
+          : localState.gardenActive.secondaryPlantedAt
+            ? { secondaryPlantedAt: localState.gardenActive.secondaryPlantedAt }
+            : {}),
       }
     : localState.gardenActive;
 
+  const localBloomPlantedById = new Map<string, string>();
+  for (const b of localState.gardenBlooms) {
+    if (b.plantedAt) localBloomPlantedById.set(b.id, b.plantedAt);
+  }
+
   const gardenBlooms: GardenBloomEvent[] = allBloomRows
     .filter((r) => isBotanicalSpeciesId(String(r.species_id)))
-    .map((r) => ({
-      id: r.id as string,
-      speciesId: r.species_id as BotanicalSpeciesId,
-      language: r.language as Language,
-      reason: r.reason as string,
-      bloomedAt: r.bloomed_at as string,
-    }));
+    .map((r) => {
+      const id = r.id as string;
+      const plantedAt =
+        typeof r.planted_at === "string"
+          ? r.planted_at
+          : localBloomPlantedById.get(id);
+      return {
+        id,
+        speciesId: r.species_id as BotanicalSpeciesId,
+        language: r.language as Language,
+        reason: r.reason as string,
+        bloomedAt: r.bloomed_at as string,
+        ...(plantedAt ? { plantedAt } : {}),
+      };
+    });
 
   const compositions: CompositionEntry[] = allCompRows.map((r) => ({
     id: r.id as string,
@@ -1313,34 +1338,40 @@ export async function upsertGardenActive(
     updated_at: updatedAt,
   };
 
-  const fullRow = {
+  const fullRow: Record<string, unknown> = {
     ...baseRow,
     secondary_species_id: active.secondarySpeciesId ?? null,
     effort_in_stage: active.effortInStage ?? 0,
     secondary_stage: active.secondaryStage ?? 0,
     secondary_effort_in_stage: active.secondaryEffortInStage ?? 0,
+    planted_at: active.plantedAt ?? null,
+    secondary_planted_at: active.secondaryPlantedAt ?? null,
   };
 
-  const { error } = await supabase
-    .from("garden_active")
-    .upsert(fullRow, { onConflict: "user_id" });
+  const optionalCols = [
+    "planted_at",
+    "secondary_planted_at",
+    "secondary_species_id",
+    "effort_in_stage",
+    "secondary_stage",
+    "secondary_effort_in_stage",
+  ] as const;
 
-  if (error) {
-    // Graceful fallback if optional migrations 0005 / 0007 have not been run yet.
+  for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
+    const { error } = await supabase
+      .from("garden_active")
+      .upsert({ ...fullRow }, { onConflict: "user_id" });
+    if (!error) return;
+
     const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (
-      msg.includes("secondary_species_id") ||
-      msg.includes("effort_in_stage") ||
-      msg.includes("secondary_stage") ||
-      msg.includes("secondary_effort_in_stage")
-    ) {
-      const fallback = await supabase
-        .from("garden_active")
-        .upsert(baseRow, { onConflict: "user_id" });
-      if (fallback.error) throw fallback.error;
-      return;
+    let stripped = false;
+    for (const col of optionalCols) {
+      if (col in fullRow && msg.includes(col)) {
+        delete fullRow[col];
+        stripped = true;
+      }
     }
-    throw error;
+    if (!stripped) throw error;
   }
 }
 
@@ -1349,18 +1380,29 @@ export async function insertGardenBloom(
   userId: string,
   bloom: GardenBloomEvent
 ) {
-  const { error } = await supabase.from("garden_blooms").upsert(
-    {
-      id: isUuid(bloom.id) ? bloom.id : createUuid(),
-      user_id: userId,
-      species_id: bloom.speciesId,
-      language: bloom.language,
-      reason: bloom.reason,
-      bloomed_at: bloom.bloomedAt,
-    },
-    { onConflict: "id", ignoreDuplicates: true }
-  );
-  if (error) throw error;
+  const baseRow = {
+    id: isUuid(bloom.id) ? bloom.id : createUuid(),
+    user_id: userId,
+    species_id: bloom.speciesId,
+    language: bloom.language,
+    reason: bloom.reason,
+    bloomed_at: bloom.bloomedAt,
+  };
+  const row = bloom.plantedAt ? { ...baseRow, planted_at: bloom.plantedAt } : baseRow;
+  const { error } = await supabase
+    .from("garden_blooms")
+    .upsert(row, { onConflict: "id", ignoreDuplicates: true });
+  if (error) {
+    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+    if (bloom.plantedAt && msg.includes("planted_at")) {
+      const fallback = await supabase
+        .from("garden_blooms")
+        .upsert(baseRow, { onConflict: "id", ignoreDuplicates: true });
+      if (fallback.error) throw fallback.error;
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function insertComposition(
