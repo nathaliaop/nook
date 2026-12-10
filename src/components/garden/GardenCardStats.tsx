@@ -3,7 +3,11 @@
 import { Fragment, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { computeCardLifecycleStats, isNewStudyItem } from "@/lib/fsrs";
+import {
+  computeCardLifecycleStats,
+  isNewStudyItem,
+  SPRINT_MASTERY_THRESHOLD,
+} from "@/lib/fsrs";
 import {
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -272,16 +276,25 @@ export function GardenCardStats() {
         </p>
       );
     }
-    const [w0, w1, w2, w3] = computeBarWidths(
-      [steps[0], steps[1], steps[2], steps[3], unreviewedCount],
-      total
+    const stepCounts = Array.from(
+      { length: SPRINT_MASTERY_THRESHOLD },
+      (_, idx) => steps[idx] ?? 0
     );
-    const activeSteps = [
-      { idx: 0, label: isPt ? "Errados" : "Missed", mono: false, count: steps[0], color: ramp[4], width: w0 },
-      { idx: 1, label: "1/4", mono: true, count: steps[1], color: ramp[3], width: w1 },
-      { idx: 2, label: "2/4", mono: true, count: steps[2], color: ramp[2], width: w2 },
-      { idx: 3, label: "3/4", mono: true, count: steps[3], color: ramp[0], width: w3 },
-    ];
+    const widths = computeBarWidths([...stepCounts, unreviewedCount], total);
+    const stepColors = [ramp[4], ramp[1], ramp[2], ramp[0]];
+    const activeSteps = stepCounts.map((count, idx) => ({
+      idx,
+      label:
+        idx === 0
+          ? isPt
+            ? "Errados"
+            : "Missed"
+          : `${idx}/${SPRINT_MASTERY_THRESHOLD}`,
+      mono: idx > 0,
+      count,
+      color: stepColors[idx] ?? ramp[0],
+      width: widths[idx] ?? 0,
+    }));
 
     return (
       <div className="space-y-3">

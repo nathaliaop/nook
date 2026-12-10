@@ -1647,62 +1647,60 @@ export function StudyStream() {
                   </>
                 ) : isBloomingBonus ? (
                   <>
-                    {/* 5-petal flower silhouette filling petal by petal while clearing remaining cards */}
-                    {Array.from({ length: 5 }, (_, idx) => {
-                      const start = idx / 5;
-                      const end = (idx + 1) / 5;
-                      const p = Math.max(
-                        0,
-                        Math.min(1, (keepProgressRatio - start) / (end - start))
-                      );
-                      const angle = -90 + idx * 72;
-                      if (p <= 0) {
-                        return (
-                          <g
-                            key={idx}
-                            transform={`translate(32 32) rotate(${angle}) translate(0 -14.5)`}
-                            opacity="0.45"
-                          >
-                            <ellipse
-                              cx="0"
-                              cy="0"
-                              rx="6.8"
-                              ry="10.2"
-                              fill="none"
-                              stroke="var(--nook-border-strong)"
-                              strokeWidth="2.6"
-                            />
-                          </g>
-                        );
-                      }
-                      const scale = 0.78 + 0.22 * p;
-                      return (
-                        <g
-                          key={idx}
-                          transform={`translate(32 32) rotate(${angle}) translate(0 -15) scale(${scale.toFixed(2)})`}
-                        >
-                          <ellipse
-                            cx="0"
-                            cy="0"
-                            rx="7.4"
-                            ry="11.2"
-                            fill="var(--nook-accent-soft)"
-                            stroke="var(--nook-accent)"
-                            strokeWidth="3.2"
-                          />
-                        </g>
-                      );
-                    })}
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r={keepProgressRatio >= 0.85 ? 5.5 : 4.6}
-                      fill={
-                        keepProgressRatio >= 0.85
-                          ? "var(--nook-warn)"
-                          : "var(--nook-accent)"
-                      }
+                    {/* Hybrid upright tulip progression: 0% stem+leaves -> 25% green bud -> 50% blush bud -> 75% opening tulip -> 100% full bloom */}
+                    <path
+                      d={keepProgressRatio >= 0.75 ? "M32 54 V34" : "M32 54 V35"}
+                      stroke="var(--nook-accent)"
+                      strokeWidth="3.4"
+                      strokeLinecap="round"
                     />
+                    <path
+                      d="M32 48 C23 47 17 41 16 34 C23 35 29 40 32 48 Z"
+                      fill="var(--nook-accent-soft)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.6"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M32 50 C41 49 47 43 48 36 C41 37 35 42 32 50 Z"
+                      fill="var(--nook-accent-soft)"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.6"
+                      strokeLinejoin="round"
+                    />
+                    {keepProgressRatio >= 0.75 ? (
+                      <path
+                        d="M21 23 C21 33 25.5 38 32 38 C38.5 38 43 33 43 23 C43 16 39 12 35.5 15.5 L32 11 L28.5 15.5 C25 12 21 16 21 23 Z"
+                        fill="var(--nook-blush-soft)"
+                        stroke="var(--nook-blush)"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                      />
+                    ) : keepProgressRatio >= 0.5 ? (
+                      <path
+                        d="M25 25 C25 33 28 37 32 37 C36 37 39 33 39 25 C39 19 36 15 32 13 C28 15 25 19 25 25 Z"
+                        fill="var(--nook-blush-soft)"
+                        stroke="var(--nook-blush)"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                      />
+                    ) : keepProgressRatio >= 0.25 ? (
+                      <>
+                        <path
+                          d="M26 26 C26 34 28.5 37 32 37 C35.5 37 38 34 38 26 C38 20 35 16 32 14 C29 16 26 20 26 26 Z"
+                          fill="var(--nook-accent-soft)"
+                          stroke="var(--nook-accent)"
+                          strokeWidth="2.8"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M30 22 C31 19 33 19 34 22"
+                          stroke="var(--nook-blush)"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      </>
+                    ) : null}
                   </>
                 ) : dailyRatio < 0.35 ? (
                   <>
