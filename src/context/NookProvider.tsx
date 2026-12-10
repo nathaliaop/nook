@@ -1886,10 +1886,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage write errors
     }
 
+    const reviewSettingsColumns = defiSprintChanged
+      ? ["study_calendar", "defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
+      : ["study_calendar"];
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
       { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: settingsWithCalendar },
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: settingsWithCalendar,
+        columns: reviewSettingsColumns,
+      },
       {
         id: createUuid(),
         createdAt: nowIso,
@@ -1984,6 +1993,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingSpecialBlooms((prevQueue) =>
         prevQueue.filter((b) => b.id !== snap.createdGraduationBloomId)
       );
+      if (snap.prevDefiSprintLessons !== undefined) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: revertedState.settings,
+          columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons"],
+        });
+      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -1991,14 +2009,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         unitId: snap.unitId,
         status: snap.prevUnitStatus,
       });
-      if (snap.prevDefiSprintLessons !== undefined) {
-        mutations.push({
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "upsert_settings",
-          settings: revertedState.settings,
-        });
-      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -2203,7 +2213,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       persistCloudMutations([
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["study_calendar"],
+        },
       ]);
     },
     [persistCloudMutations]
@@ -2234,6 +2250,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: now.toISOString(),
           kind: "upsert_settings",
           settings: nextSettings,
+          columns: ["saved_for_later"],
         },
       ]);
     },
@@ -2266,6 +2283,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: now.toISOString(),
           kind: "upsert_settings",
           settings: nextSettings,
+          columns: ["saved_for_later"],
         },
       ]);
     },
@@ -2298,6 +2316,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: now.toISOString(),
           kind: "upsert_settings",
           settings: nextSettings,
+          columns: ["saved_for_later"],
         },
       ]);
     },
@@ -2320,6 +2339,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: new Date().toISOString(),
           kind: "upsert_settings",
           settings: nextSettings,
+          columns: ["weekly_doc_sync"],
         },
       ]);
     },
@@ -2465,17 +2485,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_unit", unitId, status },
-    ];
+    const mutations: OfflineMutation[] = [];
     if (settingsChanged) {
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
+        columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
       });
     }
+    mutations.push({ id: createUuid(), createdAt: nowIso, kind: "upsert_unit", unitId, status });
     persistCloudMutations(mutations);
   };
 
@@ -2532,6 +2552,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     const mutations: OfflineMutation[] = [];
+    if (settingsChanged) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
+      });
+    }
     if (currentStatus !== mode) {
       mutations.push({
         id: createUuid(),
@@ -2539,14 +2568,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_unit",
         unitId,
         status: mode,
-      });
-    }
-    if (settingsChanged) {
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_settings",
-        settings: nextSettings,
       });
     }
     persistCloudMutations(mutations);
@@ -2597,11 +2618,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
+    // Persist defi_unlocked_lessons BEFORE user_unit_states so a partial write
+    // never leaves unitStatus="sprint" without the exact sub-lesson sprint indices.
+    const defiCols = shouldClearPriority
+      ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
+      : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: defiCols,
+      },
     ];
     if (nextStatus !== currentStatus) {
-      mutations.unshift({
+      mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_unit",
@@ -2651,11 +2683,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
+    // Persist defi_unlocked_lessons BEFORE user_unit_states so a partial write
+    // never leaves unitStatus="sprint" without the exact sub-lesson sprint indices.
+    const defiCols = shouldClearPriority
+      ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
+      : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: defiCols,
+      },
     ];
     if (nextStatus !== currentStatus) {
-      mutations.unshift({
+      mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_unit",
@@ -2686,6 +2729,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: new Date().toISOString(),
         kind: "upsert_settings",
         settings: nextSettings,
+        columns: ["saved_for_later"],
       },
     ]);
   };
@@ -2701,7 +2745,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["theme"],
+      },
     ]);
   };
 
@@ -2717,7 +2767,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["ui_locale"],
+      },
     ]);
   };
 
@@ -2735,7 +2791,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["study_languages"],
+      },
     ]);
   };
 
@@ -2748,7 +2810,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!v && langFilter === "ALL") setRawLangFilter("JP");
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["show_all_lang"],
+      },
     ]);
   };
 
@@ -2761,7 +2829,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["koreader_sync_settings"],
+      },
     ]);
   };
 
@@ -2773,7 +2847,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["auto_guided_kanji"],
+      },
     ]);
   };
 
@@ -2785,7 +2865,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["auto_play_audio"],
+      },
     ]);
   };
 
@@ -2795,10 +2881,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
     setState(nextState);
-
-    persistCloudMutations([
-      { id: createUuid(), createdAt: new Date().toISOString(), kind: "upsert_settings", settings: nextSettings },
-    ]);
   };
 
   const saveAskLogs = (logs: AskLogEntry[]) => {
@@ -2819,7 +2901,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       persistCloudMutations([
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["trip_mode_started_at"],
+        },
       ]);
       return;
     }
@@ -2838,7 +2926,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const allShifted = Object.values(shifted);
     const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["trip_mode_started_at"],
+      },
     ];
     if (allShifted.length > 0) {
       mutations.push({
@@ -2928,7 +3022,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       mutations.push({ id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom });
     }
     if (!isChat) {
-      mutations.push({ id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings });
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["essay_credits"],
+      });
     }
     persistCloudMutations(mutations);
   };
@@ -3071,6 +3171,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             createdAt: nowIso,
             kind: "upsert_settings",
             settings: nextSettings,
+            columns: ["study_calendar"],
           },
         ]);
         return;
@@ -3125,7 +3226,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["study_calendar"],
+        },
       ]);
     },
     [getActiveEffortMultiplier, persistCloudMutations]
@@ -3217,6 +3324,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
+          columns: ["study_calendar"],
         },
       ]);
     },
@@ -3300,6 +3408,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             createdAt: nowIso,
             kind: "upsert_settings",
             settings: nextSettings,
+            columns: ["study_calendar"],
           },
         ]);
         return;
@@ -3353,7 +3462,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["study_calendar"],
+        },
       ]);
     },
     [getActiveEffortMultiplier, persistCloudMutations]
@@ -3437,6 +3552,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             createdAt: nowIso,
             kind: "upsert_settings",
             settings: nextSettings,
+            columns: ["study_calendar"],
           },
         ]);
         return { shortReadPipAwarded: false, bookBloomSpecies: null };
@@ -3490,7 +3606,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
         { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_settings", settings: nextSettings },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["study_calendar"],
+        },
       ]);
 
       return { shortReadPipAwarded: true, bookBloomSpecies: null };

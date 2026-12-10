@@ -280,6 +280,59 @@ describe("Supabase cloud sync mappers", () => {
     expect("ui_locale" in attemptedPayloads[2]).toBe(false);
   });
 
+  it("uses targeted partial updates in upsertUserSettings when onlyColumns is provided so unrelated writes cannot clobber defi_unlocked_lessons", async () => {
+    const { upsertUserSettings } = await import("@/lib/supabase/sync");
+    const updatePayloads: Array<Record<string, unknown>> = [];
+    const upsertPayloads: Array<Record<string, unknown>> = [];
+    let rowExists = true;
+
+    const fakeSupabase = {
+      from: () => ({
+        update: (row: Record<string, unknown>) => {
+          updatePayloads.push(row);
+          return {
+            eq: () => ({
+              select: async () => ({
+                data: rowExists ? [{ user_id: "user-1" }] : [],
+                error: null,
+              }),
+            }),
+          };
+        },
+        upsert: async (row: Record<string, unknown>) => {
+          upsertPayloads.push(row);
+          return { error: null };
+        },
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    const sampleSettings = {
+      theme: "dark" as const,
+      uiLocale: "en" as const,
+      showAllLang: true,
+      autoGuidedKanji: true,
+      tripModeStartedAt: null,
+      essayCredits: 1,
+      essayNextCreditAt: "2026-12-06T00:00:00Z",
+      lastDocsSyncedAt: null,
+      defiSprintLessons: { "defi-3-5": [3] },
+    };
+
+    // When the row exists, updating study_calendar must not send defi_unlocked_lessons or call full upsert
+    await upsertUserSettings(fakeSupabase, "user-1", sampleSettings, ["study_calendar"]);
+    expect(updatePayloads).toHaveLength(1);
+    expect("study_calendar" in updatePayloads[0]).toBe(true);
+    expect("updated_at" in updatePayloads[0]).toBe(true);
+    expect("defi_unlocked_lessons" in updatePayloads[0]).toBe(false);
+    expect(upsertPayloads).toHaveLength(0);
+
+    // When no row exists yet, it falls back cleanly to full upsert
+    rowExists = false;
+    await upsertUserSettings(fakeSupabase, "user-1", sampleSettings, ["study_calendar"]);
+    expect(upsertPayloads).toHaveLength(1);
+    expect("defi_unlocked_lessons" in upsertPayloads[0]).toBe(true);
+  });
+
   it("resolves cloud daily_effort rows with the conditional 00:00–04:00 BRT grace buffer and heals misfiled pre-grace rows", async () => {
     const { isMisfiledPreGraceEffortRow, selectCloudDailyEffort } = await import(
       "@/lib/supabase/sync"

@@ -1134,7 +1134,8 @@ export async function syncRestoredBackupToCloud(
 export async function upsertUserSettings(
   supabase: SupabaseClient,
   userId: string,
-  settings: UserSettings
+  settings: UserSettings,
+  onlyColumns?: readonly string[]
 ) {
   const row: Record<string, unknown> = {
     user_id: userId,
@@ -1174,6 +1175,39 @@ export async function upsertUserSettings(
     "defi_unlocked_lessons",
     "ui_locale",
   ] as const;
+
+  if (onlyColumns && onlyColumns.length > 0) {
+    const partialRow: Record<string, unknown> = { updated_at: row.updated_at };
+    for (const col of onlyColumns) {
+      if (col in row && col !== "user_id") {
+        partialRow[col] = row[col];
+      }
+    }
+    if (Object.keys(partialRow).length > 1) {
+      for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
+        const { data, error } = await supabase
+          .from("user_settings")
+          .update({ ...partialRow })
+          .eq("user_id", userId)
+          .select("user_id");
+        if (!error) {
+          if (Array.isArray(data) && data.length > 0) return;
+          break; // Row does not exist yet -> fall through to full upsert
+        }
+
+        const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+        let stripped = false;
+        for (const col of optionalCols) {
+          if (col in partialRow && msg.includes(col)) {
+            delete partialRow[col];
+            stripped = true;
+          }
+        }
+        if (!stripped) throw error;
+        if (Object.keys(partialRow).length <= 1) return;
+      }
+    }
+  }
 
   for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
     const { error } = await supabase.from("user_settings").upsert({ ...row }, { onConflict: "user_id" });
@@ -1568,7 +1602,7 @@ export async function replayOfflineMutation(
       await insertComposition(supabase, userId, mutation.comp);
       return;
     case "upsert_settings":
-      await upsertUserSettings(supabase, userId, mutation.settings);
+      await upsertUserSettings(supabase, userId, mutation.settings, mutation.columns);
       return;
     case "upsert_reading_progress":
       await upsertReadingProgress(supabase, userId, mutation.progress);
