@@ -587,7 +587,7 @@ export function GradedReaderView({
   const [chapterIdx, setChapterIdx] = useState(
     Math.min(Math.max(0, initialChapterIndex), totalChapters - 1)
   );
-  const [showAllFurigana, setShowAllFurigana] = useState(false);
+  const showAllFurigana = false;
   const [peekedWords, setPeekedWords] = useState<Record<string, boolean>>({});
   const [selectionAction, setSelectionAction] = useState<SelectionAction | null>(null);
   const [activeEvidence, setActiveEvidence] = useState<{
@@ -1539,18 +1539,6 @@ export function GradedReaderView({
           <span>←</span>
           <span>{t.desk.backToShelf}</span>
         </button>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {reading.language === "JP" && (
-            <button
-              type="button"
-              onClick={() => setShowAllFurigana((v) => !v)}
-              className="text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-            >
-              {showAllFurigana ? t.desk.smartFurigana : t.desk.allFurigana}
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Main story sheet */}
