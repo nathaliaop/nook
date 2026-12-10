@@ -24,6 +24,9 @@ import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
 
+const SHOW_STUDY_LANGUAGES_UI: boolean = false;
+const SHOW_CHAT_VOICE_UI: boolean = false;
+
 function localizeSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
   switch (message) {
@@ -466,44 +469,46 @@ export default function SettingsPage() {
 
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        {/* Study languages (Japanese / French / Both) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0 space-y-0.5">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
-              {isPt ? "Idiomas de estudo" : "Study languages"}
+        {/* Study languages (Japanese / French / Both) — hidden in UI, code preserved */}
+        {SHOW_STUDY_LANGUAGES_UI && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                {isPt ? "Idiomas de estudo" : "Study languages"}
+              </div>
+              <p className="text-xs text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "Escolha quais idiomas aparecem no app"
+                  : "Choose which languages appear across the app"}
+              </p>
             </div>
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Escolha quais idiomas aparecem no app"
-                : "Choose which languages appear across the app"}
-            </p>
+            <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+              {(
+                [
+                  { key: "JP", label: isPt ? "Japonês" : "Japanese" },
+                  { key: "FR", label: isPt ? "Francês" : "French" },
+                  { key: "BOTH", label: isPt ? "Ambos" : "Both" },
+                ] as Array<{ key: StudyLanguageMode; label: string }>
+              ).map((opt) => {
+                const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setStudyLanguages(opt.key)}
+                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-            {(
-              [
-                { key: "JP", label: isPt ? "Japonês" : "Japanese" },
-                { key: "FR", label: isPt ? "Francês" : "French" },
-                { key: "BOTH", label: isPt ? "Ambos" : "Both" },
-              ] as Array<{ key: StudyLanguageMode; label: string }>
-            ).map((opt) => {
-              const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setStudyLanguages(opt.key)}
-                  className={`rounded-md px-3 py-1.5 transition-colors ${
-                    active
-                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
           <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
@@ -543,38 +548,40 @@ export default function SettingsPage() {
           />
         </label>
 
-        {/* Chat voice provider (ElevenLabs vs Edge TTS) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0 space-y-0.5">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
-              {isPt ? "Voz no Chat" : "Chat voice"}
+        {/* Chat voice provider (ElevenLabs vs Edge TTS) — hidden in UI, code preserved */}
+        {SHOW_CHAT_VOICE_UI && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                {isPt ? "Voz no Chat" : "Chat voice"}
+              </div>
+            </div>
+            <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+              {(
+                [
+                  { key: "elevenlabs", label: "ElevenLabs" },
+                  { key: "edge", label: "Edge TTS" },
+                ] as const
+              ).map((opt) => {
+                const active = (state.settings.chatTtsProvider ?? "elevenlabs") === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setChatTtsProvider(opt.key)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-            {(
-              [
-                { key: "elevenlabs", label: "ElevenLabs" },
-                { key: "edge", label: "Edge TTS" },
-              ] as const
-            ).map((opt) => {
-              const active = (state.settings.chatTtsProvider ?? "elevenlabs") === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setChatTtsProvider(opt.key)}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         {/* Pause / Trip Mode */}
         <div className="flex items-center justify-between gap-4 px-5 py-4">

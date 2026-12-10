@@ -10,6 +10,8 @@ import type {
 
 type CreditPeriod = "today" | "week" | "month";
 
+const SHOW_ELEVENLABS_CREDITS_UI: boolean = false;
+
 // 100% solid hex ramps calibrated for Nook dark and light surfaces (zero opacity)
 const DARK_GREEN_RAMP = [
   "#A5D3B8",
@@ -502,8 +504,8 @@ export function AiCreditsCard() {
         )}
       </div>
 
-      {/* Dedicated ElevenLabs Voice Chat monthly cap block */}
-      {elevenLabs?.configured && (() => {
+      {/* Dedicated ElevenLabs Voice Chat monthly cap block (hidden in UI, code preserved) */}
+      {SHOW_ELEVENLABS_CREDITS_UI && elevenLabs?.configured && (() => {
         const elWarn = elevenLabs.isLow || elevenLabs.capReached;
         const elHex = elWarn
           ? isLightTheme
