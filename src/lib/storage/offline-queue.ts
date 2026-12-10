@@ -61,6 +61,22 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+const BG_SYNC_TAG = "nook-offline-sync";
+
+function requestBackgroundSync(): void {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  void navigator.serviceWorker.ready
+    .then((reg) => {
+      const syncReg = reg as ServiceWorkerRegistration & {
+        sync?: { register: (tag: string) => Promise<void> };
+      };
+      return syncReg.sync?.register(BG_SYNC_TAG);
+    })
+    .catch(() => {
+      // Background Sync unsupported (e.g., iOS Safari) or restricted — open-to-flush handles it
+    });
+}
+
 export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise<void> {
   if (!hasIndexedDb()) {
     memoryQueue = [...memoryQueue.filter((m) => m.id !== mutation.id), mutation];
@@ -73,6 +89,7 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
+  requestBackgroundSync();
 }
 
 export async function listOfflineMutations(): Promise<OfflineMutation[]> {

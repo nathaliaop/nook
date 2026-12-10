@@ -4,10 +4,13 @@
  * - Strictly bypasses /api/*, /auth/*, Supabase, OpenRouter, and non-GET requests
  */
 
-const SHELL_CACHE = "nook-shell-v4";
-const STATIC_CACHE = "nook-static-v4";
+const SHELL_CACHE = "nook-shell-v5";
+const STATIC_CACHE = "nook-static-v5";
 const VALID_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
 const MAX_STATIC_ENTRIES = 120;
+const OFFLINE_DB_NAME = "nook_offline_sync_v1";
+const OFFLINE_STORE_NAME = "mutations";
+const BG_SYNC_TAG = "nook-offline-sync";
 
 const CORE_ASSETS = [
   "/",
@@ -158,4 +161,82 @@ self.addEventListener("fetch", (event) => {
       return networkFetch;
     })
   );
+});
+
+function openOfflineDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(OFFLINE_STORE_NAME)) {
+        db.createObjectStore(OFFLINE_STORE_NAME, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function listQueuedOfflineMutations() {
+  const db = await openOfflineDb();
+  const rows = await new Promise((resolve, reject) => {
+    const tx = db.transaction(OFFLINE_STORE_NAME, "readonly");
+    const req = tx.objectStore(OFFLINE_STORE_NAME).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+  return rows.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+}
+
+async function deleteQueuedOfflineMutations(ids) {
+  if (!ids || ids.length === 0) return;
+  const db = await openOfflineDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(OFFLINE_STORE_NAME, "readwrite");
+    const store = tx.objectStore(OFFLINE_STORE_NAME);
+    for (const id of ids) {
+      store.delete(id);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function flushOfflineQueueInSw() {
+  const mutations = await listQueuedOfflineMutations();
+  if (mutations.length === 0) return;
+
+  const res = await fetch("/api/sync/offline-replay", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mutations }),
+  });
+
+  if (res.status === 401 || res.status === 400) {
+    // Not signed in or invalid payload; wait for foreground session
+    return;
+  }
+  if (!res.ok) {
+    throw new Error(`Background sync failed with HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  const replayedIds = Array.isArray(data?.replayedIds) ? data.replayedIds : [];
+  if (replayedIds.length > 0) {
+    await deleteQueuedOfflineMutations(replayedIds);
+    const clients = await self.clients.matchAll({ type: "window" });
+    for (const client of clients) {
+      client.postMessage({ type: "nook-bg-sync-complete", replayedCount: replayedIds.length });
+    }
+  }
+  if (typeof data?.remaining === "number" && data.remaining > 0) {
+    throw new Error(`Background sync left ${data.remaining} mutations pending`);
+  }
+}
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === BG_SYNC_TAG) {
+    event.waitUntil(flushOfflineQueueInSw());
+  }
 });
