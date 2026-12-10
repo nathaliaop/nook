@@ -286,6 +286,32 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       ? sumTimeByDevice(normalizeTimeByDevice({ timeSeconds: rawTimeSeconds, timeByDevice }))
       : rawTimeSeconds;
 
+    let plantWater: Partial<Record<Language, number>> | undefined;
+    if (obj.plantWater && typeof obj.plantWater === "object" && !Array.isArray(obj.plantWater)) {
+      const pw = obj.plantWater as Record<string, unknown>;
+      const cleanPw: Partial<Record<Language, number>> = {};
+      for (const lang of ["JP", "FR"] as const) {
+        const val = pw[lang];
+        if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+          cleanPw[lang] = Math.round(val);
+        }
+      }
+      if (Object.keys(cleanPw).length > 0) plantWater = cleanPw;
+    }
+
+    let newCards: { regular?: number; koreader?: number } | undefined;
+    if (obj.newCards && typeof obj.newCards === "object" && !Array.isArray(obj.newCards)) {
+      const nc = obj.newCards as Record<string, unknown>;
+      const cleanNc: { regular?: number; koreader?: number } = {};
+      if (typeof nc.regular === "number" && Number.isFinite(nc.regular) && nc.regular > 0) {
+        cleanNc.regular = Math.round(nc.regular);
+      }
+      if (typeof nc.koreader === "number" && Number.isFinite(nc.koreader) && nc.koreader > 0) {
+        cleanNc.koreader = Math.round(nc.koreader);
+      }
+      if (Object.keys(cleanNc).length > 0) newCards = cleanNc;
+    }
+
     if (
       effortPoints > 0 ||
       cardsReviewed > 0 ||
@@ -293,7 +319,9 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       watchRewardAwarded ||
       (graduatedUnitIds && graduatedUnitIds.length > 0) ||
       (activities && activities.length > 0) ||
-      timeSeconds
+      timeSeconds ||
+      plantWater ||
+      newCards
     ) {
       out[dateKey] = {
         effortPoints,
@@ -307,6 +335,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         ...(activities ? { activities } : {}),
         ...(timeSeconds ? { timeSeconds } : {}),
         ...(timeByDevice ? { timeByDevice } : {}),
+        ...(plantWater ? { plantWater } : {}),
+        ...(newCards ? { newCards } : {}),
       };
     }
   }
@@ -392,6 +422,17 @@ export function mergeStudyCalendarLogs(
     const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
     const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
 
+    const mergedPlantWater: Partial<Record<Language, number>> = {};
+    for (const lang of ["JP", "FR"] as const) {
+      const val = Math.max(a.plantWater?.[lang] ?? 0, b.plantWater?.[lang] ?? 0);
+      if (val > 0) mergedPlantWater[lang] = val;
+    }
+    const mergedNewCards: { regular?: number; koreader?: number } = {};
+    const maxReg = Math.max(a.newCards?.regular ?? 0, b.newCards?.regular ?? 0);
+    const maxKo = Math.max(a.newCards?.koreader ?? 0, b.newCards?.koreader ?? 0);
+    if (maxReg > 0) mergedNewCards.regular = maxReg;
+    if (maxKo > 0) mergedNewCards.koreader = maxKo;
+
     merged[dateKey] = {
       effortPoints: Math.max(a.effortPoints, b.effortPoints),
       cardsReviewed: Math.max(a.cardsReviewed, b.cardsReviewed),
@@ -404,6 +445,8 @@ export function mergeStudyCalendarLogs(
       ...(activities ? { activities } : {}),
       ...(mergedTime ? { timeSeconds: mergedTime } : {}),
       ...(keepByDevice ? { timeByDevice: mergedByDevice } : {}),
+      ...(Object.keys(mergedPlantWater).length > 0 ? { plantWater: mergedPlantWater } : {}),
+      ...(Object.keys(mergedNewCards).length > 0 ? { newCards: mergedNewCards } : {}),
     };
   }
 
@@ -454,6 +497,8 @@ export function recordStudyCalendarEffort(
     dailyGoalReached?: boolean;
     watchRewardAwarded?: boolean;
     graduatedUnitId?: string;
+    plantWater?: Partial<Record<Language, number>>;
+    newCards?: { regular?: number; koreader?: number };
   }
 ): StudyCalendarLog {
   if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
@@ -462,6 +507,36 @@ export function recordStudyCalendarEffort(
   if (params.language) langSet.add(params.language);
   const gradSet = new Set<string>(prev?.graduatedUnitIds ?? []);
   if (params.graduatedUnitId) gradSet.add(params.graduatedUnitId);
+
+  const nextPlantWater: Partial<Record<Language, number>> = { ...(prev?.plantWater ?? {}) };
+  if (params.plantWater) {
+    for (const lang of ["JP", "FR"] as const) {
+      const val = params.plantWater[lang];
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        nextPlantWater[lang] = Math.max(nextPlantWater[lang] ?? 0, Math.round(val));
+      }
+    }
+  }
+  const nextNewCards: { regular?: number; koreader?: number } = { ...(prev?.newCards ?? {}) };
+  if (params.newCards) {
+    if (
+      typeof params.newCards.regular === "number" &&
+      Number.isFinite(params.newCards.regular) &&
+      params.newCards.regular > 0
+    ) {
+      nextNewCards.regular = Math.max(nextNewCards.regular ?? 0, Math.round(params.newCards.regular));
+    }
+    if (
+      typeof params.newCards.koreader === "number" &&
+      Number.isFinite(params.newCards.koreader) &&
+      params.newCards.koreader > 0
+    ) {
+      nextNewCards.koreader = Math.max(
+        nextNewCards.koreader ?? 0,
+        Math.round(params.newCards.koreader)
+      );
+    }
+  }
 
   const nextDay: StudyCalendarDayRecord = {
     effortPoints: Math.max(prev?.effortPoints ?? 0, Math.round(params.effortPoints)),
@@ -486,6 +561,8 @@ export function recordStudyCalendarEffort(
     ...(prev?.timeByDevice && Object.keys(prev.timeByDevice).length > 0
       ? { timeByDevice: prev.timeByDevice }
       : {}),
+    ...(Object.keys(nextPlantWater).length > 0 ? { plantWater: nextPlantWater } : {}),
+    ...(Object.keys(nextNewCards).length > 0 ? { newCards: nextNewCards } : {}),
   };
 
   return {
@@ -536,6 +613,12 @@ export function recordStudyCalendarActivity(
         : {}),
       ...(prev?.timeByDevice && Object.keys(prev.timeByDevice).length > 0
         ? { timeByDevice: prev.timeByDevice }
+        : {}),
+      ...(prev?.plantWater && Object.keys(prev.plantWater).length > 0
+        ? { plantWater: prev.plantWater }
+        : {}),
+      ...(prev?.newCards && Object.keys(prev.newCards).length > 0
+        ? { newCards: prev.newCards }
         : {}),
       activities: nextActivities,
     },

@@ -21,7 +21,14 @@ export type OfflineMutation =
   | { id: string; createdAt: string; kind: "insert_bloom"; bloom: GardenBloomEvent }
   | { id: string; createdAt: string; kind: "delete_bloom"; bloomId: string }
   | { id: string; createdAt: string; kind: "insert_composition"; comp: CompositionEntry }
-  | { id: string; createdAt: string; kind: "upsert_settings"; settings: UserSettings; columns?: string[] }
+  | {
+      id: string;
+      createdAt: string;
+      kind: "upsert_settings";
+      settings: UserSettings;
+      columns?: string[];
+      savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId";
+    }
   | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }
   | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }
   | { id: string; createdAt: string; kind: "delete_custom_reading"; readingId: string }

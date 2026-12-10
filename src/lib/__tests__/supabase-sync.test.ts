@@ -333,6 +333,113 @@ describe("Supabase cloud sync mappers", () => {
     expect("defi_unlocked_lessons" in upsertPayloads[0]).toBe(true);
   });
 
+  it("merges cloud saved_for_later sub-fields and same-day study_calendar entries before partial update", async () => {
+    const { upsertUserSettings } = await import("@/lib/supabase/sync");
+    const updatePayloads: Array<Record<string, unknown>> = [];
+
+    const fakeSupabase = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                saved_for_later: {
+                  date: "2026-12-10",
+                  ids: ["card-a"],
+                  priorityLessonId: "mnn-33",
+                  pinnedCards: { ALL: "card-old" },
+                },
+                study_calendar: {
+                  "2026-12-10": {
+                    effortPoints: 120,
+                    cardsReviewed: 10,
+                    plantWater: { JP: 120 },
+                    newCards: { regular: 6, koreader: 1 },
+                    activities: [
+                      { id: "read:story-1", kind: "read", language: "JP", title: "Story 1" },
+                    ],
+                  },
+                },
+              },
+              error: null,
+            }),
+          }),
+        }),
+        update: (row: Record<string, unknown>) => {
+          updatePayloads.push(row);
+          return {
+            eq: () => ({
+              select: async () => ({ data: [{ user_id: "user-1" }], error: null }),
+            }),
+          };
+        },
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    // 1) Pinning a card on Device B must preserve Device A's priorityLessonId and savedForLater
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+        pinnedStudyCards: { ALL: "card-new" },
+      },
+      ["saved_for_later"],
+      { savedForLaterField: "pinnedStudyCards" }
+    );
+    expect(updatePayloads).toHaveLength(1);
+    const savedCol = updatePayloads[0].saved_for_later as Record<string, unknown>;
+    expect(savedCol.pinnedCards).toEqual({ ALL: "card-new" });
+    expect(savedCol.priorityLessonId).toBe("mnn-33");
+    expect(savedCol.ids).toEqual(["card-a"]);
+
+    // 2) Writing study_calendar on Device B must merge Device A's reading activity and daily caps
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+        studyCalendar: {
+          "2026-12-10": {
+            effortPoints: 40,
+            cardsReviewed: 4,
+            plantWater: { FR: 40 },
+            newCards: { regular: 2, koreader: 2 },
+          },
+        },
+      },
+      ["study_calendar"]
+    );
+    expect(updatePayloads).toHaveLength(2);
+    const cal = updatePayloads[1].study_calendar as Record<
+      string,
+      {
+        effortPoints: number;
+        plantWater?: { JP?: number; FR?: number };
+        newCards?: { regular?: number; koreader?: number };
+        activities?: Array<{ id: string }>;
+      }
+    >;
+    expect(cal["2026-12-10"].effortPoints).toBe(120);
+    expect(cal["2026-12-10"].plantWater).toEqual({ JP: 120, FR: 40 });
+    expect(cal["2026-12-10"].newCards).toEqual({ regular: 6, koreader: 2 });
+    expect(cal["2026-12-10"].activities?.map((a) => a.id)).toEqual(["read:story-1"]);
+  });
+
   it("resolves cloud daily_effort rows with the conditional 00:00–04:00 BRT grace buffer and heals misfiled pre-grace rows", async () => {
     const { isMisfiledPreGraceEffortRow, selectCloudDailyEffort } = await import(
       "@/lib/supabase/sync"

@@ -1160,7 +1160,10 @@ export async function upsertUserSettings(
   supabase: SupabaseClient,
   userId: string,
   settings: UserSettings,
-  onlyColumns?: readonly string[]
+  onlyColumns?: readonly string[],
+  options?: {
+    savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId";
+  }
 ) {
   const row: Record<string, unknown> = {
     user_id: userId,
@@ -1208,6 +1211,65 @@ export async function upsertUserSettings(
         partialRow[col] = row[col];
       }
     }
+
+    // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
+    // before updating so an unsynced second device never clobbers same-day entries
+    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId).
+    const needCalendarMerge = "study_calendar" in partialRow;
+    const needSavedMerge =
+      "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
+    if (needCalendarMerge || needSavedMerge) {
+      try {
+        const mergeCols = [
+          ...(needCalendarMerge ? ["study_calendar"] : []),
+          ...(needSavedMerge ? ["saved_for_later"] : []),
+        ];
+        const tableRef = supabase.from("user_settings") as unknown as {
+          select?: (cols: string) => {
+            eq: (col: string, val: string) => {
+              maybeSingle: () => Promise<{ data?: Record<string, unknown> | null; error?: unknown }>;
+            };
+          };
+        };
+        if (typeof tableRef.select === "function") {
+          const { data: cloudRow, error: readErr } = await tableRef
+            .select(mergeCols.join(","))
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (!readErr && cloudRow) {
+            if (needCalendarMerge && cloudRow.study_calendar) {
+              partialRow.study_calendar = mergeStudyCalendarLogs(
+                sanitizeStudyCalendarLog(cloudRow.study_calendar),
+                sanitizeStudyCalendarLog(settings.studyCalendar)
+              );
+            }
+            if (needSavedMerge && options?.savedForLaterField && "saved_for_later" in cloudRow) {
+              const cloudDecoded = decodeSavedForLaterFromDb(cloudRow.saved_for_later);
+              const nextSaved =
+                options.savedForLaterField === "savedForLater"
+                  ? settings.savedForLater
+                  : cloudDecoded.savedForLater;
+              const nextPinned =
+                options.savedForLaterField === "pinnedStudyCards"
+                  ? settings.pinnedStudyCards
+                  : cloudDecoded.pinnedStudyCards;
+              const nextPriority =
+                options.savedForLaterField === "priorityLessonId"
+                  ? settings.priorityLessonId
+                  : cloudDecoded.priorityLessonId;
+              partialRow.saved_for_later = encodeSavedForLaterForDb(
+                nextSaved,
+                nextPinned,
+                nextPriority
+              );
+            }
+          }
+        }
+      } catch {
+        // Proceed with local partialRow if pre-merge read fails
+      }
+    }
+
     if (Object.keys(partialRow).length > 1) {
       for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
         const { data, error } = await supabase
@@ -1644,7 +1706,15 @@ export async function replayOfflineMutation(
       await insertComposition(supabase, userId, mutation.comp);
       return;
     case "upsert_settings":
-      await upsertUserSettings(supabase, userId, mutation.settings, mutation.columns);
+      await upsertUserSettings(
+        supabase,
+        userId,
+        mutation.settings,
+        mutation.columns,
+        mutation.savedForLaterField
+          ? { savedForLaterField: mutation.savedForLaterField }
+          : undefined
+      );
       return;
     case "upsert_reading_progress":
       await upsertReadingProgress(supabase, userId, mutation.progress);

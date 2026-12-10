@@ -734,13 +734,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const user = cloudUserRef.current;
       if (!client || !user || mutations.length === 0) return;
 
+      // Write-ahead: enqueue into IndexedDB immediately before any network call so
+      // swipe-closing the PWA mid-request never drops an in-flight mutation.
+      const enqueuePromise = (async () => {
+        for (const m of mutations) {
+          await enqueueOfflineMutation(m);
+        }
+      })();
+
       void enqueueCloudWork(async () => {
+        await enqueuePromise;
         const activeClient = supabaseRef.current;
         const activeUser = cloudUserRef.current;
         if (!activeClient || !activeUser) return;
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
-          for (const m of mutations) await enqueueOfflineMutation(m);
           const remaining = await listOfflineMutations();
           setPendingOfflineCount(remaining.length);
           setSyncStatus("offline");
@@ -749,20 +757,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
         setSyncStatus("syncing");
         setSyncError(null);
-        let appliedCount = 0;
         try {
-          // Ensure any previously queued mutations flush in strict FIFO order first
           await flushOfflineQueue(activeClient, activeUser.id);
-          for (const m of mutations) {
-            await replayOfflineMutation(activeClient, activeUser.id, m);
-            appliedCount += 1;
-          }
           setSyncStatus("synced");
         } catch (err) {
-          // Only enqueue the failed mutation and any subsequent unapplied mutations
-          for (const m of mutations.slice(appliedCount)) {
-            await enqueueOfflineMutation(m);
-          }
           const remaining = await listOfflineMutations();
           setPendingOfflineCount(remaining.length);
           setSyncStatus(
@@ -830,6 +828,49 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 stateRef.current = next;
                 return next;
               });
+
+              const syncedCal = res.statePatch.settings?.studyCalendar;
+              const syncedEffort = res.statePatch.dailyEffort ?? stateRef.current.dailyEffort;
+              if (syncedCal) {
+                const activeDate = resolveEffectiveStudyDate(syncedEffort, new Date());
+                const dayRec = syncedCal[activeDate];
+                if (dayRec?.plantWater) {
+                  const baseWater =
+                    dailyPlantWaterRef.current.date === activeDate
+                      ? dailyPlantWaterRef.current
+                      : { date: activeDate, JP: 0, FR: 0 };
+                  const mergedWater = {
+                    date: activeDate,
+                    JP: Math.max(baseWater.JP, dayRec.plantWater.JP ?? 0),
+                    FR: Math.max(baseWater.FR, dayRec.plantWater.FR ?? 0),
+                  };
+                  dailyPlantWaterRef.current = mergedWater;
+                  setDailyPlantWater(mergedWater);
+                  try {
+                    window.localStorage.setItem(DAILY_PLANT_WATER_KEY, JSON.stringify(mergedWater));
+                  } catch {
+                    // Ignore storage write errors
+                  }
+                }
+                if (dayRec?.newCards) {
+                  const baseNew =
+                    dailyNewCardsRef.current.date === activeDate
+                      ? dailyNewCardsRef.current
+                      : { date: activeDate, regular: 0, koreader: 0 };
+                  const mergedNew = {
+                    date: activeDate,
+                    regular: Math.max(baseNew.regular, dayRec.newCards.regular ?? 0),
+                    koreader: Math.max(baseNew.koreader, dayRec.newCards.koreader ?? 0),
+                  };
+                  dailyNewCardsRef.current = mergedNew;
+                  setDailyNewCards(mergedNew);
+                  try {
+                    window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(mergedNew));
+                  } catch {
+                    // Ignore storage write errors
+                  }
+                }
+              }
             }
             if (res.readingProgress) {
               readingProgressRef.current = res.readingProgress;
@@ -1816,6 +1857,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       item.id,
       today
     );
+    const wasNewCard = isNewStudyItem(prev.reviewStates[item.id]);
+    const newCardKind: "regular" | "koreader" = isReadingPool ? "koreader" : "regular";
+    const baseNewCards =
+      dailyNewCardsRef.current.date === today
+        ? dailyNewCardsRef.current
+        : { date: today, regular: 0, koreader: 0 };
+    const nextNewCards = wasNewCard
+      ? {
+          ...baseNewCards,
+          [newCardKind]: baseNewCards[newCardKind] + 1,
+        }
+      : baseNewCards;
+    if (wasNewCard) {
+      dailyNewCardsRef.current = nextNewCards;
+      setDailyNewCards(nextNewCards);
+      try {
+        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextNewCards));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
+    const currentWaterForCalendar =
+      dailyPlantWaterRef.current.date === today
+        ? { JP: dailyPlantWaterRef.current.JP, FR: dailyPlantWaterRef.current.FR }
+        : undefined;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
       studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
@@ -1824,6 +1891,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         language: item.language,
         dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
+        ...(currentWaterForCalendar ? { plantWater: currentWaterForCalendar } : {}),
+        newCards: { regular: nextNewCards.regular, koreader: nextNewCards.koreader },
       }),
     };
     if (cleanedSavedForLater) {
@@ -1843,26 +1912,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-
-    const wasNewCard = isNewStudyItem(prev.reviewStates[item.id]);
-    const newCardKind: "regular" | "koreader" = isReadingPool ? "koreader" : "regular";
-    if (wasNewCard) {
-      const baseNewCards =
-        dailyNewCardsRef.current.date === today
-          ? dailyNewCardsRef.current
-          : { date: today, regular: 0, koreader: 0 };
-      const nextNewCards = {
-        ...baseNewCards,
-        [newCardKind]: baseNewCards[newCardKind] + 1,
-      };
-      dailyNewCardsRef.current = nextNewCards;
-      setDailyNewCards(nextNewCards);
-      try {
-        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextNewCards));
-      } catch {
-        // Ignore storage write errors
-      }
-    }
 
     const appliedWater =
       effortRes.appliedPlantEffort > 0
@@ -2261,6 +2310,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_settings",
           settings: nextSettings,
           columns: ["saved_for_later"],
+          savedForLaterField: "savedForLater",
         },
       ]);
     },
@@ -2294,6 +2344,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_settings",
           settings: nextSettings,
           columns: ["saved_for_later"],
+          savedForLaterField: "savedForLater",
         },
       ]);
     },
@@ -2327,6 +2378,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_settings",
           settings: nextSettings,
           columns: ["saved_for_later"],
+          savedForLaterField: "pinnedStudyCards",
         },
       ]);
     },
@@ -2740,6 +2792,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["saved_for_later"],
+        savedForLaterField: "priorityLessonId",
       },
     ]);
   };
