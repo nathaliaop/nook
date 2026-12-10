@@ -233,18 +233,18 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Limite diário de cartões" : "Daily card cap"}
+              {locale === "pt" ? "Meta diária de cartões" : "Daily card goal"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              300 pts
+              {locale === "pt" ? "300 pts (+150 bônus)" : "300 pts (+150 bonus)"}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Primeira leitura curta ou capítulo (1× por dia)"
-                : "First short reading or chapter (once a day)"}
+                ? "Leitura ou capítulo (até 2× / semana)"
+                : "Reading or chapter (up to 2× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +150 pts
@@ -254,8 +254,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Primeiro vídeo assistido (1× por dia)"
-                : "First video watched (once a day)"}
+                ? "Vídeo assistido (até 2× / semana)"
+                : "Video watched (up to 2× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +150 pts

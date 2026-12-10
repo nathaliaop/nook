@@ -43,6 +43,7 @@ import {
 import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
+  countWeeklyCalendarActivities,
   DAILY_EFFORT_TARGET,
   getActiveGardenPlants,
   getLanguageWateringMultiplier,
@@ -51,6 +52,8 @@ import {
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
   shouldAwardCompositionMilestoneBloom,
+  WEEKLY_READ_GOAL,
+  WEEKLY_WATCH_GOAL,
 } from "@/lib/garden";
 import {
   isBirthdayToday,
@@ -3142,10 +3145,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             entryId
           );
 
-      const alreadyAwardedToday = Boolean(
-        prevState.settings.studyCalendar?.[today]?.watchRewardAwarded
+      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
+      const alreadyInTodayCalendar = Boolean(
+        prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
-      const canAwardDailyWatch = completed && Boolean(language) && !alreadyAwardedToday;
+      const canAwardDailyWatch =
+        completed &&
+        Boolean(language) &&
+        !alreadyInTodayCalendar &&
+        weeklyBefore.watches < WEEKLY_WATCH_GOAL;
 
       if (!canAwardDailyWatch || !language) {
         const nextSettings: UserSettings = {
@@ -3358,8 +3366,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         delete nextCompletedChapters[readingId];
       }
 
+      const entryId = `read:${readingId}:ch:${chapterIndex}`;
+      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
+      const alreadyInTodayCalendar = Boolean(
+        prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
+      );
       const canAwardDailyPip =
-        markingRead && Boolean(language) && prev.lastShortReadRewardDate !== today;
+        markingRead &&
+        Boolean(language) &&
+        !alreadyInTodayCalendar &&
+        weeklyBefore.reads < WEEKLY_READ_GOAL;
 
       const next: ReadingProgressState = {
         ...prev,
@@ -3369,7 +3385,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       readingProgressRef.current = next;
       setReadingProgress(next);
 
-      const entryId = `read:${readingId}:ch:${chapterIndex}`;
       let nextCalendar = markingRead
         ? recordStudyCalendarActivity(prevState.settings.studyCalendar, today, {
             id: entryId,
@@ -3496,8 +3511,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextChapters = { ...prevProgress.chapterProgress };
       delete nextChapters[reading.id];
 
-      // Both Short Reads and Mini-Book chapters share the once-a-day +110 pts reading bonus (separate from the 220 card cap)
-      const canAwardDailyPip = prevProgress.lastShortReadRewardDate !== today;
+      const readEntryId =
+        reading.format === "book" && reading.chapterIndex !== undefined
+          ? `read:${reading.id}:ch:${reading.chapterIndex}`
+          : `read:${reading.id}`;
+      // Both Short Reads and Mini-Book chapters share the up-to-2x/week +150 pts reading bonus
+      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
+      const alreadyInTodayCalendar = Boolean(
+        prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === readEntryId)
+      );
+      const canAwardDailyPip = !alreadyInTodayCalendar && weeklyBefore.reads < WEEKLY_READ_GOAL;
       const nextProgress: ReadingProgressState = {
         ...prevProgress,
         completedIds: Array.from(completedSet),
@@ -3509,10 +3532,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       readingProgressRef.current = nextProgress;
       setReadingProgress(nextProgress);
 
-      const readEntryId =
-        reading.format === "book" && reading.chapterIndex !== undefined
-          ? `read:${reading.id}:ch:${reading.chapterIndex}`
-          : `read:${reading.id}`;
       let nextCalendar = recordStudyCalendarActivity(
         prevState.settings.studyCalendar,
         today,
