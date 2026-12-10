@@ -2074,6 +2074,9 @@ export function GradedReaderView({
                   reading.language,
                   { title: reading.title, bookFinished: allChaptersDone }
                 );
+                if (allChaptersDone) {
+                  handleFinish();
+                }
               }}
               className={`w-full rounded-xl border px-3 py-2 text-center text-xs font-medium transition-colors sm:order-2 sm:ml-auto sm:w-auto ${
                 isCurrentChapterRead
@@ -2138,15 +2141,15 @@ export function GradedReaderView({
                 >
                   {t.desk.readBadge}
                 </button>
-              ) : (
+              ) : !isBook ? (
                 <button
                   type="button"
                   onClick={handleFinish}
                   className="whitespace-nowrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
                 >
-                  {isBook ? t.desk.finishMiniBook : t.desk.markAsRead}
+                  {t.desk.markAsRead}
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </footer>
