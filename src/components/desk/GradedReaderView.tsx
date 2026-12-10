@@ -1478,6 +1478,25 @@ export function GradedReaderView({
         reading.language,
         { title: reading.title, bookFinished: allChaptersDone }
       );
+      if (allChaptersDone) {
+        const res = completeGradedReading({
+          id: reading.id,
+          title: reading.title,
+          language: reading.language,
+          format: reading.format,
+          chapterIndex: chapterIdx,
+        });
+        if (res.bookBloomSpecies) {
+          const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
+          setCompletionBanner({
+            message:
+              locale === "pt"
+                ? `Concluído! ${speciesName} floresceu no seu Jardim.`
+                : `Finished! A ${speciesName} bloomed in your Garden.`,
+            bloomSpecies: res.bookBloomSpecies,
+          });
+        }
+      }
       return;
     }
     const res = completeGradedReading({
