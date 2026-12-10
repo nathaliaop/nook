@@ -85,7 +85,20 @@ export function SlippedAnswerPreview({
           <Fragment key={i}>
             <span className={SLIP_STRIKE_CLASS}>{seg.text}</span>{" "}
             <span className="font-semibold text-[var(--nook-accent)]">
-              {seg.slip.corrected}
+              {diffWordChars(seg.text, seg.slip.corrected).correctedSegments.map(
+                (part, idx) => (
+                  <span
+                    key={idx}
+                    className={
+                      part.changed
+                        ? "rounded bg-[var(--nook-accent)]/15 px-0.5 font-bold"
+                        : undefined
+                    }
+                  >
+                    {part.text}
+                  </span>
+                )
+              )}
             </span>
           </Fragment>
         ) : (
@@ -221,71 +234,10 @@ export function ClozeFeedbackCard({
   );
 }
 
-function MinorSlipCallout({
-  slips,
-  label,
-}: {
-  slips: MinorSlip[];
-  label: string;
-}) {
-  return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3 py-2 text-xs">
-      <span className="font-semibold text-[var(--nook-warn)]">{label}</span>
-      {slips.map((slip) => {
-        const { typedSegments, correctedSegments } = diffWordChars(
-          slip.typed,
-          slip.corrected
-        );
-        return (
-          <span
-            key={slip.typed.toLowerCase()}
-            className="inline-flex items-baseline gap-1.5 text-sm text-[var(--nook-ink)]"
-          >
-            {slip.typed && (
-              <span className={SLIP_STRIKE_CLASS}>
-                {typedSegments.map((seg, idx) => (
-                  <span
-                    key={idx}
-                    className={
-                      seg.changed
-                        ? "font-semibold text-[var(--nook-warn)]"
-                        : undefined
-                    }
-                  >
-                    {seg.text}
-                  </span>
-                ))}
-              </span>
-            )}
-            <span className="text-xs text-[var(--nook-ink-muted)]" aria-hidden="true">
-              →
-            </span>
-            <span className="font-medium text-[var(--nook-ink)]">
-              {correctedSegments.map((seg, idx) => (
-                <span
-                  key={idx}
-                  className={
-                    seg.changed
-                      ? "rounded bg-[var(--nook-warn)]/15 px-0.5 font-bold text-[var(--nook-warn)]"
-                      : undefined
-                  }
-                >
-                  {seg.text}
-                </span>
-              ))}
-            </span>
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
  * Shared Produce and Transform feedback card:
- * - Passed (clean or with inline slips): calm sage card with "Correct",
- *   warm amber minor-slip callout when slips were detected, and inline bold
- *   "Alternative:" when modelAnswer is a distinct phrasing.
+ * - Passed (clean or with inline slips): calm sage card with "Correct" and
+ *   inline bold "Alternative:" when modelAnswer is a distinct phrasing.
  * - Missed: warm amber card with "Wrong", explanation, and inline bold
  *   "Correct version:".
  */
@@ -305,6 +257,17 @@ export function ProductionFeedbackCard({
   );
   const hasMinorSlips = slips.length > 0;
 
+  const unmatchedSlips = useMemo(() => {
+    if (!hasMinorSlips) return [];
+    if (!userAnswer) return slips;
+    const matched = new Set(
+      segmentSentenceWithSlips(userAnswer, slips, "typed")
+        .map((seg) => seg.slip?.typed.toLowerCase())
+        .filter((v): v is string => Boolean(v))
+    );
+    return slips.filter((s) => !matched.has(s.typed.toLowerCase()));
+  }, [hasMinorSlips, slips, userAnswer]);
+
   const comparableUserAnswer =
     hasMinorSlips && userAnswer ? applyMinorSlipsToSentence(userAnswer, slips) : userAnswer;
   const showModelBox =
@@ -323,10 +286,6 @@ export function ProductionFeedbackCard({
       <div className={`text-xs font-semibold ${labelTone}`}>
         {passed ? t.study.correct : t.study.wrong}
       </div>
-
-      {hasMinorSlips && (
-        <MinorSlipCallout slips={slips} label={t.study.smallFix} />
-      )}
 
       {showModelBox && (
         <div
@@ -356,6 +315,8 @@ export function ProductionFeedbackCard({
           {isJp ? <RubyText text={feedback} showAll /> : feedback}
         </div>
       )}
+
+      {unmatchedSlips.length > 0 && <SlipInlineFallback slips={unmatchedSlips} />}
     </div>
   );
 }
