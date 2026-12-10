@@ -372,7 +372,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "Si nous ___ plus tôt, nous aurions vu le début (partir)", hint: "si + plus-que-parfait (être)", accepted: ["étions partis"], displayAnswer: "étions partis" },
     { prompt: "Si tu avais écouté, tu ___ la réponse (savoir)", hint: "conditionnel passé", accepted: ["aurais su"], displayAnswer: "aurais su" },
     { prompt: "Si j'___ un mec, j'aurais pu faire ce sujet (être)", hint: "si + plus-que-parfait", accepted: ["avais été"], displayAnswer: "avais été" },
-    { prompt: "S'il n'était pas allé en Chine, il n'___ pas de pâtes (rapporter)", hint: "conditionnel passé", accepted: ["aurait rapporté", "aurait pas rapporté"], displayAnswer: "aurait rapporté" },
+    { prompt: "S'il n'était pas allé en Chine, il ___ de pâtes (ne pas rapporter)", hint: "conditionnel passé négatif", accepted: ["n'aurait pas rapporté", "n’aurait pas rapporté"], displayAnswer: "n’aurait pas rapporté" },
     { prompt: "Si vous ___ cette loi, la situation aurait changé (voter)", hint: "si + plus-que-parfait", accepted: ["aviez voté"], displayAnswer: "aviez voté" },
     { prompt: "Si j'avais fait du théâtre, je ___ actrice (devenir, f.)", hint: "conditionnel passé (être)", accepted: ["serais devenue"], displayAnswer: "serais devenue" },
     { prompt: "Si elles ___ plus vite, elles auraient pris le train (courir)", hint: "si + plus-que-parfait", accepted: ["avaient couru"], displayAnswer: "avaient couru" },

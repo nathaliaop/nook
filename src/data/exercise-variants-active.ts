@@ -359,14 +359,14 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate voir in the subjonctif passé (il, anteriority after ça m’étonne que)",
-        before: "Ça m’étonne qu’il n’",
-        baseVerb: "voir",
-        after: "pas encore ce message.",
-        acceptedAnswers: ["ait vu"],
-        answerDisplay: "ait vu",
+        cue: "Conjugate voir in the negative subjonctif passé (il, anteriority after ça m’étonne que)",
+        before: "Ça m’étonne qu’il",
+        baseVerb: "ne pas encore voir",
+        after: "ce message.",
+        acceptedAnswers: ["n'ait pas encore vu", "n’ait pas encore vu"],
+        answerDisplay: "n’ait pas encore vu",
         explanation:
-          "Subjonctif passé = avoir in subjonctif présent (qu’il ait) + past participle (vu).",
+          "In negative compound tenses, ne...pas encore wraps the auxiliary before the past participle: qu’il n’ait pas encore vu.",
       },
       {
         cue: "Conjugate voir in the subjonctif passé (vous, anteriority after je suis ravi que)",
