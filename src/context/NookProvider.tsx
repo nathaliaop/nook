@@ -1938,9 +1938,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage write errors
     }
 
+    const savedForLaterChanged =
+      (nextSettings.savedForLater?.ids.length ?? 0) !== (cleanedSavedForLater?.ids.length ?? 0) ||
+      nextSettings.savedForLater?.date !== cleanedSavedForLater?.date;
     const reviewSettingsColumns = defiSprintChanged
       ? ["study_calendar", "defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
-      : ["study_calendar"];
+      : savedForLaterChanged
+        ? ["study_calendar", "saved_for_later"]
+        : ["study_calendar"];
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
       { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
@@ -1950,6 +1955,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: settingsWithCalendar,
         columns: reviewSettingsColumns,
+        ...(savedForLaterChanged ? { savedForLaterField: "savedForLater" as const } : {}),
       },
       {
         id: createUuid(),

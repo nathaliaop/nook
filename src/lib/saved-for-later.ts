@@ -1,4 +1,5 @@
 import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
+import { isKoreaderStudyItem, isReaderVocabStudyItem } from "@/lib/koreader-study";
 import type { Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
@@ -159,6 +160,10 @@ export function filterUnlockedSavedItems(params: {
     const item = itemById.get(id);
     if (!item) continue;
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) {
+      out.push(item);
+      continue;
+    }
     const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
     if (status === "locked") continue;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;

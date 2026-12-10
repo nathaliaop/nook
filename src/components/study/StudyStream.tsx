@@ -17,6 +17,7 @@ import {
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   canStartTomorrowEarly,
+  isAiOnlyExerciseType,
   isNewStudyItem,
   resolveEffectiveStudyDate,
   SPRINT_MASTERY_THRESHOLD,
@@ -37,6 +38,7 @@ import {
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
+  mapKoreaderCardToStudyItem,
 } from "@/lib/koreader-study";
 import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
@@ -327,11 +329,18 @@ export function StudyStream() {
   }, [cardMenuOpen]);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const savedLookupItems = useMemo(() => {
+    if (koreaderCards.length === 0) return allItems;
+    const mappedKoreader = koreaderCards.map((card) =>
+      mapKoreaderCardToStudyItem(card, locale)
+    );
+    return [...allItems, ...mappedKoreader];
+  }, [allItems, koreaderCards, locale]);
   const savedItems = useMemo(
     () =>
       filterUnlockedSavedItems({
         savedIds: savedForLaterIds,
-        allItems,
+        allItems: savedLookupItems,
         unitStates: state.unitStates,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
@@ -340,7 +349,7 @@ export function StudyStream() {
       }),
     [
       savedForLaterIds,
-      allItems,
+      savedLookupItems,
       state.unitStates,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
@@ -351,8 +360,15 @@ export function StudyStream() {
   const savedIdSet = useMemo(() => new Set(savedForLaterIds), [savedForLaterIds]);
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
   const visibleSavedItems = useMemo(
-    () => savedItems.filter((item) => !skippedIdSet.has(item.id)),
-    [savedItems, skippedIdSet]
+    () =>
+      savedItems.filter((item) => {
+        if (skippedIdSet.has(item.id)) return false;
+        if (!canSpeak && item.exerciseType === "speak") return false;
+        if (!canListen && item.exerciseType === "listen") return false;
+        if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) return false;
+        return true;
+      }),
+    [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
   );
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const showDayComplete = dayJustCompleted && !effectiveSavedMode;
@@ -655,7 +671,7 @@ export function StudyStream() {
 
       if (effectiveSavedMode) {
         setLastSavedUndoId(currentItem.id);
-        if (savedItems.length <= 1) {
+        if (visibleSavedItems.length <= 1) {
           setSavedMode(false);
         }
       } else {
@@ -714,7 +730,7 @@ export function StudyStream() {
       nowMs,
       recordRep,
       regularQueue.length,
-      savedItems.length,
+      visibleSavedItems.length,
       state.dailyEffort.effortPoints,
       state.dailyEffort.studyDate,
       todayKey,
@@ -1492,7 +1508,7 @@ export function StudyStream() {
             >
               <span>{locale === "pt" ? "← Voltar ao fluxo" : "← Back to stream"}</span>
             </button>
-          ) : savedItems.length > 0 ? (
+          ) : visibleSavedItems.length > 0 ? (
             <button
               type="button"
               onClick={() => {
@@ -1519,8 +1535,8 @@ export function StudyStream() {
               </svg>
               <span>
                 {locale === "pt"
-                  ? `Salvos (${savedItems.length}) →`
-                  : `Saved for later (${savedItems.length}) →`}
+                  ? `Salvos (${visibleSavedItems.length})`
+                  : `Saved for later (${visibleSavedItems.length})`}
               </span>
             </button>
           ) : null}
@@ -2006,35 +2022,86 @@ export function StudyStream() {
                 )}
               </div>
             </div>
-          ) : visibleSavedItems.length > 0 ? (
-            <>
-              <div className="text-base font-semibold text-[var(--nook-ink)]">
-                {locale === "pt"
-                  ? `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
-                  : `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later`}
+          ) : visibleSavedItems.length > 0 ? (() => {
+            const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
+            const caughtUpPlants =
+              langFilter === "ALL"
+                ? allActivePlants
+                : allActivePlants.filter((p) => p.language === langFilter);
+            const displayedPlants = caughtUpPlants.length > 0 ? caughtUpPlants : allActivePlants;
+            return (
+              <div className="space-y-5 py-1">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-[var(--nook-accent)]">
+                    {isFullBloomTier || dailyDone
+                      ? locale === "pt"
+                        ? "Em flor"
+                        : "Full bloom"
+                      : locale === "pt"
+                        ? "Tudo em dia"
+                        : "All caught up"}
+                  </div>
+                  <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
+                    {locale === "pt"
+                      ? `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
+                      : `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later`}
+                  </h3>
+                  <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    {locale === "pt"
+                      ? "Os outros cartões estão em dia. Quando quiser, revise o que você salvou."
+                      : "All other cards are caught up. Knock out what you saved whenever you’re ready."}
+                  </p>
+                </div>
+
+                {displayedPlants.length > 0 && (
+                  <div className="flex items-center justify-center gap-6 py-1">
+                    {displayedPlants.map((plant) => {
+                      const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
+                      const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
+                      const stageLabel = getLocalizedStageLabel(plant.stage, locale);
+                      return (
+                        <div key={plant.language} className="flex flex-col items-center gap-1">
+                          <div className="flex h-20 w-20 items-center justify-center">
+                            {isBloomedPlant ? (
+                              <SpecimenSvg
+                                speciesId={plant.speciesId}
+                                tier={1}
+                                className="h-20 w-20"
+                              />
+                            ) : (
+                              <StageBotanicalSvg stage={plant.stage} className="h-20 w-20" />
+                            )}
+                          </div>
+                          <div className="text-xs font-medium text-[var(--nook-ink)]">
+                            {speciesName}
+                          </div>
+                          <div className="text-[11px] text-[var(--nook-ink-muted)]">
+                            {plant.language} / {stageLabel}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedMode(true);
+                      setCursor(0);
+                      resetLocalCard();
+                    }}
+                    className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                  >
+                    {locale === "pt"
+                      ? `Estudar salvos (${visibleSavedItems.length})`
+                      : `Study saved cards (${visibleSavedItems.length})`}
+                  </button>
+                </div>
               </div>
-              <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                {locale === "pt"
-                  ? "Os outros cartões estão em dia. Quando quiser, revise os que você salvou."
-                  : "All other cards are caught up. Whenever you’re ready, knock out the cards you saved for later."}
-              </p>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSavedMode(true);
-                    setCursor(0);
-                    resetLocalCard();
-                  }}
-                  className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                >
-                  {locale === "pt"
-                    ? `Estudar salvos (${visibleSavedItems.length}) →`
-                    : `Study saved cards (${visibleSavedItems.length}) →`}
-                </button>
-              </div>
-            </>
-          ) : (() => {
+            );
+          })() : (() => {
             const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
             const caughtUpPlants =
               langFilter === "ALL"

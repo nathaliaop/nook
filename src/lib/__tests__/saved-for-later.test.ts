@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { isSameProductionAnswer } from "@/components/study/ProductionFeedbackCard";
 import { buildLockedDefiItemIdSet } from "@/lib/defi-lessons";
+import { KOREADER_UNIT_ID, READER_VOCAB_UNIT_ID } from "@/lib/koreader-study";
 import {
   addSavedForLaterForDate,
   addSavedForLaterId,
@@ -185,5 +186,55 @@ describe("Saved for later queue helpers", () => {
       langFilter: "FR",
     });
     expect(frOnly.map((i) => i.id)).toEqual([defiUnlockedItem.id]);
+  });
+
+  it("keeps saved KOReader and Desk Read vocab cards visible without unitStates entries", () => {
+    const koreaderItem = {
+      id: "koreader:123",
+      unitId: KOREADER_UNIT_ID,
+      language: "FR" as const,
+      exerciseType: "vocab" as const,
+      isQuickEligible: true,
+      payload: {
+        word: "flâner",
+        reading: "",
+        meaning: "to stroll",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+      koreaderMeta: { bcp47: "fr", book: "Le Petit Prince", lookedUpAt: "2026-12-10T00:00:00Z", definitions: [] },
+    };
+    const readerItem = {
+      id: "read-vocab-jp-1",
+      unitId: READER_VOCAB_UNIT_ID,
+      language: "JP" as const,
+      exerciseType: "vocab" as const,
+      isQuickEligible: true,
+      payload: {
+        word: "散歩",
+        reading: "さんぽ",
+        meaning: "a walk",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    };
+
+    const visible = filterUnlockedSavedItems({
+      savedIds: [koreaderItem.id, readerItem.id],
+      allItems: [koreaderItem, readerItem],
+      unitStates: {},
+      langFilter: "ALL",
+    });
+    expect(visible.map((i) => i.id)).toEqual([koreaderItem.id, readerItem.id]);
+
+    const jpOnly = filterUnlockedSavedItems({
+      savedIds: [koreaderItem.id, readerItem.id],
+      allItems: [koreaderItem, readerItem],
+      unitStates: {},
+      langFilter: "JP",
+    });
+    expect(jpOnly.map((i) => i.id)).toEqual([readerItem.id]);
   });
 });
