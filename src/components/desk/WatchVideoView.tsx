@@ -77,7 +77,6 @@ export function WatchVideoView({
   );
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [phrasesOpen, setPhrasesOpen] = useState(false);
   const [readAlongOpen, setReadAlongOpen] = useState(false);
   const [latePasteOverride, setLatePasteOverride] = useState<boolean | null>(null);
   const [lateTranscript, setLateTranscript] = useState("");
@@ -250,59 +249,6 @@ export function WatchVideoView({
           </a>
         </div>
       </div>
-
-      {/* Pre-watch vocab warm-up (above the player so you catch key words live) */}
-      {video.keyPhrases.length > 0 && (
-        <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-          <button
-            type="button"
-            onClick={() => setPhrasesOpen((v) => !v)}
-            aria-expanded={phrasesOpen}
-            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition-colors hover:text-[var(--nook-ink)]"
-          >
-            <span className="font-medium text-[var(--nook-ink)]">
-              {video.language === "JP"
-                ? isPt
-                  ? `Aquecimento antes de assistir (${video.keyPhrases.length})`
-                  : `Pre-watch warm-up (${video.keyPhrases.length})`
-                : `${t.desk.keyWords} (${video.keyPhrases.length})`}
-            </span>
-            <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
-              {phrasesOpen ? "▴" : "▾"}
-            </span>
-          </button>
-
-          {phrasesOpen && (
-            <div className="space-y-2 border-t border-[var(--nook-border)] px-4 py-3 text-xs">
-              {video.keyPhrases.map((kp) => (
-                <div
-                  key={kp.term}
-                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                >
-                  <span
-                    className={`font-medium text-[var(--nook-ink)] ${
-                      video.language === "JP" ? "leading-[2]" : ""
-                    }`}
-                  >
-                    {video.language === "JP" ? (
-                      <RubyText
-                        text={kp.term}
-                        studiedKanji={studiedKanji}
-                        masteredWords={masteredWords}
-                      />
-                    ) : (
-                      kp.term
-                    )}
-                  </span>
-                  <span className="text-[var(--nook-ink-muted)]">
-                    {isPt && kp.meaningPt ? kp.meaningPt : kp.meaning}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Main video + study surface */}
       <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
