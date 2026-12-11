@@ -597,6 +597,8 @@ export function applyStudyEffort(
     remainingLanguagePlantCap?: number;
     languagePlantWateredToday?: number;
     effortMultiplier?: number;
+    uncappedPlantWatering?: boolean;
+    deferDailyComplete?: boolean;
   }
 ): EffortUpdateResult {
   const today = resolveEffectiveStudyDate(currentDaily, now);
@@ -614,11 +616,14 @@ export function applyStudyEffort(
   const isSeparateImmersionBonus =
     exerciseType === "short_read" || exerciseType === "watch_video";
   const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
-  const effectiveDelta = isSeparateImmersionBonus
-    ? delta
-    : Math.min(delta, remainingToday);
+  const effectiveDelta =
+    isSeparateImmersionBonus || options?.uncappedPlantWatering
+      ? delta
+      : Math.min(delta, remainingToday);
   if (!isSeparateImmersionBonus) {
-    daily.effortPoints = Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
+    daily.effortPoints = options?.uncappedPlantWatering
+      ? prevEffort + delta
+      : Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
   }
 
   const multiplier =
@@ -630,6 +635,8 @@ export function applyStudyEffort(
   let plantDelta: number;
   if (isSeparateImmersionBonus) {
     plantDelta = delta;
+  } else if (options?.uncappedPlantWatering) {
+    plantDelta = Math.round(delta * multiplier);
   } else if (options?.languagePlantWateredToday !== undefined) {
     plantDelta = computeTieredPlantWatering(
       delta,
@@ -697,7 +704,12 @@ export function applyStudyEffort(
       }
     }
 
-    if (!isSeparateImmersionBonus && daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
+    if (
+      !isSeparateImmersionBonus &&
+      !options?.deferDailyComplete &&
+      daily.effortPoints >= DAILY_EFFORT_TARGET &&
+      !daily.dailyStageAwarded
+    ) {
       daily.dailyStageAwarded = true;
       justCompletedDay = true;
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
@@ -31,6 +32,7 @@ interface DayCompleteCardProps {
   ) => void;
   canStartTomorrow?: boolean;
   onStartTomorrow?: () => void;
+  allCaughtUp?: boolean;
 }
 
 export function DayCompleteCard({
@@ -41,6 +43,7 @@ export function DayCompleteCard({
   onSelectNextSeed,
   canStartTomorrow,
   onStartTomorrow,
+  allCaughtUp = false,
 }: DayCompleteCardProps) {
   const { t, locale } = useMessages();
   const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
@@ -309,15 +312,32 @@ export function DayCompleteCard({
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-center pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           {canStartTomorrow && onStartTomorrow ? (
-            <button
-              type="button"
-              onClick={onStartTomorrow}
+            <>
+              <button
+                type="button"
+                onClick={onStartTomorrow}
+                className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
+                {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
+              </button>
+              {allCaughtUp && (
+                <Link
+                  href="/desk"
+                  className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                >
+                  {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
+                </Link>
+              )}
+            </>
+          ) : allCaughtUp ? (
+            <Link
+              href="/desk"
               className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
-              {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
-            </button>
+              {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
+            </Link>
           ) : (
             <button
               type="button"

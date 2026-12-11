@@ -196,7 +196,7 @@ export function StudyStream() {
     activeBloomedSpecies,
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
-    reopenDayComplete,
+    markDailyQueueComplete,
     startTomorrowEarly,
     setStarterGardenSeeds,
     recordRep,
@@ -217,24 +217,6 @@ export function StudyStream() {
 
   const [starterJpSeed, setStarterJpSeed] = useState<BotanicalSpeciesId>("camellia");
   const [starterFrSeed, setStarterFrSeed] = useState<BotanicalSpeciesId>("lavender");
-  const [keepStudyingBaseline, setKeepStudyingBaseline] = useState<Record<string, number>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = window.localStorage.getItem("nook_keep_studying_baseline_v1");
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (!parsed || typeof parsed !== "object") return {};
-      const out: Record<string, number> = {};
-      for (const [k, v] of Object.entries(parsed)) {
-        if (typeof v === "number" && Number.isFinite(v) && v > 0) {
-          out[k] = v;
-        }
-      }
-      return out;
-    } catch {
-      return {};
-    }
-  });
 
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
   const audioAutoPlayActive = canListen && Boolean(state.settings.autoPlayAudio);
@@ -631,26 +613,6 @@ export function StudyStream() {
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
-      const isAlreadyDailyDone =
-        state.dailyEffort.studyDate === todayKey &&
-        state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET;
-      if (isAlreadyDailyDone && !effectiveSavedMode && !focusUnitId && regularQueue.length > 0) {
-        const baselineKey = `${todayKey}:${langFilter}`;
-        setKeepStudyingBaseline((prev) => {
-          const existing = prev[baselineKey] ?? 0;
-          if (existing >= regularQueue.length) return prev;
-          const next = { ...prev, [baselineKey]: regularQueue.length };
-          try {
-            window.localStorage.setItem(
-              "nook_keep_studying_baseline_v1",
-              JSON.stringify(next)
-            );
-          } catch {
-            // Ignore storage write errors
-          }
-          return next;
-        });
-      }
       const { unitGraduated } = recordRep(currentItem, isRight);
 
       if (effectiveSavedMode) {
@@ -1246,21 +1208,30 @@ export function StudyStream() {
     }
   };
 
-  const todayEffortForBloom =
-    state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
-  const fullBloomClearedNow =
+  const hasUnlockedUnits = units.some((u) => {
+    if (langFilter !== "ALL" && u.language !== langFilter) return false;
+    const st = state.unitStates[u.id] ?? "locked";
+    return st !== "locked";
+  });
+  const isUnfilteredLanguage = langFilter === "ALL" || studiedLanguages.length === 1;
+  const queueGenuinelyEmpty =
     hydrated &&
-    todayEffortForBloom >= DAILY_EFFORT_TARGET &&
+    (hasLocalCache || cloudSyncReady) &&
+    skippedLoaded &&
+    isUnfilteredLanguage &&
+    hasUnlockedUnits &&
+    !focusUnitId &&
+    !effectiveSavedMode &&
+    visibleSavedItems.length === 0 &&
     queuePhaseCounts.total === 0;
 
+  const isDailyStageAwardedToday =
+    state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
+
   useEffect(() => {
-    if (!fullBloomClearedNow) return;
-    try {
-      window.localStorage.setItem("nook_full_bloom_date_v1", todayKey);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [fullBloomClearedNow, todayKey]);
+    if (!queueGenuinelyEmpty || isDailyStageAwardedToday) return;
+    markDailyQueueComplete();
+  }, [queueGenuinelyEmpty, isDailyStageAwardedToday, markDailyQueueComplete]);
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !skippedLoaded) {
     return (
@@ -1274,26 +1245,13 @@ export function StudyStream() {
     );
   }
 
-  const hasUnlockedUnits = units.some((u) => {
-    if (langFilter !== "ALL" && u.language !== langFilter) return false;
-    const st = state.unitStates[u.id] ?? "locked";
-    return st !== "locked";
-  });
-  const queueGenuinelyEmpty =
-    langFilter === "ALL" &&
-    hasUnlockedUnits &&
-    !focusUnitId &&
-    !effectiveSavedMode &&
-    visibleSavedItems.length === 0 &&
-    queuePhaseCounts.total === 0;
-
   const canStartTomorrow =
     hydrated &&
     canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), DAILY_EFFORT_TARGET, undefined, {
       queueEmpty: queueGenuinelyEmpty,
     });
 
-  if (showDayComplete) {
+  if (showDayComplete || queueGenuinelyEmpty) {
     return (
       <DayCompleteCard
         gardenActive={state.gardenActive}
@@ -1305,6 +1263,7 @@ export function StudyStream() {
         onStartTomorrow={() => {
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
+        allCaughtUp={queuePhaseCounts.total === 0}
       />
     );
   }
@@ -1334,59 +1293,28 @@ export function StudyStream() {
     : "sprint";
   const overrides = currentItem ? state.reviewStates[currentItem.id]?.customOverrides : undefined;
 
-  const todayEffort =
-    state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
-  const dailyRatio = Math.min(1, Math.max(0, todayEffort / DAILY_EFFORT_TARGET));
-  const dailyDone = dailyRatio >= 1;
-  const keepBaselineKey = `${todayKey}:${langFilter}`;
-  const keepBaseline = Math.max(
-    keepStudyingBaseline[keepBaselineKey] ?? 0,
-    queuePhaseCounts.total
-  );
-  const keepCleared = Math.max(0, keepBaseline - queuePhaseCounts.total);
-  const clearedNow = dailyDone && queuePhaseCounts.total === 0;
-  let storedFullBloomDate: string | null = null;
-  if (typeof window !== "undefined") {
-    try {
-      storedFullBloomDate = window.localStorage.getItem("nook_full_bloom_date_v1");
-    } catch {
-      storedFullBloomDate = null;
-    }
-  }
-  const isFullBloomTier =
-    (dailyDone && (clearedNow || storedFullBloomDate === todayKey)) ||
-    (queueGenuinelyEmpty && todayEffort > 0);
-  const isBloomingBonus = dailyDone && !isFullBloomTier && queuePhaseCounts.total > 0;
-  const keepProgressRatio = isFullBloomTier
+  const cardsDoneToday = state.settings.studyCalendar?.[todayKey]?.cardsReviewed ?? 0;
+  const cardsRemaining = queuePhaseCounts.total;
+  const totalForDay = cardsDoneToday + cardsRemaining;
+  const dailyDone = cardsRemaining === 0 && (cardsDoneToday > 0 || isDailyStageAwardedToday);
+  const dailyRatio = dailyDone
     ? 1
-    : keepBaseline > 0
-      ? Math.min(1, Math.max(0, keepCleared / keepBaseline))
+    : totalForDay > 0
+      ? Math.min(0.99, Math.max(0, cardsDoneToday / totalForDay))
       : 0;
-  // Reserve a visible ~40-degree gap until actually done (both in Daily Goal and in Blooming lap)
-  const dailyRingFillRatio = isFullBloomTier
+  // Reserve a visible ~40-degree gap until all today's cards are finished
+  const dailyRingFillRatio = dailyDone
     ? 1
-    : isBloomingBonus
-      ? keepProgressRatio === 0
-        ? 0
-        : Math.min(0.9, Math.max(0.08, keepProgressRatio * 0.9))
-      : dailyRatio === 0
-        ? 0
-        : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
+    : dailyRatio === 0
+      ? 0
+      : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
   const dailyRingCircumference = 2 * Math.PI * 11.5;
   const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
-  const dailyPhrase = isFullBloomTier
+  const dailyPhrase = dailyDone
     ? locale === "pt"
-      ? "Em flor"
-      : "Full bloom"
-    : isBloomingBonus
-      ? keepProgressRatio === 0
-        ? locale === "pt"
-          ? "Brotando"
-          : "Budding"
-        : locale === "pt"
-          ? "Florescendo"
-          : "Blooming"
-      : getLocalizedDailyPhrase(todayEffort, locale);
+      ? "Concluído hoje"
+      : "Done for today"
+    : getLocalizedDailyPhrase(Math.round(dailyRatio * DAILY_EFFORT_TARGET), locale);
   const sprintRightCount = currentItem
     ? Math.min(
         SPRINT_MASTERY_THRESHOLD,
@@ -1547,10 +1475,8 @@ export function StudyStream() {
           <Link
             href="/garden"
             title={
-              isBloomingBonus
-                ? locale === "pt"
-                  ? `${dailyPhrase} (${keepCleared}/${keepBaseline} restantes concluídos)`
-                  : `${dailyPhrase} (${keepCleared}/${keepBaseline} remaining cleared)`
+              totalForDay > 0
+                ? `${dailyPhrase} (${cardsDoneToday}/${totalForDay})`
                 : undefined
             }
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
@@ -1585,108 +1511,13 @@ export function StudyStream() {
                 )}
               </svg>
               <svg
-                width={isFullBloomTier ? "18" : "16"}
-                height={isFullBloomTier ? "18" : "16"}
+                width="16"
+                height="16"
                 viewBox="0 0 64 64"
                 fill="none"
                 className="absolute inset-0 m-auto"
               >
-                {isFullBloomTier ? (
-                  <>
-                    {/* Upright blush tulip bloom with sage stem and leaves */}
-                    <path
-                      d="M32 34 V54"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="3.4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M32 48 C23 47 17 41 16 34 C23 35 29 40 32 48 Z"
-                      fill="var(--nook-accent-soft)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2.6"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M32 50 C41 49 47 43 48 36 C41 37 35 42 32 50 Z"
-                      fill="var(--nook-accent-soft)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2.6"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M18 22 C18 33 24 38 32 38 C40 38 46 33 46 22 C46 15 41 11 37 15 L32 10 L27 15 C23 11 18 15 18 22 Z"
-                      fill="var(--nook-blush-soft)"
-                      stroke="var(--nook-blush)"
-                      strokeWidth="2.8"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M25 18 C27 25 29 31 32 37 C35 31 37 25 39 18"
-                      stroke="var(--nook-blush)"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      opacity="0.75"
-                    />
-                  </>
-                ) : isBloomingBonus ? (
-                  <>
-                    {/* Hybrid upright tulip progression: 0% stem+leaves -> 25% green bud -> 50% blush bud -> 75% opening tulip -> 100% full bloom */}
-                    <path
-                      d={keepProgressRatio >= 0.75 ? "M32 54 V34" : "M32 54 V35"}
-                      stroke="var(--nook-accent)"
-                      strokeWidth="3.4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M32 48 C23 47 17 41 16 34 C23 35 29 40 32 48 Z"
-                      fill="var(--nook-accent-soft)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2.6"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M32 50 C41 49 47 43 48 36 C41 37 35 42 32 50 Z"
-                      fill="var(--nook-accent-soft)"
-                      stroke="var(--nook-accent)"
-                      strokeWidth="2.6"
-                      strokeLinejoin="round"
-                    />
-                    {keepProgressRatio >= 0.75 ? (
-                      <path
-                        d="M21 23 C21 33 25.5 38 32 38 C38.5 38 43 33 43 23 C43 16 39 12 35.5 15.5 L32 11 L28.5 15.5 C25 12 21 16 21 23 Z"
-                        fill="var(--nook-blush-soft)"
-                        stroke="var(--nook-blush)"
-                        strokeWidth="2.8"
-                        strokeLinejoin="round"
-                      />
-                    ) : keepProgressRatio >= 0.5 ? (
-                      <path
-                        d="M25 25 C25 33 28 37 32 37 C36 37 39 33 39 25 C39 19 36 15 32 13 C28 15 25 19 25 25 Z"
-                        fill="var(--nook-blush-soft)"
-                        stroke="var(--nook-blush)"
-                        strokeWidth="2.8"
-                        strokeLinejoin="round"
-                      />
-                    ) : keepProgressRatio >= 0.25 ? (
-                      <>
-                        <path
-                          d="M26 26 C26 34 28.5 37 32 37 C35.5 37 38 34 38 26 C38 20 35 16 32 14 C29 16 26 20 26 26 Z"
-                          fill="var(--nook-accent-soft)"
-                          stroke="var(--nook-accent)"
-                          strokeWidth="2.8"
-                          strokeLinejoin="round"
-                        />
-                        <path
-                          d="M30 22 C31 19 33 19 34 22"
-                          stroke="var(--nook-blush)"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
-                      </>
-                    ) : null}
-                  </>
-                ) : dailyRatio < 0.35 ? (
+                {dailyRatio < 0.35 ? (
                   <>
                     <path
                       d="M20 46c4-2 8-3 12-3s8 1 12 3"
@@ -1761,19 +1592,6 @@ export function StudyStream() {
               {dailyPhrase}
             </span>
           </Link>
-
-          {dailyDone && !showDayComplete && Boolean(currentItem) && (
-            <button
-              type="button"
-              onClick={() => {
-                if (effectiveSavedMode) setSavedMode(false);
-                reopenDayComplete();
-              }}
-              className="inline-flex items-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85"
-            >
-              {locale === "pt" ? "Encerrar hoje" : "Wrap up"}
-            </button>
-          )}
         </div>
       </div>
 
@@ -2015,10 +1833,10 @@ export function StudyStream() {
               <div className="space-y-5 py-1">
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-[var(--nook-accent)]">
-                    {isFullBloomTier || dailyDone
+                    {dailyDone
                       ? locale === "pt"
-                        ? "Em flor"
-                        : "Full bloom"
+                        ? "Concluído hoje"
+                        : "Done for today"
                       : locale === "pt"
                         ? "Tudo em dia"
                         : "All caught up"}
@@ -2094,10 +1912,10 @@ export function StudyStream() {
               <div className="space-y-5 py-1">
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-[var(--nook-accent)]">
-                    {isFullBloomTier
+                    {dailyDone
                       ? locale === "pt"
-                        ? "Em flor"
-                        : "Full bloom"
+                        ? "Concluído hoje"
+                        : "Done for today"
                       : locale === "pt"
                         ? "Tudo em dia"
                         : "All caught up"}

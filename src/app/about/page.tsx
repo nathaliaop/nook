@@ -236,7 +236,7 @@ export default function AboutPage() {
               {locale === "pt" ? "Meta diária de cartões" : "Daily card goal"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              {locale === "pt" ? "300 pts (+150 bônus)" : "300 pts (+150 bonus)"}
+              {locale === "pt" ? "Todos os cartões do dia" : "All due and new cards"}
             </span>
           </div>
 

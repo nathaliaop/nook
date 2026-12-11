@@ -62,7 +62,7 @@ function computeBarWidths(counts: number[], total: number): number[] {
 }
 
 export function GardenCardStats() {
-  const { state, allItems, langFilter, aiAllowed, isAdmin, koreaderCards, nowMs } = useNook();
+  const { state, allItems, langFilter, studiedLanguages, aiAllowed, isAdmin, koreaderCards, nowMs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
   const isLightTheme = state.settings.theme === "light";
@@ -167,7 +167,9 @@ export function GardenCardStats() {
       const rev = state.reviewStates[item.id];
       const isUnseen = isNewStudyItem(rev);
       if (langFilter !== "ALL" && item.language !== langFilter) {
-        if (isUnseen) otherLangUnseen += 1;
+        if (isUnseen && studiedLanguages.includes(item.language)) {
+          otherLangUnseen += 1;
+        }
         continue;
       }
       totalCurriculum += 1;
@@ -186,7 +188,7 @@ export function GardenCardStats() {
     }
 
     const dailyPace =
-      langFilter !== "ALL" && otherLangUnseen > 0
+      langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangUnseen > 0
         ? DAILY_NEW_CARDS_CAP / 2
         : DAILY_NEW_CARDS_CAP;
     const daysToIntroduce = Math.ceil(unseenCount / dailyPace);
@@ -213,7 +215,7 @@ export function GardenCardStats() {
           : `~${months.toFixed(1)} mo`;
 
     return { done: false as const, monthLabel, durationLabel };
-  }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, nowMs, isPt]);
+  }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, studiedLanguages, nowMs, isPt]);
 
   const externalStats = useMemo(() => {
     if (!showExternal || koreaderSync.languages.length === 0) {

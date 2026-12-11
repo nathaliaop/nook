@@ -269,7 +269,7 @@ export const PT_MESSAGES: Messages = {
     livingGardenBody:
       "O estudo diário faz suas plantas de JP e FR crescerem (6 a 12 dias até florir). Nunca murcham.",
     livingGardenEffortNote:
-      "300 pts/dia com cartões (5 pts rápido, 10 pts completo). A 1ª leitura e o 1º vídeo do dia somam +150 pts cada, fora do limite diário (600 pts por estágio).",
+      "Cada cartão rega sua planta (5 pts reconhecimento, 10 pts produção). Leituras e vídeos somam +150 pts cada até 2× por semana (600 pts por estágio).",
     togglesTitle: "Filtros de estudo",
     togglesBody:
       "Só rápidos pula exercícios de digitação e escrita de kanji. Desative Posso falar ou Posso ouvir quando precisar.",

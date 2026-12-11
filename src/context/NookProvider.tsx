@@ -304,6 +304,7 @@ interface NookContextValue {
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
   reopenDayComplete: () => void;
+  markDailyQueueComplete: () => void;
   startTomorrowEarly: (options?: { queueEmpty?: boolean }) => string | null;
   setStarterGardenSeeds: (
     jpSpecies: BotanicalSpeciesId,
@@ -1762,6 +1763,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             plantWateringMultiplier,
             languagePlantWateredToday,
             effortMultiplier: getActiveEffortMultiplier(now),
+            uncappedPlantWatering: true,
+            deferDailyComplete: true,
           }
         )
       : {
@@ -2190,6 +2193,48 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const reopenDayComplete = useCallback(() => {
     setDayJustCompleted(true);
   }, []);
+
+  const markDailyQueueComplete = useCallback(() => {
+    const prev = stateRef.current;
+    const now = new Date();
+    const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
+    const alreadyAwarded =
+      prev.dailyEffort.studyDate === today && prev.dailyEffort.dailyStageAwarded;
+    if (alreadyAwarded) return;
+
+    const nowIso = now.toISOString();
+    const nextDailyEffort: NookStoreState["dailyEffort"] = {
+      studyDate: today,
+      effortPoints: prev.dailyEffort.studyDate === today ? prev.dailyEffort.effortPoints : 0,
+      dailyStageAwarded: true,
+    };
+    const nextCalendar = recordStudyCalendarEffort(prev.settings.studyCalendar, today, {
+      effortPoints: nextDailyEffort.effortPoints,
+      dailyGoalReached: true,
+    });
+    const nextSettings: UserSettings = {
+      ...prev.settings,
+      studyCalendar: nextCalendar,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      dailyEffort: nextDailyEffort,
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: nextDailyEffort },
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["study_calendar"],
+      },
+    ]);
+  }, [persistCloudMutations]);
 
   const startTomorrowEarly = (options?: { queueEmpty?: boolean }): string | null => {
     const prev = stateRef.current;
@@ -4013,6 +4058,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
         reopenDayComplete,
+        markDailyQueueComplete,
         startTomorrowEarly,
         setStarterGardenSeeds,
         recordStudyTime,

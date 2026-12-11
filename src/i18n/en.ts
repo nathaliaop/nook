@@ -513,7 +513,7 @@ export const EN_MESSAGES: Messages = {
     livingGardenBody:
       "Daily study grows your JP and FR plants (6 to 12 days to Full Bloom). Plants never wilt.",
     livingGardenEffortNote:
-      "300 pts/day from cards (5 pts quick, 10 pts full). First Read and first Video of the day each add +150 pts outside the daily cap (600 pts per stage).",
+      "Every card waters your plant (5 pts recall, 10 pts production). Readings and videos add +150 pts each up to 2× per week (600 pts per stage).",
     togglesTitle: "Study filters",
     togglesBody:
       "Quick only skips typed and kanji writing cards. Toggle Can speak or Can listen anytime.",
