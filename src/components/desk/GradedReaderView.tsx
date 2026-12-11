@@ -1459,9 +1459,14 @@ export function GradedReaderView({
       setCompletionBanner({
         message:
           locale === "pt"
-            ? `Concluído! ${speciesName} floresceu no seu Jardim.`
-            : `Finished! A ${speciesName} bloomed in your Garden.`,
+            ? `${speciesName} floresceu no seu Jardim.`
+            : `A ${speciesName} bloomed in your Garden.`,
         bloomSpecies: res.bookBloomSpecies,
+      });
+    } else if (isBook) {
+      setCompletionBanner({
+        message: "",
+        bloomSpecies: null,
       });
     }
   };
@@ -1491,9 +1496,14 @@ export function GradedReaderView({
           setCompletionBanner({
             message:
               locale === "pt"
-                ? `Concluído! ${speciesName} floresceu no seu Jardim.`
-                : `Finished! A ${speciesName} bloomed in your Garden.`,
+                ? `${speciesName} floresceu no seu Jardim.`
+                : `A ${speciesName} bloomed in your Garden.`,
             bloomSpecies: res.bookBloomSpecies,
+          });
+        } else {
+          setCompletionBanner({
+            message: "",
+            bloomSpecies: null,
           });
         }
       }
@@ -2053,8 +2063,53 @@ export function GradedReaderView({
           />
         )}
 
-        {/* Completion celebration banner */}
-        {completionBanner && (
+        {/* Completion celebration card (mini-books) or banner (short reads) */}
+        {completionBanner && isBook && (
+          <div className="space-y-3 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-5 text-center">
+            <div className="flex justify-center">
+              {completionBanner.bloomSpecies ? (
+                <SpecimenSvg
+                  speciesId={completionBanner.bloomSpecies}
+                  tier={1}
+                  className="h-12 w-12"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-sm font-semibold text-[var(--nook-accent)]"
+                >
+                  ✓
+                </span>
+              )}
+            </div>
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? "Você concluiu o minilivro"
+                  : "You finished the mini-book"}
+              </div>
+              <div className="text-xs text-[var(--nook-ink-muted)]">
+                {reading.chapters.length}/{reading.chapters.length}{" "}
+                {locale === "pt" ? "capítulos lidos" : "chapters read"}
+              </div>
+              {completionBanner.message && (
+                <div className="text-xs font-medium text-[var(--nook-accent)]">
+                  {completionBanner.message}
+                </div>
+              )}
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+              >
+                {t.desk.backToShelf}
+              </button>
+            </div>
+          </div>
+        )}
+        {completionBanner && !isBook && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-3 text-xs text-[var(--nook-accent)]">
             <div className="flex items-center gap-3">
               {completionBanner.bloomSpecies && (
