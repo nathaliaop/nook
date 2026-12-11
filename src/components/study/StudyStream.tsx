@@ -419,22 +419,10 @@ export function StudyStream() {
     const filtered = studyQueue.filter(
       (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
     );
-    const stabilized =
-      sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0
-        ? filtered
-        : stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
-    if (focusUnitId) return stabilized;
-    const due: StudyItem[] = [];
-    const unseen: StudyItem[] = [];
-    for (const item of stabilized) {
-      if (isNewStudyItem(state.reviewStates[item.id])) {
-        unseen.push(item);
-      } else {
-        due.push(item);
-      }
-    }
-    return [...due, ...unseen];
-  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey, focusUnitId, state.reviewStates]);
+    return sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0
+      ? filtered
+      : stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
+  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey]);
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
   const queuePhaseCounts = useMemo(() => {
     let due = 0;
@@ -482,17 +470,10 @@ export function StudyStream() {
         return idx;
       }
     }
-    const restrictToDue = !effectiveSavedMode && !focusUnitId && queuePhaseCounts.due > 0;
-    if (restrictToDue) {
-      return cursor % queuePhaseCounts.due;
-    }
     return cursor % activeQueue.length;
   }, [
     activeQueue,
     pendingUndoItemId,
-    effectiveSavedMode,
-    focusUnitId,
-    queuePhaseCounts.due,
     effectivePinnedId,
     cursor,
   ]);

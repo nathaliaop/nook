@@ -1914,4 +1914,32 @@ describe("FSRS binary scheduler & queue", () => {
     expect(weaveNewIntoReviews([], ["N0", "N1"])).toEqual(["N0", "N1"]);
     expect(weaveNewIntoReviews(["D0", "D1"], [])).toEqual(["D0", "D1"]);
   });
+
+  it("does not immediately resurface a Right-graded 1-day card when studying tomorrow early", () => {
+    // 23:18 America/Sao_Paulo on 2026-12-10, while effectiveStudyDate is already 2026-12-11
+    const now = new Date("2026-12-11T02:18:00.000Z"); // 23:18 BRT on Dec 10
+    const effectiveStudyDate = "2026-12-11";
+    const cardItem = items[0];
+
+    const graded = gradeBinaryReview(undefined, cardItem.id, true, {
+      unitStatus: "sprint",
+      now,
+      effectiveStudyDate,
+      timeZone: "America/Sao_Paulo",
+    });
+
+    expect(studyDateForTimestamp(new Date(graded.fsrsCard.due), "America/Sao_Paulo") > effectiveStudyDate).toBe(true);
+
+    const nextQueue = buildStudyQueue({
+      units,
+      unitStates: { "mnn-33": "sprint" },
+      items: [cardItem],
+      reviewStates: { [cardItem.id]: graded },
+      langFilter: "ALL",
+      quickOnly: false,
+      effectiveStudyDate,
+      now,
+    });
+    expect(nextQueue).toEqual([]);
+  });
 });

@@ -1622,10 +1622,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           prev.settings.defiVocabPrepLessons
         )
       : rawUnitStatus;
+    const effectiveStudyDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
       isBacklogTrickle: effectiveStatus === "maintenance",
       unitStatus: effectiveStatus,
       now,
+      effectiveStudyDate,
     });
 
     const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };

@@ -462,7 +462,13 @@ export function gradeBinaryReview(
   existing: ReviewState | undefined,
   itemId: string,
   isRight: boolean,
-  options?: { isBacklogTrickle?: boolean; unitStatus?: UnitStatus; now?: Date }
+  options?: {
+    isBacklogTrickle?: boolean;
+    unitStatus?: UnitStatus;
+    now?: Date;
+    effectiveStudyDate?: string;
+    timeZone?: string;
+  }
 ): ReviewState {
   const now = options?.now ?? new Date();
   const nowIso = now.toISOString();
@@ -484,6 +490,20 @@ export function gradeBinaryReview(
     nextCard.scheduled_days = Math.max(nextCard.scheduled_days, 32);
     nextCard.stability = Math.max(nextCard.stability, 32);
     nextCard.due = new Date(now.getTime() + thirtyTwoDaysMs);
+  }
+
+  // When studying tomorrow early (22:00-23:59, effectiveStudyDate === tomorrow),
+  // a 1-day FSRS Review interval anchored on today's `now` lands on tomorrow's date,
+  // which is <= effectiveStudyDate and would make the card immediately due again twice in a row.
+  // Shift such Review due dates forward by 1 day so they land strictly after effectiveStudyDate.
+  if (isRight && nextCard.state === State.Review && options?.effectiveStudyDate) {
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    for (let guard = 0; guard < 2; guard += 1) {
+      if (studyDateForTimestamp(nextCard.due, options.timeZone) > options.effectiveStudyDate) {
+        break;
+      }
+      nextCard.due = new Date(nextCard.due.getTime() + oneDayMs);
+    }
   }
 
   const effectiveUnitStatus =
