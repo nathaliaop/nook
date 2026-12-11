@@ -433,12 +433,47 @@ export interface UserSettings {
   pinnedStudyCards?: Record<string, string>;
   /** Optional single active lesson (unitId or "defi-X:subIndex") starred for 2:1 priority in Study. */
   priorityLessonId?: string;
+  /** Unsent Desk essay and voice-chat drafts synced across devices (newest timestamp wins per language). */
+  deskDrafts?: DeskDraftsState;
   /** Personal weekly Google Docs auto-sync schedule (day and hour in Brasília time). */
   weeklyDocSync?: WeeklyDocSyncSchedule;
   /** Dated study calendar history (daily effort, cards reviewed, dated reads and watched videos). */
   studyCalendar?: StudyCalendarLog;
   /** Auto-logged recent Ask nook chats (last 30) plus starred favorites kept indefinitely. */
   askLogs?: AskLogEntry[];
+}
+
+export interface EssayDraftEntry {
+  text: string;
+  updatedAt: string;
+}
+
+export interface ChatDraftMessage {
+  role: "assistant" | "user";
+  text: string;
+}
+
+export interface ChatDraftEntry {
+  activeTopic: string;
+  activeGrammar?: string;
+  activeCategory: "favorites" | "grammar" | "challenge" | "custom";
+  messages: ChatDraftMessage[];
+  pronunciationNotes: string[];
+  userTurnCount: number;
+  turnLimit: number;
+  shouldWrapUp: boolean;
+  savedAt: string;
+}
+
+export interface ClearedChatDraftTombstone {
+  clearedAt: string;
+}
+
+export type ChatDraftSlot = ChatDraftEntry | ClearedChatDraftTombstone;
+
+export interface DeskDraftsState {
+  essays?: Partial<Record<Language, EssayDraftEntry>>;
+  chats?: Partial<Record<Language, ChatDraftSlot>>;
 }
 
 export interface AskLogMessage {

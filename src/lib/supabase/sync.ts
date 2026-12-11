@@ -19,6 +19,7 @@ import {
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
+import { mergeDeskDrafts } from "@/lib/desk-drafts";
 import {
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
@@ -794,6 +795,9 @@ export async function loadOrBootstrapCloudState(
         priorityLessonId: decodedSaved
           ? decodedSaved.priorityLessonId
           : localState.settings.priorityLessonId,
+        deskDrafts: decodedSaved
+          ? mergeDeskDrafts(localState.settings.deskDrafts, decodedSaved.deskDrafts)
+          : localState.settings.deskDrafts,
         weeklyDocSync:
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
@@ -1162,7 +1166,7 @@ export async function upsertUserSettings(
   settings: UserSettings,
   onlyColumns?: readonly string[],
   options?: {
-    savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId";
+    savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts";
   }
 ) {
   const row: Record<string, unknown> = {
@@ -1186,7 +1190,8 @@ export async function upsertUserSettings(
     saved_for_later: encodeSavedForLaterForDb(
       settings.savedForLater,
       settings.pinnedStudyCards,
-      settings.priorityLessonId
+      settings.priorityLessonId,
+      settings.deskDrafts
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
@@ -1214,7 +1219,7 @@ export async function upsertUserSettings(
 
     // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
     // before updating so an unsynced second device never clobbers same-day entries
-    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId).
+    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId vs deskDrafts).
     const needCalendarMerge = "study_calendar" in partialRow;
     const needSavedMerge =
       "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
@@ -1257,10 +1262,15 @@ export async function upsertUserSettings(
                 options.savedForLaterField === "priorityLessonId"
                   ? settings.priorityLessonId
                   : cloudDecoded.priorityLessonId;
+              const nextDrafts =
+                options.savedForLaterField === "deskDrafts"
+                  ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
+                  : cloudDecoded.deskDrafts;
               partialRow.saved_for_later = encodeSavedForLaterForDb(
                 nextSaved,
                 nextPinned,
-                nextPriority
+                nextPriority,
+                nextDrafts
               );
             }
           }

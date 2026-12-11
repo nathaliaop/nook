@@ -1,6 +1,7 @@
 import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
+import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import { isKoreaderStudyItem, isReaderVocabStudyItem } from "@/lib/koreader-study";
-import type { Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
+import type { DeskDraftsState, Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
 
@@ -74,14 +75,15 @@ export function sanitizePriorityLessonId(raw: unknown): string | undefined {
 }
 
 /**
- * Encode `savedForLater`, `pinnedStudyCards`, and optional `priorityLessonId` inside the existing
- * `user_settings.saved_for_later` JSONB column without requiring a DB migration.
+ * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, and optional `deskDrafts`
+ * inside the existing `user_settings.saved_for_later` JSONB column without requiring a DB migration.
  * Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
   savedForLater?: SavedForLaterState,
   pinnedStudyCards?: Record<string, string>,
-  priorityLessonId?: string
+  priorityLessonId?: string,
+  deskDrafts?: DeskDraftsState
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (savedForLater && savedForLater.ids.length > 0) {
@@ -96,6 +98,10 @@ export function encodeSavedForLaterForDb(
   if (cleanPriority) {
     payload.priorityLessonId = cleanPriority;
   }
+  const cleanDrafts = sanitizeDeskDrafts(deskDrafts);
+  if (cleanDrafts) {
+    payload.deskDrafts = cleanDrafts;
+  }
   return payload;
 }
 
@@ -103,6 +109,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   savedForLater?: SavedForLaterState;
   pinnedStudyCards?: Record<string, string>;
   priorityLessonId?: string;
+  deskDrafts?: DeskDraftsState;
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
@@ -113,10 +120,15 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizePriorityLessonId((raw as { priorityLessonId?: unknown }).priorityLessonId)
       : undefined;
+  const deskDrafts =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizeDeskDrafts((raw as { deskDrafts?: unknown }).deskDrafts)
+      : undefined;
   return {
     savedForLater,
     pinnedStudyCards,
     ...(priorityLessonId ? { priorityLessonId } : {}),
+    ...(deskDrafts ? { deskDrafts } : {}),
   };
 }
 

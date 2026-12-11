@@ -27,7 +27,7 @@ export type OfflineMutation =
       kind: "upsert_settings";
       settings: UserSettings;
       columns?: string[];
-      savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId";
+      savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts";
     }
   | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }
   | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }

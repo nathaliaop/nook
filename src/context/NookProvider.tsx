@@ -146,13 +146,16 @@ import {
   sprinkleKoreaderItems,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
+import { sanitizeChatDraftSlot, sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type {
   AskLogEntry,
   BotanicalSpeciesId,
+  ChatDraftEntry,
   ChatTtsProvider,
   CompositionEntry,
   CurriculumUnit,
+  DeskDraftsState,
   EssayGradingResult,
   GardenActiveState,
   GardenBloomEvent,
@@ -337,6 +340,8 @@ interface NookContextValue {
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => void;
   setPriorityLesson: (lessonId: string | null) => void;
+  saveEssayDraft: (language: Language, text: string, updatedAt?: string) => void;
+  saveChatDraft: (language: Language, draft: ChatDraftEntry | null, timestamp?: string) => void;
   toggleTheme: () => void;
   setStudyLanguages: (mode: StudyLanguageMode) => void;
   setShowAllLang: (v: boolean) => void;
@@ -2803,6 +2808,85 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const saveEssayDraft = useCallback(
+    (language: Language, text: string, updatedAt?: string) => {
+      const prev = stateRef.current;
+      const nowIso = updatedAt ?? new Date().toISOString();
+      const prevEntry = prev.settings.deskDrafts?.essays?.[language];
+      if (prevEntry && prevEntry.text === text) return;
+
+      const nextDrafts: DeskDraftsState = {
+        ...prev.settings.deskDrafts,
+        essays: {
+          ...prev.settings.deskDrafts?.essays,
+          [language]: { text, updatedAt: nowIso },
+        },
+      };
+      const cleanDrafts = sanitizeDeskDrafts(nextDrafts);
+      const nextSettings: UserSettings = {
+        ...prev.settings,
+        ...(cleanDrafts ? { deskDrafts: cleanDrafts } : {}),
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "deskDrafts",
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const saveChatDraft = useCallback(
+    (language: Language, draft: ChatDraftEntry | null, timestamp?: string) => {
+      const prev = stateRef.current;
+      const nowIso = timestamp ?? new Date().toISOString();
+      const nextSlot = draft
+        ? sanitizeChatDraftSlot({ ...draft, savedAt: draft.savedAt || nowIso })
+        : { clearedAt: nowIso };
+      if (!nextSlot) return;
+
+      const prevSlot = prev.settings.deskDrafts?.chats?.[language];
+      if (prevSlot && JSON.stringify(prevSlot) === JSON.stringify(nextSlot)) return;
+
+      const nextDrafts: DeskDraftsState = {
+        ...prev.settings.deskDrafts,
+        chats: {
+          ...prev.settings.deskDrafts?.chats,
+          [language]: nextSlot,
+        },
+      };
+      const cleanDrafts = sanitizeDeskDrafts(nextDrafts);
+      const nextSettings: UserSettings = {
+        ...prev.settings,
+        ...(cleanDrafts ? { deskDrafts: cleanDrafts } : {}),
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "deskDrafts",
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
   const toggleTheme = () => {
     const prev = stateRef.current;
     const nextSettings = {
@@ -3947,6 +4031,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         toggleDefiLessonStudied,
         setDefiLessonMode,
         setPriorityLesson,
+        saveEssayDraft,
+        saveChatDraft,
         toggleTheme,
         setStudyLanguages,
         setShowAllLang,

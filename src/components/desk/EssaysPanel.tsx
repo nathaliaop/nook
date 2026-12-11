@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -189,6 +189,7 @@ export function EssaysPanel() {
     allItems,
     langFilter,
     saveComposition,
+    saveEssayDraft,
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
@@ -248,20 +249,64 @@ export function EssaysPanel() {
     grading: EssayGradingResult;
   } | null>(null);
 
+  const draftUpdatedAtRef = useRef<Record<Language, number>>({ JP: -1, FR: -1 });
+  const pendingCloudDraftsRef = useRef<
+    Partial<Record<Language, { text: string; updatedAt: string }>>
+  >({});
+  const cloudSaveTimerRef = useRef<number | null>(null);
+  const cloudEssays = state.settings.deskDrafts?.essays;
+
+  const flushPendingCloudDrafts = useCallback(() => {
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+      cloudSaveTimerRef.current = null;
+    }
+    const pending = pendingCloudDraftsRef.current;
+    pendingCloudDraftsRef.current = {};
+    for (const lang of ["JP", "FR"] as const) {
+      const entry = pending[lang];
+      if (entry) {
+        saveEssayDraft(lang, entry.text, entry.updatedAt);
+      }
+    }
+  }, [saveEssayDraft]);
+
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        const jpDraft = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}JP`) ?? "").slice(
-          0,
-          AI_INPUT_LIMITS.essayChars
-        );
-        const frDraft = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}FR`) ?? "").slice(
-          0,
-          AI_INPUT_LIMITS.essayChars
-        );
-        setDrafts({ JP: jpDraft, FR: frDraft });
+        const nextDrafts: Record<Language, string> = { JP: "", FR: "" };
+        for (const lang of ["JP", "FR"] as const) {
+          const localText = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}`) ?? "").slice(
+            0,
+            AI_INPUT_LIMITS.essayChars
+          );
+          const localTsRaw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`);
+          const localTs = localTsRaw && Number.isFinite(Date.parse(localTsRaw))
+            ? Date.parse(localTsRaw)
+            : localText.length > 0
+              ? 0
+              : -1;
+
+          const cloudEntry = cloudEssays?.[lang];
+          const cloudTs =
+            cloudEntry && Number.isFinite(Date.parse(cloudEntry.updatedAt))
+              ? Date.parse(cloudEntry.updatedAt)
+              : -1;
+
+          if (cloudEntry && cloudTs > localTs) {
+            const clampedCloud = cloudEntry.text.slice(0, AI_INPUT_LIMITS.essayChars);
+            nextDrafts[lang] = clampedCloud;
+            draftUpdatedAtRef.current[lang] = cloudTs;
+            window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}`, clampedCloud);
+            window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`, cloudEntry.updatedAt);
+          } else {
+            nextDrafts[lang] = localText;
+            draftUpdatedAtRef.current[lang] = localTs;
+          }
+        }
+        setDrafts(nextDrafts);
 
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
         if (rawSession) {
@@ -276,7 +321,55 @@ export function EssaysPanel() {
     return () => {
       cancelled = true;
     };
+    // Initial hydration only; subsequent cloud updates are handled in the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Adopt newer cloud essay drafts when syncing from another device
+  useEffect(() => {
+    if (!draftsLoaded || !cloudEssays) return;
+    let changed = false;
+    const updates: Partial<Record<Language, string>> = {};
+    for (const lang of ["JP", "FR"] as const) {
+      if (pendingCloudDraftsRef.current[lang]) continue;
+      const cloudEntry = cloudEssays[lang];
+      if (!cloudEntry) continue;
+      const cloudTs = Date.parse(cloudEntry.updatedAt);
+      if (!Number.isFinite(cloudTs) || cloudTs <= draftUpdatedAtRef.current[lang]) continue;
+      const clampedCloud = cloudEntry.text.slice(0, AI_INPUT_LIMITS.essayChars);
+      draftUpdatedAtRef.current[lang] = cloudTs;
+      updates[lang] = clampedCloud;
+      changed = true;
+      try {
+        window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}`, clampedCloud);
+        window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`, cloudEntry.updatedAt);
+      } catch {
+        // Ignore quota errors
+      }
+    }
+    if (changed) {
+      setDrafts((prev) => ({ ...prev, ...updates }));
+    }
+  }, [cloudEssays, draftsLoaded]);
+
+  // Flush any debounced essay draft edits when hiding tab, closing PWA, or unmounting
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushPendingCloudDrafts();
+      }
+    };
+    const handlePageHide = () => {
+      flushPendingCloudDrafts();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      flushPendingCloudDrafts();
+    };
+  }, [flushPendingCloudDrafts]);
 
   const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
   const essayText = drafts[activeLang];
@@ -284,15 +377,33 @@ export function EssaysPanel() {
   const isComposingRef = useRef(false);
   const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
 
-  const updateEssayText = (value: string) => {
+  const updateEssayText = (value: string, options?: { immediate?: boolean }) => {
     const clamped = clampToCharLimit(value, AI_INPUT_LIMITS.essayChars);
+    const nowIso = new Date().toISOString();
+    const nowMs = Date.parse(nowIso);
+    draftUpdatedAtRef.current[activeLang] = nowMs;
     setDrafts((prev) => ({ ...prev, [activeLang]: clamped.text }));
     essayLimitWarning.notifyValueLength(clamped.text.length);
     try {
       window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, clamped.text);
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}_updated_at`, nowIso);
     } catch {
       // Ignore quota errors
     }
+
+    if (options?.immediate) {
+      delete pendingCloudDraftsRef.current[activeLang];
+      saveEssayDraft(activeLang, clamped.text, nowIso);
+      return;
+    }
+
+    pendingCloudDraftsRef.current[activeLang] = { text: clamped.text, updatedAt: nowIso };
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+    }
+    cloudSaveTimerRef.current = window.setTimeout(() => {
+      flushPendingCloudDrafts();
+    }, 1200);
   };
 
   const handleEssayChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -475,7 +586,7 @@ export function EssaysPanel() {
         essayText: submittedText,
         grading,
       });
-      updateEssayText("");
+      updateEssayText("", { immediate: true });
     } catch (err) {
       setError(
         err instanceof Error

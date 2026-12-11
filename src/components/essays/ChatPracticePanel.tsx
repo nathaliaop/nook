@@ -30,8 +30,14 @@ import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
+import {
+  getChatDraftTimestampMs,
+  isClearedChatDraft,
+  sanitizeChatDraftSlot,
+} from "@/lib/desk-drafts";
 import { localizeStudyItem } from "@/i18n/localize";
 import type {
+  ChatDraftEntry,
   CurriculumUnit,
   EssayGradingResult,
   Language,
@@ -434,7 +440,7 @@ export function ChatPracticePanel({
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const { setPageContext } = useAsk();
-  const { state } = useNook();
+  const { state, saveChatDraft } = useNook();
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
@@ -794,75 +800,65 @@ export function ChatPracticePanel({
   };
 
   const draftStorageKey = `nook_chat_draft_${language}`;
+  const chatDraftTsRef = useRef<number>(-1);
+  const skipNextCloudPersistRef = useRef(false);
+  const cloudChatSlot = state.settings.deskDrafts?.chats?.[language];
+
+  const applyChatDraft = (draft: ChatDraftEntry) => {
+    setActiveTopic(draft.activeTopic);
+    setActiveGrammar(draft.activeGrammar);
+    setActiveCategory(draft.activeCategory);
+    setMessages(draft.messages);
+    setPronunciationNotes(draft.pronunciationNotes);
+    setUserTurnCount(draft.userTurnCount);
+    setTurnLimit(Math.max(MAX_TURNS, draft.turnLimit));
+    setShouldWrapUp(draft.shouldWrapUp);
+  };
 
   const clearSavedDraft = () => {
+    const nowIso = new Date().toISOString();
+    chatDraftTsRef.current = Date.parse(nowIso);
     try {
       window.localStorage.removeItem(draftStorageKey);
     } catch {
       // Ignore storage errors
     }
+    saveChatDraft(language, null, nowIso);
   };
 
-  // Restore any in-progress chat draft for this language across tab switches or reloads
+  // Restore any in-progress chat draft for this language across tab switches, reloads, or devices
   useEffect(() => {
     let cancelled = false;
+    draftHydratedRef.current = false;
+    chatDraftTsRef.current = -1;
     queueMicrotask(() => {
       if (cancelled) return;
       try {
+        let localDraft: ChatDraftEntry | undefined;
+        let localTs = -1;
         const raw = window.localStorage.getItem(draftStorageKey);
         if (raw) {
-          const parsed = JSON.parse(raw) as {
-            activeTopic?: unknown;
-            activeGrammar?: unknown;
-            activeCategory?: unknown;
-            messages?: unknown;
-            pronunciationNotes?: unknown;
-            userTurnCount?: unknown;
-            turnLimit?: unknown;
-            shouldWrapUp?: unknown;
-          };
-          if (
-            typeof parsed.activeTopic === "string" &&
-            parsed.activeTopic.trim() &&
-            Array.isArray(parsed.messages) &&
-            parsed.messages.length > 0
-          ) {
-            const validMessages = parsed.messages.filter(
-              (m): m is ChatMessage =>
-                Boolean(m) &&
-                typeof m === "object" &&
-                ((m as ChatMessage).role === "assistant" || (m as ChatMessage).role === "user") &&
-                typeof (m as ChatMessage).text === "string"
-            );
-            if (validMessages.length > 0) {
-              setActiveTopic(parsed.activeTopic);
-              setActiveGrammar(
-                typeof parsed.activeGrammar === "string" ? parsed.activeGrammar : undefined
-              );
-              const cat = parsed.activeCategory;
-              setActiveCategory(
-                cat === "favorites" || cat === "grammar" || cat === "challenge" || cat === "custom"
-                  ? cat
-                  : "favorites"
-              );
-              setMessages(validMessages);
-              setPronunciationNotes(
-                Array.isArray(parsed.pronunciationNotes)
-                  ? parsed.pronunciationNotes.filter((n): n is string => typeof n === "string")
-                  : []
-              );
-              const inferredTurns = validMessages.filter((m) => m.role === "user").length;
-              setUserTurnCount(
-                typeof parsed.userTurnCount === "number" ? parsed.userTurnCount : inferredTurns
-              );
-              setTurnLimit(
-                typeof parsed.turnLimit === "number" && parsed.turnLimit >= MAX_TURNS
-                  ? parsed.turnLimit
-                  : MAX_TURNS
-              );
-              setShouldWrapUp(Boolean(parsed.shouldWrapUp));
-            }
+          const parsed = sanitizeChatDraftSlot(JSON.parse(raw) as unknown);
+          if (parsed && !isClearedChatDraft(parsed)) {
+            localDraft = parsed;
+            localTs = getChatDraftTimestampMs(parsed);
           }
+        }
+
+        const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
+        if (cloudChatSlot && cloudTs > localTs) {
+          chatDraftTsRef.current = cloudTs;
+          if (isClearedChatDraft(cloudChatSlot)) {
+            window.localStorage.removeItem(draftStorageKey);
+          } else {
+            skipNextCloudPersistRef.current = true;
+            applyChatDraft(cloudChatSlot);
+            window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
+          }
+        } else if (localDraft) {
+          chatDraftTsRef.current = localTs;
+          skipNextCloudPersistRef.current = true;
+          applyChatDraft(localDraft);
         }
       } catch {
         // Ignore malformed local draft
@@ -873,32 +869,83 @@ export function ChatPracticePanel({
     return () => {
       cancelled = true;
     };
+    // Initial hydration per language; subsequent cloud updates are handled in the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftStorageKey]);
 
-  // Persist active in-progress chat draft after every turn
+  // Adopt newer cloud chat draft (or clear tombstone) when syncing from another device
+  useEffect(() => {
+    if (!draftHydratedRef.current || !cloudChatSlot) return;
+    if (recording || sending || wrapping || recap) return;
+    const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
+    if (cloudTs <= chatDraftTsRef.current) return;
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      chatDraftTsRef.current = cloudTs;
+      if (isClearedChatDraft(cloudChatSlot)) {
+        try {
+          window.localStorage.removeItem(draftStorageKey);
+        } catch {
+          // Ignore storage errors
+        }
+        if (activeTopic) {
+          setActiveTopic(null);
+          setActiveGrammar(undefined);
+          setMessages([]);
+          setPronunciationNotes([]);
+          setUserTurnCount(0);
+          setTurnLimit(MAX_TURNS);
+          setShouldWrapUp(false);
+          setError(null);
+        }
+        return;
+      }
+
+      skipNextCloudPersistRef.current = true;
+      applyChatDraft(cloudChatSlot);
+      try {
+        window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
+      } catch {
+        // Ignore storage errors
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTopic, cloudChatSlot, draftStorageKey, recap, recording, sending, wrapping]);
+
+  // Persist active in-progress chat draft locally and to cloud after every turn
   useEffect(() => {
     if (!draftHydratedRef.current) return;
     if (recap || !activeTopic || messages.length === 0) return;
+    if (skipNextCloudPersistRef.current) {
+      skipNextCloudPersistRef.current = false;
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    chatDraftTsRef.current = Date.parse(nowIso);
+    const nextDraft: ChatDraftEntry = {
+      activeTopic,
+      ...(activeGrammar ? { activeGrammar } : {}),
+      activeCategory,
+      messages,
+      pronunciationNotes,
+      userTurnCount,
+      turnLimit,
+      shouldWrapUp,
+      savedAt: nowIso,
+    };
     try {
-      window.localStorage.setItem(
-        draftStorageKey,
-        JSON.stringify({
-          activeTopic,
-          activeGrammar,
-          activeCategory,
-          messages,
-          pronunciationNotes,
-          userTurnCount,
-          turnLimit,
-          shouldWrapUp,
-          savedAt: new Date().toISOString(),
-        })
-      );
+      window.localStorage.setItem(draftStorageKey, JSON.stringify(nextDraft));
     } catch {
       // Ignore quota / storage errors
     }
+    saveChatDraft(language, nextDraft, nowIso);
   }, [
     draftStorageKey,
+    language,
     activeTopic,
     activeGrammar,
     activeCategory,
@@ -908,6 +955,7 @@ export function ChatPracticePanel({
     turnLimit,
     shouldWrapUp,
     recap,
+    saveChatDraft,
   ]);
 
   const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
