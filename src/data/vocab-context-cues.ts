@@ -133,4 +133,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
 
   // あと〜 (~ left, in ~ more vs あとで later)
   "mnn-33-v-left-in-more-38": "あと五分",
+
+  // 十分 (enough/sufficient じゅうぶん vs 10 minutes じゅっぷん)
+  "mnn-32-v-enough-sufficient-15": "十分な時間",
 };
