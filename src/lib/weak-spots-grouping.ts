@@ -15,6 +15,7 @@ export interface WeakSpotGrammarGroup {
 export interface WeakSpotWordEntry {
   entry: WeakSpotEntry;
   word: string;
+  reading?: string;
   meaning: string;
   lessonCode: string;
   href: string;
@@ -127,19 +128,27 @@ export function groupWeakSpots(
         : unit?.code ?? item.unitId;
 
       if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-        const p = item.payload as { word: string; meaning: string };
+        const p = item.payload as { word: string; reading?: string; meaning: string };
+        const cleanReading = p.reading?.trim();
         wordItems.push({
           entry,
           word: p.word,
+          ...(cleanReading && cleanReading !== p.word ? { reading: cleanReading } : {}),
           meaning: p.meaning,
           lessonCode,
           href,
         });
       } else {
-        const p = item.payload as { fullWord: string; promptMeaning: string };
+        const p = item.payload as {
+          fullWord: string;
+          promptKana?: string;
+          promptMeaning: string;
+        };
+        const cleanReading = p.promptKana?.replace(/[\[\]]/g, "").trim();
         wordItems.push({
           entry,
           word: p.fullWord,
+          ...(cleanReading && cleanReading !== p.fullWord ? { reading: cleanReading } : {}),
           meaning: p.promptMeaning,
           lessonCode,
           href,

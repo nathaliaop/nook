@@ -261,8 +261,15 @@ export default function WeakSpotsPage() {
                         }`}
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
-                            {wordItem.word}
+                          <div className="flex items-baseline gap-2 truncate">
+                            <span className="text-sm font-medium text-[var(--nook-ink)]">
+                              {wordItem.word}
+                            </span>
+                            {wordItem.reading && (
+                              <span className="truncate text-xs text-[var(--nook-ink-muted)]">
+                                {wordItem.reading}
+                              </span>
+                            )}
                           </div>
                           <div className="truncate text-xs text-[var(--nook-ink-muted)]">
                             {wordItem.meaning}
