@@ -986,10 +986,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       try {
         const today = todayIsoDate(liveNow);
         const yesterday = previousIsoDate(liveNow);
+        const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
+        const isCurrentLocalDate = (d?: string): d is string =>
+          Boolean(d && (d === today || d === yesterday || d === activeStudyDate));
         const rawWater = window.localStorage.getItem(DAILY_PLANT_WATER_KEY);
         if (rawWater) {
           const parsed = JSON.parse(rawWater) as { date?: string; JP?: number; FR?: number };
-          if (parsed?.date === today || parsed?.date === yesterday) {
+          if (isCurrentLocalDate(parsed?.date)) {
             const hydratedWater = {
               date: parsed.date,
               JP: Number(parsed.JP) || 0,
@@ -1006,7 +1009,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             regular?: number;
             koreader?: number;
           };
-          if (parsed?.date === today || parsed?.date === yesterday) {
+          if (isCurrentLocalDate(parsed?.date)) {
             const hydratedNewCards = {
               date: parsed.date,
               regular: Math.max(0, Number(parsed.regular) || 0),
@@ -1024,7 +1027,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             appliedWater?: { date: string; language: Language; applied: number } | null;
             incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
           };
-          const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
           if (
             parsedUndo?.date === activeStudyDate &&
             parsedUndo.snapshot &&
@@ -1061,7 +1063,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             growths?: DailyPlantGrowths;
           };
           if (
-            (parsed?.date === today || parsed?.date === yesterday) &&
+            isCurrentLocalDate(parsed?.date) &&
             parsed.growths &&
             typeof parsed.growths === "object"
           ) {

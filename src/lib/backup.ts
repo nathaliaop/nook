@@ -8,6 +8,7 @@ import {
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
+import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
   sanitizePinnedStudyCards,
   sanitizePriorityLessonId,
@@ -324,6 +325,7 @@ export function parseBackupPayload(
   const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
   const pinnedStudyCards = sanitizePinnedStudyCards(rawSettings.pinnedStudyCards);
   const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
+  const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
 
   const settings: UserSettings = {
@@ -376,6 +378,7 @@ export function parseBackupPayload(
     ...(savedForLater ? { savedForLater } : {}),
     ...(pinnedStudyCards ? { pinnedStudyCards } : {}),
     ...(priorityLessonId ? { priorityLessonId } : {}),
+    ...(deskDrafts ? { deskDrafts } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),
     ...(isRecord(rawSettings.studyCalendar)
       ? { studyCalendar: sanitizeStudyCalendarLog(rawSettings.studyCalendar) }

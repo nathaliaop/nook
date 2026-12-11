@@ -29,6 +29,7 @@ import {
   isDefiUnitId,
 } from "@/lib/defi-lessons";
 import {
+  clampPlantStage,
   DAILY_EFFORT_TARGET,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
@@ -386,6 +387,7 @@ export function StudyStream() {
         defiUnlocked: state.settings.defiUnlockedLessons ?? null,
         defiSprint: state.settings.defiSprintLessons ?? null,
         defiVocabPrep: state.settings.defiVocabPrepLessons ?? null,
+        todayKey,
       }),
     [
       langFilter,
@@ -399,6 +401,7 @@ export function StudyStream() {
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
       state.settings.defiVocabPrepLessons,
+      todayKey,
     ]
   );
   const [sessionQueueOrder, setSessionQueueOrder] = useState<{
@@ -2113,6 +2116,9 @@ export function StudyStream() {
                   <div className="flex items-center justify-center gap-6 py-1">
                     {displayedPlants.map((plant) => {
                       const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
+                      const growth = todayPlantGrowths?.[plant.language];
+                      const didGrow =
+                        !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
                       const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
                       const stageLabel = getLocalizedStageLabel(plant.stage, locale);
                       return (
@@ -2131,8 +2137,18 @@ export function StudyStream() {
                           <div className="text-xs font-medium text-[var(--nook-ink)]">
                             {speciesName}
                           </div>
-                          <div className="text-[11px] text-[var(--nook-ink-muted)]">
-                            {plant.language} / {stageLabel}
+                          <div
+                            className={`text-[11px] ${
+                              isBloomedPlant || didGrow
+                                ? "font-medium text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-muted)]"
+                            }`}
+                          >
+                            {isBloomedPlant
+                              ? `${plant.language} / ${t.study.celebration.fullBloom}`
+                              : didGrow && growth
+                                ? `${plant.language} / ${getLocalizedStageLabel(clampPlantStage(growth.fromStage), locale)} → ${stageLabel}`
+                                : `${plant.language} / ${stageLabel}`}
                           </div>
                         </div>
                       );
