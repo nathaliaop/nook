@@ -465,17 +465,20 @@ export function GardenCardStats() {
           <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
             {effectiveTab === "all" ? (
               <>
-                {formatNum(allReviewed, locale)}/{formatNum(allTotal, locale)}{" "}
+                {formatNum(allReviewed, locale)}/{formatNum(allTotal, locale)} (
+                {formatPct(allReviewed, allTotal, locale)}){" "}
                 {isPt ? "revisados" : "reviewed"}
               </>
             ) : effectiveTab === "stories" ? (
               <>
                 {formatNum(storiesStats.reviewed, locale)}/{formatNum(storiesStats.total, locale)}{" "}
+                ({formatPct(storiesStats.reviewed, storiesStats.total, locale)}){" "}
                 {isPt ? "revisados" : "reviewed"}
               </>
             ) : effectiveTab === "external" ? (
               <>
                 {formatNum(externalStats.reviewed, locale)}/{formatNum(externalStats.total, locale)}{" "}
+                ({formatPct(externalStats.reviewed, externalStats.total, locale)}){" "}
                 {isPt ? "revisados" : "reviewed"}
               </>
             ) : (
@@ -528,87 +531,107 @@ export function GardenCardStats() {
               )}
             </div>
 
-            {/* Borderless top-level rows showing reviewed/total in each bucket */}
+            {/* Borderless top-level rows showing bucket share and reviewed/total progress */}
             <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between py-0.5">
-                <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: ramp[0] }}
                   />
-                  <span>{isPt ? "Vocabulário" : "Vocab prep"}</span>
+                  <span className="truncate">{isPt ? "Vocabulário" : "Vocab prep"}</span>
+                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                    ({formatPct(stats.vocabPrep, allTotal, locale)})
+                  </span>
                 </span>
-                <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                   {formatNum(vocabReviewed, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    /{formatNum(stats.vocabPrep, locale)}
+                    /{formatNum(stats.vocabPrep, locale)} (
+                    {formatPct(vocabReviewed, stats.vocabPrep, locale)})
                   </span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-0.5">
-                <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: ramp[2] }}
                   />
-                  <span>Sprint</span>
+                  <span className="truncate">Sprint</span>
+                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                    ({formatPct(stats.sprint, allTotal, locale)})
+                  </span>
                 </span>
-                <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                   {formatNum(sprintReviewed, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    /{formatNum(stats.sprint, locale)}
+                    /{formatNum(stats.sprint, locale)} (
+                    {formatPct(sprintReviewed, stats.sprint, locale)})
                   </span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-0.5">
-                <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: ramp[3] }}
                   />
-                  <span>{isPt ? "Manutenção" : "Maintenance"}</span>
+                  <span className="truncate">{isPt ? "Manutenção" : "Maintenance"}</span>
+                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                    ({formatPct(maintTotal, allTotal, locale)})
+                  </span>
                 </span>
-                <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                   {formatNum(reviewedMaintTotal, locale)}
                   <span className="text-[var(--nook-ink-muted)]">
-                    /{formatNum(maintTotal, locale)}
+                    /{formatNum(maintTotal, locale)} (
+                    {formatPct(reviewedMaintTotal, maintTotal, locale)})
                   </span>
                 </span>
               </div>
 
               {showStories && (
-                <div className="flex items-center justify-between py-0.5">
-                  <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <div className="flex items-center justify-between gap-2 py-0.5">
+                  <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: ramp[1] }}
                     />
-                    <span>{isPt ? "Histórias" : "Stories"}</span>
+                    <span className="truncate">{isPt ? "Histórias" : "Stories"}</span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                      ({formatPct(storiesStats.total, allTotal, locale)})
+                    </span>
                   </span>
-                  <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                     {formatNum(storiesStats.reviewed, locale)}
                     <span className="text-[var(--nook-ink-muted)]">
-                      /{formatNum(storiesStats.total, locale)}
+                      /{formatNum(storiesStats.total, locale)} (
+                      {formatPct(storiesStats.reviewed, storiesStats.total, locale)})
                     </span>
                   </span>
                 </div>
               )}
 
               {showExternal && (
-                <div className="flex items-center justify-between py-0.5">
-                  <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                <div className="flex items-center justify-between gap-2 py-0.5">
+                  <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: ramp[4] }}
                     />
-                    <span>{isPt ? "Externo" : "External"}</span>
+                    <span className="truncate">{isPt ? "Externo" : "External"}</span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                      ({formatPct(externalStats.total, allTotal, locale)})
+                    </span>
                   </span>
-                  <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                     {formatNum(externalStats.reviewed, locale)}
                     <span className="text-[var(--nook-ink-muted)]">
-                      /{formatNum(externalStats.total, locale)}
+                      /{formatNum(externalStats.total, locale)} (
+                      {formatPct(externalStats.reviewed, externalStats.total, locale)})
                     </span>
                   </span>
                 </div>
@@ -787,21 +810,25 @@ export function GardenCardStats() {
 
                   <div className="space-y-1.5 text-xs">
                     {storiesStats.byLanguage.map((entry, idx) => (
-                      <div key={entry.tag} className="flex items-center justify-between py-0.5">
-                        <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                      <div key={entry.tag} className="flex items-center justify-between gap-2 py-0.5">
+                        <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: ramp[idx % ramp.length] }}
                           />
-                          <span>{entry.label}</span>
-                          <span className="font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
+                          <span className="truncate">{entry.label}</span>
+                          <span className="shrink-0 font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
                             {entry.tag}
                           </span>
+                          <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                            ({formatPct(entry.count, storiesStats.total, locale)})
+                          </span>
                         </span>
-                        <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                        <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                           {formatNum(entry.reviewed, locale)}
                           <span className="text-[var(--nook-ink-muted)]">
-                            /{formatNum(entry.count, locale)}
+                            /{formatNum(entry.count, locale)} (
+                            {formatPct(entry.reviewed, entry.count, locale)})
                           </span>
                         </span>
                       </div>
@@ -856,21 +883,25 @@ export function GardenCardStats() {
 
                   <div className="space-y-1.5 text-xs">
                     {externalStats.byLanguage.map((entry, idx) => (
-                      <div key={entry.tag} className="flex items-center justify-between py-0.5">
-                        <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                      <div key={entry.tag} className="flex items-center justify-between gap-2 py-0.5">
+                        <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: ramp[idx % ramp.length] }}
                           />
-                          <span>{entry.label}</span>
-                          <span className="font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
+                          <span className="truncate">{entry.label}</span>
+                          <span className="shrink-0 font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
                             {entry.tag}
                           </span>
+                          <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                            ({formatPct(entry.count, externalStats.total, locale)})
+                          </span>
                         </span>
-                        <span className="font-mono tabular-nums text-[var(--nook-ink)]">
+                        <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
                           {formatNum(entry.reviewed, locale)}
                           <span className="text-[var(--nook-ink-muted)]">
-                            /{formatNum(entry.count, locale)}
+                            /{formatNum(entry.count, locale)} (
+                            {formatPct(entry.reviewed, entry.count, locale)})
                           </span>
                         </span>
                       </div>
