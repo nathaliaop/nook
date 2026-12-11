@@ -21,6 +21,7 @@ import {
   studyDateRolloverMs,
   todayIsoDate,
   tomorrowIsoDate,
+  weaveNewIntoReviews,
 } from "@/lib/fsrs";
 import type { CurriculumUnit, ReviewState, StudyItem, UnitStatus } from "@/types/nook";
 
@@ -1875,5 +1876,29 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(queueOnlyMissed.map((i) => i.id)).toEqual([cardA.id]);
+  });
+
+  it("weaves new cards into due reviews after a 3-card due warm-up", () => {
+    const due = Array.from({ length: 15 }, (_, i) => `D${i}`);
+    const fresh = Array.from({ length: 3 }, (_, i) => `N${i}`);
+
+    // 15 due, 3 new -> 3 warm-up due, remaining 12 / 3 = stride 4
+    expect(weaveNewIntoReviews(due, fresh)).toEqual([
+      "D0", "D1", "D2",
+      "N0", "D3", "D4", "D5", "D6",
+      "N1", "D7", "D8", "D9", "D10",
+      "N2", "D11", "D12", "D13", "D14",
+    ]);
+
+    // Large due backlog caps stride at 4 so new cards still show up during a normal session
+    const bigDue = Array.from({ length: 40 }, (_, i) => `D${i}`);
+    const wovenBig = weaveNewIntoReviews(bigDue, ["N0", "N1"]);
+    expect(wovenBig.indexOf("N0")).toBe(3);
+    expect(wovenBig.indexOf("N1")).toBe(8);
+    expect(wovenBig).toHaveLength(42);
+
+    // Empty edge cases
+    expect(weaveNewIntoReviews([], ["N0", "N1"])).toEqual(["N0", "N1"]);
+    expect(weaveNewIntoReviews(["D0", "D1"], [])).toEqual(["D0", "D1"]);
   });
 });

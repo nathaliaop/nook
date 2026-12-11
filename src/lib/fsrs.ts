@@ -1173,7 +1173,7 @@ export function buildStudyQueue(params: {
     return orderB - orderA;
   });
 
-  // Phase 1: All due reviews first, woven across active and Maintenance tiers
+  // Phase 1: Due reviews woven across active and Maintenance tiers
   const dueQueue = weavePriorityStudyTiers(
     interleaveTier(priorityReview),
     interleaveTier(vocabPrepReview),
@@ -1181,7 +1181,7 @@ export function buildStudyQueue(params: {
     interleaveTier(dueMaint)
   );
 
-  // Phase 2: Unseen/new cards only after due cards are cleared, capped by daily allowance
+  // Phase 2: Unseen/new cards capped by daily allowance
   const rawNewQueue = weavePriorityStudyTiers(
     interleaveTier(priorityNew),
     interleaveTier(vocabPrepNew),
@@ -1198,7 +1198,51 @@ export function buildStudyQueue(params: {
     return learnAhead.map((entry) => entry.item);
   }
 
-  return [...dueQueue, ...cappedNewQueue];
+  return weaveNewIntoReviews(dueQueue, cappedNewQueue);
+}
+
+const WARMUP_DUE_CARDS = 3;
+const MAX_REVIEWS_PER_NEW_CARD = 4;
+
+/**
+ * Mix new cards into the due-review queue (Anki-style "Mix with reviews"):
+ * - Warm up with up to 3 due review cards first.
+ * - Then weave 1 new card every 1..4 due reviews (evenly spaced to match queue ratio,
+ *   capped at 4 so new cards still appear during a normal daily session even with a large due backlog).
+ */
+export function weaveNewIntoReviews<T>(
+  dueQueue: readonly T[],
+  newQueue: readonly T[]
+): T[] {
+  if (dueQueue.length === 0) return [...newQueue];
+  if (newQueue.length === 0) return [...dueQueue];
+
+  const out: T[] = [];
+  const warmup = Math.min(WARMUP_DUE_CARDS, dueQueue.length);
+  for (let i = 0; i < warmup; i += 1) {
+    out.push(dueQueue[i]);
+  }
+
+  let di = warmup;
+  let ni = 0;
+  const remainingDue = dueQueue.length - warmup;
+  const stride = Math.max(
+    1,
+    Math.min(MAX_REVIEWS_PER_NEW_CARD, Math.floor(remainingDue / newQueue.length))
+  );
+
+  while (di < dueQueue.length || ni < newQueue.length) {
+    if (ni < newQueue.length) {
+      out.push(newQueue[ni]);
+      ni += 1;
+    }
+    for (let s = 0; s < stride && di < dueQueue.length; s += 1) {
+      out.push(dueQueue[di]);
+      di += 1;
+    }
+  }
+
+  return out;
 }
 
 /**
