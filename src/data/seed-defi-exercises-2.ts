@@ -1070,7 +1070,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       cue: "This neighborhood repair workshop was created by volunteers and is appreciated by everyone.",
       patternHint: "Pattern: [Sujet] + [être conjugué] + [participe passé accordé] + par / de ...",
       placeholder: "Write your own French sentence...",
-      sampleAnswer: "Cet atelier de réparation a été créé par des bénévoles et il est apprécié de tous.",
+      sampleAnswer: "Cet atelier de réparation de quartier a été créé par des bénévoles et il est apprécié de tous.",
       requiredKeywords: ["a été", "ont été", "est ", "sont ", "par ", "de tous"],
       explanation:
         "Use être + agreed past participle with par for an action’s agent (créé par des bénévoles) and de for a feeling or state (apprécié de tous).",
