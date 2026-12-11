@@ -552,5 +552,29 @@ describe("Supabase cloud sync mappers", () => {
       effortPoints: 0,
       dailyStageAwarded: false,
     });
+
+    // 7) Legitimate Start tomorrow early: Sunday 23:15 BRT (2026-11-30T02:15Z) stamped as 2026-11-30 -> preserved next morning!
+    const earlyTomorrowRows = [
+      {
+        study_date: "2026-11-29",
+        effort_points: 300,
+        daily_stage_awarded: true,
+        updated_at: "2026-11-29T20:00:00.000Z", // 17:00 BRT on Nov 29
+      },
+      {
+        study_date: "2026-11-30",
+        effort_points: 150,
+        daily_stage_awarded: false,
+        updated_at: "2026-11-30T02:15:00.000Z", // 23:15 BRT on Nov 29 (Start tomorrow early)
+      },
+    ];
+    expect(
+      isMisfiledPreGraceEffortRow(earlyTomorrowRows[1], earlyTomorrowRows[0], "2026-11-30")
+    ).toBe(false);
+    expect(selectCloudDailyEffort(earlyTomorrowRows, afternoon)).toEqual({
+      studyDate: "2026-11-30",
+      effortPoints: 150,
+      dailyStageAwarded: false,
+    });
   });
 });

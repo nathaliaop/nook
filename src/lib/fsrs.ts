@@ -524,7 +524,7 @@ export function gradeBinaryReview(
 
   const nextMasteredAt =
     nextCard.scheduled_days >= MASTERED_INTERVAL_DAYS
-      ? base.masteredAt ?? todayIsoDate(now)
+      ? base.masteredAt ?? options?.effectiveStudyDate ?? todayIsoDate(now, options?.timeZone)
       : undefined;
 
   return {

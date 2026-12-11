@@ -30,6 +30,7 @@ import {
   EARLY_TOMORROW_START_HOUR,
   getBrasiliaHour,
   hydrateCard,
+  nextIsoDate,
   previousIsoDate,
   sanitizeWeakSpotMemory,
   todayIsoDate,
@@ -336,9 +337,17 @@ export function isMisfiledPreGraceEffortRow(
   if (Number.isNaN(updatedAt.getTime())) return false;
   const updatedBrtDate = todayIsoDate(updatedAt);
 
-  // 1) Row stamped with `calendarToday` while `updated_at` was still on an earlier Brasília day
-  //    (happened under the old UTC rollover between 21:00–23:59 BRT yesterday).
+  // 1) Row stamped with `calendarToday` while `updated_at` was still on an earlier local day:
+  //    - If written at >= 22:00 on the immediately preceding day, this is a legitimate
+  //      "Start tomorrow early" session, NOT a misfiled pre-grace UTC row.
+  //    - Otherwise (e.g. old UTC rollover at 21:00–21:59 BRT or >1 day earlier), treat as misfiled.
   if (updatedBrtDate < calendarToday) {
+    const isLegitimateEarlyTomorrow =
+      nextIsoDate(updatedBrtDate) === calendarToday &&
+      getBrasiliaHour(updatedAt) >= EARLY_TOMORROW_START_HOUR;
+    if (isLegitimateEarlyTomorrow) {
+      return false;
+    }
     return true;
   }
 
