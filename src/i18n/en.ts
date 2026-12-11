@@ -501,7 +501,7 @@ export const EN_MESSAGES: Messages = {
     fullSession: "Production",
     sprintAndMaintenanceTitle: "Sprint and Maintenance",
     sprintAndMaintenanceBody:
-      "Active lessons graduate to FSRS Maintenance after 2× Right. Older units trickle in quietly.",
+      "Active lessons graduate to FSRS Maintenance after 4× Right. Older units trickle in quietly.",
     weakSpotsTitle: "Weak spots",
     weakSpotsBody:
       "Cards you keep missing in Maintenance gather at the top of Lessons for calm extra practice.",

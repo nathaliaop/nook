@@ -14,6 +14,7 @@ import {
   getUnitMasteryStats,
   isAiOnlyExerciseType,
   isStudyStreamExcludedType,
+  LESSON_ROOTED_THRESHOLD,
   makeDefiPriorityLessonId,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
@@ -438,12 +439,19 @@ export default function LessonsPage() {
                         (aiAllowed || !isAiOnlyExerciseType(i.exerciseType))
                     );
                     const subTotal = eligibleSubItems.length;
+                    const subRooted = eligibleSubItems.filter(
+                      (i) =>
+                        (state.reviewStates[i.id]?.sprintRightCount ?? 0) >=
+                        LESSON_ROOTED_THRESHOLD
+                    ).length;
                     const subMastered = eligibleSubItems.filter(
                       (i) =>
                         (state.reviewStates[i.id]?.sprintRightCount ?? 0) >=
                         SPRINT_MASTERY_THRESHOLD
                     ).length;
-                    const pct = subTotal > 0 ? Math.round((subMastered / subTotal) * 100) : 0;
+                    const subAllRooted = subTotal > 0 && subRooted >= subTotal;
+                    const subDisplayCount = subAllRooted ? subMastered : subRooted;
+                    const pct = subTotal > 0 ? Math.round((subDisplayCount / subTotal) * 100) : 0;
 
                     const lessonHref = buildDefiLessonHref(unit.id, sub.index);
                     const defiPriorityKey = makeDefiPriorityLessonId(unit.id, sub.index);
@@ -485,14 +493,18 @@ export default function LessonsPage() {
                           {(isSprint || isVocabPrep) && subTotal > 0 && (
                             <div className="flex shrink-0 items-center gap-2.5">
                               <span className="text-xs font-medium text-[var(--nook-accent)]">
-                                {subMastered}/{subTotal}{" "}
-                                {isVocabPrep
+                                {subDisplayCount}/{subTotal}{" "}
+                                {subAllRooted
                                   ? locale === "pt"
-                                    ? "vocabulário"
-                                    : "vocab"
-                                  : locale === "pt"
-                                    ? "enraizados"
-                                    : "rooted"}
+                                    ? "dominados"
+                                    : "mastered"
+                                  : isVocabPrep
+                                    ? locale === "pt"
+                                      ? "vocabulário"
+                                      : "vocab"
+                                    : locale === "pt"
+                                      ? "enraizados"
+                                      : "rooted"}
                               </span>
                               <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                                 <div
@@ -547,9 +559,11 @@ export default function LessonsPage() {
                     state.reviewStates,
                     { aiEnabled: aiAllowed, vocabOnly: isVocabPrep }
                   );
+                  const allRooted = stats.total > 0 && stats.rooted >= stats.total;
+                  const displayCount = allRooted ? stats.mastered : stats.rooted;
                   const pct =
                     stats.total > 0
-                      ? Math.round((stats.mastered / stats.total) * 100)
+                      ? Math.round((displayCount / stats.total) * 100)
                       : 0;
 
                   return (
@@ -586,14 +600,18 @@ export default function LessonsPage() {
                         {(isSprint || isVocabPrep) && stats.total > 0 && (
                           <div className="flex shrink-0 items-center gap-2.5">
                             <span className="text-xs font-medium text-[var(--nook-accent)]">
-                              {stats.mastered}/{stats.total}{" "}
-                              {isVocabPrep
+                              {displayCount}/{stats.total}{" "}
+                              {allRooted
                                 ? locale === "pt"
-                                  ? "vocabulário"
-                                  : "vocab"
-                                : locale === "pt"
-                                  ? "enraizados"
-                                  : "rooted"}
+                                  ? "dominados"
+                                  : "mastered"
+                                : isVocabPrep
+                                  ? locale === "pt"
+                                    ? "vocabulário"
+                                    : "vocab"
+                                  : locale === "pt"
+                                    ? "enraizados"
+                                    : "rooted"}
                             </span>
                             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--nook-border)]">
                               <div

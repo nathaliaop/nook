@@ -16,7 +16,8 @@ import type {
   WeakSpotMemory,
 } from "@/types/nook";
 
-export const SPRINT_MASTERY_THRESHOLD = 2; // Fixed 2x Right per item (~1 week to root a lesson)
+export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item to graduate out of Sprint into Maintenance
+export const LESSON_ROOTED_THRESHOLD = 2; // 2x Right per item (~1 week class-prep "rooted" stage on Lessons)
 export const LEARN_AHEAD_WINDOW_MS = 10 * 60 * 1000; // 10-minute learn-ahead for short-term Learning/Relearning cards
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
@@ -569,7 +570,7 @@ export function getUnitMasteryStats(
     defiUnlockedLessons?: Record<string, number[]>;
     vocabOnly?: boolean;
   }
-): { mastered: number; total: number; isComplete: boolean } {
+): { mastered: number; rooted: number; total: number; isComplete: boolean } {
   const aiEnabled = options?.aiEnabled ?? true;
   const vocabOnly = options?.vocabOnly ?? false;
   const lockedDefiIds = options?.defiUnlockedLessons
@@ -588,10 +589,13 @@ export function getUnitMasteryStats(
       (!lockedDefiIds || !lockedDefiIds.has(i.id))
   );
   const total = unitItems.length;
-  if (total === 0) return { mastered: 0, total: 0, isComplete: false };
+  if (total === 0) return { mastered: 0, rooted: 0, total: 0, isComplete: false };
 
   const mastered = unitItems.filter(
     (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
+  ).length;
+  const rooted = unitItems.filter(
+    (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= LESSON_ROOTED_THRESHOLD
   ).length;
 
   const allSubLessonsUnlocked =
@@ -599,7 +603,7 @@ export function getUnitMasteryStats(
     getUnlockedDefiLessonIndices(unitId, "sprint", options?.defiUnlockedLessons).length >=
       getDefiSubLessonCount(unitId);
 
-  return { mastered, total, isComplete: allSubLessonsUnlocked && mastered >= total };
+  return { mastered, rooted, total, isComplete: allSubLessonsUnlocked && mastered >= total };
 }
 
 /**

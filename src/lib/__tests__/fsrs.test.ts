@@ -12,6 +12,7 @@ import {
   getWeakSpots,
   gradeBinaryReview,
   isItemQuickEligible,
+  LESSON_ROOTED_THRESHOLD,
   previousIsoDate,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
@@ -96,21 +97,33 @@ const items: StudyItem[] = [
 ];
 
 describe("FSRS binary scheduler & queue", () => {
-  it("grades Right/Wrong cleanly and graduates Sprint unit at fixed 2x Right", () => {
-    expect(SPRINT_MASTERY_THRESHOLD).toBe(2);
+  it("grades Right/Wrong cleanly, tracks 2x Right rooted, and graduates Sprint unit at fixed 4x Right", () => {
+    expect(LESSON_ROOTED_THRESHOLD).toBe(2);
+    expect(SPRINT_MASTERY_THRESHOLD).toBe(4);
     const now = new Date("2026-11-28T12:00:00Z");
     const reviewStates: Record<string, ReviewState> = {};
 
     for (const id of ["item-jp-vocab", "item-jp-transform"]) {
       let st: ReviewState | undefined;
-      for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i++) {
+      for (let i = 0; i < LESSON_ROOTED_THRESHOLD; i++) {
+        st = gradeBinaryReview(st, id, true, { now });
+      }
+      reviewStates[id] = st!;
+    }
+
+    const rootedStats = getUnitMasteryStats("mnn-33", items, reviewStates);
+    expect(rootedStats).toEqual({ mastered: 0, rooted: 2, total: 2, isComplete: false });
+
+    for (const id of ["item-jp-vocab", "item-jp-transform"]) {
+      let st: ReviewState | undefined = reviewStates[id];
+      for (let i = LESSON_ROOTED_THRESHOLD; i < SPRINT_MASTERY_THRESHOLD; i++) {
         st = gradeBinaryReview(st, id, true, { now });
       }
       reviewStates[id] = st!;
     }
 
     const stats = getUnitMasteryStats("mnn-33", items, reviewStates);
-    expect(stats).toEqual({ mastered: 2, total: 2, isComplete: true });
+    expect(stats).toEqual({ mastered: 2, rooted: 2, total: 2, isComplete: true });
 
     // A single Wrong resets sprintRightCount to 0 and increments lapseCount
     const missed = gradeBinaryReview(reviewStates["item-jp-vocab"], "item-jp-vocab", false, { now });
@@ -891,13 +904,13 @@ describe("FSRS binary scheduler & queue", () => {
     const nonAiStats = getUnitMasteryStats("mnn-33", mixedItems, { "item-jp-vocab": rev! }, {
       aiEnabled: false,
     });
-    expect(nonAiStats).toEqual({ mastered: 1, total: 1, isComplete: true });
+    expect(nonAiStats).toEqual({ mastered: 1, rooted: 1, total: 1, isComplete: true });
 
     // With aiEnabled: true, transform & produce still count toward total
     const aiStats = getUnitMasteryStats("mnn-33", mixedItems, { "item-jp-vocab": rev! }, {
       aiEnabled: true,
     });
-    expect(aiStats).toEqual({ mastered: 1, total: 3, isComplete: false });
+    expect(aiStats).toEqual({ mastered: 1, rooted: 1, total: 3, isComplete: false });
   });
 
   it("excludes reading cards from Study queue and Sprint graduation (moved to Desk -> Read)", () => {
@@ -933,7 +946,7 @@ describe("FSRS binary scheduler & queue", () => {
       rev = gradeBinaryReview(rev, items[0].id, true, { now });
     }
     const stats = getUnitMasteryStats("mnn-33", testItems, { [items[0].id]: rev! });
-    expect(stats).toEqual({ mastered: 1, total: 1, isComplete: true });
+    expect(stats).toEqual({ mastered: 1, rooted: 1, total: 1, isComplete: true });
   });
 
   it("prioritizes French conjugation Cloze (3x/cycle) and JP active grammar recall (2:1)", () => {
@@ -1161,9 +1174,9 @@ describe("FSRS binary scheduler & queue", () => {
 
     // Vocab-only stats show 1/1 mastered, while full unit stats show 1/2
     const vocabStats = getUnitMasteryStats("mnn-33", items, { "item-jp-vocab": vocabRev! }, { vocabOnly: true });
-    expect(vocabStats).toEqual({ mastered: 1, total: 1, isComplete: true });
+    expect(vocabStats).toEqual({ mastered: 1, rooted: 1, total: 1, isComplete: true });
     const fullStats = getUnitMasteryStats("mnn-33", items, { "item-jp-vocab": vocabRev! });
-    expect(fullStats).toEqual({ mastered: 1, total: 2, isComplete: false });
+    expect(fullStats).toEqual({ mastered: 1, rooted: 1, total: 2, isComplete: false });
 
     // Flipping to Sprint preserves the mastered vocab card and unlocks the grammar card
     const sprintQueue = buildStudyQueue({
@@ -1297,7 +1310,7 @@ describe("FSRS binary scheduler & queue", () => {
       reviewStates: {
         "vp-4": { ...createInitialReviewState("vp-4", { now }), sprintRightCount: 4 },
         "sp-missed-0": { ...createInitialReviewState("sp-missed-0", { now }), sprintRightCount: 0, lapseCount: 1 },
-        "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 1 },
+        "sp-2": { ...createInitialReviewState("sp-2", { now }), sprintRightCount: 2 },
         "sp-4": { ...createInitialReviewState("sp-4", { now }), sprintRightCount: 4 },
         "m-known": revKnown,
         "m-active": revActiveClean,
@@ -1316,7 +1329,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(stats.vocabPrep).toBe(1);
     expect(stats.vocabPrepUnreviewed).toBe(1);
     expect(stats.unreviewed).toBe(1);
-    expect(stats.sprintSteps).toEqual([1, 1, 0, 0]);
+    expect(stats.sprintSteps).toEqual([1, 0, 1, 0]);
     expect(stats.vocabPrepSteps).toEqual([0, 0, 0, 0]);
   });
 
