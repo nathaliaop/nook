@@ -13,8 +13,6 @@ import {
 } from "@/lib/garden";
 import type { BotanicalSpeciesId } from "@/types/nook";
 
-export const OPEN_BLOOM_PICKER_EVENT = "nook:open-bloom-picker";
-
 export function ActiveBloomModal() {
   const {
     state,
@@ -60,16 +58,6 @@ export function ActiveBloomModal() {
     () => pickLanguageMatchedSeeds("FR", frBloom?.speciesId),
     [frBloom?.speciesId]
   );
-
-  useEffect(() => {
-    const onOpen = () => {
-      setSnoozedSignature(null);
-      setPickedJp(null);
-      setPickedFr(null);
-    };
-    window.addEventListener(OPEN_BLOOM_PICKER_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_BLOOM_PICKER_EVENT, onOpen);
-  }, []);
 
   const isVisible =
     hydrated &&
