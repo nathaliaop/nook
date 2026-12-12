@@ -1263,7 +1263,6 @@ export function StudyStream() {
         onStartTomorrow={() => {
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
-        allCaughtUp={queuePhaseCounts.total === 0}
       />
     );
   }
@@ -1679,31 +1678,6 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet late-evening (22:00+) Start tomorrow banner when still mid-queue */}
-      {canStartTomorrow && currentItem && !showDayComplete && !effectiveSavedMode && !focusUnitId && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs">
-          <div className="min-w-0">
-            <div className="font-medium text-[var(--nook-ink)]">
-              {locale === "pt" ? "Concluído hoje" : "Done for today"}
-            </div>
-            <div className="text-[11px] text-[var(--nook-ink-muted)]">
-              {locale === "pt"
-                ? "Quer adiantar o estudo de amanhã?"
-                : "Want to get a head start on tomorrow?"}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              startTomorrowEarly();
-            }}
-            className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-          >
-            {locale === "pt" ? "Começar amanhã →" : "Start tomorrow →"}
-          </button>
-        </div>
-      )}
-
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
@@ -1857,6 +1831,9 @@ export function StudyStream() {
                   <div className="flex items-center justify-center gap-6 py-1">
                     {displayedPlants.map((plant) => {
                       const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
+                      const growth = todayPlantGrowths?.[plant.language];
+                      const didGrow =
+                        !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
                       const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
                       const stageLabel = getLocalizedStageLabel(plant.stage, locale);
                       return (
@@ -1875,8 +1852,18 @@ export function StudyStream() {
                           <div className="text-xs font-medium text-[var(--nook-ink)]">
                             {speciesName}
                           </div>
-                          <div className="text-[11px] text-[var(--nook-ink-muted)]">
-                            {plant.language} / {stageLabel}
+                          <div
+                            className={`text-[11px] ${
+                              isBloomedPlant || didGrow
+                                ? "font-medium text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-muted)]"
+                            }`}
+                          >
+                            {isBloomedPlant
+                              ? `${plant.language} / ${t.study.celebration.fullBloom}`
+                              : didGrow && growth
+                                ? `${plant.language} / ${getLocalizedStageLabel(clampPlantStage(growth.fromStage), locale)} → ${stageLabel}`
+                                : `${plant.language} / ${stageLabel}`}
                           </div>
                         </div>
                       );

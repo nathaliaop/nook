@@ -1559,6 +1559,14 @@ describe("FSRS binary scheduler & queue", () => {
     const atCutoff = new Date("2026-12-06T22:00:00-03:00");
     expect(canStartTomorrowEarly(doneToday, atCutoff, 300, tz)).toBe(true);
     expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz)).toBe(false);
+    expect(
+      canStartTomorrowEarly(
+        { studyDate: "2026-12-06", effortPoints: 420, dailyStageAwarded: false },
+        atCutoff,
+        300,
+        tz
+      )
+    ).toBe(false);
     expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
     expect(canStartTomorrowEarly(null, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
 

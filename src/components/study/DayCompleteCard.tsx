@@ -32,7 +32,6 @@ interface DayCompleteCardProps {
   ) => void;
   canStartTomorrow?: boolean;
   onStartTomorrow?: () => void;
-  allCaughtUp?: boolean;
 }
 
 export function DayCompleteCard({
@@ -43,7 +42,6 @@ export function DayCompleteCard({
   onSelectNextSeed,
   canStartTomorrow,
   onStartTomorrow,
-  allCaughtUp = false,
 }: DayCompleteCardProps) {
   const { t, locale } = useMessages();
   const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
@@ -146,10 +144,6 @@ export function DayCompleteCard({
     } else {
       onSelectNextSeed((needsJpPick ? pickedJp : pickedFr) ?? undefined);
     }
-  };
-
-  const handleDismissNonBloom = () => {
-    onSelectNextSeed();
   };
 
   const renderSeedRow = (
@@ -321,21 +315,13 @@ export function DayCompleteCard({
             >
               {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
             </button>
-          ) : allCaughtUp ? (
+          ) : (
             <Link
               href="/desk"
               className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
             >
               {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
             </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={handleDismissNonBloom}
-              className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-            >
-              {t.study.celebration.keepStudying}
-            </button>
           )}
         </div>
       )}

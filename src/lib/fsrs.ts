@@ -293,7 +293,7 @@ export function canStartTomorrowEarly(
   if (currentDaily?.studyDate === calendarTomorrow) return false;
   if (options?.queueEmpty) return true;
   if (!currentDaily || currentDaily.studyDate !== calendarToday) return false;
-  return Boolean(currentDaily.dailyStageAwarded) || (currentDaily.effortPoints ?? 0) >= dailyTarget;
+  return Boolean(currentDaily.dailyStageAwarded);
 }
 
 export function createInitialReviewState(
