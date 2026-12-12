@@ -497,12 +497,6 @@ export function getLanguageWateringMultiplier(
 export interface EffortUpdateResult {
   dailyEffort: DailyEffortState;
   gardenActive: GardenActiveState;
-  justCompletedDay: boolean;
-  justBloomedActivePlant: boolean;
-  /** Languages whose active plant advanced a stage on this rep. */
-  advancedLanguages: Language[];
-  /** Languages whose active plant reached Full Bloom on this rep. */
-  bloomedLanguages: Language[];
   /** Watering points actually added to the target language's active plant on this rep. */
   appliedPlantEffort: number;
 }
@@ -572,10 +566,6 @@ export function applyStudyEffort(
         : scaledPlantDelta;
   }
 
-  let justCompletedDay = false;
-  let justBloomedActivePlant = false;
-  const advancedLanguages: Language[] = [];
-  const bloomedLanguages: Language[] = [];
   const nextActive: GardenActiveState = { ...currentActive };
 
   const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
@@ -592,11 +582,8 @@ export function applyStudyEffort(
         while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
           effort -= PLANT_STAGE_EFFORT;
           stage = clampPlantStage(stage + 1);
-          advancedLanguages.push(targetLang);
           if (stage === MAX_PLANT_STAGE) {
             effort = 0;
-            justBloomedActivePlant = true;
-            bloomedLanguages.push(targetLang);
           }
         }
         nextActive.stage = stage;
@@ -613,11 +600,8 @@ export function applyStudyEffort(
         while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
           effort -= PLANT_STAGE_EFFORT;
           stage = clampPlantStage(stage + 1);
-          advancedLanguages.push(targetLang);
           if (stage === MAX_PLANT_STAGE) {
             effort = 0;
-            justBloomedActivePlant = true;
-            bloomedLanguages.push(targetLang);
           }
         }
         nextActive.secondaryStage = stage;
@@ -632,23 +616,18 @@ export function applyStudyEffort(
       !daily.dailyStageAwarded
     ) {
       daily.dailyStageAwarded = true;
-      justCompletedDay = true;
     }
   } else if (!isSeparateImmersionBonus && daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
     // Legacy single-plant caller without explicit card language
     daily.dailyStageAwarded = true;
-    justCompletedDay = true;
     appliedPlantEffort = DAILY_EFFORT_TARGET;
     let stage = nextActive.stage;
     let effort = (nextActive.effortInStage ?? 0) + DAILY_EFFORT_TARGET;
     while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
       effort -= PLANT_STAGE_EFFORT;
       stage = clampPlantStage(stage + 1);
-      advancedLanguages.push(primaryLang);
       if (stage === MAX_PLANT_STAGE) {
         effort = 0;
-        justBloomedActivePlant = true;
-        bloomedLanguages.push(primaryLang);
       }
     }
     nextActive.stage = stage;
@@ -658,10 +637,6 @@ export function applyStudyEffort(
   return {
     dailyEffort: daily,
     gardenActive: nextActive,
-    justCompletedDay,
-    justBloomedActivePlant,
-    advancedLanguages,
-    bloomedLanguages,
     appliedPlantEffort,
   };
 }

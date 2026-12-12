@@ -179,7 +179,6 @@ describe("Desk Graded Reading library & Garden rewards", () => {
       { language: "FR" }
     );
     expect(frShort.dailyEffort.effortPoints).toBe(DAILY_EFFORT_TARGET);
-    expect(frShort.justCompletedDay).toBe(false);
     // Counts separately outside the 300 pts/day study card cap
     expect(frShort.gardenActive.secondaryEffortInStage).toBe(170);
   });

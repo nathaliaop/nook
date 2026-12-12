@@ -122,13 +122,12 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
         "vocab",
         date
       );
-      expect(res.justCompletedDay).toBe(true);
+      expect(res.dailyEffort.dailyStageAwarded).toBe(true);
       expect(res.gardenActive.stage).toBe(Math.floor(day / 2));
-      expect(res.justBloomedActivePlant).toBe(day === 12);
 
       // Extra reps on the exact same day never double-grow the plant
       const sameDayExtra = applyStudyEffort(res.dailyEffort, res.gardenActive, "produce", date);
-      expect(sameDayExtra.justCompletedDay).toBe(false);
+      expect(sameDayExtra.appliedPlantEffort).toBe(0);
       expect(sameDayExtra.gardenActive.stage).toBe(Math.floor(day / 2));
 
       active = res.gardenActive;
@@ -526,7 +525,6 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(resFinishYesterday.dailyEffort.studyDate).toBe("2026-11-29");
     expect(resFinishYesterday.dailyEffort.effortPoints).toBe(300);
     expect(resFinishYesterday.dailyEffort.dailyStageAwarded).toBe(true);
-    expect(resFinishYesterday.justCompletedDay).toBe(true);
 
     // 2) Now that 2026-11-29 is already completed, studying again at 00:45 BRT starts 2026-11-30 immediately
     const resStartTodayEarly = applyStudyEffort(

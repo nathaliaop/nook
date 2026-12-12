@@ -1682,10 +1682,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       : {
           dailyEffort: prev.dailyEffort,
           gardenActive: prev.gardenActive,
-          justCompletedDay: false,
-          justBloomedActivePlant: false,
-          advancedLanguages: [] as Language[],
-          bloomedLanguages: [] as Language[],
           appliedPlantEffort: 0,
         };
 
