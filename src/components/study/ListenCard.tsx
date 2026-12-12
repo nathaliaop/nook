@@ -91,6 +91,12 @@ export function ListenCard({
   const hasPlayedRef = useRef(false);
 
   useEffect(() => {
+    return () => {
+      stopAllAudio();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!session || !autoPlay || hasPlayedRef.current) return;
     hasPlayedRef.current = true;
     const rate = language === "JP" ? 0.96 : 0.98;

@@ -77,8 +77,6 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       prevGardenActive: store.gardenActive,
       prevGardenBlooms: store.gardenBlooms,
       createdGraduationBloomId: null,
-      prevDayJustCompleted: false,
-      prevActiveBloomedSpecies: null,
     };
 
     const undone = applyRepUndo(afterAccidentalTap, snapshot);
@@ -119,8 +117,6 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       prevGardenActive: store.gardenActive,
       prevGardenBlooms: [],
       createdGraduationBloomId: "bloom-1",
-      prevDayJustCompleted: false,
-      prevActiveBloomedSpecies: null,
     };
 
     const undone = applyRepUndo(afterGraduation, snapshot);

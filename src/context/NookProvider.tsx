@@ -284,10 +284,8 @@ interface NookContextValue {
   snoozeListenOneHour: () => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
-  dayJustCompleted: boolean;
   dayCompleteVisible: boolean;
   setDayCompleteVisible: (visible: boolean) => void;
-  activeBloomedSpecies: BotanicalSpeciesId | null;
   pendingSpecialBlooms: GardenBloomEvent[];
   dismissSpecialBloom: () => void;
   todayPlantGrowths: DailyPlantGrowths;
@@ -468,9 +466,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
   }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
-  const [dayJustCompleted, setDayJustCompleted] = useState(false);
   const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
-  const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
   const dismissSpecialBloom = useCallback(() => {
     setPendingSpecialBlooms((prev) => prev.slice(1));
@@ -1759,8 +1755,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       prevGardenActive: prev.gardenActive,
       prevGardenBlooms: prev.gardenBlooms,
       createdGraduationBloomId: graduationBloom?.id ?? null,
-      prevDayJustCompleted: dayJustCompleted,
-      prevActiveBloomedSpecies: activeBloomedSpecies,
       prevDefiSprintLessons: defiSprintChanged
         ? (prev.settings.defiSprintLessons ?? null)
         : undefined,
@@ -1771,11 +1765,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? (prev.settings.priorityLessonId ?? null)
         : undefined,
     };
-
-    if (effortRes.justCompletedDay) {
-      setDayJustCompleted(true);
-      setActiveBloomedSpecies(null);
-    }
 
     const cleanedSavedForLater = removeSavedForLaterForDate(
       nextSettings.savedForLater,
@@ -2009,8 +1998,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     stateRef.current = revertedState;
     setState(revertedState);
-    setDayJustCompleted(snap.prevDayJustCompleted);
-    setActiveBloomedSpecies(snap.prevActiveBloomedSpecies);
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: snap.prevDailyEffort },
@@ -2079,7 +2066,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
-  const effectiveDayJustCompleted = dayJustCompleted;
 
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
@@ -2152,8 +2138,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-    setDayJustCompleted(false);
-    setActiveBloomedSpecies(null);
     dailyPlantGrowthRef.current = { date: "", growths: {} };
     setDailyPlantGrowthRecord({ date: "", growths: {} });
     try {
@@ -2289,8 +2273,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-    setDayJustCompleted(false);
-    setActiveBloomedSpecies(null);
     dailyPlantGrowthRef.current = { date: "", growths: {} };
     setDailyPlantGrowthRecord({ date: "", growths: {} });
     try {
@@ -3114,6 +3096,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    clearRepUndo();
     const shifted = prev.settings.tripModeStartedAt
       ? shiftReviewsForTripResume(prev.reviewStates, prev.settings.tripModeStartedAt, now)
       : prev.reviewStates;
@@ -3980,8 +3963,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = restored;
       setState(restored);
       setClientNow(new Date());
-      setDayJustCompleted(false);
-      setActiveBloomedSpecies(null);
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
       if (reading?.readingProgress || reading?.customReadings || reading?.customVideos) {
@@ -4063,10 +4044,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         snoozeListenOneHour,
         focusUnitId,
         setFocusUnitId,
-        dayJustCompleted: effectiveDayJustCompleted,
         dayCompleteVisible,
         setDayCompleteVisible,
-        activeBloomedSpecies,
         pendingSpecialBlooms,
         dismissSpecialBloom,
         todayPlantGrowths:

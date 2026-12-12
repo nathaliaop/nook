@@ -24,7 +24,6 @@ import type {
 interface DayCompleteCardProps {
   gardenActive: GardenActiveState;
   studiedLanguages: Language[];
-  bloomedSpecies: BotanicalSpeciesId | null;
   todayPlantGrowths?: DailyPlantGrowths;
   onSelectNextSeed: (
     choice?: BotanicalSpeciesId,
@@ -39,7 +38,6 @@ interface DayCompleteCardProps {
 export function DayCompleteCard({
   gardenActive,
   studiedLanguages,
-  bloomedSpecies,
   todayPlantGrowths,
   onSelectNextSeed,
   canStartTomorrow,
@@ -55,7 +53,7 @@ export function DayCompleteCard({
     return p.stage < MAX_PLANT_STAGE && Boolean(g && g.fromStage < p.stage);
   });
 
-  const isBloomDay = bloomingPlants.length > 0 || bloomedSpecies !== null;
+  const isBloomDay = bloomingPlants.length > 0;
   const isDualBloom = bloomingPlants.length === 2;
   const isBloomAndOtherGrew = bloomingPlants.length === 1 && grewNonBloomPlants.length === 1;
   const bothGrew = !isBloomDay && activePlants.length === 2 && grewNonBloomPlants.length === 2;

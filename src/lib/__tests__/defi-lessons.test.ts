@@ -350,8 +350,6 @@ describe("Défi grammar-point lesson structure", () => {
       prevGardenActive: { speciesId: "camellia", language: "FR", stage: 0 },
       prevGardenBlooms: [],
       createdGraduationBloomId: "bloom-1",
-      prevDayJustCompleted: false,
-      prevActiveBloomedSpecies: null,
       prevDefiSprintLessons: null,
       prevPriorityLessonId: "defi-3-5:3",
     };

@@ -17,7 +17,6 @@ export function ActiveBloomModal() {
     state,
     studiedLanguages,
     hydrated,
-    dayJustCompleted,
     dayCompleteVisible,
     pendingSpecialBlooms,
     dismissDayCompleteAndPlant,
@@ -55,7 +54,6 @@ export function ActiveBloomModal() {
 
   const isVisible =
     hydrated &&
-    !dayJustCompleted &&
     !dayCompleteVisible &&
     bloomingPlants.length > 0 &&
     pendingSpecialBlooms.length === 0 &&

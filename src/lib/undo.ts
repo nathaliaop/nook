@@ -1,5 +1,4 @@
 import type {
-  BotanicalSpeciesId,
   DailyEffortState,
   GardenActiveState,
   GardenBloomEvent,
@@ -19,8 +18,6 @@ export interface RepUndoSnapshot {
   prevGardenActive: GardenActiveState;
   prevGardenBlooms: GardenBloomEvent[];
   createdGraduationBloomId: string | null;
-  prevDayJustCompleted: boolean;
-  prevActiveBloomedSpecies: BotanicalSpeciesId | null;
   prevDefiSprintLessons?: Record<string, number[]> | null;
   prevDefiVocabPrepLessons?: Record<string, number[]> | null;
   prevPriorityLessonId?: string | null;

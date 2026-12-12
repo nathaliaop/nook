@@ -192,9 +192,7 @@ export function StudyStream() {
     snoozeListenOneHour,
     focusUnitId,
     setFocusUnitId,
-    dayJustCompleted,
     setDayCompleteVisible,
-    activeBloomedSpecies,
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
     markDailyQueueComplete,
@@ -398,7 +396,6 @@ export function StudyStream() {
   const allLanguagesClear =
     langFilter === "ALL" || studiedLanguages.length <= 1 || !otherLangHasPending;
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
-  const showDayComplete = dayJustCompleted && !effectiveSavedMode;
   const streamStructureKey = useMemo(
     () =>
       JSON.stringify({
@@ -519,7 +516,7 @@ export function StudyStream() {
     !hasNavigated;
 
   useEffect(() => {
-    if (!hydrated || !currentItem || showDayComplete || awaitingPinnedKoreader) return;
+    if (!hydrated || !currentItem || awaitingPinnedKoreader) return;
     if (!cloudSyncReady && !hasNavigated) return;
     if (persistedPinnedId === currentItem.id) return;
     setPinnedStudyCard(studyCardStorageKey, currentItem.id);
@@ -527,7 +524,6 @@ export function StudyStream() {
     awaitingPinnedKoreader,
     cloudSyncReady,
     currentItem,
-    showDayComplete,
     hasNavigated,
     hydrated,
     persistedPinnedId,
@@ -550,7 +546,7 @@ export function StudyStream() {
 
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
   useEffect(() => {
-    if (!currentItem || showDayComplete) {
+    if (!currentItem) {
       setPageContext(null);
       return;
     }
@@ -604,7 +600,7 @@ export function StudyStream() {
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
-  }, [currentItem, showDayComplete, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+  }, [currentItem, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
 
   const resetLocalCard = useCallback(() => {
     setRevealed(false);
@@ -1014,8 +1010,7 @@ export function StudyStream() {
       !hydrated ||
       !audioAutoPlayActive ||
       !revealed ||
-      !currentItem ||
-      showDayComplete
+      !currentItem
     ) {
       return;
     }
@@ -1044,7 +1039,6 @@ export function StudyStream() {
     audioAutoPlayActive,
     cardStep,
     currentItem,
-    showDayComplete,
     hydrated,
     revealed,
   ]);
@@ -1084,7 +1078,7 @@ export function StudyStream() {
         return;
       }
 
-      if (showDayComplete || !currentItem || askOpen) return;
+      if (!currentItem || askOpen) return;
 
       const isTapReveal =
         currentItem.exerciseType === "vocab" ||
@@ -1127,7 +1121,6 @@ export function StudyStream() {
   }, [
     askOpen,
     currentItem,
-    showDayComplete,
     handleContinueAutoGraded,
     handleGrade,
     handleUndo,
@@ -1286,7 +1279,7 @@ export function StudyStream() {
   const isDailyStageAwardedToday =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
-  const isDayCompleteScreen = showDayComplete || queueGenuinelyEmpty;
+  const isDayCompleteScreen = queueGenuinelyEmpty;
 
   useEffect(() => {
     setDayCompleteVisible(isDayCompleteScreen);
@@ -1323,7 +1316,6 @@ export function StudyStream() {
       <DayCompleteCard
         gardenActive={state.gardenActive}
         studiedLanguages={studiedLanguages}
-        bloomedSpecies={activeBloomedSpecies}
         todayPlantGrowths={todayPlantGrowths}
         onSelectNextSeed={dismissDayCompleteAndPlant}
         canStartTomorrow={canStartTomorrow && queuePhaseCounts.total === 0}
@@ -1692,7 +1684,7 @@ export function StudyStream() {
       )}
 
       {/* Quiet inline Speak snooze banner */}
-      {speakSnoozeToastOpen && !canSpeak && !showDayComplete && (
+      {speakSnoozeToastOpen && !canSpeak && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
             {locale === "pt"
@@ -1711,7 +1703,7 @@ export function StudyStream() {
       )}
 
       {/* Quiet inline Listen snooze banner */}
-      {listenSnoozeToastOpen && !canListen && !showDayComplete && (
+      {listenSnoozeToastOpen && !canListen && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
             {locale === "pt"
@@ -1730,7 +1722,7 @@ export function StudyStream() {
       )}
 
       {/* Quiet inline Skip Undo banner */}
-      {lastSkippedUndo && !showDayComplete && (
+      {lastSkippedUndo && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
           <span className="text-[var(--nook-ink-muted)]">
             {locale === "pt"
@@ -2962,7 +2954,7 @@ export function StudyStream() {
       )}
 
       {/* Bottom row outside the card: subtle Undo arrow (left) */}
-      {(lastSkippedUndo || lastRepUndo) && !showDayComplete && (
+      {(lastSkippedUndo || lastRepUndo) && (
         <div className="flex items-center pt-0.5">
           <button
             type="button"
