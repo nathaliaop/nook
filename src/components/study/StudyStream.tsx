@@ -13,6 +13,8 @@ import {
   isCounterClozeItem,
   JP_COUNTER_GUIDES,
   readCounterClozeProgress,
+  writeCounterClozeProgress,
+  type CounterClozeProgress,
 } from "@/data/jp-counters";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
@@ -303,6 +305,10 @@ export function StudyStream() {
   const [editMeaning, setEditMeaning] = useState("");
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
+  const [lastCounterUndo, setLastCounterUndo] = useState<{
+    itemId: string;
+    prev: CounterClozeProgress;
+  } | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
   const [listenSnoozeToastOpen, setListenSnoozeToastOpen] = useState(false);
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
@@ -751,10 +757,16 @@ export function StudyStream() {
       setLastSkippedUndo(null);
       let capMaxIntervalDays: number | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
+        setLastCounterUndo({
+          itemId: currentItem.id,
+          prev: readCounterClozeProgress(currentItem.id),
+        });
         const nextProgress = advanceCounterClozeProgress(currentItem.id);
         if (!nextProgress.cycledOnce) {
           capMaxIntervalDays = 2;
         }
+      } else {
+        setLastCounterUndo(null);
       }
       const { unitGraduated } = recordRep(
         currentItem,
@@ -1048,6 +1060,10 @@ export function StudyStream() {
     setToastMsg(null);
     const undoneId = undoLastRep();
     if (!undoneId) return;
+    if (lastCounterUndo?.itemId === undoneId) {
+      writeCounterClozeProgress(undoneId, lastCounterUndo.prev);
+      setLastCounterUndo(null);
+    }
     const restoredToSaved = lastSavedUndoId === undoneId;
     if (restoredToSaved) {
       saveForLater(undoneId);
@@ -1065,6 +1081,7 @@ export function StudyStream() {
     focusUnitId,
     handleUndoSkip,
     langFilter,
+    lastCounterUndo,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
@@ -1212,6 +1229,7 @@ export function StudyStream() {
   const handleTypedInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
+    if (revealed) return;
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -2475,6 +2493,7 @@ export function StudyStream() {
                         ) : (
                           <input
                             type="text"
+                            readOnly={revealed}
                             maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                             autoComplete="off"
                             autoCorrect="off"

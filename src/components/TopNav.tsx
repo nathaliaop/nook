@@ -67,6 +67,14 @@ export function TopNav() {
       const detail = (event as CustomEvent<{ isLow?: boolean }>).detail;
       if (!cancelled && typeof detail?.isLow === "boolean") {
         setAiCreditsLow(detail.isLow);
+        try {
+          window.sessionStorage.setItem(
+            AI_CREDITS_LOW_STORAGE_KEY,
+            JSON.stringify({ isLow: detail.isLow, checkedAt: Date.now() })
+          );
+        } catch {
+          // Ignore storage errors
+        }
       }
     };
     window.addEventListener("nook:ai-credits-status", onCreditsStatus);

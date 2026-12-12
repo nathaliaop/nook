@@ -834,6 +834,25 @@ export function readCounterClozeProgress(itemId: string): CounterClozeProgress {
   }
 }
 
+export function writeCounterClozeProgress(
+  itemId: string,
+  progress: CounterClozeProgress
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : {};
+    const map: Record<string, CounterClozeProgress> =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, CounterClozeProgress>)
+        : {};
+    map[itemId] = progress;
+    window.localStorage.setItem(COUNTER_CLOZE_PROGRESS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function advanceCounterClozeProgress(itemId: string): CounterClozeProgress {
   const guide = JP_COUNTER_GUIDES[itemId];
   if (!guide || guide.testNums.length === 0) {
@@ -847,19 +866,6 @@ export function advanceCounterClozeProgress(itemId: string): CounterClozeProgres
     cycledOnce: current.cycledOnce || wrapped,
     cycleCount: (current.cycleCount ?? 0) + (wrapped ? 1 : 0),
   };
-  if (typeof window !== "undefined") {
-    try {
-      const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
-      const parsed = raw ? (JSON.parse(raw) as unknown) : {};
-      const map: Record<string, CounterClozeProgress> =
-        parsed && typeof parsed === "object" && !Array.isArray(parsed)
-          ? (parsed as Record<string, CounterClozeProgress>)
-          : {};
-      map[itemId] = next;
-      window.localStorage.setItem(COUNTER_CLOZE_PROGRESS_KEY, JSON.stringify(map));
-    } catch {
-      // Ignore storage errors
-    }
-  }
+  writeCounterClozeProgress(itemId, next);
   return next;
 }
