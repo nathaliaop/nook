@@ -1402,54 +1402,38 @@ export function StudyStream() {
 
   return (
     <section className="space-y-5">
-      {/* Minimalist utility row: Due/New pill (left) + Saved / Wrap up + Daily/Blooming Ring (right) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          {effectiveSavedMode && visibleSavedItems.length > 0 && (() => {
-            const savedCount = visibleSavedItems.length;
-            const savedLabel =
-              locale === "pt"
-                ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
-                : `${savedCount} saved left`;
-            const savedTitle =
-              locale === "pt"
-                ? `${savedCount} ${savedCount === 1 ? "cartão salvo restante" : "cartões salvos restantes"}`
-                : `${savedCount} saved ${savedCount === 1 ? "card" : "cards"} left`;
-            return (
-              <div
-                title={savedTitle}
-                aria-label={savedTitle}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums"
-              >
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>{savedLabel}</span>
-              </div>
-            );
-          })()}
-          {!effectiveSavedMode && !focusUnit && queuePhaseCounts.total > 0 && (() => {
+      {/* Minimalist utility row: Queue/Back + Saved pill (left) + Focus/Daily Ring (right) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {effectiveSavedMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                stopAllAudio();
+                setSavedMode(false);
+                setCursor(0);
+                setCardStep((s) => s + 1);
+                resetLocalCard();
+              }}
+              aria-label={locale === "pt" ? "Voltar ao fluxo" : "Back to stream"}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] whitespace-nowrap transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+            >
+              <span className="sm:hidden">{locale === "pt" ? "← Fluxo" : "← Stream"}</span>
+              <span className="hidden sm:inline">
+                {locale === "pt" ? "← Voltar ao fluxo" : "← Back to stream"}
+              </span>
+            </button>
+          ) : !focusUnit && queuePhaseCounts.total > 0 ? (() => {
             const isInNewPhase = currentItem
               ? isNewStudyItem(state.reviewStates[currentItem.id])
               : queuePhaseCounts.due === 0;
-            const dueLabel =
+            const dueWord = locale === "pt" ? "rev" : "due";
+            const newWord =
               locale === "pt"
-                ? `${queuePhaseCounts.due} rev`
-                : `${queuePhaseCounts.due} due`;
-            const newLabel =
-              locale === "pt"
-                ? `${queuePhaseCounts.newCards} ${queuePhaseCounts.newCards === 1 ? "novo" : "novos"}`
-                : `${queuePhaseCounts.newCards} new`;
+                ? queuePhaseCounts.newCards === 1
+                  ? "novo"
+                  : "novos"
+                : "new";
             const totalTitle =
               locale === "pt"
                 ? `${queuePhaseCounts.total} restantes hoje`
@@ -1457,8 +1441,8 @@ export function StudyStream() {
             return (
               <div
                 title={totalTitle}
-                aria-label={`${totalTitle}: ${dueLabel}, ${newLabel}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-mono text-[11px] tabular-nums"
+                aria-label={`${totalTitle}: ${queuePhaseCounts.due} ${dueWord}, ${queuePhaseCounts.newCards} ${newWord}`}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-1 font-mono text-[11px] tabular-nums whitespace-nowrap sm:gap-1.5 sm:px-2.5"
               >
                 <span
                   className={`inline-flex items-center gap-1 ${
@@ -1473,7 +1457,10 @@ export function StudyStream() {
                       className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
                     />
                   )}
-                  <span>{dueLabel}</span>
+                  <span>
+                    {queuePhaseCounts.due}
+                    <span className="hidden sm:inline"> {dueWord}</span>
+                  </span>
                 </span>
                 <span aria-hidden="true" className="text-[var(--nook-ink-subtle)] opacity-50">
                   /
@@ -1491,60 +1478,86 @@ export function StudyStream() {
                       className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
                     />
                   )}
-                  <span>{newLabel}</span>
+                  <span>
+                    {queuePhaseCounts.newCards}
+                    <span className="hidden sm:inline"> {newWord}</span>
+                  </span>
                 </span>
               </div>
             );
-          })()}
-        </div>
+          })() : null}
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
-          {effectiveSavedMode ? (
-            <button
-              type="button"
-              onClick={() => {
-                stopAllAudio();
-                setSavedMode(false);
-                setCursor(0);
-                setCardStep((s) => s + 1);
-                resetLocalCard();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-            >
-              <span>{locale === "pt" ? "← Voltar ao fluxo" : "← Back to stream"}</span>
-            </button>
-          ) : visibleSavedItems.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => {
-                stopAllAudio();
-                setSavedMode(true);
-                setCursor(0);
-                setCardStep((s) => s + 1);
-                resetLocalCard();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
-            >
+          {visibleSavedItems.length > 0 && (() => {
+            const savedCount = visibleSavedItems.length;
+            const savedTitle =
+              locale === "pt"
+                ? `${savedCount} ${savedCount === 1 ? "cartão salvo restante" : "cartões salvos restantes"}`
+                : `${savedCount} saved ${savedCount === 1 ? "card" : "cards"} left`;
+            const bookmarkIcon = (
               <svg
-                width="12"
-                height="12"
+                width="11"
+                height="11"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
               </svg>
-              <span>
-                {locale === "pt"
-                  ? `Salvos (${visibleSavedItems.length})`
-                  : `Saved for later (${visibleSavedItems.length})`}
-              </span>
-            </button>
-          ) : null}
+            );
+
+            if (effectiveSavedMode) {
+              return (
+                <div
+                  title={savedTitle}
+                  aria-label={savedTitle}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap sm:gap-1.5 sm:px-2.5"
+                >
+                  {bookmarkIcon}
+                  <span className="sm:hidden">{savedCount}</span>
+                  <span className="hidden sm:inline">
+                    {locale === "pt"
+                      ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
+                      : `${savedCount} saved left`}
+                  </span>
+                </div>
+              );
+            }
+
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  stopAllAudio();
+                  setSavedMode(true);
+                  setCursor(0);
+                  setCardStep((s) => s + 1);
+                  resetLocalCard();
+                }}
+                title={savedTitle}
+                aria-label={
+                  locale === "pt"
+                    ? `Estudar salvos (${savedCount})`
+                    : `Study saved for later (${savedCount})`
+                }
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5 sm:font-sans sm:text-xs"
+              >
+                {bookmarkIcon}
+                <span className="sm:hidden">{savedCount}</span>
+                <span className="hidden sm:inline">
+                  {locale === "pt"
+                    ? `Salvos (${savedCount})`
+                    : `Saved for later (${savedCount})`}
+                </span>
+              </button>
+            );
+          })()}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 shrink-0">
 
           {focusUnit && !effectiveSavedMode && (
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs text-[var(--nook-accent)]">
