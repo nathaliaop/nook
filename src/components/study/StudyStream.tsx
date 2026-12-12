@@ -1457,10 +1457,7 @@ export function StudyStream() {
                       className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
                     />
                   )}
-                  <span>
-                    {queuePhaseCounts.due}
-                    <span className="hidden sm:inline"> {dueWord}</span>
-                  </span>
+                  <span>{`${queuePhaseCounts.due} ${dueWord}`}</span>
                 </span>
                 <span aria-hidden="true" className="text-[var(--nook-ink-subtle)] opacity-50">
                   /
@@ -1478,10 +1475,7 @@ export function StudyStream() {
                       className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
                     />
                   )}
-                  <span>
-                    {queuePhaseCounts.newCards}
-                    <span className="hidden sm:inline"> {newWord}</span>
-                  </span>
+                  <span>{`${queuePhaseCounts.newCards} ${newWord}`}</span>
                 </span>
               </div>
             );
@@ -1517,11 +1511,10 @@ export function StudyStream() {
                   className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap sm:gap-1.5 sm:px-2.5"
                 >
                   {bookmarkIcon}
-                  <span className="sm:hidden">{savedCount}</span>
-                  <span className="hidden sm:inline">
+                  <span>
                     {locale === "pt"
                       ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
-                      : `${savedCount} saved left`}
+                      : `${savedCount} left`}
                   </span>
                 </div>
               );
@@ -1541,16 +1534,15 @@ export function StudyStream() {
                 aria-label={
                   locale === "pt"
                     ? `Estudar salvos (${savedCount})`
-                    : `Study saved for later (${savedCount})`
+                    : `Study saved (${savedCount})`
                 }
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5 sm:font-sans sm:text-xs"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5 sm:text-xs"
               >
                 {bookmarkIcon}
-                <span className="sm:hidden">{savedCount}</span>
-                <span className="hidden sm:inline">
+                <span>
                   {locale === "pt"
                     ? `Salvos (${savedCount})`
-                    : `Saved for later (${savedCount})`}
+                    : `Saved (${savedCount})`}
                 </span>
               </button>
             );
@@ -1586,7 +1578,7 @@ export function StudyStream() {
                 : undefined
             }
             aria-label={`${locale === "pt" ? "Meta diária de estudo" : "Daily study goal"}: ${dailyPhrase}`}
-            className="inline-flex items-center gap-2 text-xs transition-opacity hover:opacity-85"
+            className="inline-flex items-center gap-1.5 text-[11px] whitespace-nowrap transition-opacity hover:opacity-85 sm:gap-2 sm:text-xs"
           >
             <span
               className="relative inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center"
