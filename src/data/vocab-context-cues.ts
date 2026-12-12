@@ -140,4 +140,13 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   // せき (cough vs 席 seat) & 熱 (fever) — [symptom] が出る collocations
   "mnn-32-v-cough-21": "せきが出る",
   "mnn-17-v-fever-20": "熱が出る",
+
+  // Object counters — canonical Japanese anchor noun on card front
+  "mnn-34-v-counter-ko-2ed": "卵",
+  "mnn-40-v-counter-for-small-obje-28": "卵",
+  "mnn-40-v-counter-for-long-cylin-29": "傘",
+  "mnn-40-v-counter-for-cups-glass-30": "コーヒー",
+  "mnn-38-v-counter-for-books-and-26": "小説",
+  "mnn-11-v-counter-for-flat-obj-19": "切手",
+  "mnn-11-v-counter-for-machines-18": "パソコン",
 };

@@ -7,6 +7,7 @@ import {
   INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
+import { JP_COUNTER_GUIDES } from "@/data/jp-counters";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
 import {
@@ -2455,6 +2456,43 @@ export function StudyStream() {
                                   {p.meaning}
                                 </div>
                               )}
+                            </div>
+                          );
+                        })()}
+                        {(() => {
+                          const counterGuide = JP_COUNTER_GUIDES[currentItem.id];
+                          if (!counterGuide) return null;
+                          return (
+                            <div className="space-y-2 pt-1.5">
+                              <div className="text-xs text-[var(--nook-ink-muted)]">
+                                {locale === "pt"
+                                  ? `Ex.: ${counterGuide.examplesPt}`
+                                  : `e.g. ${counterGuide.examplesEn}`}
+                              </div>
+                              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                                {counterGuide.forms.map((form) => (
+                                  <button
+                                    key={form.num}
+                                    type="button"
+                                    onClick={() => speakText(form.reading, "JP")}
+                                    title={
+                                      locale === "pt"
+                                        ? `Ouvir ${form.reading}`
+                                        : `Listen to ${form.reading}`
+                                    }
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-[var(--nook-accent)] ${
+                                      form.irregular
+                                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                                    }`}
+                                  >
+                                    <span className="font-mono text-[10px] opacity-70 tabular-nums">
+                                      {form.num}
+                                    </span>
+                                    <span>{form.reading}</span>
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           );
                         })()}
