@@ -53,7 +53,6 @@ describe("Audio-first Listening exercises", () => {
       items: SEED_LISTENING_ITEMS,
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: true,
       canSpeak: true,
       canListen: true,
     });
@@ -65,7 +64,6 @@ describe("Audio-first Listening exercises", () => {
       items: SEED_LISTENING_ITEMS,
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: true,
       canSpeak: true,
       canListen: false,
     });
@@ -76,7 +74,6 @@ describe("Audio-first Listening exercises", () => {
       items: SEED_LISTENING_ITEMS,
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: true,
       canListen: false,
     });
     expect(nextDueMuted).toBeNull();

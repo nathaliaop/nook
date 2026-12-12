@@ -4,7 +4,6 @@ export const SPEAK_SNOOZE_MS = 60 * 60 * 1000;
 export const LISTEN_SNOOZE_MS = 60 * 60 * 1000;
 
 export interface StudyTogglePrefs {
-  quickOnly: boolean;
   canSpeak: boolean;
   canListen: boolean;
   /** Epoch ms when a 1-hour Speak snooze expires, or null when not snoozed. */
@@ -14,7 +13,6 @@ export interface StudyTogglePrefs {
 }
 
 export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
-  quickOnly: false,
   canSpeak: true,
   canListen: true,
   speakSnoozedUntil: null,
@@ -109,15 +107,11 @@ export function readStudyTogglePrefs(
   try {
     const raw = storage.getItem(STUDY_PREFS_STORAGE_KEY);
     if (!raw) {
-      // Carry over quickOnly and canListen from v2 while upgrading canSpeak default to true
+      // Carry over canListen from v2 while upgrading canSpeak default to true
       const legacyRaw = storage.getItem(LEGACY_STUDY_PREFS_STORAGE_KEY);
       if (!legacyRaw) return { ...DEFAULT_STUDY_TOGGLE_PREFS };
       const legacy = JSON.parse(legacyRaw) as Partial<StudyTogglePrefs>;
       return {
-        quickOnly:
-          typeof legacy.quickOnly === "boolean"
-            ? legacy.quickOnly
-            : DEFAULT_STUDY_TOGGLE_PREFS.quickOnly,
         canSpeak: DEFAULT_STUDY_TOGGLE_PREFS.canSpeak,
         canListen:
           typeof legacy.canListen === "boolean"
@@ -155,10 +149,6 @@ export function readStudyTogglePrefs(
       nowMs
     );
     return {
-      quickOnly:
-        typeof parsed.quickOnly === "boolean"
-          ? parsed.quickOnly
-          : DEFAULT_STUDY_TOGGLE_PREFS.quickOnly,
       canSpeak: resolvedSpeak.canSpeak,
       canListen: resolvedListen.canListen,
       speakSnoozedUntil: resolvedSpeak.speakSnoozedUntil,

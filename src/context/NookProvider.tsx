@@ -22,9 +22,7 @@ import {
   canStartTomorrowEarly,
   createInitialReviewState,
   DAILY_NEW_CARDS_CAP,
-  deferReviewToTomorrow,
   getDefiSubLessonMasteryStats,
-  getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
@@ -279,19 +277,12 @@ interface NookContextValue {
   langFilter: LanguageFilter;
   setLangFilter: (f: LanguageFilter) => void;
   studiedLanguages: Language[];
-  quickOnly: boolean;
-  setQuickOnly: (v: boolean) => void;
   canSpeak: boolean;
-  setCanSpeak: (v: boolean) => void;
   speakSnoozedUntil: number | null;
   snoozeSpeakOneHour: () => void;
-  resumeSpeak: () => void;
   canListen: boolean;
-  setCanListen: (v: boolean) => void;
   listenSnoozedUntil: number | null;
   snoozeListenOneHour: () => void;
-  resumeListen: () => void;
-  todayPlantWater: { JP: number; FR: number };
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
@@ -303,7 +294,6 @@ interface NookContextValue {
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
   ) => void;
-  reopenDayComplete: () => void;
   markDailyQueueComplete: () => void;
   startTomorrowEarly: (options?: { queueEmpty?: boolean }) => string | null;
   setStarterGardenSeeds: (
@@ -312,7 +302,6 @@ interface NookContextValue {
   ) => void;
   recordStudyTime: (category: StudyTimeCategory, secondsDelta: number) => void;
   studyQueue: StudyItem[];
-  nextDueDate: Date | null;
   weakSpots: WeakSpotEntry[];
   recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
   lastRepUndo: { itemId: string; isRight: boolean } | null;
@@ -321,7 +310,6 @@ interface NookContextValue {
   saveForLater: (itemId: string) => void;
   removeFromSavedForLater: (itemId: string) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string) => void;
-  deferItem: (itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   toggleUnitStudied: (
     unitId: string,
@@ -420,7 +408,6 @@ interface NookContextValue {
   syncStatus: CloudSyncStatus;
   syncError: string | null;
   pendingOfflineCount: number;
-  refreshFromCloud: () => Promise<void>;
   signOutCloud: () => Promise<void>;
   getLessonKaiwaAudioUrl: (unitId: string) => Promise<string | null>;
 }
@@ -463,7 +450,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     },
     [activeStudyLanguages]
   );
-  const [quickOnly, setQuickOnly] = useState(false);
   const [canSpeak, setCanSpeakState] = useState(true);
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
   const [canListen, setCanListenState] = useState(true);
@@ -474,39 +460,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
   }, []);
 
-  const resumeSpeak = useCallback(() => {
-    setCanSpeakState(true);
-    setSpeakSnoozedUntil(null);
-  }, []);
-
-  const setCanSpeak = useCallback((v: boolean) => {
-    if (v) {
-      setCanSpeakState(true);
-      setSpeakSnoozedUntil(null);
-    } else {
-      setCanSpeakState(false);
-      setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
-    }
-  }, []);
-
   const snoozeListenOneHour = useCallback(() => {
     setCanListenState(false);
     setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
-  }, []);
-
-  const resumeListen = useCallback(() => {
-    setCanListenState(true);
-    setListenSnoozedUntil(null);
-  }, []);
-
-  const setCanListen = useCallback((v: boolean) => {
-    if (v) {
-      setCanListenState(true);
-      setListenSnoozedUntil(null);
-    } else {
-      setCanListenState(false);
-      setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
-    }
   }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
@@ -536,15 +492,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
-  const [dailyPlantWater, setDailyPlantWater] = useState<{
-    date: string;
-    JP: number;
-    FR: number;
-  }>({
-    date: "",
-    JP: 0,
-    FR: 0,
-  });
   const dailyPlantWaterRef = useRef<{ date: string; JP: number; FR: number }>({
     date: "",
     JP: 0,
@@ -851,7 +798,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                     FR: Math.max(baseWater.FR, dayRec.plantWater.FR ?? 0),
                   };
                   dailyPlantWaterRef.current = mergedWater;
-                  setDailyPlantWater(mergedWater);
                   try {
                     window.localStorage.setItem(DAILY_PLANT_WATER_KEY, JSON.stringify(mergedWater));
                   } catch {
@@ -979,7 +925,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         // Ignore malformed storage
       }
       const savedPrefs = readStudyTogglePrefs(undefined, liveNow.getTime());
-      setQuickOnly(false);
       setCanSpeakState(savedPrefs.canSpeak);
       setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
       setCanListenState(savedPrefs.canListen);
@@ -1000,7 +945,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               FR: Number(parsed.FR) || 0,
             };
             dailyPlantWaterRef.current = hydratedWater;
-            setDailyPlantWater(hydratedWater);
           }
         }
         const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
@@ -1253,13 +1197,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     writeStudyTogglePrefs({
-      quickOnly,
       canSpeak,
       canListen,
       speakSnoozedUntil,
       listenSnoozedUntil,
     });
-  }, [quickOnly, canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, hydrated]);
+  }, [canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, hydrated]);
 
   // Automatically turn Speak cards back on when the 1-hour snooze expires
   useEffect(() => {
@@ -1421,7 +1364,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       items: textbookItems,
       reviewStates: state.reviewStates,
       langFilter,
-      quickOnly,
       canSpeak,
       canListen,
       aiEnabled: aiAllowed,
@@ -1498,7 +1440,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     allItems,
     state.reviewStates,
     langFilter,
-    quickOnly,
     canSpeak,
     canListen,
     aiAllowed,
@@ -1514,40 +1455,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     koreaderCards,
     uiLocale,
   ]);
-
-  const nextDueDate = useMemo(
-    () =>
-      getNextDueDate({
-        unitStates: state.unitStates,
-        items: allItems,
-        reviewStates: state.reviewStates,
-        langFilter,
-        quickOnly,
-        canSpeak,
-        canListen,
-        aiEnabled: aiAllowed,
-        defiUnlockedLessons: state.settings.defiUnlockedLessons,
-        defiSprintLessons: state.settings.defiSprintLessons,
-        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-        effectiveStudyDate: resolveEffectiveStudyDate(state.dailyEffort, clientNow),
-        now: clientNow,
-      }),
-    [
-      state.unitStates,
-      state.dailyEffort,
-      allItems,
-      state.reviewStates,
-      langFilter,
-      quickOnly,
-      canSpeak,
-      canListen,
-      aiAllowed,
-      state.settings.defiUnlockedLessons,
-      state.settings.defiSprintLessons,
-      state.settings.defiVocabPrepLessons,
-      clientNow,
-    ]
-  );
 
   const weakSpots = useMemo(
     () =>
@@ -1568,13 +1475,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       state.settings.defiVocabPrepLessons,
     ]
   );
-
-  const refreshFromCloud = useCallback(async () => {
-    const client = supabaseRef.current;
-    const user = cloudUserRef.current;
-    if (!client || !user) return;
-    await syncDownForUser(client, user);
-  }, [syncDownForUser]);
 
   const signOutCloud = useCallback(async () => {
     const client = supabaseRef.current;
@@ -1750,7 +1650,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (dailyPlantWaterRef.current.date !== today) {
       dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
     }
-    const languagePlantWateredToday = dailyPlantWaterRef.current[item.language];
 
     const effortRes = !isKoreader
       ? applyStudyEffort(
@@ -1761,7 +1660,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           {
             language: item.language,
             plantWateringMultiplier,
-            languagePlantWateredToday,
             effortMultiplier: getActiveEffortMultiplier(now),
             uncappedPlantWatering: true,
             deferDailyComplete: true,
@@ -1784,7 +1682,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         [item.language]: dailyPlantWaterRef.current[item.language] + effortRes.appliedPlantEffort,
       };
       dailyPlantWaterRef.current = nextWater;
-      setDailyPlantWater(nextWater);
       try {
         window.localStorage.setItem(
           DAILY_PLANT_WATER_KEY,
@@ -2016,7 +1913,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ),
       };
       dailyPlantWaterRef.current = nextWater;
-      setDailyPlantWater(nextWater);
       try {
         window.localStorage.setItem(
           DAILY_PLANT_WATER_KEY,
@@ -2189,10 +2085,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
     }
   };
-
-  const reopenDayComplete = useCallback(() => {
-    setDayJustCompleted(true);
-  }, []);
 
   const markDailyQueueComplete = useCallback(() => {
     const prev = stateRef.current;
@@ -2491,31 +2383,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         )
       : rawStatus;
     return effectiveStatus === "maintenance";
-  };
-
-  const deferItem = (itemId: string) => {
-    const prev = stateRef.current;
-    const now = new Date();
-    const effectiveToday = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const nextRev = deferReviewToTomorrow(prev.reviewStates[itemId], itemId, now, {
-      effectiveStudyDate: effectiveToday,
-      isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
-    });
-    const nextState: NookStoreState = {
-      ...prev,
-      reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
-    };
-    stateRef.current = nextState;
-    setState(nextState);
-
-    persistCloudMutations([
-      {
-        id: createUuid(),
-        createdAt: now.toISOString(),
-        kind: "upsert_reviews",
-        reviews: [nextRev],
-      },
-    ]);
   };
 
   const editItem = (itemId: string, front: string, meaning: string) => {
@@ -4032,22 +3899,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         langFilter,
         setLangFilter,
         studiedLanguages,
-        quickOnly,
-        setQuickOnly,
         canSpeak,
-        setCanSpeak,
         speakSnoozedUntil,
         snoozeSpeakOneHour,
-        resumeSpeak,
         canListen,
-        setCanListen,
         listenSnoozedUntil,
         snoozeListenOneHour,
-        resumeListen,
-        todayPlantWater:
-          dailyPlantWater.date === todayKey
-            ? { JP: dailyPlantWater.JP, FR: dailyPlantWater.FR }
-            : { JP: 0, FR: 0 },
         focusUnitId,
         setFocusUnitId,
         dayJustCompleted: effectiveDayJustCompleted,
@@ -4057,13 +3914,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         todayPlantGrowths:
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
-        reopenDayComplete,
         markDailyQueueComplete,
         startTomorrowEarly,
         setStarterGardenSeeds,
         recordStudyTime,
         studyQueue,
-        nextDueDate,
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot
@@ -4074,7 +3929,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         saveForLater,
         removeFromSavedForLater,
         setPinnedStudyCard,
-        deferItem,
         editItem,
         toggleUnitStudied,
         setUnitMode,
@@ -4122,7 +3976,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         syncStatus,
         syncError,
         pendingOfflineCount,
-        refreshFromCloud,
         signOutCloud,
         getLessonKaiwaAudioUrl,
       }}

@@ -717,7 +717,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     });
   });
 
-  it("applies the 3-tier Keep studying Garden watering curve (100% up to 300, 50% up to +150 bonus, +1 pt trickle past 450)", () => {
+  it("waters plants without a 300-pt cap when uncappedPlantWatering is enabled", () => {
     const date = new Date("2026-12-12T14:00:00Z");
     let daily: DailyEffortState = {
       studyDate: "2026-12-12",
@@ -732,56 +732,23 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     };
     let wateredToday = 0;
 
-    // Tier 1: 30 full cards (10 pts each) -> 300 pts at 100% rate
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 45; i++) {
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
         plantWateringMultiplier: 1,
-        languagePlantWateredToday: wateredToday,
+        uncappedPlantWatering: true,
+        deferDailyComplete: true,
       });
       daily = r.dailyEffort;
       active = r.gardenActive;
       wateredToday += r.appliedPlantEffort;
       expect(r.appliedPlantEffort).toBe(10);
     }
-    expect(daily.effortPoints).toBe(300);
-    expect(daily.dailyStageAwarded).toBe(true);
-    expect(wateredToday).toBe(300);
-    expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(300);
-
-    // Tier 2: Keep studying 30 more full cards (10 pts each) -> 5 pts each (50% rate) = +150 bonus pts
-    for (let i = 0; i < 30; i++) {
-      const r = applyStudyEffort(daily, active, "produce", date, {
-        language: "JP",
-        plantWateringMultiplier: 1,
-        languagePlantWateredToday: wateredToday,
-      });
-      daily = r.dailyEffort;
-      active = r.gardenActive;
-      wateredToday += r.appliedPlantEffort;
-      expect(r.appliedPlantEffort).toBe(5);
-    }
-    expect(daily.effortPoints).toBe(300);
+    expect(daily.effortPoints).toBe(450);
+    expect(daily.dailyStageAwarded).toBe(false);
     expect(wateredToday).toBe(450);
     expect(active.stage).toBe(0);
     expect(active.effortInStage).toBe(450);
-
-    // Tier 3: Past 450 pts -> +1 pt per card trickle (never 0, impossible to insta-bloom)
-    for (let i = 0; i < 20; i++) {
-      const r = applyStudyEffort(daily, active, "produce", date, {
-        language: "JP",
-        plantWateringMultiplier: 1,
-        languagePlantWateredToday: wateredToday,
-      });
-      daily = r.dailyEffort;
-      active = r.gardenActive;
-      wateredToday += r.appliedPlantEffort;
-      expect(r.appliedPlantEffort).toBe(1);
-    }
-    expect(wateredToday).toBe(470);
-    expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(470);
   });
 
   it("computes inclusive plant grow days and formats consistent day/days windows in EN and PT", async () => {

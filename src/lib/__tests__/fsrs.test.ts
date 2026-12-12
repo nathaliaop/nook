@@ -11,7 +11,6 @@ import {
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
-  isItemQuickEligible,
   LESSON_ROOTED_THRESHOLD,
   previousIsoDate,
   resolveEffectiveStudyDate,
@@ -161,14 +160,13 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: { "item-jp-vocab": deferred },
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
 
     expect(queue.map((i) => i.id)).not.toContain("item-jp-vocab");
   });
 
-  it("respects quickOnly and focusUnitId filters in Study queue", () => {
+  it("respects focusUnitId filter in Study queue", () => {
     const now = new Date("2026-11-28T12:00:00Z");
     const unitStates: Record<string, UnitStatus> = {
       "mnn-33": "sprint",
@@ -176,99 +174,16 @@ describe("FSRS binary scheduler & queue", () => {
       "defi-35": "sprint",
     };
 
-    const quickQueue = buildStudyQueue({
-      units,
-      unitStates,
-      items,
-      reviewStates: {},
-      langFilter: "ALL",
-      quickOnly: true,
-      now,
-    });
-    expect(quickQueue.every((i) => i.isQuickEligible)).toBe(true);
-    expect(quickQueue.map((i) => i.id)).not.toContain("item-jp-transform");
-
     const focusedQueue = buildStudyQueue({
       units,
       unitStates,
       items,
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: false,
       focusUnitId: "defi-35",
       now,
     });
     expect(focusedQueue.map((i) => i.id)).toEqual(["item-fr-cloze"]);
-  });
-
-  it("keeps kanji writing cards in full sessions only even if a legacy row has isQuickEligible true", () => {
-    const now = new Date("2026-11-28T12:00:00Z");
-    const legacyKanjiItem: StudyItem = {
-      id: "bkb-1-kanji-日",
-      unitId: "mnn-33",
-      language: "JP",
-      exerciseType: "kanji",
-      isQuickEligible: true,
-      payload: {
-        promptKana: "ひ",
-        promptMeaning: "sun, day",
-        targetKanji: "日",
-        fullWord: "日",
-        strokeCount: 4,
-      },
-    };
-    const unitStates: Record<string, UnitStatus> = {
-      "mnn-33": "sprint",
-    };
-
-    expect(isItemQuickEligible(legacyKanjiItem)).toBe(false);
-
-    const quickQueue = buildStudyQueue({
-      units,
-      unitStates,
-      items: [...items, legacyKanjiItem],
-      reviewStates: {},
-      langFilter: "JP",
-      quickOnly: true,
-      now,
-    });
-    expect(quickQueue.map((i) => i.id)).not.toContain("bkb-1-kanji-日");
-
-    const fullQueue = buildStudyQueue({
-      units,
-      unitStates,
-      items: [...items, legacyKanjiItem],
-      reviewStates: {},
-      langFilter: "JP",
-      quickOnly: false,
-      now,
-    });
-    expect(fullQueue.map((i) => i.id)).toContain("bkb-1-kanji-日");
-
-    const futureDue = new Date("2026-11-29T12:00:00Z");
-    const kanjiReview = createInitialReviewState(legacyKanjiItem.id, { now });
-    kanjiReview.fsrsCard.due = futureDue;
-
-    expect(
-      getNextDueDate({
-        unitStates,
-        items: [legacyKanjiItem],
-        reviewStates: { [legacyKanjiItem.id]: kanjiReview },
-        langFilter: "JP",
-        quickOnly: true,
-        now,
-      })
-    ).toBeNull();
-    expect(
-      getNextDueDate({
-        unitStates,
-        items: [legacyKanjiItem],
-        reviewStates: { [legacyKanjiItem.id]: kanjiReview },
-        langFilter: "JP",
-        quickOnly: false,
-        now,
-      })?.toISOString()
-    ).toBe(futureDue.toISOString());
   });
 
   it("shifts all due dates forward cleanly on Trip Mode resume", () => {
@@ -427,7 +342,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...items, speakItem],
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       canSpeak: false,
     });
     expect(muted.map((i) => i.id)).not.toContain("item-jp-speak");
@@ -438,7 +352,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...items, speakItem],
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       canSpeak: true,
     });
     expect(active.map((i) => i.id)).toContain("item-jp-speak");
@@ -477,7 +390,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: jpMixed,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
     });
 
     const firstTenJp = jpQueue.slice(0, 10);
@@ -525,7 +437,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: frMixed,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
     });
 
     const firstSixFr = frQueue.slice(0, 6);
@@ -567,7 +478,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates,
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(defaultQueue).toEqual([]);
@@ -578,7 +488,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates,
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(nextDue).not.toBeNull();
@@ -591,7 +500,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates,
       langFilter: "JP",
-      quickOnly: false,
       focusUnitId: "mnn-32",
       now,
     });
@@ -634,7 +542,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...manySprint, dueMaintItem, ...manyTrickle],
       reviewStates: { "maint-due-now": dueRev },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
 
@@ -701,7 +608,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
       reviewStates: { "maint-due": dueRev },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
 
@@ -724,7 +630,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
       reviewStates: { "maint-due": dueRev },
       langFilter: "JP",
-      quickOnly: false,
       maxNewCards: 3,
       now,
     });
@@ -742,7 +647,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...vocabPrepItems, ...sprintItems, dueMaintItem, ...trickleItems],
       reviewStates: { "maint-due": dueRev },
       langFilter: "JP",
-      quickOnly: false,
       maxNewCards: 0,
       now,
     });
@@ -785,7 +689,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...vocabPrepItems, ...trickleItems],
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(vocabAndMaint.map((i) => i.id)).toEqual([
@@ -803,7 +706,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [...sprintItems, ...trickleItems],
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(sprintAndMaint.map((i) => i.id)).toEqual([
@@ -860,7 +762,6 @@ describe("FSRS binary scheduler & queue", () => {
         "sp-4x-due": rev4xDue,
       },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
 
@@ -890,7 +791,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: mixedItems,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       aiEnabled: false,
       now,
     });
@@ -936,7 +836,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: testItems,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(queue.map((i) => i.id)).toEqual([items[0].id]);
@@ -977,7 +876,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: frItems,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
       now,
     });
     // First 6 FR cards should contain all 3 Cloze + Transform, Nuance, Produce before Listen/Speak sprinkles
@@ -1012,7 +910,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: jpGrammarItems,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(jpGrammarQueue.map((i) => i.exerciseType)).toEqual([
@@ -1050,7 +947,6 @@ describe("FSRS binary scheduler & queue", () => {
       ],
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(q4to1.slice(0, 5).filter((c) => c.language === "JP")).toHaveLength(4);
@@ -1068,7 +964,6 @@ describe("FSRS binary scheduler & queue", () => {
       ],
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(q1to1.map((c) => c.language)).toEqual(["JP", "FR", "JP", "FR", "JP", "FR"]);
@@ -1083,7 +978,6 @@ describe("FSRS binary scheduler & queue", () => {
       ],
       reviewStates: {},
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(q1to3.slice(0, 4).filter((c) => c.language === "JP")).toHaveLength(1);
@@ -1146,7 +1040,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(queue.map((i) => i.id)).toEqual(["item-jp-vocab"]);
@@ -1167,7 +1060,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: { "item-jp-vocab": vocabRev! },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(afterVocabMastery).toEqual([]);
@@ -1185,7 +1077,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: { "item-jp-vocab": vocabRev! },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(sprintQueue.map((i) => i.id)).toEqual(["item-jp-transform"]);
@@ -1198,7 +1089,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: { "item-jp-transform": futureGrammarRev },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(nextDueGrammarOnly).toBeNull();
@@ -1208,7 +1098,6 @@ describe("FSRS binary scheduler & queue", () => {
       items,
       reviewStates: { "item-jp-vocab": vocabRev!, "item-jp-transform": futureGrammarRev },
       langFilter: "JP",
-      quickOnly: false,
       now,
     });
     expect(nextDue?.getTime()).toBe(
@@ -1386,7 +1275,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: pool,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
       priorityLessonId: "mnn-34",
     });
 
@@ -1410,7 +1298,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: pool,
       reviewStates: {},
       langFilter: "JP",
-      quickOnly: false,
     });
     expect(normalQueue[0].unitId).toBe("mnn-33"); // Vocab prep first in 1:1:1
   });
@@ -1449,7 +1336,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: defiUnitItems,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
       priorityLessonId: "defi-1:0",
     });
 
@@ -1499,7 +1385,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: pool,
       reviewStates,
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     const snapshotIds = initial.map((i) => i.id);
@@ -1512,8 +1397,7 @@ describe("FSRS binary scheduler & queue", () => {
         items: pool,
         reviewStates,
         langFilter: "ALL",
-        quickOnly: false,
-        now,
+          now,
       });
       const stabilized = stabilizeStudyQueueOrder(fresh, snapshotIds);
       const current = stabilized[0];
@@ -1646,7 +1530,6 @@ describe("FSRS binary scheduler & queue", () => {
         [reviewSoon.id]: reviewSoonState,
       },
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(queueWithDue.map((i) => i.id)).toEqual([dueMaint.id]);
@@ -1662,7 +1545,6 @@ describe("FSRS binary scheduler & queue", () => {
         [reviewSoon.id]: reviewSoonState,
       },
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(queueEmptyMain.map((i) => i.id)).toEqual([missedMaint.id]);
@@ -1711,7 +1593,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-1": "maintenance" },
       reviewStates,
       langFilter: "ALL",
-      quickOnly: false,
       effectiveStudyDate: "2026-12-09",
       now: wedNow,
     });
@@ -1725,7 +1606,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-1": "maintenance" },
       reviewStates,
       langFilter: "ALL",
-      quickOnly: false,
       effectiveStudyDate: "2026-12-10",
       now: new Date("2026-12-09T22:30:00Z"),
     });
@@ -1740,7 +1620,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-1": "maintenance" },
       reviewStates,
       langFilter: "ALL",
-      quickOnly: false,
       effectiveStudyDate: "2026-12-10",
       now: thuMorning,
     });
@@ -1751,8 +1630,7 @@ describe("FSRS binary scheduler & queue", () => {
         items: [cardItem],
         reviewStates,
         langFilter: "ALL",
-        quickOnly: false,
-        effectiveStudyDate: "2026-12-10",
+          effectiveStudyDate: "2026-12-10",
         now: thuMorning,
       })
     ).toBeNull();
@@ -1797,7 +1675,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-1": "maintenance" },
       reviewStates: { [trickleItem.id]: missed },
       langFilter: "ALL",
-      quickOnly: false,
       maxNewCards: 0,
       now,
     });
@@ -1867,7 +1744,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-33": "sprint" },
       reviewStates: { [cardA.id]: missedA },
       langFilter: "ALL",
-      quickOnly: false,
       now,
     });
     expect(queueWithOtherNew.map((i) => i.id)).toEqual([cardB.id]);
@@ -1880,7 +1756,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-33": "sprint" },
       reviewStates: { [cardA.id]: missedA },
       langFilter: "ALL",
-      quickOnly: false,
       now: afterOneMin,
     });
     expect(queueAfter1m.map((i) => i.id)).toEqual([cardA.id, cardB.id]);
@@ -1892,7 +1767,6 @@ describe("FSRS binary scheduler & queue", () => {
       unitStates: { "mnn-33": "sprint" },
       reviewStates: { [cardA.id]: missedA },
       langFilter: "ALL",
-      quickOnly: false,
       maxNewCards: 0,
       now,
     });
@@ -1944,7 +1818,6 @@ describe("FSRS binary scheduler & queue", () => {
       items: [cardItem],
       reviewStates: { [cardItem.id]: graded },
       langFilter: "ALL",
-      quickOnly: false,
       effectiveStudyDate,
       now,
     });

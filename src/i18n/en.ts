@@ -44,7 +44,6 @@ export interface Messages {
     worksWithoutAi: string;
   };
   study: {
-    quickOnly: string;
     canSpeak: string;
     canListen: string;
     focusing: string;
@@ -77,8 +76,6 @@ export interface Messages {
     welcomeBody: string;
     openLessons: string;
     studyAllUnlocked: string;
-    emptyQuickBody: string;
-    turnOffQuickOnly: string;
     celebration: {
       fullBloom: string;
       dayComplete: string;
@@ -95,15 +92,9 @@ export interface Messages {
       dayCompleteSingleSub: string;
       bothGrewSub: string;
       oneGrewSub: (speciesName: string) => string;
-      step1Jp: string;
-      step2Fr: string;
-      chooseJpSeed: string;
-      chooseFrSeed: string;
       nextJpSeed: string;
       nextFrSeed: string;
       plant: string;
-      change: string;
-      keepStudying: string;
     };
   };
   desk: {
@@ -305,7 +296,6 @@ export const EN_MESSAGES: Messages = {
     worksWithoutAi: "Works without AI",
   },
   study: {
-    quickOnly: "Quick only",
     canSpeak: "Can speak",
     canListen: "Can listen",
     focusing: "Focusing",
@@ -339,8 +329,6 @@ export const EN_MESSAGES: Messages = {
       "Check off the lessons you’ve already studied in Lessons. Your daily Study stream and Garden start from there.",
     openLessons: "Choose your lessons",
     studyAllUnlocked: "Return to full stream",
-    emptyQuickBody: "No quick cards due right now. Toggle Quick only off for typed and kanji writing exercises.",
-    turnOffQuickOnly: "Turn off Quick only",
     celebration: {
       fullBloom: "Full Bloom",
       dayComplete: "Day complete",
@@ -360,15 +348,9 @@ export const EN_MESSAGES: Messages = {
       bothGrewSub: "You hit today’s goal and both reached a new stage.",
       oneGrewSub: (speciesName) =>
         `You hit today’s goal and your ${speciesName} reached a new stage.`,
-      step1Jp: "Step 1 of 2: Choose your next Japanese seed",
-      step2Fr: "Step 2 of 2: Choose your next French seed",
-      chooseJpSeed: "Choose your next Japanese seed to plant",
-      chooseFrSeed: "Choose your next French seed to plant",
       nextJpSeed: "Next Japanese seed",
       nextFrSeed: "Next French seed",
       plant: "Plant",
-      change: "Change",
-      keepStudying: "Keep studying",
     },
   },
   desk: {

@@ -185,7 +185,6 @@ export function StudyStream() {
     langFilter,
     studiedLanguages,
     studyQueue,
-    quickOnly,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -360,7 +359,6 @@ export function StudyStream() {
       JSON.stringify({
         langFilter,
         focusUnitId: focusUnitId ?? null,
-        quickOnly,
         canSpeak,
         canListen,
         aiAllowed,
@@ -374,7 +372,6 @@ export function StudyStream() {
     [
       langFilter,
       focusUnitId,
-      quickOnly,
       canSpeak,
       canListen,
       aiAllowed,

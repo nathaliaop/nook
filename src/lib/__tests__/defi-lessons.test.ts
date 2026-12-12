@@ -224,7 +224,6 @@ describe("Défi grammar-point lesson structure", () => {
       items: unitItems,
       reviewStates: futureReviewStates,
       langFilter: "FR",
-      quickOnly: false,
       defiSprintLessons,
       now,
     });
@@ -238,7 +237,6 @@ describe("Défi grammar-point lesson structure", () => {
       items: unitItems,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
       defiSprintLessons,
       now,
     });
@@ -282,7 +280,6 @@ describe("Défi grammar-point lesson structure", () => {
       items: unitItems,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
       defiUnlockedLessons,
       now,
     });
@@ -459,7 +456,6 @@ describe("Défi grammar-point lesson structure", () => {
       items: unitItems,
       reviewStates: {},
       langFilter: "FR",
-      quickOnly: false,
       defiUnlockedLessons: step1.nextDefiUnlockedLessons,
       defiSprintLessons: step1.nextDefiSprintLessons,
       defiVocabPrepLessons: step1.nextDefiVocabPrepLessons,

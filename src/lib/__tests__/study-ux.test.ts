@@ -129,7 +129,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(undone.gardenBlooms).toHaveLength(0);
   });
 
-  it("persists quickOnly, canSpeak (default true), canListen, and 1-hour speak snooze with auto-expiry", () => {
+  it("persists canSpeak (default true), canListen, and 1-hour speak snooze with auto-expiry", () => {
     const map = new Map<string, string>();
     const fakeStorage = {
       getItem: (k: string) => map.get(k) ?? null,
@@ -144,13 +144,12 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(DEFAULT_STUDY_TOGGLE_PREFS.listenSnoozedUntil).toBeNull();
     expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
 
-    // Legacy v2 storage preserves quickOnly and canListen while upgrading canSpeak default to true
+    // Legacy v2 storage preserves canListen while upgrading canSpeak default to true
     map.set(
       "nook_study_prefs_v2",
-      JSON.stringify({ quickOnly: true, canSpeak: false, canListen: false })
+      JSON.stringify({ canSpeak: false, canListen: false })
     );
     expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual({
-      quickOnly: true,
       canSpeak: true,
       canListen: false,
       speakSnoozedUntil: null,
@@ -161,7 +160,6 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     const snoozeUntil = t0 + 60 * 60 * 1000;
     writeStudyTogglePrefs(
       {
-        quickOnly: false,
         canSpeak: false,
         canListen: false,
         speakSnoozedUntil: snoozeUntil,
@@ -170,14 +168,12 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       fakeStorage
     );
     expect(readStudyTogglePrefs(fakeStorage, t0 + 15 * 60 * 1000)).toEqual({
-      quickOnly: false,
       canSpeak: false,
       canListen: false,
       speakSnoozedUntil: snoozeUntil,
       listenSnoozedUntil: snoozeUntil,
     });
     expect(readStudyTogglePrefs(fakeStorage, snoozeUntil + 1000)).toEqual({
-      quickOnly: false,
       canSpeak: true,
       canListen: true,
       speakSnoozedUntil: null,

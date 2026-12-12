@@ -55,7 +55,6 @@ export const PT_MESSAGES: Messages = {
     worksWithoutAi: "Funciona sem IA",
   },
   study: {
-    quickOnly: "Só rápidos",
     canSpeak: "Posso falar",
     canListen: "Posso ouvir",
     focusing: "Focando em",
@@ -89,8 +88,6 @@ export const PT_MESSAGES: Messages = {
       "Marque em Lições o que você já estudou. Seu fluxo diário de estudo e o Jardim começam a partir daí.",
     openLessons: "Escolher lições",
     studyAllUnlocked: "Voltar ao fluxo completo",
-    emptyQuickBody: "Nenhum cartão rápido pendente agora. Desative “Só rápidos” para praticar exercícios de digitação e escrita de kanji.",
-    turnOffQuickOnly: "Desativar Só rápidos",
     celebration: {
       fullBloom: "Em flor",
       dayComplete: "Dia concluído",
@@ -111,15 +108,9 @@ export const PT_MESSAGES: Messages = {
       bothGrewSub: "Você atingiu a meta de hoje e as duas alcançaram um novo estágio.",
       oneGrewSub: (speciesName) =>
         `Você atingiu a meta de hoje e ${speciesName} alcançou um novo estágio.`,
-      step1Jp: "Passo 1 de 2: Escolha sua próxima semente japonesa",
-      step2Fr: "Passo 2 de 2: Escolha sua próxima semente francesa",
-      chooseJpSeed: "Escolha sua próxima semente japonesa",
-      chooseFrSeed: "Escolha sua próxima semente francesa",
       nextJpSeed: "Próxima semente japonesa",
       nextFrSeed: "Próxima semente francesa",
       plant: "Plantar",
-      change: "Trocar",
-      keepStudying: "Continuar estudando",
     },
   },
   desk: {
