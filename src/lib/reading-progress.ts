@@ -7,18 +7,12 @@ export interface ReadingProgressState {
   chapterProgress: Record<string, number>;
   /** 0-based chapter indices explicitly marked as read for multi-chapter Mini-Books */
   completedChapters: Record<string, number[]>;
-  /** YYYY-MM-DD when the daily capped half-stage (+110 pts) Short Read bonus was last granted */
-  lastShortReadRewardDate: string | null;
-  /** Mini-Book IDs that have already awarded their one-time Wisteria/Rose bloom */
-  rewardedBookIds: string[];
 }
 
 export const DEFAULT_READING_PROGRESS: ReadingProgressState = {
   completedIds: [],
   chapterProgress: {},
   completedChapters: {},
-  lastShortReadRewardDate: null,
-  rewardedBookIds: [],
 };
 
 export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
@@ -54,13 +48,6 @@ export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
           )
         : {},
     completedChapters,
-    lastShortReadRewardDate:
-      typeof parsed.lastShortReadRewardDate === "string"
-        ? parsed.lastShortReadRewardDate
-        : null,
-    rewardedBookIds: Array.isArray(parsed.rewardedBookIds)
-      ? Array.from(new Set(parsed.rewardedBookIds.filter((x): x is string => typeof x === "string")))
-      : [],
   };
 }
 
@@ -68,9 +55,7 @@ export function hasAnyReadingProgress(progress: ReadingProgressState): boolean {
   return (
     progress.completedIds.length > 0 ||
     Object.keys(progress.chapterProgress).length > 0 ||
-    Object.keys(progress.completedChapters).length > 0 ||
-    progress.lastShortReadRewardDate !== null ||
-    progress.rewardedBookIds.length > 0
+    Object.keys(progress.completedChapters).length > 0
   );
 }
 

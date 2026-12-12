@@ -203,35 +203,47 @@ async function deleteQueuedOfflineMutations(ids) {
 }
 
 async function flushOfflineQueueInSw() {
-  const mutations = await listQueuedOfflineMutations();
-  if (mutations.length === 0) return;
+  let totalReplayed = 0;
+  const maxBatches = 20;
 
-  const res = await fetch("/api/sync/offline-replay", {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mutations }),
-  });
+  for (let batch = 0; batch < maxBatches; batch += 1) {
+    const mutations = await listQueuedOfflineMutations();
+    if (mutations.length === 0) break;
 
-  if (res.status === 401 || res.status === 400) {
-    // Not signed in or invalid payload; wait for foreground session
-    return;
-  }
-  if (!res.ok) {
-    throw new Error(`Background sync failed with HTTP ${res.status}`);
-  }
+    const res = await fetch("/api/sync/offline-replay", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mutations }),
+    });
 
-  const data = await res.json();
-  const replayedIds = Array.isArray(data?.replayedIds) ? data.replayedIds : [];
-  if (replayedIds.length > 0) {
-    await deleteQueuedOfflineMutations(replayedIds);
-    const clients = await self.clients.matchAll({ type: "window" });
-    for (const client of clients) {
-      client.postMessage({ type: "nook-bg-sync-complete", replayedCount: replayedIds.length });
+    if (res.status === 401 || res.status === 400) {
+      // Not signed in or invalid payload; wait for foreground session
+      break;
+    }
+    if (!res.ok) {
+      throw new Error(`Background sync failed with HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const replayedIds = Array.isArray(data?.replayedIds) ? data.replayedIds : [];
+    if (replayedIds.length > 0) {
+      await deleteQueuedOfflineMutations(replayedIds);
+      totalReplayed += replayedIds.length;
+    }
+
+    const remaining = typeof data?.remaining === "number" ? data.remaining : 0;
+    if (remaining <= 0) break;
+    if (replayedIds.length === 0) {
+      throw new Error(`Background sync left ${remaining} mutations pending`);
     }
   }
-  if (typeof data?.remaining === "number" && data.remaining > 0) {
-    throw new Error(`Background sync left ${data.remaining} mutations pending`);
+
+  if (totalReplayed > 0) {
+    const clients = await self.clients.matchAll({ type: "window" });
+    for (const client of clients) {
+      client.postMessage({ type: "nook-bg-sync-complete", replayedCount: totalReplayed });
+    }
   }
 }
 

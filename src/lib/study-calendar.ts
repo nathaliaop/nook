@@ -259,7 +259,6 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       ? Array.from(new Set(obj.languages.filter(isLanguage)))
       : undefined;
     const dailyGoalReached = obj.dailyGoalReached === true ? true : undefined;
-    const watchRewardAwarded = obj.watchRewardAwarded === true ? true : undefined;
     const graduatedUnitIds = Array.isArray(obj.graduatedUnitIds)
       ? Array.from(
           new Set(
@@ -303,7 +302,6 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       effortPoints > 0 ||
       cardsReviewed > 0 ||
       dailyGoalReached ||
-      watchRewardAwarded ||
       (graduatedUnitIds && graduatedUnitIds.length > 0) ||
       (activities && activities.length > 0) ||
       timeSeconds ||
@@ -314,7 +312,6 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         cardsReviewed,
         ...(languages && languages.length > 0 ? { languages } : {}),
         ...(dailyGoalReached ? { dailyGoalReached: true } : {}),
-        ...(watchRewardAwarded ? { watchRewardAwarded: true } : {}),
         ...(graduatedUnitIds && graduatedUnitIds.length > 0
           ? { graduatedUnitIds }
           : {}),
@@ -418,9 +415,6 @@ export function mergeStudyCalendarLogs(
       cardsReviewed: Math.max(a.cardsReviewed, b.cardsReviewed),
       ...(languages ? { languages } : {}),
       ...(a.dailyGoalReached || b.dailyGoalReached ? { dailyGoalReached: true } : {}),
-      ...(a.watchRewardAwarded || b.watchRewardAwarded
-        ? { watchRewardAwarded: true }
-        : {}),
       ...(graduatedUnitIds ? { graduatedUnitIds } : {}),
       ...(activities ? { activities } : {}),
       ...(mergedTime ? { timeSeconds: mergedTime } : {}),
@@ -474,7 +468,6 @@ export function recordStudyCalendarEffort(
     cardsDelta?: number;
     language?: Language;
     dailyGoalReached?: boolean;
-    watchRewardAwarded?: boolean;
     graduatedUnitId?: string;
     newCards?: { regular?: number; koreader?: number };
   }
@@ -516,9 +509,6 @@ export function recordStudyCalendarEffort(
     ...(langSet.size > 0 ? { languages: Array.from(langSet) } : {}),
     ...(prev?.dailyGoalReached || params.dailyGoalReached
       ? { dailyGoalReached: true }
-      : {}),
-    ...(prev?.watchRewardAwarded || params.watchRewardAwarded
-      ? { watchRewardAwarded: true }
       : {}),
     ...(gradSet.size > 0 ? { graduatedUnitIds: Array.from(gradSet) } : {}),
     ...(prev?.activities && prev.activities.length > 0
@@ -572,7 +562,6 @@ export function recordStudyCalendarActivity(
       cardsReviewed: prev?.cardsReviewed ?? 0,
       languages: Array.from(langSet),
       ...(prev?.dailyGoalReached ? { dailyGoalReached: true } : {}),
-      ...(prev?.watchRewardAwarded ? { watchRewardAwarded: true } : {}),
       ...(prev?.graduatedUnitIds && prev.graduatedUnitIds.length > 0
         ? { graduatedUnitIds: prev.graduatedUnitIds }
         : {}),
@@ -608,7 +597,6 @@ export function removeStudyCalendarActivity(
     prev.effortPoints <= 0 &&
     prev.cardsReviewed <= 0 &&
     !prev.dailyGoalReached &&
-    !prev.watchRewardAwarded &&
     (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0) &&
     (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0)
   ) {

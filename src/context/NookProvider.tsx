@@ -654,15 +654,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [cloudUser?.id]);
 
-  const knownCatalogItemIds = useMemo(
-    () =>
-      new Set<string>([
-        ...SEED_STUDY_ITEMS.map((i) => i.id),
-        ...remoteItems.map((i) => i.id),
-      ]),
-    [remoteItems]
-  );
-
   const flushOfflineQueue = useCallback(async (client: SupabaseClient, userId: string) => {
     const queued = await listOfflineMutations();
     setPendingOfflineCount(queued.length);
@@ -741,7 +732,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             client,
             user.id,
             stateRef.current,
-            new Set(SEED_STUDY_ITEMS.map((i) => i.id)),
             {
               readingProgress: readingProgressRef.current,
               customReadings: customReadingsRef.current,
@@ -3281,7 +3271,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         effortPoints: effortRes.dailyEffort.effortPoints,
         language,
         dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
-        watchRewardAwarded: true,
       });
       const nextSettings: UserSettings = {
         ...prevState.settings,
@@ -3907,7 +3896,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             client,
             user.id,
             restored,
-            knownCatalogItemIds,
             restoredReadingSnapshot
           );
           lastVisibilitySyncRef.current = Date.now();
@@ -3919,7 +3907,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       });
     },
-    [clearRepUndo, enqueueCloudWork, knownCatalogItemIds]
+    [clearRepUndo, enqueueCloudWork]
   );
 
   return (

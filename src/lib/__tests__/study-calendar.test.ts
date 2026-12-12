@@ -513,15 +513,13 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       gained: defi21GrammarPts,
     });
 
-    // watchRewardAwarded and graduatedUnitIds survive sanitization and merging
+    // graduatedUnitIds survive sanitization and merging
     const studyCalendar = recordStudyCalendarEffort(undefined, "2026-12-01", {
       effortPoints: 300,
       language: "JP",
       graduatedUnitId: "mnn-1",
-      watchRewardAwarded: true,
     });
     const merged = mergeStudyCalendarLogs(studyCalendar, undefined);
-    expect(merged["2026-12-01"]?.watchRewardAwarded).toBe(true);
     expect(merged["2026-12-01"]?.graduatedUnitIds).toEqual(["mnn-1"]);
   });
 

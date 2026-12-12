@@ -199,8 +199,6 @@ describe("Desk Graded Reading library & Garden rewards", () => {
         completedIds: ["jp-short-cafe"],
         chapterProgress: { "jp-book-rainy-cat": 2 },
         completedChapters: { "jp-book-rainy-cat": [0, 1] },
-        lastShortReadRewardDate: "2026-11-29",
-        rewardedBookIds: ["fr-book-lettres"],
       },
       fakeStorage
     );
@@ -209,8 +207,6 @@ describe("Desk Graded Reading library & Garden rewards", () => {
       completedIds: ["jp-short-cafe"],
       chapterProgress: { "jp-book-rainy-cat": 2 },
       completedChapters: { "jp-book-rainy-cat": [0, 1] },
-      lastShortReadRewardDate: "2026-11-29",
-      rewardedBookIds: ["fr-book-lettres"],
     });
 
     map.set(READING_PROGRESS_STORAGE_KEY, "not-valid-json");

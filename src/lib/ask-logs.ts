@@ -103,11 +103,13 @@ export function toggleAskLogStar(
   logId: string
 ): AskLogEntry[] {
   const list = Array.isArray(logs) ? logs : [];
-  return list.map((item) =>
-    item.id === logId
-      ? { ...item, starred: !item.starred, updatedAt: new Date().toISOString() }
-      : item
-  );
+  return list
+    .map((item) =>
+      item.id === logId
+        ? { ...item, starred: !item.starred, updatedAt: new Date().toISOString() }
+        : item
+    )
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export function deleteAskLogEntry(

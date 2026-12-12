@@ -27,20 +27,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid mutations payload" }, { status: 400 });
   }
 
-  const validMutations = body.mutations
-    .filter(
-      (m): m is OfflineMutation =>
-        Boolean(m) &&
-        typeof m === "object" &&
-        !Array.isArray(m) &&
-        typeof (m as { id?: unknown }).id === "string" &&
-        typeof (m as { kind?: unknown }).kind === "string"
-    )
-    .slice(0, MAX_MUTATIONS_PER_BATCH);
+  const allValidMutations = body.mutations.filter(
+    (m): m is OfflineMutation =>
+      Boolean(m) &&
+      typeof m === "object" &&
+      !Array.isArray(m) &&
+      typeof (m as { id?: unknown }).id === "string" &&
+      typeof (m as { kind?: unknown }).kind === "string"
+  );
+  const batch = allValidMutations.slice(0, MAX_MUTATIONS_PER_BATCH);
 
   const replayedIds: string[] = [];
 
-  for (const mutation of validMutations) {
+  for (const mutation of batch) {
     try {
       await replayOfflineMutation(supabase, user.id, mutation);
       replayedIds.push(mutation.id);
@@ -51,6 +50,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const remaining = validMutations.length - replayedIds.length;
+  const remaining = allValidMutations.length - replayedIds.length;
   return NextResponse.json({ replayedIds, remaining });
 }

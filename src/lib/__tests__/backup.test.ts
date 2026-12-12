@@ -137,8 +137,6 @@ describe("JSON Backup & Restore", () => {
         completedIds: ["jp-short-1"],
         chapterProgress: { "jp-classic-tebukuro": 1 },
         completedChapters: { "jp-classic-tebukuro": [0] },
-        lastShortReadRewardDate: "2026-11-29",
-        rewardedBookIds: ["fr-classic-seguin"],
       },
       customReadings: [
         {

@@ -288,6 +288,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     askLogsRef.current = askLogs;
   }, [askLogs]);
 
+  const localAskLogsRef = useRef<AskLogEntry[]>(localAskLogs);
+  React.useEffect(() => {
+    localAskLogsRef.current = localAskLogs;
+  }, [localAskLogs]);
+
   // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
   // when opening the Ask drawer, and when returning to the tab/PWA.
   const askLogsSyncInFlightRef = useRef(false);
@@ -309,18 +314,25 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         const res = await fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS);
         if (activeAskUserIdRef.current !== userId || !res.tableAvailable) return;
         lastAskLogsSyncMsRef.current = Date.now();
-        const currentLocal = askLogsRef.current;
-        const remoteIds = new Set(res.logs.map((l) => l.id));
-        const localOnly = currentLocal.filter((l) => !remoteIds.has(l.id));
-        if (localOnly.length > 0) {
-          void upsertAskLogsBatch(client, userId, localOnly).catch((err) => {
+        const currentLocal = localAskLogsRef.current;
+
+        // First-time migration only: when the cloud table is empty, push existing local logs up.
+        // Once cloud has rows, treat cloud as authoritative so deletions on another device
+        // propagate cleanly instead of being resurrected from a stale localStorage cache.
+        if (res.logs.length === 0 && !res.hasMoreOlder && currentLocal.length > 0) {
+          void upsertAskLogsBatch(client, userId, currentLocal).catch((err) => {
             console.error("[ask-logs] backfill failed:", err);
           });
+          setHasMoreOlderLogs(false);
+          return;
         }
-        const merged = mergeAskLogs(res.logs, currentLocal);
+
+        const remoteIds = new Set(res.logs.map((l) => l.id));
+        setOlderRemoteLogs((prev) => prev.filter((l) => !remoteIds.has(l.id)));
         setHasMoreOlderLogs(res.hasMoreOlder);
-        askLogsRef.current = merged;
-        saveAskLogs(trimAskLogsForLocalCache(merged));
+        const trimmedCloud = trimAskLogsForLocalCache(res.logs);
+        localAskLogsRef.current = trimmedCloud;
+        saveAskLogs(trimmedCloud);
       } catch (err) {
         console.error("[ask-logs] sync failed:", err);
       } finally {
@@ -366,8 +378,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     if (!client) return;
 
     const unstarred = askLogsRef.current.filter((l) => !l.starred);
-    const oldest = unstarred[unstarred.length - 1];
-    if (!oldest) {
+    let oldestUpdatedAt: string | null = null;
+    for (const entry of unstarred) {
+      if (oldestUpdatedAt === null || entry.updatedAt < oldestUpdatedAt) {
+        oldestUpdatedAt = entry.updatedAt;
+      }
+    }
+    if (!oldestUpdatedAt) {
       setHasMoreOlderLogs(false);
       return;
     }
@@ -377,7 +394,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const res = await fetchOlderAskLogs(
         client,
         userId,
-        oldest.updatedAt,
+        oldestUpdatedAt,
         LOCAL_CACHE_RECENT_ASK_LOGS
       );
       if (res.logs.length > 0) {

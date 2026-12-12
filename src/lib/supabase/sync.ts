@@ -466,10 +466,8 @@ export async function loadOrBootstrapCloudState(
   supabase: SupabaseClient,
   userId: string,
   localState: NookStoreState,
-  knownItemIds?: Set<string>,
   localReading?: LocalReadingSnapshot
 ): Promise<CloudLoadResult> {
-  void knownItemIds;
   const now = new Date();
   const today = todayIsoDate(now);
   const yesterday = previousIsoDate(now);
@@ -874,8 +872,6 @@ export async function loadOrBootstrapCloudState(
               completedIds: readingProgressOutcome.row.completed_ids,
               chapterProgress: readingProgressOutcome.row.chapter_progress,
               completedChapters: readingProgressOutcome.row.completed_chapters,
-              lastShortReadRewardDate: readingProgressOutcome.row.last_short_read_reward_date,
-              rewardedBookIds: readingProgressOutcome.row.rewarded_book_ids,
             })
           : { ...DEFAULT_READING_PROGRESS };
       }
@@ -1075,10 +1071,8 @@ export async function syncRestoredBackupToCloud(
   supabase: SupabaseClient,
   userId: string,
   restoredState: NookStoreState,
-  validItemIds?: Set<string>,
   restoredReading?: LocalReadingSnapshot
 ): Promise<void> {
-  void validItemIds;
   const nowIso = new Date().toISOString();
 
   const unitRows = Object.entries(restoredState.unitStates).map(([unitId, status]) => ({
@@ -1571,8 +1565,6 @@ export async function upsertReadingProgress(
       completed_ids: clean.completedIds,
       chapter_progress: clean.chapterProgress,
       completed_chapters: clean.completedChapters,
-      last_short_read_reward_date: clean.lastShortReadRewardDate,
-      rewarded_book_ids: clean.rewardedBookIds,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" }

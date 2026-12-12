@@ -380,7 +380,6 @@ export interface StudyCalendarDayRecord {
   cardsReviewed: number;
   languages?: Language[];
   dailyGoalReached?: boolean;
-  watchRewardAwarded?: boolean;
   graduatedUnitIds?: string[];
   activities?: StudyCalendarActivityEntry[];
   /** Active study seconds tracked per surface (pauses when tab hidden or idle). */

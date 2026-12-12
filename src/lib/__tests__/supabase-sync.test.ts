@@ -207,8 +207,6 @@ describe("Supabase cloud sync mappers", () => {
         completedIds: ["jp-short-1"],
         chapterProgress: { "jp-book-1": 2 },
         completedChapters: { "jp-book-1": [0, 1] },
-        lastShortReadRewardDate: "2026-11-29",
-        rewardedBookIds: [],
       },
     });
     await replayOfflineMutation(fakeSupabase, "user-1", {
@@ -675,14 +673,11 @@ describe("Supabase cloud sync mappers", () => {
           },
         ],
       },
-      undefined,
       {
         readingProgress: {
           completedIds: [],
           chapterProgress: {},
           completedChapters: {},
-          lastShortReadRewardDate: null,
-          rewardedBookIds: [],
         },
         customReadings: [
           {
