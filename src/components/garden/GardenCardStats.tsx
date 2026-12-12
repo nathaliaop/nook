@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
 import {
   computeCardLifecycleStats,
   DAILY_NEW_CARDS_CAP,
@@ -12,6 +13,7 @@ import {
   isStudyStreamExcludedType,
   MASTERED_INTERVAL_DAYS,
   SPRINT_MASTERY_THRESHOLD,
+  todayIsoDate,
 } from "@/lib/fsrs";
 import {
   isReaderVocabStudyItem,
@@ -242,18 +244,84 @@ export function GardenCardStats() {
   }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, studiedLanguages, nowMs, isPt]);
 
   const stageHorizons = useMemo(() => {
+    const defiItemStatus = buildDefiItemStatusMap(
+      textbookItems,
+      state.unitStates,
+      state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons
+    );
+
     let otherLangHasUnseen = false;
-    if (langFilter !== "ALL" && studiedLanguages.length > 1) {
-      for (const item of textbookItems) {
-        if (item.language === langFilter || !studiedLanguages.includes(item.language)) continue;
-        if (isStudyStreamExcludedType(item.exerciseType)) continue;
-        if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
-        if (isNewStudyItem(state.reviewStates[item.id])) {
+    let totalReps = 0;
+    let totalLapses = 0;
+    let sprintInFlightMax = 0;
+    let vocabInFlightMax = 0;
+    let hasSprintInFlight = false;
+    let hasVocabInFlight = false;
+
+    for (const item of textbookItems) {
+      if (isStudyStreamExcludedType(item.exerciseType)) continue;
+      if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
+      const rev = state.reviewStates[item.id];
+      const isUnseen = isNewStudyItem(rev);
+
+      if (langFilter !== "ALL" && item.language !== langFilter) {
+        if (isUnseen && studiedLanguages.includes(item.language)) {
           otherLangHasUnseen = true;
-          break;
         }
+        continue;
+      }
+
+      if (rev && !isUnseen) {
+        const reps = Math.max(0, rev.fsrsCard?.reps ?? 0);
+        const lapses = Math.max(0, Math.min(reps, rev.fsrsCard?.lapses ?? rev.lapseCount ?? 0));
+        totalReps += reps;
+        totalLapses += lapses;
+      }
+
+      const status = defiItemStatus.get(item.id) ?? state.unitStates[item.unitId] ?? "locked";
+      if (status !== "sprint" && status !== "vocab_prep") continue;
+      if (!rev || isUnseen) continue;
+      const rightCount = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev.sprintRightCount ?? 0));
+      if (rightCount >= SPRINT_MASTERY_THRESHOLD) continue;
+
+      const dueRaw = rev.fsrsCard?.due;
+      const dueMs = dueRaw instanceof Date ? dueRaw.getTime() : Date.parse(String(dueRaw ?? ""));
+      const daysUntilDue = Number.isFinite(dueMs) ? Math.max(0, (dueMs - nowMs) / 86_400_000) : 0;
+      // Remaining FSRS intervals after the upcoming due rep (3/4 -> 0d, 2/4 -> 7d, 1/4 -> 14d, Missed -> 21d)
+      const rampAfterNext =
+        rightCount === 3 ? 0 : rightCount === 2 ? 7 : rightCount === 1 ? 14 : 21;
+      const cardRemainingDays = daysUntilDue + rampAfterNext;
+
+      if (status === "sprint") {
+        hasSprintInFlight = true;
+        if (cardRemainingDays > sprintInFlightMax) sprintInFlightMax = cardRemainingDays;
+      } else {
+        hasVocabInFlight = true;
+        if (cardRemainingDays > vocabInFlightMax) vocabInFlightMax = cardRemainingDays;
       }
     }
+
+    // Bayesian-smoothed observed accuracy (prior: 85% with weight 20 reps)
+    const accuracyRate = (totalReps - totalLapses + 17) / (totalReps + 20);
+
+    // Observed active study days per week over the last 14 days
+    const calendar = state.settings.studyCalendar ?? {};
+    let activeDays14 = 0;
+    let earliestActiveOffset = 0;
+    for (let offset = 0; offset < 14; offset += 1) {
+      const iso = todayIsoDate(new Date(nowMs - offset * 86_400_000));
+      if ((calendar[iso]?.cardsReviewed ?? 0) > 0) {
+        activeDays14 += 1;
+        earliestActiveOffset = offset;
+      }
+    }
+    const observedWindow = Math.max(7, earliestActiveOffset + 1);
+    const activeDaysPerWeek =
+      activeDays14 >= 3
+        ? Math.min(7, Math.max(2.5, (activeDays14 / Math.min(14, observedWindow)) * 7))
+        : 7;
 
     const dailyPace =
       langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangHasUnseen
@@ -270,22 +338,30 @@ export function GardenCardStats() {
         maintUnreviewed: stats.unreviewed,
         targetSteps: target === "sprint" ? stats.sprintSteps : stats.vocabPrepSteps,
         dailyNewCap: dailyPace,
+        accuracyRate,
+        activeDaysPerWeek,
+        inFlightMaxDays:
+          target === "sprint"
+            ? hasSprintInFlight
+              ? sprintInFlightMax
+              : undefined
+            : hasVocabInFlight
+              ? vocabInFlightMax
+              : undefined,
       });
       if (estimatedDays <= 0) return null;
 
       const targetDate = new Date(nowMs + estimatedDays * 86_400_000);
       const dateLabel = `~${targetDate.toLocaleDateString(
         isPt ? "pt-BR" : "en-US",
-        estimatedDays <= 45
+        estimatedDays <= 180
           ? { month: "short", day: "numeric" }
           : { month: "short", year: "numeric" }
       )}`;
       const months = estimatedDays / 30.4;
       const durationLabel =
         estimatedDays < 14
-          ? isPt
-            ? `~${estimatedDays} d`
-            : `~${estimatedDays} d`
+          ? `~${estimatedDays} d`
           : months < 1.5
             ? isPt
               ? `~${Math.max(1, Math.round(estimatedDays / 7))} sem.`
@@ -306,7 +382,12 @@ export function GardenCardStats() {
     studiedLanguages,
     textbookItems,
     aiAllowed,
+    state.unitStates,
     state.reviewStates,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiSprintLessons,
+    state.settings.defiVocabPrepLessons,
+    state.settings.studyCalendar,
     stats,
     nowMs,
     isPt,
@@ -889,8 +970,8 @@ export function GardenCardStats() {
               ? {
                   title: isPt ? "Sprint graduado" : "Sprint graduated",
                   subtitle: isPt
-                    ? "Inclui graduação para manutenção"
-                    : "Includes graduation to Maintenance",
+                    ? "Ajusta ao seu ritmo e precisão"
+                    : "Adapts to your pace and accuracy",
                   ...stageHorizons.sprint,
                 }
               : null
@@ -905,8 +986,8 @@ export function GardenCardStats() {
               ? {
                   title: isPt ? "Vocabulário graduado" : "Vocab graduated",
                   subtitle: isPt
-                    ? "Inclui graduação para manutenção"
-                    : "Includes graduation to Maintenance",
+                    ? "Ajusta ao seu ritmo e precisão"
+                    : "Adapts to your pace and accuracy",
                   ...stageHorizons.vocab,
                 }
               : null

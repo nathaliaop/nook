@@ -1782,5 +1782,52 @@ describe("FSRS binary scheduler & queue", () => {
         targetSteps: [0, 0, 0, 0],
       })
     ).toBe(0);
+
+    // Lower accuracy and slower weekly cadence push the estimate out; higher accuracy pulls it in
+    const baseline = estimateStageGraduationDays({
+      target: "vocab",
+      sprintUnreviewed: 0,
+      vocabUnreviewed: 100,
+      maintUnreviewed: 0,
+      targetSteps: [0, 0, 0, 0],
+      dailyNewCap: 25,
+      accuracyRate: 0.85,
+      activeDaysPerWeek: 7,
+    });
+    const lowerAcc = estimateStageGraduationDays({
+      target: "vocab",
+      sprintUnreviewed: 0,
+      vocabUnreviewed: 100,
+      maintUnreviewed: 0,
+      targetSteps: [0, 0, 0, 0],
+      dailyNewCap: 25,
+      accuracyRate: 0.7,
+      activeDaysPerWeek: 7,
+    });
+    const slowerCadence = estimateStageGraduationDays({
+      target: "vocab",
+      sprintUnreviewed: 0,
+      vocabUnreviewed: 100,
+      maintUnreviewed: 0,
+      targetSteps: [0, 0, 0, 0],
+      dailyNewCap: 25,
+      accuracyRate: 0.85,
+      activeDaysPerWeek: 4,
+    });
+    expect(lowerAcc).toBeGreaterThan(baseline);
+    expect(slowerCadence).toBeGreaterThan(baseline);
+
+    // Real in-flight due dates override the step fallback when all cards are seen
+    expect(
+      estimateStageGraduationDays({
+        target: "vocab",
+        sprintUnreviewed: 0,
+        vocabUnreviewed: 0,
+        maintUnreviewed: 0,
+        targetSteps: [0, 0, 0, 5],
+        inFlightMaxDays: 2,
+        accuracyRate: 0.85,
+      })
+    ).toBe(2);
   });
 });

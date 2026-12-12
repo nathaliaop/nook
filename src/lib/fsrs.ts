@@ -1425,7 +1425,9 @@ export function computeCardLifecycleStats(params: {
  * Estimate days until all cards in the target active stage ("sprint" or "vocab")
  * graduate into Maintenance (4x Right under FSRS).
  * Simulates the exact `weaveStudyTiers` new-card drain across Sprint, Vocab,
- * and Maintenance trickle at `dailyNewCap`, then adds the graduation ramp.
+ * and Maintenance trickle at `dailyNewCap` (scaled by `activeDaysPerWeek`),
+ * adjusts the graduation ramp by observed `accuracyRate`, and respects
+ * real `inFlightMaxDays` from already-seen cards' FSRS due dates.
  */
 export function estimateStageGraduationDays(params: {
   target: "sprint" | "vocab";
@@ -1434,19 +1436,39 @@ export function estimateStageGraduationDays(params: {
   maintUnreviewed: number;
   targetSteps: [number, number, number, number];
   dailyNewCap?: number;
+  accuracyRate?: number;
+  activeDaysPerWeek?: number;
+  inFlightMaxDays?: number;
 }): number {
-  const dailyCap = Math.max(0.5, params.dailyNewCap ?? DAILY_NEW_CARDS_CAP);
+  const baseCap = Math.max(0.5, params.dailyNewCap ?? DAILY_NEW_CARDS_CAP);
+  const clampedAccuracy = Math.min(0.98, Math.max(0.55, params.accuracyRate ?? 0.85));
+  const accuracyScale = 0.85 / clampedAccuracy;
+  const clampedDaysPerWeek = Math.min(7, Math.max(2, params.activeDaysPerWeek ?? 7));
+  const cadenceFactor = clampedDaysPerWeek / 7;
+  const effectiveDailyCap = Math.max(0.5, baseCap * cadenceFactor);
+
   let s = Math.max(0, params.sprintUnreviewed);
   let v = Math.max(0, params.vocabUnreviewed);
   let m = Math.max(0, params.maintUnreviewed);
   const targetUnreviewed = params.target === "sprint" ? s : v;
 
+  const fallbackInFlightRamp =
+    (params.targetSteps[0] ?? 0) > 0
+      ? 21
+      : (params.targetSteps[1] ?? 0) > 0
+        ? 18
+        : (params.targetSteps[2] ?? 0) > 0
+          ? 11
+          : (params.targetSteps[3] ?? 0) > 0
+            ? 5
+            : 0;
+
+  const inFlightBase =
+    params.inFlightMaxDays !== undefined ? Math.max(0, params.inFlightMaxDays) : fallbackInFlightRamp;
+  const adjustedInFlight = inFlightBase > 0 ? Math.max(1, Math.round(inFlightBase * accuracyScale)) : 0;
+
   if (targetUnreviewed === 0) {
-    if ((params.targetSteps[0] ?? 0) > 0) return 21;
-    if ((params.targetSteps[1] ?? 0) > 0) return 18;
-    if ((params.targetSteps[2] ?? 0) > 0) return 11;
-    if ((params.targetSteps[3] ?? 0) > 0) return 5;
-    return 0;
+    return adjustedInFlight;
   }
 
   let introDays = 0;
@@ -1460,9 +1482,9 @@ export function estimateStageGraduationDays(params: {
     const wM = m > 0 ? 1 : 0;
     const wSum = wS + wV + wM;
 
-    const rateS = (dailyCap * wS) / wSum;
-    const rateV = (dailyCap * wV) / wSum;
-    const rateM = (dailyCap * wM) / wSum;
+    const rateS = (effectiveDailyCap * wS) / wSum;
+    const rateV = (effectiveDailyCap * wV) / wSum;
+    const rateM = (effectiveDailyCap * wM) / wSum;
 
     const tS = rateS > 0 ? s / rateS : Infinity;
     const tV = rateV > 0 ? v / rateV : Infinity;
@@ -1478,8 +1500,9 @@ export function estimateStageGraduationDays(params: {
     if (m < 1e-6) m = 0;
   }
 
-  // Final introduced batch takes ~21 days of FSRS intervals to reach 4x Right graduation
-  return Math.ceil(introDays) + 21;
+  // Final introduced batch takes ~21 days at 85% accuracy to reach 4x Right graduation
+  const graduationRampDays = Math.round(21 * accuracyScale);
+  return Math.max(Math.ceil(introDays) + graduationRampDays, adjustedInFlight);
 }
 
 
