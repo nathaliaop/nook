@@ -354,6 +354,19 @@ export function GardenCardStats() {
               ? storiesStats.total
               : externalStats.total;
 
+  const activeReviewed =
+    effectiveTab === "all"
+      ? allReviewed
+      : effectiveTab === "maint"
+        ? reviewedMaintTotal
+        : effectiveTab === "sprint"
+          ? sprintReviewed
+          : effectiveTab === "vocab"
+            ? vocabReviewed
+            : effectiveTab === "stories"
+              ? storiesStats.reviewed
+              : externalStats.reviewed;
+
   const renderStepBreakdown = (
     unreviewedCount: number,
     steps: [number, number, number, number],
@@ -406,33 +419,33 @@ export function GardenCardStats() {
 
         <div className="space-y-1.5 text-xs">
           {activeSteps.map((s) => (
-            <div key={s.idx} className="flex items-center justify-between py-0.5">
-              <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+            <div key={s.idx} className="flex items-center justify-between gap-2 py-0.5">
+              <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className={s.mono ? "font-mono" : undefined}>{s.label}</span>
-              </span>
-              <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                {formatNum(s.count, locale)}{" "}
-                <span className="text-[var(--nook-ink-muted)]">
+                <span className={s.mono ? "truncate font-mono" : "truncate"}>{s.label}</span>
+                <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                   ({formatPct(s.count, total, locale)})
                 </span>
+              </span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+                {formatNum(s.count, locale)}
               </span>
             </div>
           ))}
 
-          <div className="flex items-center justify-between py-0.5">
-            <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink-muted)]">
               <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-              <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
-            </span>
-            <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-              {formatNum(unreviewedCount, locale)}{" "}
-              <span className="text-[var(--nook-ink-muted)]">
+              <span className="truncate">{isPt ? "Não revisados" : "Unreviewed"}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                 ({formatPct(unreviewedCount, total, locale)})
               </span>
+            </span>
+            <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(unreviewedCount, locale)}
             </span>
           </div>
         </div>
@@ -488,27 +501,9 @@ export function GardenCardStats() {
             })}
           </div>
           <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-            {effectiveTab === "all" ? (
-              <>
-                {formatNum(allReviewed, locale)}/{formatNum(allTotal, locale)} (
-                {formatPct(allReviewed, allTotal, locale)}){" "}
-                {isPt ? "revisados" : "reviewed"}
-              </>
-            ) : effectiveTab === "stories" ? (
-              <>
-                {formatNum(storiesStats.reviewed, locale)}/{formatNum(storiesStats.total, locale)}{" "}
-                ({formatPct(storiesStats.reviewed, storiesStats.total, locale)}){" "}
-                {isPt ? "revisados" : "reviewed"}
-              </>
-            ) : effectiveTab === "external" ? (
-              <>
-                {formatNum(externalStats.reviewed, locale)}/{formatNum(externalStats.total, locale)}{" "}
-                ({formatPct(externalStats.reviewed, externalStats.total, locale)}){" "}
-                {isPt ? "revisados" : "reviewed"}
-              </>
-            ) : (
-              <>{formatNum(activeTotal, locale)} total</>
-            )}
+            {formatNum(activeReviewed, locale)}/{formatNum(activeTotal, locale)} (
+            {formatPct(activeReviewed, activeTotal, locale)}){" "}
+            {isPt ? "revisados" : "reviewed"}
           </span>
         </div>
 
@@ -726,64 +721,64 @@ export function GardenCardStats() {
                 </div>
 
                 <div className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                  <div className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: ramp[3] }}
                       />
-                      <span>{isPt ? "Pontos fracos" : "Weak spots"}</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.weakSpots, locale)}{" "}
-                      <span className="text-[var(--nook-ink-muted)]">
+                      <span className="truncate">{isPt ? "Pontos fracos" : "Weak spots"}</span>
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                         ({formatPct(stats.weakSpots, maintTotal, locale)})
                       </span>
                     </span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+                      {formatNum(stats.weakSpots, locale)}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                  <div className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: ramp[2] }}
                       />
-                      <span>{isPt ? "Ativos" : "Active"}</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.maintenance, locale)}{" "}
-                      <span className="text-[var(--nook-ink-muted)]">
+                      <span className="truncate">{isPt ? "Ativos" : "Active"}</span>
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                         ({formatPct(stats.maintenance, maintTotal, locale)})
                       </span>
                     </span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+                      {formatNum(stats.maintenance, locale)}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="flex items-center gap-2.5 text-[var(--nook-ink)]">
+                  <div className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: ramp[0] }}
                       />
-                      <span>{isPt ? "Perenes" : "Perennials"}</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.known, locale)}{" "}
-                      <span className="text-[var(--nook-ink-muted)]">
+                      <span className="truncate">{isPt ? "Perenes" : "Perennials"}</span>
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                         ({formatPct(stats.known, maintTotal, locale)})
                       </span>
                     </span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+                      {formatNum(stats.known, locale)}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="flex items-center gap-2.5 text-[var(--nook-ink-muted)]">
+                  <div className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink-muted)]">
                       <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-                      <span>{isPt ? "Não revisados" : "Unreviewed"}</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.unreviewed, locale)}{" "}
-                      <span className="text-[var(--nook-ink-muted)]">
+                      <span className="truncate">{isPt ? "Não revisados" : "Unreviewed"}</span>
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                         ({formatPct(stats.unreviewed, maintTotal, locale)})
                       </span>
+                    </span>
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+                      {formatNum(stats.unreviewed, locale)}
                     </span>
                   </div>
                 </div>
