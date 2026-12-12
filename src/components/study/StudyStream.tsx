@@ -1514,7 +1514,7 @@ export function StudyStream() {
                   {bookmarkIcon}
                   <span>
                     {locale === "pt"
-                      ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
+                      ? `${savedCount} ${savedCount === 1 ? "restante" : "restantes"}`
                       : `${savedCount} left`}
                   </span>
                 </div>
@@ -1537,13 +1537,13 @@ export function StudyStream() {
                     ? `Estudar salvos (${savedCount})`
                     : `Study saved (${savedCount})`
                 }
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5"
               >
                 {bookmarkIcon}
                 <span>
                   {locale === "pt"
-                    ? `Salvos (${savedCount})`
-                    : `Saved (${savedCount})`}
+                    ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
+                    : `${savedCount} saved`}
                 </span>
               </button>
             );
