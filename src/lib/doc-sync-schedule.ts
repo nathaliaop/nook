@@ -59,9 +59,6 @@ export function getLocalDayOfWeek(now: Date = new Date(), timeZone?: string): nu
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** Backward-compatible alias for getLocalDayOfWeek. */
-export const getBrasiliaDayOfWeek = getLocalDayOfWeek;
-
 /**
  * Check whether a user's weekly Google Docs auto-sync should execute at `now`.
  * - Evaluates in `schedule.timezone` (falling back to America/Sao_Paulo when unset).

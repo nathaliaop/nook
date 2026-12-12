@@ -2,7 +2,6 @@ import { createEmptyCard, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
   DAILY_KOREADER_NEW_CARDS_CAP,
-  filterDueKoreaderStudyItems,
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   KOREADER_UNIT_ID,
@@ -129,19 +128,18 @@ describe("koreader-study queue integration", () => {
     };
 
     // Disabled -> empty
-    expect(
-      filterDueKoreaderStudyItems({
-        cards,
-        koreaderSync: { enabled: false, languages: ["en", "pt-BR", "ja"] },
-        langFilter: "ALL",
-        reviewStates,
-        now,
-        uiLocale: "en",
-      })
-    ).toEqual([]);
+    const disabled = partitionKoreaderStudyItems({
+      cards,
+      koreaderSync: { enabled: false, languages: ["en", "pt-BR", "ja"] },
+      langFilter: "ALL",
+      reviewStates,
+      now,
+      uiLocale: "en",
+    });
+    expect([...disabled.due, ...disabled.newItems]).toEqual([]);
 
     // Enabled with en + pt-BR + ja (excludes pt-PT and future-due card)
-    const allDue = filterDueKoreaderStudyItems({
+    const allDue = partitionKoreaderStudyItems({
       cards,
       koreaderSync: { enabled: true, languages: ["en", "pt-BR", "ja"] },
       langFilter: "ALL",
@@ -149,10 +147,14 @@ describe("koreader-study queue integration", () => {
       now,
       uiLocale: "en",
     });
-    expect(allDue.map((i) => i.id)).toEqual(["koreader:en1", "koreader:ptbr", "koreader:ja1"]);
+    expect([...allDue.due, ...allDue.newItems].map((i) => i.id)).toEqual([
+      "koreader:en1",
+      "koreader:ptbr",
+      "koreader:ja1",
+    ]);
 
     // TopNav JP filter only includes ja KOReader cards
-    const jpDue = filterDueKoreaderStudyItems({
+    const jpDue = partitionKoreaderStudyItems({
       cards,
       koreaderSync: { enabled: true, languages: ["en", "pt-BR", "ja"] },
       langFilter: "JP",
@@ -160,7 +162,7 @@ describe("koreader-study queue integration", () => {
       now,
       uiLocale: "en",
     });
-    expect(jpDue.map((i) => i.id)).toEqual(["koreader:ja1"]);
+    expect([...jpDue.due, ...jpDue.newItems].map((i) => i.id)).toEqual(["koreader:ja1"]);
   });
 
   it("sprinkles 1 KOReader card after every 30 textbook cards (every 10th cycle)", () => {
@@ -296,20 +298,6 @@ describe("koreader-study queue integration", () => {
     expect(partitioned.due).toEqual([]);
     expect(partitioned.newItems).toEqual([]);
     expect(partitioned.learnAhead.map((i) => i.id)).toEqual([
-      "koreader:missed-1m",
-      "koreader:missed-10m",
-    ]);
-
-    const fallback = filterDueKoreaderStudyItems({
-      cards,
-      koreaderSync: { enabled: true, languages: ["en"] },
-      langFilter: "ALL",
-      reviewStates,
-      now,
-      uiLocale: "en",
-      maxNewCards: 0,
-    });
-    expect(fallback.map((i) => i.id)).toEqual([
       "koreader:missed-1m",
       "koreader:missed-10m",
     ]);

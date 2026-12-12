@@ -8,8 +8,6 @@ import type {
   UnitStatus,
 } from "@/types/nook";
 
-export const UNDO_WINDOW_MS = 5000;
-
 export interface RepUndoSnapshot {
   itemId: string;
   unitId: string;

@@ -239,15 +239,3 @@ export function applyMinorSlipsToSentence(sentence: string, slips: MinorSlip[]):
     .map((seg) => (seg.slip ? seg.slip.corrected : seg.text))
     .join("");
 }
-
-/**
- * Classify minor slips as "accent" when every slip differs only by diacritics
- * (e.g. verifiées -> vérifiées, tres -> très), or "spelling" otherwise.
- */
-export function classifyMinorSlips(slips: MinorSlip[]): "accent" | "spelling" {
-  if (slips.length === 0) return "spelling";
-  const allAccentOnly = slips.every(
-    (slip) => stripDiacriticsLower(slip.typed) === stripDiacriticsLower(slip.corrected)
-  );
-  return allAccentOnly ? "accent" : "spelling";
-}

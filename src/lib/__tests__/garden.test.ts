@@ -12,11 +12,9 @@ import {
   ESSAY_BLOOM_GOAL,
   ESSAY_BLOOM_MIN_SCORE,
   getActiveGardenPlants,
-  getActivePlantFact,
   getCondenseTier,
   getDailySeedSpeciesByLanguage,
   getExerciseEffortPoints,
-  getGentleDailyPhrase,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getSpeciesByLanguage,
@@ -199,14 +197,6 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(fullActive.stage).toBe(6);
   });
 
-  it("returns gentle effort phrases without percentages", () => {
-    expect(getGentleDailyPhrase(0)).toBe("Quiet today");
-    expect(getGentleDailyPhrase(15)).toBe("Just started");
-    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.4))).toBe("Growing nicely");
-    expect(getGentleDailyPhrase(Math.ceil(DAILY_EFFORT_TARGET * 0.8))).toBe("Almost there");
-    expect(getGentleDailyPhrase(DAILY_EFFORT_TARGET)).toBe("Done for today");
-  });
-
   it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
     expect(getCondenseTier(1)).toBe(1);
     expect(getCondenseTier(2)).toBe(1);
@@ -300,18 +290,6 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
         expect(fact.trim().length).toBeGreaterThan(20);
       }
     }
-
-    const fact1 = getActivePlantFact("camellia", []);
-    const fact1WithOtherSpecies = getActivePlantFact("camellia", makeBlooms("lavender", 5));
-    expect(fact1WithOtherSpecies).toBe(fact1); // Unrelated blooms never change your active plant's fact
-
-    const fact2 = getActivePlantFact("camellia", makeBlooms("camellia", 1));
-    const fact8 = getActivePlantFact("camellia", makeBlooms("camellia", 7));
-    const factWrap = getActivePlantFact("camellia", makeBlooms("camellia", 8));
-
-    expect(fact2).not.toBe(fact1);
-    expect(fact8).not.toBe(fact1);
-    expect(factWrap).toBe(fact1);
   });
 
   it("resolves 1 active plant for JP-only or FR-only learners and 2 paired plants when studying both", () => {

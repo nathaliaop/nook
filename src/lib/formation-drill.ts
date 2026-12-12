@@ -209,19 +209,6 @@ export function checkFormationAnswerWithDetail(
   });
 }
 
-/**
- * Instant local answer matcher for "How to form it" quick conjugation drills.
- * - JP: accepts exact kanji, hiragana, or romaji converted to hiragana.
- * - FR: case-insensitive, smart-apostrophe tolerant, and gentle on accents while showing exact accents in displayAnswer.
- */
-export function checkFormationAnswer(
-  userInput: string,
-  accepted: string[],
-  language: Language
-): boolean {
-  return checkFormationAnswerWithDetail(userInput, accepted, language).passed;
-}
-
 export const FORMATION_DRILL_ROUND_SIZE = 5;
 
 function shuffleIndices(indices: number[], rng: () => number): number[] {

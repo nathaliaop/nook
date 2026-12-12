@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getLessonRecap, LESSON_RECAPS } from "@/data/lesson-recaps";
-import { checkFormationAnswer, drawDrillRound } from "@/lib/formation-drill";
+import { checkFormationAnswerWithDetail, drawDrillRound } from "@/lib/formation-drill";
 
 describe("Lesson recap catalog & formation quick drills", () => {
   const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
@@ -91,16 +91,16 @@ describe("Lesson recap catalog & formation quick drills", () => {
   });
 
   it("matches JP (kanji, hiragana, romaji) and FR (case/apostrophe/accent-tolerant) drill answers", () => {
-    expect(checkFormationAnswer("飲んで", ["飲んで", "のんで"], "JP")).toBe(true);
-    expect(checkFormationAnswer("のんで", ["飲んで", "のんで"], "JP")).toBe(true);
-    expect(checkFormationAnswer("nonde", ["飲んで", "のんで"], "JP")).toBe(true);
-    expect(checkFormationAnswer("たべて", ["飲んで", "のんで"], "JP")).toBe(false);
+    expect(checkFormationAnswerWithDetail("飲んで", ["飲んで", "のんで"], "JP").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("のんで", ["飲んで", "のんで"], "JP").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("nonde", ["飲んで", "のんで"], "JP").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("たべて", ["飲んで", "のんで"], "JP").passed).toBe(false);
 
-    expect(checkFormationAnswer("je courais", ["courais", "je courais"], "FR")).toBe(true);
-    expect(checkFormationAnswer("courais", ["courais", "je courais"], "FR")).toBe(true);
-    expect(checkFormationAnswer("j'etais", ["j'étais", "étais"], "FR")).toBe(false);
-    expect(checkFormationAnswer("j’étais", ["j'étais", "étais"], "FR")).toBe(true);
-    expect(checkFormationAnswer("je cours", ["courais", "je courais"], "FR")).toBe(false);
+    expect(checkFormationAnswerWithDetail("je courais", ["courais", "je courais"], "FR").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("courais", ["courais", "je courais"], "FR").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("j'etais", ["j'étais", "étais"], "FR").passed).toBe(false);
+    expect(checkFormationAnswerWithDetail("j’étais", ["j'étais", "étais"], "FR").passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("je cours", ["courais", "je courais"], "FR").passed).toBe(false);
   });
 
   it("draws shuffled rounds of 5 without repeating until the pool cycles through", () => {

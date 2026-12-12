@@ -5,9 +5,7 @@ import {
   canStartTomorrowEarly,
   computeCardLifecycleStats,
   createInitialReviewState,
-  deferReviewToTomorrow,
   getBrasiliaHour,
-  getNextDueDate,
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
@@ -143,27 +141,6 @@ describe("FSRS binary scheduler & queue", () => {
     const diffDays =
       (new Date(afterRight.fsrsCard.due).getTime() - now.getTime()) / (24 * 60 * 60 * 1000);
     expect(diffDays).toBeGreaterThanOrEqual(30);
-  });
-
-  it("defers an item to tomorrow so it leaves today's queue", () => {
-    const now = new Date("2026-11-28T12:00:00Z");
-    const unitStates: Record<string, UnitStatus> = {
-      "mnn-33": "sprint",
-      "mnn-32": "maintenance",
-      "defi-35": "sprint",
-    };
-    const deferred = deferReviewToTomorrow(undefined, "item-jp-vocab", now);
-
-    const queue = buildStudyQueue({
-      units,
-      unitStates,
-      items,
-      reviewStates: { "item-jp-vocab": deferred },
-      langFilter: "ALL",
-      now,
-    });
-
-    expect(queue.map((i) => i.id)).not.toContain("item-jp-vocab");
   });
 
   it("respects focusUnitId filter in Study queue", () => {
@@ -481,17 +458,6 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(defaultQueue).toEqual([]);
-
-    // Next due date should report the earliest upcoming FSRS review timestamp
-    const nextDue = getNextDueDate({
-      unitStates,
-      items,
-      reviewStates,
-      langFilter: "JP",
-      now,
-    });
-    expect(nextDue).not.toBeNull();
-    expect(nextDue!.getTime()).toBeGreaterThan(now.getTime());
 
     // Explicitly focusing a lesson still lets the learner practice early
     const focused = buildStudyQueue({
@@ -1080,29 +1046,6 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(sprintQueue.map((i) => i.id)).toEqual(["item-jp-transform"]);
-
-    // Future-due grammar card in vocab_prep is excluded from getNextDueDate,
-    // while the 4x vocab card still reports its real future FSRS due date
-    const futureGrammarRev = gradeBinaryReview(undefined, "item-jp-transform", true, { now });
-    const nextDueGrammarOnly = getNextDueDate({
-      unitStates,
-      items,
-      reviewStates: { "item-jp-transform": futureGrammarRev },
-      langFilter: "JP",
-      now,
-    });
-    expect(nextDueGrammarOnly).toBeNull();
-
-    const nextDue = getNextDueDate({
-      unitStates,
-      items,
-      reviewStates: { "item-jp-vocab": vocabRev!, "item-jp-transform": futureGrammarRev },
-      langFilter: "JP",
-      now,
-    });
-    expect(nextDue?.getTime()).toBe(
-      studyDateRolloverMs(studyDateForTimestamp(new Date(vocabRev!.fsrsCard.due)))
-    );
   });
 
   it("uses pure FSRS scheduling for vocab_prep and sprint and resets sprintRightCount to 0 on miss", () => {
@@ -1624,16 +1567,6 @@ describe("FSRS binary scheduler & queue", () => {
       now: thuMorning,
     });
     expect(thuMorningQueue.map((i) => i.id)).toEqual([cardItem.id]);
-    expect(
-      getNextDueDate({
-        unitStates: { "mnn-1": "maintenance" },
-        items: [cardItem],
-        reviewStates,
-        langFilter: "ALL",
-          effectiveStudyDate: "2026-12-10",
-        now: thuMorning,
-      })
-    ).toBeNull();
   });
 
   it("clears isBacklogTrickle on miss so a missed Maintenance trickle card returns via learn-ahead even when maxNewCards is 0", () => {
@@ -1679,27 +1612,6 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(queue.map((i) => i.id)).toEqual([trickleItem.id]);
-  });
-
-  it("defers cards relative to effectiveStudyDate (Start tomorrow early & 4 AM grace) and preserves isBacklogTrickle", () => {
-    // 1. Start tomorrow early (Tuesday 22:30 local, effectiveStudyDate already = 2026-12-09):
-    // deferring moves the card to 2026-12-10 so it actually leaves the 2026-12-09 queue!
-    const earlyNow = new Date("2026-12-08T22:30:00-03:00");
-    const deferredEarly = deferReviewToTomorrow(undefined, "item-early", earlyNow, {
-      effectiveStudyDate: "2026-12-09",
-      isBacklogTrickle: true,
-    });
-    expect(deferredEarly.deferredUntil).toBe("2026-12-10");
-    expect(deferredEarly.isBacklogTrickle).toBe(true);
-
-    // 2. Late-night grace window (Wednesday 01:30 local, effectiveStudyDate still = 2026-12-08):
-    // deferring moves the card to 2026-12-09 (1 study day ahead, not 2!)
-    const graceNow = new Date("2026-12-09T01:30:00-03:00");
-    const deferredGrace = deferReviewToTomorrow(undefined, "item-grace", graceNow, {
-      effectiveStudyDate: "2026-12-08",
-    });
-    expect(deferredGrace.deferredUntil).toBe("2026-12-09");
-    expect(deferredGrace.isBacklogTrickle).toBe(false);
   });
 
   it("spaces a missed new Sprint card by its 1m learning step while other new cards remain, and pulls it via learn-ahead once empty", () => {

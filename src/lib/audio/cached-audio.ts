@@ -83,10 +83,6 @@ export function markCachedAudioMissing(url: string): void {
   missingAudioUrls.add(url);
 }
 
-export function clearMissingAudioCache(): void {
-  missingAudioUrls.clear();
-}
-
 export function stopAllAudio(): void {
   activePlaybackToken += 1;
   if (activeHtmlAudio) {

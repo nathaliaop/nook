@@ -45,16 +45,6 @@ const DEFI_UNIT_LESSON_OFFSETS: Map<string, number> = (() => {
   return map;
 })();
 
-export function getTotalDefiLessonCount(): number {
-  let total = 0;
-  for (const unit of CURRICULUM_UNITS) {
-    if (unit.track === "defi") {
-      total += getDefiSubLessonCount(unit.id);
-    }
-  }
-  return total;
-}
-
 export function getDefiGlobalLessonNumber(unitId: string, subIndex: number): number {
   const offset = DEFI_UNIT_LESSON_OFFSETS.get(unitId);
   if (offset === undefined) return subIndex + 1;
@@ -197,10 +187,6 @@ export function getDefiSubLessons(
       itemIds: buckets[index],
     };
   });
-}
-
-export function getDefiSubLessonLabel(lesson: DefiSubLesson, locale: UiLocale): string {
-  return locale === "pt" ? lesson.labelPt : lesson.labelEn;
 }
 
 /**

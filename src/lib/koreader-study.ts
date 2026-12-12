@@ -269,23 +269,6 @@ export function partitionReaderVocabStudyItems(params: {
   };
 }
 
-export function filterDueKoreaderStudyItems(params: {
-  cards: KoreaderClientCard[];
-  koreaderSync: KoreaderSyncSettings | undefined;
-  langFilter: LanguageFilter;
-  reviewStates: Record<string, ReviewState>;
-  now: Date;
-  effectiveStudyDate?: string;
-  uiLocale: UiLocale;
-  maxNewCards?: number;
-}): StudyItem[] {
-  const { due, newItems, learnAhead } = partitionKoreaderStudyItems(params);
-  if (due.length === 0 && newItems.length === 0 && learnAhead.length > 0) {
-    return learnAhead;
-  }
-  return [...due, ...newItems];
-}
-
 /**
  * Weave due KOReader cards gently into the textbook study queue:
  * inserts 1 KOReader card after every `everyNCards` textbook cards (default 30 = every 10th cycle).

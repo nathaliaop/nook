@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "@/data/curriculum-units";
 import { SEED_LISTENING_ITEMS } from "@/data/seed-listening";
 import { buildListenSession } from "@/components/study/ListenCard";
-import { buildStudyQueue, getNextDueDate } from "@/lib/fsrs";
+import { buildStudyQueue } from "@/lib/fsrs";
 import { getExerciseEffortPoints } from "@/lib/garden";
 import type { ListenPayload, UnitStatus } from "@/types/nook";
 
@@ -68,15 +68,6 @@ describe("Audio-first Listening exercises", () => {
       canListen: false,
     });
     expect(withoutListen).toHaveLength(0);
-
-    const nextDueMuted = getNextDueDate({
-      unitStates,
-      items: SEED_LISTENING_ITEMS,
-      reviewStates: {},
-      langFilter: "ALL",
-      canListen: false,
-    });
-    expect(nextDueMuted).toBeNull();
   });
 
   it("awards 5 Garden effort points for Listen cards (matching Vocab, Nuance, and Reading)", () => {

@@ -540,25 +540,6 @@ export function gradeBinaryReview(
   };
 }
 
-export function deferReviewToTomorrow(
-  existing: ReviewState | undefined,
-  itemId: string,
-  now: Date = new Date(),
-  options?: { effectiveStudyDate?: string; isBacklogTrickle?: boolean }
-): ReviewState {
-  const base =
-    existing ??
-    createInitialReviewState(itemId, {
-      isBacklogTrickle: options?.isBacklogTrickle,
-      now,
-    });
-  const baseDate = options?.effectiveStudyDate ?? studyDateForTimestamp(now);
-  return {
-    ...base,
-    deferredUntil: nextIsoDate(baseDate),
-  };
-}
-
 export function isAiOnlyExerciseType(type: StudyItem["exerciseType"]): boolean {
   return type === "transform" || type === "produce";
 }
@@ -687,9 +668,6 @@ export const JP_WORD_KANJI_CADENCE: ReadonlyArray<"vocab" | "kanji" | "grammar">
   "kanji",
   "grammar",
 ];
-
-/** Backward-compatible alias for JP 40/40/20 cadence */
-export const WORD_KANJI_CADENCE = JP_WORD_KANJI_CADENCE;
 
 /**
  * French weighted rotation order: puts Cloze (verb conjugation & forms) 3x per cycle
@@ -1290,73 +1268,6 @@ export function stabilizeStudyQueueOrder(
     }
   }
   return out;
-}
-
-/**
- * Find the earliest upcoming review timestamp across all unlocked cards
- * scheduled in the future (or deferred), used for the calm "All caught up" state.
- */
-export function getNextDueDate(params: {
-  unitStates: Record<string, UnitStatus>;
-  items: StudyItem[];
-  reviewStates: Record<string, ReviewState>;
-  langFilter: LanguageFilter;
-  canSpeak?: boolean;
-  canListen?: boolean;
-  aiEnabled?: boolean;
-  defiUnlockedLessons?: Record<string, number[]>;
-  defiSprintLessons?: Record<string, number[]>;
-  defiVocabPrepLessons?: Record<string, number[]>;
-  effectiveStudyDate?: string;
-  now?: Date;
-}): Date | null {
-  const now = params.now ?? new Date();
-  const nowMs = now.getTime();
-  const today = params.effectiveStudyDate ?? studyDateForTimestamp(now);
-  const defiStatusMap = buildDefiItemStatusMap(
-    params.items,
-    params.unitStates,
-    params.defiUnlockedLessons,
-    params.defiSprintLessons,
-    params.defiVocabPrepLessons
-  );
-  let earliestMs = Infinity;
-
-  for (const item of params.items) {
-    if (isStudyStreamExcludedType(item.exerciseType)) continue;
-    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
-    if (params.canSpeak === false && item.exerciseType === "speak") continue;
-    if (params.canListen === false && item.exerciseType === "listen") continue;
-    if (params.aiEnabled === false && isAiOnlyExerciseType(item.exerciseType)) continue;
-
-    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
-    if (status === "locked") continue;
-    if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
-
-    const rev = params.reviewStates[item.id];
-    if (!rev) continue;
-
-    if (rev.deferredUntil && rev.deferredUntil > today) {
-      const deferMs = studyDateRolloverMs(rev.deferredUntil);
-      if (deferMs > nowMs && deferMs < earliestMs) {
-        earliestMs = deferMs;
-      }
-      continue;
-    }
-
-    const card = hydrateCard(rev.fsrsCard);
-    if (isCardDueNow(card, nowMs, today)) continue;
-
-    const nextMs =
-      card.state === State.Review
-        ? studyDateRolloverMs(studyDateForTimestamp(card.due))
-        : card.due.getTime();
-    if (nextMs > nowMs && nextMs < earliestMs) {
-      earliestMs = nextMs;
-    }
-  }
-
-  return Number.isFinite(earliestMs) ? new Date(earliestMs) : null;
 }
 
 /**

@@ -1,6 +1,3 @@
-export const GOOGLE_BIRTHDAY_READ_SCOPE =
-  "https://www.googleapis.com/auth/user.birthday.read";
-
 const GOOGLE_PEOPLE_BIRTHDAY_URL =
   "https://people.googleapis.com/v1/people/me?personFields=birthdays";
 

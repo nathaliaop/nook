@@ -13,7 +13,6 @@ import {
   getDefiSubLessonCount,
   getDefiSubLessons,
   getDefiSubLessonStatus,
-  getTotalDefiLessonCount,
   getUnlockedDefiLessonIndices,
   resolveDefiSubLessonIndex,
 } from "@/lib/defi-lessons";
@@ -60,9 +59,7 @@ describe("Défi grammar-point lesson structure", () => {
       }
       expect(seen.size).toBe(unitItems.length);
     }
-    const total = getTotalDefiLessonCount();
-    expect(total).toBe(100);
-    expect(allLessonNumbers).toEqual(Array.from({ length: total }, (_, i) => i + 1));
+    expect(allLessonNumbers).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
   });
 
   it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {

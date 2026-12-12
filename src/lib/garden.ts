@@ -14,8 +14,6 @@ export const DAILY_EFFORT_TARGET = 300;
 export const PLANT_STAGE_EFFORT = 600;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
-export const CONDENSE_THRESHOLDS = [1, 3, 6, 12] as const;
-export const CONDENSE_THRESHOLD = 3; // Tier 2 condensing threshold
 
 export type CondenseTier = 1 | 2 | 3 | 4;
 
@@ -413,15 +411,6 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
   },
 };
 
-export function getActivePlantFact(
-  speciesId: BotanicalSpeciesId,
-  blooms: GardenBloomEvent[]
-): string {
-  const meta = BOTANICAL_SPECIES[speciesId];
-  const priorBlooms = blooms.filter((b) => b.speciesId === speciesId).length;
-  return meta.facts[priorBlooms % meta.facts.length];
-}
-
 export const ALL_SPECIES_IDS = Object.keys(BOTANICAL_SPECIES) as BotanicalSpeciesId[];
 
 export function isBotanicalSpeciesId(value: string): value is BotanicalSpeciesId {
@@ -482,15 +471,6 @@ export function getExerciseEffortPoints(
     return 10; // full session cards
   }
   return 5; // quick-only cards: vocab, nuance, reading, speak, listen
-}
-
-export function getGentleDailyPhrase(effortPoints: number): string {
-  const ratio = effortPoints / DAILY_EFFORT_TARGET;
-  if (ratio >= 1) return "Done for today";
-  if (ratio >= 0.75) return "Almost there";
-  if (ratio >= 0.35) return "Growing nicely";
-  if (effortPoints > 0) return "Just started";
-  return "Quiet today";
 }
 
 /**
@@ -724,16 +704,6 @@ export function pickLanguageMatchedSeeds(
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return [pool[0], pool[1]];
-}
-
-export function pickSurpriseSpecies(
-  exclude?: BotanicalSpeciesId,
-  langFilter: LanguageFilter = "ALL"
-): BotanicalSpeciesId {
-  const base = getDailySeedSpeciesByLanguage(langFilter);
-  const pool = exclude ? base.filter((s) => s !== exclude) : base;
-  const list = pool.length > 0 ? pool : base;
-  return list[Math.floor(Math.random() * list.length)];
 }
 
 export const DEFAULT_ACTIVE_SPECIES_BY_LANG: Record<Language, BotanicalSpeciesId> = {

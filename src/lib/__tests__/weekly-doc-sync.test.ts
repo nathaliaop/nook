@@ -122,7 +122,7 @@ describe("Google Service Account & weekly Docs sync config", () => {
   it("evaluates customizable weekly auto-sync day & hour in Brasília time without double-syncing", async () => {
     const {
       DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE,
-      getBrasiliaDayOfWeek,
+      getLocalDayOfWeek,
       sanitizeWeeklyDocSyncSchedule,
       shouldRunWeeklyDocSyncNow,
     } = await import("@/lib/doc-sync-schedule");
@@ -132,7 +132,7 @@ describe("Google Service Account & weekly Docs sync config", () => {
     const wedEveningBrt = new Date("2026-12-02T21:00:00Z"); // 18:00 BRT
     const thuNoonBrt = new Date("2026-12-03T15:00:00Z");
 
-    expect(getBrasiliaDayOfWeek(wedNoonBrt)).toBe(3); // Wednesday
+    expect(getLocalDayOfWeek(wedNoonBrt)).toBe(3); // Wednesday
     expect(DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE).toEqual({ enabled: true, dayOfWeek: 3, hourBrt: 12 });
 
     // Default schedule triggers Wednesday 12:00 BRT, not Wednesday 18:00 BRT, not Thursday
