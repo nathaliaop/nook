@@ -21,7 +21,11 @@ export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
   }
   const parsed = raw as Partial<ReadingProgressState>;
   const completedChapters: Record<string, number[]> = {};
-  if (parsed.completedChapters && typeof parsed.completedChapters === "object") {
+  if (
+    parsed.completedChapters &&
+    typeof parsed.completedChapters === "object" &&
+    !Array.isArray(parsed.completedChapters)
+  ) {
     for (const [id, arr] of Object.entries(parsed.completedChapters)) {
       if (!Array.isArray(arr)) continue;
       const clean = Array.from(
@@ -40,10 +44,12 @@ export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
       ? Array.from(new Set(parsed.completedIds.filter((x): x is string => typeof x === "string")))
       : [],
     chapterProgress:
-      parsed.chapterProgress && typeof parsed.chapterProgress === "object"
+      parsed.chapterProgress &&
+      typeof parsed.chapterProgress === "object" &&
+      !Array.isArray(parsed.chapterProgress)
         ? Object.fromEntries(
             Object.entries(parsed.chapterProgress).filter(
-              ([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0
+              ([, v]) => typeof v === "number" && Number.isInteger(v) && v >= 0
             )
           )
         : {},

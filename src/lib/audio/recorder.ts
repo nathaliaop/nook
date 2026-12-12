@@ -145,36 +145,72 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
     (mime) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(mime)
   );
 
-  const recorder = chosenMime
-    ? new MediaRecorder(stream, { mimeType: chosenMime })
-    : new MediaRecorder(stream);
-
-  const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-  };
-
   const stopTracks = () => {
     for (const track of stream.getTracks()) {
       track.stop();
     }
   };
 
+  let recorder: MediaRecorder;
+  try {
+    recorder = chosenMime
+      ? new MediaRecorder(stream, { mimeType: chosenMime })
+      : new MediaRecorder(stream);
+  } catch (err) {
+    stopTracks();
+    throw err;
+  }
+
+  const chunks: BlobPart[] = [];
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+
   // Flush chunks every 250ms so mobile Safari / Chrome never drops trailing audio
-  recorder.start(250);
+  try {
+    recorder.start(250);
+  } catch (err) {
+    stopTracks();
+    throw err;
+  }
+
+  let cancelled = false;
+  let stopTimer: number | null = null;
+  let pendingReject: ((err: Error) => void) | null = null;
 
   return {
     cancel: () => {
+      cancelled = true;
+      if (stopTimer !== null) {
+        window.clearTimeout(stopTimer);
+        stopTimer = null;
+      }
+      recorder.onstop = null;
+      recorder.onerror = null;
+      const rejectStop = pendingReject;
+      pendingReject = null;
       try {
         if (recorder.state !== "inactive") recorder.stop();
       } finally {
         stopTracks();
+        rejectStop?.(new Error("Recording cancelled."));
       }
     },
     stop: () =>
       new Promise((resolve, reject) => {
-        recorder.onstop = async () => {
+        if (cancelled) {
           stopTracks();
+          reject(new Error("Recording cancelled."));
+          return;
+        }
+        pendingReject = reject;
+        recorder.onstop = async () => {
+          pendingReject = null;
+          stopTracks();
+          if (cancelled) {
+            reject(new Error("Recording cancelled."));
+            return;
+          }
           try {
             const blob = new Blob(chunks, {
               type: recorder.mimeType || chosenMime || "audio/webm",
@@ -184,6 +220,10 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
               return;
             }
             const encoded = await blobToBase64Wav(blob);
+            if (cancelled) {
+              reject(new Error("Recording cancelled."));
+              return;
+            }
             resolve(encoded);
           } catch (err) {
             reject(
@@ -194,17 +234,20 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
           }
         };
         recorder.onerror = () => {
+          pendingReject = null;
           stopTracks();
           reject(new Error("Recording failed. Please check microphone permissions."));
         };
         if (recorder.state !== "inactive") {
           // Brief 120ms tail grace so the final syllable isn't clipped when tapping stop
-          window.setTimeout(() => {
-            if (recorder.state !== "inactive") {
+          stopTimer = window.setTimeout(() => {
+            stopTimer = null;
+            if (!cancelled && recorder.state !== "inactive") {
               recorder.stop();
             }
           }, 120);
         } else {
+          pendingReject = null;
           stopTracks();
           reject(new Error("Recorder was already stopped."));
         }
