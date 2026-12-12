@@ -809,54 +809,19 @@ export function StudyStream() {
     visibleSavedItems.length,
   ]);
 
+  const isEditableVocabCard = (item: StudyItem | null | undefined): boolean =>
+    item?.exerciseType === "vocab" || item?.exerciseType === "kanji_read";
+
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
-    switch (item.exerciseType) {
-      case "vocab":
-      case "kanji_read": {
-        const p = item.payload as VocabPayload;
-        return { front: p.word, meaning: p.meaning };
-      }
-      case "kanji": {
-        const p = item.payload as KanjiPayload;
-        return { front: p.fullWord || p.targetKanji, meaning: p.promptMeaning };
-      }
-      case "nuance": {
-        const p = item.payload as NuancePayload;
-        const correct = p.options.find((o) => o.correct);
-        return { front: p.prompt, meaning: correct?.explanation ?? "" };
-      }
-      case "cloze": {
-        const p = item.payload as ClozePayload;
-        return { front: `${p.before}${p.baseVerb}${p.after}`, meaning: p.answerDisplay };
-      }
-      case "transform": {
-        const p = item.payload as TransformPayload;
-        return { front: p.sourceSentence, meaning: p.sampleAnswer };
-      }
-      case "produce": {
-        const p = item.payload as ProducePayload;
-        return { front: p.cue, meaning: p.sampleAnswer };
-      }
-      case "reading": {
-        const p = item.payload as ReadingPayload;
-        return { front: p.instruction, meaning: p.translation };
-      }
-      case "speak": {
-        const p = item.payload as SpeakPayload;
-        return { front: p.targetText, meaning: p.englishGloss };
-      }
-      case "listen": {
-        const p = item.payload as ListenPayload;
-        const first = p.variants[0];
-        return { front: first?.question ?? "", meaning: first?.transcript ?? "" };
-      }
-      default:
-        return { front: "", meaning: "" };
+    if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
+      const p = item.payload as VocabPayload;
+      return { front: p.word, meaning: p.meaning };
     }
+    return { front: "", meaning: "" };
   }, []);
 
   const handleOpenEditCurrent = useCallback(() => {
-    if (!currentItem || !isAdmin) return;
+    if (!currentItem || !isAdmin || !isEditableVocabCard(currentItem)) return;
     setCardMenuOpen(false);
     const defaults = getEditableCardDefaults(currentItem);
     const existing = state.reviewStates[currentItem.id]?.customOverrides;
@@ -2255,7 +2220,7 @@ export function StudyStream() {
                     </svg>
                     <span>{locale === "pt" ? "Pular" : "Skip"}</span>
                   </button>
-                  {isAdmin && (
+                  {isAdmin && isEditableVocabCard(currentItem) && (
                     <button
                       type="button"
                       role="menuitem"
@@ -3057,7 +3022,7 @@ export function StudyStream() {
         </div>
       )}
 
-      {isAdmin && editModalOpen && currentItem && (
+      {isAdmin && editModalOpen && isEditableVocabCard(currentItem) && currentItem && (
         <div
           role="dialog"
           aria-modal="true"
@@ -3091,7 +3056,7 @@ export function StudyStream() {
             <div className="space-y-3">
               <label className="block space-y-1.5">
                 <span className="block text-xs font-medium text-[var(--nook-ink-muted)]">
-                  {locale === "pt" ? "Frente" : "Front"}
+                  {locale === "pt" ? "Palavra" : "Word"}
                 </span>
                 <input
                   type="text"
