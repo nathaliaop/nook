@@ -79,8 +79,9 @@ import {
   ClozeSlippedInline,
   ProductionFeedbackCard,
   SlippedAnswerPreview,
+  WrongAnswerInlineDiff,
 } from "./ProductionFeedbackCard";
-import type { MinorSlip } from "@/lib/minor-slips";
+import { computeInlineSentenceDiff, type MinorSlip } from "@/lib/minor-slips";
 import { RubyText } from "./RubyText";
 import { SpeakCard } from "./SpeakCard";
 import type {
@@ -3112,6 +3113,15 @@ export function StudyStream() {
                   revealed && evalResult?.passed && evalResult.minorSlips?.length
                     ? evalResult.minorSlips
                     : null;
+                const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
+                const wrongInlineDiff =
+                  revealed && evalResult && !evalResult.passed
+                    ? computeInlineSentenceDiff(
+                        textInput,
+                        resolvedModelAnswer,
+                        currentItem.language
+                      )
+                    : null;
                 return (
                   <div className="space-y-3.5">
                     {isProduce ? (
@@ -3147,6 +3157,11 @@ export function StudyStream() {
                     )}
                     {activeMinorSlips ? (
                       <SlippedAnswerPreview answer={textInput} minorSlips={activeMinorSlips} />
+                    ) : wrongInlineDiff ? (
+                      <WrongAnswerInlineDiff
+                        ops={wrongInlineDiff}
+                        language={currentItem.language}
+                      />
                     ) : (
                       <textarea
                         rows={4}
@@ -3189,9 +3204,10 @@ export function StudyStream() {
                       <ProductionFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
-                        modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        modelAnswer={resolvedModelAnswer}
                         userAnswer={textInput}
                         minorSlips={evalResult.minorSlips}
+                        inlineDiffShown={Boolean(wrongInlineDiff)}
                         language={currentItem.language}
                         studiedKanji={studiedBkbKanji}
                       />

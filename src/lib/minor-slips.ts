@@ -239,3 +239,145 @@ export function applyMinorSlipsToSentence(sentence: string, slips: MinorSlip[]):
     .map((seg) => (seg.slip ? seg.slip.corrected : seg.text))
     .join("");
 }
+
+export interface InlineDiffOp {
+  type: "equal" | "replace" | "insert" | "delete";
+  typed?: string;
+  corrected?: string;
+}
+
+/**
+ * Compute localized inline diff ops between a learner's wrong Produce/Transform
+ * answer and the AI's corrected model answer. Returns `null` when the answer is
+ * empty, identical, or too far apart (< 50% similarity or > 4 separate edits)
+ * so the UI cleanly falls back to showing the full corrected sentence.
+ */
+export function computeInlineSentenceDiff(
+  userAnswer: string,
+  modelAnswer: string,
+  language: "JP" | "FR"
+): InlineDiffOp[] | null {
+  const cleanUser = userAnswer.normalize("NFC").trim();
+  const cleanModel = modelAnswer.normalize("NFC").trim();
+  if (!cleanUser || !cleanModel) return null;
+
+  const tokenize = (text: string): string[] => {
+    if (language === "JP") {
+      return Array.from(text);
+    }
+    return text.match(/[\p{L}\p{N}]+(?:['’'-][\p{L}\p{N}]+)*|\s+|[^\s\p{L}\p{N}]+/gu) ?? [text];
+  };
+
+  const a = tokenize(cleanUser);
+  const b = tokenize(cleanModel);
+  const m = a.length;
+  const n = b.length;
+  if (m === 0 || n === 0 || m * n > 12000) return null;
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i -= 1) {
+    for (let j = n - 1; j >= 0; j -= 1) {
+      if (a[i] === b[j]) {
+        dp[i][j] = dp[i + 1][j + 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  const rawOps: Array<{ type: "equal" | "delete" | "insert"; text: string }> = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      rawOps.push({ type: "equal", text: a[i] });
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      rawOps.push({ type: "delete", text: a[i] });
+      i += 1;
+    } else {
+      rawOps.push({ type: "insert", text: b[j] });
+      j += 1;
+    }
+  }
+  while (i < m) {
+    rawOps.push({ type: "delete", text: a[i] });
+    i += 1;
+  }
+  while (j < n) {
+    rawOps.push({ type: "insert", text: b[j] });
+    j += 1;
+  }
+
+  // Merge consecutive delete/insert runs into clean replace/insert/delete chunks
+  const ops: InlineDiffOp[] = [];
+  let idx = 0;
+  while (idx < rawOps.length) {
+    if (rawOps[idx].type === "equal") {
+      let text = "";
+      while (idx < rawOps.length && rawOps[idx].type === "equal") {
+        text += rawOps[idx].text;
+        idx += 1;
+      }
+      ops.push({ type: "equal", typed: text, corrected: text });
+    } else {
+      let del = "";
+      let ins = "";
+      while (idx < rawOps.length && rawOps[idx].type !== "equal") {
+        if (rawOps[idx].type === "delete") del += rawOps[idx].text;
+        else ins += rawOps[idx].text;
+        idx += 1;
+      }
+      const delTrim = del.trim();
+      const insTrim = ins.trim();
+      if (!delTrim && !insTrim) {
+        ops.push({ type: "equal", typed: ins || del, corrected: ins || del });
+        continue;
+      }
+      // Preserve leading/trailing whitespace outside strike/insert spans
+      const leadSpace = (del.match(/^\s+/)?.[0] ?? ins.match(/^\s+/)?.[0] ?? "");
+      const trailSpace = (del.match(/\s+$/)?.[0] ?? ins.match(/\s+$/)?.[0] ?? "");
+      if (leadSpace) {
+        ops.push({ type: "equal", typed: leadSpace, corrected: leadSpace });
+      }
+      if (delTrim && insTrim) {
+        ops.push({ type: "replace", typed: delTrim, corrected: insTrim });
+      } else if (delTrim) {
+        ops.push({ type: "delete", typed: delTrim });
+      } else {
+        ops.push({ type: "insert", corrected: insTrim });
+      }
+      if (trailSpace) {
+        ops.push({ type: "equal", typed: trailSpace, corrected: trailSpace });
+      }
+    }
+  }
+
+  // Merge adjacent equal ops created by whitespace extraction
+  const merged: InlineDiffOp[] = [];
+  for (const op of ops) {
+    const prev = merged[merged.length - 1];
+    if (op.type === "equal" && prev?.type === "equal") {
+      prev.typed = (prev.typed ?? "") + (op.typed ?? "");
+      prev.corrected = (prev.corrected ?? "") + (op.corrected ?? "");
+    } else {
+      merged.push(op);
+    }
+  }
+
+  const editOps = merged.filter((op) => op.type !== "equal");
+  if (editOps.length === 0 || editOps.length > 4) return null;
+
+  const stripSpace = (s: string) => s.replace(/\s+/g, "");
+  const matchedChars = merged
+    .filter((op) => op.type === "equal")
+    .reduce((sum, op) => sum + Array.from(stripSpace(op.typed ?? "")).length, 0);
+  const totalChars = Math.max(
+    Array.from(stripSpace(cleanUser)).length,
+    Array.from(stripSpace(cleanModel)).length
+  );
+  if (totalChars === 0 || matchedChars / totalChars < 0.5) return null;
+
+  return merged;
+}

@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/curriculum-syllabus";
 import {
   applyMinorSlipsToSentence,
+  computeInlineSentenceDiff,
   diffWordChars,
   sanitizeMinorSlips,
   segmentSentenceWithSlips,
@@ -123,6 +124,48 @@ describe("Minor spelling and accent slip helpers", () => {
       { text: "たちりきんし", slip: slips[0] },
       { text: "はなかにはいるなといういみです。" },
     ]);
+  });
+
+  it("computes localized inline diffs for wrong FR/JP answers and falls back on full rewrites", () => {
+    const frOps = computeInlineSentenceDiff(
+      "Ce journal indépendant est lu par des milliers d'étudiants et respecter des journalistes.",
+      "Ce journal indépendant est lu par des milliers d'étudiants et respecté des journalistes.",
+      "FR"
+    );
+    expect(frOps).toEqual([
+      {
+        type: "equal",
+        typed: "Ce journal indépendant est lu par des milliers d'étudiants et ",
+        corrected: "Ce journal indépendant est lu par des milliers d'étudiants et ",
+      },
+      { type: "replace", typed: "respecter", corrected: "respecté" },
+      {
+        type: "equal",
+        typed: " des journalistes.",
+        corrected: " des journalistes.",
+      },
+    ]);
+
+    const jpOps = computeInlineSentenceDiff(
+      "図書館を勉強します。",
+      "図書館で勉強します。",
+      "JP"
+    );
+    expect(jpOps).toEqual([
+      { type: "equal", typed: "図書館", corrected: "図書館" },
+      { type: "replace", typed: "を", corrected: "で" },
+      { type: "equal", typed: "勉強します。", corrected: "勉強します。" },
+    ]);
+
+    // Full rewrite (<50% similarity) falls back cleanly to null
+    expect(
+      computeInlineSentenceDiff(
+        "Je vais au cinéma demain.",
+        "Ce journal indépendant est respecté des journalistes.",
+        "FR"
+      )
+    ).toBeNull();
+    expect(computeInlineSentenceDiff("", "Bonjour.", "FR")).toBeNull();
   });
 });
 

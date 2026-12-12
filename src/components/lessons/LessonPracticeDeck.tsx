@@ -32,8 +32,9 @@ import {
   ClozeSlippedInline,
   ProductionFeedbackCard,
   SlippedAnswerPreview,
+  WrongAnswerInlineDiff,
 } from "@/components/study/ProductionFeedbackCard";
-import type { MinorSlip } from "@/lib/minor-slips";
+import { computeInlineSentenceDiff, type MinorSlip } from "@/lib/minor-slips";
 import { RubyText } from "@/components/study/RubyText";
 import { SpeakCard } from "@/components/study/SpeakCard";
 import { useMessages } from "@/i18n/useMessages";
@@ -1056,6 +1057,15 @@ export function LessonPracticeDeck({
                   revealed && evalResult?.passed && evalResult.minorSlips?.length
                     ? evalResult.minorSlips
                     : null;
+                const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
+                const wrongInlineDiff =
+                  revealed && evalResult && !evalResult.passed
+                    ? computeInlineSentenceDiff(
+                        textInput,
+                        resolvedModelAnswer,
+                        currentItem.language
+                      )
+                    : null;
                 return (
                   <div className="space-y-3.5">
                     {isProduce ? (
@@ -1093,6 +1103,12 @@ export function LessonPracticeDeck({
                       <SlippedAnswerPreview
                         answer={textInput}
                         minorSlips={activeMinorSlips}
+                        minHeightClass="min-h-[100px]"
+                      />
+                    ) : wrongInlineDiff ? (
+                      <WrongAnswerInlineDiff
+                        ops={wrongInlineDiff}
+                        language={currentItem.language}
                         minHeightClass="min-h-[100px]"
                       />
                     ) : (
@@ -1137,9 +1153,10 @@ export function LessonPracticeDeck({
                       <ProductionFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
-                        modelAnswer={evalResult.modelAnswer ?? p.sampleAnswer}
+                        modelAnswer={resolvedModelAnswer}
                         userAnswer={textInput}
                         minorSlips={evalResult.minorSlips}
+                        inlineDiffShown={Boolean(wrongInlineDiff)}
                         language={currentItem.language}
                         studiedKanji={studiedKanji}
                       />

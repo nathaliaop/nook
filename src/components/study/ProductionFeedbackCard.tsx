@@ -8,6 +8,7 @@ import {
   diffWordChars,
   resolveClozeAccentTypedWord,
   segmentSentenceWithSlips,
+  type InlineDiffOp,
   type MinorSlip,
 } from "@/lib/minor-slips";
 import type { Language } from "@/types/nook";
@@ -18,6 +19,7 @@ interface ProductionFeedbackCardProps {
   modelAnswer: string;
   userAnswer?: string;
   minorSlips?: MinorSlip[];
+  inlineDiffShown?: boolean;
   language: Language;
   studiedKanji: Set<string>;
 }
@@ -105,6 +107,73 @@ export function SlippedAnswerPreview({
           <span key={i}>{seg.text}</span>
         )
       )}
+    </div>
+  );
+}
+
+/**
+ * Displays localized inline corrections for a wrong Produce/Transform answer,
+ * striking through the mistaken text in muted ink followed immediately by the
+ * sage green correction (matching Essays and minor-slip inline styling).
+ */
+export function WrongAnswerInlineDiff({
+  ops,
+  language,
+  minHeightClass = "min-h-[120px]",
+}: {
+  ops: InlineDiffOp[];
+  language: Language;
+  minHeightClass?: string;
+}) {
+  const isJp = language === "JP";
+  return (
+    <div
+      className={`${minHeightClass} w-full whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)]`}
+    >
+      {ops.map((op, i) => {
+        if (op.type === "equal") {
+          return <span key={i}>{op.typed}</span>;
+        }
+        if (op.type === "delete") {
+          return (
+            <span key={i} className={SLIP_STRIKE_CLASS}>
+              {op.typed}
+            </span>
+          );
+        }
+        if (op.type === "insert") {
+          return (
+            <span key={i} className="font-semibold text-[var(--nook-accent)]">
+              {op.corrected}
+            </span>
+          );
+        }
+        const typed = op.typed ?? "";
+        const corrected = op.corrected ?? "";
+        const isSingleWordPair = !isJp && !/\s/.test(typed) && !/\s/.test(corrected);
+        return (
+          <Fragment key={i}>
+            <span className={SLIP_STRIKE_CLASS}>{typed}</span>
+            {!isJp && " "}
+            <span className="font-semibold text-[var(--nook-accent)]">
+              {isSingleWordPair
+                ? diffWordChars(typed, corrected).correctedSegments.map((part, idx) => (
+                    <span
+                      key={idx}
+                      className={
+                        part.changed
+                          ? "rounded bg-[var(--nook-accent)]/15 px-0.5 font-bold"
+                          : undefined
+                      }
+                    >
+                      {part.text}
+                    </span>
+                  ))
+                : corrected}
+            </span>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
@@ -247,6 +316,7 @@ export function ProductionFeedbackCard({
   modelAnswer,
   userAnswer,
   minorSlips,
+  inlineDiffShown = false,
   language,
 }: ProductionFeedbackCardProps) {
   const { t } = useMessages();
@@ -272,6 +342,7 @@ export function ProductionFeedbackCard({
     hasMinorSlips && userAnswer ? applyMinorSlipsToSentence(userAnswer, slips) : userAnswer;
   const showModelBox =
     Boolean(modelAnswer) &&
+    !(!passed && inlineDiffShown) &&
     !(passed && isSameProductionAnswer(comparableUserAnswer, modelAnswer, language));
 
   const outerTone = passed
