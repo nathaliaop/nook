@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
+import { RubyText } from "@/components/study/RubyText";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
@@ -93,8 +94,8 @@ export default function WeakSpotsPage() {
     { key: "recurring", label: isPt ? "Recorrentes" : "Recurring" },
   ];
 
-  const handleStartDrill = (itemsToDrill?: StudyItem[]) => {
-    const target = itemsToDrill ?? filteredWeakSpots.map((w) => w.item);
+  const handleStartDrill = () => {
+    const target = filteredWeakSpots.map((w) => w.item);
     if (target.length === 0) return;
     setDrillItems(target);
     window.scrollTo(0, 0);
@@ -214,32 +215,25 @@ export default function WeakSpotsPage() {
                         ? `${count} ${count === 1 ? "cartão" : "cartões"}`
                         : `${count} ${count === 1 ? "card" : "cards"}`;
                       return (
-                        <div
+                        <Link
                           key={group.key}
-                          className={`flex items-center justify-between gap-3 px-4 py-3.5 transition-colors sm:px-5 ${
+                          href={group.href}
+                          className={`flex items-baseline justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--nook-surface-2)] sm:px-5 ${
                             group.hasRecurring ? "bg-[var(--nook-accent-row)]" : ""
                           }`}
                         >
-                          <Link
-                            href={group.href}
-                            className="min-w-0 flex-1 space-y-0.5 group"
-                          >
-                            <div className="truncate text-sm font-medium text-[var(--nook-ink)] transition-opacity group-hover:opacity-80">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="truncate text-sm font-medium text-[var(--nook-ink)]">
                               {group.title}
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--nook-ink-muted)]">
-                              <span className="font-mono">{group.lessonCode}</span>
-                              <span>{countLabel}</span>
+                            <div className="text-xs text-[var(--nook-ink-muted)]">
+                              {countLabel}
                             </div>
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleStartDrill(group.entries.map((e) => e.item))}
-                            className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                          >
-                            {isPt ? "Treinar" : "Drill"}
-                          </button>
-                        </div>
+                          </div>
+                          <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-muted)]">
+                            {group.lessonCode}
+                          </span>
+                        </Link>
                       );
                     })}
                   </div>
@@ -261,14 +255,21 @@ export default function WeakSpotsPage() {
                         }`}
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-baseline gap-2 truncate">
-                            <span className="text-sm font-medium text-[var(--nook-ink)]">
-                              {wordItem.word}
-                            </span>
-                            {wordItem.reading && (
-                              <span className="truncate text-xs text-[var(--nook-ink-muted)]">
-                                {wordItem.reading}
-                              </span>
+                          <div
+                            className={`text-sm font-medium text-[var(--nook-ink)] ${
+                              wordItem.entry.item.language === "JP" && wordItem.reading
+                                ? "leading-[1.9]"
+                                : "truncate"
+                            }`}
+                          >
+                            {wordItem.entry.item.language === "JP" && wordItem.reading ? (
+                              <RubyText
+                                text={wordItem.word}
+                                reading={wordItem.reading}
+                                showAll
+                              />
+                            ) : (
+                              wordItem.word
                             )}
                           </div>
                           <div className="truncate text-xs text-[var(--nook-ink-muted)]">
