@@ -24,20 +24,4 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       exampleEnglish: "I caught a cold and have had a runny nose since morning.",
     },
   },
-  {
-    id: "read-vocab-jp-1796900002000-netsugaderu",
-    unitId: READER_VOCAB_UNIT_ID,
-    language: "JP",
-    exerciseType: "vocab",
-    isQuickEligible: true,
-    sourceRef: "Stories",
-    payload: {
-      word: "熱が出る",
-      reading: "ねつがでる",
-      meaning: "to get a fever, to run a fever",
-      contextSentence: "夜になって急に熱が出ました。",
-      exampleSentence: "夜になって急に熱が出ました。",
-      exampleEnglish: "I suddenly got a fever at night.",
-    },
-  },
 ];
