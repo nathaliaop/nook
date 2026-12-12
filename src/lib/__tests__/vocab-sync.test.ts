@@ -185,6 +185,7 @@ function createMockSupabaseAdmin() {
               language_locked?: boolean;
               onlyActive?: boolean;
             } = {};
+            let sliceRange: [number, number] | null = null;
             const chain = {
               eq(col: string, val: string | boolean) {
                 if (col === "user_id") filters.user_id = String(val);
@@ -204,6 +205,10 @@ function createMockSupabaseAdmin() {
                 return chain;
               },
               order() {
+                return chain;
+              },
+              range(from: number, to: number) {
+                sliceRange = [from, to];
                 return chain;
               },
               then(
@@ -228,7 +233,10 @@ function createMockSupabaseAdmin() {
                   }
                   return true;
                 });
-                resolve({ data: matched, error: null });
+                const paged = sliceRange
+                  ? matched.slice(sliceRange[0], sliceRange[1] + 1)
+                  : matched;
+                resolve({ data: paged, error: null });
               },
             };
             return chain;

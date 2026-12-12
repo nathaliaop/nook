@@ -103,7 +103,7 @@ describe("Admin birthday detection and 2x garden boost", () => {
     });
 
     expect(boosted.dailyEffort.effortPoints).toBe(normal.dailyEffort.effortPoints * 2);
-    expect(boosted.appliedPlantEffort).toBe(normal.appliedPlantEffort * 2);
+    expect(boosted.gardenActive.effortInStage).toBe((normal.gardenActive.effortInStage ?? 0) * 2);
     expect(boosted.dailyEffort.effortPoints).toBeLessThanOrEqual(DAILY_EFFORT_TARGET);
   });
 

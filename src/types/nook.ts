@@ -387,8 +387,6 @@ export interface StudyCalendarDayRecord {
   timeSeconds?: Partial<Record<StudyTimeCategory, number>>;
   /** Per-device breakdown of active study seconds so multi-device sync merges additively without double-counting. */
   timeByDevice?: Record<string, Partial<Record<StudyTimeCategory, number>>>;
-  /** Per-language daily plant watering points applied today (synced across devices). */
-  plantWater?: Partial<Record<Language, number>>;
   /** Daily new cards introduced today (regular + koreader/reader pool, synced across devices). */
   newCards?: { regular?: number; koreader?: number };
 }

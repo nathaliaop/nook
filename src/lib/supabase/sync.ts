@@ -916,6 +916,45 @@ export async function loadOrBootstrapCloudState(
   };
 }
 
+async function upsertGardenBloomsBatch(
+  supabase: SupabaseClient,
+  userId: string,
+  blooms: GardenBloomEvent[]
+): Promise<string[]> {
+  if (blooms.length === 0) return [];
+  const baseRows = blooms.map((b) => ({
+    id: isUuid(b.id) ? b.id : createUuid(),
+    user_id: userId,
+    species_id: b.speciesId,
+    language: b.language,
+    reason: b.reason,
+    bloomed_at: b.bloomedAt,
+  }));
+  const hasAnyPlantedAt = blooms.some((b) => Boolean(b.plantedAt));
+  const fullRows = hasAnyPlantedAt
+    ? baseRows.map((row, idx) => ({
+        ...row,
+        planted_at: blooms[idx].plantedAt ?? null,
+      }))
+    : baseRows;
+
+  const { error } = await supabase
+    .from("garden_blooms")
+    .upsert(fullRows, { onConflict: "id", ignoreDuplicates: true });
+  if (error) {
+    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+    if (hasAnyPlantedAt && msg.includes("planted_at")) {
+      const fallback = await supabase
+        .from("garden_blooms")
+        .upsert(baseRows, { onConflict: "id", ignoreDuplicates: true });
+      if (fallback.error) throw fallback.error;
+    } else {
+      throw error;
+    }
+  }
+  return baseRows.map((r) => r.id);
+}
+
 async function bootstrapNewCloudUser(
   supabase: SupabaseClient,
   userId: string,
@@ -932,15 +971,9 @@ async function bootstrapNewCloudUser(
   }));
 
   const allReviews = Object.values(localState.reviewStates);
-
-  const bloomRows = localState.gardenBlooms.map((b) => ({
-    id: isUuid(b.id) ? b.id : createUuid(),
-    user_id: userId,
-    species_id: b.speciesId,
-    language: b.language,
-    reason: b.reason,
-    bloomed_at: b.bloomedAt,
-  }));
+  const localReaderVocab = localState.extraItems.filter((item) =>
+    item.id.startsWith("read-vocab-")
+  );
 
   const compRows = localState.compositions.map((c) => ({
     id: isUuid(c.id) ? c.id : createUuid(),
@@ -965,14 +998,7 @@ async function bootstrapNewCloudUser(
           })
       : Promise.resolve(),
     upsertReviewStates(supabase, userId, allReviews),
-    bloomRows.length > 0
-      ? supabase
-          .from("garden_blooms")
-          .upsert(bloomRows, { onConflict: "id", ignoreDuplicates: true })
-          .then(({ error }) => {
-            if (error) throw error;
-          })
-      : Promise.resolve(),
+    upsertGardenBloomsBatch(supabase, userId, localState.gardenBlooms),
     compRows.length > 0
       ? supabase
           .from("compositions")
@@ -989,6 +1015,9 @@ async function bootstrapNewCloudUser(
       : Promise.resolve(),
     localReading && (localReading.customVideos?.length ?? 0) > 0
       ? upsertCustomVideosBatch(supabase, userId, localReading.customVideos ?? [])
+      : Promise.resolve(),
+    localReaderVocab.length > 0
+      ? upsertReaderVocabBatch(supabase, userId, localReaderVocab)
       : Promise.resolve(),
   ]);
 }
@@ -1060,6 +1089,9 @@ export async function syncRestoredBackupToCloud(
   }));
 
   const allReviews = Object.values(restoredState.reviewStates);
+  const restoredReaderVocab = restoredState.extraItems.filter((item) =>
+    item.id.startsWith("read-vocab-")
+  );
 
   await Promise.all([
     upsertUserSettings(supabase, userId, restoredState.settings),
@@ -1082,26 +1114,20 @@ export async function syncRestoredBackupToCloud(
     restoredReading
       ? upsertCustomVideosBatch(supabase, userId, restoredReading.customVideos ?? [])
       : Promise.resolve(),
+    restoredReaderVocab.length > 0
+      ? upsertReaderVocabBatch(supabase, userId, restoredReaderVocab)
+      : Promise.resolve(),
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
   await upsertReviewStates(supabase, userId, allReviews);
 
   // Upsert blooms and compositions by UUID without duplicating existing entries
-  const bloomRows = restoredState.gardenBlooms.map((b) => ({
-    id: isUuid(b.id) ? b.id : createUuid(),
-    user_id: userId,
-    species_id: b.speciesId,
-    language: b.language,
-    reason: b.reason,
-    bloomed_at: b.bloomedAt,
-  }));
-  if (bloomRows.length > 0) {
-    const { error } = await supabase
-      .from("garden_blooms")
-      .upsert(bloomRows, { onConflict: "id", ignoreDuplicates: true });
-    if (error) throw error;
-  }
+  const keptBloomIds = await upsertGardenBloomsBatch(
+    supabase,
+    userId,
+    restoredState.gardenBlooms
+  );
 
   const compRows = restoredState.compositions.map((c) => ({
     id: isUuid(c.id) ? c.id : createUuid(),
@@ -1134,7 +1160,7 @@ export async function syncRestoredBackupToCloud(
       "garden_blooms",
       "id",
       userId,
-      new Set(bloomRows.map((b) => b.id))
+      new Set(keptBloomIds)
     ),
     pruneStaleUserRows(
       supabase,
@@ -1159,6 +1185,7 @@ export async function syncRestoredBackupToCloud(
           new Set([
             ...restoredReading.customReadings.map((r) => r.id),
             ...(restoredReading.customVideos ?? []).map((v) => v.id),
+            ...restoredReaderVocab.map((item) => item.id),
           ]),
           { ignoreMissingRelation: true }
         )

@@ -171,7 +171,6 @@ import type {
 } from "@/types/nook";
 
 const STORAGE_KEY = "nook_v1_state";
-const DAILY_PLANT_WATER_KEY = "nook_daily_plant_water_v1";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
 const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
@@ -492,11 +491,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
-  const dailyPlantWaterRef = useRef<{ date: string; JP: number; FR: number }>({
-    date: "",
-    JP: 0,
-    FR: 0,
-  });
   const [dailyNewCards, setDailyNewCards] = useState<{
     date: string;
     regular: number;
@@ -515,11 +509,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     regular: 0,
     koreader: 0,
   });
-  const lastAppliedPlantWaterRef = useRef<{
-    date: string;
-    language: Language;
-    applied: number;
-  } | null>(null);
   const lastIncrementedNewCardRef = useRef<{
     date: string;
     kind: "regular" | "koreader";
@@ -541,7 +530,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const clearRepUndo = useCallback(() => {
     repUndoRef.current = null;
-    lastAppliedPlantWaterRef.current = null;
     lastIncrementedNewCardRef.current = null;
     prevDailyPlantGrowthRef.current = null;
     setRepUndoSnapshot(null);
@@ -796,23 +784,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               if (syncedCal) {
                 const activeDate = resolveEffectiveStudyDate(syncedEffort, new Date());
                 const dayRec = syncedCal[activeDate];
-                if (dayRec?.plantWater) {
-                  const baseWater =
-                    dailyPlantWaterRef.current.date === activeDate
-                      ? dailyPlantWaterRef.current
-                      : { date: activeDate, JP: 0, FR: 0 };
-                  const mergedWater = {
-                    date: activeDate,
-                    JP: Math.max(baseWater.JP, dayRec.plantWater.JP ?? 0),
-                    FR: Math.max(baseWater.FR, dayRec.plantWater.FR ?? 0),
-                  };
-                  dailyPlantWaterRef.current = mergedWater;
-                  try {
-                    window.localStorage.setItem(DAILY_PLANT_WATER_KEY, JSON.stringify(mergedWater));
-                  } catch {
-                    // Ignore storage write errors
-                  }
-                }
                 if (dayRec?.newCards) {
                   const baseNew =
                     dailyNewCardsRef.current.date === activeDate
@@ -944,18 +915,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
         const isCurrentLocalDate = (d?: string): d is string =>
           Boolean(d && (d === today || d === yesterday || d === activeStudyDate));
-        const rawWater = window.localStorage.getItem(DAILY_PLANT_WATER_KEY);
-        if (rawWater) {
-          const parsed = JSON.parse(rawWater) as { date?: string; JP?: number; FR?: number };
-          if (isCurrentLocalDate(parsed?.date)) {
-            const hydratedWater = {
-              date: parsed.date,
-              JP: Number(parsed.JP) || 0,
-              FR: Number(parsed.FR) || 0,
-            };
-            dailyPlantWaterRef.current = hydratedWater;
-          }
-        }
         const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
         if (rawNewCards) {
           const parsed = JSON.parse(rawNewCards) as {
@@ -978,7 +937,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const parsedUndo = JSON.parse(rawLastUndo) as {
             date?: string;
             snapshot?: RepUndoSnapshot;
-            appliedWater?: { date: string; language: Language; applied: number } | null;
             incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
             prevPlantGrowth?: { date: string; growths: DailyPlantGrowths } | null;
           };
@@ -997,7 +955,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 : undefined,
             };
             repUndoRef.current = hydratedSnap;
-            lastAppliedPlantWaterRef.current = parsedUndo.appliedWater ?? null;
             lastIncrementedNewCardRef.current = parsedUndo.incrementedNewCard ?? null;
             prevDailyPlantGrowthRef.current = parsedUndo.prevPlantGrowth ?? null;
             setRepUndoSnapshot(hydratedSnap);
@@ -1661,10 +1618,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? { JP: unlockedJp, FR: unlockedFr }
           : cardCountsForRatio
     );
-    if (dailyPlantWaterRef.current.date !== today) {
-      dailyPlantWaterRef.current = { date: today, JP: 0, FR: 0 };
-    }
-
     const effortRes = !isKoreader
       ? applyStudyEffort(
           prev.dailyEffort,
@@ -1682,25 +1635,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       : {
           dailyEffort: prev.dailyEffort,
           gardenActive: prev.gardenActive,
-          appliedPlantEffort: 0,
         };
-
-    if (effortRes.appliedPlantEffort > 0) {
-      const nextWater = {
-        ...dailyPlantWaterRef.current,
-        date: today,
-        [item.language]: dailyPlantWaterRef.current[item.language] + effortRes.appliedPlantEffort,
-      };
-      dailyPlantWaterRef.current = nextWater;
-      try {
-        window.localStorage.setItem(
-          DAILY_PLANT_WATER_KEY,
-          JSON.stringify(nextWater)
-        );
-      } catch {
-        // Ignore storage write errors
-      }
-    }
 
     const prevPlants = getActiveGardenPlants(prev.gardenActive, ["JP", "FR"]);
     const nextPlants = getActiveGardenPlants(effortRes.gardenActive, ["JP", "FR"]);
@@ -1789,10 +1724,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const currentWaterForCalendar =
-      dailyPlantWaterRef.current.date === today
-        ? { JP: dailyPlantWaterRef.current.JP, FR: dailyPlantWaterRef.current.FR }
-        : undefined;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
       studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
@@ -1801,7 +1732,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         language: item.language,
         dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
-        ...(currentWaterForCalendar ? { plantWater: currentWaterForCalendar } : {}),
         newCards: { regular: nextNewCards.regular, koreader: nextNewCards.koreader },
       }),
     };
@@ -1823,15 +1753,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    const appliedWater =
-      effortRes.appliedPlantEffort > 0
-        ? { date: today, language: item.language, applied: effortRes.appliedPlantEffort }
-        : null;
     const incrementedNewCard = wasNewCard
       ? { date: today, kind: newCardKind }
       : null;
     repUndoRef.current = undoSnapshot;
-    lastAppliedPlantWaterRef.current = appliedWater;
     lastIncrementedNewCardRef.current = incrementedNewCard;
     prevDailyPlantGrowthRef.current = prevGrowthBeforeRep;
     setRepUndoSnapshot(undoSnapshot);
@@ -1841,7 +1766,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         JSON.stringify({
           date: today,
           snapshot: undoSnapshot,
-          appliedWater,
           incrementedNewCard,
           prevPlantGrowth: prevGrowthBeforeRep,
         })
@@ -1903,7 +1827,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const snap = repUndoRef.current;
     if (!snap) return null;
 
-    const appliedWater = lastAppliedPlantWaterRef.current;
     const incrementedNewCard = lastIncrementedNewCardRef.current;
     const prevPlantGrowth = prevDailyPlantGrowthRef.current;
     clearRepUndo();
@@ -1920,25 +1843,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         } else {
           window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
         }
-      } catch {
-        // Ignore storage write errors
-      }
-    }
-
-    if (appliedWater && dailyPlantWaterRef.current.date === appliedWater.date) {
-      const nextWater = {
-        ...dailyPlantWaterRef.current,
-        [appliedWater.language]: Math.max(
-          0,
-          dailyPlantWaterRef.current[appliedWater.language] - appliedWater.applied
-        ),
-      };
-      dailyPlantWaterRef.current = nextWater;
-      try {
-        window.localStorage.setItem(
-          DAILY_PLANT_WATER_KEY,
-          JSON.stringify(nextWater)
-        );
       } catch {
         // Ignore storage write errors
       }

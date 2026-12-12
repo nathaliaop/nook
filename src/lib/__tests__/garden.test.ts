@@ -127,7 +127,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
 
       // Extra reps on the exact same day never double-grow the plant
       const sameDayExtra = applyStudyEffort(res.dailyEffort, res.gardenActive, "produce", date);
-      expect(sameDayExtra.appliedPlantEffort).toBe(0);
+      expect(sameDayExtra.gardenActive.effortInStage).toBe(res.gardenActive.effortInStage);
       expect(sameDayExtra.gardenActive.stage).toBe(Math.floor(day / 2));
 
       active = res.gardenActive;
@@ -450,56 +450,29 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     const date = new Date("2026-12-10T14:00:00Z");
 
     // Balanced 300-pt All-mode session: 24 JP active cards (240 raw pts) + 6 FR active cards (60 raw pts)
-    let jpCap = DAILY_EFFORT_TARGET;
-    let frCap = DAILY_EFFORT_TARGET;
     for (let i = 0; i < 24; i++) {
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
         plantWateringMultiplier: jpMult,
-        remainingLanguagePlantCap: jpCap,
       });
       daily = r.dailyEffort;
       active = r.gardenActive;
-      jpCap -= r.appliedPlantEffort;
     }
     for (let i = 0; i < 6; i++) {
       const r = applyStudyEffort(daily, active, "cloze", date, {
         language: "FR",
         plantWateringMultiplier: frMult,
-        remainingLanguagePlantCap: frCap,
       });
       daily = r.dailyEffort;
       active = r.gardenActive;
-      frCap -= r.appliedPlantEffort;
     }
 
-    // Both plants receive 300 pts (half of a 600-pt stage) together on the same 300-pt day!
+    // Both plants water proportionally on the same 300-pt day (24 * round(10 * 1.25) = 312 JP, 6 * 50 = 300 FR)
     expect(daily.effortPoints).toBe(300);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(300);
+    expect(active.effortInStage).toBe(312);
     expect(active.secondaryStage).toBe(0);
     expect(active.secondaryEffortInStage).toBe(300);
-
-    // On day 2 (FR-only 30 cards = 300 raw pts with 5x multiplier), per-language 300-pt cap advances FR cleanly to stage 1 (never insta-blooming)
-    let frOnlyDaily: DailyEffortState = {
-      studyDate: "2026-12-11",
-      effortPoints: 0,
-      dailyStageAwarded: false,
-    };
-    let frOnlyCap = DAILY_EFFORT_TARGET;
-    const nextDay = new Date("2026-12-11T14:00:00Z");
-    for (let i = 0; i < 30; i++) {
-      const r = applyStudyEffort(frOnlyDaily, active, "cloze", nextDay, {
-        language: "FR",
-        plantWateringMultiplier: frMult,
-        remainingLanguagePlantCap: frOnlyCap,
-      });
-      frOnlyDaily = r.dailyEffort;
-      active = r.gardenActive;
-      frOnlyCap -= r.appliedPlantEffort;
-    }
-    expect(active.secondaryStage).toBe(1);
-    expect(active.secondaryEffortInStage).toBe(0);
   });
 
   it("keeps unfinished previous day open until 04:00 BRT, while starting a new day at 00:00 BRT if yesterday was already finished", () => {
@@ -704,8 +677,6 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       stage: 0,
       effortInStage: 0,
     };
-    let wateredToday = 0;
-
     for (let i = 0; i < 45; i++) {
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
@@ -715,12 +686,9 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       });
       daily = r.dailyEffort;
       active = r.gardenActive;
-      wateredToday += r.appliedPlantEffort;
-      expect(r.appliedPlantEffort).toBe(10);
     }
     expect(daily.effortPoints).toBe(450);
     expect(daily.dailyStageAwarded).toBe(false);
-    expect(wateredToday).toBe(450);
     expect(active.stage).toBe(0);
     expect(active.effortInStage).toBe(450);
   });

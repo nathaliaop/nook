@@ -353,7 +353,6 @@ describe("Supabase cloud sync mappers", () => {
                   "2026-12-10": {
                     effortPoints: 120,
                     cardsReviewed: 10,
-                    plantWater: { JP: 120 },
                     newCards: { regular: 6, koreader: 1 },
                     activities: [
                       { id: "read:story-1", kind: "read", language: "JP", title: "Story 1" },
@@ -417,7 +416,6 @@ describe("Supabase cloud sync mappers", () => {
           "2026-12-10": {
             effortPoints: 40,
             cardsReviewed: 4,
-            plantWater: { FR: 40 },
             newCards: { regular: 2, koreader: 2 },
           },
         },
@@ -429,13 +427,11 @@ describe("Supabase cloud sync mappers", () => {
       string,
       {
         effortPoints: number;
-        plantWater?: { JP?: number; FR?: number };
         newCards?: { regular?: number; koreader?: number };
         activities?: Array<{ id: string }>;
       }
     >;
     expect(cal["2026-12-10"].effortPoints).toBe(120);
-    expect(cal["2026-12-10"].plantWater).toEqual({ JP: 120, FR: 40 });
     expect(cal["2026-12-10"].newCards).toEqual({ regular: 6, koreader: 2 });
     expect(cal["2026-12-10"].activities?.map((a) => a.id)).toEqual(["read:story-1"]);
   });
@@ -576,5 +572,151 @@ describe("Supabase cloud sync mappers", () => {
       effortPoints: 150,
       dailyStageAwarded: false,
     });
+  });
+
+  it("syncRestoredBackupToCloud preserves Reader saved vocab and garden_blooms.planted_at", async () => {
+    const { syncRestoredBackupToCloud } = await import("@/lib/supabase/sync");
+
+    const upsertedByTable: Record<string, unknown[]> = {};
+    const deletedByTable: Record<string, string[]> = {};
+
+    const existingRowsByTable: Record<string, Array<Record<string, string>>> = {
+      review_states: [],
+      garden_blooms: [],
+      compositions: [],
+      user_unit_states: [],
+      user_custom_readings: [
+        { id: "read-vocab-jp-keep" },
+        { id: "read-vocab-jp-stale" },
+        { id: "custom-story-1" },
+      ],
+    };
+
+    const fakeSupabase = {
+      from: (table: string) => ({
+        upsert: async (payload: unknown) => {
+          const rows = Array.isArray(payload) ? payload : [payload];
+          upsertedByTable[table] = [...(upsertedByTable[table] ?? []), ...rows];
+          return { error: null };
+        },
+        select: () => ({
+          eq: () => ({
+            order: () => ({
+              range: async () => ({
+                data: existingRowsByTable[table] ?? [],
+                error: null,
+              }),
+            }),
+          }),
+        }),
+        delete: () => ({
+          eq: () => ({
+            in: async (_col: string, keys: string[]) => {
+              deletedByTable[table] = [...(deletedByTable[table] ?? []), ...keys];
+              return { error: null };
+            },
+          }),
+        }),
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await syncRestoredBackupToCloud(
+      fakeSupabase,
+      "user-1",
+      {
+        unitStates: { "mnn-1": "sprint" },
+        reviewStates: {},
+        dailyEffort: {
+          studyDate: "2026-12-12",
+          effortPoints: 0,
+          dailyStageAwarded: false,
+        },
+        gardenActive: {
+          speciesId: "sakura",
+          language: "JP",
+          stage: 1,
+        },
+        gardenBlooms: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            speciesId: "sakura",
+            language: "JP",
+            reason: "Full bloom",
+            bloomedAt: "2026-12-10T15:00:00.000Z",
+            plantedAt: "2026-12-01T10:00:00.000Z",
+          },
+        ],
+        compositions: [],
+        settings: {
+          theme: "dark",
+          uiLocale: "en",
+          showAllLang: true,
+          autoGuidedKanji: true,
+          tripModeStartedAt: null,
+          essayCredits: 1,
+          essayNextCreditAt: "2026-12-19T00:00:00.000Z",
+          lastDocsSyncedAt: null,
+        },
+        extraItems: [
+          {
+            id: "read-vocab-jp-keep",
+            unitId: "read-vocab-jp",
+            language: "JP",
+            exerciseType: "vocab",
+            isQuickEligible: true,
+            payload: {
+              word: "桜",
+              reading: "さくら",
+              meaning: "cherry blossom",
+              contextSentence: "",
+              exampleSentence: "",
+              exampleEnglish: "",
+            },
+          },
+        ],
+      },
+      undefined,
+      {
+        readingProgress: {
+          completedIds: [],
+          chapterProgress: {},
+          completedChapters: {},
+          lastShortReadRewardDate: null,
+          rewardedBookIds: [],
+        },
+        customReadings: [
+          {
+            id: "custom-story-1",
+            language: "JP",
+            format: "short",
+            title: "Story",
+            englishTitle: "Story",
+            levelBadge: "Steady (N4)",
+            blurb: "Sub",
+            chapters: [
+              {
+                title: "Ch 1",
+                paragraphs: [{ text: "こんにちは。", english: "Hello." }],
+                glossary: [],
+              },
+            ],
+          },
+        ],
+        customVideos: [],
+      }
+    );
+
+    // 1) Reader saved vocab was upserted into user_custom_readings and NOT pruned
+    const customUpserts = (upsertedByTable.user_custom_readings ?? []) as Array<{ id: string }>;
+    expect(customUpserts.map((r) => r.id)).toContain("read-vocab-jp-keep");
+    expect(deletedByTable.user_custom_readings).toEqual(["read-vocab-jp-stale"]);
+
+    // 2) garden_blooms upsert preserved planted_at
+    const bloomUpserts = (upsertedByTable.garden_blooms ?? []) as Array<{
+      id: string;
+      planted_at?: string | null;
+    }>;
+    expect(bloomUpserts).toHaveLength(1);
+    expect(bloomUpserts[0].planted_at).toBe("2026-12-01T10:00:00.000Z");
   });
 });

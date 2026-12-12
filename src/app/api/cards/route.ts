@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { fetchAllPagedRows } from "@/lib/supabase/sync";
 import {
   createSupabaseAdminClient,
   parseIncomingLanguage,
@@ -46,29 +47,34 @@ export async function GET(req: Request) {
       );
     }
 
-    let query = admin
-      .from("koreader_cards")
-      .select("*")
-      .eq("user_id", targetUser.userId)
-      .order("looked_up_at", { ascending: false });
+    try {
+      const cards = await fetchAllPagedRows<Record<string, unknown>>((from, to) => {
+        let query = admin
+          .from("koreader_cards")
+          .select("*")
+          .eq("user_id", targetUser.userId)
+          .order("looked_up_at", { ascending: false })
+          .order("external_id", { ascending: true })
+          .range(from, to);
 
-    if (!includeDeleted) {
-      query = query.is("deleted_at", null);
-    }
-    if (parsedLang.language) {
-      query = parsedLang.language.includes("-")
-        ? query.eq("language", parsedLang.language)
-        : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
-    }
-
-    const { data, error } = await query;
-    if (error) {
-      console.error("[vocab-sync] Failed to list koreader cards:", error.message);
+        if (!includeDeleted) {
+          query = query.is("deleted_at", null);
+        }
+        if (parsedLang.language) {
+          query = parsedLang.language.includes("-")
+            ? query.eq("language", parsedLang.language)
+            : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
+        }
+        return query;
+      });
+      return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+    } catch (error) {
+      console.error(
+        "[vocab-sync] Failed to list koreader cards:",
+        error instanceof Error ? error.message : String(error)
+      );
       return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
     }
-
-    const cards = data ?? [];
-    return NextResponse.json({ count: cards.length, cards }, { status: 200 });
   }
 
   const supabase = await createSupabaseServerClient();
@@ -88,27 +94,32 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let query = supabase
-    .from("koreader_cards")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("looked_up_at", { ascending: false });
+  try {
+    const cards = await fetchAllPagedRows<Record<string, unknown>>((from, to) => {
+      let query = supabase
+        .from("koreader_cards")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("looked_up_at", { ascending: false })
+        .order("external_id", { ascending: true })
+        .range(from, to);
 
-  if (!includeDeleted) {
-    query = query.is("deleted_at", null);
-  }
-  if (parsedLang.language) {
-    query = parsedLang.language.includes("-")
-      ? query.eq("language", parsedLang.language)
-      : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    console.error("[vocab-sync] Failed to list koreader cards:", error.message);
+      if (!includeDeleted) {
+        query = query.is("deleted_at", null);
+      }
+      if (parsedLang.language) {
+        query = parsedLang.language.includes("-")
+          ? query.eq("language", parsedLang.language)
+          : query.or(`language.eq.${parsedLang.language},language.like.${parsedLang.language}-%`);
+      }
+      return query;
+    });
+    return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+  } catch (error) {
+    console.error(
+      "[vocab-sync] Failed to list koreader cards:",
+      error instanceof Error ? error.message : String(error)
+    );
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
-
-  const cards = data ?? [];
-  return NextResponse.json({ count: cards.length, cards }, { status: 200 });
 }

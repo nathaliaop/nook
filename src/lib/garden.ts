@@ -497,8 +497,6 @@ export function getLanguageWateringMultiplier(
 export interface EffortUpdateResult {
   dailyEffort: DailyEffortState;
   gardenActive: GardenActiveState;
-  /** Watering points actually added to the target language's active plant on this rep. */
-  appliedPlantEffort: number;
 }
 
 /**
@@ -516,7 +514,6 @@ export function applyStudyEffort(
   options?: {
     language?: Language;
     plantWateringMultiplier?: number;
-    remainingLanguagePlantCap?: number;
     effortMultiplier?: number;
     uncappedPlantWatering?: boolean;
     deferDailyComplete?: boolean;
@@ -553,29 +550,18 @@ export function applyStudyEffort(
     options.plantWateringMultiplier > 0
       ? options.plantWateringMultiplier
       : 1;
-  let plantDelta: number;
-  if (isSeparateImmersionBonus) {
-    plantDelta = delta;
-  } else if (options?.uncappedPlantWatering) {
-    plantDelta = Math.round(delta * multiplier);
-  } else {
-    const scaledPlantDelta = Math.round(effectiveDelta * multiplier);
-    plantDelta =
-      options?.remainingLanguagePlantCap !== undefined
-        ? Math.min(scaledPlantDelta, Math.max(0, options.remainingLanguagePlantCap))
-        : scaledPlantDelta;
-  }
+  const plantDelta = isSeparateImmersionBonus
+    ? delta
+    : Math.round((options?.uncappedPlantWatering ? delta : effectiveDelta) * multiplier);
 
   const nextActive: GardenActiveState = { ...currentActive };
 
   const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
   const targetLang = options?.language;
-  let appliedPlantEffort = 0;
 
   if (targetLang) {
     // Language-matched watering mode
     if (plantDelta > 0) {
-      appliedPlantEffort = plantDelta;
       if (targetLang === primaryLang) {
         let stage = nextActive.stage;
         let effort = (nextActive.effortInStage ?? 0) + plantDelta;
@@ -620,7 +606,6 @@ export function applyStudyEffort(
   } else if (!isSeparateImmersionBonus && daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
     // Legacy single-plant caller without explicit card language
     daily.dailyStageAwarded = true;
-    appliedPlantEffort = DAILY_EFFORT_TARGET;
     let stage = nextActive.stage;
     let effort = (nextActive.effortInStage ?? 0) + DAILY_EFFORT_TARGET;
     while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
@@ -637,7 +622,6 @@ export function applyStudyEffort(
   return {
     dailyEffort: daily,
     gardenActive: nextActive,
-    appliedPlantEffort,
   };
 }
 
