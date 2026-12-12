@@ -191,7 +191,30 @@ export function GardenCardStats() {
       langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangUnseen > 0
         ? DAILY_NEW_CARDS_CAP / 2
         : DAILY_NEW_CARDS_CAP;
-    const daysToIntroduce = Math.ceil(unseenCount / dailyPace);
+
+    // Weekly classes resume Jan 15, 2027: ~35 JP cards/wk (alternating kanji+vocab / grammar)
+    // + ~28.5 FR cards/wk (1 Defi lesson/wk) = ~63.5 cards/wk (~9.07/day).
+    const WEEKLY_CLASSES_START_MS = Date.UTC(2027, 0, 15);
+    const activeHorizonLangs =
+      langFilter === "ALL" ? studiedLanguages : [langFilter];
+    const weeklyInflowPerDay =
+      ((activeHorizonLangs.includes("JP") ? 35 : 0) +
+        (activeHorizonLangs.includes("FR") ? 28.5 : 0)) /
+      7;
+    const daysBeforeClasses = Math.max(
+      0,
+      Math.ceil((WEEKLY_CLASSES_START_MS - nowMs) / 86_400_000)
+    );
+    const introducedBeforeClasses = daysBeforeClasses * dailyPace;
+    let daysToIntroduce: number;
+    if (unseenCount <= introducedBeforeClasses) {
+      daysToIntroduce = Math.ceil(unseenCount / dailyPace);
+    } else {
+      const remainingAfterBreak = unseenCount - introducedBeforeClasses;
+      const netPace = Math.max(0.5, dailyPace - weeklyInflowPerDay);
+      daysToIntroduce = daysBeforeClasses + Math.ceil(remainingAfterBreak / netPace);
+    }
+
     const remainingInFlight = Math.max(0, target - masteredCount - unseenCount);
     // 95% FSRS mastery follows ~18 days after the final new card is introduced
     const estimatedDays =
