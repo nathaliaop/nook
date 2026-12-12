@@ -918,17 +918,15 @@ export function countWeeklyCalendarActivities(
 
 export function getMilestoneSpecies(
   language: Language,
-  kind: "lesson" | "essay" | "chat" | "book"
+  kind: "lesson" | "essay" | "chat"
 ): BotanicalSpeciesId {
   if (language === "JP") {
     if (kind === "lesson") return "bamboo";
     if (kind === "chat") return "hydrangea";
-    if (kind === "book") return "wisteria";
     return "moss";
   }
   if (kind === "lesson") return "olive";
   if (kind === "chat") return "mimosa";
-  if (kind === "book") return "rose";
   return "grapevine";
 }
 

@@ -10,7 +10,6 @@ import {
   applyStudyEffort,
   DAILY_EFFORT_TARGET,
   getExerciseEffortPoints,
-  getMilestoneSpecies,
   SHORT_READ_EFFORT_POINTS,
 } from "@/lib/garden";
 import {
@@ -147,11 +146,9 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(totalQuestions).toBe(270);
   });
 
-  it("awards 150 pts (language-matched) for Short Reads and Wisteria/Rose blooms for Mini-Books", () => {
+  it("awards 150 pts (language-matched) for Short Reads", () => {
     expect(SHORT_READ_EFFORT_POINTS).toBe(150);
     expect(getExerciseEffortPoints("short_read")).toBe(150);
-    expect(getMilestoneSpecies("JP", "book")).toBe("wisteria");
-    expect(getMilestoneSpecies("FR", "book")).toBe("rose");
 
     const now = new Date("2026-11-29T14:00:00Z");
     const daily: DailyEffortState = {

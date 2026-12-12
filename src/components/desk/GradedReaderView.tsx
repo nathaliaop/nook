@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
@@ -13,7 +12,6 @@ import {
   loadGradedReadingPtOverlays,
   loadStudyItemPtOverlays,
 } from "@/i18n/localize";
-import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey } from "@/lib/ask-threads";
 import { findClueMatchInParagraphs } from "@/lib/comprehension-evidence";
@@ -48,7 +46,7 @@ import {
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
-import type { BotanicalSpeciesId, Language } from "@/types/nook";
+import type { Language } from "@/types/nook";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
 interface GradedReaderViewProps {
@@ -600,10 +598,7 @@ export function GradedReaderView({
   } | null>(null);
   const paragraphRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const questionCardRefs = useRef<Record<number, HTMLDivElement | null>>({});
-  const [completionBanner, setCompletionBanner] = useState<{
-    message: string;
-    bloomSpecies: BotanicalSpeciesId | null;
-  } | null>(null);
+  const [bookFinishedBanner, setBookFinishedBanner] = useState(false);
 
   // Dual-engine audiobook player: prefers cached neural .mp3 from Supabase Storage,
   // falling back automatically to sentence-chunked browser TTS when missing or offline.
@@ -1396,7 +1391,7 @@ export function GradedReaderView({
     setChapterIdx(clamped);
     setPeekedWords({});
     setActiveEvidence(null);
-    setCompletionBanner(null);
+    setBookFinishedBanner(false);
     if (isBook) {
       saveReadingChapter(reading.id, clamped);
     }
@@ -1446,7 +1441,7 @@ export function GradedReaderView({
     setMp3Duration(0);
     setChunkIdx(0);
     setActiveEvidence(null);
-    const res = completeGradedReading({
+    completeGradedReading({
       id: reading.id,
       title: reading.title,
       language: reading.language,
@@ -1454,20 +1449,8 @@ export function GradedReaderView({
       ...(isBook ? { chapterIndex: chapterIdx } : {}),
     });
 
-    if (res.bookBloomSpecies) {
-      const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
-      setCompletionBanner({
-        message:
-          locale === "pt"
-            ? `${speciesName} floresceu no seu Jardim.`
-            : `A ${speciesName} bloomed in your Garden.`,
-        bloomSpecies: res.bookBloomSpecies,
-      });
-    } else if (isBook) {
-      setCompletionBanner({
-        message: "",
-        bloomSpecies: null,
-      });
+    if (isBook) {
+      setBookFinishedBanner(true);
     }
   };
 
@@ -1484,47 +1467,23 @@ export function GradedReaderView({
         { title: reading.title, bookFinished: allChaptersDone }
       );
       if (allChaptersDone) {
-        const res = completeGradedReading({
+        completeGradedReading({
           id: reading.id,
           title: reading.title,
           language: reading.language,
           format: reading.format,
           chapterIndex: chapterIdx,
         });
-        if (res.bookBloomSpecies) {
-          const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
-          setCompletionBanner({
-            message:
-              locale === "pt"
-                ? `${speciesName} floresceu no seu Jardim.`
-                : `A ${speciesName} bloomed in your Garden.`,
-            bloomSpecies: res.bookBloomSpecies,
-          });
-        } else {
-          setCompletionBanner({
-            message: "",
-            bloomSpecies: null,
-          });
-        }
+        setBookFinishedBanner(true);
       }
       return;
     }
-    const res = completeGradedReading({
+    completeGradedReading({
       id: reading.id,
       title: reading.title,
       language: reading.language,
       format: reading.format,
     });
-    if (res.bookBloomSpecies) {
-      const speciesName = getLocalizedSpeciesName(res.bookBloomSpecies, locale, 1);
-      setCompletionBanner({
-        message:
-          locale === "pt"
-            ? `Concluído! ${speciesName} floresceu no seu Jardim.`
-            : `Finished! A ${speciesName} bloomed in your Garden.`,
-        bloomSpecies: res.bookBloomSpecies,
-      });
-    }
   }, [
     chapterIdx,
     completeGradedReading,
@@ -1532,7 +1491,6 @@ export function GradedReaderView({
     isBook,
     isCompleted,
     isCurrentChapterRead,
-    locale,
     reading.chapters.length,
     reading.format,
     reading.id,
@@ -2063,24 +2021,16 @@ export function GradedReaderView({
           />
         )}
 
-        {/* Completion celebration card (mini-books) or banner (short reads) */}
-        {completionBanner && isBook && (
+        {/* Completion celebration card (mini-books) */}
+        {bookFinishedBanner && isBook && (
           <div className="space-y-3 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-5 text-center">
             <div className="flex justify-center">
-              {completionBanner.bloomSpecies ? (
-                <SpecimenSvg
-                  speciesId={completionBanner.bloomSpecies}
-                  tier={1}
-                  className="h-12 w-12"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-sm font-semibold text-[var(--nook-accent)]"
-                >
-                  ✓
-                </span>
-              )}
+              <span
+                aria-hidden="true"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-sm font-semibold text-[var(--nook-accent)]"
+              >
+                ✓
+              </span>
             </div>
             <div className="space-y-1">
               <div className="text-sm font-semibold text-[var(--nook-ink)]">
@@ -2092,11 +2042,6 @@ export function GradedReaderView({
                 {reading.chapters.length}/{reading.chapters.length}{" "}
                 {locale === "pt" ? "capítulos lidos" : "chapters read"}
               </div>
-              {completionBanner.message && (
-                <div className="text-xs font-medium text-[var(--nook-accent)]">
-                  {completionBanner.message}
-                </div>
-              )}
             </div>
             <div className="pt-1">
               <button
@@ -2107,27 +2052,6 @@ export function GradedReaderView({
                 {t.desk.backToShelf}
               </button>
             </div>
-          </div>
-        )}
-        {completionBanner && !isBook && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-3 text-xs text-[var(--nook-accent)]">
-            <div className="flex items-center gap-3">
-              {completionBanner.bloomSpecies && (
-                <SpecimenSvg
-                  speciesId={completionBanner.bloomSpecies}
-                  tier={1}
-                  className="h-10 w-10 shrink-0"
-                />
-              )}
-              <span className="font-medium">{completionBanner.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-bg)]"
-            >
-              {t.desk.backToShelf}
-            </button>
           </div>
         )}
 
@@ -2208,7 +2132,7 @@ export function GradedReaderView({
                   type="button"
                   onClick={() => {
                     toggleReadingCompleted(reading.id, false);
-                    setCompletionBanner(null);
+                    setBookFinishedBanner(false);
                   }}
                   title={t.desk.moveBackToUnread}
                   className="whitespace-nowrap rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
