@@ -21,6 +21,7 @@ export function ActiveBloomModal() {
     units,
     hydrated,
     dayJustCompleted,
+    dayCompleteVisible,
     pendingSpecialBlooms,
     dismissDayCompleteAndPlant,
   } = useNook();
@@ -73,6 +74,7 @@ export function ActiveBloomModal() {
   const isVisible =
     hydrated &&
     !dayJustCompleted &&
+    !dayCompleteVisible &&
     bloomingPlants.length > 0 &&
     pendingSpecialBlooms.length === 0 &&
     snoozedSignature !== bloomSignature;

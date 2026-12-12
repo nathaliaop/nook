@@ -285,6 +285,8 @@ interface NookContextValue {
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayJustCompleted: boolean;
+  dayCompleteVisible: boolean;
+  setDayCompleteVisible: (visible: boolean) => void;
   activeBloomedSpecies: BotanicalSpeciesId | null;
   pendingSpecialBlooms: GardenBloomEvent[];
   dismissSpecialBloom: () => void;
@@ -464,6 +466,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayJustCompleted, setDayJustCompleted] = useState(false);
+  const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
   const [activeBloomedSpecies, setActiveBloomedSpecies] = useState<BotanicalSpeciesId | null>(null);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
   const dismissSpecialBloom = useCallback(() => {
@@ -1745,18 +1748,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         : undefined,
     };
 
-    if (effortRes.justCompletedDay || effortRes.justBloomedActivePlant) {
+    if (effortRes.justCompletedDay) {
       setDayJustCompleted(true);
-      if (effortRes.justBloomedActivePlant) {
-        const bloomedLang = effortRes.bloomedLanguages[0];
-        const bloomedPlant = getActiveGardenPlants(
-          effortRes.gardenActive,
-          bloomedLang ? [bloomedLang] : [item.language]
-        )[0];
-        setActiveBloomedSpecies(bloomedPlant?.speciesId ?? effortRes.gardenActive.speciesId);
-      } else {
-        setActiveBloomedSpecies(null);
-      }
+      setActiveBloomedSpecies(null);
     }
 
     const cleanedSavedForLater = removeSavedForLaterForDate(
@@ -1940,7 +1934,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const revertedState = applyRepUndo(stateRef.current, snap);
+    const baseReverted = applyRepUndo(stateRef.current, snap);
+    const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, now);
+    const prevCalDay = baseReverted.settings.studyCalendar?.[snapDate];
+    let revertedState = baseReverted;
+    let calendarChanged = false;
+    if (prevCalDay) {
+      const prevGoal = Boolean(snap.prevDailyEffort.dailyStageAwarded);
+      const nextCardsReviewed = Math.max(0, (prevCalDay.cardsReviewed ?? 0) - 1);
+      if (
+        prevCalDay.dailyGoalReached !== prevGoal ||
+        prevCalDay.cardsReviewed !== nextCardsReviewed
+      ) {
+        calendarChanged = true;
+        revertedState = {
+          ...baseReverted,
+          settings: {
+            ...baseReverted.settings,
+            studyCalendar: {
+              ...baseReverted.settings.studyCalendar,
+              [snapDate]: {
+                ...prevCalDay,
+                cardsReviewed: nextCardsReviewed,
+                dailyGoalReached: prevGoal,
+              },
+            },
+          },
+        };
+      }
+    }
     stateRef.current = revertedState;
     setState(revertedState);
     setDayJustCompleted(snap.prevDayJustCompleted);
@@ -1953,6 +1975,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? { id: createUuid(), createdAt: nowIso, kind: "upsert_reviews", reviews: [snap.prevReviewState] }
         : { id: createUuid(), createdAt: nowIso, kind: "delete_review", itemId: snap.itemId },
     ];
+    if (calendarChanged) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: revertedState.settings,
+        columns: ["study_calendar"],
+      });
+    }
     if (snap.createdGraduationBloomId) {
       setPendingSpecialBlooms((prevQueue) =>
         prevQueue.filter((b) => b.id !== snap.createdGraduationBloomId)
@@ -3898,6 +3929,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         focusUnitId,
         setFocusUnitId,
         dayJustCompleted: effectiveDayJustCompleted,
+        dayCompleteVisible,
+        setDayCompleteVisible,
         activeBloomedSpecies,
         pendingSpecialBlooms,
         dismissSpecialBloom,

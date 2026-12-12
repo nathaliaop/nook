@@ -32,6 +32,8 @@ interface DayCompleteCardProps {
   ) => void;
   canStartTomorrow?: boolean;
   onStartTomorrow?: () => void;
+  canUndo?: boolean;
+  onUndo?: () => void;
 }
 
 export function DayCompleteCard({
@@ -42,6 +44,8 @@ export function DayCompleteCard({
   onSelectNextSeed,
   canStartTomorrow,
   onStartTomorrow,
+  canUndo = false,
+  onUndo,
 }: DayCompleteCardProps) {
   const { t, locale } = useMessages();
   const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
@@ -326,6 +330,17 @@ export function DayCompleteCard({
         </div>
       )}
       </div>
+      {canUndo && onUndo && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={onUndo}
+            className="text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+          >
+            {locale === "pt" ? "Desfazer último cartão" : "Undo last card"}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -192,6 +192,7 @@ export function StudyStream() {
     focusUnitId,
     setFocusUnitId,
     dayJustCompleted,
+    setDayCompleteVisible,
     activeBloomedSpecies,
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
@@ -1015,7 +1016,7 @@ export function StudyStream() {
       if (
         e.key.toLowerCase() === "z" &&
         (lastSkippedUndo || lastRepUndo) &&
-        !showDayComplete
+        !askOpen
       ) {
         e.preventDefault();
         handleUndo();
@@ -1225,6 +1226,15 @@ export function StudyStream() {
   const isDailyStageAwardedToday =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
+  const isDayCompleteScreen = showDayComplete || queueGenuinelyEmpty;
+
+  useEffect(() => {
+    setDayCompleteVisible(isDayCompleteScreen);
+    return () => {
+      setDayCompleteVisible(false);
+    };
+  }, [isDayCompleteScreen, setDayCompleteVisible]);
+
   useEffect(() => {
     if (!queueGenuinelyEmpty || isDailyStageAwardedToday) return;
     markDailyQueueComplete();
@@ -1248,7 +1258,7 @@ export function StudyStream() {
       queueEmpty: queueGenuinelyEmpty,
     });
 
-  if (showDayComplete || queueGenuinelyEmpty) {
+  if (isDayCompleteScreen) {
     return (
       <DayCompleteCard
         gardenActive={state.gardenActive}
@@ -1260,6 +1270,8 @@ export function StudyStream() {
         onStartTomorrow={() => {
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
+        canUndo={Boolean(lastSkippedUndo || lastRepUndo)}
+        onUndo={handleUndo}
       />
     );
   }
@@ -1292,7 +1304,7 @@ export function StudyStream() {
   const cardsDoneToday = state.settings.studyCalendar?.[todayKey]?.cardsReviewed ?? 0;
   const cardsRemaining = queuePhaseCounts.total;
   const totalForDay = cardsDoneToday + cardsRemaining;
-  const dailyDone = cardsRemaining === 0 && (cardsDoneToday > 0 || isDailyStageAwardedToday);
+  const dailyDone = isDailyStageAwardedToday || queueGenuinelyEmpty;
   const dailyRatio = dailyDone
     ? 1
     : totalForDay > 0
