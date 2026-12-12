@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { WIRE_ELEVEN_LABS } from "@/components/settings/flags";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type {
@@ -59,23 +58,6 @@ function formatUsd(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
-function formatCount(value: number, isPt: boolean): string {
-  if (!Number.isFinite(value) || value <= 0) return "0";
-  return Math.round(value).toLocaleString(isPt ? "pt-BR" : "en-US");
-}
-
-function formatResetDate(iso: string, isPt: boolean): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return isPt ? "dia 1" : "1st";
-  return new Intl.DateTimeFormat(isPt ? "pt-BR" : "en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  })
-    .format(date)
-    .replace(/\.$/, "");
-}
-
 function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
   switch (id) {
     case "ask":
@@ -126,13 +108,6 @@ export function AiCreditsCard() {
 
   const [rowPop, setRowPop] = useState<{
     idx: number;
-    text: string;
-    hex: string;
-    x: number;
-  } | null>(null);
-
-  const elBarWrapRef = useRef<HTMLDivElement | null>(null);
-  const [elPop, setElPop] = useState<{
     text: string;
     hex: string;
     x: number;
@@ -233,7 +208,7 @@ export function AiCreditsCard() {
     return null;
   }
 
-  const { keyStatus, walletRows, periods, elevenLabs } = snapshot;
+  const { keyStatus, walletRows, periods } = snapshot;
   const isLow = keyStatus.isLow;
   const activePeriod = periods[period];
 
@@ -502,111 +477,6 @@ export function AiCreditsCard() {
           </div>
         )}
       </div>
-
-      {/* Dedicated ElevenLabs Voice Chat monthly cap block (hidden in UI, code preserved) */}
-      {WIRE_ELEVEN_LABS && elevenLabs?.configured && (() => {
-        const elWarn = elevenLabs.isLow || elevenLabs.capReached;
-        const elHex = elWarn
-          ? isLightTheme
-            ? "#A36B0C"
-            : "#E2B86B"
-          : isLightTheme
-            ? "#3F6E54"
-            : "#86B89A";
-        const hasCap = elevenLabs.capCredits !== null && elevenLabs.capCredits > 0;
-        const fillPct = hasCap
-          ? Math.min(
-              100,
-              elevenLabs.usedCredits > 0
-                ? Math.max(1.5, (elevenLabs.usedCredits / (elevenLabs.capCredits ?? 1)) * 100)
-                : 0
-            )
-          : 0;
-        const resetDateLabel = formatResetDate(elevenLabs.resetAt, isPt);
-        const popPct = elevenLabs.percentUsed ?? 0;
-        const popText = isPt
-          ? `${popPct}% usados (${formatCount(elevenLabs.charsSynthesized, true)} caracteres sintetizados)`
-          : `${popPct}% used (${formatCount(elevenLabs.charsSynthesized, false)} chars synthesized)`;
-
-        const handleElPointer = (clientX: number) => {
-          const rect = elBarWrapRef.current?.getBoundingClientRect();
-          if (!rect) return;
-          const rawX = clientX - rect.left;
-          const clampedX = Math.max(96, Math.min(rect.width - 96, rawX));
-          setElPop({ text: popText, hex: elHex, x: clampedX });
-        };
-
-        return (
-          <div className="space-y-2 border-t border-[var(--nook-border)] pt-3.5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-[var(--nook-ink)]">
-                  ElevenLabs
-                </span>
-                <span className="text-[var(--nook-ink-muted)]">
-                  {isPt ? "Conversa por voz" : "Voice Chat"}
-                </span>
-              </div>
-              <div className="font-mono font-medium tabular-nums text-[var(--nook-ink)]">
-                {hasCap
-                  ? isPt
-                    ? `${formatCount(elevenLabs.usedCredits, true)} / ${formatCount(elevenLabs.capCredits ?? 0, true)} créditos`
-                    : `${formatCount(elevenLabs.usedCredits, false)} / ${formatCount(elevenLabs.capCredits ?? 0, false)} credits`
-                  : isPt
-                    ? `${formatCount(elevenLabs.usedCredits, true)} créditos usados`
-                    : `${formatCount(elevenLabs.usedCredits, false)} credits used`}
-              </div>
-            </div>
-
-            {hasCap && (
-              <div ref={elBarWrapRef} className="relative pt-0.5">
-                {elPop && (
-                  <div
-                    className="pointer-events-none absolute -top-8 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2.5 py-1 text-[11px] text-[var(--nook-ink)] shadow-lg"
-                    style={{ left: `${elPop.x}px` }}
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: elPop.hex }}
-                    />
-                    <span className="font-mono tabular-nums">{elPop.text}</span>
-                  </div>
-                )}
-
-                <div
-                  role="presentation"
-                  className="h-2.5 w-full cursor-pointer overflow-hidden rounded-full bg-[var(--nook-bg)]"
-                  onMouseMove={(e) => handleElPointer(e.clientX)}
-                  onMouseLeave={() => setElPop(null)}
-                  onClick={(e) => handleElPointer(e.clientX)}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-200"
-                    style={{
-                      width: `${fillPct.toFixed(2)}%`,
-                      backgroundColor: elHex,
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {hasCap
-                ? elevenLabs.capReached
-                  ? isPt
-                    ? `Limite mensal do nook atingido (renova em ${resetDateLabel})`
-                    : `Monthly nook cap reached (resets ${resetDateLabel})`
-                  : isPt
-                    ? `${formatCount(elevenLabs.remainingCredits ?? 0, true)} créditos restantes neste mês (renova em ${resetDateLabel})`
-                    : `${formatCount(elevenLabs.remainingCredits ?? 0, false)} left this month (resets ${resetDateLabel})`
-                : isPt
-                  ? `Neste mês (${formatCount(elevenLabs.charsSynthesized, true)} caracteres sintetizados, renova em ${resetDateLabel})`
-                  : `This month (${formatCount(elevenLabs.charsSynthesized, false)} chars synthesized, resets ${resetDateLabel})`}
-            </p>
-          </div>
-        );
-      })()}
     </section>
   );
 }

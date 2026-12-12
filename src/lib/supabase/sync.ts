@@ -818,7 +818,6 @@ export async function loadOrBootstrapCloudState(
                 sanitizeStudyCalendarLog(settingsRes.data.study_calendar)
               )
             : localState.settings.studyCalendar,
-        chatTtsProvider: localState.settings.chatTtsProvider,
         askLogs: localState.settings.askLogs,
       }
     : localState.settings;

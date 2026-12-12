@@ -150,7 +150,6 @@ import type {
   AskLogEntry,
   BotanicalSpeciesId,
   ChatDraftEntry,
-  ChatTtsProvider,
   CompositionEntry,
   CurriculumUnit,
   DeskDraftsState,
@@ -337,7 +336,6 @@ interface NookContextValue {
   setKoreaderSync: (next: KoreaderSyncSettings) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
-  setChatTtsProvider: (provider: ChatTtsProvider) => void;
   saveAskLogs: (logs: AskLogEntry[]) => void;
   setTripMode: (enabled: boolean) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
@@ -2944,14 +2942,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
-  const setChatTtsProvider = (provider: ChatTtsProvider) => {
-    const prev = stateRef.current;
-    const nextSettings = { ...prev.settings, chatTtsProvider: provider };
-    const nextState: NookStoreState = { ...prev, settings: nextSettings };
-    stateRef.current = nextState;
-    setState(nextState);
-  };
-
   const saveAskLogs = useCallback((logs: AskLogEntry[]) => {
     const prev = stateRef.current;
     const nextSettings = { ...prev.settings, askLogs: logs };
@@ -3943,7 +3933,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setKoreaderSync,
         setAutoGuidedKanji,
         setAutoPlayAudio,
-        setChatTtsProvider,
         saveAskLogs,
         setTripMode,
         setWeeklyDocSync,

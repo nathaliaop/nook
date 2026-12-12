@@ -717,8 +717,7 @@ export function ChatPracticePanel({
       });
     };
 
-    const chatTtsProvider = state.settings.chatTtsProvider ?? "elevenlabs";
-    const cacheKey = `${chatTtsProvider}:${language}:${trimmed}`;
+    const cacheKey = `${language}:${trimmed}`;
     const cachedUrl = ttsCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       playBlobUrl(cachedUrl);
@@ -740,7 +739,6 @@ export function ChatPracticePanel({
         text: trimmed,
         language,
         uiLocale: locale,
-        provider: chatTtsProvider,
         surface: "chat",
       }),
       signal: controller.signal,
@@ -761,15 +759,14 @@ export function ChatPracticePanel({
 
   /**
    * Prefetch Chat TTS audio into ttsCacheRef before appending an assistant bubble
-   * so text and voice appear in sync instead of text arriving ahead of Edge/ElevenLabs audio.
+   * so text and voice appear in sync instead of text arriving ahead of Edge TTS audio.
    */
   const prefetchChatVoice = async (text: string): Promise<void> => {
     const trimmed = text.trim();
     if (!trimmed) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
-    const chatTtsProvider = state.settings.chatTtsProvider ?? "elevenlabs";
-    const cacheKey = `${chatTtsProvider}:${language}:${trimmed}`;
+    const cacheKey = `${language}:${trimmed}`;
     if (ttsCacheRef.current.has(cacheKey)) return;
 
     const controller = new AbortController();
@@ -782,7 +779,6 @@ export function ChatPracticePanel({
           text: trimmed,
           language,
           uiLocale: locale,
-          provider: chatTtsProvider,
           surface: "chat",
         }),
         signal: controller.signal,

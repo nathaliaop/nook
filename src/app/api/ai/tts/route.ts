@@ -1,25 +1,12 @@
 import { NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { z } from "zod";
-import {
-  getElevenLabsMonthlyUsage,
-  recordElevenLabsUsageEvent,
-} from "@/lib/ai/credits";
-import {
-  CHAT_ELEVENLABS_SPEED,
-  DEFAULT_ELEVENLABS_MODEL_ID,
-  estimateElevenLabsCredits,
-  isElevenLabsTtsConfigured,
-  resolveElevenLabsCapConfig,
-  synthesizeWithElevenLabsTts,
-} from "@/lib/audio/elevenlabs-tts";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const ttsRequestSchema = z.object({
   text: z.string().trim().min(1).max(1000),
   language: z.enum(["JP", "FR"]),
   uiLocale: z.enum(["en", "pt"]).optional(),
-  provider: z.enum(["elevenlabs", "edge"]).optional(),
   surface: z.enum(["chat"]).optional(),
 });
 
@@ -110,66 +97,14 @@ export async function POST(req: Request) {
       );
     }
 
-    let audioBuffer: Buffer | null = null;
-    let providerHeader = "edge-tts";
-    let elevenLabsCapBlocked = false;
-    const preferEdge = body.provider === "edge";
-
-    if (!preferEdge && isElevenLabsTtsConfigured()) {
-      const capConfig = resolveElevenLabsCapConfig();
-      if (capConfig.monthlyCreditCap !== null) {
-        const monthly = await getElevenLabsMonthlyUsage();
-        const estimated = estimateElevenLabsCredits(
-          spokenText,
-          DEFAULT_ELEVENLABS_MODEL_ID
-        );
-        if (
-          monthly.capReached ||
-          monthly.usedCredits + estimated > capConfig.monthlyCreditCap
-        ) {
-          elevenLabsCapBlocked = true;
-        }
-      }
-
-      if (!elevenLabsCapBlocked) {
-        try {
-          const result = await synthesizeWithElevenLabsTts({
-            text: spokenText,
-            language: body.language,
-            speed: body.surface === "chat" ? CHAT_ELEVENLABS_SPEED : undefined,
-          });
-          audioBuffer = result.audio;
-          providerHeader = `elevenlabs (${result.voiceId})`;
-          await recordElevenLabsUsageEvent({
-            chars: result.chars,
-            credits: result.credits,
-            model: result.modelId,
-            language: body.language,
-          });
-        } catch (elevenErr) {
-          console.warn(
-            "[tts] ElevenLabs TTS unavailable, falling back to Edge TTS:",
-            elevenErr instanceof Error ? elevenErr.message : String(elevenErr)
-          );
-        }
-      }
-    }
-
-    if (!audioBuffer) {
-      audioBuffer = await synthesizeWithEdgeTts(spokenText, body.language);
-      providerHeader = preferEdge
-        ? "edge-tts (user-preference)"
-        : elevenLabsCapBlocked
-          ? "edge-tts (elevenlabs-cap-reached)"
-          : "edge-tts";
-    }
+    const audioBuffer = await synthesizeWithEdgeTts(spokenText, body.language);
 
     return new NextResponse(new Uint8Array(audioBuffer), {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "private, max-age=3600",
-        "X-Nook-TTS-Provider": providerHeader,
+        "X-Nook-TTS-Provider": "edge-tts",
       },
     });
   } catch (err) {

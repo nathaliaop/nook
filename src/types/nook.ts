@@ -395,7 +395,6 @@ export interface StudyCalendarDayRecord {
 
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;
 
-export type ChatTtsProvider = "elevenlabs" | "edge";
 export type StudyLanguageMode = "JP" | "FR" | "BOTH";
 
 export interface KoreaderSyncSettings {
@@ -415,8 +414,6 @@ export interface UserSettings {
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;
-  /** Preferred TTS voice provider for Voice Chat ("elevenlabs" default, or "edge" for Edge TTS). */
-  chatTtsProvider?: ChatTtsProvider;
   tripModeStartedAt: string | null;
   essayCredits: number;
   essayNextCreditAt: string;
