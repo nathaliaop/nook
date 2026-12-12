@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { fetchAllPagedRows } from "@/lib/supabase/sync";
 
 const LEGACY_ELEVENLABS_TTS_SURFACE = "elevenlabs_tts";
 
@@ -476,30 +477,38 @@ export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
   const supabase = getServiceSupabaseClient();
   if (supabase) {
     try {
-      const { data, error } = await supabase
-        .from("ai_usage_events")
-        .select("surface, model, cost_usd, prompt_tokens, completion_tokens, created_at")
-        .neq("surface", LEGACY_ELEVENLABS_TTS_SURFACE)
-        .order("created_at", { ascending: false })
-        .limit(5000);
+      const data = await fetchAllPagedRows<{
+        surface?: unknown;
+        model?: unknown;
+        cost_usd?: unknown;
+        prompt_tokens?: unknown;
+        completion_tokens?: unknown;
+        created_at?: unknown;
+      }>((from, to) =>
+        supabase
+          .from("ai_usage_events")
+          .select("surface, model, cost_usd, prompt_tokens, completion_tokens, created_at")
+          .neq("surface", LEGACY_ELEVENLABS_TTS_SURFACE)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, to)
+      );
 
-      if (!error && Array.isArray(data)) {
-        trackingActive = true;
-        events = data.map((row) => ({
-          surface: normalizeCreditFeatureId(
-            typeof row.surface === "string" ? row.surface : undefined
-          ),
-          model: typeof row.model === "string" ? row.model : "",
-          costUsd: typeof row.cost_usd === "number" ? row.cost_usd : 0,
-          promptTokens: typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0,
-          completionTokens:
-            typeof row.completion_tokens === "number" ? row.completion_tokens : 0,
-          createdAt:
-            typeof row.created_at === "string"
-              ? row.created_at
-              : new Date().toISOString(),
-        }));
-      }
+      trackingActive = true;
+      events = data.map((row) => ({
+        surface: normalizeCreditFeatureId(
+          typeof row.surface === "string" ? row.surface : undefined
+        ),
+        model: typeof row.model === "string" ? row.model : "",
+        costUsd: typeof row.cost_usd === "number" ? row.cost_usd : 0,
+        promptTokens: typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0,
+        completionTokens:
+          typeof row.completion_tokens === "number" ? row.completion_tokens : 0,
+        createdAt:
+          typeof row.created_at === "string"
+            ? row.created_at
+            : new Date().toISOString(),
+      }));
     } catch {
       // Fall back cleanly to memory buffer if table is not created yet
     }

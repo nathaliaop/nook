@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { fetchAllPagedRows } from "@/lib/supabase/sync";
 import {
   createSupabaseAdminClient,
   inferKoreaderCardLanguage,
@@ -55,19 +56,25 @@ export async function POST(req: Request) {
     targetUserId = user.id;
   }
 
-  const { data: rows, error: loadError } = await admin
-    .from("koreader_cards")
-    .select("*")
-    .eq("user_id", targetUserId)
-    .eq("language_locked", false)
-    .is("deleted_at", null);
-
-  if (loadError) {
-    console.error("[vocab-sync] Failed to load koreader cards for reclassify:", loadError.message);
+  let cards: KoreaderCardRow[];
+  try {
+    cards = await fetchAllPagedRows<KoreaderCardRow>((from, to) =>
+      admin
+        .from("koreader_cards")
+        .select("*")
+        .eq("user_id", targetUserId)
+        .eq("language_locked", false)
+        .is("deleted_at", null)
+        .order("external_id", { ascending: true })
+        .range(from, to)
+    );
+  } catch (loadError) {
+    console.error(
+      "[vocab-sync] Failed to load koreader cards for reclassify:",
+      loadError instanceof Error ? loadError.message : String(loadError)
+    );
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
-
-  const cards = (rows ?? []) as KoreaderCardRow[];
   const changes: Array<{ external_id: string; word: string; from: string; to: string }> = [];
   const nowIso = new Date().toISOString();
 

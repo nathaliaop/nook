@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateKoreaderExamplesBatchWithAi } from "@/lib/ai/openrouter";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { fetchAllPagedRows } from "@/lib/supabase/sync";
 import {
   createSupabaseAdminClient,
   resolveAdminUserId,
@@ -71,19 +72,25 @@ export async function POST(req: Request) {
     // Empty or non-JSON body uses default batchSize
   }
 
-  const { data: rows, error: loadError } = await admin
-    .from("koreader_cards")
-    .select("*")
-    .eq("user_id", targetUserId)
-    .is("deleted_at", null)
-    .order("looked_up_at", { ascending: false });
-
-  if (loadError) {
-    console.error("[vocab-sync] Failed to load koreader cards for example backfill:", loadError.message);
+  let allCards: KoreaderCardRow[];
+  try {
+    allCards = await fetchAllPagedRows<KoreaderCardRow>((from, to) =>
+      admin
+        .from("koreader_cards")
+        .select("*")
+        .eq("user_id", targetUserId)
+        .is("deleted_at", null)
+        .order("looked_up_at", { ascending: false })
+        .order("external_id", { ascending: true })
+        .range(from, to)
+    );
+  } catch (loadError) {
+    console.error(
+      "[vocab-sync] Failed to load koreader cards for example backfill:",
+      loadError instanceof Error ? loadError.message : String(loadError)
+    );
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
-
-  const allCards = (rows ?? []) as KoreaderCardRow[];
   const isFrenchCard = (card: KoreaderCardRow) =>
     card.language.toLowerCase() === "fr" || card.language.toLowerCase().startsWith("fr-");
 
@@ -131,6 +138,7 @@ export async function POST(req: Request) {
     if (!out?.example?.trim() && !out?.nativeDefinition?.trim()) continue;
 
     const nextContext = {
+      ...(card.context ?? {}),
       before: card.context?.before ?? null,
       highlight: card.context?.highlight ?? null,
       after: card.context?.after ?? null,
