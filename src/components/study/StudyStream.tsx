@@ -922,6 +922,9 @@ export function StudyStream() {
       wasSavedMode: effectiveSavedMode,
       triggeredDayComplete: willTriggerDayComplete,
     });
+    if (effectiveSavedMode && visibleSavedItems.length <= 1) {
+      setSavedMode(false);
+    }
     advance(false);
   }, [
     advance,
@@ -1118,7 +1121,12 @@ export function StudyStream() {
     ) {
       return;
     }
-    if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
+    if (
+      isCounterCloze ||
+      (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read")
+    ) {
+      return;
+    }
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
@@ -1144,6 +1152,7 @@ export function StudyStream() {
     cardStep,
     currentItem,
     hydrated,
+    isCounterCloze,
     revealed,
   ]);
 
@@ -1151,6 +1160,22 @@ export function StudyStream() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
+
+      if (e.key === "Escape") {
+        if (editModalOpen) {
+          e.preventDefault();
+          setEditModalOpen(false);
+          return;
+        }
+        if (cardMenuOpen) {
+          e.preventDefault();
+          setCardMenuOpen(false);
+          return;
+        }
+      }
+
+      if (editModalOpen || cardMenuOpen) return;
+
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -1163,7 +1188,7 @@ export function StudyStream() {
       }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (lastSkippedUndo || lastRepUndo) {
+        if (!askOpen && (lastSkippedUndo || lastRepUndo)) {
           e.preventDefault();
           handleUndo();
         }
@@ -1226,7 +1251,9 @@ export function StudyStream() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     askOpen,
+    cardMenuOpen,
     currentItem,
+    editModalOpen,
     handleContinueAutoGraded,
     handleGrade,
     handleUndo,
@@ -1539,6 +1566,12 @@ export function StudyStream() {
   const handleCantSpeakNow = () => {
     stopAllAudio();
     snoozeSpeakOneHour();
+    if (
+      effectiveSavedMode &&
+      !visibleSavedItems.some((item) => item.exerciseType !== "speak")
+    ) {
+      setSavedMode(false);
+    }
     setCursor(0);
     setCardStep((s) => s + 1);
     resetLocalCard();
@@ -1548,6 +1581,12 @@ export function StudyStream() {
   const handleCantListenNow = () => {
     stopAllAudio();
     snoozeListenOneHour();
+    if (
+      effectiveSavedMode &&
+      !visibleSavedItems.some((item) => item.exerciseType !== "listen")
+    ) {
+      setSavedMode(false);
+    }
     setCursor(0);
     setCardStep((s) => s + 1);
     resetLocalCard();
@@ -2742,43 +2781,6 @@ export function StudyStream() {
                                   {p.meaning}
                                 </div>
                               )}
-                            </div>
-                          );
-                        })()}
-                        {(() => {
-                          const counterGuide = JP_COUNTER_GUIDES[currentItem.id];
-                          if (!counterGuide) return null;
-                          return (
-                            <div className="space-y-2 pt-1.5">
-                              <div className="text-xs text-[var(--nook-ink-muted)]">
-                                {locale === "pt"
-                                  ? `Ex.: ${counterGuide.examplesPt}`
-                                  : `e.g. ${counterGuide.examplesEn}`}
-                              </div>
-                              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
-                                {counterGuide.forms.map((form) => (
-                                  <button
-                                    key={form.num}
-                                    type="button"
-                                    onClick={() => speakText(form.reading, "JP")}
-                                    title={
-                                      locale === "pt"
-                                        ? `Ouvir ${form.reading}`
-                                        : `Listen to ${form.reading}`
-                                    }
-                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-[var(--nook-accent)] ${
-                                      form.irregular
-                                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
-                                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                                    }`}
-                                  >
-                                    <span className="font-mono text-[10px] opacity-70 tabular-nums">
-                                      {form.num}
-                                    </span>
-                                    <span>{form.reading}</span>
-                                  </button>
-                                ))}
-                              </div>
                             </div>
                           );
                         })()}

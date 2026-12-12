@@ -42,7 +42,6 @@ import {
   isBotanicalSpeciesId,
 } from "@/lib/garden";
 import {
-  DEFAULT_READING_PROGRESS,
   hasAnyReadingProgress,
   sanitizeReadingProgress,
   type ReadingProgressState,
@@ -873,7 +872,7 @@ export async function loadOrBootstrapCloudState(
               chapterProgress: readingProgressOutcome.row.chapter_progress,
               completedChapters: readingProgressOutcome.row.completed_chapters,
             })
-          : { ...DEFAULT_READING_PROGRESS };
+          : sanitizeReadingProgress(null);
       }
       if (customReadingsOutcome.available) {
         customReadings = cloudCustomReadings;
@@ -882,12 +881,20 @@ export async function loadOrBootstrapCloudState(
     }
   }
 
-  // Backfill any device-local Reader saved words that were created before cloud sync existed
+  // Only backfill device-local Reader saved words on initial migration when the cloud
+  // table has no reader vocab rows yet and no reading progress exists in cloud;
+  // afterwards cloud is authoritative so deletions on another device propagate cleanly.
   const cloudVocabIds = new Set(cloudReaderVocab.map((i) => i.id));
-  const unsyncedLocalReaderVocab = localState.extraItems.filter(
-    (item) => item.id.startsWith("read-vocab-") && !cloudVocabIds.has(item.id)
-  );
-  if (customReadingsOutcome.available && unsyncedLocalReaderVocab.length > 0) {
+  const shouldBackfillLocalReaderVocab =
+    customReadingsOutcome.available &&
+    cloudReaderVocab.length === 0 &&
+    !readingProgressOutcome.row;
+  const unsyncedLocalReaderVocab = shouldBackfillLocalReaderVocab
+    ? localState.extraItems.filter(
+        (item) => item.id.startsWith("read-vocab-") && !cloudVocabIds.has(item.id)
+      )
+    : [];
+  if (unsyncedLocalReaderVocab.length > 0) {
     await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {});
   }
   const mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
@@ -1201,6 +1208,7 @@ export async function upsertUserSettings(
       | "priorityLessonId"
       | "deskDrafts"
       | Array<"savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts">;
+    replaceStudyCalendarDate?: string;
   }
 ) {
   const row: Record<string, unknown> = {
@@ -1277,10 +1285,20 @@ export async function upsertUserSettings(
             .maybeSingle();
           if (!readErr && cloudRow) {
             if (needCalendarMerge && cloudRow.study_calendar) {
-              partialRow.study_calendar = mergeStudyCalendarLogs(
+              const localCal = sanitizeStudyCalendarLog(settings.studyCalendar);
+              const mergedCal = mergeStudyCalendarLogs(
                 sanitizeStudyCalendarLog(cloudRow.study_calendar),
-                sanitizeStudyCalendarLog(settings.studyCalendar)
+                localCal
               );
+              const replaceDate = options?.replaceStudyCalendarDate;
+              if (replaceDate) {
+                if (localCal[replaceDate]) {
+                  mergedCal[replaceDate] = localCal[replaceDate];
+                } else {
+                  delete mergedCal[replaceDate];
+                }
+              }
+              partialRow.study_calendar = mergedCal;
             }
             if (needSavedMerge && options?.savedForLaterField && "saved_for_later" in cloudRow) {
               const fields = new Set(
@@ -1754,8 +1772,15 @@ export async function replayOfflineMutation(
         userId,
         mutation.settings,
         mutation.columns,
-        mutation.savedForLaterField
-          ? { savedForLaterField: mutation.savedForLaterField }
+        mutation.savedForLaterField || mutation.replaceStudyCalendarDate
+          ? {
+              ...(mutation.savedForLaterField
+                ? { savedForLaterField: mutation.savedForLaterField }
+                : {}),
+              ...(mutation.replaceStudyCalendarDate
+                ? { replaceStudyCalendarDate: mutation.replaceStudyCalendarDate }
+                : {}),
+            }
           : undefined
       );
       return;

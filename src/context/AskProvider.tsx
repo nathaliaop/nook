@@ -304,6 +304,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const askLogsSyncInFlightRef = useRef(false);
   const lastAskLogsSyncMsRef = useRef(0);
   const activeAskUserIdRef = useRef<string | null>(null);
+  const localAskMutationEpochRef = useRef(0);
 
   const syncAskLogsFromCloud = useCallback(
     async (userId: string, options?: { force?: boolean }) => {
@@ -316,9 +317,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (!client) return;
 
       askLogsSyncInFlightRef.current = true;
+      const pullEpoch = localAskMutationEpochRef.current;
       try {
         const res = await fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS);
-        if (activeAskUserIdRef.current !== userId || !res.tableAvailable) return;
+        if (
+          activeAskUserIdRef.current !== userId ||
+          !res.tableAvailable ||
+          localAskMutationEpochRef.current !== pullEpoch
+        ) {
+          return;
+        }
         lastAskLogsSyncMsRef.current = Date.now();
         const currentLocal = localAskLogsRef.current;
 
@@ -507,6 +515,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         messages: cleanMessages,
       });
       askLogsRef.current = nextLogs;
+      localAskMutationEpochRef.current += 1;
       saveAskLogs(trimAskLogsForLocalCache(nextLogs));
 
       const savedEntry = nextLogs.find((l) => l.id === logId);
@@ -530,6 +539,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setOlderRemoteLogs((prev) =>
         prev.some((l) => l.id === logId) ? toggleAskLogStar(prev, logId) : prev
       );
+      localAskMutationEpochRef.current += 1;
       saveAskLogs(trimAskLogsForLocalCache(nextLogs));
 
       const updated = nextLogs.find((l) => l.id === logId);
@@ -556,6 +566,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       );
       const trimmed = trimAskLogsForLocalCache(nextLogs);
       localAskLogsRef.current = trimmed;
+      localAskMutationEpochRef.current += 1;
       saveAskLogs(trimmed);
 
       const updated = nextLogs.find((l) => l.id === logId);
@@ -579,6 +590,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setOlderRemoteLogs((prev) =>
         prev.some((l) => l.id === logId) ? deleteAskLogEntry(prev, logId) : prev
       );
+      localAskMutationEpochRef.current += 1;
       saveAskLogs(trimAskLogsForLocalCache(nextLogs));
 
       const userId = cloudUser?.id;

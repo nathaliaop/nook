@@ -750,20 +750,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           if (localMutationEpochRef.current === pullEpoch) {
             if (Object.keys(res.statePatch).length > 0) {
               setState((prev) => {
-                const patchedExtra = res.statePatch.extraItems
-                  ? (() => {
-                      const cloudIds = new Set(res.statePatch.extraItems.map((i) => i.id));
-                      const localReadVocab = prev.extraItems.filter(
-                        (i) => i.id.startsWith("read-vocab-") && !cloudIds.has(i.id)
-                      );
-                      return [...localReadVocab, ...res.statePatch.extraItems];
-                    })()
-                  : prev.extraItems;
                 const next = applyWeeklyCreditAccrual(
                   {
                     ...prev,
                     ...res.statePatch,
-                    extraItems: patchedExtra,
+                    extraItems: res.statePatch.extraItems ?? prev.extraItems,
                     settings: {
                       ...prev.settings,
                       ...(res.statePatch.settings ?? {}),
@@ -811,15 +802,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                     m.kind === "upsert_custom_reading"
                 )
                 .map((m) => m.reading);
-              const cloudIds = new Set(res.customReadings.map((r) => r.id));
-              const mergedCustomReadings = [
-                ...queuedReadings.filter((r) => !cloudIds.has(r.id)),
-                ...res.customReadings,
-              ];
-              customReadingsRef.current = mergedCustomReadings;
-              setCustomReadings(mergedCustomReadings);
+              if (localMutationEpochRef.current === pullEpoch) {
+                const cloudIds = new Set(res.customReadings.map((r) => r.id));
+                const mergedCustomReadings = [
+                  ...queuedReadings.filter((r) => !cloudIds.has(r.id)),
+                  ...res.customReadings,
+                ];
+                customReadingsRef.current = mergedCustomReadings;
+                setCustomReadings(mergedCustomReadings);
+              }
             }
-            if (res.customVideos) {
+            if (res.customVideos && localMutationEpochRef.current === pullEpoch) {
               customVideosRef.current = res.customVideos;
               setCustomVideos(res.customVideos);
             }
@@ -1889,15 +1882,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nowIso = now.toISOString();
     const baseReverted = applyRepUndo(stateRef.current, snap);
     const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, now);
+    const sameDayPrev = snap.prevDailyEffort.studyDate === snapDate;
     const prevCalDay = baseReverted.settings.studyCalendar?.[snapDate];
     let revertedState = baseReverted;
     let calendarChanged = false;
     if (prevCalDay) {
-      const prevGoal = Boolean(snap.prevDailyEffort.dailyStageAwarded);
+      const prevGoal = sameDayPrev ? Boolean(snap.prevDailyEffort.dailyStageAwarded) : false;
+      const prevEffort = sameDayPrev ? snap.prevDailyEffort.effortPoints : 0;
       const nextCardsReviewed = Math.max(0, (prevCalDay.cardsReviewed ?? 0) - 1);
       if (
         prevCalDay.dailyGoalReached !== prevGoal ||
-        prevCalDay.cardsReviewed !== nextCardsReviewed
+        prevCalDay.cardsReviewed !== nextCardsReviewed ||
+        prevCalDay.effortPoints !== prevEffort
       ) {
         calendarChanged = true;
         revertedState = {
@@ -1908,6 +1904,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               ...baseReverted.settings.studyCalendar,
               [snapDate]: {
                 ...prevCalDay,
+                effortPoints: prevEffort,
                 cardsReviewed: nextCardsReviewed,
                 dailyGoalReached: prevGoal,
               },
@@ -1921,6 +1918,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: snap.prevDailyEffort },
+      ...(!sameDayPrev
+        ? [
+            {
+              id: createUuid(),
+              createdAt: nowIso,
+              kind: "upsert_effort" as const,
+              effort: { studyDate: snapDate, effortPoints: 0, dailyStageAwarded: false },
+            },
+          ]
+        : []),
       { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: snap.prevGardenActive },
       snap.prevReviewState
         ? { id: createUuid(), createdAt: nowIso, kind: "upsert_reviews", reviews: [snap.prevReviewState] }
@@ -1933,6 +1940,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: revertedState.settings,
         columns: ["study_calendar"],
+        replaceStudyCalendarDate: snapDate,
       });
     }
     if (snap.createdGraduationBloomId) {
@@ -2167,6 +2175,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["study_calendar"],
+        replaceStudyCalendarDate: today,
       });
     }
     persistCloudMutations(mutations);
@@ -3414,6 +3423,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
+            replaceStudyCalendarDate: today,
           },
         ]);
         return;
@@ -3569,6 +3579,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
+            replaceStudyCalendarDate: today,
           },
         ]);
         return;
@@ -3708,6 +3719,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
+            replaceStudyCalendarDate: today,
           },
         ]);
         return;

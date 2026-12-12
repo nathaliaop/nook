@@ -757,7 +757,18 @@ export function AskDrawer() {
   useEffect(() => {
     if (!askOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
+      if (e.key !== "Escape") return;
+      if (renamingLogId !== null) {
+        e.preventDefault();
+        setRenamingLogId(null);
+        return;
+      }
+      if (menuLogId !== null) {
+        e.preventDefault();
+        setMenuLogId(null);
+        return;
+      }
+      handleClose();
     };
     window.addEventListener("keydown", onKeyDown);
     const timer = window.setTimeout(() => {
@@ -769,7 +780,7 @@ export function AskDrawer() {
       window.removeEventListener("keydown", onKeyDown);
       window.clearTimeout(timer);
     };
-  }, [askOpen, handleClose]);
+  }, [askOpen, handleClose, menuLogId, renamingLogId]);
 
   // Freeze the underlying page at its exact reading scroll position while Ask nook is open
   // so mobile keyboard opening or sheet scrolling never nudges the text behind it.
@@ -918,8 +929,6 @@ export function AskDrawer() {
                     onClick={() => {
                       setMenuLogId(null);
                       setRenamingLogId(null);
-                      setOpenedHistoryLogId(null);
-                      setHistoryContextExpanded(false);
                       setShowLogs(false);
                     }}
                     aria-label={isPt ? "Voltar para a conversa" : "Back to chat"}
@@ -1281,7 +1290,7 @@ export function AskDrawer() {
                     </div>
                   </div>
 
-                  {tabLogs.length >= 8 && (
+                  {(tabLogs.length >= 8 || logSearch.trim().length > 0) && (
                     <div className="relative">
                       <svg
                         className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nook-ink-subtle)]"

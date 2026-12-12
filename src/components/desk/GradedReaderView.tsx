@@ -918,6 +918,8 @@ export function GradedReaderView({
     };
   }, [teardownMp3]);
 
+  const lookupReqIdRef = useRef(0);
+
   // Dismiss word popover or custom sentence selection on outside tap
   useEffect(() => {
     if (!activePopover && !selectionAction) return;
@@ -925,6 +927,7 @@ export function GradedReaderView({
       const target = e.target as HTMLElement | null;
       if (activePopover) {
         if (!target?.closest("[data-nook-word-popover]") && !target?.closest("ruby, button")) {
+          lookupReqIdRef.current += 1;
           setActivePopover(null);
         }
       }
@@ -997,7 +1000,6 @@ export function GradedReaderView({
   };
 
   const wordLookupCacheRef = useRef<Map<string, WordDefinitionEntry>>(new Map());
-  const lookupReqIdRef = useRef(0);
 
   const [copiedSelection, setCopiedSelection] = useState(false);
   const longPressRef = useRef<{
@@ -1173,12 +1175,16 @@ export function GradedReaderView({
     cancelLongPress();
     const startX = e.clientX;
     const startY = e.clientY;
-    const timer = window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
       longPressRef.current = null;
       suppressNextClickRef.current = true;
-      window.setTimeout(() => {
-        suppressNextClickRef.current = false;
-      }, 450);
+      const clearSuppression = () => {
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 120);
+      };
+      window.addEventListener("pointerup", clearSuppression, { once: true });
+      window.addEventListener("pointercancel", clearSuppression, { once: true });
 
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try {
@@ -1196,6 +1202,7 @@ export function GradedReaderView({
       const maxLeft = box ? Math.max(8, box.width - 252) : 12;
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
+      lookupReqIdRef.current += 1;
       setActivePopover(null);
       setCopiedSelection(false);
       setSelectionAction({
@@ -1393,6 +1400,7 @@ export function GradedReaderView({
     setMp3Duration(0);
     setAudioEngine("tts");
     setChunkIdx(0);
+    lookupReqIdRef.current += 1;
     setActivePopover(null);
     setSelectionAction(null);
     const clamped = Math.min(Math.max(0, nextIdx), totalChapters - 1);
@@ -1907,7 +1915,10 @@ export function GradedReaderView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActivePopover(null)}
+                    onClick={() => {
+                      lookupReqIdRef.current += 1;
+                      setActivePopover(null);
+                    }}
                     aria-label={t.common.close}
                     className="text-sm leading-none text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                   >
