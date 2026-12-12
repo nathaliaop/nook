@@ -51,6 +51,7 @@ export interface CounterClozeStep {
 export interface CounterClozeProgress {
   stepIndex: number;
   cycledOnce: boolean;
+  cycleCount?: number;
 }
 
 /**
@@ -724,14 +725,50 @@ export function isCounterClozeItem(itemId: string | undefined): boolean {
   return Boolean(itemId && itemId in JP_COUNTER_GUIDES);
 }
 
+/**
+ * Deterministic Fisher-Yates shuffle keyed by `(itemId, cycleCount)` so each
+ * counter drills all numbers in its set in a shuffled order without repeats,
+ * and automatically reshuffles on each new cycle.
+ */
+export function getShuffledCounterOrder(
+  itemId: string,
+  testNums: string[],
+  cycleCount = 0
+): string[] {
+  const result = [...testNums];
+  if (result.length <= 1) return result;
+
+  const seedInput = `${itemId}#${Math.max(0, Math.floor(cycleCount))}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedInput.length; i += 1) {
+    h ^= seedInput.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let state = h >>> 0;
+  const nextRand = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export function getCounterClozeStep(
   itemId: string,
-  stepIndex: number
+  stepIndex: number,
+  cycleCount = 0
 ): CounterClozeStep | null {
   const guide = JP_COUNTER_GUIDES[itemId];
   if (!guide || guide.testNums.length === 0) return null;
-  const safeIdx = ((Math.floor(stepIndex) % guide.testNums.length) + guide.testNums.length) % guide.testNums.length;
-  const num = guide.testNums[safeIdx];
+  const order = getShuffledCounterOrder(itemId, guide.testNums, cycleCount);
+  const safeIdx = ((Math.floor(stepIndex) % order.length) + order.length) % order.length;
+  const num = order[safeIdx];
   const form = guide.forms.find((f) => f.num === num);
   if (!form) return null;
 
@@ -760,37 +797,47 @@ export function getCounterClozeStep(
     hintPt,
     stepIndex: safeIdx,
     stepNumber: safeIdx + 1,
-    totalSteps: guide.testNums.length,
+    totalSteps: order.length,
     irregular: Boolean(form.irregular),
   };
 }
 
 export function readCounterClozeProgress(itemId: string): CounterClozeProgress {
   if (typeof window === "undefined") {
-    return { stepIndex: 0, cycledOnce: false };
+    return { stepIndex: 0, cycledOnce: false, cycleCount: 0 };
   }
   try {
     const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
-    if (!raw) return { stepIndex: 0, cycledOnce: false };
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const entry = parsed?.[itemId] as { stepIndex?: unknown; cycledOnce?: unknown } | undefined;
+    if (!raw) return { stepIndex: 0, cycledOnce: false, cycleCount: 0 };
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { stepIndex: 0, cycledOnce: false, cycleCount: 0 };
+    }
+    const entry = (parsed as Record<string, unknown>)[itemId] as
+      | { stepIndex?: unknown; cycledOnce?: unknown; cycleCount?: unknown }
+      | undefined;
     const stepIndex =
       typeof entry?.stepIndex === "number" && Number.isInteger(entry.stepIndex) && entry.stepIndex >= 0
         ? entry.stepIndex
         : 0;
+    const cycleCount =
+      typeof entry?.cycleCount === "number" && Number.isInteger(entry.cycleCount) && entry.cycleCount >= 0
+        ? entry.cycleCount
+        : 0;
     return {
       stepIndex,
       cycledOnce: Boolean(entry?.cycledOnce),
+      cycleCount,
     };
   } catch {
-    return { stepIndex: 0, cycledOnce: false };
+    return { stepIndex: 0, cycledOnce: false, cycleCount: 0 };
   }
 }
 
 export function advanceCounterClozeProgress(itemId: string): CounterClozeProgress {
   const guide = JP_COUNTER_GUIDES[itemId];
   if (!guide || guide.testNums.length === 0) {
-    return { stepIndex: 0, cycledOnce: true };
+    return { stepIndex: 0, cycledOnce: true, cycleCount: 0 };
   }
   const current = readCounterClozeProgress(itemId);
   const nextRaw = current.stepIndex + 1;
@@ -798,11 +845,16 @@ export function advanceCounterClozeProgress(itemId: string): CounterClozeProgres
   const next: CounterClozeProgress = {
     stepIndex: wrapped ? 0 : nextRaw,
     cycledOnce: current.cycledOnce || wrapped,
+    cycleCount: (current.cycleCount ?? 0) + (wrapped ? 1 : 0),
   };
   if (typeof window !== "undefined") {
     try {
       const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
-      const map = raw ? (JSON.parse(raw) as Record<string, CounterClozeProgress>) : {};
+      const parsed = raw ? (JSON.parse(raw) as unknown) : {};
+      const map: Record<string, CounterClozeProgress> =
+        parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? (parsed as Record<string, CounterClozeProgress>)
+          : {};
       map[itemId] = next;
       window.localStorage.setItem(COUNTER_CLOZE_PROGRESS_KEY, JSON.stringify(map));
     } catch {

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   getCounterClozeStep,
+  getShuffledCounterOrder,
   isCounterClozeItem,
   JP_COUNTER_GUIDES,
 } from "@/data/jp-counters";
 import { gradeBinaryReview } from "@/lib/fsrs";
 
 describe("JP Counter Cloze progression", () => {
-  it("resolves valid Cloze steps for every test number across all 26 counter and numeral cards", () => {
+  it("resolves valid shuffled Cloze steps covering every test number without repeats across all 26 cards", () => {
     const ids = Object.keys(JP_COUNTER_GUIDES);
     expect(ids.length).toBe(26);
 
@@ -24,50 +25,62 @@ describe("JP Counter Cloze progression", () => {
         }
       }
 
+      const seenNums = new Set<string>();
       for (let i = 0; i < guide.testNums.length; i += 1) {
-        const step = getCounterClozeStep(id, i);
+        const step = getCounterClozeStep(id, i, 0);
         expect(step).not.toBeNull();
-        expect(step!.num).toBe(guide.testNums[i]);
+        seenNums.add(step!.num);
         expect(step!.reading.length).toBeGreaterThan(0);
         expect(step!.acceptedAnswers).toContain(step!.reading);
         expect(step!.acceptedAnswers).toContain(step!.displayKanji);
         expect(step!.stepNumber).toBe(i + 1);
         expect(step!.totalSteps).toBe(guide.testNums.length);
       }
+      expect(seenNums.size).toBe(guide.testNums.length);
+      for (const expectedNum of guide.testNums) {
+        expect(seenNums.has(expectedNum)).toBe(true);
+      }
     }
+
+    // Order is actually shuffled and changes across cycles
+    const koId = "mnn-34-v-counter-ko-2ed";
+    const koNums = JP_COUNTER_GUIDES[koId].testNums;
+    const cycle0 = getShuffledCounterOrder(koId, koNums, 0);
+    const cycle1 = getShuffledCounterOrder(koId, koNums, 1);
+    expect(cycle0).not.toEqual(koNums);
+    expect(cycle1).not.toEqual(cycle0);
   });
 
   it("includes MNN appendix special readings for ー歳, ー日, 百, and 千", () => {
-    const saiGuide = JP_COUNTER_GUIDES["mnn-1-v-years-old-18"];
-    const sai20Idx = saiGuide.testNums.indexOf("20");
-    expect(sai20Idx).toBeGreaterThan(-1);
-    expect(getCounterClozeStep("mnn-1-v-years-old-18", sai20Idx)?.reading).toBe("はたち");
+    const findStepByNum = (id: string, num: string) => {
+      const guide = JP_COUNTER_GUIDES[id];
+      const order = getShuffledCounterOrder(id, guide.testNums, 0);
+      const idx = order.indexOf(num);
+      expect(idx).toBeGreaterThan(-1);
+      return getCounterClozeStep(id, idx, 0);
+    };
+
+    expect(findStepByNum("mnn-1-v-years-old-18", "20")?.reading).toBe("はたち");
 
     const nichiId = "mnn-5-v-th-day-of-the-month--48";
-    const nichiGuide = JP_COUNTER_GUIDES[nichiId];
     for (const [num, reading] of [
       ["14", "じゅうよっか"],
       ["20", "はつか"],
       ["24", "にじゅうよっか"],
     ] as const) {
-      const idx = nichiGuide.testNums.indexOf(num);
-      expect(idx).toBeGreaterThan(-1);
-      expect(getCounterClozeStep(nichiId, idx)?.reading).toBe(reading);
+      expect(findStepByNum(nichiId, num)?.reading).toBe(reading);
     }
 
     // Irregular hundreds and thousands
-    const hyakuGuide = JP_COUNTER_GUIDES["mnn-3-v-hundred-34"];
-    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("300"))?.reading).toBe("さんびゃく");
-    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("600"))?.reading).toBe("ろっぴゃく");
-    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("800"))?.reading).toBe("はっぴゃく");
+    expect(findStepByNum("mnn-3-v-hundred-34", "300")?.reading).toBe("さんびゃく");
+    expect(findStepByNum("mnn-3-v-hundred-34", "600")?.reading).toBe("ろっぴゃく");
+    expect(findStepByNum("mnn-3-v-hundred-34", "800")?.reading).toBe("はっぴゃく");
 
-    const senGuide = JP_COUNTER_GUIDES["mnn-3-v-thousand-35"];
-    expect(getCounterClozeStep("mnn-3-v-thousand-35", senGuide.testNums.indexOf("3000"))?.reading).toBe("さんぜん");
-    expect(getCounterClozeStep("mnn-3-v-thousand-35", senGuide.testNums.indexOf("8000"))?.reading).toBe("はっせん");
+    expect(findStepByNum("mnn-3-v-thousand-35", "3000")?.reading).toBe("さんぜん");
+    expect(findStepByNum("mnn-3-v-thousand-35", "8000")?.reading).toBe("はっせん");
 
     // 10個 accepts both じゅっこ and じっこ
-    const koGuide = JP_COUNTER_GUIDES["mnn-34-v-counter-ko-2ed"];
-    const ko10Step = getCounterClozeStep("mnn-34-v-counter-ko-2ed", koGuide.testNums.indexOf("10"));
+    const ko10Step = findStepByNum("mnn-34-v-counter-ko-2ed", "10");
     expect(ko10Step?.acceptedAnswers).toContain("じゅっこ");
     expect(ko10Step?.acceptedAnswers).toContain("じっこ");
   });

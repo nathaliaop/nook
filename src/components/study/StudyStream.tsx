@@ -585,7 +585,7 @@ export function StudyStream() {
   const counterClozeStep = useMemo(() => {
     if (!currentItem || !isCounterClozeItem(currentItem.id)) return null;
     const progress = readCounterClozeProgress(currentItem.id);
-    return getCounterClozeStep(currentItem.id, progress.stepIndex);
+    return getCounterClozeStep(currentItem.id, progress.stepIndex, progress.cycleCount);
     // Re-read localStorage step whenever cardStep advances
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentItem?.id, cardStep]);
