@@ -141,6 +141,30 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-32-v-cough-21": "せきが出る",
   "mnn-17-v-fever-20": "熱が出る",
 
+  // たつ (elapse time vs 立つ stand up)
+  "mnn-34-v-tatsu-time-2ed": "三年がたつ",
+
+  // Additional audited homophone / polysemy disambiguations
+  "mnn-35-v-saa-35-2ed": "さあ、分かりません",
+  "mnn-14-v-again-37": "また会いましょう",
+  "mnn-39-v-also-moreover-2ed": "また、日本語も話せます",
+  "mnn-44-v-mnn-44-v-mata-furthermore-2ed": "また、日本語も話せます",
+  "mnn-29-v-turn-on-come-on-a-li-3": "電気がつく",
+  "mnn-30-v-put-up-post-paste-1": "ポスターをはる",
+  "mnn-29-v-wipe-16": "テーブルをふく",
+  "mnn-17-v-a-cold-33": "かぜをひく",
+  "mnn-50-v-to-be-humble-equivalen-2": "ここにおります",
+  "mnn-43-v-to-run-out-be-used-up-8": "お金がなくなる",
+  "mnn-30-v-hang-2": "壁に絵を掛ける",
+  "mnn-38-v-to-lock-with-a-key-7": "かぎを掛ける",
+  "mnn-49-v-to-sit-on-a-chair-3": "いすに掛ける",
+  "mnn-7-v-to-cut-slice-1": "紙を切る",
+  "mnn-38-v-to-turn-off-power-swit-6": "電源を切る",
+  "mnn-16-v-to-put-in-insert-5": "かばんに入れる",
+  "mnn-38-v-to-turn-on-power-switc-5": "スイッチを入れる",
+  "mnn-27-v-attach-put-on-someth-37": "名札を付ける",
+  "mnn-35-v-to-draw-a-circle-mark-4": "丸を付ける",
+
   // Object counters — canonical Japanese anchor noun on card front
   "mnn-34-v-counter-ko-2ed": "卵",
   "mnn-40-v-counter-for-small-obje-28": "卵",
