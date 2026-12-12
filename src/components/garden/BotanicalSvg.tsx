@@ -125,16 +125,14 @@ export function StageBotanicalSvg({
  */
 export function SpecimenSvg({
   speciesId,
-  tier,
-  condensed = false,
+  tier = 1,
   className = "w-16 h-16",
 }: {
   speciesId: BotanicalSpeciesId;
   tier?: CondenseTier;
-  condensed?: boolean;
   className?: string;
 }) {
-  const t: CondenseTier = tier ?? (condensed ? 2 : 1);
+  const t: CondenseTier = tier;
 
   switch (speciesId) {
     // ==================== JAPANESE FLORA ====================

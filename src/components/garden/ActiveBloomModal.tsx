@@ -60,6 +60,12 @@ export function ActiveBloomModal() {
     snoozedSignature !== bloomSignature;
 
   useEffect(() => {
+    const onOpenPicker = () => setSnoozedSignature(null);
+    window.addEventListener("nook:open-bloom-picker", onOpenPicker);
+    return () => window.removeEventListener("nook:open-bloom-picker", onOpenPicker);
+  }, []);
+
+  useEffect(() => {
     if (!isVisible) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

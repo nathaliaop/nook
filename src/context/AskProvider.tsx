@@ -410,6 +410,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         oldestUpdatedAt,
         LOCAL_CACHE_RECENT_ASK_LOGS
       );
+      if (activeAskUserIdRef.current !== userId) return;
       if (res.logs.length > 0) {
         setOlderRemoteLogs((prev) => mergeAskLogs(prev, res.logs));
       }
@@ -417,7 +418,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.error("[ask-logs] load older failed:", err);
     } finally {
-      setLoadingOlderLogs(false);
+      if (activeAskUserIdRef.current === userId) {
+        setLoadingOlderLogs(false);
+      }
     }
   }, [cloudUser?.id, hasMoreOlderLogs, loadingOlderLogs]);
 

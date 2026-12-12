@@ -156,11 +156,16 @@ export default function SettingsPage() {
           else if (act.kind === "watch") calendarWatches += 1;
         }
       }
+      const completedReadIds = readingProgress.completedIds.filter(
+        (id) => !id.startsWith("watch:")
+      );
+      const completedWatchCount =
+        readingProgress.completedIds.length - completedReadIds.length;
       const completedReadingCount =
-        readingProgress.completedIds.length +
+        completedReadIds.length +
         Object.entries(readingProgress.completedChapters).reduce(
           (sum, [id, chapters]) =>
-            readingProgress.completedIds.includes(id) ? sum : sum + chapters.length,
+            completedReadIds.includes(id) ? sum : sum + chapters.length,
           0
         );
       const summary = {
@@ -170,7 +175,7 @@ export default function SettingsPage() {
         essays: state.compositions.filter((c) => !c.prompt.startsWith("[Chat] ")).length,
         voiceChats: state.compositions.filter((c) => c.prompt.startsWith("[Chat] ")).length,
         reads: Math.max(completedReadingCount, calendarReads),
-        watches: calendarWatches,
+        watches: Math.max(completedWatchCount, calendarWatches),
       };
       const res = await fetch("/api/backup/email", {
         method: "POST",
@@ -734,7 +739,7 @@ export default function SettingsPage() {
             {weeklyDocSyncEligible && (() => {
               const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
               const detectedTz = getActiveTimezone();
-              const tzShort = hydrated ? getTimezoneShortLabel(new Date(), detectedTz) : "BRT";
+              const tzShort = getTimezoneShortLabel(new Date(), detectedTz);
               const dayLabels = isPt
                 ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
                 : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
