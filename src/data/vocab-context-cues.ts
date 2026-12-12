@@ -136,4 +136,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
 
   // 十分 (enough/sufficient じゅうぶん vs 10 minutes じゅっぷん)
   "mnn-32-v-enough-sufficient-15": "十分な時間",
+
+  // せき (cough vs 席 seat)
+  "mnn-32-v-cough-21": "せきが出る",
 };
