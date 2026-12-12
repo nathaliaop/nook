@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
+import { BUNDLED_READER_VOCAB_ITEMS } from "@/data/bundled-reader-vocab";
 import {
   CURRICULUM_UNITS,
   INITIAL_GARDEN_BLOOMS,
@@ -1267,8 +1268,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const allItems = useMemo(() => {
     void ptItemsReady;
     const validUnitIds = new Set(units.map((u) => u.id));
+    const extraIds = new Set(state.extraItems.map((i) => i.id));
+    const bundledReader = BUNDLED_READER_VOCAB_ITEMS.filter((i) => !extraIds.has(i.id));
     return [
       ...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds),
+      ...bundledReader,
       ...state.extraItems,
     ].map((item) => localizeStudyItem(item, uiLocale));
   }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady]);
