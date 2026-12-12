@@ -329,13 +329,28 @@ export function DayCompleteCard({
       )}
       </div>
       {canUndo && onUndo && (
-        <div className="flex justify-center">
+        <div className="flex items-center pt-0.5">
           <button
             type="button"
             onClick={onUndo}
-            className="text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+            aria-label={t.common.undo}
+            title={`${t.common.undo} (Z)`}
+            className="inline-flex items-center justify-center rounded-lg p-2 -ml-1 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink-muted)]"
           >
-            {locale === "pt" ? "Desfazer último cartão" : "Undo last card"}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
           </button>
         </div>
       )}
