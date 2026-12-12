@@ -83,7 +83,12 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
+            event.waitUntil(
+              caches
+                .open(SHELL_CACHE)
+                .then((cache) => cache.put(req, copy))
+                .catch(() => {})
+            );
           }
           return res;
         })
@@ -113,7 +118,12 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(rscCacheKey, copy));
+            event.waitUntil(
+              caches
+                .open(SHELL_CACHE)
+                .then((cache) => cache.put(rscCacheKey, copy))
+                .catch(() => {})
+            );
           }
           return res;
         })
@@ -145,11 +155,16 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(targetCache).then((cache) => {
-              cache.put(req, copy).then(() => {
-                if (targetCache === STATIC_CACHE) void trimStaticCache();
-              });
-            });
+            event.waitUntil(
+              caches
+                .open(targetCache)
+                .then((cache) =>
+                  cache.put(req, copy).then(() => {
+                    if (targetCache === STATIC_CACHE) return trimStaticCache();
+                  })
+                )
+                .catch(() => {})
+            );
           }
           return res;
         })
@@ -179,31 +194,44 @@ function openOfflineDb() {
 
 async function listQueuedOfflineMutations() {
   const db = await openOfflineDb();
-  const rows = await new Promise((resolve, reject) => {
-    const tx = db.transaction(OFFLINE_STORE_NAME, "readonly");
-    const req = tx.objectStore(OFFLINE_STORE_NAME).getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
-  });
-  return rows.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+  try {
+    const rows = await new Promise((resolve, reject) => {
+      const tx = db.transaction(OFFLINE_STORE_NAME, "readonly");
+      const req = tx.objectStore(OFFLINE_STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    return rows.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+  } finally {
+    db.close();
+  }
 }
 
 async function deleteQueuedOfflineMutations(ids) {
   if (!ids || ids.length === 0) return;
   const db = await openOfflineDb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(OFFLINE_STORE_NAME, "readwrite");
-    const store = tx.objectStore(OFFLINE_STORE_NAME);
-    for (const id of ids) {
-      store.delete(id);
-    }
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(OFFLINE_STORE_NAME, "readwrite");
+      const store = tx.objectStore(OFFLINE_STORE_NAME);
+      for (const id of ids) {
+        store.delete(id);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 async function flushOfflineQueueInSw() {
-  let totalReplayed = 0;
+  // If a foreground tab is visible, let NookProvider own the queue flush to avoid racing replays.
+  const clients = await self.clients.matchAll({ type: "window" });
+  if (clients.some((c) => c.visibilityState === "visible")) {
+    return;
+  }
+
   const maxBatches = 20;
 
   for (let batch = 0; batch < maxBatches; batch += 1) {
@@ -229,20 +257,12 @@ async function flushOfflineQueueInSw() {
     const replayedIds = Array.isArray(data?.replayedIds) ? data.replayedIds : [];
     if (replayedIds.length > 0) {
       await deleteQueuedOfflineMutations(replayedIds);
-      totalReplayed += replayedIds.length;
     }
 
     const remaining = typeof data?.remaining === "number" ? data.remaining : 0;
     if (remaining <= 0) break;
     if (replayedIds.length === 0) {
       throw new Error(`Background sync left ${remaining} mutations pending`);
-    }
-  }
-
-  if (totalReplayed > 0) {
-    const clients = await self.clients.matchAll({ type: "window" });
-    for (const client of clients) {
-      client.postMessage({ type: "nook-bg-sync-complete", replayedCount: totalReplayed });
     }
   }
 }

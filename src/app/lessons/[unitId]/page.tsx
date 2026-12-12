@@ -750,9 +750,13 @@ function LessonRecapContent() {
   useEffect(() => {
     if (locale !== "pt" || ptRecapsReady) return;
     let cancelled = false;
-    void loadLessonRecapPtOverlays().then(() => {
-      if (!cancelled) setPtRecapsReady(true);
-    });
+    void loadLessonRecapPtOverlays()
+      .then(() => {
+        if (!cancelled) setPtRecapsReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPtRecapsReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -853,9 +857,13 @@ function LessonRecapContent() {
   useEffect(() => {
     if (!unit || unit.track !== "mnn") return;
     let cancelled = false;
-    void getLessonKaiwaAudioUrl(unit.id).then((url) => {
-      if (!cancelled) setKaiwaAudio({ unitId: unit.id, url });
-    });
+    void getLessonKaiwaAudioUrl(unit.id)
+      .then((url) => {
+        if (!cancelled) setKaiwaAudio({ unitId: unit.id, url });
+      })
+      .catch(() => {
+        if (!cancelled) setKaiwaAudio({ unitId: unit.id, url: null });
+      });
     return () => {
       cancelled = true;
     };

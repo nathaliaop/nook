@@ -9,6 +9,8 @@ import {
   getUnitMasteryStats,
   getWeakSpots,
   gradeBinaryReview,
+  hydrateCard,
+  isCardDueNow,
   LESSON_ROOTED_THRESHOLD,
   previousIsoDate,
   resolveEffectiveStudyDate,
@@ -1379,22 +1381,21 @@ describe("FSRS binary scheduler & queue", () => {
 
     // 21:59 BRT -> too early
     const beforeCutoff = new Date("2026-12-06T21:59:00-03:00");
-    expect(canStartTomorrowEarly(doneToday, beforeCutoff, 300, tz)).toBe(false);
+    expect(canStartTomorrowEarly(doneToday, beforeCutoff, tz)).toBe(false);
 
     // 22:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
     const atCutoff = new Date("2026-12-06T22:00:00-03:00");
-    expect(canStartTomorrowEarly(doneToday, atCutoff, 300, tz)).toBe(true);
-    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz)).toBe(false);
+    expect(canStartTomorrowEarly(doneToday, atCutoff, tz)).toBe(true);
+    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, tz)).toBe(false);
     expect(
       canStartTomorrowEarly(
         { studyDate: "2026-12-06", effortPoints: 420, dailyStageAwarded: false },
         atCutoff,
-        300,
         tz
       )
     ).toBe(false);
-    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
-    expect(canStartTomorrowEarly(null, atCutoff, 300, tz, { queueEmpty: true })).toBe(true);
+    expect(canStartTomorrowEarly(unfinishedToday, atCutoff, tz, { queueEmpty: true })).toBe(true);
+    expect(canStartTomorrowEarly(null, atCutoff, tz, { queueEmpty: true })).toBe(true);
 
     // Once user starts tomorrow (2026-12-07), effective date stays 2026-12-07 and cannot skip +2 days
     const startedTomorrow = {
@@ -1403,8 +1404,8 @@ describe("FSRS binary scheduler & queue", () => {
       dailyStageAwarded: false,
     };
     expect(resolveEffectiveStudyDate(startedTomorrow, atCutoff, tz)).toBe("2026-12-07");
-    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, 300, tz)).toBe(false);
-    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, 300, tz, { queueEmpty: true })).toBe(false);
+    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, tz)).toBe(false);
+    expect(canStartTomorrowEarly(startedTomorrow, atCutoff, tz, { queueEmpty: true })).toBe(false);
 
     // After midnight (00:05 BRT on 2026-12-07), continues 2026-12-07 seamlessly without resetting
     const afterMidnight = new Date("2026-12-07T00:05:00-03:00");
@@ -1841,5 +1842,20 @@ describe("FSRS binary scheduler & queue", () => {
         accuracyRate: 0.85,
       })
     ).toBe(2);
+  });
+
+  it("sanitizes invalid due and last_review dates in hydrateCard so isCardDueNow never throws", () => {
+    const base = createInitialReviewState("bad-date-card").fsrsCard;
+    const corrupted = {
+      ...base,
+      state: State.Review,
+      due: "not-a-valid-date" as unknown as Date,
+      last_review: "also-invalid" as unknown as Date,
+    };
+    const hydrated = hydrateCard(corrupted);
+    expect(Number.isFinite(hydrated.due.getTime())).toBe(true);
+    expect(hydrated.last_review).toBeUndefined();
+    const now = new Date();
+    expect(() => isCardDueNow(hydrated, now.getTime(), todayIsoDate(now))).not.toThrow();
   });
 });

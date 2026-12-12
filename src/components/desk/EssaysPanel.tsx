@@ -175,7 +175,9 @@ function InteractiveJpPrompt({
 }
 
 export function daysUntilCredit(isoDate: string, nowMs: number): number {
-  const diff = new Date(isoDate).getTime() - nowMs;
+  const targetMs = new Date(isoDate).getTime();
+  if (!Number.isFinite(targetMs)) return 1;
+  const diff = targetMs - nowMs;
   return Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
 }
 

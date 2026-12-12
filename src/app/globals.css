@@ -21,8 +21,6 @@
   --nook-danger: #DF7B7B;
   --nook-danger-soft: rgba(223, 123, 123, 0.12);
   --nook-danger-border: rgba(223, 123, 123, 0.34);
-  --nook-blush: #E8A7B4;
-  --nook-blush-soft: rgba(232, 167, 180, 0.28);
   --nook-canvas-grid: rgba(242, 243, 245, 0.08);
   --nook-ghost: rgba(134, 184, 154, 0.30);
   --nook-stroke: #F2F3F5;
@@ -49,8 +47,6 @@ html.nook-light {
   --nook-danger: #B84242;
   --nook-danger-soft: rgba(184, 66, 66, 0.10);
   --nook-danger-border: rgba(184, 66, 66, 0.28);
-  --nook-blush: #C96B82;
-  --nook-blush-soft: rgba(201, 107, 130, 0.22);
   --nook-canvas-grid: rgba(24, 26, 29, 0.08);
   --nook-ghost: rgba(63, 110, 84, 0.26);
   --nook-stroke: #181A1D;

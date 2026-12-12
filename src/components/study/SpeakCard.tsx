@@ -317,6 +317,7 @@ export function SpeakCard({
       if (browserRecRef.current === rec) {
         browserRecRef.current = null;
       }
+      if (!mountedRef.current) return;
       setListening(false);
     };
 
@@ -324,6 +325,7 @@ export function SpeakCard({
       if (browserRecRef.current === rec) {
         browserRecRef.current = null;
       }
+      if (!mountedRef.current) return;
       setListening(false);
       if (latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({
@@ -338,7 +340,16 @@ export function SpeakCard({
       }
     };
 
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      if (browserRecRef.current === rec) {
+        browserRecRef.current = null;
+      }
+      if (mountedRef.current) {
+        setListening(false);
+      }
+    }
   };
 
   const handleToggleMic = () => {

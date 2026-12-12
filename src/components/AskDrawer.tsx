@@ -518,6 +518,19 @@ export function AskDrawer() {
   } | null>(null);
   const limitWarning = useInputLimitWarning(AI_INPUT_LIMITS.askQuestionChars);
 
+  const startingMicRef = useRef(false);
+  const askOpenRef = useRef(askOpen);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    askOpenRef.current = askOpen;
+  }, [askOpen]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const cancelActiveRecording = useCallback(() => {
     if (recorderRef.current) {
       recorderRef.current.cancel();
@@ -540,12 +553,17 @@ export function AskDrawer() {
     setMicError(null);
     try {
       const { base64Wav } = await handle.stop();
+      if (!mountedRef.current || !askOpenRef.current) {
+        autoStoppingRef.current = false;
+        return;
+      }
       setEncodingAudio(false);
       autoStoppingRef.current = false;
       await sendVoiceQuestion(base64Wav);
     } catch (err) {
-      setEncodingAudio(false);
       autoStoppingRef.current = false;
+      if (!mountedRef.current || !askOpenRef.current) return;
+      setEncodingAudio(false);
       setMicError(
         err instanceof Error
           ? err.message
@@ -557,7 +575,7 @@ export function AskDrawer() {
   }, [isPt, sendVoiceQuestion]);
 
   const startRecording = useCallback(async () => {
-    if (loading || recording || encodingAudio) return;
+    if (loading || recording || encodingAudio || startingMicRef.current) return;
     setMicError(null);
     if (!isVoiceRecordingSupported()) {
       setMicError(
@@ -567,14 +585,21 @@ export function AskDrawer() {
       );
       return;
     }
+    startingMicRef.current = true;
     try {
       const handle = await startVoiceRecording();
+      if (!mountedRef.current || !askOpenRef.current) {
+        handle.cancel();
+        return;
+      }
+      recorderRef.current?.cancel();
       recorderRef.current = handle;
       recordStartRef.current = Date.now();
       autoStoppingRef.current = false;
       setRecordingSec(0);
       setRecording(true);
     } catch (err) {
+      if (!mountedRef.current || !askOpenRef.current) return;
       setMicError(
         err instanceof Error
           ? err.message
@@ -582,6 +607,8 @@ export function AskDrawer() {
             ? "Não foi possível acessar o microfone. Verifique a permissão do navegador."
             : "Could not access microphone. Please check browser permissions."
       );
+    } finally {
+      startingMicRef.current = false;
     }
   }, [encodingAudio, isPt, loading, recording]);
 
@@ -608,6 +635,9 @@ export function AskDrawer() {
         autoStoppingRef.current = false;
       }
       queueMicrotask(() => {
+        setRecording(false);
+        setRecordingSec(0);
+        setEncodingAudio(false);
         setShowLogs(false);
         setLogSearch("");
         setMenuLogId(null);

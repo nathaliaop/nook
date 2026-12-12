@@ -212,9 +212,13 @@ export function ReadShelfPanel() {
   useEffect(() => {
     let cancelled = false;
     if (builtInReadings.length === 0) {
-      void loadGradedReadings().then((items) => {
-        if (!cancelled) setBuiltInReadings(items);
-      });
+      void loadGradedReadings()
+        .then((items) => {
+          if (!cancelled) setBuiltInReadings(items);
+        })
+        .catch(() => {
+          // Ignore chunk load failure when offline
+        });
     }
     return () => {
       cancelled = true;
@@ -224,9 +228,13 @@ export function ReadShelfPanel() {
   useEffect(() => {
     if (locale !== "pt" || ptReadingReady) return;
     let cancelled = false;
-    void loadGradedReadingPtOverlays().then(() => {
-      if (!cancelled) setPtReadingReady(true);
-    });
+    void loadGradedReadingPtOverlays()
+      .then(() => {
+        if (!cancelled) setPtReadingReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPtReadingReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -1249,11 +1257,11 @@ export function ReadShelfPanel() {
                       : "Write story"}
                 </button>
               </div>
-              {composerError && (
-                <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-                  {composerError}
-                </div>
-              )}
+            </div>
+          )}
+          {composerError && (
+            <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
+              {composerError}
             </div>
           )}
         </div>

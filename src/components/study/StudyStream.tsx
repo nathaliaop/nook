@@ -97,7 +97,6 @@ import type {
   SpeakPayload,
   StudyItem,
   TransformPayload,
-  UiLocale,
   VocabPayload,
 } from "@/types/nook";
 
@@ -623,10 +622,14 @@ export function StudyStream() {
   useEffect(() => {
     if (!focusUnitId || !focusUnitId.startsWith("mnn-")) return;
     let cancelled = false;
-    void getLessonKaiwaAudioUrl(focusUnitId).then((url) => {
-      if (cancelled) return;
-      setKaiwaAudio(url ? { unitId: focusUnitId, url } : null);
-    });
+    void getLessonKaiwaAudioUrl(focusUnitId)
+      .then((url) => {
+        if (cancelled) return;
+        setKaiwaAudio(url ? { unitId: focusUnitId, url } : null);
+      })
+      .catch(() => {
+        if (!cancelled) setKaiwaAudio(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -690,7 +693,16 @@ export function StudyStream() {
     return () => setPageContext(null);
   }, [currentItem, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
 
+  const evalAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    return () => {
+      evalAbortRef.current?.abort();
+      evalAbortRef.current = null;
+    };
+  }, [currentItem?.id, cardStep]);
+
   const resetLocalCard = useCallback(() => {
+    setEvaluating(false);
     setRevealed(false);
     setContextPeeked(false);
     setEnglishDefPeeked(false);
@@ -830,14 +842,11 @@ export function StudyStream() {
       currentItem,
       effectiveSavedMode,
       focusUnitId,
-      langFilter,
       locale,
       nowMs,
       recordRep,
       regularQueue.length,
       visibleSavedItems.length,
-      state.dailyEffort.effortPoints,
-      state.dailyEffort.studyDate,
       todayKey,
     ]
   );
@@ -1221,6 +1230,7 @@ export function StudyStream() {
     handleContinueAutoGraded,
     handleGrade,
     handleUndo,
+    isCounterCloze,
     lastRepUndo,
     lastSkippedUndo,
     revealed,
@@ -1290,7 +1300,7 @@ export function StudyStream() {
         accentHint: match.accentHint,
       });
       setRevealed(true);
-      if (state.settings.autoPlayAudio) {
+      if (audioAutoPlayActive) {
         speakText(counterClozeStep.reading, "JP");
       }
       return;
@@ -1340,12 +1350,16 @@ export function StudyStream() {
         setRevealed(true);
         return;
       }
+      evalAbortRef.current?.abort();
+      const controller = new AbortController();
+      evalAbortRef.current = controller;
       setEvaluating(true);
       setEvalError(null);
       try {
         const res = await fetch("/api/ai/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             language: currentItem.language,
             exerciseType: currentItem.exerciseType,
@@ -1357,6 +1371,7 @@ export function StudyStream() {
             uiLocale: locale,
           }),
         });
+        if (controller.signal.aborted) return;
         const data = (await res.json().catch(() => ({}))) as {
           passed?: boolean;
           feedback?: string;
@@ -1364,6 +1379,7 @@ export function StudyStream() {
           minorSlips?: MinorSlip[];
           error?: string;
         };
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           setEvalError(
             data.error ??
@@ -1381,13 +1397,19 @@ export function StudyStream() {
         });
         setRevealed(true);
       } catch {
+        if (controller.signal.aborted) return;
         setEvalError(
           locale === "pt"
             ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
             : "Network error while checking your answer. Tap Retry."
         );
       } finally {
-        setEvaluating(false);
+        if (evalAbortRef.current === controller) {
+          evalAbortRef.current = null;
+        }
+        if (!controller.signal.aborted) {
+          setEvaluating(false);
+        }
       }
     }
   };
@@ -1439,7 +1461,7 @@ export function StudyStream() {
 
   const canStartTomorrow =
     hydrated &&
-    canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), DAILY_EFFORT_TARGET, undefined, {
+    canStartTomorrowEarly(state.dailyEffort, new Date(nowMs), undefined, {
       queueEmpty: queueGenuinelyEmpty,
     });
 
@@ -2422,7 +2444,7 @@ export function StudyStream() {
           {/* Modality Body */}
           {currentItem.exerciseType === "kanji" ? (
             <KanjiCanvas
-              key={currentItem.id}
+              key={`${currentItem.id}-${cardStep}`}
               payload={currentItem.payload as KanjiPayload}
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
@@ -2430,7 +2452,7 @@ export function StudyStream() {
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
-              key={currentItem.id}
+              key={`${currentItem.id}-${cardStep}`}
               language={currentItem.language}
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedBkbKanji}
@@ -3230,7 +3252,6 @@ export function StudyStream() {
                         minorSlips={evalResult.minorSlips}
                         inlineDiffShown={Boolean(wrongInlineDiff)}
                         language={currentItem.language}
-                        studiedKanji={studiedBkbKanji}
                       />
                     )}
                   </div>

@@ -21,7 +21,6 @@ interface ProductionFeedbackCardProps {
   minorSlips?: MinorSlip[];
   inlineDiffShown?: boolean;
   language: Language;
-  studiedKanji: Set<string>;
 }
 
 function normalizeProductionForCompare(text: string, language: Language): string {

@@ -52,7 +52,7 @@ const SPELLING_NOTE_RE =
  * Every essay correction category includes a concise explanatory note in its popover.
  */
 export function correctionNeedsNote(_category: EssayCorrectionCategory): boolean {
-  return true;
+  return Boolean(_category);
 }
 
 /**

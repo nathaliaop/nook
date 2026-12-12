@@ -44,7 +44,6 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   countWeeklyCalendarActivities,
-  DAILY_EFFORT_TARGET,
   getActiveGardenPlants,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
@@ -67,6 +66,7 @@ import {
   listOfflineMutations,
   removeOfflineMutation,
   type OfflineMutation,
+  type SavedForLaterPackedField,
 } from "@/lib/storage/offline-queue";
 import { saveDailyBackupSnapshot } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -1450,16 +1450,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const client = supabaseRef.current;
     if (!client) return;
     await client.auth.signOut();
+    await clearOfflineMutations().catch(() => {
+      // Ignore IndexedDB errors on sign-out
+    });
     setCloudUser(null);
     cloudUserRef.current = null;
     setAiAllowed(false);
     setIsAdmin(false);
+    setAdminBirthday(null);
     setDocsSyncAvailable(false);
     setWeeklyDocSyncEligible(false);
     setSyncStatus("local");
     setSyncError(null);
     try {
       window.localStorage.removeItem("nook_ai_status_cache_v1");
+      window.localStorage.removeItem(KOREADER_CARDS_CACHE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -1781,9 +1786,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const savedForLaterChanged =
       (nextSettings.savedForLater?.ids.length ?? 0) !== (cleanedSavedForLater?.ids.length ?? 0) ||
       nextSettings.savedForLater?.date !== cleanedSavedForLater?.date;
+    const savedForLaterFields: SavedForLaterPackedField[] = [
+      ...(savedForLaterChanged ? (["savedForLater"] as const) : []),
+      ...(priorityCleared ? (["priorityLessonId"] as const) : []),
+    ];
     const reviewSettingsColumns = defiSprintChanged
       ? ["study_calendar", "defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
-      : savedForLaterChanged || priorityCleared
+      : savedForLaterFields.length > 0
         ? ["study_calendar", "saved_for_later"]
         : ["study_calendar"];
     const mutations: OfflineMutation[] = [
@@ -1795,7 +1804,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: settingsWithCalendar,
         columns: reviewSettingsColumns,
-        ...(savedForLaterChanged ? { savedForLaterField: "savedForLater" as const } : {}),
+        ...(savedForLaterFields.length > 0
+          ? {
+              savedForLaterField:
+                savedForLaterFields.length === 1 ? savedForLaterFields[0] : savedForLaterFields,
+            }
+          : defiSprintChanged
+            ? { savedForLaterField: "priorityLessonId" as const }
+            : {}),
       },
       {
         id: createUuid(),
@@ -2159,7 +2175,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const startTomorrowEarly = (options?: { queueEmpty?: boolean }): string | null => {
     const prev = stateRef.current;
     const now = new Date();
-    if (!canStartTomorrowEarly(prev.dailyEffort, now, DAILY_EFFORT_TARGET, undefined, options)) {
+    if (!canStartTomorrowEarly(prev.dailyEffort, now, undefined, options)) {
       return null;
     }
     const tomorrow = tomorrowIsoDate(now);
@@ -2502,6 +2518,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetUnitId: unitId,
         targetMode: status,
         defiSprintLessons: nextSettings.defiSprintLessons,
+        defiVocabPrepLessons: nextSettings.defiVocabPrepLessons,
         priorityLessonId: nextSettings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
@@ -2532,6 +2549,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
+        savedForLaterField: "priorityLessonId",
       });
     }
     for (const retiredId of retiredUnitIds) {
@@ -2540,7 +2558,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_unit",
         unitId: retiredId,
-        status: "maintenance",
+        status: nextUnitStates[retiredId] ?? "maintenance",
       });
     }
     mutations.push({ id: createUuid(), createdAt: nowIso, kind: "upsert_unit", unitId, status });
@@ -2598,6 +2616,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetUnitId: unitId,
         targetMode: mode,
         defiSprintLessons: nextSettings.defiSprintLessons,
+        defiVocabPrepLessons: nextSettings.defiVocabPrepLessons,
         priorityLessonId: nextSettings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
@@ -2630,6 +2649,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
+        savedForLaterField: "priorityLessonId",
       });
     }
     for (const retiredId of retiredUnitIds) {
@@ -2638,7 +2658,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_unit",
         unitId: retiredId,
-        status: "maintenance",
+        status: nextUnitStates[retiredId] ?? "maintenance",
       });
     }
     if (currentStatus !== mode) {
@@ -2693,6 +2713,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetMode: "sprint",
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
+        defiVocabPrepLessons:
+          Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
         priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
@@ -2730,6 +2752,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: defiCols,
+        ...(shouldClearPriority ? { savedForLaterField: "priorityLessonId" as const } : {}),
       },
     ];
     for (const retiredId of retiredUnitIds) {
@@ -2738,7 +2761,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_unit",
         unitId: retiredId,
-        status: "maintenance",
+        status: nextUnitStates[retiredId] ?? "maintenance",
       });
     }
     if (nextStatus !== currentStatus) {
@@ -2789,6 +2812,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetMode: "sprint",
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
+        defiVocabPrepLessons:
+          Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
         priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
@@ -2824,6 +2849,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: defiCols,
+        ...(shouldClearPriority ? { savedForLaterField: "priorityLessonId" as const } : {}),
       },
     ];
     for (const retiredId of retiredUnitIds) {
@@ -2832,7 +2858,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_unit",
         unitId: retiredId,
-        status: "maintenance",
+        status: nextUnitStates[retiredId] ?? "maintenance",
       });
     }
     if (nextStatus !== currentStatus) {
@@ -3238,7 +3264,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns: ["essay_credits"],
+        columns: ["essay_credits", "essay_next_credit_at"],
       });
     }
     persistCloudMutations(mutations);

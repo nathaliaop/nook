@@ -91,4 +91,19 @@ describe("retireCompetingActiveUnits", () => {
     expect(sameUnit.defiSprintLessonsChanged).toBe(true);
     expect(sameUnit.priorityCleared).toBe(true);
   });
+
+  it("preserves vocab_prep status on a retired Défi unit that still has vocab prep sub-lessons", () => {
+    const res = retireCompetingActiveUnits({
+      units: UNITS,
+      unitStates: { "defi-3-u5": "sprint", "defi-3-u6": "sprint" },
+      targetUnitId: "defi-3-u6",
+      targetMode: "sprint",
+      targetDefiLessonIndex: 0,
+      defiSprintLessons: { "defi-3-u5": [1], "defi-3-u6": [0] },
+      defiVocabPrepLessons: { "defi-3-u5": [0] },
+    });
+    expect(res.retiredUnitIds).toEqual(["defi-3-u5"]);
+    expect(res.nextUnitStates["defi-3-u5"]).toBe("vocab_prep");
+    expect(res.nextDefiSprintLessons).toEqual({ "defi-3-u6": [0] });
+  });
 });

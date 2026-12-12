@@ -12,6 +12,12 @@ import type {
   UserSettings,
 } from "@/types/nook";
 
+export type SavedForLaterPackedField =
+  | "savedForLater"
+  | "pinnedStudyCards"
+  | "priorityLessonId"
+  | "deskDrafts";
+
 export type OfflineMutation =
   | { id: string; createdAt: string; kind: "upsert_reviews"; reviews: ReviewState[] }
   | { id: string; createdAt: string; kind: "delete_review"; itemId: string }
@@ -27,7 +33,7 @@ export type OfflineMutation =
       kind: "upsert_settings";
       settings: UserSettings;
       columns?: string[];
-      savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts";
+      savedForLaterField?: SavedForLaterPackedField | SavedForLaterPackedField[];
     }
   | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }
   | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }
@@ -83,12 +89,16 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
     return;
   }
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(mutation);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(mutation);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
   requestBackgroundSync();
 }
 
@@ -97,13 +107,17 @@ export async function listOfflineMutations(): Promise<OfflineMutation[]> {
     return [...memoryQueue].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
   const db = await openDb();
-  const rows = await new Promise<OfflineMutation[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => resolve((req.result as OfflineMutation[]) ?? []);
-    req.onerror = () => reject(req.error);
-  });
-  return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  try {
+    const rows = await new Promise<OfflineMutation[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve((req.result as OfflineMutation[]) ?? []);
+      req.onerror = () => reject(req.error);
+    });
+    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  } finally {
+    db.close();
+  }
 }
 
 export async function removeOfflineMutation(id: string): Promise<void> {
@@ -112,12 +126,16 @@ export async function removeOfflineMutation(id: string): Promise<void> {
     return;
   }
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function clearOfflineMutations(): Promise<void> {
@@ -126,10 +144,14 @@ export async function clearOfflineMutations(): Promise<void> {
     return;
   }
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }

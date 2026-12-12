@@ -571,9 +571,13 @@ export function GradedReaderView({
   useEffect(() => {
     if (locale !== "pt" || ptReadingReady) return;
     let cancelled = false;
-    void Promise.all([loadGradedReadingPtOverlays(), loadStudyItemPtOverlays()]).then(() => {
-      if (!cancelled) setPtReadingReady(true);
-    });
+    void Promise.all([loadGradedReadingPtOverlays(), loadStudyItemPtOverlays()])
+      .then(() => {
+        if (!cancelled) setPtReadingReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPtReadingReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -940,10 +944,6 @@ export function GradedReaderView({
       stopAudio();
       return;
     }
-    if (audioEngine === "mp3" && mp3AudioRef.current && mp3UrlRef.current === chapterMp3Url) {
-      playCachedMp3OrFallback(speedMode);
-      return;
-    }
     playCachedMp3OrFallback(speedMode);
   };
 
@@ -1222,10 +1222,15 @@ export function GradedReaderView({
 
   const handleCopySelection = (sel: SelectionAction) => {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(sel.text).then(() => {
-        setCopiedSelection(true);
-        window.setTimeout(() => setCopiedSelection(false), 1200);
-      });
+      void navigator.clipboard
+        .writeText(sel.text)
+        .then(() => {
+          setCopiedSelection(true);
+          window.setTimeout(() => setCopiedSelection(false), 1200);
+        })
+        .catch(() => {
+          // Clipboard write can fail on restricted or unfocused mobile contexts.
+        });
     }
   };
 

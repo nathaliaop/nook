@@ -1195,7 +1195,12 @@ export async function upsertUserSettings(
   settings: UserSettings,
   onlyColumns?: readonly string[],
   options?: {
-    savedForLaterField?: "savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts";
+    savedForLaterField?:
+      | "savedForLater"
+      | "pinnedStudyCards"
+      | "priorityLessonId"
+      | "deskDrafts"
+      | Array<"savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts">;
   }
 ) {
   const row: Record<string, unknown> = {
@@ -1278,23 +1283,24 @@ export async function upsertUserSettings(
               );
             }
             if (needSavedMerge && options?.savedForLaterField && "saved_for_later" in cloudRow) {
+              const fields = new Set(
+                Array.isArray(options.savedForLaterField)
+                  ? options.savedForLaterField
+                  : [options.savedForLaterField]
+              );
               const cloudDecoded = decodeSavedForLaterFromDb(cloudRow.saved_for_later);
-              const nextSaved =
-                options.savedForLaterField === "savedForLater"
-                  ? settings.savedForLater
-                  : cloudDecoded.savedForLater;
-              const nextPinned =
-                options.savedForLaterField === "pinnedStudyCards"
-                  ? settings.pinnedStudyCards
-                  : cloudDecoded.pinnedStudyCards;
-              const nextPriority =
-                options.savedForLaterField === "priorityLessonId"
-                  ? settings.priorityLessonId
-                  : cloudDecoded.priorityLessonId;
-              const nextDrafts =
-                options.savedForLaterField === "deskDrafts"
-                  ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
-                  : cloudDecoded.deskDrafts;
+              const nextSaved = fields.has("savedForLater")
+                ? settings.savedForLater
+                : cloudDecoded.savedForLater;
+              const nextPinned = fields.has("pinnedStudyCards")
+                ? settings.pinnedStudyCards
+                : cloudDecoded.pinnedStudyCards;
+              const nextPriority = fields.has("priorityLessonId")
+                ? settings.priorityLessonId
+                : cloudDecoded.priorityLessonId;
+              const nextDrafts = fields.has("deskDrafts")
+                ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
+                : cloudDecoded.deskDrafts;
               partialRow.saved_for_later = encodeSavedForLaterForDb(
                 nextSaved,
                 nextPinned,

@@ -276,7 +276,6 @@ export function resolveEffectiveStudyDate(
 export function canStartTomorrowEarly(
   currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
   now: Date = new Date(),
-  dailyTarget: number = 300,
   timeZone?: string,
   options?: { queueEmpty?: boolean }
 ): boolean {
@@ -310,14 +309,20 @@ export function createInitialReviewState(
  * after hydrating from localStorage or JSONB.
  */
 export function hydrateCard(raw: Card): Card {
+  const parsedDue = raw.due instanceof Date ? raw.due : new Date(raw.due);
+  const due = Number.isFinite(parsedDue.getTime()) ? parsedDue : new Date();
+  let lastReview: Date | undefined;
+  if (raw.last_review) {
+    const parsedLast =
+      raw.last_review instanceof Date ? raw.last_review : new Date(raw.last_review);
+    if (Number.isFinite(parsedLast.getTime())) {
+      lastReview = parsedLast;
+    }
+  }
   return {
     ...raw,
-    due: raw.due instanceof Date ? raw.due : new Date(raw.due),
-    last_review: raw.last_review
-      ? raw.last_review instanceof Date
-        ? raw.last_review
-        : new Date(raw.last_review)
-      : undefined,
+    due,
+    last_review: lastReview,
   };
 }
 

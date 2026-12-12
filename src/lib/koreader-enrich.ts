@@ -231,8 +231,8 @@ export function parsePtWiktionaryExtract(extract: string): KoreaderDefinitionEnt
     const subMatch = /^={3,4}\s*([^=]+?)\s*={3,4}$/.exec(line);
     if (subMatch) {
       const heading = subMatch[1].trim().toLowerCase();
+      currentPos = null;
       if (STOP_HEADINGS.has(heading)) {
-        currentPos = null;
         continue;
       }
       for (const [key, label] of POS_HEADINGS.entries()) {

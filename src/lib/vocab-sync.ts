@@ -29,8 +29,6 @@ export const koreaderCardUpsertSchema = z.object({
   source: z.string().trim().min(1),
 });
 
-export type KoreaderCardUpsertPayload = z.infer<typeof koreaderCardUpsertSchema>;
-
 export interface KoreaderCardRow {
   id: string;
   user_id: string;

@@ -15,7 +15,7 @@ const CANVAS_SIZE = 380;
 interface KanjiCanvasProps {
   payload: KanjiPayload;
   autoGuided: boolean;
-  onGrade: (isRight: boolean, customMsg?: string) => void;
+  onGrade: (isRight: boolean) => void;
   askOpen?: boolean;
 }
 

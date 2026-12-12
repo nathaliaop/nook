@@ -209,7 +209,17 @@ export function LessonPracticeDeck({
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const { askOpen, setPageContext, clearThread } = useAsk();
 
+  const evalAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    return () => {
+      evalAbortRef.current?.abort();
+    };
+  }, []);
+
   const resetCardUi = () => {
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
+    setEvaluating(false);
     stopAllAudio();
     setRevealed(false);
     setContextPeeked(false);
@@ -411,12 +421,16 @@ export function LessonPracticeDeck({
         setRevealed(true);
         return;
       }
+      evalAbortRef.current?.abort();
+      const controller = new AbortController();
+      evalAbortRef.current = controller;
       setEvaluating(true);
       setEvalError(null);
       try {
         const res = await fetch("/api/ai/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             language: currentItem.language,
             exerciseType: currentItem.exerciseType,
@@ -428,6 +442,7 @@ export function LessonPracticeDeck({
             uiLocale: locale,
           }),
         });
+        if (controller.signal.aborted) return;
         const data = (await res.json().catch(() => ({}))) as {
           passed?: boolean;
           feedback?: string;
@@ -435,6 +450,7 @@ export function LessonPracticeDeck({
           minorSlips?: MinorSlip[];
           error?: string;
         };
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           setEvalError(
             data.error ??
@@ -452,13 +468,19 @@ export function LessonPracticeDeck({
         });
         setRevealed(true);
       } catch {
+        if (controller.signal.aborted) return;
         setEvalError(
           isPt
             ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
             : "Network error while checking your answer. Tap Retry."
         );
       } finally {
-        setEvaluating(false);
+        if (evalAbortRef.current === controller) {
+          evalAbortRef.current = null;
+        }
+        if (!controller.signal.aborted) {
+          setEvaluating(false);
+        }
       }
     }
   };
@@ -1158,7 +1180,6 @@ export function LessonPracticeDeck({
                         minorSlips={evalResult.minorSlips}
                         inlineDiffShown={Boolean(wrongInlineDiff)}
                         language={currentItem.language}
-                        studiedKanji={studiedKanji}
                       />
                     )}
                   </div>

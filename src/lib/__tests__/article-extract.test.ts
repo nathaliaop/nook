@@ -65,4 +65,20 @@ describe("article-extract", () => {
       )
     ).toBe("EN");
   });
+
+  it("safely ignores out-of-range numeric HTML entities without throwing RangeError", () => {
+    const html = `
+      <html>
+        <body>
+          <article>
+            <h1>Test Article</h1>
+            <p>Valid text &#x41; with invalid entities &#9999999; and &#x110000; stays readable without crashing the parser at all.</p>
+          </article>
+        </body>
+      </html>
+    `;
+    const extracted = extractArticleFromHtml(html, "https://example.com/entities");
+    expect(extracted.paragraphs).toHaveLength(1);
+    expect(extracted.paragraphs[0]).toContain("Valid text A with invalid entities");
+  });
 });

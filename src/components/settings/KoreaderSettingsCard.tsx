@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   formatBcp47LanguageLabel,
@@ -69,8 +69,18 @@ export function KoreaderSettingsCard({
     };
   }, []);
 
+  const backfillAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    return () => {
+      backfillAbortRef.current?.abort();
+    };
+  }, []);
+
   const handleBackfillExamples = async () => {
     if (backfilling || missingExamples <= 0) return;
+    backfillAbortRef.current?.abort();
+    const controller = new AbortController();
+    backfillAbortRef.current = controller;
     setBackfilling(true);
     setBackfillError(null);
     const initialTotal = missingExamples;
@@ -81,12 +91,15 @@ export function KoreaderSettingsCard({
       let remaining = initialTotal;
       let guard = 0;
       while (remaining > 0 && guard < 60) {
+        if (controller.signal.aborted) break;
         guard += 1;
         const res = await fetch("/api/cards/backfill-examples", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ batchSize: 20 }),
+          signal: controller.signal,
         });
+        if (controller.signal.aborted) break;
         if (!res.ok) {
           throw new Error(
             isPt
@@ -95,6 +108,7 @@ export function KoreaderSettingsCard({
           );
         }
         const data = (await res.json()) as { updated?: number; remaining?: number };
+        if (controller.signal.aborted) break;
         const batchUpdated = data.updated ?? 0;
         remaining = data.remaining ?? 0;
         done += batchUpdated;
@@ -103,6 +117,7 @@ export function KoreaderSettingsCard({
         if (batchUpdated === 0) break;
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setBackfillError(
         err instanceof Error
           ? err.message
@@ -111,7 +126,9 @@ export function KoreaderSettingsCard({
             : "Could not generate examples right now."
       );
     } finally {
-      setBackfilling(false);
+      if (!controller.signal.aborted) {
+        setBackfilling(false);
+      }
     }
   };
 

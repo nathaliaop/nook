@@ -1302,6 +1302,11 @@ export function ChatPracticePanel({
     }
   };
 
+  const stopAndSubmitRecordingRef = useRef(stopAndSubmitRecording);
+  useEffect(() => {
+    stopAndSubmitRecordingRef.current = stopAndSubmitRecording;
+  });
+
   const handleToggleMic = async () => {
     // Always silence any active TTS immediately when the user taps the mic
     stopChatVoice();
@@ -1341,7 +1346,7 @@ export function ChatPracticePanel({
         recordSecondsRef.current += 1;
         setRecordSeconds(recordSecondsRef.current);
         if (recordSecondsRef.current >= 45) {
-          void stopAndSubmitRecording();
+          void stopAndSubmitRecordingRef.current();
         }
       }, 1000);
     } catch (err) {
@@ -1390,7 +1395,7 @@ export function ChatPracticePanel({
 
   const handleSendTyped = async () => {
     const raw = typedInput.trim();
-    if (!raw || sending) return;
+    if (!raw || sending || recording || startingMicRef.current) return;
     stopChatVoice();
     setSpeakingMsgIdx(null);
     const text = (language === "JP" ? finalizeJapaneseRomaji(raw) : raw).slice(
@@ -2017,7 +2022,7 @@ export function ChatPracticePanel({
                     />
                     <button
                       type="button"
-                      disabled={!typedInput.trim() || sending}
+                      disabled={!typedInput.trim() || sending || recording}
                       onClick={() => void handleSendTyped()}
                       className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                     >

@@ -23,6 +23,7 @@ export function retireCompetingActiveUnits(params: {
   targetMode: "sprint" | "vocab_prep";
   targetDefiLessonIndex?: number;
   defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
   priorityLessonId?: string;
 }): RetireCompetingResult {
   const {
@@ -32,6 +33,7 @@ export function retireCompetingActiveUnits(params: {
     targetMode,
     targetDefiLessonIndex,
     defiSprintLessons,
+    defiVocabPrepLessons,
     priorityLessonId,
   } = params;
 
@@ -65,7 +67,11 @@ export function retireCompetingActiveUnits(params: {
   for (const unit of trackUnits) {
     if (unit.id === targetUnitId) continue;
     if ((nextUnitStates[unit.id] ?? "locked") === targetMode) {
-      nextUnitStates[unit.id] = "maintenance";
+      const hasRemainingDefiVocabPrep =
+        targetUnit.track === "defi" &&
+        targetMode === "sprint" &&
+        (defiVocabPrepLessons?.[unit.id]?.length ?? 0) > 0;
+      nextUnitStates[unit.id] = hasRemainingDefiVocabPrep ? "vocab_prep" : "maintenance";
       retiredUnitIds.push(unit.id);
       if (
         priorityLessonId &&

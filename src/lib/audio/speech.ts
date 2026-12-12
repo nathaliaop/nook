@@ -146,7 +146,10 @@ export function evaluateSpokenTranscript(params: {
   const normTarget = normalizeSpokenText(params.targetText, params.language);
   const similarity = computeTextSimilarity(normTranscript, normTarget);
 
-  if (normTranscript === normTarget || normTranscript.includes(normTarget)) {
+  if (
+    normTarget.length > 0 &&
+    (normTranscript === normTarget || normTranscript.includes(normTarget))
+  ) {
     return {
       passed: true,
       matchedKeywords: params.acceptedKeywords,
