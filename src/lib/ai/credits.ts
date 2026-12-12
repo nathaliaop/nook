@@ -66,7 +66,6 @@ export interface AiCreditsSnapshot {
 const OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key";
 const OPENROUTER_CREDITS_URL = "https://openrouter.ai/api/v1/credits";
 const LOW_BALANCE_USD_THRESHOLD = 1.0;
-const LOW_BALANCE_RATIO_THRESHOLD = 0.2;
 
 const MAX_MEMORY_EVENTS = 500;
 const memoryEvents: AiUsageEventRecord[] = [];
@@ -326,11 +325,7 @@ export async function fetchOpenRouterKeyStatus(
       0,
       prepaidCredits.totalCreditsUsd - prepaidCredits.totalUsageUsd
     );
-    const isLow =
-      remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
-      (limitUsd !== null &&
-        limitUsd > 0 &&
-        remainingUsd / limitUsd <= LOW_BALANCE_RATIO_THRESHOLD);
+    const isLow = remainingUsd <= LOW_BALANCE_USD_THRESHOLD;
 
     return {
       configured: true,
@@ -435,10 +430,7 @@ export function aggregateAiUsageByPeriod(
 
   const adjustedIsLow =
     keyStatus.remainingUsd !== null &&
-    (keyStatus.remainingUsd <= LOW_BALANCE_USD_THRESHOLD ||
-      (adjustedLimitUsd !== null &&
-        adjustedLimitUsd > 0 &&
-        keyStatus.remainingUsd / adjustedLimitUsd <= LOW_BALANCE_RATIO_THRESHOLD));
+    keyStatus.remainingUsd <= LOW_BALANCE_USD_THRESHOLD;
 
   const todayRows = summarizeRows(todayEvents);
   const weekRows = summarizeRows(weekEvents);
