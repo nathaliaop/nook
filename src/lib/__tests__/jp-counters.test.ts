@@ -14,7 +14,10 @@ describe("JP Counter Cloze progression", () => {
     for (const id of ids) {
       expect(isCounterClozeItem(id)).toBe(true);
       const guide = JP_COUNTER_GUIDES[id];
-      expect(guide.testNums.length).toBeGreaterThanOrEqual(8);
+      expect(guide.testNums.length).toBeGreaterThanOrEqual(11);
+      for (const required of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?"]) {
+        expect(guide.testNums).toContain(required);
+      }
 
       for (let i = 0; i < guide.testNums.length; i += 1) {
         const step = getCounterClozeStep(id, i);

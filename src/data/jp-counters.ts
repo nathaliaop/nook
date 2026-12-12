@@ -52,12 +52,12 @@ export interface CounterClozeProgress {
 }
 
 /**
- * Fixed hotspot test set used across all standard counters so learners practice
- * both irregular sound changes (1, 3, 4, 6, 8, 10, ?) and regular forms (2)
- * without being able to guess from the number alone.
+ * Fixed test set covering 1 to 10 plus ? across all standard counters (and 20
+ * for ー歳, 14/20/24 for ー日) so learners drill every number including regular
+ * anchors and sound-change / native-reading irregulars.
  */
-const STANDARD_TEST_NUMS = ["1", "2", "3", "4", "6", "8", "10", "?"];
-const SAI_TEST_NUMS = ["1", "2", "3", "4", "6", "8", "10", "20", "?"];
+const STANDARD_TEST_NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?"];
+const SAI_TEST_NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "20", "?"];
 const NICHI_TEST_NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "14", "20", "24", "?"];
 
 const KO_GUIDE: JpCounterGuide = {
