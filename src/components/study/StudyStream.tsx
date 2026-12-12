@@ -1405,6 +1405,39 @@ export function StudyStream() {
       {/* Minimalist utility row: Due/New pill (left) + Saved / Wrap up + Daily/Blooming Ring (right) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex items-center gap-2 min-w-0">
+          {effectiveSavedMode && visibleSavedItems.length > 0 && (() => {
+            const savedCount = visibleSavedItems.length;
+            const savedLabel =
+              locale === "pt"
+                ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
+                : `${savedCount} saved left`;
+            const savedTitle =
+              locale === "pt"
+                ? `${savedCount} ${savedCount === 1 ? "cartão salvo restante" : "cartões salvos restantes"}`
+                : `${savedCount} saved ${savedCount === 1 ? "card" : "cards"} left`;
+            return (
+              <div
+                title={savedTitle}
+                aria-label={savedTitle}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums"
+              >
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                </svg>
+                <span>{savedLabel}</span>
+              </div>
+            );
+          })()}
           {!effectiveSavedMode && !focusUnit && queuePhaseCounts.total > 0 && (() => {
             const isInNewPhase = currentItem
               ? isNewStudyItem(state.reviewStates[currentItem.id])
