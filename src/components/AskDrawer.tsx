@@ -837,16 +837,69 @@ export function AskDrawer() {
           </div>
 
           <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               {showLogs ? (
-                <button
-                  type="button"
-                  onClick={() => setShowLogs(false)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nook-ink)] hover:text-[var(--nook-accent)]"
-                >
-                  <span aria-hidden="true">←</span>
-                  <span>{isPt ? "Histórico" : "Recent and saved"}</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuLogId(null);
+                      setRenamingLogId(null);
+                      setShowLogs(false);
+                    }}
+                    aria-label={isPt ? "Voltar para a conversa" : "Back to chat"}
+                    title={isPt ? "Voltar" : "Back"}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-accent)]"
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M19 12H5" />
+                      <path d="m12 19-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <span className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                    {isPt ? "Histórico" : "History"}
+                  </span>
+                </>
+              ) : openedHistoryLogId ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuLogId(null);
+                      setRenamingLogId(null);
+                      setShowLogs(true);
+                    }}
+                    aria-label={isPt ? "Voltar ao histórico" : "Back to history"}
+                    title={isPt ? "Histórico" : "History"}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-accent)]"
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M19 12H5" />
+                      <path d="m12 19-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <span className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                    {t.study.askNookTitle}
+                  </span>
+                </>
               ) : (
                 <span className="text-sm font-semibold text-[var(--nook-ink)]">
                   {t.study.askNookTitle}
@@ -915,24 +968,18 @@ export function AskDrawer() {
                 </button>
               )}
 
-              {askLogs.length > 0 && (
+              {!showLogs && !openedHistoryLogId && askLogs.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (!showLogs) {
-                      setLogTab("recent");
-                    }
+                    setLogTab("recent");
                     setMenuLogId(null);
                     setRenamingLogId(null);
-                    setShowLogs((v) => !v);
+                    setShowLogs(true);
                   }}
-                  aria-label={isPt ? "Ver conversas recentes e salvas" : "View recent and saved chats"}
-                  title={isPt ? "Recentes e salvos" : "Recent and saved"}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--nook-bg)] ${
-                    showLogs
-                      ? "bg-[var(--nook-bg)] text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
+                  aria-label={isPt ? "Ver histórico de conversas" : "View chat history"}
+                  title={isPt ? "Histórico" : "History"}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
                 >
                   <svg
                     className="h-4 w-4"
