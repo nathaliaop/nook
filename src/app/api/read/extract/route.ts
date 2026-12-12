@@ -11,6 +11,40 @@ const schema = z.object({
 });
 
 const MAX_HTML_BYTES = 1_500_000;
+const MAX_REDIRECTS = 5;
+
+async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (totalBytes < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const remaining = maxBytes - totalBytes;
+      if (value.byteLength > remaining) {
+        chunks.push(value.subarray(0, remaining));
+        totalBytes += remaining;
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+      totalBytes += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
+}
 
 export async function POST(req: Request) {
   let rawBody: unknown;
@@ -54,18 +88,68 @@ export async function POST(req: Request) {
   }
 
   try {
-    const res = await fetch(safeUrl.toString(), {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; nook-reader/1.0; +https://nook-garden.vercel.app)",
-        Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
-      },
-    });
+    let currentUrl = safeUrl;
+    let res: Response | null = null;
 
-    if (!res.ok) {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      const attempt = await fetch(currentUrl.toString(), {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (compatible; nook-reader/1.0; +https://nook-garden.vercel.app)",
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+        },
+      });
+
+      if (attempt.status >= 300 && attempt.status < 400) {
+        const location = attempt.headers.get("location");
+        await attempt.body?.cancel().catch(() => {});
+        if (!location || hop === MAX_REDIRECTS) {
+          return NextResponse.json(
+            {
+              error: isPt
+                ? "Não foi possível abrir esse link (muitos redirecionamentos). Cole o texto direto abaixo."
+                : "Could not open that link (too many redirects). Paste the text directly below.",
+            },
+            { status: 422 }
+          );
+        }
+        let resolvedNext: URL;
+        try {
+          resolvedNext = new URL(location, currentUrl);
+        } catch {
+          return NextResponse.json(
+            {
+              error: isPt
+                ? "Insira um link público válido começando com https://."
+                : "Please enter a valid public link starting with https://.",
+            },
+            { status: 400 }
+          );
+        }
+        const safeNext = isSafePublicHttpUrl(resolvedNext.toString());
+        if (!safeNext) {
+          return NextResponse.json(
+            {
+              error: isPt
+                ? "Insira um link público válido começando com https://."
+                : "Please enter a valid public link starting with https://.",
+            },
+            { status: 400 }
+          );
+        }
+        currentUrl = safeNext;
+        continue;
+      }
+
+      res = attempt;
+      break;
+    }
+
+    if (!res || !res.ok) {
+      await res?.body?.cancel().catch(() => {});
       return NextResponse.json(
         {
           error: isPt
@@ -83,6 +167,7 @@ export async function POST(req: Request) {
       !contentType.includes("application/xhtml") &&
       !contentType.includes("text/plain")
     ) {
+      await res.body?.cancel().catch(() => {});
       return NextResponse.json(
         {
           error: isPt
@@ -93,8 +178,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const rawText = (await res.text()).slice(0, MAX_HTML_BYTES);
-    const extracted = extractArticleFromHtml(rawText, safeUrl.toString());
+    const rawText = await readBoundedText(res, MAX_HTML_BYTES);
+    const extracted = extractArticleFromHtml(rawText, currentUrl.toString());
 
     if (!extracted.body || extracted.paragraphs.length === 0) {
       return NextResponse.json(
