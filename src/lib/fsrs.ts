@@ -969,7 +969,7 @@ function weavePriorityStudyTiers(
 }
 
 /** Default daily cap on unseen regular cards introduced per study day. */
-export const DAILY_NEW_CARDS_CAP = 15;
+export const DAILY_NEW_CARDS_CAP = 25;
 
 /**
  * Returns true if a card has never been reviewed yet (neither passed nor lapsed).
