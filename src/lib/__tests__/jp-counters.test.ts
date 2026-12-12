@@ -7,16 +7,21 @@ import {
 import { gradeBinaryReview } from "@/lib/fsrs";
 
 describe("JP Counter Cloze progression", () => {
-  it("resolves valid Cloze steps for every test number across all 20 counter cards", () => {
+  it("resolves valid Cloze steps for every test number across all 22 counter and numeral cards", () => {
     const ids = Object.keys(JP_COUNTER_GUIDES);
-    expect(ids.length).toBe(20);
+    expect(ids.length).toBe(22);
 
     for (const id of ids) {
       expect(isCounterClozeItem(id)).toBe(true);
       const guide = JP_COUNTER_GUIDES[id];
-      expect(guide.testNums.length).toBeGreaterThanOrEqual(11);
-      for (const required of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?"]) {
-        expect(guide.testNums).toContain(required);
+      const isNumeral = id === "mnn-3-v-hundred-34" || id === "mnn-3-v-thousand-35";
+      if (isNumeral) {
+        expect(guide.testNums.length).toBe(9);
+      } else {
+        expect(guide.testNums.length).toBeGreaterThanOrEqual(11);
+        for (const required of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?"]) {
+          expect(guide.testNums).toContain(required);
+        }
       }
 
       for (let i = 0; i < guide.testNums.length; i += 1) {
@@ -32,7 +37,7 @@ describe("JP Counter Cloze progression", () => {
     }
   });
 
-  it("includes MNN appendix special readings for ー歳 (20) and ー日 (14, 20, 24)", () => {
+  it("includes MNN appendix special readings for ー歳, ー日, 百, and 千", () => {
     const saiGuide = JP_COUNTER_GUIDES["mnn-1-v-years-old-18"];
     const sai20Idx = saiGuide.testNums.indexOf("20");
     expect(sai20Idx).toBeGreaterThan(-1);
@@ -49,6 +54,16 @@ describe("JP Counter Cloze progression", () => {
       expect(idx).toBeGreaterThan(-1);
       expect(getCounterClozeStep(nichiId, idx)?.reading).toBe(reading);
     }
+
+    // Irregular hundreds and thousands
+    const hyakuGuide = JP_COUNTER_GUIDES["mnn-3-v-hundred-34"];
+    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("300"))?.reading).toBe("さんびゃく");
+    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("600"))?.reading).toBe("ろっぴゃく");
+    expect(getCounterClozeStep("mnn-3-v-hundred-34", hyakuGuide.testNums.indexOf("800"))?.reading).toBe("はっぴゃく");
+
+    const senGuide = JP_COUNTER_GUIDES["mnn-3-v-thousand-35"];
+    expect(getCounterClozeStep("mnn-3-v-thousand-35", senGuide.testNums.indexOf("3000"))?.reading).toBe("さんぜん");
+    expect(getCounterClozeStep("mnn-3-v-thousand-35", senGuide.testNums.indexOf("8000"))?.reading).toBe("はっせん");
 
     // 10個 accepts both じゅっこ and じっこ
     const koGuide = JP_COUNTER_GUIDES["mnn-34-v-counter-ko-2ed"];

@@ -1,5 +1,5 @@
 export interface JpCounterForm {
-  /** Number label: "1".."10", "14", "20", "24", or "?" for 何〜 */
+  /** Number label: "1".."10", "14", "20", "24", "100".."9000", or "?" for 何〜 */
   num: string;
   /** Kana reading spoken & displayed */
   reading: string;
@@ -7,6 +7,8 @@ export interface JpCounterForm {
   irregular?: boolean;
   /** Optional alternate accepted kana readings (e.g. じっこ alongside じゅっこ) */
   altReadings?: string[];
+  /** Optional explicit kanji display (e.g. "三百" instead of "300百") */
+  displayKanji?: string;
 }
 
 export interface JpCounterClozePrompt {
@@ -532,6 +534,57 @@ const NICHI_GUIDE: JpCounterGuide = {
   ],
 };
 
+const HYAKU_TEST_NUMS = ["100", "200", "300", "400", "500", "600", "700", "800", "900"];
+const SEN_TEST_NUMS = ["1000", "2000", "3000", "4000", "5000", "6000", "7000", "8000", "9000"];
+
+const HYAKU_GUIDE: JpCounterGuide = {
+  counterKanji: "百",
+  examplesEn: "hundreds (watch 300 さんびゃく, 600 ろっぴゃく, 800 はっぴゃく)",
+  examplesPt: "centenas (atenção a 300 さんびゃく, 600 ろっぴゃく, 800 はっぴゃく)",
+  testNums: HYAKU_TEST_NUMS,
+  clozePrompt: {
+    before: "このパンは",
+    after: "円です。",
+    objectEn: "yen",
+    objectPt: "ienes",
+  },
+  forms: [
+    { num: "100", reading: "ひゃく", displayKanji: "百" },
+    { num: "200", reading: "にひゃく", displayKanji: "二百" },
+    { num: "300", reading: "さんびゃく", displayKanji: "三百", irregular: true },
+    { num: "400", reading: "よんひゃく", displayKanji: "四百" },
+    { num: "500", reading: "ごひゃく", displayKanji: "五百" },
+    { num: "600", reading: "ろっぴゃく", displayKanji: "六百", irregular: true },
+    { num: "700", reading: "ななひゃく", displayKanji: "七百" },
+    { num: "800", reading: "はっぴゃく", displayKanji: "八百", irregular: true },
+    { num: "900", reading: "きゅうひゃく", displayKanji: "九百" },
+  ],
+};
+
+const SEN_GUIDE: JpCounterGuide = {
+  counterKanji: "千",
+  examplesEn: "thousands (watch 3,000 さんぜん and 8,000 はっせん)",
+  examplesPt: "milhares (atenção a 3.000 さんぜん e 8.000 はっせん)",
+  testNums: SEN_TEST_NUMS,
+  clozePrompt: {
+    before: "その本は",
+    after: "円です。",
+    objectEn: "yen",
+    objectPt: "ienes",
+  },
+  forms: [
+    { num: "1000", reading: "せん", altReadings: ["いっせん"], displayKanji: "千" },
+    { num: "2000", reading: "にせん", displayKanji: "二千" },
+    { num: "3000", reading: "さんぜん", displayKanji: "三千", irregular: true },
+    { num: "4000", reading: "よんせん", displayKanji: "四千" },
+    { num: "5000", reading: "ごせん", displayKanji: "五千" },
+    { num: "6000", reading: "ろくせん", displayKanji: "六千" },
+    { num: "7000", reading: "ななせん", displayKanji: "七千" },
+    { num: "8000", reading: "はっせん", displayKanji: "八千", irregular: true },
+    { num: "9000", reading: "きゅうせん", displayKanji: "九千" },
+  ],
+};
+
 export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
   "mnn-34-v-counter-ko-2ed": KO_GUIDE,
   "mnn-40-v-counter-for-small-obje-28": KO_GUIDE,
@@ -553,6 +606,8 @@ export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
   "mnn-5-v-year-31": NEN_GUIDE,
   "mnn-5-v-th-month-of-the-year-33": GATSU_GUIDE,
   "mnn-5-v-th-day-of-the-month--48": NICHI_GUIDE,
+  "mnn-3-v-hundred-34": HYAKU_GUIDE,
+  "mnn-3-v-thousand-35": SEN_GUIDE,
 };
 
 const COUNTER_CLOZE_PROGRESS_KEY = "nook_counter_cloze_progress_v1";
@@ -572,7 +627,8 @@ export function getCounterClozeStep(
   const form = guide.forms.find((f) => f.num === num);
   if (!form) return null;
 
-  const displayKanji = num === "?" ? `何${guide.counterKanji}` : `${num}${guide.counterKanji}`;
+  const displayKanji =
+    form.displayKanji ?? (num === "?" ? `何${guide.counterKanji}` : `${num}${guide.counterKanji}`);
   const acceptedAnswers = Array.from(
     new Set([form.reading, ...(form.altReadings ?? []), displayKanji])
   );

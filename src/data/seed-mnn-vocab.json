@@ -1191,6 +1191,26 @@
   ],
   [
     "mnn-3",
+    "decimal-point-appendix",
+    "〜点〜",
+    "〜てん〜",
+    "decimal point (e.g. 17.5 is じゅうななてんご, 0.83 is れいてんはちさん)",
+    "この荷物は十七点五キロです。",
+    "This luggage weighs 17.5 kilograms.",
+    ""
+  ],
+  [
+    "mnn-3",
+    "fraction-bunno-appendix",
+    "〜分の〜",
+    "〜ぶんの〜",
+    "fraction: denominator 分の numerator (e.g. 1/2 is にぶんのいち, 3/4 is よんぶんのさん)",
+    "ケーキの二分の一を食べました。",
+    "I ate one-half of the cake.",
+    ""
+  ],
+  [
+    "mnn-3",
     "excuse-me-37",
     "すみません。",
     "すみません。",
