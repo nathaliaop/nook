@@ -11,6 +11,7 @@ import {
   isAiOnlyExerciseType,
   isNewStudyItem,
   isStudyStreamExcludedType,
+  LESSON_ROOTED_THRESHOLD,
   MASTERED_INTERVAL_DAYS,
   SPRINT_MASTERY_THRESHOLD,
   todayIsoDate,
@@ -284,14 +285,13 @@ export function GardenCardStats() {
       if (status !== "sprint" && status !== "vocab_prep") continue;
       if (!rev || isUnseen) continue;
       const rightCount = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev.sprintRightCount ?? 0));
-      if (rightCount >= SPRINT_MASTERY_THRESHOLD) continue;
+      if (rightCount >= LESSON_ROOTED_THRESHOLD) continue;
 
       const dueRaw = rev.fsrsCard?.due;
       const dueMs = dueRaw instanceof Date ? dueRaw.getTime() : Date.parse(String(dueRaw ?? ""));
       const daysUntilDue = Number.isFinite(dueMs) ? Math.max(0, (dueMs - nowMs) / 86_400_000) : 0;
-      // Remaining FSRS intervals after the upcoming due rep (3/4 -> 0d, 2/4 -> 7d, 1/4 -> 14d, Missed -> 21d)
-      const rampAfterNext =
-        rightCount === 3 ? 0 : rightCount === 2 ? 7 : rightCount === 1 ? 14 : 21;
+      // Remaining FSRS interval after the upcoming due rep to reach 2x Right (rooted): 1/2 -> 0d, Missed -> 4d
+      const rampAfterNext = rightCount === 1 ? 0 : 4;
       const cardRemainingDays = daysUntilDue + rampAfterNext;
 
       if (status === "sprint") {
@@ -968,7 +968,7 @@ export function GardenCardStats() {
             stats.sprint,
             stageHorizons.sprint
               ? {
-                  title: isPt ? "Sprint graduado" : "Sprint graduated",
+                  title: isPt ? "Sprint enraizado" : "Sprint rooted",
                   subtitle: isPt
                     ? "Ajusta ao seu ritmo e precisão"
                     : "Adapts to your pace and accuracy",
@@ -984,7 +984,7 @@ export function GardenCardStats() {
             stats.vocabPrep,
             stageHorizons.vocab
               ? {
-                  title: isPt ? "Vocabulário graduado" : "Vocab graduated",
+                  title: isPt ? "Vocabulário enraizado" : "Vocab rooted",
                   subtitle: isPt
                     ? "Ajusta ao seu ritmo e precisão"
                     : "Adapts to your pace and accuracy",

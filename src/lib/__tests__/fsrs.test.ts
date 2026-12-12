@@ -1739,7 +1739,8 @@ describe("FSRS binary scheduler & queue", () => {
     const { estimateStageGraduationDays } = await import("@/lib/fsrs");
 
     // 1:1:1 while all three have unseen cards (8.33/day each at 25/day),
-    // then 2:1 for Vocab + Maint (16.67/day Vocab) once Sprint empties
+    // then 2:1 for Vocab + Maint (16.67/day Vocab) once Sprint empties,
+    // plus ~4 days ramp to reach 2x Right (rooted) at 85% accuracy
     expect(
       estimateStageGraduationDays({
         target: "sprint",
@@ -1749,7 +1750,7 @@ describe("FSRS binary scheduler & queue", () => {
         targetSteps: [0, 0, 0, 0],
         dailyNewCap: 25,
       })
-    ).toBe(12 + 21);
+    ).toBe(12 + 4);
 
     expect(
       estimateStageGraduationDays({
@@ -1760,9 +1761,9 @@ describe("FSRS binary scheduler & queue", () => {
         targetSteps: [0, 0, 0, 0],
         dailyNewCap: 25,
       })
-    ).toBe(12 + 9 + 21);
+    ).toBe(12 + 9 + 4);
 
-    // When all cards are already seen, estimate from the lowest remaining active step
+    // When all cards are already at 2x or 3x Right, they are already rooted (0 days)
     expect(
       estimateStageGraduationDays({
         target: "sprint",
@@ -1771,7 +1772,18 @@ describe("FSRS binary scheduler & queue", () => {
         maintUnreviewed: 0,
         targetSteps: [0, 0, 4, 10],
       })
-    ).toBe(11);
+    ).toBe(0);
+
+    // When seen cards are still at 1x Right, fallback is ~3 days to reach 2x Right
+    expect(
+      estimateStageGraduationDays({
+        target: "sprint",
+        sprintUnreviewed: 0,
+        vocabUnreviewed: 0,
+        maintUnreviewed: 0,
+        targetSteps: [0, 5, 4, 10],
+      })
+    ).toBe(3);
 
     expect(
       estimateStageGraduationDays({
@@ -1783,7 +1795,7 @@ describe("FSRS binary scheduler & queue", () => {
       })
     ).toBe(0);
 
-    // Lower accuracy and slower weekly cadence push the estimate out; higher accuracy pulls it in
+    // Lower accuracy and slower weekly cadence push the estimate out
     const baseline = estimateStageGraduationDays({
       target: "vocab",
       sprintUnreviewed: 0,
@@ -1824,7 +1836,7 @@ describe("FSRS binary scheduler & queue", () => {
         sprintUnreviewed: 0,
         vocabUnreviewed: 0,
         maintUnreviewed: 0,
-        targetSteps: [0, 0, 0, 5],
+        targetSteps: [0, 5, 0, 0],
         inFlightMaxDays: 2,
         accuracyRate: 0.85,
       })

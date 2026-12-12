@@ -1438,11 +1438,11 @@ export function computeCardLifecycleStats(params: {
 
 /**
  * Estimate days until all cards in the target active stage ("sprint" or "vocab")
- * graduate into Maintenance (4x Right under FSRS).
+ * reach the target milestone: "rooted" (2x Right, default) or "graduated" (4x Right).
  * Simulates the exact `weaveStudyTiers` new-card drain across Sprint, Vocab,
  * and Maintenance trickle at `dailyNewCap` (scaled by `activeDaysPerWeek`),
- * adjusts the graduation ramp by observed `accuracyRate`, and respects
- * real `inFlightMaxDays` from already-seen cards' FSRS due dates.
+ * adjusts the ramp by observed `accuracyRate`, and respects real `inFlightMaxDays`
+ * from already-seen cards' FSRS due dates.
  */
 export function estimateStageGraduationDays(params: {
   target: "sprint" | "vocab";
@@ -1450,11 +1450,13 @@ export function estimateStageGraduationDays(params: {
   vocabUnreviewed: number;
   maintUnreviewed: number;
   targetSteps: [number, number, number, number];
+  milestone?: "rooted" | "graduated";
   dailyNewCap?: number;
   accuracyRate?: number;
   activeDaysPerWeek?: number;
   inFlightMaxDays?: number;
 }): number {
+  const milestone = params.milestone ?? "rooted";
   const baseCap = Math.max(0.5, params.dailyNewCap ?? DAILY_NEW_CARDS_CAP);
   const clampedAccuracy = Math.min(0.98, Math.max(0.55, params.accuracyRate ?? 0.85));
   const accuracyScale = 0.85 / clampedAccuracy;
@@ -1468,15 +1470,21 @@ export function estimateStageGraduationDays(params: {
   const targetUnreviewed = params.target === "sprint" ? s : v;
 
   const fallbackInFlightRamp =
-    (params.targetSteps[0] ?? 0) > 0
-      ? 21
-      : (params.targetSteps[1] ?? 0) > 0
-        ? 18
-        : (params.targetSteps[2] ?? 0) > 0
-          ? 11
-          : (params.targetSteps[3] ?? 0) > 0
-            ? 5
-            : 0;
+    milestone === "rooted"
+      ? (params.targetSteps[0] ?? 0) > 0
+        ? 4
+        : (params.targetSteps[1] ?? 0) > 0
+          ? 3
+          : 0
+      : (params.targetSteps[0] ?? 0) > 0
+        ? 21
+        : (params.targetSteps[1] ?? 0) > 0
+          ? 18
+          : (params.targetSteps[2] ?? 0) > 0
+            ? 11
+            : (params.targetSteps[3] ?? 0) > 0
+              ? 5
+              : 0;
 
   const inFlightBase =
     params.inFlightMaxDays !== undefined ? Math.max(0, params.inFlightMaxDays) : fallbackInFlightRamp;
@@ -1515,9 +1523,10 @@ export function estimateStageGraduationDays(params: {
     if (m < 1e-6) m = 0;
   }
 
-  // Final introduced batch takes ~21 days at 85% accuracy to reach 4x Right graduation
-  const graduationRampDays = Math.round(21 * accuracyScale);
-  return Math.max(Math.ceil(introDays) + graduationRampDays, adjustedInFlight);
+  // Final introduced batch ramp at 85% accuracy: ~4 days for 2x Right (rooted), ~21 days for 4x Right (graduated)
+  const baseRampDays = milestone === "rooted" ? 4 : 21;
+  const stageRampDays = Math.round(baseRampDays * accuracyScale);
+  return Math.max(Math.ceil(introDays) + stageRampDays, adjustedInFlight);
 }
 
 
