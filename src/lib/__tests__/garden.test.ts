@@ -27,7 +27,7 @@ import {
   SHORT_READ_EFFORT_POINTS,
   shouldAwardCompositionMilestoneBloom,
   STAGE_LABELS,
-  startOfIsoWeekMs,
+  startOfIsoWeekIsoDate,
   WATCH_VIDEO_EFFORT_POINTS,
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
@@ -336,10 +336,8 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     expect(getMilestoneSpecies("FR", "essay")).toBe("grapevine");
     expect(getMilestoneSpecies("FR", "chat")).toBe("mimosa");
 
-    // Sunday -> rolls back 6 days to Monday 00:00 Brasília time (UTC-3)
-    const sunday = new Date("2026-11-29T15:30:00-03:00"); // Sun Nov 29, 2026 BRT
-    const weekStartMs = startOfIsoWeekMs(sunday.getTime());
-    expect(weekStartMs).toBe(new Date("2026-11-23T00:00:00-03:00").getTime());
+    // Sunday -> rolls back 6 days to Monday
+    expect(startOfIsoWeekIsoDate("2026-11-29")).toBe("2026-11-23");
 
     // Early-ended chat (3 turns) does NOT count toward weekly goal; 4-turn chat does
     const makeTranscript = (turns: number) =>

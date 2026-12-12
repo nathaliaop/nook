@@ -30,7 +30,6 @@ import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import {
   getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
-  summarizeUnlockedCurriculum,
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
@@ -646,7 +645,6 @@ function LessonRecapContent() {
     cloudSyncReady,
     units,
     allItems,
-    weakSpots,
     canListen,
     aiAllowed,
     getLessonKaiwaAudioUrl,
@@ -744,22 +742,6 @@ function LessonRecapContent() {
     () => getMasteredJapaneseWords(state.reviewStates, allItems),
     [state.reviewStates, allItems]
   );
-
-  const unlockedBoundary = useMemo(
-    () =>
-      unit
-        ? summarizeUnlockedCurriculum(units, state.unitStates, unit.language)
-        : undefined,
-    [units, state.unitStates, unit]
-  );
-
-  const langWeakSpotLabels = useMemo(() => {
-    if (!unit) return [];
-    return weakSpots
-      .filter((w) => w.item.language === unit.language)
-      .slice(0, 3)
-      .map((w) => ("word" in w.item.payload ? w.item.payload.word : w.item.id));
-  }, [weakSpots, unit]);
 
   const [ptRecapsReady, setPtRecapsReady] = useState(() =>
     areLessonRecapPtOverlaysLoaded()
@@ -971,8 +953,6 @@ function LessonRecapContent() {
         canListen={canListen}
         autoPlayAudio={Boolean(state.settings.autoPlayAudio)}
         aiAllowed={aiAllowed}
-        weakSpotLabels={langWeakSpotLabels}
-        unlockedBoundary={unlockedBoundary}
         onBackToRecap={exitPractice}
       />
     );

@@ -16,7 +16,6 @@ interface KanjiCanvasProps {
   payload: KanjiPayload;
   autoGuided: boolean;
   onGrade: (isRight: boolean, customMsg?: string) => void;
-  onOpenAsk?: () => void;
   askOpen?: boolean;
 }
 

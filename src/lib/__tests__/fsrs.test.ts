@@ -16,7 +16,6 @@ import {
   SPRINT_MASTERY_THRESHOLD,
   stabilizeStudyQueueOrder,
   studyDateForTimestamp,
-  studyDateRolloverMs,
   todayIsoDate,
   tomorrowIsoDate,
   weaveNewIntoReviews,

@@ -898,11 +898,6 @@ export function startOfIsoWeekIsoDate(todayIso: string): string {
   return `${my}-${mm}-${md}`;
 }
 
-export function startOfIsoWeekMs(nowMs: number, timeZone?: string): number {
-  const mondayIso = startOfIsoWeekIsoDate(todayIsoDate(new Date(nowMs), timeZone));
-  return isoDateStartMs(mondayIso, timeZone);
-}
-
 export function countWeeklyCalendarActivities(
   studyCalendar: Record<string, { activities?: Array<{ kind: "read" | "watch" }> }> | undefined,
   todayIso: string

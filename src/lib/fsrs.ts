@@ -214,13 +214,6 @@ export function studyDateForTimestamp(date: Date, timeZone?: string): string {
 }
 
 /**
- * Timestamp (ms) when `isoDate` (YYYY-MM-DD) becomes active under the 4 AM study-day cutoff.
- */
-export function studyDateRolloverMs(isoDate: string, timeZone?: string): number {
-  return isoDateStartMs(isoDate, timeZone) + DAY_GRACE_CUTOFF_HOUR_BRT * 60 * 60 * 1000;
-}
-
-/**
  * True when an FSRS card is due for review now:
  * - Intraday Learning/Relearning cards use exact timestamp comparison (`due <= now`).
  * - Multi-day Review cards roll over by study day (`studyDate(due) <= effectiveStudyDate`),

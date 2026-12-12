@@ -379,7 +379,6 @@ interface NookContextValue {
     format: "short" | "book";
     chapterIndex?: number;
   }) => {
-    shortReadPipAwarded: boolean;
     bookBloomSpecies: BotanicalSpeciesId | null;
   };
   toggleReadingCompleted: (
@@ -3695,7 +3694,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       format: "short" | "book";
       chapterIndex?: number;
     }): {
-      shortReadPipAwarded: boolean;
       bookBloomSpecies: BotanicalSpeciesId | null;
     } => {
       const now = new Date();
@@ -3772,7 +3770,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             columns: ["study_calendar"],
           },
         ]);
-        return { shortReadPipAwarded: false, bookBloomSpecies: null };
+        return { bookBloomSpecies: null };
       }
 
       const effortRes = applyStudyEffort(
@@ -3832,7 +3830,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
 
-      return { shortReadPipAwarded: true, bookBloomSpecies: null };
+      return { bookBloomSpecies: null };
     },
     [getActiveEffortMultiplier, persistCloudMutations]
   );

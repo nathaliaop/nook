@@ -25,8 +25,6 @@ interface SpeakCardProps {
   autoPlay?: boolean;
   onGrade: (isRight: boolean) => void;
   onCantSpeakNow?: () => void;
-  onOpenAsk?: () => void;
-  askOpen?: boolean;
 }
 
 function formatSeconds(sec: number): string {
@@ -45,8 +43,6 @@ export function SpeakCard({
   autoPlay = false,
   onGrade,
   onCantSpeakNow,
-  onOpenAsk,
-  askOpen = false,
 }: SpeakCardProps) {
   const { t, locale } = useMessages();
   const browserRecRef = useRef<BrowserSpeechRecognition | null>(null);
@@ -543,35 +539,16 @@ export function SpeakCard({
         })()}
       </div>
 
-      {/* Footer actions (only when graded or Ask button provided; zero Wrong/Right self-grade fallback) */}
-      {(onOpenAsk || result) && (
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3">
-          {onOpenAsk ? (
-            <button
-              type="button"
-              onClick={onOpenAsk}
-              aria-expanded={askOpen}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                askOpen
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              {askOpen ? t.common.close : t.common.ask}
-            </button>
-          ) : (
-            <span />
-          )}
-
-          {result && (
-            <button
-              type="button"
-              onClick={() => onGrade(result.passed)}
-              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-            >
-              {t.common.continue}
-            </button>
-          )}
+      {/* Footer actions (only when graded; zero Wrong/Right self-grade fallback) */}
+      {result && (
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
+          <button
+            type="button"
+            onClick={() => onGrade(result.passed)}
+            className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+          >
+            {t.common.continue}
+          </button>
         </div>
       )}
     </div>

@@ -106,8 +106,6 @@ interface LessonPracticeDeckProps {
   canListen?: boolean;
   autoPlayAudio?: boolean;
   aiAllowed?: boolean;
-  weakSpotLabels?: string[];
-  unlockedBoundary?: string;
   backLabel?: string;
   completeTitle?: string;
   emptyTitle?: string;
