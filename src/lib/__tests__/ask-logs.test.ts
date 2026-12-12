@@ -179,9 +179,9 @@ describe("Ask nook auto-log and starred favorites", () => {
     expect(merged.some((l) => l.id === "rec-1")).toBe(true);
   });
 
-  it("renames an Ask log cleanly, ignores blank titles, and preserves starred status", () => {
+  it("renames an Ask log cleanly, ignores blank titles, and preserves starred status, updatedAt, and order", () => {
     let logs = upsertAskLogEntry(undefined, {
-      id: "chat-rename",
+      id: "chat-older",
       threadKey: "study:1",
       title: "This card",
       language: "JP",
@@ -192,15 +192,32 @@ describe("Ask nook auto-log and starred favorites", () => {
       ],
       nowIso: "2026-12-01T10:00:00Z",
     });
-    logs = toggleAskLogStar(logs, "chat-rename");
+    logs = upsertAskLogEntry(logs, {
+      id: "chat-newer",
+      threadKey: "study:2",
+      title: "Newer chat",
+      language: "FR",
+      contextLabel: "Study: Défi 2",
+      messages: [
+        { id: "u2", role: "user", text: "Hi" },
+        { id: "a2", role: "assistant", text: "Bonjour" },
+      ],
+      nowIso: "2026-12-10T10:00:00Z",
+    });
+    logs = toggleAskLogStar(logs, "chat-older");
+    const olderBefore = logs.find((l) => l.id === "chat-older")!;
+    const orderBefore = logs.map((l) => l.id);
 
     // Blank title is a no-op
-    const unchanged = renameAskLogEntry(logs, "chat-rename", "   \n  ");
-    expect(unchanged[0].title).toBe("This card");
+    const unchanged = renameAskLogEntry(logs, "chat-older", "   \n  ");
+    expect(unchanged).toBe(logs);
 
-    // Trims and collapses whitespace while preserving starred status
-    const renamed = renameAskLogEntry(logs, "chat-rename", "  適当な大きさに   nuance  ");
-    expect(renamed[0].title).toBe("適当な大きさに nuance");
-    expect(renamed[0].starred).toBe(true);
+    // Trims and collapses whitespace while preserving starred status, updatedAt, and list order
+    const renamed = renameAskLogEntry(logs, "chat-older", "  適当な大きさに   nuance  ");
+    const olderAfter = renamed.find((l) => l.id === "chat-older")!;
+    expect(olderAfter.title).toBe("適当な大きさに nuance");
+    expect(olderAfter.starred).toBe(true);
+    expect(olderAfter.updatedAt).toBe(olderBefore.updatedAt);
+    expect(renamed.map((l) => l.id)).toEqual(orderBefore);
   });
 });

@@ -122,14 +122,13 @@ export function renameAskLogEntry(
   const list = Array.isArray(logs) ? logs : [];
   const cleaned = newTitle.replace(/\s+/g, " ").trim().slice(0, MAX_ASK_LOG_TITLE_CHARS);
   if (!cleaned) return list;
-  const nowIso = new Date().toISOString();
-  return list
-    .map((item) =>
-      item.id === logId
-        ? { ...item, title: cleaned, updatedAt: nowIso }
-        : item
-    )
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  let changed = false;
+  const next = list.map((item) => {
+    if (item.id !== logId || item.title === cleaned) return item;
+    changed = true;
+    return { ...item, title: cleaned };
+  });
+  return changed ? next : list;
 }
 
 export function deleteAskLogEntry(

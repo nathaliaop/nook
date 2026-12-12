@@ -368,6 +368,8 @@ export function AskDrawer() {
       queueMicrotask(() => {
         setShowLogs(false);
         setLogSearch("");
+        setMenuLogId(null);
+        setRenamingLogId(null);
       });
     }
     return () => {
@@ -383,6 +385,8 @@ export function AskDrawer() {
     setMicError(null);
     setShowLogs(false);
     setLogSearch("");
+    setMenuLogId(null);
+    setRenamingLogId(null);
     sheetDragRef.current = null;
     setDraggingSheet(false);
     mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
@@ -713,6 +717,8 @@ export function AskDrawer() {
                     if (!showLogs) {
                       setLogTab("recent");
                     }
+                    setMenuLogId(null);
+                    setRenamingLogId(null);
                     setShowLogs((v) => !v);
                   }}
                   aria-label={isPt ? "Ver conversas recentes e salvas" : "View recent and saved chats"}
@@ -790,6 +796,8 @@ export function AskDrawer() {
                         onClick={() => {
                           setLogTab("recent");
                           setLogSearch("");
+                          setMenuLogId(null);
+                          setRenamingLogId(null);
                         }}
                         className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                           logTab === "recent"
@@ -804,6 +812,8 @@ export function AskDrawer() {
                         onClick={() => {
                           setLogTab("saved");
                           setLogSearch("");
+                          setMenuLogId(null);
+                          setRenamingLogId(null);
                         }}
                         className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                           logTab === "saved"
@@ -868,7 +878,7 @@ export function AskDrawer() {
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {visibleLogs.map((entry) => (
+                      {visibleLogs.map((entry, idx) => (
                         <div
                           key={entry.id}
                           className="relative rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
@@ -1010,7 +1020,11 @@ export function AskDrawer() {
                                     />
                                     <div
                                       role="menu"
-                                      className="absolute right-0 top-8 z-20 w-36 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-lg"
+                                      className={`absolute right-0 z-20 w-36 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-lg ${
+                                        visibleLogs.length > 1 && idx === visibleLogs.length - 1
+                                          ? "bottom-8"
+                                          : "top-8"
+                                      }`}
                                     >
                                       <button
                                         type="button"
