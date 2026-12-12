@@ -1,24 +1,76 @@
 export interface JpCounterForm {
-  /** Number label: "1".."10" or "?" for 何〜 */
+  /** Number label: "1".."10", "14", "20", "24", or "?" for 何〜 */
   num: string;
   /** Kana reading spoken & displayed */
   reading: string;
   /** True when the number triggers gemination (っ), rendaku (ば/ぱ/が/ぼ/ぽ), or a special native reading */
   irregular?: boolean;
+  /** Optional alternate accepted kana readings (e.g. じっこ alongside じゅっこ) */
+  altReadings?: string[];
+}
+
+export interface JpCounterClozePrompt {
+  before: string;
+  after: string;
+  objectEn: string;
+  objectPt: string;
 }
 
 export interface JpCounterGuide {
+  /** Counter kanji/kana suffix (e.g. "個", "本", "か月") */
+  counterKanji: string;
   /** Everyday example objects / uses (EN) */
   examplesEn: string;
   /** Everyday example objects / uses (PT-BR) */
   examplesPt: string;
-  /** 1 to 10 plus ? (何〜) counting forms */
+  /** Fixed ordered list of numbers tested in Cloze progression */
+  testNums: string[];
+  /** Natural Japanese sentence frame for Cloze typing */
+  clozePrompt: JpCounterClozePrompt;
+  /** Counting forms shown in the tappable Counter Guide */
   forms: JpCounterForm[];
 }
 
+export interface CounterClozeStep {
+  num: string;
+  reading: string;
+  displayKanji: string;
+  acceptedAnswers: string[];
+  before: string;
+  after: string;
+  hintEn: string;
+  hintPt: string;
+  stepIndex: number;
+  stepNumber: number;
+  totalSteps: number;
+  irregular: boolean;
+}
+
+export interface CounterClozeProgress {
+  stepIndex: number;
+  cycledOnce: boolean;
+}
+
+/**
+ * Fixed hotspot test set used across all standard counters so learners practice
+ * both irregular sound changes (1, 3, 4, 6, 8, 10, ?) and regular forms (2)
+ * without being able to guess from the number alone.
+ */
+const STANDARD_TEST_NUMS = ["1", "2", "3", "4", "6", "8", "10", "?"];
+const SAI_TEST_NUMS = ["1", "2", "3", "4", "6", "8", "10", "20", "?"];
+const NICHI_TEST_NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "14", "20", "24", "?"];
+
 const KO_GUIDE: JpCounterGuide = {
+  counterKanji: "個",
   examplesEn: "eggs, apples, tomatoes, candy, stones, small boxes",
   examplesPt: "ovos, maçãs, tomates, balas, pedras, caixinhas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "卵を",
+    after: "買いました。",
+    objectEn: "eggs",
+    objectPt: "ovos",
+  },
   forms: [
     { num: "1", reading: "いっこ", irregular: true },
     { num: "2", reading: "にこ" },
@@ -29,14 +81,22 @@ const KO_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななこ" },
     { num: "8", reading: "はっこ", irregular: true },
     { num: "9", reading: "きゅうこ" },
-    { num: "10", reading: "じゅっこ", irregular: true },
+    { num: "10", reading: "じゅっこ", altReadings: ["じっこ"], irregular: true },
     { num: "?", reading: "なんこ" },
   ],
 };
 
 const HON_GUIDE: JpCounterGuide = {
+  counterKanji: "本",
   examplesEn: "umbrellas, bottles, pens, bananas, trees, trains",
   examplesPt: "guarda-chuvas, garrafas, canetas, bananas, árvores, trens",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "傘を",
+    after: "持っています。",
+    objectEn: "umbrellas",
+    objectPt: "guarda-chuvas",
+  },
   forms: [
     { num: "1", reading: "いっぽん", irregular: true },
     { num: "2", reading: "にほん" },
@@ -47,14 +107,22 @@ const HON_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななほん" },
     { num: "8", reading: "はっぽん", irregular: true },
     { num: "9", reading: "きゅうほん" },
-    { num: "10", reading: "じゅっぽん", irregular: true },
+    { num: "10", reading: "じゅっぽん", altReadings: ["じっぽん"], irregular: true },
     { num: "?", reading: "なんぼん", irregular: true },
   ],
 };
 
 const HAI_GUIDE: JpCounterGuide = {
+  counterKanji: "杯",
   examplesEn: "coffee, water, beer, tea, bowls of ramen or rice",
   examplesPt: "café, água, cerveja, chá, tigelas de lámen ou arroz",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "コーヒーを",
+    after: "ください。",
+    objectEn: "cups of coffee",
+    objectPt: "xícaras de café",
+  },
   forms: [
     { num: "1", reading: "いっぱい", irregular: true },
     { num: "2", reading: "にはい" },
@@ -65,14 +133,22 @@ const HAI_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななはい" },
     { num: "8", reading: "はっぱい", irregular: true },
     { num: "9", reading: "きゅうはい" },
-    { num: "10", reading: "じゅっぱい", irregular: true },
+    { num: "10", reading: "じゅっぱい", altReadings: ["じっぱい"], irregular: true },
     { num: "?", reading: "なんばい", irregular: true },
   ],
 };
 
 const SATSU_GUIDE: JpCounterGuide = {
+  counterKanji: "冊",
   examplesEn: "books, notebooks, magazines, dictionaries, manga",
   examplesPt: "livros, cadernos, revistas, dicionários, mangás",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "小説を",
+    after: "読みました。",
+    objectEn: "novels",
+    objectPt: "romances",
+  },
   forms: [
     { num: "1", reading: "いっさつ", irregular: true },
     { num: "2", reading: "にさつ" },
@@ -83,14 +159,22 @@ const SATSU_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななさつ" },
     { num: "8", reading: "はっさつ", irregular: true },
     { num: "9", reading: "きゅうさつ" },
-    { num: "10", reading: "じゅっさつ", irregular: true },
+    { num: "10", reading: "じゅっさつ", altReadings: ["じっさつ"], irregular: true },
     { num: "?", reading: "なんさつ" },
   ],
 };
 
 const MAI_GUIDE: JpCounterGuide = {
+  counterKanji: "枚",
   examplesEn: "stamps, paper, shirts, plates, tickets, photos",
   examplesPt: "selos, folhas, camisas, pratos, bilhetes, fotos",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "切手を",
+    after: "買いました。",
+    objectEn: "stamps",
+    objectPt: "selos",
+  },
   forms: [
     { num: "1", reading: "いちまい" },
     { num: "2", reading: "にまい" },
@@ -107,8 +191,16 @@ const MAI_GUIDE: JpCounterGuide = {
 };
 
 const DAI_GUIDE: JpCounterGuide = {
+  counterKanji: "台",
   examplesEn: "computers, cars, bicycles, TVs, appliances",
   examplesPt: "computadores, carros, bicicletas, TVs, eletrodomésticos",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "パソコンが",
+    after: "あります。",
+    objectEn: "computers",
+    objectPt: "computadores",
+  },
   forms: [
     { num: "1", reading: "いちだい" },
     { num: "2", reading: "にだい" },
@@ -125,8 +217,16 @@ const DAI_GUIDE: JpCounterGuide = {
 };
 
 const NIN_GUIDE: JpCounterGuide = {
+  counterKanji: "人",
   examplesEn: "people, family members, friends, guests",
   examplesPt: "pessoas, familiares, amigos, convidados",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "友達が",
+    after: "来ました。",
+    objectEn: "friends",
+    objectPt: "amigos",
+  },
   forms: [
     { num: "1", reading: "ひとり", irregular: true },
     { num: "2", reading: "ふたり", irregular: true },
@@ -134,17 +234,25 @@ const NIN_GUIDE: JpCounterGuide = {
     { num: "4", reading: "よにん", irregular: true },
     { num: "5", reading: "ごにん" },
     { num: "6", reading: "ろくにん" },
-    { num: "7", reading: "ななにん" },
+    { num: "7", reading: "ななにん", altReadings: ["しちにん"] },
     { num: "8", reading: "はちにん" },
-    { num: "9", reading: "きゅうにん" },
+    { num: "9", reading: "きゅうにん", altReadings: ["くにん"] },
     { num: "10", reading: "じゅうにん" },
     { num: "?", reading: "なんにん" },
   ],
 };
 
 const KAI_TIMES_GUIDE: JpCounterGuide = {
+  counterKanji: "回",
   examplesEn: "times, occurrences, rounds, visits",
   examplesPt: "vezes, ocorrências, rodadas, visitas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "映画を",
+    after: "見ました。",
+    objectEn: "times",
+    objectPt: "vezes",
+  },
   forms: [
     { num: "1", reading: "いっかい", irregular: true },
     { num: "2", reading: "にかい" },
@@ -155,32 +263,48 @@ const KAI_TIMES_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななかい" },
     { num: "8", reading: "はっかい", irregular: true },
     { num: "9", reading: "きゅうかい" },
-    { num: "10", reading: "じゅっかい", irregular: true },
+    { num: "10", reading: "じゅっかい", altReadings: ["じっかい"], irregular: true },
     { num: "?", reading: "なんかい" },
   ],
 };
 
 const KAI_FLOOR_GUIDE: JpCounterGuide = {
+  counterKanji: "階",
   examplesEn: "floors, stories of a building",
   examplesPt: "andares de um prédio",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "会議室は",
+    after: "です。",
+    objectEn: "floor",
+    objectPt: "andar",
+  },
   forms: [
     { num: "1", reading: "いっかい", irregular: true },
     { num: "2", reading: "にかい" },
-    { num: "3", reading: "さんがい", irregular: true },
+    { num: "3", reading: "さんがい", altReadings: ["さんかい"], irregular: true },
     { num: "4", reading: "よんかい" },
     { num: "5", reading: "ごかい" },
     { num: "6", reading: "ろっかい", irregular: true },
     { num: "7", reading: "ななかい" },
     { num: "8", reading: "はっかい", irregular: true },
     { num: "9", reading: "きゅうかい" },
-    { num: "10", reading: "じゅっかい", irregular: true },
-    { num: "?", reading: "なんがい", irregular: true },
+    { num: "10", reading: "じゅっかい", altReadings: ["じっかい"], irregular: true },
+    { num: "?", reading: "なんがい", altReadings: ["なんかい"], irregular: true },
   ],
 };
 
 const SAI_GUIDE: JpCounterGuide = {
+  counterKanji: "歳",
   examplesEn: "age in years (20 years old is はたち)",
   examplesPt: "idade em anos (20 anos é はたち)",
+  testNums: SAI_TEST_NUMS,
+  clozePrompt: {
+    before: "妹は",
+    after: "です。",
+    objectEn: "years old",
+    objectPt: "anos de idade",
+  },
   forms: [
     { num: "1", reading: "いっさい", irregular: true },
     { num: "2", reading: "にさい" },
@@ -191,14 +315,23 @@ const SAI_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななさい" },
     { num: "8", reading: "はっさい", irregular: true },
     { num: "9", reading: "きゅうさい" },
-    { num: "10", reading: "じゅっさい", irregular: true },
+    { num: "10", reading: "じゅっさい", altReadings: ["じっさい"], irregular: true },
+    { num: "20", reading: "はたち", irregular: true },
     { num: "?", reading: "なんさい" },
   ],
 };
 
 const FUN_GUIDE: JpCounterGuide = {
+  counterKanji: "分",
   examplesEn: "minutes on the clock or duration",
   examplesPt: "minutos no relógio ou duração",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "駅まで",
+    after: "かかります。",
+    objectEn: "minutes",
+    objectPt: "minutos",
+  },
   forms: [
     { num: "1", reading: "いっぷん", irregular: true },
     { num: "2", reading: "にふん" },
@@ -209,14 +342,22 @@ const FUN_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななふん" },
     { num: "8", reading: "はっぷん", irregular: true },
     { num: "9", reading: "きゅうふん" },
-    { num: "10", reading: "じゅっぷん", irregular: true },
+    { num: "10", reading: "じゅっぷん", altReadings: ["じっぷん"], irregular: true },
     { num: "?", reading: "なんぷん", irregular: true },
   ],
 };
 
 const JI_GUIDE: JpCounterGuide = {
+  counterKanji: "時",
   examplesEn: "o'clock, hour of the day",
   examplesPt: "horas do relógio",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "毎朝",
+    after: "に起きます。",
+    objectEn: "o'clock",
+    objectPt: "horas",
+  },
   forms: [
     { num: "1", reading: "いちじ" },
     { num: "2", reading: "にじ" },
@@ -224,7 +365,7 @@ const JI_GUIDE: JpCounterGuide = {
     { num: "4", reading: "よじ", irregular: true },
     { num: "5", reading: "ごじ" },
     { num: "6", reading: "ろくじ" },
-    { num: "7", reading: "しちじ", irregular: true },
+    { num: "7", reading: "しちじ", altReadings: ["ななじ"], irregular: true },
     { num: "8", reading: "はちじ" },
     { num: "9", reading: "くじ", irregular: true },
     { num: "10", reading: "じゅうじ" },
@@ -233,8 +374,16 @@ const JI_GUIDE: JpCounterGuide = {
 };
 
 const JIKAN_GUIDE: JpCounterGuide = {
+  counterKanji: "時間",
   examplesEn: "duration in hours",
   examplesPt: "duração em horas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "毎日",
+    after: "勉強します。",
+    objectEn: "hours",
+    objectPt: "horas",
+  },
   forms: [
     { num: "1", reading: "いちじかん" },
     { num: "2", reading: "にじかん" },
@@ -242,7 +391,7 @@ const JIKAN_GUIDE: JpCounterGuide = {
     { num: "4", reading: "よじかん", irregular: true },
     { num: "5", reading: "ごじかん" },
     { num: "6", reading: "ろくじかん" },
-    { num: "7", reading: "ななじかん" },
+    { num: "7", reading: "ななじかん", altReadings: ["しちじかん"] },
     { num: "8", reading: "はちじかん" },
     { num: "9", reading: "くじかん", irregular: true },
     { num: "10", reading: "じゅうじかん" },
@@ -251,8 +400,16 @@ const JIKAN_GUIDE: JpCounterGuide = {
 };
 
 const SHUUKAN_GUIDE: JpCounterGuide = {
+  counterKanji: "週間",
   examplesEn: "duration in weeks",
   examplesPt: "duração em semanas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "日本に",
+    after: "います。",
+    objectEn: "weeks",
+    objectPt: "semanas",
+  },
   forms: [
     { num: "1", reading: "いっしゅうかん", irregular: true },
     { num: "2", reading: "にしゅうかん" },
@@ -263,14 +420,22 @@ const SHUUKAN_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななしゅうかん" },
     { num: "8", reading: "はっしゅうかん", irregular: true },
     { num: "9", reading: "きゅうしゅうかん" },
-    { num: "10", reading: "じゅっしゅうかん", irregular: true },
+    { num: "10", reading: "じゅっしゅうかん", altReadings: ["じっしゅうかん"], irregular: true },
     { num: "?", reading: "なんしゅうかん" },
   ],
 };
 
 const KAGETSU_GUIDE: JpCounterGuide = {
+  counterKanji: "か月",
   examplesEn: "duration in months",
   examplesPt: "duração em meses",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "日本語を",
+    after: "勉強しました。",
+    objectEn: "months",
+    objectPt: "meses",
+  },
   forms: [
     { num: "1", reading: "いっかげつ", irregular: true },
     { num: "2", reading: "にかげつ" },
@@ -281,14 +446,22 @@ const KAGETSU_GUIDE: JpCounterGuide = {
     { num: "7", reading: "ななかげつ" },
     { num: "8", reading: "はっかげつ", irregular: true },
     { num: "9", reading: "きゅうかげつ" },
-    { num: "10", reading: "じゅっかげつ", irregular: true },
+    { num: "10", reading: "じゅっかげつ", altReadings: ["じっかげつ"], irregular: true },
     { num: "?", reading: "なんかげつ" },
   ],
 };
 
 const NEN_GUIDE: JpCounterGuide = {
+  counterKanji: "年",
   examplesEn: "years (duration or calendar year)",
   examplesPt: "anos (duração ou ano calendário)",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "日本に",
+    after: "住んでいます。",
+    objectEn: "years",
+    objectPt: "anos",
+  },
   forms: [
     { num: "1", reading: "いちねん" },
     { num: "2", reading: "にねん" },
@@ -296,17 +469,25 @@ const NEN_GUIDE: JpCounterGuide = {
     { num: "4", reading: "よねん", irregular: true },
     { num: "5", reading: "ごねん" },
     { num: "6", reading: "ろくねん" },
-    { num: "7", reading: "ななねん" },
+    { num: "7", reading: "ななねん", altReadings: ["しちねん"] },
     { num: "8", reading: "はちねん" },
-    { num: "9", reading: "きゅうねん" },
+    { num: "9", reading: "きゅうねん", altReadings: ["くねん"] },
     { num: "10", reading: "じゅうねん" },
     { num: "?", reading: "なんねん" },
   ],
 };
 
 const GATSU_GUIDE: JpCounterGuide = {
+  counterKanji: "月",
   examplesEn: "calendar months (January to December)",
   examplesPt: "meses do ano (janeiro a dezembro)",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "誕生日は",
+    after: "です。",
+    objectEn: "month",
+    objectPt: "mês",
+  },
   forms: [
     { num: "1", reading: "いちがつ" },
     { num: "2", reading: "にがつ" },
@@ -323,8 +504,16 @@ const GATSU_GUIDE: JpCounterGuide = {
 };
 
 const NICHI_GUIDE: JpCounterGuide = {
-  examplesEn: "days of the month (1 to 10 use native readings)",
-  examplesPt: "dias do mês (1 a 10 usam leituras nativas)",
+  counterKanji: "日",
+  examplesEn: "days of the month (1 to 10, 14, 20, 24 are special)",
+  examplesPt: "dias do mês (1 a 10, 14, 20, 24 são especiais)",
+  testNums: NICHI_TEST_NUMS,
+  clozePrompt: {
+    before: "試験は",
+    after: "です。",
+    objectEn: "day of the month",
+    objectPt: "dia do mês",
+  },
   forms: [
     { num: "1", reading: "ついたち", irregular: true },
     { num: "2", reading: "ふつか", irregular: true },
@@ -336,6 +525,9 @@ const NICHI_GUIDE: JpCounterGuide = {
     { num: "8", reading: "ようか", irregular: true },
     { num: "9", reading: "ここのか", irregular: true },
     { num: "10", reading: "とおか", irregular: true },
+    { num: "14", reading: "じゅうよっか", irregular: true },
+    { num: "20", reading: "はつか", irregular: true },
+    { num: "24", reading: "にじゅうよっか", irregular: true },
     { num: "?", reading: "なんにち" },
   ],
 };
@@ -362,3 +554,96 @@ export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
   "mnn-5-v-th-month-of-the-year-33": GATSU_GUIDE,
   "mnn-5-v-th-day-of-the-month--48": NICHI_GUIDE,
 };
+
+const COUNTER_CLOZE_PROGRESS_KEY = "nook_counter_cloze_progress_v1";
+
+export function isCounterClozeItem(itemId: string | undefined): boolean {
+  return Boolean(itemId && itemId in JP_COUNTER_GUIDES);
+}
+
+export function getCounterClozeStep(
+  itemId: string,
+  stepIndex: number
+): CounterClozeStep | null {
+  const guide = JP_COUNTER_GUIDES[itemId];
+  if (!guide || guide.testNums.length === 0) return null;
+  const safeIdx = ((Math.floor(stepIndex) % guide.testNums.length) + guide.testNums.length) % guide.testNums.length;
+  const num = guide.testNums[safeIdx];
+  const form = guide.forms.find((f) => f.num === num);
+  if (!form) return null;
+
+  const displayKanji = num === "?" ? `何${guide.counterKanji}` : `${num}${guide.counterKanji}`;
+  const acceptedAnswers = Array.from(
+    new Set([form.reading, ...(form.altReadings ?? []), displayKanji])
+  );
+  const hintEn =
+    num === "?"
+      ? `how many (${guide.clozePrompt.objectEn})`
+      : `${num} ${guide.clozePrompt.objectEn}`;
+  const hintPt =
+    num === "?"
+      ? `quantos (${guide.clozePrompt.objectPt})`
+      : `${num} ${guide.clozePrompt.objectPt}`;
+
+  return {
+    num,
+    reading: form.reading,
+    displayKanji,
+    acceptedAnswers,
+    before: guide.clozePrompt.before,
+    after: guide.clozePrompt.after,
+    hintEn,
+    hintPt,
+    stepIndex: safeIdx,
+    stepNumber: safeIdx + 1,
+    totalSteps: guide.testNums.length,
+    irregular: Boolean(form.irregular),
+  };
+}
+
+export function readCounterClozeProgress(itemId: string): CounterClozeProgress {
+  if (typeof window === "undefined") {
+    return { stepIndex: 0, cycledOnce: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
+    if (!raw) return { stepIndex: 0, cycledOnce: false };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const entry = parsed?.[itemId] as { stepIndex?: unknown; cycledOnce?: unknown } | undefined;
+    const stepIndex =
+      typeof entry?.stepIndex === "number" && Number.isInteger(entry.stepIndex) && entry.stepIndex >= 0
+        ? entry.stepIndex
+        : 0;
+    return {
+      stepIndex,
+      cycledOnce: Boolean(entry?.cycledOnce),
+    };
+  } catch {
+    return { stepIndex: 0, cycledOnce: false };
+  }
+}
+
+export function advanceCounterClozeProgress(itemId: string): CounterClozeProgress {
+  const guide = JP_COUNTER_GUIDES[itemId];
+  if (!guide || guide.testNums.length === 0) {
+    return { stepIndex: 0, cycledOnce: true };
+  }
+  const current = readCounterClozeProgress(itemId);
+  const nextRaw = current.stepIndex + 1;
+  const wrapped = nextRaw >= guide.testNums.length;
+  const next: CounterClozeProgress = {
+    stepIndex: wrapped ? 0 : nextRaw,
+    cycledOnce: current.cycledOnce || wrapped,
+  };
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
+      const map = raw ? (JSON.parse(raw) as Record<string, CounterClozeProgress>) : {};
+      map[itemId] = next;
+      window.localStorage.setItem(COUNTER_CLOZE_PROGRESS_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return next;
+}

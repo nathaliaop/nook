@@ -304,7 +304,11 @@ interface NookContextValue {
   studyQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
   weakSpots: WeakSpotEntry[];
-  recordRep: (item: StudyItem, isRight: boolean) => { unitGraduated?: string };
+  recordRep: (
+    item: StudyItem,
+    isRight: boolean,
+    options?: { capMaxIntervalDays?: number }
+  ) => { unitGraduated?: string };
   lastRepUndo: { itemId: string; isRight: boolean } | null;
   undoLastRep: () => string | null;
   savedForLaterIds: string[];
@@ -1464,7 +1468,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);
   }, []);
 
-  const recordRep = (item: StudyItem, isRight: boolean) => {
+  const recordRep = (
+    item: StudyItem,
+    isRight: boolean,
+    options?: { capMaxIntervalDays?: number }
+  ) => {
     const prev = stateRef.current;
     const now = new Date();
     setClientNow(now);
@@ -1496,6 +1504,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       unitStatus: effectiveStatus,
       now,
       effectiveStudyDate,
+      capMaxIntervalDays: options?.capMaxIntervalDays,
     });
 
     const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };

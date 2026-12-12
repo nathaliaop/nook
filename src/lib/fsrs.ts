@@ -461,6 +461,7 @@ export function gradeBinaryReview(
     now?: Date;
     effectiveStudyDate?: string;
     timeZone?: string;
+    capMaxIntervalDays?: number;
   }
 ): ReviewState {
   const now = options?.now ?? new Date();
@@ -478,11 +479,25 @@ export function gradeBinaryReview(
   const nextCard: Card = { ...result[rating].card };
 
   // First-sight Right on a reverse-chronological backlog trickle item pushes it 30+ days out
-  if (isRight && base.isBacklogTrickle && hydrated.reps === 0) {
+  if (isRight && base.isBacklogTrickle && hydrated.reps === 0 && !options?.capMaxIntervalDays) {
     const thirtyTwoDaysMs = 32 * 24 * 60 * 60 * 1000;
     nextCard.scheduled_days = Math.max(nextCard.scheduled_days, 32);
     nextCard.stability = Math.max(nextCard.stability, 32);
     nextCard.due = new Date(now.getTime() + thirtyTwoDaysMs);
+  }
+
+  // Optional short interval cap (used while cycling through a Counter Cloze's fixed number set)
+  if (
+    isRight &&
+    typeof options?.capMaxIntervalDays === "number" &&
+    options.capMaxIntervalDays > 0
+  ) {
+    const maxDays = options.capMaxIntervalDays;
+    const maxDueMs = now.getTime() + maxDays * 24 * 60 * 60 * 1000;
+    if (nextCard.due.getTime() > maxDueMs) {
+      nextCard.due = new Date(maxDueMs);
+      nextCard.scheduled_days = Math.min(nextCard.scheduled_days, maxDays);
+    }
   }
 
   // When studying tomorrow early (22:00-23:59, effectiveStudyDate === tomorrow),

@@ -7,7 +7,13 @@ import {
   INPUT_LIMIT_WARNING_CLASS,
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
-import { JP_COUNTER_GUIDES } from "@/data/jp-counters";
+import {
+  advanceCounterClozeProgress,
+  getCounterClozeStep,
+  isCounterClozeItem,
+  JP_COUNTER_GUIDES,
+  readCounterClozeProgress,
+} from "@/data/jp-counters";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getStudyThreadKey } from "@/lib/ask-threads";
 import {
@@ -179,7 +185,8 @@ function isTypedInputCard(item: StudyItem | null | undefined): boolean {
   return (
     item?.exerciseType === "cloze" ||
     item?.exerciseType === "transform" ||
-    item?.exerciseType === "produce"
+    item?.exerciseType === "produce" ||
+    isCounterClozeItem(item?.id)
   );
 }
 
@@ -575,6 +582,14 @@ export function StudyStream() {
         : null,
     [rawCurrentItem, state.reviewStates]
   );
+  const counterClozeStep = useMemo(() => {
+    if (!currentItem || !isCounterClozeItem(currentItem.id)) return null;
+    const progress = readCounterClozeProgress(currentItem.id);
+    return getCounterClozeStep(currentItem.id, progress.stepIndex);
+    // Re-read localStorage step whenever cardStep advances
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentItem?.id, cardStep]);
+  const isCounterCloze = Boolean(counterClozeStep);
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
   const awaitingPinnedKoreader =
     Boolean(persistedPinnedId?.startsWith("koreader:")) &&
@@ -733,7 +748,18 @@ export function StudyStream() {
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
-      const { unitGraduated } = recordRep(currentItem, isRight);
+      let capMaxIntervalDays: number | undefined;
+      if (isCounterClozeItem(currentItem.id) && isRight) {
+        const nextProgress = advanceCounterClozeProgress(currentItem.id);
+        if (!nextProgress.cycledOnce) {
+          capMaxIntervalDays = 2;
+        }
+      }
+      const { unitGraduated } = recordRep(
+        currentItem,
+        isRight,
+        capMaxIntervalDays ? { capMaxIntervalDays } : undefined
+      );
 
       if (effectiveSavedMode) {
         setLastSavedUndoId(currentItem.id);
@@ -891,7 +917,11 @@ export function StudyStream() {
   ]);
 
   const isEditableVocabCard = (item: StudyItem | null | undefined): boolean =>
-    item?.exerciseType === "vocab" || item?.exerciseType === "kanji_read";
+    Boolean(
+      item &&
+        !isCounterClozeItem(item.id) &&
+        (item.exerciseType === "vocab" || item.exerciseType === "kanji_read")
+    );
 
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
@@ -1128,10 +1158,12 @@ export function StudyStream() {
       if (!currentItem || askOpen) return;
 
       const isTapReveal =
-        currentItem.exerciseType === "vocab" ||
-        currentItem.exerciseType === "kanji_read" ||
-        currentItem.exerciseType === "reading";
+        !isCounterCloze &&
+        (currentItem.exerciseType === "vocab" ||
+          currentItem.exerciseType === "kanji_read" ||
+          currentItem.exerciseType === "reading");
       const isAutoGraded =
+        isCounterCloze ||
         currentItem.exerciseType === "nuance" ||
         currentItem.exerciseType === "listen" ||
         currentItem.exerciseType === "cloze" ||
@@ -1216,6 +1248,34 @@ export function StudyStream() {
     const finalInput =
       currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
     if (finalInput !== textInput) setTextInput(finalInput);
+
+    if (counterClozeStep) {
+      const answerLabel = `${counterClozeStep.displayKanji} (${counterClozeStep.reading})`;
+      const match = checkClozeAnswer({
+        userInput: finalInput,
+        acceptedAnswers: counterClozeStep.acceptedAnswers,
+        language: "JP",
+        answerDisplay: answerLabel,
+        before: counterClozeStep.before,
+        after: counterClozeStep.after,
+      });
+      setParticleHint(null);
+      setEvalResult({
+        passed: match.passed,
+        feedback: match.passed
+          ? t.study.correct
+          : locale === "pt"
+            ? `Esperado: ${answerLabel}`
+            : `Expected: ${answerLabel}`,
+        modelAnswer: answerLabel,
+        accentHint: match.accentHint,
+      });
+      setRevealed(true);
+      if (state.settings.autoPlayAudio) {
+        speakText(counterClozeStep.reading, "JP");
+      }
+      return;
+    }
 
     if (currentItem.exerciseType === "cloze") {
       const p = currentItem.payload as ClozePayload;
@@ -2143,7 +2203,9 @@ export function StudyStream() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
-                {t.exerciseTypes[currentItem.exerciseType]}
+                {isCounterCloze
+                  ? t.exerciseTypes.cloze
+                  : t.exerciseTypes[currentItem.exerciseType]}
               </span>
               {isKoreaderStudyItem(currentItem) && currentItem.koreaderMeta ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
@@ -2378,8 +2440,138 @@ export function StudyStream() {
                 />
               )}
 
-              {(currentItem.exerciseType === "vocab" ||
-                currentItem.exerciseType === "kanji_read") && (() => {
+              {isCounterCloze && counterClozeStep && (() => {
+                const counterGuide = JP_COUNTER_GUIDES[currentItem.id];
+                const step = counterClozeStep;
+                const answerDisplay = `${step.displayKanji} (${step.reading})`;
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+                      <span>{locale === "pt" ? step.hintPt : step.hintEn}</span>
+                      <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+                        {step.stepNumber}/{step.totalSteps}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+                      <span>
+                        <RubyText
+                          text={step.before}
+                          studiedKanji={studiedBkbKanji}
+                          masteredWords={masteredWords}
+                        />
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
+                        <span className="font-mono text-xs font-semibold text-[var(--nook-accent)]">
+                          {step.num} →
+                        </span>
+                        {evalResult && !evalResult.passed ? (
+                          <ClozeSlippedInline
+                            typedAnswer={textInput}
+                            corrected={step.reading}
+                            tone="warn"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            value={textInput}
+                            onChange={handleTypedInputChange}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
+                              e.preventDefault();
+                              if (!revealed) {
+                                void checkClozeOrProduction();
+                              } else {
+                                handleContinueAutoGraded();
+                              }
+                            }}
+                            placeholder={t.study.typePlaceholder}
+                            className="w-32 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-40"
+                          />
+                        )}
+                      </span>
+                      <span>
+                        <RubyText
+                          text={step.after}
+                          studiedKanji={studiedBkbKanji}
+                          masteredWords={masteredWords}
+                        />
+                      </span>
+                    </div>
+
+                    {revealed && evalResult && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-sm">
+                          <div className="min-w-0 space-y-0.5">
+                            <div
+                              className={`text-xs font-semibold ${
+                                evalResult.passed
+                                  ? "text-[var(--nook-accent)]"
+                                  : "text-[var(--nook-danger)]"
+                              }`}
+                            >
+                              {evalResult.passed ? t.study.correct : t.study.wrong}
+                            </div>
+                            <div className="font-medium text-[var(--nook-ink)]">
+                              {answerDisplay}
+                            </div>
+                          </div>
+                          <ListenButton
+                            text={step.reading}
+                            language="JP"
+                            label={t.common.listen}
+                          />
+                        </div>
+
+                        {counterGuide && (
+                          <div className="space-y-2 border-t border-[var(--nook-border)] pt-3 text-center">
+                            <div className="text-xs text-[var(--nook-ink-muted)]">
+                              {locale === "pt"
+                                ? `Ex.: ${counterGuide.examplesPt}`
+                                : `e.g. ${counterGuide.examplesEn}`}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                              {counterGuide.forms.map((form) => (
+                                <button
+                                  key={form.num}
+                                  type="button"
+                                  onClick={() => speakText(form.reading, "JP")}
+                                  title={
+                                    locale === "pt"
+                                      ? `Ouvir ${form.reading}`
+                                      : `Listen to ${form.reading}`
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-[var(--nook-accent)] ${
+                                    form.num === step.num
+                                      ? "border-[var(--nook-accent)] bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                                      : form.irregular
+                                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                                  }`}
+                                >
+                                  <span className="font-mono text-[10px] opacity-70 tabular-nums">
+                                    {form.num}
+                                  </span>
+                                  <span>{form.reading}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {!isCounterCloze &&
+                (currentItem.exerciseType === "vocab" ||
+                  currentItem.exerciseType === "kanji_read") && (() => {
                 const isKanjiRead = currentItem.exerciseType === "kanji_read";
                 const p = currentItem.payload as VocabPayload;
                 const displayWord = overrides?.front || p.word;
@@ -3018,9 +3210,10 @@ export function StudyStream() {
                       type="button"
                       disabled={evaluating}
                       onClick={() =>
-                        currentItem.exerciseType === "vocab" ||
-                        currentItem.exerciseType === "kanji_read" ||
-                        currentItem.exerciseType === "reading"
+                        !isCounterCloze &&
+                        (currentItem.exerciseType === "vocab" ||
+                          currentItem.exerciseType === "kanji_read" ||
+                          currentItem.exerciseType === "reading")
                           ? setRevealed(true)
                           : checkClozeOrProduction()
                       }
@@ -3029,16 +3222,18 @@ export function StudyStream() {
                       <span>
                         {evaluating
                           ? t.common.checking
-                          : currentItem.exerciseType === "vocab" ||
-                              currentItem.exerciseType === "kanji_read" ||
-                              currentItem.exerciseType === "reading"
+                          : !isCounterCloze &&
+                              (currentItem.exerciseType === "vocab" ||
+                                currentItem.exerciseType === "kanji_read" ||
+                                currentItem.exerciseType === "reading")
                             ? t.common.reveal
                             : t.common.check}
                       </span>
                     </button>
-                  ) : currentItem.exerciseType === "vocab" ||
-                    currentItem.exerciseType === "kanji_read" ||
-                    currentItem.exerciseType === "reading" ? (
+                  ) : !isCounterCloze &&
+                    (currentItem.exerciseType === "vocab" ||
+                      currentItem.exerciseType === "kanji_read" ||
+                      currentItem.exerciseType === "reading") ? (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
