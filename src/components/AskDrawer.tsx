@@ -45,8 +45,11 @@ interface HistoryOriginContext {
   badge: string;
   meta: string;
   summary: string;
+  detailCue?: string;
   detailPrimary?: string;
   detailSecondary?: string;
+  detailOptions?: Array<{ text: string; correct: boolean }>;
+  href?: string;
   isJp?: boolean;
 }
 
@@ -60,9 +63,19 @@ function resolveHistoryOriginContext(params: {
   const { entry, allItems, units, exerciseLabels, isPt } = params;
   const threadKey = entry.threadKey ?? "";
 
+  let studyItemId: string | null = null;
   if (threadKey.startsWith("study:")) {
-    const itemId = threadKey.slice("study:".length);
-    const item = allItems.find((candidate) => candidate.id === itemId);
+    studyItemId = threadKey.slice("study:".length);
+  } else if (threadKey.startsWith("practice:")) {
+    const rest = threadKey.slice("practice:".length);
+    const sep = rest.indexOf(":");
+    if (sep >= 0) {
+      studyItemId = rest.slice(sep + 1);
+    }
+  }
+
+  if (studyItemId) {
+    const item = allItems.find((candidate) => candidate.id === studyItemId);
     if (item) {
       const unit = units.find((u) => u.id === item.unitId);
       const unitMeta = unit ? `${item.language} ${unit.code}` : item.language;
@@ -87,11 +100,18 @@ function resolveHistoryOriginContext(params: {
         }
         case "kanji": {
           const p = item.payload as KanjiPayload;
+          const cleanReading = p.promptKana.replace(/[\[\]]/g, "").trim();
+          const baseWord = p.fullWord || p.targetKanji;
+          const head =
+            cleanReading && cleanReading !== baseWord
+              ? `${baseWord} (${cleanReading})`
+              : baseWord;
           return {
             badge,
             meta: unitMeta,
-            summary: p.fullWord || p.targetKanji,
+            summary: head,
             detailPrimary: p.promptMeaning,
+            detailSecondary: isPt ? `Escrever ${p.targetKanji}` : `Write ${p.targetKanji}`,
             isJp,
           };
         }
@@ -113,6 +133,7 @@ function resolveHistoryOriginContext(params: {
             badge,
             meta: unitMeta,
             summary: p.sourceSentence,
+            detailCue: p.cue || undefined,
             detailPrimary: p.sourceSentence,
             detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
             isJp,
@@ -131,17 +152,12 @@ function resolveHistoryOriginContext(params: {
         }
         case "nuance": {
           const p = item.payload as NuancePayload;
-          const correct = p.options.find((o) => o.correct);
           return {
             badge,
             meta: unitMeta,
             summary: p.prompt,
             detailPrimary: p.prompt,
-            detailSecondary: correct
-              ? isPt
-                ? `Resposta: ${correct.text}`
-                : `Answer: ${correct.text}`
-              : undefined,
+            detailOptions: p.options.map((o) => ({ text: o.text, correct: o.correct })),
             isJp,
           };
         }
@@ -152,7 +168,6 @@ function resolveHistoryOriginContext(params: {
             meta: unitMeta,
             summary: p.targetText,
             detailPrimary: p.targetText,
-            detailSecondary: p.englishGloss,
             isJp,
           };
         }
@@ -186,6 +201,29 @@ function resolveHistoryOriginContext(params: {
   const label = entry.contextLabel.trim();
   if (!label) return null;
   const lowerKey = threadKey.toLowerCase();
+
+  let href: string | undefined;
+  if (threadKey.startsWith("lesson:")) {
+    const rest = threadKey.slice("lesson:".length);
+    const parts = rest.split(":");
+    const unitId = parts[0];
+    const defiIdx = parts[1];
+    if (unitId) {
+      href =
+        defiIdx !== undefined && /^\d+$/.test(defiIdx)
+          ? `/lessons/${encodeURIComponent(unitId)}?lesson=${defiIdx}`
+          : `/lessons/${encodeURIComponent(unitId)}`;
+    }
+  } else if (lowerKey.startsWith("desk:essays")) {
+    href = "/desk?tab=essays";
+  } else if (lowerKey.startsWith("desk:read")) {
+    href = "/desk?tab=read";
+  } else if (lowerKey.startsWith("desk:watch")) {
+    href = "/desk?tab=watch";
+  } else if (lowerKey.startsWith("desk:chat")) {
+    href = "/desk?tab=chat";
+  }
+
   const badge = lowerKey.includes("essay")
     ? isPt
       ? "Redação"
@@ -194,17 +232,24 @@ function resolveHistoryOriginContext(params: {
       ? isPt
         ? "História"
         : "Story"
-      : lowerKey.includes("lesson")
+      : lowerKey.includes("watch") || lowerKey.includes("video")
         ? isPt
-          ? "Lição"
-          : "Lesson"
-        : isPt
-          ? "Contexto"
-          : "Context";
+          ? "Vídeo"
+          : "Watch"
+        : lowerKey.includes("chat")
+          ? "Chat"
+          : lowerKey.includes("lesson")
+            ? isPt
+              ? "Lição"
+              : "Lesson"
+            : isPt
+              ? "Contexto"
+              : "Context";
   return {
     badge,
     meta: entry.language !== "ALL" ? entry.language : "",
     summary: label,
+    href,
   };
 }
 
@@ -1026,7 +1071,11 @@ export function AskDrawer() {
         {/* Origin context strip for chats opened from History */}
         {!showLogs && historyOriginContext && (() => {
           const hasDetails = Boolean(
-            historyOriginContext.detailPrimary || historyOriginContext.detailSecondary
+            historyOriginContext.detailCue ||
+              historyOriginContext.detailPrimary ||
+              historyOriginContext.detailSecondary ||
+              (historyOriginContext.detailOptions &&
+                historyOriginContext.detailOptions.length > 0)
           );
           return (
             <div className="border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/70">
@@ -1058,23 +1107,39 @@ export function AskDrawer() {
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center gap-2 px-4 py-2 text-xs sm:px-5">
-                  <span className="shrink-0 rounded border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-accent)]">
-                    {historyOriginContext.badge}
-                  </span>
-                  {historyOriginContext.meta && (
-                    <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-muted)]">
-                      {historyOriginContext.meta}
+                <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs sm:px-5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-accent)]">
+                      {historyOriginContext.badge}
                     </span>
+                    {historyOriginContext.meta && (
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-muted)]">
+                        {historyOriginContext.meta}
+                      </span>
+                    )}
+                    <span className="truncate text-[var(--nook-ink)]">
+                      {historyOriginContext.summary}
+                    </span>
+                  </div>
+                  {historyOriginContext.href && (
+                    <Link
+                      href={historyOriginContext.href}
+                      onClick={() => handleClose()}
+                      className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                    >
+                      {isPt ? "Abrir" : "Open"}
+                    </Link>
                   )}
-                  <span className="truncate text-[var(--nook-ink)]">
-                    {historyOriginContext.summary}
-                  </span>
                 </div>
               )}
 
               {hasDetails && historyContextExpanded && (
-                <div className="space-y-1 border-t border-[var(--nook-border)]/70 px-4 py-2.5 text-xs leading-relaxed sm:px-5">
+                <div className="space-y-1.5 border-t border-[var(--nook-border)]/70 px-4 py-2.5 text-xs leading-relaxed sm:px-5">
+                  {historyOriginContext.detailCue && (
+                    <div className="text-[11px] text-[var(--nook-ink-muted)]">
+                      {historyOriginContext.detailCue}
+                    </div>
+                  )}
                   {historyOriginContext.detailPrimary && (
                     <div
                       className={`text-[var(--nook-ink)] ${
@@ -1088,6 +1153,30 @@ export function AskDrawer() {
                       )}
                     </div>
                   )}
+                  {historyOriginContext.detailOptions &&
+                    historyOriginContext.detailOptions.length > 0 && (
+                      <div className="space-y-1 pt-0.5">
+                        {historyOriginContext.detailOptions.map((opt, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1 text-[11.5px] ${
+                              opt.correct
+                                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)]"
+                            } ${historyOriginContext.isJp ? "leading-[1.9]" : ""}`}
+                          >
+                            <span>
+                              {historyOriginContext.isJp ? (
+                                <RubyText text={opt.text} showAll />
+                              ) : (
+                                opt.text
+                              )}
+                            </span>
+                            {opt.correct && <span aria-hidden="true">✓</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   {historyOriginContext.detailSecondary && (
                     <div
                       className={`text-[var(--nook-accent)] ${
