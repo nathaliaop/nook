@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
+import { retireCompetingActiveUnits } from "@/lib/unit-limits";
 import { BUNDLED_READER_VOCAB_ITEMS } from "@/data/bundled-reader-vocab";
 import {
   CURRICULUM_UNITS,
@@ -2492,9 +2493,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       settingsChanged = true;
     }
 
+    let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: status };
+    let retiredUnitIds: string[] = [];
+    if (status === "sprint" || status === "vocab_prep") {
+      const retired = retireCompetingActiveUnits({
+        units,
+        unitStates: nextUnitStates,
+        targetUnitId: unitId,
+        targetMode: status,
+        defiSprintLessons: nextSettings.defiSprintLessons,
+        priorityLessonId: nextSettings.priorityLessonId,
+      });
+      nextUnitStates = retired.nextUnitStates;
+      retiredUnitIds = retired.retiredUnitIds;
+      if (retired.defiSprintLessonsChanged || retired.priorityCleared) {
+        nextSettings = {
+          ...nextSettings,
+          defiSprintLessons: retired.nextDefiSprintLessons,
+          ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
+        };
+        settingsChanged = true;
+      }
+    }
+
     const nextState: NookStoreState = {
       ...prev,
-      unitStates: { ...prev.unitStates, [unitId]: status },
+      unitStates: nextUnitStates,
       settings: nextSettings,
     };
     stateRef.current = nextState;
@@ -2508,6 +2532,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
+      });
+    }
+    for (const retiredId of retiredUnitIds) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: retiredId,
+        status: "maintenance",
       });
     }
     mutations.push({ id: createUuid(), createdAt: nowIso, kind: "upsert_unit", unitId, status });
@@ -2556,11 +2589,34 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       settingsChanged = true;
     }
 
-    if (currentStatus === mode && !settingsChanged) return;
+    let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: mode };
+    let retiredUnitIds: string[] = [];
+    if (mode === "sprint" || mode === "vocab_prep") {
+      const retired = retireCompetingActiveUnits({
+        units,
+        unitStates: nextUnitStates,
+        targetUnitId: unitId,
+        targetMode: mode,
+        defiSprintLessons: nextSettings.defiSprintLessons,
+        priorityLessonId: nextSettings.priorityLessonId,
+      });
+      nextUnitStates = retired.nextUnitStates;
+      retiredUnitIds = retired.retiredUnitIds;
+      if (retired.defiSprintLessonsChanged || retired.priorityCleared) {
+        nextSettings = {
+          ...nextSettings,
+          defiSprintLessons: retired.nextDefiSprintLessons,
+          ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
+        };
+        settingsChanged = true;
+      }
+    }
+
+    if (currentStatus === mode && !settingsChanged && retiredUnitIds.length === 0) return;
 
     const nextState: NookStoreState = {
       ...prev,
-      unitStates: { ...prev.unitStates, [unitId]: mode },
+      unitStates: nextUnitStates,
       settings: nextSettings,
     };
     stateRef.current = nextState;
@@ -2574,6 +2630,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
+      });
+    }
+    for (const retiredId of retiredUnitIds) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: retiredId,
+        status: "maintenance",
       });
     }
     if (currentStatus !== mode) {
@@ -2614,20 +2679,40 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     });
 
     const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
-    const shouldClearPriority = !studied && prev.settings.priorityLessonId === defiPriorityKey;
+    let shouldClearPriority = !studied && prev.settings.priorityLessonId === defiPriorityKey;
+    let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
+    let finalSprintLessons: Record<string, number[]> | undefined =
+      Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
+    let retiredUnitIds: string[] = [];
+
+    if (studied && initialMode === "sprint") {
+      const retired = retireCompetingActiveUnits({
+        units,
+        unitStates: nextUnitStates,
+        targetUnitId: unitId,
+        targetMode: "sprint",
+        targetDefiLessonIndex: lessonIndex,
+        defiSprintLessons: finalSprintLessons,
+        priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
+      });
+      nextUnitStates = retired.nextUnitStates;
+      finalSprintLessons = retired.nextDefiSprintLessons;
+      retiredUnitIds = retired.retiredUnitIds;
+      if (retired.priorityCleared) shouldClearPriority = true;
+    }
+
     const nextSettings = {
       ...prev.settings,
       defiUnlockedLessons:
         Object.keys(nextDefiUnlockedLessons).length > 0 ? nextDefiUnlockedLessons : undefined,
-      defiSprintLessons:
-        Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+      defiSprintLessons: finalSprintLessons,
       defiVocabPrepLessons:
         Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
       ...prev,
-      unitStates: { ...prev.unitStates, [unitId]: nextStatus },
+      unitStates: nextUnitStates,
       settings: nextSettings,
     };
     stateRef.current = nextState;
@@ -2647,6 +2732,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         columns: defiCols,
       },
     ];
+    for (const retiredId of retiredUnitIds) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: retiredId,
+        status: "maintenance",
+      });
+    }
     if (nextStatus !== currentStatus) {
       mutations.push({
         id: createUuid(),
@@ -2680,19 +2774,39 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
 
     const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
-    const shouldClearPriority =
+    let shouldClearPriority =
       mode === "maintenance" && prev.settings.priorityLessonId === defiPriorityKey;
+    let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
+    let finalSprintLessons: Record<string, number[]> | undefined =
+      Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
+    let retiredUnitIds: string[] = [];
+
+    if (mode === "sprint") {
+      const retired = retireCompetingActiveUnits({
+        units,
+        unitStates: nextUnitStates,
+        targetUnitId: unitId,
+        targetMode: "sprint",
+        targetDefiLessonIndex: lessonIndex,
+        defiSprintLessons: finalSprintLessons,
+        priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
+      });
+      nextUnitStates = retired.nextUnitStates;
+      finalSprintLessons = retired.nextDefiSprintLessons;
+      retiredUnitIds = retired.retiredUnitIds;
+      if (retired.priorityCleared) shouldClearPriority = true;
+    }
+
     const nextSettings = {
       ...prev.settings,
-      defiSprintLessons:
-        Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined,
+      defiSprintLessons: finalSprintLessons,
       defiVocabPrepLessons:
         Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
       ...prev,
-      unitStates: { ...prev.unitStates, [unitId]: nextStatus },
+      unitStates: nextUnitStates,
       settings: nextSettings,
     };
     stateRef.current = nextState;
@@ -2712,6 +2826,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         columns: defiCols,
       },
     ];
+    for (const retiredId of retiredUnitIds) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: retiredId,
+        status: "maintenance",
+      });
+    }
     if (nextStatus !== currentStatus) {
       mutations.push({
         id: createUuid(),

@@ -257,8 +257,14 @@ export function computeInlineSentenceDiff(
   modelAnswer: string,
   language: "JP" | "FR"
 ): InlineDiffOp[] | null {
-  const cleanUser = userAnswer.normalize("NFC").trim();
-  const cleanModel = modelAnswer.normalize("NFC").trim();
+  const normalizeQuotes = (s: string) =>
+    s
+      .normalize("NFC")
+      .trim()
+      .replace(/[‘’`´]/g, "'")
+      .replace(/[“”]/g, '"');
+  const cleanUser = normalizeQuotes(userAnswer);
+  const cleanModel = normalizeQuotes(modelAnswer);
   if (!cleanUser || !cleanModel) return null;
 
   const tokenize = (text: string): string[] => {

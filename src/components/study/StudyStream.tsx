@@ -3024,6 +3024,7 @@ export function StudyStream() {
                         ) : (
                           <input
                             type="text"
+                            readOnly={revealed}
                             maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                             autoComplete="off"
                             autoCorrect="off"
@@ -3184,6 +3185,7 @@ export function StudyStream() {
                     ) : (
                       <textarea
                         rows={4}
+                        readOnly={revealed}
                         maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                         autoComplete="off"
                         autoCorrect="off"

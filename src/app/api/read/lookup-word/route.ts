@@ -7,7 +7,7 @@ import {
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
-  word: z.string().min(1).max(420),
+  word: z.string().trim().min(1).max(420),
   language: z.enum(["JP", "FR"]),
   contextSentence: z.string().max(420).optional(),
   isSelection: z.boolean().optional(),
