@@ -234,10 +234,15 @@ export function speakText(
   const voices = refreshVoices();
   if (voices.length === 0 && typeof synth.addEventListener === "function") {
     let settled = false;
+    const clearWait = () => {
+      window.clearTimeout(timer);
+      synth.removeEventListener?.("voiceschanged", onVoicesChanged);
+    };
     const finishWait = () => {
       if (settled) return;
       settled = true;
-      cancelPendingSpeak();
+      pendingSpeakCleanup = null;
+      clearWait();
       dispatchUtterance();
     };
     const onVoicesChanged = () => {
@@ -248,20 +253,28 @@ export function speakText(
     const timer = window.setTimeout(finishWait, 250);
     synth.addEventListener("voiceschanged", onVoicesChanged);
     pendingSpeakCleanup = () => {
-      window.clearTimeout(timer);
-      synth.removeEventListener?.("voiceschanged", onVoicesChanged);
+      if (settled) return;
+      settled = true;
+      clearWait();
+      options?.onEnd?.();
     };
     return true;
   }
 
   // Chromium can silently drop speak() if called on the exact same tick as cancel()
   if (wasActive) {
+    let settled = false;
     const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
       pendingSpeakCleanup = null;
       dispatchUtterance();
     }, 40);
     pendingSpeakCleanup = () => {
+      if (settled) return;
+      settled = true;
       window.clearTimeout(timer);
+      options?.onEnd?.();
     };
     return true;
   }

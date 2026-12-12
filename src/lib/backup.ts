@@ -1,5 +1,6 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import { sanitizeAskLogs } from "@/lib/ask-logs";
 import { sanitizeCustomReadings } from "@/lib/custom-readings";
 import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
 import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
@@ -328,6 +329,7 @@ export function parseBackupPayload(
   const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
+  const askLogs = sanitizeAskLogs(rawSettings.askLogs);
 
   const settings: UserSettings = {
     theme:
@@ -384,6 +386,7 @@ export function parseBackupPayload(
     ...(isRecord(rawSettings.studyCalendar)
       ? { studyCalendar: sanitizeStudyCalendarLog(rawSettings.studyCalendar) }
       : {}),
+    ...(askLogs && askLogs.length > 0 ? { askLogs } : {}),
   };
 
   const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)
