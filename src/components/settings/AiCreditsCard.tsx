@@ -119,7 +119,20 @@ export function AiCreditsCard() {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error || `HTTP ${res.status}`);
     }
-    return (await res.json()) as AiCreditsSnapshot;
+    const data = (await res.json()) as AiCreditsSnapshot;
+    const isLow = Boolean(data.keyStatus?.isLow);
+    try {
+      window.sessionStorage.setItem(
+        "nook_ai_credits_low_v1",
+        JSON.stringify({ isLow, checkedAt: Date.now() })
+      );
+      window.dispatchEvent(
+        new CustomEvent("nook:ai-credits-status", { detail: { isLow } })
+      );
+    } catch {
+      // Ignore storage/event errors
+    }
+    return data;
   }, []);
 
   const handleRetry = useCallback(async () => {

@@ -9,6 +9,8 @@ import { useMessages } from "@/i18n/useMessages";
 import type { LanguageFilter } from "@/types/nook";
 
 const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
+const AI_CREDITS_LOW_STORAGE_KEY = "nook_ai_credits_low_v1";
+const AI_CREDITS_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 
 function TabIcon({ href }: { href: string }) {
   if (href === "/") {
@@ -46,12 +48,75 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed } = useNook();
+  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed, isAdmin } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
+  const [aiCreditsLow, setAiCreditsLow] = useState(false);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      queueMicrotask(() => setAiCreditsLow(false));
+      return;
+    }
+
+    let cancelled = false;
+    const onCreditsStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ isLow?: boolean }>).detail;
+      if (!cancelled && typeof detail?.isLow === "boolean") {
+        setAiCreditsLow(detail.isLow);
+      }
+    };
+    window.addEventListener("nook:ai-credits-status", onCreditsStatus);
+
+    let needsFetch = true;
+    try {
+      const raw = window.sessionStorage.getItem(AI_CREDITS_LOW_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { isLow?: unknown; checkedAt?: unknown };
+        if (
+          typeof parsed.isLow === "boolean" &&
+          typeof parsed.checkedAt === "number" &&
+          Date.now() - parsed.checkedAt < AI_CREDITS_CHECK_TTL_MS
+        ) {
+          queueMicrotask(() => {
+            if (!cancelled) setAiCreditsLow(parsed.isLow as boolean);
+          });
+          needsFetch = false;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (needsFetch) {
+      void fetch("/api/ai/credits", { cache: "no-store" })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = (await res.json()) as { keyStatus?: { isLow?: boolean } };
+          const isLow = Boolean(data.keyStatus?.isLow);
+          if (!cancelled) setAiCreditsLow(isLow);
+          try {
+            window.sessionStorage.setItem(
+              AI_CREDITS_LOW_STORAGE_KEY,
+              JSON.stringify({ isLow, checkedAt: Date.now() })
+            );
+          } catch {
+            // Ignore storage errors
+          }
+        })
+        .catch(() => {
+          // Silent best-effort check
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("nook:ai-credits-status", onCreditsStatus);
+    };
+  }, [isAdmin]);
 
   useEffect(() => {
     let cancelled = false;
@@ -258,9 +323,21 @@ export function TopNav() {
 
             <Link
               href={pathname === "/settings" ? "/" : "/settings"}
-              aria-label={t.nav.settings}
-              title={t.nav.settings}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
+              aria-label={
+                aiCreditsLow
+                  ? locale === "pt"
+                    ? `${t.nav.settings} (créditos de IA baixos)`
+                    : `${t.nav.settings} (AI credits low)`
+                  : t.nav.settings
+              }
+              title={
+                aiCreditsLow
+                  ? locale === "pt"
+                    ? `${t.nav.settings} (créditos de IA baixos)`
+                    : `${t.nav.settings} (AI credits low)`
+                  : t.nav.settings
+              }
+              className={`relative flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
                 pathname === "/settings"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
@@ -270,6 +347,13 @@ export function TopNav() {
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
+              {aiCreditsLow && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nook-bg)]"
+                  style={{ backgroundColor: isDark ? "#E2B86B" : "#BD8321" }}
+                />
+              )}
             </Link>
           </div>
         </div>
