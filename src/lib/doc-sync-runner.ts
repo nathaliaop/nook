@@ -332,18 +332,29 @@ export async function runDocsSyncForUser(params: {
 }): Promise<DocSyncRunOutcome> {
   const { supabase, userId, accessToken, docIds, requestedUnits = {} } = params;
 
-  const [{ data: cursorRows }, { data: unitStateRows }, { data: remoteUnitRows }] =
-    await Promise.all([
-      supabase
-        .from("doc_sync_cursors")
-        .select("doc_id, synced_block_hashes")
-        .eq("user_id", userId),
-      supabase
-        .from("user_unit_states")
-        .select("unit_id, status")
-        .eq("user_id", userId),
-      supabase.from("curriculum_units").select("*"),
-    ]);
+  const [
+    { data: cursorRows, error: cursorReadError },
+    { data: unitStateRows },
+    { data: remoteUnitRows },
+  ] = await Promise.all([
+    supabase
+      .from("doc_sync_cursors")
+      .select("doc_id, synced_block_hashes")
+      .eq("user_id", userId),
+    supabase
+      .from("user_unit_states")
+      .select("unit_id, status")
+      .eq("user_id", userId),
+    supabase.from("curriculum_units").select("*"),
+  ]);
+
+  if (cursorReadError) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Unable to read Google Docs sync history right now. Please try again.",
+    };
+  }
 
   const mergedUnits = mergeCatalogUnits(
     CURRICULUM_UNITS,
@@ -386,6 +397,7 @@ export async function runDocsSyncForUser(params: {
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
+    const existingCursor = cursorByDoc.get(doc.id) ?? { hashes: [], items: [] };
     let res: Response;
     try {
       res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
@@ -393,6 +405,7 @@ export async function runDocsSyncForUser(params: {
         signal: AbortSignal.timeout(15_000),
       });
     } catch {
+      allSavedDocItems.push(...existingCursor.items);
       continue;
     }
     if (res.status === 401 || res.status === 403) {
@@ -404,12 +417,14 @@ export async function runDocsSyncForUser(params: {
           "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
       };
     }
-    if (!res.ok) continue;
+    if (!res.ok) {
+      allSavedDocItems.push(...existingCursor.items);
+      continue;
+    }
     docsChecked += 1;
 
     const json = await res.json();
     const rawText = flattenGoogleDocText(json);
-    const existingCursor = cursorByDoc.get(doc.id) ?? { hashes: [], items: [] };
     const seen = new Set<string>(existingCursor.hashes);
 
     const newBlocks =

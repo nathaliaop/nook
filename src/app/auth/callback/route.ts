@@ -13,7 +13,17 @@ export async function GET(request: Request) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const rawNext = searchParams.get("next") ?? "/settings";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/settings";
+  let next = "/settings";
+  if (rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.includes("\\")) {
+    try {
+      const candidate = new URL(rawNext, origin);
+      if (candidate.origin === origin) {
+        next = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+      }
+    } catch {
+      next = "/settings";
+    }
+  }
 
   const supabase = await createSupabaseServerClient();
   if (supabase) {
