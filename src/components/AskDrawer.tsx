@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
+import { isCounterClozeItem } from "@/data/jp-counters";
 import {
   formatInputLimitWarning,
   INPUT_LIMIT_WARNING_CLASS,
@@ -19,12 +20,182 @@ import {
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
+import type {
+  AskLogEntry,
+  ClozePayload,
+  CurriculumUnit,
+  KanjiPayload,
+  ListenPayload,
+  NuancePayload,
+  ProducePayload,
+  ReadingPayload,
+  SpeakPayload,
+  StudyItem,
+  TransformPayload,
+  VocabPayload,
+} from "@/types/nook";
 
 const MAX_ASK_VOICE_SECONDS = 30;
 const DEFAULT_MOBILE_HEIGHT_DVH = 56;
 const MIN_MOBILE_HEIGHT_DVH = 30;
 const MAX_MOBILE_HEIGHT_DVH = 88;
 const DISMISS_MOBILE_HEIGHT_DVH = 22;
+
+interface HistoryOriginContext {
+  badge: string;
+  meta: string;
+  summary: string;
+  detailPrimary?: string;
+  detailSecondary?: string;
+}
+
+function resolveHistoryOriginContext(params: {
+  entry: AskLogEntry;
+  allItems: StudyItem[];
+  units: CurriculumUnit[];
+  exerciseLabels: Record<StudyItem["exerciseType"], string>;
+  isPt: boolean;
+}): HistoryOriginContext | null {
+  const { entry, allItems, units, exerciseLabels, isPt } = params;
+  const threadKey = entry.threadKey ?? "";
+
+  if (threadKey.startsWith("study:")) {
+    const itemId = threadKey.slice("study:".length);
+    const item = allItems.find((candidate) => candidate.id === itemId);
+    if (item) {
+      const unit = units.find((u) => u.id === item.unitId);
+      const unitMeta = unit ? `${item.language} ${unit.code}` : item.language;
+      const badge = isCounterClozeItem(item.id)
+        ? exerciseLabels.cloze
+        : exerciseLabels[item.exerciseType];
+
+      switch (item.exerciseType) {
+        case "vocab":
+        case "kanji_read": {
+          const p = item.payload as VocabPayload;
+          const head = p.reading && p.reading !== p.word ? `${p.word} (${p.reading})` : p.word;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: head,
+            detailPrimary: p.meaning,
+            detailSecondary: p.exampleSentence || undefined,
+          };
+        }
+        case "kanji": {
+          const p = item.payload as KanjiPayload;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.fullWord || p.targetKanji,
+            detailPrimary: p.promptMeaning,
+          };
+        }
+        case "cloze": {
+          const p = item.payload as ClozePayload;
+          const sentence = `${p.before}[ ${p.baseVerb || "___"} ]${p.after}`;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: sentence,
+            detailPrimary: sentence,
+            detailSecondary: isPt ? `Resposta: ${p.answerDisplay}` : `Answer: ${p.answerDisplay}`,
+          };
+        }
+        case "transform": {
+          const p = item.payload as TransformPayload;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.sourceSentence,
+            detailPrimary: p.sourceSentence,
+            detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
+          };
+        }
+        case "produce": {
+          const p = item.payload as ProducePayload;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.cue,
+            detailPrimary: p.cue,
+            detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
+          };
+        }
+        case "nuance": {
+          const p = item.payload as NuancePayload;
+          const correct = p.options.find((o) => o.correct);
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.prompt,
+            detailPrimary: p.prompt,
+            detailSecondary: correct
+              ? isPt
+                ? `Resposta: ${correct.text}`
+                : `Answer: ${correct.text}`
+              : undefined,
+          };
+        }
+        case "speak": {
+          const p = item.payload as SpeakPayload;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.targetText,
+            detailPrimary: p.targetText,
+            detailSecondary: p.englishGloss,
+          };
+        }
+        case "listen": {
+          const p = item.payload as ListenPayload;
+          const first = p.variants[0];
+          return {
+            badge,
+            meta: unitMeta,
+            summary: first?.question ?? entry.contextLabel,
+            detailPrimary: first?.question,
+            detailSecondary: first?.transcript,
+          };
+        }
+        case "reading": {
+          const p = item.payload as ReadingPayload;
+          return {
+            badge,
+            meta: unitMeta,
+            summary: p.instruction,
+            detailPrimary: p.instruction,
+            detailSecondary: p.translation,
+          };
+        }
+      }
+    }
+  }
+
+  const label = entry.contextLabel.trim();
+  if (!label) return null;
+  const lowerKey = threadKey.toLowerCase();
+  const badge = lowerKey.includes("essay")
+    ? isPt
+      ? "Redação"
+      : "Essay"
+    : lowerKey.includes("read") || lowerKey.includes("story")
+      ? isPt
+        ? "História"
+        : "Story"
+      : lowerKey.includes("lesson")
+        ? isPt
+          ? "Lição"
+          : "Lesson"
+        : isPt
+          ? "Contexto"
+          : "Context";
+  return {
+    badge,
+    meta: entry.language !== "ALL" ? entry.language : "",
+    summary: label,
+  };
+}
 
 function formatTimer(seconds: number): string {
   const clamped = Math.max(0, Math.min(MAX_ASK_VOICE_SECONDS, Math.floor(seconds)));
@@ -240,7 +411,7 @@ export function AskDrawer() {
     quotedText,
     setQuotedText,
   } = useAsk();
-  const { units } = useNook();
+  const { units, allItems } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -250,7 +421,22 @@ export function AskDrawer() {
   const [menuLogId, setMenuLogId] = useState<string | null>(null);
   const [renamingLogId, setRenamingLogId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [openedHistoryLogId, setOpenedHistoryLogId] = useState<string | null>(null);
+  const [historyContextExpanded, setHistoryContextExpanded] = useState(false);
   const [recording, setRecording] = useState(false);
+
+  const historyOriginContext = useMemo(() => {
+    if (!openedHistoryLogId || !activeLogEntry || activeLogEntry.id !== openedHistoryLogId) {
+      return null;
+    }
+    return resolveHistoryOriginContext({
+      entry: activeLogEntry,
+      allItems,
+      units,
+      exerciseLabels: t.exerciseTypes,
+      isPt,
+    });
+  }, [activeLogEntry, allItems, isPt, openedHistoryLogId, t.exerciseTypes, units]);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -370,6 +556,8 @@ export function AskDrawer() {
         setLogSearch("");
         setMenuLogId(null);
         setRenamingLogId(null);
+        setOpenedHistoryLogId(null);
+        setHistoryContextExpanded(false);
       });
     }
     return () => {
@@ -387,6 +575,8 @@ export function AskDrawer() {
     setLogSearch("");
     setMenuLogId(null);
     setRenamingLogId(null);
+    setOpenedHistoryLogId(null);
+    setHistoryContextExpanded(false);
     sheetDragRef.current = null;
     setDraggingSheet(false);
     mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
@@ -699,6 +889,8 @@ export function AskDrawer() {
                 <button
                   type="button"
                   onClick={() => {
+                    setOpenedHistoryLogId(null);
+                    setHistoryContextExpanded(false);
                     startNewChat();
                     setDraft("");
                   }}
@@ -770,6 +962,74 @@ export function AskDrawer() {
             </div>
           </div>
         </div>
+
+        {/* Origin context strip for chats opened from History */}
+        {!showLogs && historyOriginContext && (() => {
+          const hasDetails = Boolean(
+            historyOriginContext.detailPrimary || historyOriginContext.detailSecondary
+          );
+          return (
+            <div className="border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/70">
+              {hasDetails ? (
+                <button
+                  type="button"
+                  onClick={() => setHistoryContextExpanded((prev) => !prev)}
+                  aria-expanded={historyContextExpanded}
+                  className="flex w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-[var(--nook-bg)] sm:px-5"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-accent)]">
+                      {historyOriginContext.badge}
+                    </span>
+                    {historyOriginContext.meta && (
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-muted)]">
+                        {historyOriginContext.meta}
+                      </span>
+                    )}
+                    <span className="truncate text-[var(--nook-ink)]">
+                      {historyOriginContext.summary}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--nook-ink-subtle)]"
+                  >
+                    {historyContextExpanded ? "▴" : "▾"}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 px-4 py-2 text-xs sm:px-5">
+                  <span className="shrink-0 rounded border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nook-accent)]">
+                    {historyOriginContext.badge}
+                  </span>
+                  {historyOriginContext.meta && (
+                    <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-muted)]">
+                      {historyOriginContext.meta}
+                    </span>
+                  )}
+                  <span className="truncate text-[var(--nook-ink)]">
+                    {historyOriginContext.summary}
+                  </span>
+                </div>
+              )}
+
+              {hasDetails && historyContextExpanded && (
+                <div className="space-y-1 border-t border-[var(--nook-border)]/70 px-4 py-2.5 text-xs leading-relaxed sm:px-5">
+                  {historyOriginContext.detailPrimary && (
+                    <div className="text-[var(--nook-ink)]">
+                      {historyOriginContext.detailPrimary}
+                    </div>
+                  )}
+                  {historyOriginContext.detailSecondary && (
+                    <div className="text-[var(--nook-accent)]">
+                      {historyOriginContext.detailSecondary}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Saved and recent logs view OR active conversation thread */}
         {showLogs ? (
@@ -933,6 +1193,8 @@ export function AskDrawer() {
                                 type="button"
                                 onClick={() => {
                                   setMenuLogId(null);
+                                  setOpenedHistoryLogId(entry.id);
+                                  setHistoryContextExpanded(false);
                                   openLogEntry(entry.id);
                                   setShowLogs(false);
                                 }}
