@@ -7,7 +7,6 @@ import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
   getActiveGardenPlants,
-  getStudiedLanguages,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
 } from "@/lib/garden";
@@ -16,7 +15,7 @@ import type { BotanicalSpeciesId } from "@/types/nook";
 export function ActiveBloomModal() {
   const {
     state,
-    units,
+    studiedLanguages,
     hydrated,
     dayJustCompleted,
     dayCompleteVisible,
@@ -26,17 +25,12 @@ export function ActiveBloomModal() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const allStudiedLangs = useMemo(
-    () => getStudiedLanguages(units, state.unitStates, "ALL"),
-    [units, state.unitStates]
-  );
-
   const bloomingPlants = useMemo(
     () =>
-      getActiveGardenPlants(state.gardenActive, allStudiedLangs).filter(
+      getActiveGardenPlants(state.gardenActive, studiedLanguages).filter(
         (p) => p.stage === MAX_PLANT_STAGE
       ),
-    [state.gardenActive, allStudiedLangs]
+    [state.gardenActive, studiedLanguages]
   );
 
   const bloomSignature = bloomingPlants

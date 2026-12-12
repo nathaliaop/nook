@@ -5,11 +5,11 @@ import Link from "next/link";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import { isoDateStartMs, resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   countWeeklyCalendarActivities,
   isCompletedChatEntry,
-  startOfIsoWeekMs,
+  startOfIsoWeekIsoDate,
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
   WEEKLY_WATCH_GOAL,
@@ -141,7 +141,10 @@ export function GardenRhythmCard() {
   const readsDone = readsThisWeek >= WEEKLY_READ_GOAL;
   const watchesDone = watchesThisWeek >= WEEKLY_WATCH_GOAL;
 
-  const weekStartMs = useMemo(() => startOfIsoWeekMs(nowMs), [nowMs]);
+  const weekStartMs = useMemo(
+    () => isoDateStartMs(startOfIsoWeekIsoDate(todayKey)),
+    [todayKey]
+  );
 
   const chatsThisWeek = useMemo(
     () =>

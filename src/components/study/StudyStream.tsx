@@ -185,6 +185,7 @@ export function StudyStream() {
     langFilter,
     studiedLanguages,
     studyQueue,
+    otherLanguageQueue,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -355,6 +356,47 @@ export function StudyStream() {
       }),
     [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
   );
+  const otherLangHasPending = useMemo(() => {
+    if (langFilter === "ALL" || studiedLanguages.length <= 1) return false;
+    const hasOtherRegular = otherLanguageQueue.some(
+      (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
+    );
+    if (hasOtherRegular) return true;
+    const otherLang = langFilter === "JP" ? "FR" : "JP";
+    const otherSaved = filterUnlockedSavedItems({
+      savedIds: savedForLaterIds,
+      allItems: savedLookupItems,
+      unitStates: state.unitStates,
+      defiUnlockedLessons: state.settings.defiUnlockedLessons,
+      defiSprintLessons: state.settings.defiSprintLessons,
+      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+      langFilter: otherLang,
+    });
+    return otherSaved.some((item) => {
+      if (skippedIdSet.has(item.id)) return false;
+      if (!canSpeak && item.exerciseType === "speak") return false;
+      if (!canListen && item.exerciseType === "listen") return false;
+      if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) return false;
+      return true;
+    });
+  }, [
+    aiAllowed,
+    canListen,
+    canSpeak,
+    langFilter,
+    otherLanguageQueue,
+    savedForLaterIds,
+    savedIdSet,
+    savedLookupItems,
+    skippedIdSet,
+    state.settings.defiSprintLessons,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiVocabPrepLessons,
+    state.unitStates,
+    studiedLanguages.length,
+  ]);
+  const allLanguagesClear =
+    langFilter === "ALL" || studiedLanguages.length <= 1 || !otherLangHasPending;
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const showDayComplete = dayJustCompleted && !effectiveSavedMode;
   const streamStructureKey = useMemo(
@@ -746,7 +788,7 @@ export function StudyStream() {
     });
     const willTriggerDayComplete =
       finishingRegularToday &&
-      (langFilter === "ALL" || studiedLanguages.length === 1) &&
+      allLanguagesClear &&
       visibleSavedItems.length === 0 &&
       !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
     setLastSkippedUndo({
@@ -757,16 +799,15 @@ export function StudyStream() {
     advance(false);
   }, [
     advance,
+    allLanguagesClear,
     clearThread,
     currentItem,
     effectiveSavedMode,
     focusUnitId,
-    langFilter,
     nowMs,
     regularQueue.length,
     state.dailyEffort.dailyStageAwarded,
     state.dailyEffort.studyDate,
-    studiedLanguages.length,
     todayKey,
     visibleSavedItems.length,
   ]);
@@ -1231,12 +1272,11 @@ export function StudyStream() {
     const st = state.unitStates[u.id] ?? "locked";
     return st !== "locked";
   });
-  const isUnfilteredLanguage = langFilter === "ALL" || studiedLanguages.length === 1;
   const queueGenuinelyEmpty =
     hydrated &&
     (hasLocalCache || cloudSyncReady) &&
     skippedLoaded &&
-    isUnfilteredLanguage &&
+    allLanguagesClear &&
     hasUnlockedUnits &&
     !focusUnitId &&
     !effectiveSavedMode &&

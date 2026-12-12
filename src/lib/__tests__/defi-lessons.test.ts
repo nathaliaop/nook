@@ -353,10 +353,12 @@ describe("Défi grammar-point lesson structure", () => {
       prevDayJustCompleted: false,
       prevActiveBloomedSpecies: null,
       prevDefiSprintLessons: null,
+      prevPriorityLessonId: "defi-3-5:3",
     };
 
     const reverted = applyRepUndo(baseState, snap);
     expect(reverted.settings.defiSprintLessons).toBeUndefined();
+    expect(reverted.settings.priorityLessonId).toBe("defi-3-5:3");
     expect(reverted.unitStates["defi-3-5"]).toBe("sprint");
   });
 
