@@ -277,6 +277,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
   const [olderRemoteLogs, setOlderRemoteLogs] = useState<AskLogEntry[]>([]);
+  const olderRemoteLogsRef = useRef<AskLogEntry[]>(olderRemoteLogs);
+  React.useEffect(() => {
+    olderRemoteLogsRef.current = olderRemoteLogs;
+  }, [olderRemoteLogs]);
   const [hasMoreOlderLogs, setHasMoreOlderLogs] = useState(false);
   const [loadingOlderLogs, setLoadingOlderLogs] = useState(false);
 
@@ -330,8 +334,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
 
         const remoteIds = new Set(res.logs.map((l) => l.id));
-        setOlderRemoteLogs((prev) => prev.filter((l) => !remoteIds.has(l.id)));
-        setHasMoreOlderLogs(res.hasMoreOlder);
+        const hasLoadedOlder = olderRemoteLogsRef.current.length > 0;
+        setOlderRemoteLogs((prev) =>
+          res.hasMoreOlder ? prev.filter((l) => !remoteIds.has(l.id)) : []
+        );
+        if (!res.hasMoreOlder) {
+          setHasMoreOlderLogs(false);
+        } else if (!hasLoadedOlder) {
+          setHasMoreOlderLogs(true);
+        }
         const trimmedCloud = trimAskLogsForLocalCache(res.logs);
         localAskLogsRef.current = trimmedCloud;
         saveAskLogs(trimmedCloud);
