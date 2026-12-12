@@ -823,6 +823,9 @@ function LessonRecapContent() {
           ? buildDefiLessonHref(unitId, activeDefiSub.index)
           : `/lessons/${unitId}`;
       window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, rememberedPath);
+      window.dispatchEvent(
+        new CustomEvent("nook:lesson-path-change", { detail: { path: rememberedPath } })
+      );
     } catch {
       // Ignore storage errors
     }

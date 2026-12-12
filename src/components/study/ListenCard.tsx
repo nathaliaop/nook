@@ -98,12 +98,12 @@ export function ListenCard({
 
   useEffect(() => {
     if (!session || !autoPlay || hasPlayedRef.current) return;
-    hasPlayedRef.current = true;
     const rate = language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId
       ? getListeningAudioKey(language, itemId, session.variantIndex)
       : null;
     const timer = window.setTimeout(() => {
+      hasPlayedRef.current = true;
       playCachedAudioOrTts({
         objectKey,
         fallbackText: session.variant.audioText,

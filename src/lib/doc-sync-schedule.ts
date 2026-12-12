@@ -32,8 +32,8 @@ export function sanitizeWeeklyDocSyncSchedule(
     typeof obj.timezone === "string";
   if (!hasAny) return undefined;
 
-  const day = Number(obj.dayOfWeek);
-  const hour = Number(obj.hourBrt);
+  const day = typeof obj.dayOfWeek === "number" ? obj.dayOfWeek : Number.NaN;
+  const hour = typeof obj.hourBrt === "number" ? obj.hourBrt : Number.NaN;
   const timezone = isValidIanaTimezone(obj.timezone) ? obj.timezone.trim() : undefined;
 
   return {

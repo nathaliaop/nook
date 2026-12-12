@@ -188,11 +188,12 @@ export async function POST(req: Request) {
   }
 
   const now = new Date();
+  const fallbackFilename = `nook-backup-${now.toISOString().slice(0, 10)}.json`;
   const rawFilename =
     typeof body.filename === "string" && body.filename.trim()
       ? body.filename.trim()
-      : `nook-backup-${now.toISOString().slice(0, 10)}.json`;
-  const filename = rawFilename.replace(/[^a-zA-Z0-9._-]/g, "");
+      : fallbackFilename;
+  const filename = rawFilename.replace(/[^a-zA-Z0-9._-]/g, "") || fallbackFilename;
   const content = typeof body.content === "string" ? body.content : "";
 
   if (!content || Buffer.byteLength(content, "utf-8") > MAX_BACKUP_BYTES) {

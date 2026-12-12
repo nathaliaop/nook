@@ -154,6 +154,11 @@ export function AiCreditsCard() {
     }
   }, [fetchCreditsData, isPt]);
 
+  const isPtRef = useRef(isPt);
+  useEffect(() => {
+    isPtRef.current = isPt;
+  }, [isPt]);
+
   useEffect(() => {
     let cancelled = false;
     void fetchCreditsData()
@@ -168,7 +173,7 @@ export function AiCreditsCard() {
           setError(
             err instanceof Error
               ? err.message
-              : isPt
+              : isPtRef.current
                 ? "Não foi possível carregar os créditos."
                 : "Could not load AI credits."
           );
@@ -180,7 +185,7 @@ export function AiCreditsCard() {
     return () => {
       cancelled = true;
     };
-  }, [fetchCreditsData, isPt]);
+  }, [fetchCreditsData]);
 
   if (loading && !snapshot) {
     return (

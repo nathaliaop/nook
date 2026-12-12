@@ -99,10 +99,23 @@ export async function GET(req: Request) {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const userIdsByEmail = await resolveUserIdsByEmail(
-    admin,
-    new Set(targets.map((t) => t.email))
-  );
+  let userIdsByEmail: Map<string, string>;
+  try {
+    userIdsByEmail = await resolveUserIdsByEmail(
+      admin,
+      new Set(targets.map((t) => t.email))
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to resolve target users for weekly docs sync.",
+      },
+      { status: 502 }
+    );
+  }
 
   // Check which target users are due right now based on their saved Settings schedule (default: Wed 12:00 BRT)
   const matchedIds = Array.from(userIdsByEmail.values());
@@ -115,12 +128,24 @@ export async function GET(req: Request) {
       admin.from("doc_sync_cursors").select("user_id, last_synced_at").in("user_id", matchedIds),
     ]);
 
-    if (!settingsRes.error && Array.isArray(settingsRes.data)) {
+    if (settingsRes.error || cursorsRes.error) {
+      return NextResponse.json(
+        {
+          error:
+            settingsRes.error?.message ||
+            cursorsRes.error?.message ||
+            "Failed to read weekly docs sync schedule state.",
+        },
+        { status: 502 }
+      );
+    }
+
+    if (Array.isArray(settingsRes.data)) {
       for (const row of settingsRes.data as Array<{ user_id: string; weekly_doc_sync?: unknown }>) {
         scheduleByUserId.set(row.user_id, sanitizeWeeklyDocSyncSchedule(row.weekly_doc_sync));
       }
     }
-    if (!cursorsRes.error && Array.isArray(cursorsRes.data)) {
+    if (Array.isArray(cursorsRes.data)) {
       for (const row of cursorsRes.data as Array<{ user_id: string; last_synced_at?: string | null }>) {
         if (!row.last_synced_at) continue;
         const prev = latestSyncByUserId.get(row.user_id);

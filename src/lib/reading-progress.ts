@@ -15,9 +15,17 @@ export const DEFAULT_READING_PROGRESS: ReadingProgressState = {
   completedChapters: {},
 };
 
+function createEmptyReadingProgress(): ReadingProgressState {
+  return {
+    completedIds: [],
+    chapterProgress: {},
+    completedChapters: {},
+  };
+}
+
 export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ...DEFAULT_READING_PROGRESS };
+    return createEmptyReadingProgress();
   }
   const parsed = raw as Partial<ReadingProgressState>;
   const completedChapters: Record<string, number[]> = {};
@@ -70,13 +78,13 @@ export function readReadingProgress(
     ? window.localStorage
     : undefined
 ): ReadingProgressState {
-  if (!storage) return { ...DEFAULT_READING_PROGRESS };
+  if (!storage) return createEmptyReadingProgress();
   try {
     const raw = storage.getItem(READING_PROGRESS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_READING_PROGRESS };
+    if (!raw) return createEmptyReadingProgress();
     return sanitizeReadingProgress(JSON.parse(raw));
   } catch {
-    return { ...DEFAULT_READING_PROGRESS };
+    return createEmptyReadingProgress();
   }
 }
 

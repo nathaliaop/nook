@@ -548,26 +548,20 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["謙譲語", "謙譲語", "けんじょうご"],
   ["趣味", "趣味", "しゅみ"],
   ["意味", "意味", "いみ"],
-  ["予定", "予定", "よてい"],
   ["予約", "予約", "よやく"],
   ["健康", "健康", "けんこう"],
   ["連絡", "連絡", "れんらく"],
-  ["案内", "案内", "あんない"],
   ["安心", "安心", "あんしん"],
   ["約束", "約束", "やくそく"],
   ["拝見", "拝見", "はいけん"],
   ["踏む", "踏", "ふ"],
   ["踏まれ", "踏", "ふ"],
   ["飾っ", "飾", "かざ"],
-  ["届き", "届", "とど"],
-  ["届く", "届", "とど"],
   ["育て", "育", "そだ"],
   ["調べ", "調", "しら"],
   ["手伝っ", "手伝", "てつだ"],
-  ["覚え", "覚", "おぼ"],
   ["参る", "参", "まい"],
   ["申す", "申", "もう"],
-  ["召し上が", "召", "め"],
   ["止める", "止", "と"],
   ["止めろ", "止", "と"],
   ["触れ", "触", "さわ"],
@@ -1218,7 +1212,17 @@ function getSentenceDict(): DictEntry[] {
 
   // Longest match first
   cachedDict = [...map.values()].sort((a, b) => b.match.length - a.match.length);
+  cachedDictStartChars = new Set(cachedDict.map((entry) => entry.match[0]));
   return cachedDict;
+}
+
+let cachedDictStartChars: Set<string> | null = null;
+
+function getSentenceDictStartChars(): Set<string> {
+  if (!cachedDictStartChars) {
+    getSentenceDict();
+  }
+  return cachedDictStartChars!;
 }
 
 const INLINE_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
@@ -1293,6 +1297,7 @@ function annotatePlainJapaneseText(
   }
 
   const dict = getSentenceDict();
+  const startChars = getSentenceDictStartChars();
   const segments: RubySegment[] = [];
   let plainBuf = "";
   let i = 0;
@@ -1306,8 +1311,8 @@ function annotatePlainJapaneseText(
 
   while (i < text.length) {
     const ch = text[i];
-    // Quick skip for characters that cannot start a dict entry (non-kanji and not お/ご prefix)
-    if (!KANJI_CHAR_RE.test(ch) && ch !== "お" && ch !== "ご" && ch !== "パ") {
+    // Quick skip for characters that cannot start any dict entry
+    if (!startChars.has(ch)) {
       plainBuf += ch;
       i += 1;
       continue;

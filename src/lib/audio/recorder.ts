@@ -35,7 +35,7 @@ export function encodeMonoPcm16Wav(
   let mono = samples;
   let sampleRate = inputSampleRate;
 
-  if (inputSampleRate > targetSampleRate) {
+  if (samples.length > 0 && inputSampleRate > targetSampleRate) {
     const ratio = inputSampleRate / targetSampleRate;
     const nextLength = Math.max(1, Math.round(samples.length / ratio));
     const resampled = new Float32Array(nextLength);
@@ -242,8 +242,23 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
           // Brief 120ms tail grace so the final syllable isn't clipped when tapping stop
           stopTimer = window.setTimeout(() => {
             stopTimer = null;
-            if (!cancelled && recorder.state !== "inactive") {
+            if (cancelled) return;
+            if (recorder.state === "inactive") {
+              pendingReject = null;
+              stopTracks();
+              reject(new Error("Recorder was already stopped."));
+              return;
+            }
+            try {
               recorder.stop();
+            } catch (err) {
+              pendingReject = null;
+              stopTracks();
+              reject(
+                err instanceof Error
+                  ? err
+                  : new Error("Could not stop recording. Please try again.")
+              );
             }
           }, 120);
         } else {

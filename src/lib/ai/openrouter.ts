@@ -857,7 +857,6 @@ export async function askNookTutorWithAudio(params: {
   audioBase64Wav: string;
   history?: Array<{ role: "user" | "assistant"; text: string }>;
   weakSpots: string[];
-  defaultHint?: string;
   unlockedBoundary?: string;
   source?: string;
   uiLocale?: UiLocale;
@@ -1530,13 +1529,11 @@ function normalizeSpokenForDiff(text: string): string {
 export function filterSpokenChatCorrections<
   T extends { original: string; suggestion: string; note: string },
 >(corrections: T[]): T[] {
-  const capitalizationOnlyRe = /\b(capitaliz|majuscul|mai[úu]scul|punctuat|pontua[çc][ãa]o)\b/i;
   return corrections.filter((c) => {
     if (!c || typeof c.original !== "string" || typeof c.suggestion !== "string") return false;
     const normOrig = normalizeSpokenForDiff(c.original);
     const normSugg = normalizeSpokenForDiff(c.suggestion);
-    if (normOrig && normOrig === normSugg) return false;
-    if (capitalizationOnlyRe.test(c.note ?? "") && normOrig === normSugg) return false;
+    if (normOrig === normSugg) return false;
     return true;
   });
 }

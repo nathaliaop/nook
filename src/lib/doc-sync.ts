@@ -64,7 +64,7 @@ export function diffParagraphBlocks(
   previouslySyncedHashes: Set<string>
 ): DocBlock[] {
   const chunks = rawText
-    .split(/\n{2,}/)
+    .split(/(?:\r?\n\s*){2,}/)
     .map((c) => c.trim())
     .filter((c) => c.length >= 4);
 
@@ -89,7 +89,7 @@ export interface NormalizedPersonalLine {
  * ready for LLM enrichment (kanji + English gloss + example sentence).
  */
 export function normalizePersonalJpLine(line: string): NormalizedPersonalLine | null {
-  const match = line.trim().match(/^([a-zA-Z\s'-]+?)\s*[-–—:=]\s*(.+)$/);
+  const match = line.trim().match(/^([a-zA-Z\s'-]+?)(?:\s+-\s+|\s*[–—:=]\s*)(.+)$/);
   if (!match) return null;
   const term = match[1].trim();
   const gloss = match[2].trim();

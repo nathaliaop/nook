@@ -55,7 +55,7 @@ export function estimateParagraphIndexForProgress(
   duration: number
 ): number {
   if (paragraphCharLengths.length === 0) return -1;
-  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime)) return 0;
 
   const ratio = Math.min(1, Math.max(0, currentTime / duration));
   const totalChars = paragraphCharLengths.reduce((acc, n) => acc + Math.max(1, n), 0);
@@ -165,11 +165,13 @@ export function playCachedAudioOrTts(params: {
   let fellBack = false;
 
   const fallbackOnce = (markMissing: boolean) => {
-    if (fellBack || activePlaybackToken !== token) return;
-    fellBack = true;
     if (markMissing) {
       missingAudioUrls.add(url);
     }
+    if (fellBack || activePlaybackToken !== token) return;
+    fellBack = true;
+    audio.onplaying = null;
+    audio.onended = null;
     if (activeHtmlAudio === audio) {
       activeHtmlAudio = null;
     }
@@ -196,10 +198,12 @@ export function playCachedAudioOrTts(params: {
   };
 
   audio.onerror = () => {
-    if (activePlaybackToken !== token) return;
     if (!startedPlaying) {
-      fallbackOnce(true);
-    } else {
+      missingAudioUrls.add(url);
+      if (activePlaybackToken === token) {
+        fallbackOnce(true);
+      }
+    } else if (activePlaybackToken === token) {
       if (activeHtmlAudio === audio) activeHtmlAudio = null;
       onEnd?.();
     }

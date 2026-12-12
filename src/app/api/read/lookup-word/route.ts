@@ -104,10 +104,18 @@ export async function POST(req: Request) {
   const cleanContext = contextSentence?.trim() || undefined;
   const phraseMode = isPhraseOrSentence(cleanWord);
 
+  const PLACEHOLDER_MEANINGS = new Set([
+    "no definition found.",
+    "sem definição encontrada.",
+  ]);
+  let aiAttempted = false;
+  let jishoAttempted = false;
+
   // Whenever sentence context is available (both single-tap words and highlighted selections),
   // prefer context-aware AI translation first so multi-sense words and grammar suffixes match
   // the sentence cleanly, falling back to free dictionaries if AI is unavailable.
   if (cleanContext) {
+    aiAttempted = true;
     try {
       const auth = await requireAllowedAiUser(uiLocale);
       if (auth.allowed) {
@@ -119,12 +127,13 @@ export async function POST(req: Request) {
             sentence: cleanContext,
             uiLocale,
           });
-          if (def.meaning) {
+          const cleanedMeaning = def.meaning?.trim() ?? "";
+          if (cleanedMeaning && !PLACEHOLDER_MEANINGS.has(cleanedMeaning.toLowerCase())) {
             return NextResponse.json({
               word: cleanWord,
               baseWord: def.baseWord || cleanWord,
               reading: def.reading || undefined,
-              meaning: def.meaning,
+              meaning: cleanedMeaning,
             });
           }
         } else {
@@ -151,6 +160,7 @@ export async function POST(req: Request) {
   if (language === "JP") {
     // Short single JP word in English: try free Jisho.org dictionary first
     if (!phraseMode && !isPt) {
+      jishoAttempted = true;
       const jisho = await lookupJisho(cleanWord);
       if (jisho?.meaning) {
         return NextResponse.json({
@@ -162,24 +172,26 @@ export async function POST(req: Request) {
     }
 
     // Highlighted JP phrase/sentence (or PT): OpenRouter fast model (~$0.0001)
-    try {
-      const auth = await requireAllowedAiUser(uiLocale);
-      if (auth.allowed) {
-        const aiTranslation = await translateHighlightSelection({
-          text: cleanWord,
-          language: "JP",
-          contextSentence: cleanContext,
-          uiLocale,
-        });
-        if (aiTranslation) {
-          return NextResponse.json({
-            word: cleanWord,
-            meaning: aiTranslation,
+    if (!aiAttempted) {
+      try {
+        const auth = await requireAllowedAiUser(uiLocale);
+        if (auth.allowed) {
+          const aiTranslation = await translateHighlightSelection({
+            text: cleanWord,
+            language: "JP",
+            contextSentence: cleanContext,
+            uiLocale,
           });
+          if (aiTranslation) {
+            return NextResponse.json({
+              word: cleanWord,
+              meaning: aiTranslation,
+            });
+          }
         }
+      } catch {
+        // Fall through to free providers
       }
-    } catch {
-      // Fall through to free providers
     }
 
     const jpMyMemory = await lookupMyMemory(
@@ -191,7 +203,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ word: cleanWord, meaning: jpMyMemory });
     }
 
-    if (!phraseMode) {
+    if (!phraseMode && !jishoAttempted) {
       const jisho = await lookupJisho(cleanWord);
       if (jisho?.meaning) {
         return NextResponse.json({
@@ -212,21 +224,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ word: cleanWord, meaning: frMyMemory });
     }
 
-    try {
-      const auth = await requireAllowedAiUser(uiLocale);
-      if (auth.allowed) {
-        const aiTranslation = await translateHighlightSelection({
-          text: cleanWord,
-          language: "FR",
-          contextSentence: cleanContext,
-          uiLocale,
-        });
-        if (aiTranslation) {
-          return NextResponse.json({ word: cleanWord, meaning: aiTranslation });
+    if (!aiAttempted) {
+      try {
+        const auth = await requireAllowedAiUser(uiLocale);
+        if (auth.allowed) {
+          const aiTranslation = await translateHighlightSelection({
+            text: cleanWord,
+            language: "FR",
+            contextSentence: cleanContext,
+            uiLocale,
+          });
+          if (aiTranslation) {
+            return NextResponse.json({ word: cleanWord, meaning: aiTranslation });
+          }
         }
+      } catch {
+        // Fall through to 404
       }
-    } catch {
-      // Fall through to 404
     }
   }
 

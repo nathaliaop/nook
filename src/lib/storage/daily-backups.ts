@@ -87,20 +87,25 @@ export async function saveDailyBackupSnapshot(
   }
 
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    store.put(record);
-    const keysReq = store.getAllKeys();
-    keysReq.onsuccess = () => {
-      const keys = (keysReq.result as string[]).sort((a, b) => b.localeCompare(a));
-      for (const staleKey of keys.slice(MAX_DAILY_BACKUPS)) {
-        store.delete(staleKey);
-      }
-    };
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      store.put(record);
+      const keysReq = store.getAllKeys();
+      keysReq.onsuccess = () => {
+        const keys = (keysReq.result as string[]).sort((a, b) => b.localeCompare(a));
+        for (const staleKey of keys.slice(MAX_DAILY_BACKUPS)) {
+          store.delete(staleKey);
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    });
+  } finally {
+    db.close();
+  }
 
   return record;
 }
@@ -113,26 +118,36 @@ export async function listDailyBackupSnapshots(): Promise<DailyBackupRecord[]> {
     return Array.from(memorySnapshots.values()).sort((a, b) => b.date.localeCompare(a.date));
   }
   const db = await openDb();
-  return new Promise<DailyBackupRecord[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => {
-      const rows = (req.result as DailyBackupRecord[]) ?? [];
-      rows.sort((a, b) => b.date.localeCompare(a.date));
-      resolve(rows);
-    };
-    req.onerror = () => reject(req.error);
-  });
+  try {
+    return await new Promise<DailyBackupRecord[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => {
+        const rows = (req.result as DailyBackupRecord[]) ?? [];
+        rows.sort((a, b) => b.date.localeCompare(a.date));
+        resolve(rows);
+      };
+      req.onerror = () => reject(req.error ?? new Error("IndexedDB read failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function clearDailyBackupSnapshots(): Promise<void> {
   memorySnapshots = new Map();
   if (!hasIndexedDb()) return;
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB clear failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    });
+  } finally {
+    db.close();
+  }
 }

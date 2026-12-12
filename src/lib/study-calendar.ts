@@ -500,12 +500,15 @@ export function recordStudyCalendarEffort(
     }
   }
 
+  const safeEffort = Number.isFinite(params.effortPoints) ? Math.round(params.effortPoints) : 0;
+  const safeCardsDelta =
+    typeof params.cardsDelta === "number" && Number.isFinite(params.cardsDelta)
+      ? Math.round(params.cardsDelta)
+      : 0;
+
   const nextDay: StudyCalendarDayRecord = {
-    effortPoints: Math.max(prev?.effortPoints ?? 0, Math.round(params.effortPoints)),
-    cardsReviewed: Math.max(
-      0,
-      (prev?.cardsReviewed ?? 0) + (params.cardsDelta ?? 0)
-    ),
+    effortPoints: Math.max(prev?.effortPoints ?? 0, safeEffort),
+    cardsReviewed: Math.max(0, (prev?.cardsReviewed ?? 0) + safeCardsDelta),
     ...(langSet.size > 0 ? { languages: Array.from(langSet) } : {}),
     ...(prev?.dailyGoalReached || params.dailyGoalReached
       ? { dailyGoalReached: true }
@@ -592,13 +595,21 @@ export function removeStudyCalendarActivity(
   if (filtered.length === (prev.activities ?? []).length) return log;
 
   const next = { ...log };
+  const hasNewCards = Boolean(
+    prev.newCards && ((prev.newCards.regular ?? 0) > 0 || (prev.newCards.koreader ?? 0) > 0)
+  );
+  const hasTimeByDevice = Boolean(
+    prev.timeByDevice && Object.keys(prev.timeByDevice).length > 0
+  );
   if (
     filtered.length === 0 &&
     prev.effortPoints <= 0 &&
     prev.cardsReviewed <= 0 &&
     !prev.dailyGoalReached &&
     (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0) &&
-    (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0)
+    (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0) &&
+    !hasNewCards &&
+    !hasTimeByDevice
   ) {
     delete next[dateKey];
     return next;
@@ -718,7 +729,14 @@ export function buildStudyCalendarMap(params: {
   }
 
   // 2. Live today effort from state.dailyEffort
+  const todayLogRecord = state.settings.studyCalendar?.[todayKey];
+  const todayMatchesFilter =
+    langFilter === "ALL" ||
+    !todayLogRecord?.languages ||
+    todayLogRecord.languages.length === 0 ||
+    todayLogRecord.languages.includes(langFilter);
   if (
+    todayMatchesFilter &&
     state.dailyEffort.studyDate === todayKey &&
     (state.dailyEffort.effortPoints > 0 || state.dailyEffort.dailyStageAwarded)
   ) {
@@ -911,6 +929,14 @@ export function parseDateKey(
   if (!DATE_KEY_RE.test(dateKey)) return null;
   const [y, m, d] = dateKey.split("-").map(Number);
   if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== m - 1 ||
+    check.getUTCDate() !== d
+  ) {
+    return null;
+  }
   return { year: y, monthIndex: m - 1, day: d };
 }
 

@@ -128,7 +128,7 @@ export function TopNav() {
 
   useEffect(() => {
     let cancelled = false;
-    queueMicrotask(() => {
+    const syncLastLesson = () => {
       if (cancelled) return;
       try {
         if (pathname.startsWith("/lessons/")) {
@@ -150,9 +150,20 @@ export function TopNav() {
       } catch {
         // Ignore storage errors
       }
-    });
+    };
+    const onLessonPathChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ path?: string }>).detail;
+      if (typeof detail?.path === "string" && detail.path.startsWith("/lessons/")) {
+        setLastLessonPath(detail.path);
+      }
+    };
+    queueMicrotask(syncLastLesson);
+    window.addEventListener("popstate", syncLastLesson);
+    window.addEventListener("nook:lesson-path-change", onLessonPathChange);
     return () => {
       cancelled = true;
+      window.removeEventListener("popstate", syncLastLesson);
+      window.removeEventListener("nook:lesson-path-change", onLessonPathChange);
     };
   }, [pathname]);
 

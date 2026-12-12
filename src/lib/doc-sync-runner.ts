@@ -423,7 +423,13 @@ export async function runDocsSyncForUser(params: {
     }
     docsChecked += 1;
 
-    const json = await res.json();
+    let json: Parameters<typeof flattenGoogleDocText>[0];
+    try {
+      json = (await res.json()) as Parameters<typeof flattenGoogleDocText>[0];
+    } catch {
+      allSavedDocItems.push(...existingCursor.items);
+      continue;
+    }
     const rawText = flattenGoogleDocText(json);
     const seen = new Set<string>(existingCursor.hashes);
 
@@ -454,8 +460,12 @@ export async function runDocsSyncForUser(params: {
           failedExtractions += 1;
           batchSucceeded = false;
         }
-      } else {
+      } else if (doc.kind === "jp_personal") {
+        // Only jp_personal has a deterministic fallback when OpenRouter is unconfigured.
         batchSucceeded = true;
+      } else {
+        failedExtractions += 1;
+        batchSucceeded = false;
       }
 
       // Deterministic fallback for JP personal romaji shorthand if LLM returned nothing (or isn't configured)
