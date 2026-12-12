@@ -47,6 +47,8 @@ interface HistoryOriginContext {
   summary: string;
   detailPrimary?: string;
   detailSecondary?: string;
+  detailTertiary?: string;
+  isJp?: boolean;
 }
 
 function resolveHistoryOriginContext(params: {
@@ -65,6 +67,7 @@ function resolveHistoryOriginContext(params: {
     if (item) {
       const unit = units.find((u) => u.id === item.unitId);
       const unitMeta = unit ? `${item.language} ${unit.code}` : item.language;
+      const isJp = item.language === "JP";
       const badge = isCounterClozeItem(item.id)
         ? exerciseLabels.cloze
         : exerciseLabels[item.exerciseType];
@@ -80,6 +83,8 @@ function resolveHistoryOriginContext(params: {
             summary: head,
             detailPrimary: p.meaning,
             detailSecondary: p.exampleSentence || undefined,
+            detailTertiary: p.exampleEnglish || undefined,
+            isJp,
           };
         }
         case "kanji": {
@@ -89,6 +94,7 @@ function resolveHistoryOriginContext(params: {
             meta: unitMeta,
             summary: p.fullWord || p.targetKanji,
             detailPrimary: p.promptMeaning,
+            isJp,
           };
         }
         case "cloze": {
@@ -100,6 +106,7 @@ function resolveHistoryOriginContext(params: {
             summary: sentence,
             detailPrimary: sentence,
             detailSecondary: isPt ? `Resposta: ${p.answerDisplay}` : `Answer: ${p.answerDisplay}`,
+            isJp,
           };
         }
         case "transform": {
@@ -110,6 +117,7 @@ function resolveHistoryOriginContext(params: {
             summary: p.sourceSentence,
             detailPrimary: p.sourceSentence,
             detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
+            isJp,
           };
         }
         case "produce": {
@@ -120,6 +128,7 @@ function resolveHistoryOriginContext(params: {
             summary: p.cue,
             detailPrimary: p.cue,
             detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
+            isJp,
           };
         }
         case "nuance": {
@@ -135,6 +144,7 @@ function resolveHistoryOriginContext(params: {
                 ? `Resposta: ${correct.text}`
                 : `Answer: ${correct.text}`
               : undefined,
+            isJp,
           };
         }
         case "speak": {
@@ -145,6 +155,7 @@ function resolveHistoryOriginContext(params: {
             summary: p.targetText,
             detailPrimary: p.targetText,
             detailSecondary: p.englishGloss,
+            isJp,
           };
         }
         case "listen": {
@@ -156,6 +167,7 @@ function resolveHistoryOriginContext(params: {
             summary: first?.question ?? entry.contextLabel,
             detailPrimary: first?.question,
             detailSecondary: first?.transcript,
+            isJp,
           };
         }
         case "reading": {
@@ -166,6 +178,7 @@ function resolveHistoryOriginContext(params: {
             summary: p.instruction,
             detailPrimary: p.instruction,
             detailSecondary: p.translation,
+            isJp,
           };
         }
       }
@@ -1016,13 +1029,34 @@ export function AskDrawer() {
               {hasDetails && historyContextExpanded && (
                 <div className="space-y-1 border-t border-[var(--nook-border)]/70 px-4 py-2.5 text-xs leading-relaxed sm:px-5">
                   {historyOriginContext.detailPrimary && (
-                    <div className="text-[var(--nook-ink)]">
-                      {historyOriginContext.detailPrimary}
+                    <div
+                      className={`text-[var(--nook-ink)] ${
+                        historyOriginContext.isJp ? "leading-[2]" : ""
+                      }`}
+                    >
+                      {historyOriginContext.isJp ? (
+                        <RubyText text={historyOriginContext.detailPrimary} showAll />
+                      ) : (
+                        historyOriginContext.detailPrimary
+                      )}
                     </div>
                   )}
                   {historyOriginContext.detailSecondary && (
-                    <div className="text-[var(--nook-accent)]">
-                      {historyOriginContext.detailSecondary}
+                    <div
+                      className={`text-[var(--nook-accent)] ${
+                        historyOriginContext.isJp ? "leading-[2]" : ""
+                      }`}
+                    >
+                      {historyOriginContext.isJp ? (
+                        <RubyText text={historyOriginContext.detailSecondary} showAll />
+                      ) : (
+                        historyOriginContext.detailSecondary
+                      )}
+                    </div>
+                  )}
+                  {historyOriginContext.detailTertiary && (
+                    <div className="text-[var(--nook-ink-muted)]">
+                      {historyOriginContext.detailTertiary}
                     </div>
                   )}
                 </div>
