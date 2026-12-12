@@ -182,17 +182,22 @@ export function speakText(
   const spoken = text.replace(/\[[^\]\s]{1,24}\]/g, "").trim();
   if (!isTtsSupported() || !spoken) return false;
   cancelPendingSpeak();
-  window.speechSynthesis.cancel();
+
+  const synth = window.speechSynthesis;
+  const wasActive = synth.speaking || synth.pending;
+  if (wasActive) {
+    synth.cancel();
+  }
 
   const targetBcp47 = resolveSpeechBcp47(options?.bcp47, language);
   const isJa = targetBcp47.toLowerCase().startsWith("ja");
 
-  const dispatchUtterance = () => {
+  const dispatchUtterance = (allowVoiceOverride = true) => {
     const utter = new SpeechSynthesisUtterance(spoken);
     utter.lang = targetBcp47;
     utter.rate = options?.rate ?? (isJa ? 0.94 : 0.96);
 
-    const voice = pickBestVoice(language, options?.bcp47);
+    const voice = allowVoiceOverride ? pickBestVoice(language, options?.bcp47) : null;
     if (voice) utter.voice = voice;
 
     if (options?.onStart) utter.onstart = options.onStart;
@@ -201,16 +206,33 @@ export function speakText(
       options?.onEnd?.();
     };
     utter.onend = finish;
-    utter.onerror = finish;
+    utter.onerror = (event) => {
+      const errCode = (event as SpeechSynthesisErrorEvent | undefined)?.error;
+      if (
+        allowVoiceOverride &&
+        voice &&
+        errCode !== "canceled" &&
+        errCode !== "interrupted" &&
+        activeUtterance === utter
+      ) {
+        // Retry once with the OS default voice if the selected voice fails on Chrome/Android
+        dispatchUtterance(false);
+        return;
+      }
+      finish();
+    };
 
     activeUtterance = utter;
-    window.speechSynthesis.speak(utter);
+    if (synth.paused) {
+      synth.resume();
+    }
+    synth.speak(utter);
   };
 
   // If the browser has not populated getVoices() yet on a cold load, wait briefly
   // for voiceschanged before speaking so we do not fall back to a raw OS voice.
   const voices = refreshVoices();
-  if (voices.length === 0 && typeof window.speechSynthesis.addEventListener === "function") {
+  if (voices.length === 0 && typeof synth.addEventListener === "function") {
     let settled = false;
     const finishWait = () => {
       if (settled) return;
@@ -224,10 +246,22 @@ export function speakText(
       }
     };
     const timer = window.setTimeout(finishWait, 250);
-    window.speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
+    synth.addEventListener("voiceschanged", onVoicesChanged);
     pendingSpeakCleanup = () => {
       window.clearTimeout(timer);
-      window.speechSynthesis.removeEventListener?.("voiceschanged", onVoicesChanged);
+      synth.removeEventListener?.("voiceschanged", onVoicesChanged);
+    };
+    return true;
+  }
+
+  // Chromium can silently drop speak() if called on the exact same tick as cancel()
+  if (wasActive) {
+    const timer = window.setTimeout(() => {
+      pendingSpeakCleanup = null;
+      dispatchUtterance();
+    }, 40);
+    pendingSpeakCleanup = () => {
+      window.clearTimeout(timer);
     };
     return true;
   }
