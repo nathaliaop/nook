@@ -256,10 +256,14 @@ export function GardenCardStats() {
     let otherLangHasUnseen = false;
     let totalReps = 0;
     let totalLapses = 0;
-    let sprintInFlightMax = 0;
-    let vocabInFlightMax = 0;
-    let hasSprintInFlight = false;
-    let hasVocabInFlight = false;
+    let sprintRootedInFlightMax = 0;
+    let vocabRootedInFlightMax = 0;
+    let hasSprintRootedInFlight = false;
+    let hasVocabRootedInFlight = false;
+    let sprintMasteredInFlightMax = 0;
+    let vocabMasteredInFlightMax = 0;
+    let hasSprintMasteredInFlight = false;
+    let hasVocabMasteredInFlight = false;
 
     for (const item of textbookItems) {
       if (isStudyStreamExcludedType(item.exerciseType)) continue;
@@ -285,21 +289,43 @@ export function GardenCardStats() {
       if (status !== "sprint" && status !== "vocab_prep") continue;
       if (!rev || isUnseen) continue;
       const rightCount = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev.sprintRightCount ?? 0));
-      if (rightCount >= LESSON_ROOTED_THRESHOLD) continue;
+      if (rightCount >= SPRINT_MASTERY_THRESHOLD) continue;
 
       const dueRaw = rev.fsrsCard?.due;
       const dueMs = dueRaw instanceof Date ? dueRaw.getTime() : Date.parse(String(dueRaw ?? ""));
       const daysUntilDue = Number.isFinite(dueMs) ? Math.max(0, (dueMs - nowMs) / 86_400_000) : 0;
-      // Remaining FSRS interval after the upcoming due rep to reach 2x Right (rooted): 1/2 -> 0d, Missed -> 4d
-      const rampAfterNext = rightCount === 1 ? 0 : 4;
-      const cardRemainingDays = daysUntilDue + rampAfterNext;
 
+      // Mastered (4x Right) remaining days
+      const masteredRampAfterNext =
+        rightCount === 3 ? 0 : rightCount === 2 ? 7 : rightCount === 1 ? 14 : 21;
+      const masteredRemainingDays = daysUntilDue + masteredRampAfterNext;
       if (status === "sprint") {
-        hasSprintInFlight = true;
-        if (cardRemainingDays > sprintInFlightMax) sprintInFlightMax = cardRemainingDays;
+        hasSprintMasteredInFlight = true;
+        if (masteredRemainingDays > sprintMasteredInFlightMax) {
+          sprintMasteredInFlightMax = masteredRemainingDays;
+        }
       } else {
-        hasVocabInFlight = true;
-        if (cardRemainingDays > vocabInFlightMax) vocabInFlightMax = cardRemainingDays;
+        hasVocabMasteredInFlight = true;
+        if (masteredRemainingDays > vocabMasteredInFlightMax) {
+          vocabMasteredInFlightMax = masteredRemainingDays;
+        }
+      }
+
+      // Rooted (2x Right) remaining days
+      if (rightCount < LESSON_ROOTED_THRESHOLD) {
+        const rootedRampAfterNext = rightCount === 1 ? 0 : 4;
+        const rootedRemainingDays = daysUntilDue + rootedRampAfterNext;
+        if (status === "sprint") {
+          hasSprintRootedInFlight = true;
+          if (rootedRemainingDays > sprintRootedInFlightMax) {
+            sprintRootedInFlightMax = rootedRemainingDays;
+          }
+        } else {
+          hasVocabRootedInFlight = true;
+          if (rootedRemainingDays > vocabRootedInFlightMax) {
+            vocabRootedInFlightMax = rootedRemainingDays;
+          }
+        }
       }
     }
 
@@ -331,23 +357,39 @@ export function GardenCardStats() {
     const buildStageHorizon = (target: "sprint" | "vocab") => {
       const total = target === "sprint" ? stats.sprint : stats.vocabPrep;
       if (total <= 0) return null;
+      const targetUnreviewed = target === "sprint" ? stats.sprintUnreviewed : stats.vocabPrepUnreviewed;
+      const targetSteps = target === "sprint" ? stats.sprintSteps : stats.vocabPrepSteps;
+      const allRooted =
+        targetUnreviewed === 0 && (targetSteps[0] ?? 0) === 0 && (targetSteps[1] ?? 0) === 0;
+      const milestone: "rooted" | "graduated" = allRooted ? "graduated" : "rooted";
+      const inFlightMaxDays =
+        milestone === "rooted"
+          ? target === "sprint"
+            ? hasSprintRootedInFlight
+              ? sprintRootedInFlightMax
+              : undefined
+            : hasVocabRootedInFlight
+              ? vocabRootedInFlightMax
+              : undefined
+          : target === "sprint"
+            ? hasSprintMasteredInFlight
+              ? sprintMasteredInFlightMax
+              : undefined
+            : hasVocabMasteredInFlight
+              ? vocabMasteredInFlightMax
+              : undefined;
+
       const estimatedDays = estimateStageGraduationDays({
         target,
         sprintUnreviewed: stats.sprintUnreviewed,
         vocabUnreviewed: stats.vocabPrepUnreviewed,
         maintUnreviewed: stats.unreviewed,
-        targetSteps: target === "sprint" ? stats.sprintSteps : stats.vocabPrepSteps,
+        targetSteps,
+        milestone,
         dailyNewCap: dailyPace,
         accuracyRate,
         activeDaysPerWeek,
-        inFlightMaxDays:
-          target === "sprint"
-            ? hasSprintInFlight
-              ? sprintInFlightMax
-              : undefined
-            : hasVocabInFlight
-              ? vocabInFlightMax
-              : undefined,
+        inFlightMaxDays,
       });
       if (estimatedDays <= 0) return null;
 
@@ -370,7 +412,7 @@ export function GardenCardStats() {
               ? `~${months.toFixed(1).replace(".", ",")} meses`
               : `~${months.toFixed(1)} mo`;
 
-      return { dateLabel, durationLabel };
+      return { dateLabel, durationLabel, milestone };
     };
 
     return {
@@ -968,11 +1010,19 @@ export function GardenCardStats() {
             stats.sprint,
             stageHorizons.sprint
               ? {
-                  title: isPt ? "Sprint enraizado" : "Sprint rooted",
+                  title:
+                    stageHorizons.sprint.milestone === "graduated"
+                      ? isPt
+                        ? "Sprint dominado"
+                        : "Sprint mastered"
+                      : isPt
+                        ? "Sprint enraizado"
+                        : "Sprint rooted",
                   subtitle: isPt
                     ? "Ajusta ao seu ritmo e precisão"
                     : "Adapts to your pace and accuracy",
-                  ...stageHorizons.sprint,
+                  dateLabel: stageHorizons.sprint.dateLabel,
+                  durationLabel: stageHorizons.sprint.durationLabel,
                 }
               : null
           )}
@@ -984,11 +1034,19 @@ export function GardenCardStats() {
             stats.vocabPrep,
             stageHorizons.vocab
               ? {
-                  title: isPt ? "Vocabulário enraizado" : "Vocab rooted",
+                  title:
+                    stageHorizons.vocab.milestone === "graduated"
+                      ? isPt
+                        ? "Vocabulário dominado"
+                        : "Vocab mastered"
+                      : isPt
+                        ? "Vocabulário enraizado"
+                        : "Vocab rooted",
                   subtitle: isPt
                     ? "Ajusta ao seu ritmo e precisão"
                     : "Adapts to your pace and accuracy",
-                  ...stageHorizons.vocab,
+                  dateLabel: stageHorizons.vocab.dateLabel,
+                  durationLabel: stageHorizons.vocab.durationLabel,
                 }
               : null
           )}
