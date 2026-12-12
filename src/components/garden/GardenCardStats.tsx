@@ -6,6 +6,7 @@ import { useMessages } from "@/i18n/useMessages";
 import {
   computeCardLifecycleStats,
   DAILY_NEW_CARDS_CAP,
+  estimateStageGraduationDays,
   isAiOnlyExerciseType,
   isNewStudyItem,
   isStudyStreamExcludedType,
@@ -240,6 +241,77 @@ export function GardenCardStats() {
     return { done: false as const, monthLabel, durationLabel };
   }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, studiedLanguages, nowMs, isPt]);
 
+  const stageHorizons = useMemo(() => {
+    let otherLangHasUnseen = false;
+    if (langFilter !== "ALL" && studiedLanguages.length > 1) {
+      for (const item of textbookItems) {
+        if (item.language === langFilter || !studiedLanguages.includes(item.language)) continue;
+        if (isStudyStreamExcludedType(item.exerciseType)) continue;
+        if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
+        if (isNewStudyItem(state.reviewStates[item.id])) {
+          otherLangHasUnseen = true;
+          break;
+        }
+      }
+    }
+
+    const dailyPace =
+      langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangHasUnseen
+        ? DAILY_NEW_CARDS_CAP / 2
+        : DAILY_NEW_CARDS_CAP;
+
+    const buildStageHorizon = (target: "sprint" | "vocab") => {
+      const total = target === "sprint" ? stats.sprint : stats.vocabPrep;
+      if (total <= 0) return null;
+      const estimatedDays = estimateStageGraduationDays({
+        target,
+        sprintUnreviewed: stats.sprintUnreviewed,
+        vocabUnreviewed: stats.vocabPrepUnreviewed,
+        maintUnreviewed: stats.unreviewed,
+        targetSteps: target === "sprint" ? stats.sprintSteps : stats.vocabPrepSteps,
+        dailyNewCap: dailyPace,
+      });
+      if (estimatedDays <= 0) return null;
+
+      const targetDate = new Date(nowMs + estimatedDays * 86_400_000);
+      const dateLabel = `~${targetDate.toLocaleDateString(
+        isPt ? "pt-BR" : "en-US",
+        estimatedDays <= 45
+          ? { month: "short", day: "numeric" }
+          : { month: "short", year: "numeric" }
+      )}`;
+      const months = estimatedDays / 30.4;
+      const durationLabel =
+        estimatedDays < 14
+          ? isPt
+            ? `~${estimatedDays} d`
+            : `~${estimatedDays} d`
+          : months < 1.5
+            ? isPt
+              ? `~${Math.max(1, Math.round(estimatedDays / 7))} sem.`
+              : `~${Math.max(1, Math.round(estimatedDays / 7))} wk`
+            : isPt
+              ? `~${months.toFixed(1).replace(".", ",")} meses`
+              : `~${months.toFixed(1)} mo`;
+
+      return { dateLabel, durationLabel };
+    };
+
+    return {
+      sprint: buildStageHorizon("sprint"),
+      vocab: buildStageHorizon("vocab"),
+    };
+  }, [
+    langFilter,
+    studiedLanguages,
+    textbookItems,
+    aiAllowed,
+    state.reviewStates,
+    stats,
+    nowMs,
+    isPt,
+  ]);
+
   const externalStats = useMemo(() => {
     if (!showExternal || koreaderSync.languages.length === 0) {
       return {
@@ -370,7 +442,13 @@ export function GardenCardStats() {
   const renderStepBreakdown = (
     unreviewedCount: number,
     steps: [number, number, number, number],
-    total: number
+    total: number,
+    horizon?: {
+      title: string;
+      subtitle: string;
+      dateLabel: string;
+      durationLabel: string;
+    } | null
   ) => {
     if (total === 0) {
       return (
@@ -449,6 +527,21 @@ export function GardenCardStats() {
             </span>
           </div>
         </div>
+
+        {horizon && (
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3 text-xs">
+            <div className="min-w-0">
+              <div className="font-medium text-[var(--nook-ink)]">{horizon.title}</div>
+              <div className="text-[11px] text-[var(--nook-ink-muted)]">{horizon.subtitle}</div>
+            </div>
+            <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--nook-accent)]">
+              {horizon.dateLabel}{" "}
+              <span className="font-normal text-[var(--nook-ink-muted)]">
+                ({horizon.durationLabel})
+              </span>
+            </span>
+          </div>
+        )}
       </div>
     );
   };
@@ -788,10 +881,36 @@ export function GardenCardStats() {
         )}
 
         {effectiveTab === "sprint" &&
-          renderStepBreakdown(stats.sprintUnreviewed, stats.sprintSteps, stats.sprint)}
+          renderStepBreakdown(
+            stats.sprintUnreviewed,
+            stats.sprintSteps,
+            stats.sprint,
+            stageHorizons.sprint
+              ? {
+                  title: isPt ? "Sprint graduado" : "Sprint graduated",
+                  subtitle: isPt
+                    ? "Inclui graduação para manutenção"
+                    : "Includes graduation to Maintenance",
+                  ...stageHorizons.sprint,
+                }
+              : null
+          )}
 
         {effectiveTab === "vocab" &&
-          renderStepBreakdown(stats.vocabPrepUnreviewed, stats.vocabPrepSteps, stats.vocabPrep)}
+          renderStepBreakdown(
+            stats.vocabPrepUnreviewed,
+            stats.vocabPrepSteps,
+            stats.vocabPrep,
+            stageHorizons.vocab
+              ? {
+                  title: isPt ? "Vocabulário graduado" : "Vocab graduated",
+                  subtitle: isPt
+                    ? "Inclui graduação para manutenção"
+                    : "Includes graduation to Maintenance",
+                  ...stageHorizons.vocab,
+                }
+              : null
+          )}
 
         {showStories && effectiveTab === "stories" && (
           <div className="space-y-3">

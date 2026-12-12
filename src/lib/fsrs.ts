@@ -1421,3 +1421,65 @@ export function computeCardLifecycleStats(params: {
   };
 }
 
+/**
+ * Estimate days until all cards in the target active stage ("sprint" or "vocab")
+ * graduate into Maintenance (4x Right under FSRS).
+ * Simulates the exact `weaveStudyTiers` new-card drain across Sprint, Vocab,
+ * and Maintenance trickle at `dailyNewCap`, then adds the graduation ramp.
+ */
+export function estimateStageGraduationDays(params: {
+  target: "sprint" | "vocab";
+  sprintUnreviewed: number;
+  vocabUnreviewed: number;
+  maintUnreviewed: number;
+  targetSteps: [number, number, number, number];
+  dailyNewCap?: number;
+}): number {
+  const dailyCap = Math.max(0.5, params.dailyNewCap ?? DAILY_NEW_CARDS_CAP);
+  let s = Math.max(0, params.sprintUnreviewed);
+  let v = Math.max(0, params.vocabUnreviewed);
+  let m = Math.max(0, params.maintUnreviewed);
+  const targetUnreviewed = params.target === "sprint" ? s : v;
+
+  if (targetUnreviewed === 0) {
+    if ((params.targetSteps[0] ?? 0) > 0) return 21;
+    if ((params.targetSteps[1] ?? 0) > 0) return 18;
+    if ((params.targetSteps[2] ?? 0) > 0) return 11;
+    if ((params.targetSteps[3] ?? 0) > 0) return 5;
+    return 0;
+  }
+
+  let introDays = 0;
+  for (let phase = 0; phase < 4; phase += 1) {
+    const remainingTarget = params.target === "sprint" ? s : v;
+    if (remainingTarget <= 0) break;
+
+    const activeCount = (s > 0 ? 1 : 0) + (v > 0 ? 1 : 0);
+    const wS = s > 0 ? (activeCount === 1 && m > 0 ? 2 : 1) : 0;
+    const wV = v > 0 ? (activeCount === 1 && m > 0 ? 2 : 1) : 0;
+    const wM = m > 0 ? 1 : 0;
+    const wSum = wS + wV + wM;
+
+    const rateS = (dailyCap * wS) / wSum;
+    const rateV = (dailyCap * wV) / wSum;
+    const rateM = (dailyCap * wM) / wSum;
+
+    const tS = rateS > 0 ? s / rateS : Infinity;
+    const tV = rateV > 0 ? v / rateV : Infinity;
+    const tM = rateM > 0 ? m / rateM : Infinity;
+    const dt = Math.min(tS, tV, tM);
+
+    introDays += dt;
+    s = Math.max(0, s - rateS * dt);
+    v = Math.max(0, v - rateV * dt);
+    m = Math.max(0, m - rateM * dt);
+    if (s < 1e-6) s = 0;
+    if (v < 1e-6) v = 0;
+    if (m < 1e-6) m = 0;
+  }
+
+  // Final introduced batch takes ~21 days of FSRS intervals to reach 4x Right graduation
+  return Math.ceil(introDays) + 21;
+}
+
+

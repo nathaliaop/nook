@@ -1734,4 +1734,53 @@ describe("FSRS binary scheduler & queue", () => {
     });
     expect(nextQueue).toEqual([]);
   });
+
+  it("estimates Sprint and Vocab graduation days using weaveStudyTiers pacing", async () => {
+    const { estimateStageGraduationDays } = await import("@/lib/fsrs");
+
+    // 1:1:1 while all three have unseen cards (8.33/day each at 25/day),
+    // then 2:1 for Vocab + Maint (16.67/day Vocab) once Sprint empties
+    expect(
+      estimateStageGraduationDays({
+        target: "sprint",
+        sprintUnreviewed: 100,
+        vocabUnreviewed: 250,
+        maintUnreviewed: 1000,
+        targetSteps: [0, 0, 0, 0],
+        dailyNewCap: 25,
+      })
+    ).toBe(12 + 21);
+
+    expect(
+      estimateStageGraduationDays({
+        target: "vocab",
+        sprintUnreviewed: 100,
+        vocabUnreviewed: 250,
+        maintUnreviewed: 1000,
+        targetSteps: [0, 0, 0, 0],
+        dailyNewCap: 25,
+      })
+    ).toBe(12 + 9 + 21);
+
+    // When all cards are already seen, estimate from the lowest remaining active step
+    expect(
+      estimateStageGraduationDays({
+        target: "sprint",
+        sprintUnreviewed: 0,
+        vocabUnreviewed: 0,
+        maintUnreviewed: 0,
+        targetSteps: [0, 0, 4, 10],
+      })
+    ).toBe(11);
+
+    expect(
+      estimateStageGraduationDays({
+        target: "vocab",
+        sprintUnreviewed: 0,
+        vocabUnreviewed: 0,
+        maintUnreviewed: 0,
+        targetSteps: [0, 0, 0, 0],
+      })
+    ).toBe(0);
+  });
 });
