@@ -47,7 +47,6 @@ interface HistoryOriginContext {
   summary: string;
   detailPrimary?: string;
   detailSecondary?: string;
-  detailTertiary?: string;
   isJp?: boolean;
 }
 
@@ -83,7 +82,6 @@ function resolveHistoryOriginContext(params: {
             summary: head,
             detailPrimary: p.meaning,
             detailSecondary: p.exampleSentence || undefined,
-            detailTertiary: p.exampleEnglish || undefined,
             isJp,
           };
         }
@@ -1099,11 +1097,6 @@ export function AskDrawer() {
                       ) : (
                         historyOriginContext.detailSecondary
                       )}
-                    </div>
-                  )}
-                  {historyOriginContext.detailTertiary && (
-                    <div className="text-[var(--nook-ink-muted)]">
-                      {historyOriginContext.detailTertiary}
                     </div>
                   )}
                 </div>
