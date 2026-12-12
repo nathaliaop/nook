@@ -440,7 +440,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [rawLangFilter, setRawLangFilter] = useState<LanguageFilter>("ALL");
   const activeStudyLanguages = sanitizeStudyLanguages(state.settings.studyLanguages);
   const langFilter: LanguageFilter =
-    activeStudyLanguages === "BOTH" ? rawLangFilter : activeStudyLanguages;
+    activeStudyLanguages !== "BOTH"
+      ? activeStudyLanguages
+      : !state.settings.showAllLang && rawLangFilter === "ALL"
+        ? "JP"
+        : rawLangFilter;
   const setLangFilter = useCallback(
     (next: LanguageFilter) => {
       if (activeStudyLanguages !== "BOTH") {

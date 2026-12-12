@@ -878,7 +878,6 @@ export function getCalendarDayLevel(
   if (!day || !isCalendarDayActive(day)) return 0;
   if (
     day.dailyGoalReached ||
-    day.effortPoints >= DAILY_EFFORT_TARGET ||
     day.items.some((i) => i.type === "bloom")
   ) {
     return 3;

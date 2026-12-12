@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
-import { DAILY_EFFORT_TARGET } from "@/lib/garden";
 import type { StudyTimeCategory } from "@/types/nook";
 
 const TICK_MS = 5_000;
@@ -72,9 +71,7 @@ export function ActiveStudyTimeTracker() {
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort);
   const dailyGoalDone =
-    state.dailyEffort.studyDate === todayKey &&
-    (state.dailyEffort.dailyStageAwarded ||
-      state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET);
+    state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
   const category = resolveCategory(
     pathname,

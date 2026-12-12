@@ -593,4 +593,18 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       d_laptop: { study: 900 },
     });
   });
+
+  it("keeps heatmap level at 2 when effortPoints exceed 300 but dailyGoalReached is false", () => {
+    const inProgress = {
+      dateKey: "2026-12-12",
+      effortPoints: 350,
+      cardsReviewed: 50,
+      dailyGoalReached: false,
+      items: [],
+      timeSeconds: {},
+      totalStudySeconds: 0,
+    };
+    expect(getCalendarDayLevel(inProgress)).toBe(2);
+    expect(getCalendarDayLevel({ ...inProgress, dailyGoalReached: true })).toBe(3);
+  });
 });
