@@ -647,8 +647,9 @@ export function shiftReviewsForTripResume(
   now: Date = new Date()
 ): Record<string, ReviewState> {
   const startedMs = new Date(tripStartedAtIso).getTime();
-  const elapsedMs = Math.max(0, now.getTime() - startedMs);
-  if (elapsedMs === 0) return reviewStates;
+  if (!Number.isFinite(startedMs)) return reviewStates;
+  const elapsedMs = now.getTime() - startedMs;
+  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return reviewStates;
 
   const updated: Record<string, ReviewState> = {};
   for (const [id, st] of Object.entries(reviewStates)) {

@@ -87,8 +87,9 @@ function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
   try {
     const raw = window.localStorage.getItem(READING_LOOKUP_CACHE_KEY);
     if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, WordDefinitionEntry>;
-    const hit = map[cacheKey];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const hit = (parsed as Record<string, WordDefinitionEntry>)[cacheKey];
     return hit && typeof hit.meaning === "string" ? hit : null;
   } catch {
     return null;
@@ -99,9 +100,11 @@ function writeStoredWordLookup(cacheKey: string, entry: WordDefinitionEntry): vo
   if (typeof window === "undefined") return;
   try {
     const raw = window.localStorage.getItem(READING_LOOKUP_CACHE_KEY);
-    const map: Record<string, WordDefinitionEntry> = raw
-      ? (JSON.parse(raw) as Record<string, WordDefinitionEntry>)
-      : {};
+    const parsed = raw ? (JSON.parse(raw) as unknown) : {};
+    const map: Record<string, WordDefinitionEntry> =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, WordDefinitionEntry>)
+        : {};
     delete map[cacheKey];
     map[cacheKey] = entry;
     const keys = Object.keys(map);

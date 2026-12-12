@@ -843,6 +843,8 @@ export function AskDrawer() {
                     onClick={() => {
                       setMenuLogId(null);
                       setRenamingLogId(null);
+                      setOpenedHistoryLogId(null);
+                      setHistoryContextExpanded(false);
                       setShowLogs(false);
                     }}
                     aria-label={isPt ? "Voltar para a conversa" : "Back to chat"}
@@ -1391,6 +1393,10 @@ export function AskDrawer() {
                                         role="menuitem"
                                         onClick={() => {
                                           setMenuLogId(null);
+                                          if (openedHistoryLogId === entry.id) {
+                                            setOpenedHistoryLogId(null);
+                                            setHistoryContextExpanded(false);
+                                          }
                                           deleteLog(entry.id);
                                         }}
                                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-danger)] transition-colors hover:bg-[var(--nook-surface-2)]"
