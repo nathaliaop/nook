@@ -197,6 +197,7 @@ export function StudyStream() {
     todayPlantGrowths,
     dismissDayCompleteAndPlant,
     markDailyQueueComplete,
+    revertDailyQueueComplete,
     startTomorrowEarly,
     setStarterGardenSeeds,
     recordRep,
@@ -244,6 +245,7 @@ export function StudyStream() {
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
     wasSavedMode: boolean;
+    triggeredDayComplete?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -742,7 +744,16 @@ export function StudyStream() {
       };
       return next;
     });
-    setLastSkippedUndo({ itemId: skippedId, wasSavedMode: effectiveSavedMode });
+    const willTriggerDayComplete =
+      finishingRegularToday &&
+      (langFilter === "ALL" || studiedLanguages.length === 1) &&
+      visibleSavedItems.length === 0 &&
+      !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
+    setLastSkippedUndo({
+      itemId: skippedId,
+      wasSavedMode: effectiveSavedMode,
+      triggeredDayComplete: willTriggerDayComplete,
+    });
     advance(false);
   }, [
     advance,
@@ -750,9 +761,14 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    langFilter,
     nowMs,
     regularQueue.length,
+    state.dailyEffort.dailyStageAwarded,
+    state.dailyEffort.studyDate,
+    studiedLanguages.length,
     todayKey,
+    visibleSavedItems.length,
   ]);
 
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
@@ -845,6 +861,9 @@ export function StudyStream() {
     if (lastSkippedUndo.wasSavedMode) {
       setSavedMode(true);
     }
+    if (lastSkippedUndo.triggeredDayComplete) {
+      revertDailyQueueComplete();
+    }
     resetLocalCard();
     setDismissedPin(null);
     setPendingUndoItemId(restoreId);
@@ -855,6 +874,7 @@ export function StudyStream() {
     langFilter,
     lastSkippedUndo,
     resetLocalCard,
+    revertDailyQueueComplete,
     setPinnedStudyCard,
     streamCardStorageKey,
   ]);
