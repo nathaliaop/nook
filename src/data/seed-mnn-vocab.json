@@ -5301,6 +5301,46 @@
   ],
   [
     "mnn-11",
+    "counter-hiki-appendix",
+    "〜匹",
+    "〜ひき",
+    "counter for small animals, fish, insects",
+    "猫が3匹います。",
+    "There are three cats.",
+    ""
+  ],
+  [
+    "mnn-11",
+    "counter-ken-appendix",
+    "〜軒",
+    "〜けん",
+    "counter for houses, shops, buildings",
+    "この通りに店が3軒あります。",
+    "There are three shops on this street.",
+    ""
+  ],
+  [
+    "mnn-11",
+    "counter-soku-appendix",
+    "〜足",
+    "〜そく",
+    "counter for pairs of shoes and socks",
+    "靴を1足買いました。",
+    "I bought one pair of shoes.",
+    ""
+  ],
+  [
+    "mnn-11",
+    "counter-chaku-appendix",
+    "〜着",
+    "〜ちゃく",
+    "counter for clothes (suits, coats, dresses)",
+    "コートを2着持っています。",
+    "I have two coats.",
+    ""
+  ],
+  [
+    "mnn-11",
     "apple-21",
     "りんご",
     "りんご",

@@ -7,9 +7,9 @@ import {
 import { gradeBinaryReview } from "@/lib/fsrs";
 
 describe("JP Counter Cloze progression", () => {
-  it("resolves valid Cloze steps for every test number across all 22 counter and numeral cards", () => {
+  it("resolves valid Cloze steps for every test number across all 26 counter and numeral cards", () => {
     const ids = Object.keys(JP_COUNTER_GUIDES);
-    expect(ids.length).toBe(22);
+    expect(ids.length).toBe(26);
 
     for (const id of ids) {
       expect(isCounterClozeItem(id)).toBe(true);

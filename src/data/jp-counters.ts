@@ -585,6 +585,110 @@ const SEN_GUIDE: JpCounterGuide = {
   ],
 };
 
+const HIKI_GUIDE: JpCounterGuide = {
+  counterKanji: "匹",
+  examplesEn: "cats, dogs, fish, insects, small animals",
+  examplesPt: "gatos, cachorros, peixes, insetos, animais pequenos",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "猫が",
+    after: "います。",
+    objectEn: "cats",
+    objectPt: "gatos",
+  },
+  forms: [
+    { num: "1", reading: "いっぴき", irregular: true },
+    { num: "2", reading: "にひき" },
+    { num: "3", reading: "さんびき", irregular: true },
+    { num: "4", reading: "よんひき" },
+    { num: "5", reading: "ごひき" },
+    { num: "6", reading: "ろっぴき", irregular: true },
+    { num: "7", reading: "ななひき" },
+    { num: "8", reading: "はっぴき", irregular: true },
+    { num: "9", reading: "きゅうひき" },
+    { num: "10", reading: "じゅっぴき", altReadings: ["じっぴき"], irregular: true },
+    { num: "?", reading: "なんびき", irregular: true },
+  ],
+};
+
+const KEN_GUIDE: JpCounterGuide = {
+  counterKanji: "軒",
+  examplesEn: "houses, shops, restaurants, buildings",
+  examplesPt: "casas, lojas, restaurantes, construções",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "この通りに店が",
+    after: "あります。",
+    objectEn: "shops",
+    objectPt: "lojas",
+  },
+  forms: [
+    { num: "1", reading: "いっけん", irregular: true },
+    { num: "2", reading: "にけん" },
+    { num: "3", reading: "さんげん", irregular: true },
+    { num: "4", reading: "よんけん" },
+    { num: "5", reading: "ごけん" },
+    { num: "6", reading: "ろっけん", irregular: true },
+    { num: "7", reading: "ななけん" },
+    { num: "8", reading: "はっけん", irregular: true },
+    { num: "9", reading: "きゅうけん" },
+    { num: "10", reading: "じゅっけん", altReadings: ["じっけん"], irregular: true },
+    { num: "?", reading: "なんげん", irregular: true },
+  ],
+};
+
+const SOKU_GUIDE: JpCounterGuide = {
+  counterKanji: "足",
+  examplesEn: "pairs of shoes, sneakers, socks, boots",
+  examplesPt: "pares de sapatos, tênis, meias, botas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "靴を",
+    after: "買いました。",
+    objectEn: "pairs of shoes",
+    objectPt: "pares de sapatos",
+  },
+  forms: [
+    { num: "1", reading: "いっそく", irregular: true },
+    { num: "2", reading: "にそく" },
+    { num: "3", reading: "さんぞく", irregular: true },
+    { num: "4", reading: "よんそく" },
+    { num: "5", reading: "ごそく" },
+    { num: "6", reading: "ろくそく" },
+    { num: "7", reading: "ななそく" },
+    { num: "8", reading: "はっそく", irregular: true },
+    { num: "9", reading: "きゅうそく" },
+    { num: "10", reading: "じゅっそく", altReadings: ["じっそく"], irregular: true },
+    { num: "?", reading: "なんぞく", irregular: true },
+  ],
+};
+
+const CHAKU_GUIDE: JpCounterGuide = {
+  counterKanji: "着",
+  examplesEn: "suits, coats, dresses, jackets",
+  examplesPt: "ternos, casacos, vestidos, jaquetas",
+  testNums: STANDARD_TEST_NUMS,
+  clozePrompt: {
+    before: "コートを",
+    after: "持っています。",
+    objectEn: "coats",
+    objectPt: "casacos",
+  },
+  forms: [
+    { num: "1", reading: "いっちゃく", irregular: true },
+    { num: "2", reading: "にちゃく" },
+    { num: "3", reading: "さんちゃく" },
+    { num: "4", reading: "よんちゃく" },
+    { num: "5", reading: "ごちゃく" },
+    { num: "6", reading: "ろくちゃく" },
+    { num: "7", reading: "ななちゃく" },
+    { num: "8", reading: "はっちゃく", irregular: true },
+    { num: "9", reading: "きゅうちゃく" },
+    { num: "10", reading: "じゅっちゃく", altReadings: ["じっちゃく"], irregular: true },
+    { num: "?", reading: "なんちゃく" },
+  ],
+};
+
 export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
   "mnn-34-v-counter-ko-2ed": KO_GUIDE,
   "mnn-40-v-counter-for-small-obje-28": KO_GUIDE,
@@ -595,6 +699,10 @@ export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
   "mnn-11-v-counter-for-machines-18": DAI_GUIDE,
   "mnn-11-v-people-counter-17": NIN_GUIDE,
   "mnn-11-v-times-counter-20": KAI_TIMES_GUIDE,
+  "mnn-11-v-counter-hiki-appendix": HIKI_GUIDE,
+  "mnn-11-v-counter-ken-appendix": KEN_GUIDE,
+  "mnn-11-v-counter-soku-appendix": SOKU_GUIDE,
+  "mnn-11-v-counter-chaku-appendix": CHAKU_GUIDE,
   "mnn-3-v-th-floor-30": KAI_FLOOR_GUIDE,
   "mnn-1-v-years-old-18": SAI_GUIDE,
   "mnn-4-v-minute-s-14": FUN_GUIDE,
