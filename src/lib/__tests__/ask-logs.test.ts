@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
+  renameAskLogEntry,
   sanitizeAskLogs,
   toggleAskLogStar,
   upsertAskLogEntry,
@@ -176,5 +177,30 @@ describe("Ask nook auto-log and starred favorites", () => {
     const merged = mergeAskLogs(cached, olderPage);
     expect(merged).toHaveLength(67);
     expect(merged.some((l) => l.id === "rec-1")).toBe(true);
+  });
+
+  it("renames an Ask log cleanly, ignores blank titles, and preserves starred status", () => {
+    let logs = upsertAskLogEntry(undefined, {
+      id: "chat-rename",
+      threadKey: "study:1",
+      title: "This card",
+      language: "JP",
+      contextLabel: "Study: L34",
+      messages: [
+        { id: "u1", role: "user", text: "What does this mean?" },
+        { id: "a1", role: "assistant", text: "It means suitable size." },
+      ],
+      nowIso: "2026-12-01T10:00:00Z",
+    });
+    logs = toggleAskLogStar(logs, "chat-rename");
+
+    // Blank title is a no-op
+    const unchanged = renameAskLogEntry(logs, "chat-rename", "   \n  ");
+    expect(unchanged[0].title).toBe("This card");
+
+    // Trims and collapses whitespace while preserving starred status
+    const renamed = renameAskLogEntry(logs, "chat-rename", "  適当な大きさに   nuance  ");
+    expect(renamed[0].title).toBe("適当な大きさに nuance");
+    expect(renamed[0].starred).toBe(true);
   });
 });

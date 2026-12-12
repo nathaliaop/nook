@@ -112,6 +112,26 @@ export function toggleAskLogStar(
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+export const MAX_ASK_LOG_TITLE_CHARS = 120;
+
+export function renameAskLogEntry(
+  logs: AskLogEntry[] | undefined,
+  logId: string,
+  newTitle: string
+): AskLogEntry[] {
+  const list = Array.isArray(logs) ? logs : [];
+  const cleaned = newTitle.replace(/\s+/g, " ").trim().slice(0, MAX_ASK_LOG_TITLE_CHARS);
+  if (!cleaned) return list;
+  const nowIso = new Date().toISOString();
+  return list
+    .map((item) =>
+      item.id === logId
+        ? { ...item, title: cleaned, updatedAt: nowIso }
+        : item
+    )
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export function deleteAskLogEntry(
   logs: AskLogEntry[] | undefined,
   logId: string

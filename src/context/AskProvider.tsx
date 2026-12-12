@@ -17,6 +17,7 @@ import {
   deriveAskLogTitle,
   LOCAL_CACHE_RECENT_ASK_LOGS,
   mergeAskLogs,
+  renameAskLogEntry,
   toggleAskLogStar,
   trimAskLogsForLocalCache,
   upsertAskLogEntry,
@@ -139,6 +140,7 @@ interface AskContextValue {
   loadingOlderLogs: boolean;
   loadOlderLogs: () => Promise<void>;
   toggleStarLog: (logId: string) => void;
+  renameLog: (logId: string, newTitle: string) => void;
   deleteLog: (logId: string) => void;
   openLogEntry: (logId: string) => void;
   startNewChat: () => void;
@@ -523,6 +525,32 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         if (client) {
           void upsertAskLogRow(client, userId, updated).catch((err) => {
             console.error("[ask-logs] star sync failed:", err);
+          });
+        }
+      }
+    },
+    [cloudUser?.id, saveAskLogs]
+  );
+
+  const renameLog = useCallback(
+    (logId: string, newTitle: string) => {
+      const nextLogs = renameAskLogEntry(askLogsRef.current, logId, newTitle);
+      if (nextLogs === askLogsRef.current) return;
+      askLogsRef.current = nextLogs;
+      setOlderRemoteLogs((prev) =>
+        prev.some((l) => l.id === logId) ? renameAskLogEntry(prev, logId, newTitle) : prev
+      );
+      const trimmed = trimAskLogsForLocalCache(nextLogs);
+      localAskLogsRef.current = trimmed;
+      saveAskLogs(trimmed);
+
+      const updated = nextLogs.find((l) => l.id === logId);
+      const userId = cloudUser?.id;
+      if (updated && userId && isSupabaseConfigured()) {
+        const client = createSupabaseBrowserClient();
+        if (client) {
+          void upsertAskLogRow(client, userId, updated).catch((err) => {
+            console.error("[ask-logs] rename sync failed:", err);
           });
         }
       }
@@ -1073,6 +1101,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loadingOlderLogs,
       loadOlderLogs,
       toggleStarLog,
+      renameLog,
       deleteLog,
       openLogEntry,
       startNewChat,
@@ -1102,6 +1131,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loadingOlderLogs,
       loadOlderLogs,
       toggleStarLog,
+      renameLog,
       deleteLog,
       openLogEntry,
       startNewChat,

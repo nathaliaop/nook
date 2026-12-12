@@ -231,6 +231,7 @@ export function AskDrawer() {
     loadingOlderLogs,
     loadOlderLogs,
     toggleStarLog,
+    renameLog,
     deleteLog,
     openLogEntry,
     startNewChat,
@@ -246,6 +247,9 @@ export function AskDrawer() {
   const [showLogs, setShowLogs] = useState(false);
   const [logTab, setLogTab] = useState<"recent" | "saved">("recent");
   const [logSearch, setLogSearch] = useState("");
+  const [menuLogId, setMenuLogId] = useState<string | null>(null);
+  const [renamingLogId, setRenamingLogId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   const [recording, setRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
@@ -867,84 +871,203 @@ export function AskDrawer() {
                       {visibleLogs.map((entry) => (
                         <div
                           key={entry.id}
-                          className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
+                          className="relative rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openLogEntry(entry.id);
-                              setShowLogs(false);
-                            }}
-                            className="min-w-0 flex-1 text-left"
-                          >
-                            <div className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
-                              {entry.title}
-                            </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
-                              {entry.language !== "ALL" && (
-                                <span className="font-mono font-medium text-[var(--nook-ink-subtle)]">
-                                  {entry.language}
-                                </span>
-                              )}
-                              {entry.contextLabel && (
-                                <span className="truncate">{entry.contextLabel}</span>
-                              )}
-                              <span>{formatLogDate(entry.updatedAt, isPt)}</span>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleStarLog(entry.id)}
-                            aria-label={
-                              entry.starred
-                                ? isPt
-                                  ? "Remover dos salvos"
-                                  : "Remove from saved"
-                                : isPt
-                                  ? "Salvar conversa"
-                                  : "Save chat"
-                            }
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-[var(--nook-surface)] ${
-                              entry.starred
-                                ? "text-[var(--nook-accent)]"
-                                : "text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-                            }`}
-                          >
-                            <svg
-                              className="h-3.5 w-3.5"
-                              viewBox="0 0 24 24"
-                              fill={entry.starred ? "currentColor" : "none"}
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
+                          {renamingLogId === entry.id ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const trimmed = renameDraft.trim();
+                                if (trimmed) {
+                                  renameLog(entry.id, trimmed);
+                                }
+                                setRenamingLogId(null);
+                              }}
+                              className="space-y-2"
                             >
-                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                            </svg>
-                          </button>
+                              <input
+                                type="text"
+                                value={renameDraft}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Escape") {
+                                    e.stopPropagation();
+                                    setRenamingLogId(null);
+                                  }
+                                }}
+                                maxLength={120}
+                                autoFocus
+                                aria-label={isPt ? "Novo título da conversa" : "New chat title"}
+                                className="w-full rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent)] focus:outline-none sm:text-[13px]"
+                              />
+                              <div className="flex items-center justify-end gap-1.5 text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={() => setRenamingLogId(null)}
+                                  className="rounded-md border border-[var(--nook-border)] px-2.5 py-1 font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                                >
+                                  {isPt ? "Cancelar" : "Cancel"}
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={!renameDraft.trim()}
+                                  className="rounded-md bg-[var(--nook-accent)] px-2.5 py-1 font-medium text-[var(--nook-bg)] transition-opacity disabled:opacity-40"
+                                >
+                                  {isPt ? "Salvar" : "Save"}
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMenuLogId(null);
+                                  openLogEntry(entry.id);
+                                  setShowLogs(false);
+                                }}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <div className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
+                                  {entry.title}
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
+                                  {entry.language !== "ALL" && (
+                                    <span className="font-mono font-medium text-[var(--nook-ink-subtle)]">
+                                      {entry.language}
+                                    </span>
+                                  )}
+                                  {entry.contextLabel && (
+                                    <span className="truncate">{entry.contextLabel}</span>
+                                  )}
+                                  <span>{formatLogDate(entry.updatedAt, isPt)}</span>
+                                </div>
+                              </button>
 
-                          <button
-                            type="button"
-                            onClick={() => deleteLog(entry.id)}
-                            aria-label={isPt ? "Excluir conversa" : "Delete chat"}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-danger)]"
-                          >
-                            <svg
-                              className="h-3.5 w-3.5"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <line x1="18" y1="6" x2="6" y2="18" />
-                              <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                          </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMenuLogId(null);
+                                  toggleStarLog(entry.id);
+                                }}
+                                aria-label={
+                                  entry.starred
+                                    ? isPt
+                                      ? "Remover dos salvos"
+                                      : "Remove from saved"
+                                    : isPt
+                                      ? "Salvar conversa"
+                                      : "Save chat"
+                                }
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-[var(--nook-surface)] ${
+                                  entry.starred
+                                    ? "text-[var(--nook-accent)]"
+                                    : "text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                                }`}
+                              >
+                                <svg
+                                  className="h-3.5 w-3.5"
+                                  viewBox="0 0 24 24"
+                                  fill={entry.starred ? "currentColor" : "none"}
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                              </button>
+
+                              <div className="relative shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setMenuLogId((prev) => (prev === entry.id ? null : entry.id))
+                                  }
+                                  aria-label={isPt ? "Mais opções" : "More options"}
+                                  aria-expanded={menuLogId === entry.id}
+                                  className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
+                                >
+                                  <svg
+                                    className="h-3.5 w-3.5"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                    aria-hidden="true"
+                                  >
+                                    <circle cx="5" cy="12" r="2" />
+                                    <circle cx="12" cy="12" r="2" />
+                                    <circle cx="19" cy="12" r="2" />
+                                  </svg>
+                                </button>
+
+                                {menuLogId === entry.id && (
+                                  <>
+                                    <div
+                                      className="fixed inset-0 z-10"
+                                      onClick={() => setMenuLogId(null)}
+                                      aria-hidden="true"
+                                    />
+                                    <div
+                                      role="menu"
+                                      className="absolute right-0 top-8 z-20 w-36 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-lg"
+                                    >
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuLogId(null);
+                                          setRenamingLogId(entry.id);
+                                          setRenameDraft(entry.title);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                                      >
+                                        <svg
+                                          className="h-3.5 w-3.5 shrink-0 text-[var(--nook-ink-muted)]"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          aria-hidden="true"
+                                        >
+                                          <path d="M12 20h9" />
+                                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                        </svg>
+                                        <span>{isPt ? "Renomear" : "Rename"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuLogId(null);
+                                          deleteLog(entry.id);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-danger)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                                      >
+                                        <svg
+                                          className="h-3.5 w-3.5 shrink-0"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          aria-hidden="true"
+                                        >
+                                          <path d="M3 6h18" />
+                                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                        </svg>
+                                        <span>{isPt ? "Excluir" : "Delete"}</span>
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ))}
 
