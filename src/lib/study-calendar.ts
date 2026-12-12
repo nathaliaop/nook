@@ -715,6 +715,7 @@ export function buildStudyCalendarMap(params: {
   };
 
   // 1. Persisted studyCalendar log (daily effort, cards, reads, watched videos, active time)
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, now);
   const storedLog = sanitizeStudyCalendarLog(state.settings.studyCalendar);
   for (const [dateKey, rec] of Object.entries(storedLog)) {
     const matchesLang =
@@ -733,7 +734,10 @@ export function buildStudyCalendarMap(params: {
     if (matchesLang) {
       day.effortPoints = Math.max(day.effortPoints, rec.effortPoints);
       day.cardsReviewed = Math.max(day.cardsReviewed, rec.cardsReviewed);
-      if (rec.dailyGoalReached || rec.effortPoints >= DAILY_EFFORT_TARGET) {
+      if (
+        rec.dailyGoalReached ||
+        (dateKey !== todayKey && rec.effortPoints >= DAILY_EFFORT_TARGET)
+      ) {
         day.dailyGoalReached = true;
       }
       if (rec.timeSeconds) {
@@ -761,17 +765,13 @@ export function buildStudyCalendarMap(params: {
   }
 
   // 2. Live today effort from state.dailyEffort
-  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, now);
   if (
     state.dailyEffort.studyDate === todayKey &&
-    state.dailyEffort.effortPoints > 0
+    (state.dailyEffort.effortPoints > 0 || state.dailyEffort.dailyStageAwarded)
   ) {
     const day = ensureDay(todayKey);
     day.effortPoints = Math.max(day.effortPoints, state.dailyEffort.effortPoints);
-    if (
-      state.dailyEffort.dailyStageAwarded ||
-      state.dailyEffort.effortPoints >= DAILY_EFFORT_TARGET
-    ) {
+    if (state.dailyEffort.dailyStageAwarded) {
       day.dailyGoalReached = true;
     }
   }

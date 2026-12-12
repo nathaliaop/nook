@@ -8,7 +8,6 @@ import { useMessages } from "@/i18n/useMessages";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   countWeeklyCalendarActivities,
-  DAILY_EFFORT_TARGET,
   isCompletedChatEntry,
   startOfIsoWeekMs,
   WEEKLY_CHAT_GOAL,
@@ -132,11 +131,8 @@ export function GardenRhythmCard() {
     [state.dailyEffort, now]
   );
 
-  const todayEffort =
-    state.dailyEffort.studyDate === todayKey ? state.dailyEffort.effortPoints : 0;
   const studyDone =
-    (state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded) ||
-    todayEffort >= DAILY_EFFORT_TARGET;
+    state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
   const { reads: readsThisWeek, watches: watchesThisWeek } = useMemo(
     () => countWeeklyCalendarActivities(state.settings.studyCalendar, todayKey),

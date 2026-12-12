@@ -159,6 +159,7 @@ export function parseBackupPayload(
       deferredUntil: typeof val.deferredUntil === "string" ? val.deferredUntil : null,
       lapseCount: Math.max(0, Number(val.lapseCount ?? 0) || 0),
       lastMissedAt: typeof val.lastMissedAt === "string" ? val.lastMissedAt : null,
+      ...(typeof val.masteredAt === "string" ? { masteredAt: val.masteredAt } : {}),
       ...(weakSpot ? { weakSpot } : {}),
       customOverrides: isRecord(val.customOverrides)
         ? {
