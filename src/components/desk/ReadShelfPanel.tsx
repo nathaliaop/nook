@@ -805,15 +805,15 @@ export function ReadShelfPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Sub-mode: Read | Archive + Add text */}
+      {/* Sub-mode: Read | Done | Saved + Generate / Add */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {(["unread", "read", "words"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => handleSelectShelfTab(tab)}
-              className={`transition-colors ${
+              className={`whitespace-nowrap transition-colors ${
                 shelfTab === tab
                   ? "font-semibold text-[var(--nook-ink)]"
                   : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -824,8 +824,8 @@ export function ReadShelfPanel() {
                 : tab === "read"
                   ? `${t.desk.archive} (${archivedCount})`
                   : isPt
-                    ? `Palavras salvas (${savedWords.length})`
-                    : `Saved words (${savedWords.length})`}
+                    ? `Salvos (${savedWords.length})`
+                    : `Saved (${savedWords.length})`}
             </button>
           ))}
         </div>
@@ -842,7 +842,7 @@ export function ReadShelfPanel() {
               }
               setComposerError(null);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors sm:gap-1.5 sm:px-2.5 ${
               addOpen && addMode === "generate"
                 ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                 : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -896,7 +896,7 @@ export function ReadShelfPanel() {
               }
               setComposerError(null);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors sm:gap-1.5 sm:px-2.5 ${
               addOpen && addMode === "paste"
                 ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                 : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -935,8 +935,8 @@ export function ReadShelfPanel() {
               {addOpen && addMode === "paste"
                 ? t.common.close
                 : isPt
-                  ? "Adicionar texto"
-                  : "Add text"}
+                  ? "Adicionar"
+                  : "Add"}
             </span>
           </button>
         </div>
