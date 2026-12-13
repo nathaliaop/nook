@@ -601,7 +601,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Give advice using V-た + ほうがいいです (“It looks like rain, so you had better take an umbrella”)",
+        cue: "Give advice using ほうがいいです (“It looks like rain, so you had better take an umbrella”)",
         before: "雨が降りそうですから、傘を",
         baseVerb: "持っていく",
         after: "ほうがいいですよ。",
@@ -611,7 +611,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
           "Affirmative advice uses the た-form before ほうがいいです: 持っていく → 持っていったほうがいいですよ.",
       },
       {
-        cue: "Give negative advice using V-ない + ほうがいいです (“You had better not drink too much coffee at night”)",
+        cue: "Give negative advice using ほうがいいです (“You had better not drink too much coffee at night”)",
         before: "夜はコーヒーをあまり",
         baseVerb: "飲む",
         after: "ほうがいいですよ。",

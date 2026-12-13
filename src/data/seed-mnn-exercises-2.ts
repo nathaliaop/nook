@@ -1547,7 +1547,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L32 - Cloze",
     payload: {
-      cue: "Give advice using V-た + ほうがいいです (“Since you have a fever, you’d better go to bed early today”)",
+      cue: "Give advice using ほうがいいです (“Since you have a fever, you’d better go to bed early today”)",
       before: "熱がありますから、今日は早く",
       baseVerb: "寝る",
       after: "ほうがいいですよ。",

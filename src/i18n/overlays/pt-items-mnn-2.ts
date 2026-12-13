@@ -556,7 +556,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "V-ない + ほうがいいです dá um conselho gentil para evitar fazer algo.",
   },
   "mnn32-cloze-1": {
-    cue: "Dê um conselho usando V-た + ほうがいいです (“Já que está com febre, é melhor dormir cedo hoje”)",
+    cue: "Dê um conselho usando ほうがいいです (“Já que está com febre, é melhor dormir cedo hoje”)",
     explanation:
       "O conselho afirmativo usa a forma た antes de ほうがいいです (寝たほうがいいですよ), mesmo se referindo a uma ação futura!",
     askHint:
