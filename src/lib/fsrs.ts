@@ -129,7 +129,7 @@ export function isoDateStartMs(isoDate: string, timeZone?: string): number {
   const tz = getActiveTimezone(timeZone);
   const utcMidnightMs = Date.UTC(y, m - 1, d, 0, 0, 0);
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: tz,
       year: "numeric",
       month: "2-digit",
@@ -138,17 +138,22 @@ export function isoDateStartMs(isoDate: string, timeZone?: string): number {
       minute: "2-digit",
       second: "2-digit",
       hourCycle: "h23",
-    }).formatToParts(new Date(utcMidnightMs));
-    const py = Number(parts.find((p) => p.type === "year")?.value ?? y);
-    const pm = Number(parts.find((p) => p.type === "month")?.value ?? m);
-    const pd = Number(parts.find((p) => p.type === "day")?.value ?? d);
-    const rawHour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
-    const ph = rawHour === 24 ? 0 : rawHour;
-    const pmin = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-    const psec = Number(parts.find((p) => p.type === "second")?.value ?? 0);
-    const wallAtUtcMidnightMs = Date.UTC(py, pm - 1, pd, ph, pmin, psec);
-    const offsetMs = wallAtUtcMidnightMs - utcMidnightMs;
-    return utcMidnightMs - offsetMs;
+    });
+    const getOffsetMs = (instantMs: number): number => {
+      const parts = formatter.formatToParts(new Date(instantMs));
+      const py = Number(parts.find((p) => p.type === "year")?.value ?? y);
+      const pm = Number(parts.find((p) => p.type === "month")?.value ?? m);
+      const pd = Number(parts.find((p) => p.type === "day")?.value ?? d);
+      const rawHour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+      const ph = rawHour === 24 ? 0 : rawHour;
+      const pmin = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+      const psec = Number(parts.find((p) => p.type === "second")?.value ?? 0);
+      const wallMs = Date.UTC(py, pm - 1, pd, ph, pmin, psec);
+      return wallMs - instantMs;
+    };
+    const guessMs = utcMidnightMs - getOffsetMs(utcMidnightMs);
+    const refinedOffsetMs = getOffsetMs(guessMs);
+    return utcMidnightMs - refinedOffsetMs;
   } catch {
     return utcMidnightMs;
   }

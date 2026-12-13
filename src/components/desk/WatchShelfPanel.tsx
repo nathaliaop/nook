@@ -368,11 +368,31 @@ export function WatchShelfPanel() {
     [allVideos, langFilter]
   );
 
+  const quizAbortMapRef = useRef<Map<string, AbortController>>(new Map());
+  const saveAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    const quizControllers = quizAbortMapRef.current;
+    return () => {
+      mountedRef.current = false;
+      saveAbortRef.current?.abort();
+      for (const ctrl of quizControllers.values()) {
+        ctrl.abort();
+      }
+      quizControllers.clear();
+    };
+  }, []);
+
   const triggerBackgroundQuiz = useCallback(
     async (
       video: WatchVideoItem,
       options?: { manualTranscript?: string }
     ) => {
+      quizAbortMapRef.current.get(video.id)?.abort();
+      const controller = new AbortController();
+      quizAbortMapRef.current.set(video.id, controller);
+
       lastQuizRequestRef.current[video.id] = {
         video,
         manualTranscript: options?.manualTranscript,
@@ -383,6 +403,7 @@ export function WatchShelfPanel() {
         const res = await fetch("/api/ai/watch-quiz", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             youtubeId: video.youtubeId,
             language: video.language,
@@ -393,16 +414,18 @@ export function WatchShelfPanel() {
             uiLocale: locale,
           }),
         });
+        if (controller.signal.aborted || !mountedRef.current) return;
         if (!res.ok) {
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
           return;
         }
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
           status?: "ready" | "no_captions";
           reason?: "no_captions" | "quota_exceeded" | "unavailable";
           comprehension?: WatchVideoItem["comprehension"];
           keyPhrases?: WatchVideoItem["keyPhrases"];
         };
+        if (controller.signal.aborted || !mountedRef.current) return;
 
         if (
           data.status === "ready" &&
@@ -430,7 +453,12 @@ export function WatchShelfPanel() {
             data.reason === "quota_exceeded" ? "quota_exceeded" : "no_captions",
         }));
       } catch {
+        if (controller.signal.aborted || !mountedRef.current) return;
         setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
+      } finally {
+        if (quizAbortMapRef.current.get(video.id) === controller) {
+          quizAbortMapRef.current.delete(video.id);
+        }
       }
     },
     [addCustomVideo, locale]
@@ -463,6 +491,9 @@ export function WatchShelfPanel() {
     }
 
     const skipQuiz = Boolean(options?.skipQuiz);
+    saveAbortRef.current?.abort();
+    const controller = new AbortController();
+    saveAbortRef.current = controller;
     setSavingMode(skipQuiz ? "plain" : "quiz");
     setComposerError(null);
 
@@ -480,14 +511,17 @@ export function WatchShelfPanel() {
     if (!resolvedTitle) {
       try {
         const res = await fetch(
-          `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`
+          `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`,
+          { signal: controller.signal }
         );
+        if (controller.signal.aborted || !mountedRef.current) return;
         if (res.ok) {
-          const meta = (await res.json()) as {
+          const meta = (await res.json().catch(() => ({}))) as {
             title?: string | null;
             authorName?: string | null;
             captionLanguage?: string | null;
           };
+          if (controller.signal.aborted || !mountedRef.current) return;
           if (meta.title) {
             resolvedTitle = meta.title;
           }
@@ -499,8 +533,14 @@ export function WatchShelfPanel() {
           }
         }
       } catch {
+        if (controller.signal.aborted || !mountedRef.current) return;
         // Offline or oEmbed unavailable: fall back cleanly to default title
       }
+    }
+
+    if (controller.signal.aborted || !mountedRef.current) return;
+    if (saveAbortRef.current === controller) {
+      saveAbortRef.current = null;
     }
 
     const finalLanguage: Language | null =
@@ -560,6 +600,8 @@ export function WatchShelfPanel() {
   };
 
   const handleDeleteCustom = (id: string) => {
+    quizAbortMapRef.current.get(id)?.abort();
+    quizAbortMapRef.current.delete(id);
     delete lastQuizRequestRef.current[id];
     setQuizStatusByVideoId((prev) => {
       if (!(id in prev)) return prev;

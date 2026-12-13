@@ -146,8 +146,8 @@ function stripDiacriticsLower(value: string): string {
  * so character-level diffing never highlights the entire sentence.
  */
 export function resolveClozeAccentTypedWord(typed: string, accentHint: string): string {
-  const cleanTyped = typed.trim();
-  const cleanHint = accentHint.trim();
+  const cleanTyped = typed.normalize("NFC").trim();
+  const cleanHint = accentHint.normalize("NFC").trim();
   if (!cleanTyped || !cleanHint) return cleanTyped;
   const plainTyped = stripDiacriticsLower(cleanTyped);
   const plainHint = stripDiacriticsLower(cleanHint);

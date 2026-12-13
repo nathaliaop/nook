@@ -822,21 +822,21 @@ export function AskDrawer() {
   }, [askOpen]);
 
   useEffect(() => {
-    if (!askOpen) return;
+    if (!askOpen || showLogs) return;
     isNearBottomRef.current = true;
     const el = scrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [askOpen]);
+  }, [askOpen, showLogs]);
 
   useEffect(() => {
-    if (!askOpen || !isNearBottomRef.current) return;
+    if (!askOpen || showLogs || !isNearBottomRef.current) return;
     const el = scrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [askOpen, messages, loading]);
+  }, [askOpen, showLogs, messages, loading]);
 
   useEffect(() => {
     const ta = inputRef.current;
@@ -1237,7 +1237,10 @@ export function AskDrawer() {
 
         {/* Saved and recent logs view OR active conversation thread */}
         {showLogs ? (
-          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
+          <div
+            key={`ask-history-list-${logTab}`}
+            className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4"
+          >
             {(() => {
               const savedLogs = askLogs.filter((l) => l.starred);
               const tabLogs = logTab === "saved" ? savedLogs : askLogs;
@@ -1580,6 +1583,7 @@ export function AskDrawer() {
           </div>
         ) : (
         <div
+          key="ask-chat-thread"
           ref={scrollRef}
           onScroll={() => {
             const el = scrollRef.current;

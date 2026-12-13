@@ -190,6 +190,25 @@ export function LessonPracticeDeck({
   const [index, setIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
 
+  // Reconcile deck when incoming items change (e.g. async aiAllowed hydration or canListen toggle)
+  const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
+  const prevItemsSigRef = useRef(itemsSig);
+  useEffect(() => {
+    if (prevItemsSigRef.current === itemsSig) return;
+    prevItemsSigRef.current = itemsSig;
+    const allowed = filter === "all" ? items : items.filter((i) => classifyItem(i) === filter);
+    const allowedById = new Map(allowed.map((i) => [i.id, i]));
+    setDeck((prevDeck) => {
+      const kept = prevDeck
+        .map((i) => allowedById.get(i.id))
+        .filter((i): i is StudyItem => Boolean(i));
+      const keptIds = new Set(kept.map((i) => i.id));
+      const added = allowed.filter((i) => !keptIds.has(i.id));
+      return [...kept, ...added];
+    });
+    setIndex((prevIdx) => (allowed.length === 0 ? 0 : Math.min(prevIdx, allowed.length - 1)));
+  }, [filter, items, itemsSig]);
+
   // Per-card local UI state
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
@@ -375,6 +394,7 @@ export function LessonPracticeDeck({
     if (!currentItem) return;
     const finalInput =
       currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
+    if (!finalInput.trim()) return;
     if (finalInput !== textInput) setTextInput(finalInput);
 
     if (currentItem.exerciseType === "cloze") {

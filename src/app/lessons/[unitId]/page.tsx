@@ -313,8 +313,9 @@ function FormationQuickDrill({
                 autoCapitalize="none"
                 spellCheck={false}
                 value={input}
-                disabled={checked !== null}
+                readOnly={checked !== null}
                 onChange={(e) => {
+                  if (checked !== null) return;
                   const raw = e.target.value;
                   const isComposing = Boolean(
                     (e.nativeEvent as InputEvent | undefined)?.isComposing

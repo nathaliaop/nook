@@ -370,9 +370,24 @@ export function ReadShelfPanel() {
     setTranslatingTo(null);
   };
 
+  const composerAbortRef = useRef<AbortController | null>(null);
+  const generateAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      composerAbortRef.current?.abort();
+      generateAbortRef.current?.abort();
+    };
+  }, []);
+
   const handleFetchArticleUrl = async () => {
     const raw = articleUrl.trim();
-    if (!raw || fetchingUrl) return;
+    if (!raw || fetchingUrl || translatingTo) return;
+    composerAbortRef.current?.abort();
+    const controller = new AbortController();
+    composerAbortRef.current = controller;
     setFetchingUrl(true);
     setComposerError(null);
     setTranslatedPreview(null);
@@ -380,15 +395,18 @@ export function ReadShelfPanel() {
       const res = await fetch("/api/read/extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ url: raw, uiLocale: locale }),
       });
-      const data = (await res.json()) as {
+      if (controller.signal.aborted || !mountedRef.current) return;
+      const data = (await res.json().catch(() => ({}))) as {
         title?: string;
         body?: string;
         detectedLanguage?: ExtractedArticleLanguage;
         sourceHost?: string;
         error?: string;
       };
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (!res.ok || !data.body) {
         throw new Error(
           data.error ||
@@ -414,6 +432,7 @@ export function ReadShelfPanel() {
         setManualPasteLang(null);
       }
     } catch (err) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
         err instanceof Error
           ? err.message
@@ -422,16 +441,24 @@ export function ReadShelfPanel() {
             : "Could not fetch that link right now."
       );
     } finally {
-      setFetchingUrl(false);
+      if (composerAbortRef.current === controller) {
+        composerAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && mountedRef.current) {
+        setFetchingUrl(false);
+      }
     }
   };
 
   const handleTranslateExtracted = async (targetLanguage: Language) => {
-    if (!aiAllowed || translatingTo) return;
+    if (!aiAllowed || translatingTo || fetchingUrl) return;
     const sourceTitle = extractedSource?.title ?? pasteTitle.trim();
     const sourceBody = extractedSource?.body ?? pasteBody.trim();
     if (!sourceBody) return;
 
+    composerAbortRef.current?.abort();
+    const controller = new AbortController();
+    composerAbortRef.current = controller;
     setTranslatingTo(targetLanguage);
     setComposerError(null);
     try {
@@ -443,6 +470,7 @@ export function ReadShelfPanel() {
       const res = await fetch("/api/ai/translate-reading", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           targetLanguage,
           title: sourceTitle,
@@ -451,13 +479,15 @@ export function ReadShelfPanel() {
           uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as {
+      if (controller.signal.aborted || !mountedRef.current) return;
+      const data = (await res.json().catch(() => ({}))) as {
         title?: string;
         titleRuby?: string;
         blurb?: string;
         paragraphs?: Array<{ text: string; english: string }>;
         error?: string;
       };
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (!res.ok || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
         throw new Error(
           data.error ||
@@ -481,6 +511,7 @@ export function ReadShelfPanel() {
       setPasteTitle(nextTitle);
       setPasteBody(plainParagraphs.join("\n\n"));
     } catch (err) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
         err instanceof Error
           ? err.message
@@ -489,7 +520,12 @@ export function ReadShelfPanel() {
             : "Could not translate that article right now."
       );
     } finally {
-      setTranslatingTo(null);
+      if (composerAbortRef.current === controller) {
+        composerAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && mountedRef.current) {
+        setTranslatingTo(null);
+      }
     }
   };
 
@@ -557,6 +593,9 @@ export function ReadShelfPanel() {
 
   const handleGenerateStory = async () => {
     if (!aiAllowed || generating) return;
+    generateAbortRef.current?.abort();
+    const controller = new AbortController();
+    generateAbortRef.current = controller;
     setGenerating(true);
     setComposerError(null);
     try {
@@ -580,6 +619,7 @@ export function ReadShelfPanel() {
       const res = await fetch("/api/ai/generate-reading", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           language: activeComposerLang,
           genre: genGenre,
@@ -589,6 +629,7 @@ export function ReadShelfPanel() {
           uiLocale: locale,
         }),
       });
+      if (controller.signal.aborted || !mountedRef.current) return;
       const data = (await res.json().catch(() => ({}))) as {
         title?: string;
         titleRuby?: string;
@@ -601,6 +642,7 @@ export function ReadShelfPanel() {
         comprehension?: GradedReadingItem["chapters"][number]["comprehension"];
         error?: string;
       };
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (!res.ok || !data.title || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
         throw new Error(
           data.error ??
@@ -644,6 +686,7 @@ export function ReadShelfPanel() {
       setShelfTab("unread");
       openStory(created.id, created);
     } catch (err) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
         err instanceof Error
           ? err.message
@@ -652,7 +695,12 @@ export function ReadShelfPanel() {
             : "Failed to generate story."
       );
     } finally {
-      setGenerating(false);
+      if (generateAbortRef.current === controller) {
+        generateAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && mountedRef.current) {
+        setGenerating(false);
+      }
     }
   };
 
@@ -942,7 +990,12 @@ export function ReadShelfPanel() {
                   value={articleUrl}
                   onChange={(e) => setArticleUrl(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && articleUrl.trim() && !fetchingUrl) {
+                    if (
+                      e.key === "Enter" &&
+                      articleUrl.trim() &&
+                      !fetchingUrl &&
+                      !translatingTo
+                    ) {
                       e.preventDefault();
                       void handleFetchArticleUrl();
                     }

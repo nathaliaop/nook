@@ -310,6 +310,7 @@ export function KanjiCanvas({
               setStrokes([]);
               setFreestyleChecked(false);
               setFreestylePassed(false);
+              setFeedback(null);
             }}
             className={`justify-self-start rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
               mode === "guided"
