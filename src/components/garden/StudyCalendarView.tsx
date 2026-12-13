@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
@@ -201,12 +201,23 @@ export function StudyCalendarView() {
     syncCalendarUrl(viewMode, null);
   };
 
+  useEffect(() => {
+    if (!hovered) return;
+    const handleScroll = () => setHovered(null);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hovered]);
+
   const handleSelectDay = (dateKey: string) => {
+    setHovered(null);
     setManualSelectedDateKey(dateKey);
     syncCalendarUrl(viewMode, dateKey);
   };
 
   const updateHover = (dateKey: string, clientX: number, clientY: number) => {
+    if (typeof window === "undefined" || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
     const tooltipWidth = 240;
     const x = Math.min(
       Math.max(12, clientX - tooltipWidth / 2),

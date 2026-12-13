@@ -1315,11 +1315,16 @@ function annotatePlainJapaneseText(
     }
   };
 
+  const SINGLE_KANJI_SUFFIXES = new Set(["様", "語", "階", "歳", "枚", "番", "回", "個", "度", "時"]);
+  const KANJI_NUMERAL_RE = /^[一二三四五六七八九十百千万何]$/;
+  let prevWasMatchedWord = false;
+
   while (i < text.length) {
     const ch = text[i];
     // Quick skip for characters that cannot start any dict entry
     if (!startChars.has(ch)) {
       plainBuf += ch;
+      prevWasMatchedWord = false;
       i += 1;
       continue;
     }
@@ -1330,15 +1335,19 @@ function annotatePlainJapaneseText(
       KANJI_CHAR_RE.test(nextChar) &&
       startChars.has(nextChar) &&
       dict.some((e) => e.match.length >= 2 && text.startsWith(e.match, i + 1));
+    const isAllowedSuffixOrCounter =
+      (SINGLE_KANJI_SUFFIXES.has(ch) && (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar))) ||
+      (KANJI_NUMERAL_RE.test(ch) && SINGLE_KANJI_SUFFIXES.has(nextChar));
     const isSingleKanjiInsideCompound =
       KANJI_CHAR_RE.test(ch) &&
+      !isAllowedSuffixOrCounter &&
       (KANJI_CHAR_RE.test(prevChar) || (KANJI_CHAR_RE.test(nextChar) && !nextStartsMultiCharWord));
 
     let matched: DictEntry | null = null;
     for (const entry of dict) {
       if (!text.startsWith(entry.match, i)) continue;
       // Never slap a standalone single-kanji kun'yomi (e.g. 車 -> くるま) onto
-      // one character of an unrecognized multi-kanji compound (e.g. 駐車).
+      // one character of an unrecognized multi-kanji compound (e.g. 洗車).
       if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
       matched = entry;
       break;
@@ -1379,9 +1388,11 @@ function annotatePlainJapaneseText(
         // every kanji is studied in legacy mode: render plain.
         plainBuf += matched.match;
       }
+      prevWasMatchedWord = true;
       i += matched.match.length;
     } else {
       plainBuf += ch;
+      prevWasMatchedWord = false;
       i += 1;
     }
   }

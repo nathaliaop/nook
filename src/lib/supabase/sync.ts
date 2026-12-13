@@ -24,6 +24,7 @@ import {
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
   readLocalPinnedStudyCards,
+  writeLocalPinnedStudyCards,
 } from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
@@ -759,6 +760,10 @@ export async function loadOrBootstrapCloudState(
     (!Number.isFinite(cloudSettingsUpdatedMs) ||
       localPinned!.updatedAt > cloudSettingsUpdatedMs);
 
+  if (!preferLocalPinned && decodedSaved && decodedSaved.pinnedStudyCards === undefined && localPinned) {
+    writeLocalPinnedStudyCards(undefined);
+  }
+
   const settings: UserSettings = settingsRes.data
     ? {
         theme: (settingsRes.data.theme as "dark" | "light") ?? localState.settings.theme,
@@ -801,7 +806,9 @@ export async function loadOrBootstrapCloudState(
           : localState.settings.savedForLater,
         pinnedStudyCards: preferLocalPinned
           ? localPinned!.cards
-          : (decodedSaved?.pinnedStudyCards ?? localState.settings.pinnedStudyCards),
+          : decodedSaved
+            ? decodedSaved.pinnedStudyCards
+            : localState.settings.pinnedStudyCards,
         priorityLessonId: decodedSaved
           ? decodedSaved.priorityLessonId
           : localState.settings.priorityLessonId,
@@ -1041,7 +1048,8 @@ async function pruneStaleUserRows(
     | "garden_blooms"
     | "compositions"
     | "user_unit_states"
-    | "user_custom_readings",
+    | "user_custom_readings"
+    | "user_ask_logs",
   keyColumn: "item_id" | "id" | "unit_id",
   userId: string,
   keepKeys: Set<string>,
@@ -1125,6 +1133,9 @@ export async function syncRestoredBackupToCloud(
     restoredReaderVocab.length > 0
       ? upsertReaderVocabBatch(supabase, userId, restoredReaderVocab)
       : Promise.resolve(),
+    (restoredState.settings.askLogs?.length ?? 0) > 0
+      ? upsertAskLogsBatch(supabase, userId, restoredState.settings.askLogs ?? [])
+      : Promise.resolve(),
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
@@ -1183,6 +1194,14 @@ export async function syncRestoredBackupToCloud(
       "unit_id",
       userId,
       new Set(unitRows.map((u) => u.unit_id))
+    ),
+    pruneStaleUserRows(
+      supabase,
+      "user_ask_logs",
+      "id",
+      userId,
+      new Set((restoredState.settings.askLogs ?? []).map((l) => l.id)),
+      { ignoreMissingRelation: true }
     ),
     restoredReading
       ? pruneStaleUserRows(

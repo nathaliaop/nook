@@ -314,6 +314,17 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       text: "違",
       furigana: "ちが",
     });
+
+    // Single-kanji suffixes and counters after matched words or kanji numerals keep furigana
+    expect(
+      annotateJapaneseText("佐藤様", empty, true).find((s) => s.text === "様")
+    ).toEqual({ text: "様", furigana: "さま" });
+    expect(
+      annotateJapaneseText("三枚", empty, true).find((s) => s.text === "枚")
+    ).toEqual({ text: "枚", furigana: "まい" });
+    expect(
+      annotateJapaneseText("五階", empty, true).find((s) => s.text === "階")
+    ).toEqual({ text: "階", furigana: "かい" });
   });
 });
 

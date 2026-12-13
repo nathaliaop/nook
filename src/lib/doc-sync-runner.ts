@@ -439,6 +439,7 @@ export async function runDocsSyncForUser(params: {
         : diffParagraphBlocks(rawText, seen);
 
     const freshForDoc: StudyItem[] = [];
+    let docExtractionFailed = false;
 
     if (newBlocks.length > 0) {
       // Cap per-sync batch to 6 newest blocks; leave any overflow blocks unmarked for the next sync
@@ -497,6 +498,8 @@ export async function runDocsSyncForUser(params: {
       // ONLY advance seen hashes for blocks whose extraction actually succeeded
       if (batchSucceeded) {
         for (const b of batch) seen.add(b.hash);
+      } else {
+        docExtractionFailed = true;
       }
     }
 
@@ -509,26 +512,29 @@ export async function runDocsSyncForUser(params: {
       new Map([...existingCursor.items, ...dedupedFreshForDoc].map((i) => [i.id, i])).values()
     );
 
-    // Persist cursor hashes + extracted items privately under user's own row
-    const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
-      {
-        user_id: userId,
-        doc_id: doc.id,
-        doc_kind: doc.kind,
-        synced_block_hashes: {
-          hashes: Array.from(seen),
-          items: mergedDocItems,
+    // Persist cursor hashes + extracted items privately under user's own row.
+    // Skip advancing last_synced_at when LLM extraction failed so scheduled cron retries can run.
+    if (!docExtractionFailed) {
+      const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
+        {
+          user_id: userId,
+          doc_id: doc.id,
+          doc_kind: doc.kind,
+          synced_block_hashes: {
+            hashes: Array.from(seen),
+            items: mergedDocItems,
+          },
+          last_synced_at: nowIso,
         },
-        last_synced_at: nowIso,
-      },
-      { onConflict: "user_id,doc_id" }
-    );
-    if (cursorError) {
-      return {
-        ok: false,
-        status: 503,
-        error: "Unable to save Google Docs sync progress right now. Please try again.",
-      };
+        { onConflict: "user_id,doc_id" }
+      );
+      if (cursorError) {
+        return {
+          ok: false,
+          status: 503,
+          error: "Unable to save Google Docs sync progress right now. Please try again.",
+        };
+      }
     }
 
     newlyExtractedItems.push(...dedupedFreshForDoc);

@@ -801,7 +801,7 @@ export function EssaysPanel() {
             </div>
           )}
 
-          {latestResult && (
+          {latestResult && latestResult.language === activeLang && (
             <div className="space-y-4">
               <AnnotatedEssayText
                 key={`${latestResult.language}:${latestResult.essayText}`}

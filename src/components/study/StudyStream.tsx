@@ -752,6 +752,14 @@ export function StudyStream() {
     return () => clearTimeout(timer);
   }, [advance, pendingAdvance]);
 
+  useEffect(() => {
+    if (!toastMsg || pendingAdvance) return;
+    const timer = setTimeout(() => {
+      setToastMsg(null);
+    }, 2400);
+    return () => clearTimeout(timer);
+  }, [pendingAdvance, toastMsg]);
+
   const prevItemIdRef = useRef<string | null>(currentItem?.id ?? null);
   useEffect(() => {
     const nextId = currentItem?.id ?? null;
@@ -862,7 +870,11 @@ export function StudyStream() {
       }
 
       setToastMsg(msg);
-      setPendingAdvance({ incrementCursor: itemStaysInQueue });
+      if (itemStaysInQueue) {
+        setPendingAdvance({ incrementCursor: true });
+      } else {
+        advance(false);
+      }
     },
     [
       advance,
@@ -1310,7 +1322,7 @@ export function StudyStream() {
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (e.isComposing || e.repeat) return;
 
       if (e.key === "Escape") {
         if (editModalOpen) {
@@ -2742,7 +2754,7 @@ export function StudyStream() {
                             value={textInput}
                             onChange={handleTypedInputChange}
                             onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
+                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
                               e.preventDefault();
                               if (!revealed) {
                                 void checkClozeOrProduction();
@@ -3236,7 +3248,7 @@ export function StudyStream() {
                             value={textInput}
                             onChange={handleTypedInputChange}
                             onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter") return;
+                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
                               e.preventDefault();
                               if (!revealed) {
                                 void checkClozeOrProduction();

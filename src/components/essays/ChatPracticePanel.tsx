@@ -457,6 +457,10 @@ export function ChatPracticePanel({
   const [sending, setSending] = useState(false);
   const [wrapping, setWrapping] = useState(false);
   const [autoPlayVoice, setAutoPlayVoice] = useState(true);
+  const autoPlayVoiceRef = useRef(autoPlayVoice);
+  useEffect(() => {
+    autoPlayVoiceRef.current = autoPlayVoice;
+  }, [autoPlayVoice]);
   const [speakingMsgIdx, setSpeakingMsgIdx] = useState<number | null>(null);
   const [activeGloss, setActiveGloss] = useState<WordGloss | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
@@ -590,6 +594,7 @@ export function ChatPracticePanel({
   const handleTapWord = async (msgIdx: number, word: string, sentence: string) => {
     const cleaned = word.trim();
     if (!cleaned) return;
+    const gen = ++glossGenRef.current;
     if (activeGloss && activeGloss.msgIdx === msgIdx && activeGloss.word === cleaned) {
       setActiveGloss(null);
       return;
@@ -612,7 +617,6 @@ export function ChatPracticePanel({
     }
 
     // 2. Context-aware fast AI lookup via /api/ai/chat (action: "define")
-    const gen = ++glossGenRef.current;
     setActiveGloss({
       msgIdx,
       word: cleaned,
@@ -1171,13 +1175,16 @@ export function ChatPracticePanel({
               : "Unable to start conversation right now.")
         );
       }
-      if (autoPlayVoice) {
+      if (autoPlayVoiceRef.current) {
         await prefetchChatVoice(data.assistantReply);
         if (!mountedRef.current || sessionGenRef.current !== gen) return;
       }
       setMessages([{ role: "assistant", text: data.assistantReply }]);
-      if (autoPlayVoice) {
-        playChatVoice(data.assistantReply);
+      if (autoPlayVoiceRef.current) {
+        setSpeakingMsgIdx(0);
+        playChatVoice(data.assistantReply, () => {
+          setSpeakingMsgIdx((cur) => (cur === 0 ? null : cur));
+        });
       }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
@@ -1243,8 +1250,9 @@ export function ChatPracticePanel({
 
       const userLine =
         data.userTranscript || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
+      const assistantMsgIdx = messages.length + 1;
       setMessages((prev) => [...prev, { role: "user", text: userLine }]);
-      if (autoPlayVoice) {
+      if (autoPlayVoiceRef.current) {
         await prefetchChatVoice(data.assistantReply);
         if (!mountedRef.current || sessionGenRef.current !== gen) return;
       }
@@ -1259,8 +1267,11 @@ export function ChatPracticePanel({
       if (nextTurn >= turnLimit) {
         setShouldWrapUp(true);
       }
-      if (autoPlayVoice) {
-        playChatVoice(data.assistantReply);
+      if (autoPlayVoiceRef.current) {
+        setSpeakingMsgIdx(assistantMsgIdx);
+        playChatVoice(data.assistantReply, () => {
+          setSpeakingMsgIdx((cur) => (cur === assistantMsgIdx ? null : cur));
+        });
       }
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
