@@ -106,4 +106,20 @@ describe("retireCompetingActiveUnits", () => {
     expect(res.nextUnitStates["defi-3-u5"]).toBe("vocab_prep");
     expect(res.nextDefiSprintLessons).toEqual({ "defi-3-u6": [0] });
   });
+
+  it("enforces 1 active Défi Vocab Prep slot without retiring the active Défi Sprint", () => {
+    const res = retireCompetingActiveUnits({
+      units: UNITS,
+      unitStates: { "defi-3-u5": "sprint", "defi-3-u6": "vocab_prep" },
+      targetUnitId: "defi-3-u6",
+      targetMode: "vocab_prep",
+      targetDefiLessonIndex: 1,
+      defiSprintLessons: { "defi-3-u5": [2] },
+      defiVocabPrepLessons: { "defi-3-u5": [0], "defi-3-u6": [1] },
+    });
+    expect(res.nextUnitStates["defi-3-u5"]).toBe("sprint");
+    expect(res.nextDefiSprintLessons).toEqual({ "defi-3-u5": [2] });
+    expect(res.nextDefiVocabPrepLessons).toEqual({ "defi-3-u6": [1] });
+    expect(res.defiVocabPrepLessonsChanged).toBe(true);
+  });
 });

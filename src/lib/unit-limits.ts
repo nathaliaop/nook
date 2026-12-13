@@ -5,6 +5,8 @@ export interface RetireCompetingResult {
   retiredUnitIds: string[];
   nextDefiSprintLessons: Record<string, number[]> | undefined;
   defiSprintLessonsChanged: boolean;
+  nextDefiVocabPrepLessons: Record<string, number[]> | undefined;
+  defiVocabPrepLessonsChanged: boolean;
   priorityCleared: boolean;
 }
 
@@ -13,8 +15,8 @@ export interface RetireCompetingResult {
  * - MNN: max 1 active Sprint and max 1 active Vocab Prep (putting another lesson
  *   into Sprint or Vocab moves the previous one in that slot to Maintenance).
  * - Kanji (BKB): max 1 active Sprint (previous BKB Sprint -> Maintenance).
- * - Défi: max 1 active Sprint across all Défi units and sub-lessons (previous
- *   Défi Sprint unit or sibling sub-lesson -> Maintenance).
+ * - Défi: max 1 active Sprint and max 1 active Vocab Prep across all Défi units
+ *   and sub-lessons (previous Défi lesson in that slot -> Maintenance).
  */
 export function retireCompetingActiveUnits(params: {
   units: CurriculumUnit[];
@@ -44,17 +46,21 @@ export function retireCompetingActiveUnits(params: {
       retiredUnitIds: [],
       nextDefiSprintLessons: defiSprintLessons,
       defiSprintLessonsChanged: false,
+      nextDefiVocabPrepLessons: defiVocabPrepLessons,
+      defiVocabPrepLessonsChanged: false,
       priorityCleared: false,
     };
   }
 
-  // Only MNN has a dedicated Vocab Prep slot; BKB and Défi enforce Sprint only
-  if (targetMode === "vocab_prep" && targetUnit.track !== "mnn") {
+  // MNN and Défi have a dedicated Vocab Prep slot; BKB enforces Sprint only
+  if (targetMode === "vocab_prep" && targetUnit.track !== "mnn" && targetUnit.track !== "defi") {
     return {
       nextUnitStates: unitStates,
       retiredUnitIds: [],
       nextDefiSprintLessons: defiSprintLessons,
       defiSprintLessonsChanged: false,
+      nextDefiVocabPrepLessons: defiVocabPrepLessons,
+      defiVocabPrepLessonsChanged: false,
       priorityCleared: false,
     };
   }
@@ -71,7 +77,15 @@ export function retireCompetingActiveUnits(params: {
         targetUnit.track === "defi" &&
         targetMode === "sprint" &&
         (defiVocabPrepLessons?.[unit.id]?.length ?? 0) > 0;
-      nextUnitStates[unit.id] = hasRemainingDefiVocabPrep ? "vocab_prep" : "maintenance";
+      const hasRemainingDefiSprint =
+        targetUnit.track === "defi" &&
+        targetMode === "vocab_prep" &&
+        (defiSprintLessons?.[unit.id]?.length ?? 0) > 0;
+      nextUnitStates[unit.id] = hasRemainingDefiVocabPrep
+        ? "vocab_prep"
+        : hasRemainingDefiSprint
+          ? "sprint"
+          : "maintenance";
       retiredUnitIds.push(unit.id);
       if (
         priorityLessonId &&
@@ -84,6 +98,8 @@ export function retireCompetingActiveUnits(params: {
 
   let nextDefiSprintLessons = defiSprintLessons ? { ...defiSprintLessons } : undefined;
   let defiSprintLessonsChanged = false;
+  let nextDefiVocabPrepLessons = defiVocabPrepLessons ? { ...defiVocabPrepLessons } : undefined;
+  let defiVocabPrepLessonsChanged = false;
 
   if (targetUnit.track === "defi" && targetMode === "sprint") {
     if (nextDefiSprintLessons) {
@@ -119,6 +135,33 @@ export function retireCompetingActiveUnits(params: {
     if (nextDefiSprintLessons && Object.keys(nextDefiSprintLessons).length === 0) {
       nextDefiSprintLessons = undefined;
     }
+  } else if (targetUnit.track === "defi" && targetMode === "vocab_prep") {
+    if (nextDefiVocabPrepLessons) {
+      for (const otherId of Object.keys(nextDefiVocabPrepLessons)) {
+        if (otherId !== targetUnitId) {
+          delete nextDefiVocabPrepLessons[otherId];
+          defiVocabPrepLessonsChanged = true;
+        }
+      }
+    }
+
+    if (typeof targetDefiLessonIndex === "number") {
+      const prevIndices = nextDefiVocabPrepLessons?.[targetUnitId];
+      const hasOtherVocabSibling =
+        prevIndices === undefined ||
+        prevIndices.some((idx) => idx !== targetDefiLessonIndex);
+      if (hasOtherVocabSibling) {
+        nextDefiVocabPrepLessons = {
+          ...(nextDefiVocabPrepLessons ?? {}),
+          [targetUnitId]: [targetDefiLessonIndex],
+        };
+        defiVocabPrepLessonsChanged = true;
+      }
+    }
+
+    if (nextDefiVocabPrepLessons && Object.keys(nextDefiVocabPrepLessons).length === 0) {
+      nextDefiVocabPrepLessons = undefined;
+    }
   }
 
   return {
@@ -126,6 +169,8 @@ export function retireCompetingActiveUnits(params: {
     retiredUnitIds,
     nextDefiSprintLessons,
     defiSprintLessonsChanged,
+    nextDefiVocabPrepLessons,
+    defiVocabPrepLessonsChanged,
     priorityCleared,
   };
 }

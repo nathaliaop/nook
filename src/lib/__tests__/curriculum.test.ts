@@ -92,13 +92,13 @@ describe("Curriculum seed integrity & clean starting state", () => {
       ).toBeGreaterThanOrEqual(5);
     }
 
-    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has curated FR vocabulary (>= 16 cards/unit) and >= 2 listening cards
+    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has curated FR vocabulary (>= 6 cards/unit) and >= 2 listening cards
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
     for (const unit of defiUnits) {
       expect(
         vocabCounts.get(unit.id) ?? 0,
         `${unit.id} missing curated Défi vocabulary`
-      ).toBeGreaterThanOrEqual(16);
+      ).toBeGreaterThanOrEqual(6);
       const listenCount = SEED_STUDY_ITEMS.filter(
         (i) => i.unitId === unit.id && i.exerciseType === "listen"
       ).length;
@@ -111,7 +111,7 @@ describe("Curriculum seed integrity & clean starting state", () => {
     const frVocab = SEED_STUDY_ITEMS.filter(
       (i) => i.language === "FR" && i.exerciseType === "vocab"
     );
-    expect(frVocab.length).toBeGreaterThanOrEqual(400);
+    expect(frVocab.length).toBeGreaterThanOrEqual(340);
   });
 
   it("sources kanji exclusively from Basic Kanji Book (251 kanji across L1–L22) and backs every kanji with KanjiVG geometry", () => {

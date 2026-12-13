@@ -2655,10 +2655,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
       nextUnitStates = retired.nextUnitStates;
       retiredUnitIds = retired.retiredUnitIds;
-      if (retired.defiSprintLessonsChanged || retired.priorityCleared) {
+      if (
+        retired.defiSprintLessonsChanged ||
+        retired.defiVocabPrepLessonsChanged ||
+        retired.priorityCleared
+      ) {
         nextSettings = {
           ...nextSettings,
           defiSprintLessons: retired.nextDefiSprintLessons,
+          defiVocabPrepLessons: retired.nextDefiVocabPrepLessons,
           ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;
@@ -2753,10 +2758,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
       nextUnitStates = retired.nextUnitStates;
       retiredUnitIds = retired.retiredUnitIds;
-      if (retired.defiSprintLessonsChanged || retired.priorityCleared) {
+      if (
+        retired.defiSprintLessonsChanged ||
+        retired.defiVocabPrepLessonsChanged ||
+        retired.priorityCleared
+      ) {
         nextSettings = {
           ...nextSettings,
           defiSprintLessons: retired.nextDefiSprintLessons,
+          defiVocabPrepLessons: retired.nextDefiVocabPrepLessons,
           ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;
@@ -2835,22 +2845,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
     let finalSprintLessons: Record<string, number[]> | undefined =
       Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
+    let finalVocabPrepLessons: Record<string, number[]> | undefined =
+      Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined;
     let retiredUnitIds: string[] = [];
 
-    if (studied && initialMode === "sprint") {
+    if (studied && (initialMode === "sprint" || initialMode === "vocab_prep")) {
       const retired = retireCompetingActiveUnits({
         units,
         unitStates: nextUnitStates,
         targetUnitId: unitId,
-        targetMode: "sprint",
+        targetMode: initialMode,
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
-        defiVocabPrepLessons:
-          Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+        defiVocabPrepLessons: finalVocabPrepLessons,
         priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       finalSprintLessons = retired.nextDefiSprintLessons;
+      finalVocabPrepLessons = retired.nextDefiVocabPrepLessons;
       retiredUnitIds = retired.retiredUnitIds;
       if (retired.priorityCleared) shouldClearPriority = true;
     }
@@ -2860,8 +2872,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       defiUnlockedLessons:
         Object.keys(nextDefiUnlockedLessons).length > 0 ? nextDefiUnlockedLessons : undefined,
       defiSprintLessons: finalSprintLessons,
-      defiVocabPrepLessons:
-        Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+      defiVocabPrepLessons: finalVocabPrepLessons,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
@@ -2934,22 +2945,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
     let finalSprintLessons: Record<string, number[]> | undefined =
       Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
+    let finalVocabPrepLessons: Record<string, number[]> | undefined =
+      Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined;
     let retiredUnitIds: string[] = [];
 
-    if (mode === "sprint") {
+    if (mode === "sprint" || mode === "vocab_prep") {
       const retired = retireCompetingActiveUnits({
         units,
         unitStates: nextUnitStates,
         targetUnitId: unitId,
-        targetMode: "sprint",
+        targetMode: mode,
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
-        defiVocabPrepLessons:
-          Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+        defiVocabPrepLessons: finalVocabPrepLessons,
         priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       finalSprintLessons = retired.nextDefiSprintLessons;
+      finalVocabPrepLessons = retired.nextDefiVocabPrepLessons;
       retiredUnitIds = retired.retiredUnitIds;
       if (retired.priorityCleared) shouldClearPriority = true;
     }
@@ -2957,8 +2970,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nextSettings = {
       ...prev.settings,
       defiSprintLessons: finalSprintLessons,
-      defiVocabPrepLessons:
-        Object.keys(nextDefiVocabPrepLessons).length > 0 ? nextDefiVocabPrepLessons : undefined,
+      defiVocabPrepLessons: finalVocabPrepLessons,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const nextState: NookStoreState = {
