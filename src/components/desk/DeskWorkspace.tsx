@@ -29,11 +29,14 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
 
   useEffect(() => {
     const onPopState = () => {
-      setActiveTab(parseDeskTabFromSearch(window.location.search, initialTab));
+      const path = window.location.pathname;
+      const routeFallback: DeskTab =
+        path === "/essays" ? "essays" : path === "/chat" ? "chat" : "read";
+      setActiveTab(parseDeskTabFromSearch(window.location.search, routeFallback));
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [initialTab]);
+  }, []);
 
   const handleSelectTab = (nextTab: DeskTab) => {
     if (nextTab === activeTab) return;

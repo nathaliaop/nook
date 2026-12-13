@@ -271,8 +271,11 @@ export function GardenCardStats() {
       const rev = state.reviewStates[item.id];
       const isUnseen = isNewStudyItem(rev);
 
+      const status = defiItemStatus.get(item.id) ?? state.unitStates[item.unitId] ?? "locked";
+      if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
+
       if (langFilter !== "ALL" && item.language !== langFilter) {
-        if (isUnseen && studiedLanguages.includes(item.language)) {
+        if (isUnseen && status !== "locked" && studiedLanguages.includes(item.language)) {
           otherLangHasUnseen = true;
         }
         continue;
@@ -285,7 +288,6 @@ export function GardenCardStats() {
         totalLapses += lapses;
       }
 
-      const status = defiItemStatus.get(item.id) ?? state.unitStates[item.unitId] ?? "locked";
       if (status !== "sprint" && status !== "vocab_prep") continue;
       if (!rev || isUnseen) continue;
       const rightCount = Math.min(SPRINT_MASTERY_THRESHOLD, Math.max(0, rev.sprintRightCount ?? 0));

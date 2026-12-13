@@ -1,3 +1,4 @@
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { getLessonRecap, type LessonRecap } from "@/data/lesson-recaps";
 import type { StudyItem, UiLocale, UnitStatus } from "@/types/nook";
@@ -123,8 +124,23 @@ export function getDefiSubLessons(
   const buckets: string[][] = Array.from({ length: lessonCount }, () => []);
 
   const activeItems = unitItems.filter((i) => i.unitId === unitId && i.exerciseType !== "reading");
-  const vocabItems = activeItems.filter((i) => i.exerciseType === "vocab");
-  const practiceItems = activeItems.filter((i) => i.exerciseType !== "vocab");
+  const activeItemIdSet = new Set(activeItems.map((i) => i.id));
+  const seedUnitItems = SEED_STUDY_ITEMS.filter(
+    (i) => i.unitId === unitId && i.exerciseType !== "reading"
+  );
+  const usesRealCatalog =
+    seedUnitItems.length > 0 && seedUnitItems.some((s) => activeItemIdSet.has(s.id));
+  const activeById = new Map(activeItems.map((i) => [i.id, i]));
+  const seedIdSet = new Set(seedUnitItems.map((i) => i.id));
+  const partitionItems = usesRealCatalog
+    ? [
+        ...seedUnitItems.map((s) => activeById.get(s.id) ?? s),
+        ...activeItems.filter((i) => !seedIdSet.has(i.id)),
+      ]
+    : activeItems;
+
+  const vocabItems = partitionItems.filter((i) => i.exerciseType === "vocab");
+  const practiceItems = partitionItems.filter((i) => i.exerciseType !== "vocab");
 
   // 1. Evenly bundle unit vocabulary (including Découvrir / S'approprier les mots) across the grammar lessons
   vocabItems.forEach((item, idx) => {
@@ -132,7 +148,9 @@ export function getDefiSubLessons(
       lessonCount - 1,
       Math.floor((idx * lessonCount) / Math.max(1, vocabItems.length))
     );
-    buckets[slot].push(item.id);
+    if (activeItemIdSet.has(item.id)) {
+      buckets[slot].push(item.id);
+    }
   });
 
   // 2. Align non-vocab practice items to their matching grammar point while keeping counts balanced
@@ -168,7 +186,9 @@ export function getDefiSubLessons(
     }
 
     const chosen = bestTopicSlot >= 0 ? bestTopicSlot : pickBalancedSlot();
-    buckets[chosen].push(item.id);
+    if (activeItemIdSet.has(item.id)) {
+      buckets[chosen].push(item.id);
+    }
     practiceCounts[chosen] += 1;
   }
 

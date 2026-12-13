@@ -40,11 +40,17 @@ export function warmUpVoices(): void {
   refreshVoices();
 }
 
+let lastCancelAt = 0;
+
 export function stopSpeaking(): void {
   cancelPendingSpeak();
   if (!isTtsSupported()) return;
   activeUtterance = null;
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  if (synth.speaking || synth.pending) {
+    lastCancelAt = Date.now();
+  }
+  synth.cancel();
 }
 
 export function scoreVoiceForLanguage(
@@ -186,6 +192,7 @@ export function speakText(
   const synth = window.speechSynthesis;
   const wasActive = synth.speaking || synth.pending;
   if (wasActive) {
+    lastCancelAt = Date.now();
     synth.cancel();
   }
 
@@ -262,7 +269,7 @@ export function speakText(
   }
 
   // Chromium can silently drop speak() if called on the exact same tick as cancel()
-  if (wasActive) {
+  if (wasActive || Date.now() - lastCancelAt < 50) {
     let settled = false;
     const timer = window.setTimeout(() => {
       if (settled) return;

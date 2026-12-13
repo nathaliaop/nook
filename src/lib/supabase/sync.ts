@@ -1222,6 +1222,7 @@ export async function upsertUserSettings(
           | "deskDrafts"
           | "deletedItemIds"
         >;
+    deletedItemDelta?: { add?: string; remove?: string };
     replaceStudyCalendarDate?: string;
   }
 ) {
@@ -1334,9 +1335,23 @@ export async function upsertUserSettings(
               const nextDrafts = fields.has("deskDrafts")
                 ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
                 : cloudDecoded.deskDrafts;
-              const nextDeleted = fields.has("deletedItemIds")
-                ? settings.deletedItemIds
-                : cloudDecoded.deletedItemIds;
+              let nextDeleted: string[] | undefined;
+              if (fields.has("deletedItemIds")) {
+                if (options?.deletedItemDelta) {
+                  const base = new Set(cloudDecoded.deletedItemIds ?? []);
+                  if (options.deletedItemDelta.add) {
+                    base.add(options.deletedItemDelta.add);
+                  }
+                  if (options.deletedItemDelta.remove) {
+                    base.delete(options.deletedItemDelta.remove);
+                  }
+                  nextDeleted = base.size > 0 ? Array.from(base) : undefined;
+                } else {
+                  nextDeleted = settings.deletedItemIds;
+                }
+              } else {
+                nextDeleted = cloudDecoded.deletedItemIds;
+              }
               partialRow.saved_for_later = encodeSavedForLaterForDb(
                 nextSaved,
                 nextPinned,
@@ -1791,10 +1806,13 @@ export async function replayOfflineMutation(
         userId,
         mutation.settings,
         mutation.columns,
-        mutation.savedForLaterField || mutation.replaceStudyCalendarDate
+        mutation.savedForLaterField || mutation.deletedItemDelta || mutation.replaceStudyCalendarDate
           ? {
               ...(mutation.savedForLaterField
                 ? { savedForLaterField: mutation.savedForLaterField }
+                : {}),
+              ...(mutation.deletedItemDelta
+                ? { deletedItemDelta: mutation.deletedItemDelta }
                 : {}),
               ...(mutation.replaceStudyCalendarDate
                 ? { replaceStudyCalendarDate: mutation.replaceStudyCalendarDate }

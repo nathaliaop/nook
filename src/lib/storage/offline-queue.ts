@@ -35,6 +35,7 @@ export type OfflineMutation =
       settings: UserSettings;
       columns?: string[];
       savedForLaterField?: SavedForLaterPackedField | SavedForLaterPackedField[];
+      deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
     }
   | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }

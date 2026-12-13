@@ -940,10 +940,12 @@ export function StudyStream() {
       };
       return next;
     });
+    const emptiesAllQueues =
+      (finishingRegularToday && visibleSavedItems.length === 0) ||
+      (effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0);
     const willTriggerDayComplete =
-      finishingRegularToday &&
+      emptiesAllQueues &&
       allLanguagesClear &&
-      visibleSavedItems.length === 0 &&
       !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
     setLastDeletedUndo(null);
     setLastSkippedUndo({
@@ -1016,13 +1018,33 @@ export function StudyStream() {
     stopAllAudio();
     setCardMenuOpen(false);
     setEditModalOpen(false);
+    setPendingAdvance(null);
+    setToastMsg(null);
     const deletedId = currentItem.id;
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
+    const finishingRegularToday =
+      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    if (finishingRegularToday) {
+      setSkippedUntilMap((prev) => {
+        let changed = false;
+        const next: Record<string, SkippedEntry> = {};
+        for (const [id, entry] of Object.entries(prev)) {
+          if (entry.studyDate !== todayKey) continue;
+          if (!entry.lockedForDay && entry.until > nowMs) {
+            next[id] = { ...entry, lockedForDay: true };
+            changed = true;
+          } else if (entry.lockedForDay) {
+            next[id] = entry;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
+    const emptiesAllQueues =
+      (finishingRegularToday && visibleSavedItems.length === 0) ||
+      (effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0);
     const willTriggerDayComplete =
-      !effectiveSavedMode &&
-      !focusUnitId &&
-      regularQueue.length <= 1 &&
-      visibleSavedItems.length === 0 &&
+      emptiesAllQueues &&
       allLanguagesClear &&
       !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
 
@@ -1050,6 +1072,7 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     isAdmin,
+    nowMs,
     regularQueue.length,
     savedForLaterIds,
     state.dailyEffort.dailyStageAwarded,

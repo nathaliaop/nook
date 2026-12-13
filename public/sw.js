@@ -110,6 +110,12 @@ self.addEventListener("fetch", (event) => {
     url.searchParams.has("_rsc");
 
   if (isRscRequest) {
+    if (
+      req.headers.get("Next-Router-Prefetch") === "1" ||
+      req.headers.has("Next-Router-Segment-Prefetch")
+    ) {
+      return;
+    }
     const rscCacheKey = new Request(`${url.origin}${url.pathname}__rsc`, {
       method: "GET",
     });

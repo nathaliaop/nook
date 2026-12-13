@@ -74,13 +74,13 @@ export function hasAnyReadingProgress(progress: ReadingProgressState): boolean {
 }
 
 export function readReadingProgress(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "getItem">
 ): ReadingProgressState {
-  if (!storage) return createEmptyReadingProgress();
   try {
-    const raw = storage.getItem(READING_PROGRESS_STORAGE_KEY);
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return createEmptyReadingProgress();
+    const raw = store.getItem(READING_PROGRESS_STORAGE_KEY);
     if (!raw) return createEmptyReadingProgress();
     return sanitizeReadingProgress(JSON.parse(raw));
   } catch {
@@ -90,15 +90,15 @@ export function readReadingProgress(
 
 export function writeReadingProgress(
   progress: ReadingProgressState,
-  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "setItem">
 ): void {
-  if (!storage) return;
   try {
-    storage.setItem(READING_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return;
+    store.setItem(READING_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage quota or security errors
   }
 }
 

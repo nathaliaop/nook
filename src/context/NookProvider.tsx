@@ -2496,6 +2496,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       (prev.settings.savedForLater?.ids.length ?? 0) !== (nextSaved?.ids.length ?? 0) ||
       prev.settings.savedForLater?.date !== nextSaved?.date;
 
+    let pinnedChanged = false;
+    let nextPinned: Record<string, string> | undefined = prev.settings.pinnedStudyCards;
+    if (prev.settings.pinnedStudyCards) {
+      const cleaned: Record<string, string> = {};
+      for (const [slot, pinnedId] of Object.entries(prev.settings.pinnedStudyCards)) {
+        if (pinnedId === cleanId) {
+          pinnedChanged = true;
+        } else {
+          cleaned[slot] = pinnedId;
+        }
+      }
+      if (pinnedChanged) {
+        nextPinned = Object.keys(cleaned).length > 0 ? cleaned : undefined;
+        writeLocalPinnedStudyCards(nextPinned ?? {});
+      }
+    }
+
     const nextSettings: UserSettings = {
       ...prev.settings,
       deletedItemIds: nextDeleted,
@@ -2505,6 +2522,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     } else {
       delete nextSettings.savedForLater;
     }
+    if (nextPinned) {
+      nextSettings.pinnedStudyCards = nextPinned;
+    } else {
+      delete nextSettings.pinnedStudyCards;
+    }
 
     const nextState: NookStoreState = {
       ...prev,
@@ -2513,6 +2535,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
+    const packedFields: SavedForLaterPackedField[] = [
+      "deletedItemIds",
+      ...(savedChanged ? (["savedForLater"] as const) : []),
+      ...(pinnedChanged ? (["pinnedStudyCards"] as const) : []),
+    ];
     persistCloudMutations([
       {
         id: createUuid(),
@@ -2520,7 +2547,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["saved_for_later"],
-        savedForLaterField: savedChanged ? ["deletedItemIds", "savedForLater"] : "deletedItemIds",
+        savedForLaterField: packedFields.length === 1 ? packedFields[0] : packedFields,
+        deletedItemDelta: { add: cleanId },
       },
     ]);
   };
@@ -2555,6 +2583,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         settings: nextSettings,
         columns: ["saved_for_later"],
         savedForLaterField: "deletedItemIds",
+        deletedItemDelta: { remove: cleanId },
       },
     ]);
   };

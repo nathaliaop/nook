@@ -1,6 +1,7 @@
 import { LESSON_RECAPS } from "@/data/lesson-recaps";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
+  isAiOnlyExerciseType,
   MASTERED_INTERVAL_DAYS,
   resolveEffectiveStudyDate,
   todayIsoDate,
@@ -1071,8 +1072,9 @@ export function computeKnownSoFar(params: {
   reviewStates: Record<string, ReviewState>;
   langFilter: LanguageFilter;
   periodDateKeys: string[];
+  aiEnabled?: boolean;
 }): KnownSoFarSummary {
-  const { items, units, reviewStates, langFilter, periodDateKeys } = params;
+  const { items, units, reviewStates, langFilter, periodDateKeys, aiEnabled = true } = params;
 
   const periodSet = new Set(periodDateKeys);
   const periodStart =
@@ -1096,6 +1098,7 @@ export function computeKnownSoFar(params: {
 
   for (const item of items) {
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
+    if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
 
     if (
       item.exerciseType === "vocab" ||

@@ -1,6 +1,10 @@
 import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
 import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
-import { isKoreaderStudyItem, isReaderVocabStudyItem } from "@/lib/koreader-study";
+import {
+  isKoreaderStudyItem,
+  isReaderVocabStudyItem,
+  koreaderCardMatchesCoreLanguage,
+} from "@/lib/koreader-study";
 import type { DeskDraftsState, Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
@@ -187,8 +191,18 @@ export function filterUnlockedSavedItems(params: {
   for (const id of params.savedIds) {
     const item = itemById.get(id);
     if (!item) continue;
+    if (isKoreaderStudyItem(item)) {
+      if (
+        params.langFilter !== "ALL" &&
+        koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") !== params.langFilter
+      ) {
+        continue;
+      }
+      out.push(item);
+      continue;
+    }
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
-    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) {
+    if (isReaderVocabStudyItem(item)) {
       out.push(item);
       continue;
     }

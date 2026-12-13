@@ -346,13 +346,13 @@ export function sanitizeCustomWatchVideos(raw: unknown): WatchVideoItem[] {
 }
 
 export function readCustomWatchVideos(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "getItem">
 ): WatchVideoItem[] {
-  if (!storage) return [];
   try {
-    const raw = storage.getItem(CUSTOM_WATCH_VIDEOS_STORAGE_KEY);
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return [];
+    const raw = store.getItem(CUSTOM_WATCH_VIDEOS_STORAGE_KEY);
     if (!raw) return [];
     return sanitizeCustomWatchVideos(JSON.parse(raw));
   } catch {
@@ -362,14 +362,14 @@ export function readCustomWatchVideos(
 
 export function writeCustomWatchVideos(
   videos: WatchVideoItem[],
-  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "setItem">
 ): void {
-  if (!storage) return;
   try {
-    storage.setItem(CUSTOM_WATCH_VIDEOS_STORAGE_KEY, JSON.stringify(videos));
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return;
+    store.setItem(CUSTOM_WATCH_VIDEOS_STORAGE_KEY, JSON.stringify(videos));
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage quota or security errors
   }
 }

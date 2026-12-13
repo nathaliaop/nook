@@ -79,6 +79,9 @@ export function ReadShelfPanel() {
   const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
     () => getCachedGradedReadings() ?? []
   );
+  const [builtInReadingsSettled, setBuiltInReadingsSettled] = useState(
+    () => getCachedGradedReadings() !== null
+  );
   const [ptReadingReady, setPtReadingReady] = useState(() =>
     areGradedReadingPtOverlaysLoaded()
   );
@@ -218,6 +221,9 @@ export function ReadShelfPanel() {
         })
         .catch(() => {
           // Ignore chunk load failure when offline
+        })
+        .finally(() => {
+          if (!cancelled) setBuiltInReadingsSettled(true);
         });
     }
     return () => {
@@ -712,7 +718,7 @@ export function ReadShelfPanel() {
 
   if (
     !urlSynced ||
-    (openReadingId && !openReading && !openTadokuBook && builtInReadings.length === 0) ||
+    (openReadingId && !openReading && !openTadokuBook && !builtInReadingsSettled) ||
     (locale === "pt" && !ptReadingReady && !openTadokuBook)
   ) {
     return (
@@ -737,12 +743,22 @@ export function ReadShelfPanel() {
   if (openReading) {
     const chapterCount = openReading.chapters?.length ?? 0;
     const doneChapters = new Set(readingProgress.completedChapters[openReading.id] ?? []);
+    const savedChapter = readingProgress.chapterProgress[openReading.id];
     let initialChapterIndex = 0;
     if (chapterCount > 1) {
-      const nextUnread = Array.from({ length: chapterCount }, (_, idx) => idx).find(
-        (idx) => !doneChapters.has(idx)
-      );
-      initialChapterIndex = nextUnread ?? 0;
+      if (
+        typeof savedChapter === "number" &&
+        savedChapter >= 0 &&
+        savedChapter < chapterCount &&
+        !doneChapters.has(savedChapter)
+      ) {
+        initialChapterIndex = savedChapter;
+      } else {
+        const nextUnread = Array.from({ length: chapterCount }, (_, idx) => idx).find(
+          (idx) => !doneChapters.has(idx)
+        );
+        initialChapterIndex = nextUnread ?? 0;
+      }
     }
     return (
       <GradedReaderView
@@ -1454,7 +1470,7 @@ export function ReadShelfPanel() {
         )
       ) : visibleItems.length === 0 && visibleTadokuBooks.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-          {builtInReadings.length === 0
+          {!builtInReadingsSettled
             ? isPt
               ? "Carregando estante..."
               : "Loading reading shelf..."

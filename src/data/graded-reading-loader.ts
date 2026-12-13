@@ -14,10 +14,15 @@ export function getCachedGradedReadings(): GradedReadingItem[] | null {
 export function loadGradedReadings(): Promise<GradedReadingItem[]> {
   if (cachedReadings) return Promise.resolve(cachedReadings);
   if (!loadPromise) {
-    loadPromise = import("./graded-reading").then((mod) => {
-      cachedReadings = mod.GRADED_READINGS;
-      return cachedReadings;
-    });
+    loadPromise = import("./graded-reading")
+      .then((mod) => {
+        cachedReadings = mod.GRADED_READINGS;
+        return cachedReadings;
+      })
+      .catch((err) => {
+        loadPromise = null;
+        throw err;
+      });
   }
   return loadPromise;
 }

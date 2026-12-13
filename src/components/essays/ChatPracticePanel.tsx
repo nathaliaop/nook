@@ -690,11 +690,20 @@ export function ChatPracticePanel({
 
     const fallbackToBrowser = () => {
       if (!mountedRef.current || ttsGenRef.current !== gen) return;
-      speakText(trimmed, language, { onEnd });
+      if (!speakText(trimmed, language, { onEnd })) {
+        onEnd?.();
+      }
     };
 
     const playBlobUrl = (blobUrl: string) => {
       if (!mountedRef.current || ttsGenRef.current !== gen) return;
+      let fellBack = false;
+      const triggerFallback = () => {
+        if (fellBack || ttsGenRef.current !== gen) return;
+        fellBack = true;
+        ttsAudioRef.current = null;
+        fallbackToBrowser();
+      };
       const audio = new Audio(blobUrl);
       ttsAudioRef.current = audio;
       audio.onended = () => {
@@ -703,18 +712,8 @@ export function ChatPracticePanel({
           onEnd?.();
         }
       };
-      audio.onerror = () => {
-        if (ttsGenRef.current === gen) {
-          ttsAudioRef.current = null;
-          fallbackToBrowser();
-        }
-      };
-      void audio.play().catch(() => {
-        if (ttsGenRef.current === gen) {
-          ttsAudioRef.current = null;
-          fallbackToBrowser();
-        }
-      });
+      audio.onerror = triggerFallback;
+      void audio.play().catch(triggerFallback);
     };
 
     const cacheKey = `${language}:${trimmed}`;
@@ -748,6 +747,8 @@ export function ChatPracticePanel({
         const blob = await res.blob();
         if (!mountedRef.current || ttsGenRef.current !== gen) return;
         const url = URL.createObjectURL(blob);
+        const prevUrl = ttsCacheRef.current.get(cacheKey);
+        if (prevUrl) URL.revokeObjectURL(prevUrl);
         ttsCacheRef.current.set(cacheKey, url);
         playBlobUrl(url);
       })
@@ -787,6 +788,8 @@ export function ChatPracticePanel({
       const blob = await res.blob();
       if (!mountedRef.current) return;
       const url = URL.createObjectURL(blob);
+      const prevUrl = ttsCacheRef.current.get(cacheKey);
+      if (prevUrl) URL.revokeObjectURL(prevUrl);
       ttsCacheRef.current.set(cacheKey, url);
     } catch {
       // Fall through silently; playChatVoice will handle fallback if needed

@@ -125,6 +125,7 @@ export function ListenCard({
 
   const handlePlay = (mode: "normal" | "slow") => {
     hasPlayedRef.current = true;
+    setPlayingMode(null);
     const rate =
       mode === "slow" ? 0.8 : language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId

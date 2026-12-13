@@ -191,13 +191,13 @@ export function sanitizeCustomReadings(raw: unknown): GradedReadingItem[] {
 }
 
 export function readCustomReadings(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "getItem">
 ): GradedReadingItem[] {
-  if (!storage) return [];
   try {
-    const raw = storage.getItem(CUSTOM_READINGS_STORAGE_KEY);
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return [];
+    const raw = store.getItem(CUSTOM_READINGS_STORAGE_KEY);
     if (!raw) return [];
     return sanitizeCustomReadings(JSON.parse(raw));
   } catch {
@@ -207,15 +207,15 @@ export function readCustomReadings(
 
 export function writeCustomReadings(
   items: GradedReadingItem[],
-  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "setItem">
 ): void {
-  if (!storage) return;
   try {
-    storage.setItem(CUSTOM_READINGS_STORAGE_KEY, JSON.stringify(items));
+    const store =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!store) return;
+    store.setItem(CUSTOM_READINGS_STORAGE_KEY, JSON.stringify(items));
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage quota or security errors
   }
 }
 

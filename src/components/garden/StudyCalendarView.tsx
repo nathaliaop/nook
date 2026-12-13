@@ -39,7 +39,7 @@ const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function StudyCalendarView() {
-  const { state, hydrated, hasLocalCache, cloudSyncReady, units, allItems, langFilter, nowMs } = useNook();
+  const { state, hydrated, hasLocalCache, cloudSyncReady, units, allItems, langFilter, nowMs, aiAllowed } = useNook();
   const { locale } = useMessages();
   const searchParams = useSearchParams();
   const isPt = locale === "pt";
@@ -121,8 +121,9 @@ export function StudyCalendarView() {
         reviewStates: state.reviewStates,
         langFilter,
         periodDateKeys: activePeriodKeys,
+        aiEnabled: aiAllowed,
       }),
-    [allItems, units, state.reviewStates, langFilter, activePeriodKeys]
+    [allItems, units, state.reviewStates, langFilter, activePeriodKeys, aiAllowed]
   );
 
   const isViewingCurrentPeriod =
@@ -164,10 +165,9 @@ export function StudyCalendarView() {
     setManualCursor({ year: nextYear, monthIndex: nextMonth });
     const isCurrentMonth =
       nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
-    syncCalendarUrl(
-      "month",
-      isCurrentMonth ? null : formatDateKey(nextYear, nextMonth, 1)
-    );
+    const nextMonthDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, nextMonth, 1);
+    setManualSelectedDateKey(nextMonthDate);
+    syncCalendarUrl("month", isCurrentMonth ? null : nextMonthDate);
   };
 
   const stepNext = () => {
@@ -185,10 +185,9 @@ export function StudyCalendarView() {
     setManualCursor({ year: nextYear, monthIndex: nextMonth });
     const isCurrentMonth =
       nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
-    syncCalendarUrl(
-      "month",
-      isCurrentMonth ? null : formatDateKey(nextYear, nextMonth, 1)
-    );
+    const nextMonthDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, nextMonth, 1);
+    setManualSelectedDateKey(nextMonthDate);
+    syncCalendarUrl("month", isCurrentMonth ? null : nextMonthDate);
   };
 
   const jumpToToday = () => {

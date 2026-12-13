@@ -393,6 +393,14 @@ export default function SettingsPage() {
         );
         setEmailInput("");
       }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível enviar o link agora."
+            : "Could not send sign-in link right now."
+      );
     } finally {
       setMagicLinkSending(false);
     }
@@ -401,17 +409,27 @@ export default function SettingsPage() {
   const handleGoogleSignIn = async () => {
     setAuthError(null);
     setAuthNotice(null);
-    const client = createSupabaseBrowserClient();
-    if (!client) return;
-    const { error } = await client.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        scopes:
-          "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/user.birthday.read",
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    if (error) setAuthError(error.message);
+    try {
+      const client = createSupabaseBrowserClient();
+      if (!client) return;
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          scopes:
+            "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/user.birthday.read",
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) setAuthError(error.message);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : isPt
+            ? "Não foi possível entrar agora."
+            : "Could not sign in right now."
+      );
+    }
   };
 
   if (!hydrated) {
