@@ -490,7 +490,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Exemplos: 旅行しようと思っています / お酒を飲まないつもりです.",
   },
   "mnn31-cloze-volitional": {
-    cue: "Use a forma volitiva + と思っています (“estou pensando em viajar”)",
+    cue: "Expresse intenção usando と思っています (“estou pensando em viajar”)",
     explanation:
       "No Grupo I, a sílaba da fileira u muda para a fileira o + う (行く → 行こう) para formar o volitivo.",
     askHint:
@@ -742,7 +742,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "V1-ないで V2 = fazer V2 sem fazer V1 (ou em vez de fazer V1).",
   },
   "mnn34-cloze-1": {
-    cue: "Use V-た + あとで para marcar sequência (“depois que o trabalho terminar, vamos comer juntos”)",
+    cue: "Use あとで para marcar sequência (“depois que o trabalho terminar, vamos comer juntos”)",
     explanation:
       "Use sempre a forma た antes de あとで (終わったあとで), mesmo ao falar sobre o futuro.",
     askHint:
@@ -955,7 +955,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Use 〜ように (e não 〜ために) com verbos potenciais (話せる), わかる e prevenção na negativa (忘れない・遅れない).",
   },
   "mnn36-cloze-1": {
-    cue: "Complete com a forma potencial + ようになりました (“passei a conseguir nadar”)",
+    cue: "Expresse uma habilidade recém-adquirida usando ようになりました (“passei a conseguir nadar”)",
     explanation:
       "A forma potencial de 泳ぐ (Grupo I) é 泳げる. Combine com ようになりました para indicar uma habilidade recém-adquirida.",
     askHint: "泳ぐ (u) → 泳げる (e + る). Conecte diretamente antes de ようになりました.",
@@ -1729,7 +1729,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // mnn-44 (11 items)
   // =========================================================================
   "mnn44-cloze-yasui": {
-    cue: "Diga “fácil de escrever” usando radical de V-ます + やすい",
+    cue: "Diga “fácil de escrever” usando やすい",
     explanation:
       "Tire ます de 書きます e acrescente やすいです (oposto: 書きにくいです).",
     askHint: "〜やすい e 〜にくい conjugam exatamente como adjetivos-い.",
@@ -1945,7 +1945,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // mnn-46 (11 items)
   // =========================================================================
   "mnn46-cloze-tokoro": {
-    cue: "Expresse “acabou de sair agora mesmo” usando たった今 + V-たところです",
+    cue: "Expresse “acabou de sair agora mesmo” usando たった今 + ところです",
     explanation:
       "たった今 combina sempre com V-たところです para marcar uma ação concluída há instantes.",
     askHint:
@@ -2031,7 +2031,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "〜たところです = objetivamente há instantes. 〜たばかり = parece que foi ontem (dias, meses ou até um ano atrás!).",
   },
   "mnn46-cloze-1": {
-    cue: "Expresse “estou saindo agora mesmo” usando V-dicionário + ところです",
+    cue: "Expresse “estou saindo agora mesmo” usando ところです",
     explanation:
       "Forma de dicionário + ところ (muitas vezes com これから / ちょうど) significa “estar prestes a fazer V”.",
     askHint:

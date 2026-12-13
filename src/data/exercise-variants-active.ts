@@ -184,7 +184,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Use V-た + あとで to mark sequential order (“after taking a shower, I study”)",
+        cue: "Use あとで to mark sequential order (“after taking a shower, I study”)",
         before: "シャワーを",
         baseVerb: "浴びる",
         after: "あとで、日本語を勉強します。",
@@ -194,7 +194,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "Always use the た-form before あとで (浴びたあとで), even for habitual or future actions.",
       },
       {
-        cue: "Use V-た + あとで to mark sequential order (“after checking the email, I will reply”)",
+        cue: "Use あとで to mark sequential order (“after checking the email, I will reply”)",
         before: "メールを",
         baseVerb: "確認する",
         after: "あとで、すぐ返事します。",

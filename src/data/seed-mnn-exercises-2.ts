@@ -1675,7 +1675,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L34 - Cloze",
     payload: {
-      cue: "Use V-た + あとで to mark sequential order (“after work finishes, let’s go eat”)",
+      cue: "Use あとで to mark sequential order (“after work finishes, let’s go eat”)",
       before: "仕事が",
       baseVerb: "終わる",
       after: "あとで、みんなで食事に行きましょう。",

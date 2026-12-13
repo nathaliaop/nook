@@ -18,7 +18,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L31",
     payload: {
-      cue: "Use the volitional form + と思っています (“thinking of taking a trip”)",
+      cue: "Express intention using と思っています (“thinking of taking a trip”)",
       before: "来月、京都へ旅行に",
       baseVerb: "行く",
       after: "と思っています。",

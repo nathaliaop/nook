@@ -381,7 +381,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L36 - Cloze",
     payload: {
-      cue: "Fill in with potential form + ようになりました (“became able to swim”)",
+      cue: "Express a newly gained ability using ようになりました (“became able to swim”)",
       before: "毎日練習して、やっと25メートル",
       baseVerb: "泳ぐ",
       after: "ようになりました。",
@@ -2861,7 +2861,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L46 - Cloze",
     payload: {
-      cue: "Express “about to go out right now” using V-dict + ところです",
+      cue: "Express “about to go out right now” using ところです",
       before: "すみません、これからちょうど",
       baseVerb: "出かける",
       after: "なんです。",

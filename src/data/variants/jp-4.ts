@@ -859,7 +859,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Fill in with potential form + ようになりました (“became able to read Japanese newspapers”)",
+        cue: "Express a newly gained ability using ようになりました (“became able to read Japanese newspapers”)",
         before: "一年勉強して、日本の新聞が",
         baseVerb: "読む",
         after: "ようになりました。",
@@ -869,7 +869,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
           "Potential form of Group 1 読む is 読める. Pair with ようになりました to show a newly gained ability.",
       },
       {
-        cue: "Fill in with potential form + ようになりました (“became able to ride a bicycle”)",
+        cue: "Express a newly gained ability using ようになりました (“became able to ride a bicycle”)",
         before: "妹は先週やっと自転車に",
         baseVerb: "乗る",
         after: "ようになりました。",

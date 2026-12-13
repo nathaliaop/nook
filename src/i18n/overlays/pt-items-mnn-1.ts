@@ -975,7 +975,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "O passado negativo perde い e acrescenta くなかったです (おもしろくなかったです).",
   },
   "mnn13-cloze-tai": {
-    cue: "Diga “Quero viajar para o Japão” usando radical de V-ます + たいです",
+    cue: "Diga “Quero viajar para o Japão” usando たいです",
     explanation: "Retire ます e anexe たいです (行きます → 行きたいです).",
     askHint: "〜たい conjuga-se exatamente como um adjetivo い (行きたくないです, 行きたかったです).",
   },
@@ -990,7 +990,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Adj. い → くて (広くて), Adj. な / Substantivo → で (静かで).",
   },
   "mnn18-cloze-maeni": {
-    cue: "Use a forma de dicionário antes de まえに (“Antes de dormir, li um livro”)",
+    cue: "Expresse “Antes de dormir, li um livro” usando まえに",
     explanation: "Mesmo quando o verbo principal está no passado (読みました), o verbo antes de まえに fica SEMPRE na forma de dicionário!",
     askHint: "Nunca use passado antes de まえに: sempre V-辞書形 + まえに.",
   },
@@ -1010,7 +1010,7 @@ export const PT_MNN_1_AND_KANJI_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "行くとき = antes de ir, 行ったとき = uma vez lá.",
   },
   "mnn24-cloze-tekureru": {
-    cue: "Expresse que seu amigo gentilmente levou você até a estação (“送ってくれました”)",
+    cue: "Expresse que seu amigo gentilmente levou você até a estação",
     explanation: "Quando alguém gentilmente faz uma ação para VOCÊ, anexe くれます à forma て.",
     askHint: "Compare: 友達が送ってくれました vs. 友達に送ってもらいました.",
   },

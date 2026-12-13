@@ -453,7 +453,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Express “in the middle of eating right now” using V-ている + ところです",
+        cue: "Express “in the middle of eating right now” using ところです",
         before: "今ちょうど晩ごはんを",
         baseVerb: "食べる",
         after: "です。",
@@ -463,7 +463,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
           "V-ている + ところ (often with 今ちょうど) pinpoints an action currently in progress.",
       },
       {
-        cue: "Express “just arrived a moment ago” using V-た + ところです",
+        cue: "Express “just arrived a moment ago” using ところです",
         before: "さっき空港に",
         baseVerb: "着く",
         after: "です。",
@@ -1477,7 +1477,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Use the volitional form + と思っています (“thinking of buying a new computer”)",
+        cue: "Express intention using と思っています (“thinking of buying a new computer”)",
         before: "来年、新しいパソコンを",
         baseVerb: "買う",
         after: "と思っています。",
@@ -1487,7 +1487,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
           "Group I verbs ending in う change to おう for the volitional form (買う → 買おう).",
       },
       {
-        cue: "Use the volitional form + と思っています (“thinking of resting quietly at home”)",
+        cue: "Express intention using と思っています (“thinking of resting quietly at home”)",
         before: "今週末は家でゆっくり",
         baseVerb: "休む",
         after: "と思っています。",

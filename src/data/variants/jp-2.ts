@@ -347,7 +347,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Say “I want to eat sushi” using V-ます stem + たいです",
+        cue: "Say “I want to eat sushi” using たいです",
         before: "今晩、おすしを",
         baseVerb: "食べます + want to",
         after: "。",
@@ -357,7 +357,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
           "Drop ます and attach たいです (食べます → 食べたいです).",
       },
       {
-        cue: "Say “I want to buy a new camera” using V-ます stem + たいです",
+        cue: "Say “I want to buy a new camera” using たいです",
         before: "ボーナスで新しいカメラを",
         baseVerb: "買います + want to",
         after: "。",
@@ -557,7 +557,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Use dictionary form before まえに (“Before eating dinner, I washed my hands”)",
+        cue: "Express “Before eating dinner, I washed my hands” using まえに",
         before: "晩ごはんを",
         baseVerb: "食べます + before",
         after: "、手を洗いました。",
@@ -567,7 +567,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
           "Always use the dictionary form before まえに (食べるまえに), even when the main clause is past tense.",
       },
       {
-        cue: "Use dictionary form before まえに (“Before coming to Japan, I studied kanji”)",
+        cue: "Express “Before coming to Japan, I studied kanji” using まえに",
         before: "日本へ",
         baseVerb: "来ます + before",
         after: "、少し漢字を勉強しました。",
@@ -794,7 +794,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Express that your teacher kindly checked your essay (“直してくれました”)",
+        cue: "Express that your teacher kindly checked your essay",
         before: "先生がわたしの作文を",
         baseVerb: "直す + kindly did for me",
         after: "。",
@@ -804,7 +804,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
           "Use V-てくれました when someone kindly does something for you (or your in-group).",
       },
       {
-        cue: "Express that your sister kindly cooked dinner for you (“作ってくれました”)",
+        cue: "Express that your sister kindly cooked dinner for you",
         before: "姉がわたしのために晩ごはんを",
         baseVerb: "作る + kindly did for me",
         after: "。",

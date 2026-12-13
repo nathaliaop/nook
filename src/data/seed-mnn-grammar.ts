@@ -727,7 +727,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L44 Grammar",
     payload: {
-      cue: "Say “easy to write with” using V-ます stem + やすい",
+      cue: "Say “easy to write with” using やすい",
       before: "この万年筆は軽くてとても",
       baseVerb: "書く + easy to",
       after: "です。",
@@ -881,7 +881,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L46 Grammar",
     payload: {
-      cue: "Express “just left this very second” using たった今 + V-たところです",
+      cue: "Express “just left this very second” using たった今 + ところです",
       before: "残念ですが、バスはたった今",
       baseVerb: "出る",
       after: "ところです。",
@@ -1808,7 +1808,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L13 Grammar",
     payload: {
-      cue: "Say “I want to go to Japan” using V-ます stem + たいです",
+      cue: "Say “I want to go to Japan” using たいです",
       before: "来年、日本へ旅行に",
       baseVerb: "行きます + want to",
       after: "。",
@@ -2001,7 +2001,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L18 Grammar",
     payload: {
-      cue: "Use dictionary form before まえに (“Before going to sleep, I read a book”)",
+      cue: "Express “Before going to sleep, I read a book” using まえに",
       before: "きのう、",
       baseVerb: "寝ます + before",
       after: "本を読みました。",
@@ -2224,7 +2224,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN I L24 Grammar",
     payload: {
-      cue: "Express that your friend kindly drove you to the station (“送ってくれました”)",
+      cue: "Express that your friend kindly drove you to the station",
       before: "雨だったので、友達が駅まで",
       baseVerb: "送る + kindly did for me",
       after: "。",
