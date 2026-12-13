@@ -92,13 +92,24 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
   const clean = stripAccentsLower(lessonCode).trim();
   if (!clean) return null;
 
-  const mnnMatch = clean.match(/(?:mnn|minna)?\s*(?:l|lesson|licao|lição)?\s*(\d{1,2})\b/);
-  const defiMatch = clean.match(/defi\s*([1-3])\s*(?:u|unit|unidade)?\s*(\d{1,2})\b/);
+  const defiMatch = clean.match(
+    /defi\s*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})\b/
+  );
   if (defiMatch) {
-    return `defi-${defiMatch[1]}-${defiMatch[2]}`;
+    return `defi-${Number(defiMatch[1])}-${Number(defiMatch[2])}`;
   }
-  if (mnnMatch && (language === "JP" || clean.includes("mnn") || clean.includes("minna") || clean.includes("l"))) {
-    const candidate = `mnn-${Number(mnnMatch[1])}`;
+  if (clean.includes("defi")) return null;
+
+  const mnnExplicit = clean.match(/(?:^|\b)(?:l|lesson|licao)\s*(\d{1,2})\b/);
+  const mnnBare = clean.match(
+    /(?:mnn|minna(?:\s+no\s+nihongo)?)\s*(?:,|[-–])?\s*(\d{1,2})\b/
+  );
+  const mnnNum =
+    mnnExplicit?.[1] ??
+    mnnBare?.[1] ??
+    (language === "JP" ? clean.match(/^(\d{1,2})$/)?.[1] : undefined);
+  if (mnnNum) {
+    const candidate = `mnn-${Number(mnnNum)}`;
     if (candidate in MNN_LESSON_RECAPS) return candidate;
   }
   return null;

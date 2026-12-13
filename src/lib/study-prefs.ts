@@ -98,17 +98,17 @@ export function resolveListenState(
 }
 
 export function readStudyTogglePrefs(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined,
+  storage?: Pick<Storage, "getItem">,
   nowMs: number = Date.now()
 ): StudyTogglePrefs {
-  if (!storage) return { ...DEFAULT_STUDY_TOGGLE_PREFS };
   try {
-    const raw = storage.getItem(STUDY_PREFS_STORAGE_KEY);
+    const target =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!target) return { ...DEFAULT_STUDY_TOGGLE_PREFS };
+    const raw = target.getItem(STUDY_PREFS_STORAGE_KEY);
     if (!raw) {
       // Carry over canListen from v2 while upgrading canSpeak default to true
-      const legacyRaw = storage.getItem(LEGACY_STUDY_PREFS_STORAGE_KEY);
+      const legacyRaw = target.getItem(LEGACY_STUDY_PREFS_STORAGE_KEY);
       if (!legacyRaw) return { ...DEFAULT_STUDY_TOGGLE_PREFS };
       const legacy = JSON.parse(legacyRaw) as Partial<StudyTogglePrefs>;
       return {
@@ -161,13 +161,13 @@ export function readStudyTogglePrefs(
 
 export function writeStudyTogglePrefs(
   prefs: StudyTogglePrefs,
-  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined
+  storage?: Pick<Storage, "setItem">
 ): void {
-  if (!storage) return;
   try {
-    storage.setItem(STUDY_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    const target =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!target) return;
+    target.setItem(STUDY_PREFS_STORAGE_KEY, JSON.stringify(prefs));
   } catch {
     // Ignore storage quota or private-mode errors
   }

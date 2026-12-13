@@ -71,6 +71,16 @@ export function AnnotatedEssayText({
   }, [clearHideTimer]);
 
   useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) closePopover();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [essayText, corrections, closePopover]);
+
+  useEffect(() => {
     if (activeIndex === null) return;
 
     const handlePointerDown = (event: PointerEvent) => {

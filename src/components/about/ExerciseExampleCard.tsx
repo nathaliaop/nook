@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
-import { speakText } from "@/lib/audio/tts";
+import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { ExerciseType, KanjiPayload } from "@/types/nook";
@@ -38,6 +38,27 @@ function CardMetaHeader({
   locale: "en" | "pt";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -50,7 +71,7 @@ function CardMetaHeader({
         </span>
       </div>
 
-      <div className="relative shrink-0">
+      <div ref={menuRef} className="relative shrink-0">
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
@@ -158,6 +179,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
   const [kanjiResetKey, setKanjiResetKey] = useState(0);
   const [kanjiNotice, setKanjiNotice] = useState<string | null>(null);
   const [speakDemoMsg, setSpeakDemoMsg] = useState<string | null>(null);
+
+  useEffect(() => () => stopSpeaking(), []);
 
   const resetPreview = () => {
     setRevealed(false);
@@ -770,7 +793,8 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                     }
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                    if (e.key === "Enter" && !clozeChecked) {
                       e.preventDefault();
                       handleCheckCloze();
                     }

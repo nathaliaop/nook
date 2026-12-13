@@ -129,6 +129,17 @@ export function WatchVideoView({
   // Forward exact YouTube play/pause state to ActiveStudyTimeTracker
   useEffect(() => {
     dispatchWatchPlayback(false);
+    let handshakeConfirmed = false;
+    let attempts = 0;
+
+    const retryId = window.setInterval(() => {
+      if (handshakeConfirmed || attempts >= 10) {
+        window.clearInterval(retryId);
+        return;
+      }
+      attempts += 1;
+      subscribeYoutubeEvents();
+    }, 500);
 
     const handleMessage = (event: MessageEvent) => {
       if (!YOUTUBE_EMBED_ORIGINS.has(event.origin)) return;
@@ -138,6 +149,10 @@ export function WatchVideoView({
           event?: string;
           info?: number | { playerState?: number };
         };
+        if (payload.event) {
+          handshakeConfirmed = true;
+          window.clearInterval(retryId);
+        }
         let playerState: number | null = null;
         if (payload.event === "onStateChange" && typeof payload.info === "number") {
           playerState = payload.info;
@@ -160,10 +175,11 @@ export function WatchVideoView({
 
     window.addEventListener("message", handleMessage);
     return () => {
+      window.clearInterval(retryId);
       window.removeEventListener("message", handleMessage);
       dispatchWatchPlayback(false);
     };
-  }, [video.youtubeId]);
+  }, [subscribeYoutubeEvents, video.youtubeId]);
 
   // Register video-scoped Ask Nook context so the learner can ask about any phrase they heard
   useEffect(() => {
@@ -349,6 +365,7 @@ export function WatchVideoView({
               questions={video.comprehension}
               language={video.language}
               studiedKanji={studiedKanji}
+              masteredWords={masteredWords}
               locale={locale}
               heading={
                 isPt ? "Perguntas de compreensão" : "Comprehension check"

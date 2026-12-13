@@ -111,6 +111,18 @@ export default function GardenPage() {
     ? specimens.find((s) => s.speciesId === selectedSpeciesId) ?? null
     : null;
 
+  useEffect(() => {
+    if (!selectedSpecimen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSpecimen();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedSpecimen, closeSpecimen]);
+
   if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
     return (
       <div className="space-y-6" aria-hidden="true">

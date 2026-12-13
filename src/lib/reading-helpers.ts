@@ -816,13 +816,18 @@ export function lookupJpKanjiDefinition(
     const { plainSentence, start, end } = sentenceContext;
     const compound = findSpanningCompoundChunk(plainSentence, start, end);
     const scanFrom = Math.max(0, compound ? compound.start : start - 4);
-    const minMatchStart = compound ? compound.start : start;
     let bestSpan: { len: number; entry: WordDefinitionEntry } | null = null;
 
-    for (let pos = scanFrom; pos <= minMatchStart; pos++) {
+    const isAllowedCompoundMatch = (pos: number, len: number): boolean => {
+      if (!compound || pos <= compound.start) return true;
+      const kanjiMatches = plainSentence.slice(pos, pos + len).match(/[\u4E00-\u9FFF々]/g);
+      return (kanjiMatches?.length ?? 0) >= 2;
+    };
+
+    for (let pos = scanFrom; pos <= start; pos++) {
       // Conjugated kanji verbs/adjectives spanning [start, end)
       const conj = matchJpKanjiConjugatedAt(plainSentence, pos, lookup);
-      if (conj && pos + conj.len >= end) {
+      if (conj && pos + conj.len >= end && isAllowedCompoundMatch(pos, conj.len)) {
         if (
           !bestSpan ||
           conj.len > bestSpan.len ||
@@ -837,7 +842,7 @@ export function lookupJpKanjiDefinition(
         if (pos + len < end) break;
         const candidate = plainSentence.slice(pos, pos + len);
         const hit = lookup.exactMap.get(candidate);
-        if (hit) {
+        if (hit && isAllowedCompoundMatch(pos, len)) {
           if (
             !bestSpan ||
             len > bestSpan.len ||

@@ -81,7 +81,12 @@ export function ActiveBloomModal() {
 
   const needsJpPick = Boolean(jpBloom);
   const needsFrPick = Boolean(frBloom);
-  const canPlant = (!needsJpPick || pickedJp !== null) && (!needsFrPick || pickedFr !== null);
+  const selectedJp =
+    needsJpPick && pickedJp && jpChoices.includes(pickedJp) ? pickedJp : null;
+  const selectedFr =
+    needsFrPick && pickedFr && frChoices.includes(pickedFr) ? pickedFr : null;
+  const canPlant =
+    (!needsJpPick || selectedJp !== null) && (!needsFrPick || selectedFr !== null);
 
   const getName = (id: BotanicalSpeciesId) => getLocalizedSpeciesName(id, locale, 1);
   const joinWord = isPt ? " e " : " and ";
@@ -92,8 +97,8 @@ export function ActiveBloomModal() {
 
   const handleConfirmPlant = () => {
     if (!canPlant) return;
-    const first = pickedJp ?? pickedFr ?? undefined;
-    const second = pickedJp && pickedFr ? pickedFr : undefined;
+    const first = selectedJp ?? selectedFr ?? undefined;
+    const second = selectedJp && selectedFr ? selectedFr : undefined;
     setPickedJp(null);
     setPickedFr(null);
     setSnoozedSignature(null);
@@ -178,14 +183,14 @@ export function ActiveBloomModal() {
             renderSeedRow(
               t.study.celebration.nextJpSeed,
               jpChoices,
-              pickedJp,
+              selectedJp,
               setPickedJp
             )}
           {needsFrPick &&
             renderSeedRow(
               t.study.celebration.nextFrSeed,
               frChoices,
-              pickedFr,
+              selectedFr,
               setPickedFr
             )}
           <div className="flex items-center gap-2 pt-1">

@@ -144,13 +144,18 @@ export function findClueMatchInParagraphs(
   if (chunks.length >= 2) {
     for (let pIdx = 0; pIdx < plainParagraphs.length; pIdx++) {
       const first = findNormalizedSpan(plainParagraphs[pIdx], chunks[0], language);
-      const last = findNormalizedSpan(
-        plainParagraphs[pIdx],
+      if (!first) continue;
+      const tail = findNormalizedSpan(
+        plainParagraphs[pIdx].slice(first.end),
         chunks[chunks.length - 1],
         language
       );
-      if (first && last && last.end >= first.start) {
-        return { paragraphIndex: pIdx, start: first.start, end: last.end };
+      if (tail) {
+        return {
+          paragraphIndex: pIdx,
+          start: first.start,
+          end: first.end + tail.end,
+        };
       }
     }
   }
