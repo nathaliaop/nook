@@ -157,7 +157,19 @@ describe("Minor spelling and accent slip helpers", () => {
       { type: "equal", typed: "勉強します。", corrected: "勉強します。" },
     ]);
 
-    // Full rewrite (<50% similarity) falls back cleanly to null
+    const multiFixFrOps = computeInlineSentenceDiff(
+      "La librarie ancienne a été renové par la ville et est aimé des toute voisins.",
+      "L'ancienne bibliothèque a été rénovée par la ville et est aimée de tout le quartier.",
+      "FR"
+    );
+    expect(multiFixFrOps).not.toBeNull();
+    expect(multiFixFrOps?.filter((op) => op.type !== "equal")).toEqual([
+      { type: "replace", typed: "La librarie ancienne", corrected: "L'ancienne bibliothèque" },
+      { type: "replace", typed: "renové", corrected: "rénovée" },
+      { type: "replace", typed: "aimé des toute voisins", corrected: "aimée de tout le quartier" },
+    ]);
+
+    // Full rewrite falls back cleanly to null
     expect(
       computeInlineSentenceDiff(
         "Je vais au cinéma demain.",

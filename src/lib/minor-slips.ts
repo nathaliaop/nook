@@ -249,8 +249,9 @@ export interface InlineDiffOp {
 /**
  * Compute localized inline diff ops between a learner's wrong Produce/Transform
  * answer and the AI's corrected model answer. Returns `null` when the answer is
- * empty, identical, or too far apart (< 50% similarity or > 4 separate edits)
- * so the UI cleanly falls back to showing the full corrected sentence.
+ * empty, identical, or too far apart (< 20% exact backbone, < 35% combined
+ * similarity including close single-word fixes, or > 6 separate edits) so the
+ * UI cleanly falls back to showing the full corrected sentence.
  */
 export function computeInlineSentenceDiff(
   userAnswer: string,
@@ -372,18 +373,86 @@ export function computeInlineSentenceDiff(
     }
   }
 
-  const editOps = merged.filter((op) => op.type !== "equal");
-  if (editOps.length === 0 || editOps.length > 4) return null;
+  // Credit close single-word French replacements (e.g. renové -> rénovée, aimé -> aimée)
+  // before coalescing whitespace-separated edit runs.
+  const partialMatchedChars =
+    language === "FR"
+      ? merged.reduce((sum, op) => {
+          if (op.type !== "replace" || !op.typed || !op.corrected) return sum;
+          if (/\s/.test(op.typed) || /\s/.test(op.corrected)) return sum;
+          const maxLen = Math.max(Array.from(op.typed).length, Array.from(op.corrected).length);
+          if (maxLen === 0) return sum;
+          const unchanged = diffWordChars(op.typed, op.corrected)
+            .correctedSegments.filter((seg) => !seg.changed)
+            .reduce((acc, seg) => acc + Array.from(seg.text).length, 0);
+          return unchanged / maxLen >= 0.5 ? sum + unchanged : sum;
+        }, 0)
+      : 0;
+
+  // Coalesce consecutive non-equal ops separated only by whitespace so multi-word
+  // edits render as one clean struck/green span instead of choppy word-by-word diffs.
+  const coalesced: InlineDiffOp[] = [];
+  let cIdx = 0;
+  while (cIdx < merged.length) {
+    const cur = merged[cIdx];
+    if (cur.type === "equal") {
+      coalesced.push(cur);
+      cIdx += 1;
+      continue;
+    }
+    let typed = cur.typed ?? "";
+    let corrected = cur.corrected ?? "";
+    while (cIdx + 1 < merged.length) {
+      const next = merged[cIdx + 1];
+      if (next.type !== "equal") {
+        typed += next.typed ?? "";
+        corrected += next.corrected ?? "";
+        cIdx += 1;
+        continue;
+      }
+      const afterNext = merged[cIdx + 2];
+      if (afterNext && afterNext.type !== "equal" && (next.typed ?? "").trim() === "") {
+        const ws = next.typed ?? "";
+        if (typed && (afterNext.typed ?? "")) typed += ws;
+        else if (typed && !afterNext.typed) typed += "";
+        if (corrected && (afterNext.corrected ?? "")) corrected += ws;
+        typed += afterNext.typed ?? "";
+        corrected += afterNext.corrected ?? "";
+        cIdx += 2;
+        continue;
+      }
+      break;
+    }
+    const typedTrim = typed.trim();
+    const correctedTrim = corrected.trim();
+    if (typedTrim && correctedTrim) {
+      coalesced.push({ type: "replace", typed: typedTrim, corrected: correctedTrim });
+    } else if (typedTrim) {
+      coalesced.push({ type: "delete", typed: typedTrim });
+    } else if (correctedTrim) {
+      coalesced.push({ type: "insert", corrected: correctedTrim });
+    }
+    cIdx += 1;
+  }
+
+  const editOps = coalesced.filter((op) => op.type !== "equal");
+  if (editOps.length === 0 || editOps.length > 6) return null;
 
   const stripSpace = (s: string) => s.replace(/\s+/g, "");
-  const matchedChars = merged
+  const exactMatchedChars = coalesced
     .filter((op) => op.type === "equal")
     .reduce((sum, op) => sum + Array.from(stripSpace(op.typed ?? "")).length, 0);
   const totalChars = Math.max(
     Array.from(stripSpace(cleanUser)).length,
     Array.from(stripSpace(cleanModel)).length
   );
-  if (totalChars === 0 || matchedChars / totalChars < 0.5) return null;
+  if (
+    totalChars === 0 ||
+    exactMatchedChars / totalChars < 0.2 ||
+    (exactMatchedChars + partialMatchedChars) / totalChars < 0.35
+  ) {
+    return null;
+  }
 
-  return merged;
+  return coalesced;
 }
