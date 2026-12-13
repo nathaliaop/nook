@@ -277,6 +277,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   if (quotedPath !== pathname) {
     setQuotedPath(pathname);
     if (quotedText !== null) setQuotedText(null);
+    if (openForPath !== null) setOpenForPath(null);
   }
   const threadGenRef = useRef<Record<string, number>>({});
 

@@ -115,6 +115,27 @@ describe("sanitizeEssayAspectScores", () => {
       kanji: 80,
     });
   });
+
+  it("falls back to fallbackOverall when an aspect score is null or blank instead of coercing to 0", () => {
+    expect(
+      sanitizeEssayAspectScores({ grammar: 92, naturalness: 90, kanji: null }, "JP", 91)
+    ).toEqual({
+      grammar: 92,
+      naturalness: 90,
+      kanji: 91,
+    });
+    expect(
+      sanitizeEssayAspectScores({ grammar: "", naturalness: 88, kanji: undefined }, "JP", 85)
+    ).toEqual({
+      grammar: 85,
+      naturalness: 88,
+      kanji: 85,
+    });
+    const segs = segmentEssayWithCorrections("J’ai visité l’ecole hier.", [
+      { original: "l'ecole", suggestion: "l'école", note: "Missing accent.", category: "accent" },
+    ]);
+    expect(segs.some((s) => s.correctionIndex === 0 && s.text === "l’ecole")).toBe(true);
+  });
 });
 
 describe("computeWeightedEssayScore", () => {

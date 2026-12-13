@@ -83,4 +83,22 @@ describe("article-extract", () => {
     expect(extracted.paragraphs).toHaveLength(1);
     expect(extracted.paragraphs[0]).toContain("Valid text A with invalid entities");
   });
+
+  it("preserves apostrophes inside double-quoted og:title meta tags", () => {
+    const html = `
+      <html>
+        <head>
+          <meta property="og:title" content="L'histoire de la cuisine française" />
+        </head>
+        <body>
+          <article>
+            <p>La cuisine française est reconnue dans le monde entier pour sa diversité et sa richesse historique.</p>
+            <p>Depuis des siècles, chaque région développe ses propres spécialités culinaires et ses traditions.</p>
+          </article>
+        </body>
+      </html>
+    `;
+    const extracted = extractArticleFromHtml(html, "https://www.lemonde.fr/article");
+    expect(extracted.title).toBe("L'histoire de la cuisine française");
+  });
 });

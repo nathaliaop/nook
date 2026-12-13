@@ -96,6 +96,29 @@ export default function SettingsPage() {
   const supabaseReady = isSupabaseConfigured();
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const callbackError = params.get("auth_error");
+    if (!callbackError) return;
+    params.delete("auth_error");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(window.history.state, "", nextUrl);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setAuthError(
+        isPt
+          ? "Não foi possível concluir o login. Tente novamente."
+          : "Sign-in could not be completed. Please try again."
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPt]);
+
+  useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
     void listDailyBackupSnapshots()

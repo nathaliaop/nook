@@ -4,6 +4,7 @@ import {
   isAiOnlyExerciseType,
   MASTERED_INTERVAL_DAYS,
   resolveEffectiveStudyDate,
+  studyDateForTimestamp,
   todayIsoDate,
 } from "@/lib/fsrs";
 import { DAILY_EFFORT_TARGET, isCompletedChatEntry } from "@/lib/garden";
@@ -814,7 +815,7 @@ export function buildStudyCalendarMap(params: {
       if (!rawLast) continue;
       const ts = new Date(rawLast);
       if (Number.isNaN(ts.getTime())) continue;
-      const dateKey = todayIsoDate(ts);
+      const dateKey = studyDateForTimestamp(ts);
       const day = ensureDay(dateKey);
       if (day.effortPoints === 0 && day.cardsReviewed === 0) {
         day.cardsReviewed = 1;

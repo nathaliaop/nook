@@ -169,9 +169,16 @@ export function getEssayAspectLabel(
   }
 }
 
-function clampScore(value: unknown, fallback: number): number {
+export function parseFiniteScore(value: unknown): number | null {
+  if (value === null || value === undefined || typeof value === "boolean") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const num = Number(value);
-  if (!Number.isFinite(num)) return Math.max(0, Math.min(100, Math.round(fallback)));
+  return Number.isFinite(num) ? num : null;
+}
+
+function clampScore(value: unknown, fallback: number): number {
+  const num = parseFiniteScore(value);
+  if (num === null) return Math.max(0, Math.min(100, Math.round(fallback)));
   return Math.max(0, Math.min(100, Math.round(num)));
 }
 
@@ -299,6 +306,8 @@ export function segmentEssayWithCorrections(
   if (!text || corrections.length === 0) {
     return text ? [{ text }] : [];
   }
+  const normalizeQuotes = (s: string) => s.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"');
+  const searchableText = normalizeQuotes(text);
 
   type Span = { start: number; end: number; correctionIndex: number };
   const occupied: Array<{ start: number; end: number }> = [];
@@ -311,18 +320,18 @@ export function segmentEssayWithCorrections(
     needle: string,
     caseInsensitive: boolean
   ): { start: number; end: number } | null => {
-    const cleanNeedle = needle.normalize("NFC").trim();
+    const cleanNeedle = normalizeQuotes(needle.normalize("NFC").trim());
     if (!cleanNeedle) return null;
     const singleLatinWord = !/\s/.test(cleanNeedle) && !CJK_CHAR_RE.test(cleanNeedle);
     const flags = caseInsensitive ? "giu" : "gu";
     const re = new RegExp(escapeRegex(cleanNeedle), flags);
     let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
+    while ((m = re.exec(searchableText)) !== null) {
       const start = m.index;
       const end = start + m[0].length;
       if (singleLatinWord) {
-        const before = start > 0 ? text[start - 1] : "";
-        const after = end < text.length ? text[end] : "";
+        const before = start > 0 ? searchableText[start - 1] : "";
+        const after = end < searchableText.length ? searchableText[end] : "";
         if ((before && WORD_CHAR_RE.test(before)) || (after && WORD_CHAR_RE.test(after))) {
           continue;
         }

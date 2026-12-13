@@ -115,18 +115,20 @@ function stripTags(html: string): string {
 
 function extractMetaContent(html: string, key: string): string | null {
   const re1 = new RegExp(
-    `<meta[^>]+(?:property|name)=["']${key}["'][^>]+content=["']([^"']+)["'][^>]*>`,
+    `<meta[^>]+(?:property|name)=(["'])${key}\\1[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*>`,
     "i"
   );
   const m1 = html.match(re1);
-  if (m1?.[1]) return decodeHtmlEntities(m1[1]).trim();
+  const v1 = m1?.[2] ?? m1?.[3];
+  if (v1) return decodeHtmlEntities(v1).trim();
 
   const re2 = new RegExp(
-    `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${key}["'][^>]*>`,
+    `<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]+(?:property|name)=(["'])${key}\\3[^>]*>`,
     "i"
   );
   const m2 = html.match(re2);
-  if (m2?.[1]) return decodeHtmlEntities(m2[1]).trim();
+  const v2 = m2?.[1] ?? m2?.[2];
+  if (v2) return decodeHtmlEntities(v2).trim();
 
   return null;
 }

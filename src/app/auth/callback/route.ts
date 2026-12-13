@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     }
   }
 
-  let authFailed = false;
+  let authFailed = Boolean(searchParams.get("error"));
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     if (code) {

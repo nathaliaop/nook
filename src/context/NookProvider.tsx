@@ -242,6 +242,7 @@ export function buildDefaultState(
       speciesId: "camellia",
       language: "JP",
       stage: 0,
+      secondaryStage: 0,
     },
     gardenBlooms: [...INITIAL_GARDEN_BLOOMS],
     compositions: [],
@@ -1898,7 +1899,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const now = new Date();
     const nowIso = now.toISOString();
     const baseReverted = applyRepUndo(stateRef.current, snap);
-    const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, now);
+    const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, new Date(snap.createdAtMs));
     const sameDayPrev = snap.prevDailyEffort.studyDate === snapDate;
     const prevCalDay = baseReverted.settings.studyCalendar?.[snapDate];
     let revertedState = baseReverted;
@@ -1907,24 +1908,46 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const prevGoal = sameDayPrev ? Boolean(snap.prevDailyEffort.dailyStageAwarded) : false;
       const prevEffort = sameDayPrev ? snap.prevDailyEffort.effortPoints : 0;
       const nextCardsReviewed = Math.max(0, (prevCalDay.cardsReviewed ?? 0) - 1);
+      let nextCalNewCards = prevCalDay.newCards;
+      let newCardsChanged = false;
+      if (incrementedNewCard && incrementedNewCard.date === snapDate && prevCalDay.newCards) {
+        const prevKindCount = prevCalDay.newCards[incrementedNewCard.kind] ?? 0;
+        if (prevKindCount > 0) {
+          const updatedNewCards = { ...prevCalDay.newCards };
+          if (prevKindCount <= 1) {
+            delete updatedNewCards[incrementedNewCard.kind];
+          } else {
+            updatedNewCards[incrementedNewCard.kind] = prevKindCount - 1;
+          }
+          nextCalNewCards =
+            Object.keys(updatedNewCards).length > 0 ? updatedNewCards : undefined;
+          newCardsChanged = true;
+        }
+      }
       if (
         prevCalDay.dailyGoalReached !== prevGoal ||
         prevCalDay.cardsReviewed !== nextCardsReviewed ||
-        prevCalDay.effortPoints !== prevEffort
+        prevCalDay.effortPoints !== prevEffort ||
+        newCardsChanged
       ) {
         calendarChanged = true;
+        const nextDayRecord = {
+          ...prevCalDay,
+          effortPoints: prevEffort,
+          cardsReviewed: nextCardsReviewed,
+          dailyGoalReached: prevGoal,
+          ...(nextCalNewCards ? { newCards: nextCalNewCards } : {}),
+        };
+        if (!nextCalNewCards) {
+          delete nextDayRecord.newCards;
+        }
         revertedState = {
           ...baseReverted,
           settings: {
             ...baseReverted.settings,
             studyCalendar: {
               ...baseReverted.settings.studyCalendar,
-              [snapDate]: {
-                ...prevCalDay,
-                effortPoints: prevEffort,
-                cardsReviewed: nextCardsReviewed,
-                dailyGoalReached: prevGoal,
-              },
+              [snapDate]: nextDayRecord,
             },
           },
         };

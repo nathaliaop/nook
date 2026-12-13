@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/curriculum-syllabus";
 import {
   computeWeightedEssayScore,
+  parseFiniteScore,
   sanitizeEssayAspectScores,
   sanitizeEssayCorrections,
 } from "@/lib/essay-annotations";
@@ -1041,10 +1042,9 @@ export async function gradeWeeklyComposition(params: {
               )
           : [];
 
-      const rawOverall = Number(parsed.accuracyScore);
-      const fallbackOverall = Number.isFinite(rawOverall)
-        ? Math.max(0, Math.min(100, Math.round(rawOverall)))
-        : 90;
+      const rawOverall = parseFiniteScore(parsed.accuracyScore);
+      const fallbackOverall =
+        rawOverall !== null ? Math.max(0, Math.min(100, Math.round(rawOverall))) : 90;
       const aspectScores = sanitizeEssayAspectScores(
         parsed.aspectScores,
         params.language,
@@ -1624,7 +1624,7 @@ export async function summarizeConversationFeedback(params: {
   });
 
   const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
-  const rawScore = Number(parsed.accuracyScore);
+  const rawScore = parseFiniteScore(parsed.accuracyScore);
   const cleanedCorrections = Array.isArray(parsed.corrections)
     ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections).slice(0, 4)).map(
         (c) => ({
@@ -1636,10 +1636,7 @@ export async function summarizeConversationFeedback(params: {
       )
     : [];
   return {
-    accuracyScore: Math.max(
-      0,
-      Math.min(100, Math.round(Number.isFinite(rawScore) ? rawScore : 86))
-    ),
+    accuracyScore: Math.max(0, Math.min(100, Math.round(rawScore ?? 86))),
     naturalnessSummary:
       parsed.naturalnessSummary ??
       (isPt
