@@ -714,6 +714,10 @@ export function WatchShelfPanel() {
               const next = !v;
               if (next) {
                 setComposerError(null);
+              } else {
+                saveAbortRef.current?.abort();
+                saveAbortRef.current = null;
+                setSavingMode(null);
               }
               return next;
             });
@@ -741,6 +745,7 @@ export function WatchShelfPanel() {
 
           <input
             type="url"
+            disabled={savingCustom}
             value={urlInput}
             onChange={(e) => {
               const nextUrl = e.target.value;
@@ -757,7 +762,7 @@ export function WatchShelfPanel() {
                 ? "https://www.youtube.com/watch?v=... ou https://youtu.be/..."
                 : "https://www.youtube.com/watch?v=... or https://youtu.be/..."
             }
-            className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+            className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-60"
           />
 
           {/* Auto-fetched thumbnail and title (no manual Title field) */}

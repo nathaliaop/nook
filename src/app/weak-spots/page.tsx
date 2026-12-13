@@ -94,8 +94,16 @@ export default function WeakSpotsPage() {
     { key: "recurring", label: isPt ? "Recorrentes" : "Recurring" },
   ];
 
+  const drillableWeakSpots = useMemo(
+    () =>
+      canListen
+        ? filteredWeakSpots
+        : filteredWeakSpots.filter((w) => w.item.exerciseType !== "listen"),
+    [canListen, filteredWeakSpots]
+  );
+
   const handleStartDrill = () => {
-    const target = filteredWeakSpots.map((w) => w.item);
+    const target = drillableWeakSpots.map((w) => w.item);
     if (target.length === 0) return;
     setDrillItems(target);
     window.scrollTo(0, 0);
@@ -111,11 +119,14 @@ export default function WeakSpotsPage() {
   }
 
   if (drillItems) {
+    const visibleDrillItems = canListen
+      ? drillItems
+      : drillItems.filter((item) => item.exerciseType !== "listen");
     return (
       <div className="space-y-4">
         <LessonPracticeDeck
           unitById={unitById}
-          items={drillItems}
+          items={visibleDrillItems}
           studiedKanji={studiedKanji}
           masteredWords={masteredWords}
           autoGuidedKanji={state.settings.autoGuidedKanji}
@@ -189,7 +200,7 @@ export default function WeakSpotsPage() {
 
             <button
               type="button"
-              disabled={filteredWeakSpots.length === 0}
+              disabled={drillableWeakSpots.length === 0}
               onClick={() => handleStartDrill()}
               className="rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:cursor-not-allowed disabled:opacity-40"
             >

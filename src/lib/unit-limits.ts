@@ -91,7 +91,17 @@ export function retireCompetingActiveUnits(params: {
         priorityLessonId &&
         (priorityLessonId === unit.id || priorityLessonId.startsWith(`${unit.id}:`))
       ) {
-        priorityCleared = true;
+        const survivingIndices = hasRemainingDefiVocabPrep
+          ? (defiVocabPrepLessons?.[unit.id] ?? [])
+          : hasRemainingDefiSprint
+            ? (defiSprintLessons?.[unit.id] ?? [])
+            : [];
+        const prioritySurvives = survivingIndices.some(
+          (idx) => priorityLessonId === `${unit.id}:${idx}`
+        );
+        if (!prioritySurvives) {
+          priorityCleared = true;
+        }
       }
     }
   }
@@ -105,6 +115,13 @@ export function retireCompetingActiveUnits(params: {
     if (nextDefiSprintLessons) {
       for (const otherId of Object.keys(nextDefiSprintLessons)) {
         if (otherId !== targetUnitId) {
+          const removedIndices = nextDefiSprintLessons[otherId] ?? [];
+          if (
+            priorityLessonId &&
+            removedIndices.some((idx) => priorityLessonId === `${otherId}:${idx}`)
+          ) {
+            priorityCleared = true;
+          }
           delete nextDefiSprintLessons[otherId];
           defiSprintLessonsChanged = true;
         }
@@ -128,7 +145,12 @@ export function retireCompetingActiveUnits(params: {
         priorityLessonId.startsWith(`${targetUnitId}:`) &&
         priorityLessonId !== `${targetUnitId}:${targetDefiLessonIndex}`
       ) {
-        priorityCleared = true;
+        const survivesInVocab = (defiVocabPrepLessons?.[targetUnitId] ?? []).some(
+          (idx) => priorityLessonId === `${targetUnitId}:${idx}`
+        );
+        if (!survivesInVocab) {
+          priorityCleared = true;
+        }
       }
     }
 
@@ -139,6 +161,13 @@ export function retireCompetingActiveUnits(params: {
     if (nextDefiVocabPrepLessons) {
       for (const otherId of Object.keys(nextDefiVocabPrepLessons)) {
         if (otherId !== targetUnitId) {
+          const removedIndices = nextDefiVocabPrepLessons[otherId] ?? [];
+          if (
+            priorityLessonId &&
+            removedIndices.some((idx) => priorityLessonId === `${otherId}:${idx}`)
+          ) {
+            priorityCleared = true;
+          }
           delete nextDefiVocabPrepLessons[otherId];
           defiVocabPrepLessonsChanged = true;
         }
@@ -156,6 +185,18 @@ export function retireCompetingActiveUnits(params: {
           [targetUnitId]: [targetDefiLessonIndex],
         };
         defiVocabPrepLessonsChanged = true;
+      }
+      if (
+        priorityLessonId &&
+        priorityLessonId.startsWith(`${targetUnitId}:`) &&
+        priorityLessonId !== `${targetUnitId}:${targetDefiLessonIndex}`
+      ) {
+        const survivesInSprint = (defiSprintLessons?.[targetUnitId] ?? []).some(
+          (idx) => priorityLessonId === `${targetUnitId}:${idx}`
+        );
+        if (!survivesInSprint) {
+          priorityCleared = true;
+        }
       }
     }
 

@@ -116,10 +116,26 @@ describe("retireCompetingActiveUnits", () => {
       targetDefiLessonIndex: 1,
       defiSprintLessons: { "defi-3-u5": [2] },
       defiVocabPrepLessons: { "defi-3-u5": [0], "defi-3-u6": [1] },
+      priorityLessonId: "defi-3-u5:0",
     });
     expect(res.nextUnitStates["defi-3-u5"]).toBe("sprint");
     expect(res.nextDefiSprintLessons).toEqual({ "defi-3-u5": [2] });
     expect(res.nextDefiVocabPrepLessons).toEqual({ "defi-3-u6": [1] });
     expect(res.defiVocabPrepLessonsChanged).toBe(true);
+    expect(res.priorityCleared).toBe(true);
+
+    // Retiring a sibling sprint must NOT clear priority on a surviving vocab_prep sub-lesson
+    const keepStar = retireCompetingActiveUnits({
+      units: UNITS,
+      unitStates: { "defi-3-u5": "sprint", "defi-3-u6": "sprint" },
+      targetUnitId: "defi-3-u6",
+      targetMode: "sprint",
+      targetDefiLessonIndex: 0,
+      defiSprintLessons: { "defi-3-u5": [2], "defi-3-u6": [0] },
+      defiVocabPrepLessons: { "defi-3-u5": [0] },
+      priorityLessonId: "defi-3-u5:0",
+    });
+    expect(keepStar.nextUnitStates["defi-3-u5"]).toBe("vocab_prep");
+    expect(keepStar.priorityCleared).toBe(false);
   });
 });

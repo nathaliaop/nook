@@ -1179,6 +1179,8 @@ export function GradedReaderView({
       longPressRef.current = null;
       suppressNextClickRef.current = true;
       const clearSuppression = () => {
+        window.removeEventListener("pointerup", clearSuppression);
+        window.removeEventListener("pointercancel", clearSuppression);
         window.setTimeout(() => {
           suppressNextClickRef.current = false;
         }, 120);

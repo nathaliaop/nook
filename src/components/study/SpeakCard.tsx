@@ -46,6 +46,7 @@ export function SpeakCard({
 }: SpeakCardProps) {
   const { t, locale } = useMessages();
   const browserRecRef = useRef<BrowserSpeechRecognition | null>(null);
+  const browserRecGenRef = useRef(0);
   const voiceRecRef = useRef<VoiceRecordingHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef(0);
@@ -80,6 +81,7 @@ export function SpeakCard({
       : null;
     return () => {
       mountedRef.current = false;
+      browserRecGenRef.current += 1;
       if (autoTimer !== null) window.clearTimeout(autoTimer);
       stopSpeaking();
       if (timerRef.current) clearInterval(timerRef.current);
@@ -284,6 +286,7 @@ export function SpeakCard({
       return;
     }
 
+    const gen = ++browserRecGenRef.current;
     browserRecRef.current = rec;
     setTranscript("");
     setResult(null);
@@ -292,6 +295,7 @@ export function SpeakCard({
 
     let latestAlternatives: string[] = [];
     rec.onresult = (ev) => {
+      if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       // Build up to 3 full-utterance candidate transcripts across all result segments
       const maxAlt = 3;
       const buckets: string[] = [];
@@ -317,7 +321,7 @@ export function SpeakCard({
       if (browserRecRef.current === rec) {
         browserRecRef.current = null;
       }
-      if (!mountedRef.current) return;
+      if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
     };
 
@@ -325,7 +329,7 @@ export function SpeakCard({
       if (browserRecRef.current === rec) {
         browserRecRef.current = null;
       }
-      if (!mountedRef.current) return;
+      if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
       if (latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({

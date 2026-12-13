@@ -194,20 +194,42 @@ export function LessonPracticeDeck({
   // Reconcile deck when incoming items change (e.g. async aiAllowed hydration or canListen toggle)
   const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
   const prevItemsSigRef = useRef(itemsSig);
+  const prevDeckIdsRef = useRef<Set<string>>(new Set(deck.map((i) => i.id)));
+  useEffect(() => {
+    prevDeckIdsRef.current = new Set(deck.map((i) => i.id));
+  }, [deck]);
+
   useEffect(() => {
     if (prevItemsSigRef.current === itemsSig) return;
     prevItemsSigRef.current = itemsSig;
-    const allowed = filter === "all" ? items : items.filter((i) => classifyItem(i) === filter);
+    const effectiveFilter =
+      filter !== "all" && !items.some((i) => classifyItem(i) === filter) ? "all" : filter;
+    const allowed =
+      effectiveFilter === "all" ? items : items.filter((i) => classifyItem(i) === effectiveFilter);
     const allowedById = new Map(allowed.map((i) => [i.id, i]));
-    setDeck((prevDeck) => {
-      const kept = prevDeck
-        .map((i) => allowedById.get(i.id))
-        .filter((i): i is StudyItem => Boolean(i));
-      const keptIds = new Set(kept.map((i) => i.id));
-      const added = allowed.filter((i) => !keptIds.has(i.id));
-      return [...kept, ...added];
+    const hasNewItems = allowed.some((i) => !prevDeckIdsRef.current.has(i.id));
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (effectiveFilter !== filter) {
+        setFilter(effectiveFilter);
+      }
+      setDeck((prevDeck) => {
+        const kept = prevDeck
+          .map((i) => allowedById.get(i.id))
+          .filter((i): i is StudyItem => Boolean(i));
+        const keptIds = new Set(kept.map((i) => i.id));
+        const added = allowed.filter((i) => !keptIds.has(i.id));
+        return [...kept, ...added];
+      });
+      if (hasNewItems) {
+        setCompleted(false);
+      }
+      setIndex((prevIdx) => (allowed.length === 0 ? 0 : Math.min(prevIdx, allowed.length - 1)));
     });
-    setIndex((prevIdx) => (allowed.length === 0 ? 0 : Math.min(prevIdx, allowed.length - 1)));
+    return () => {
+      cancelled = true;
+    };
   }, [filter, items, itemsSig]);
 
   // Per-card local UI state

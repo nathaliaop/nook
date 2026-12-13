@@ -657,7 +657,10 @@ function LessonRecapContent() {
     () => searchParams.get("practice") === "1"
   );
   const pushedPracticeRef = useRef(false);
-  const [selectedKanjiIdx, setSelectedKanjiIdx] = useState(0);
+  const [selectedKanjiState, setSelectedKanjiState] = useState<{ unitId: string; idx: number }>({
+    unitId,
+    idx: 0,
+  });
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string | null } | null>(null);
 
   const practiceParam = searchParams.get("practice");
@@ -971,8 +974,11 @@ function LessonRecapContent() {
     );
   }
 
-  const selectedKanji =
-    bkbKanjiEntries[selectedKanjiIdx] ?? bkbKanjiEntries[0] ?? null;
+  const activeKanjiIdx =
+    selectedKanjiState.unitId === unitId && selectedKanjiState.idx < bkbKanjiEntries.length
+      ? selectedKanjiState.idx
+      : 0;
+  const selectedKanji = bkbKanjiEntries[activeKanjiIdx] ?? null;
 
   return (
     <div className="space-y-6">
@@ -1034,12 +1040,12 @@ function LessonRecapContent() {
 
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {bkbKanjiEntries.map((k, i) => {
-              const active = i === selectedKanjiIdx;
+              const active = i === activeKanjiIdx;
               return (
                 <button
                   key={k.id}
                   type="button"
-                  onClick={() => setSelectedKanjiIdx(i)}
+                  onClick={() => setSelectedKanjiState({ unitId, idx: i })}
                   className={`flex min-w-0 flex-col items-center rounded-xl border p-2.5 text-center transition-colors ${
                     active
                       ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"

@@ -335,6 +335,7 @@ export function StudyStream() {
   } | null>(null);
   const [lastSavedActionUndo, setLastSavedActionUndo] = useState<{
     itemId: string;
+    lockedSkippedIds?: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -902,10 +903,18 @@ export function StudyStream() {
     stopAllAudio();
     clearThread(getStudyThreadKey(currentItem.id));
     setCardMenuOpen(false);
+    setPendingAdvance(null);
+    setToastMsg(null);
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
-    setLastSavedActionUndo({ itemId: currentItem.id });
-    if (!effectiveSavedMode && !focusUnitId && regularQueue.length <= 1) {
+    const lockingForToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    const lockedSkippedIds: string[] = [];
+    if (lockingForToday) {
+      for (const [id, entry] of Object.entries(skippedUntilMap)) {
+        if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
+          lockedSkippedIds.push(id);
+        }
+      }
       setSkippedUntilMap((prev) => {
         let changed = false;
         const next: Record<string, SkippedEntry> = {};
@@ -921,6 +930,10 @@ export function StudyStream() {
         return changed ? next : prev;
       });
     }
+    setLastSavedActionUndo({
+      itemId: currentItem.id,
+      ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
+    });
     saveForLater(currentItem.id);
     advance(false);
   }, [
@@ -932,6 +945,7 @@ export function StudyStream() {
     nowMs,
     regularQueue.length,
     saveForLater,
+    skippedUntilMap,
     todayKey,
   ]);
 
@@ -1189,6 +1203,21 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastSavedActionUndo.itemId;
+    if (lastSavedActionUndo.lockedSkippedIds?.length) {
+      const unlockSet = new Set(lastSavedActionUndo.lockedSkippedIds);
+      setSkippedUntilMap((prev) => {
+        let changed = false;
+        const next: Record<string, SkippedEntry> = { ...prev };
+        for (const id of unlockSet) {
+          const entry = next[id];
+          if (entry?.lockedForDay) {
+            next[id] = { until: entry.until, studyDate: entry.studyDate };
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
     removeFromSavedForLater(restoreId);
     setSavedMode(false);
     resetLocalCard();
