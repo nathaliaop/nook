@@ -834,9 +834,12 @@ export function StudyStream() {
             : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
           : null);
 
-      // If this completes the regular stream for today, lock any active skipped
+      // If this completes the regular or saved stream for today, lock any active skipped
       // cards for the rest of today so they do not reappear after 1 hour.
-      if (!effectiveSavedMode && !focusUnitId && isRight && regularQueue.length <= 1) {
+      const finishingRegularToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+      const finishingSavedToday =
+        effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+      if (isRight && (finishingRegularToday || finishingSavedToday)) {
         setSkippedUntilMap((prev) => {
           let changed = false;
           const next: Record<string, SkippedEntry> = {};
@@ -925,24 +928,26 @@ export function StudyStream() {
     const skippedId = currentItem.id;
     const expiresAt = Date.now() + SKIP_SNOOZE_MS;
     const finishingRegularToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    const finishingSavedToday =
+      effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+    const lockingForToday = finishingRegularToday || finishingSavedToday;
     setSkippedUntilMap((prev) => {
       const next: Record<string, SkippedEntry> = {};
       for (const [id, entry] of Object.entries(prev)) {
         if (entry.studyDate !== todayKey) continue;
         if (entry.lockedForDay || entry.until > nowMs) {
-          next[id] = finishingRegularToday ? { ...entry, lockedForDay: true } : entry;
+          next[id] = lockingForToday ? { ...entry, lockedForDay: true } : entry;
         }
       }
       next[skippedId] = {
         until: expiresAt,
         studyDate: todayKey,
-        ...(finishingRegularToday ? { lockedForDay: true } : {}),
+        ...(lockingForToday ? { lockedForDay: true } : {}),
       };
       return next;
     });
     const emptiesAllQueues =
-      (finishingRegularToday && visibleSavedItems.length === 0) ||
-      (effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0);
+      (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
@@ -1024,7 +1029,9 @@ export function StudyStream() {
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
     const finishingRegularToday =
       !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
-    if (finishingRegularToday) {
+    const finishingSavedToday =
+      effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+    if (finishingRegularToday || finishingSavedToday) {
       setSkippedUntilMap((prev) => {
         let changed = false;
         const next: Record<string, SkippedEntry> = {};
@@ -1041,8 +1048,7 @@ export function StudyStream() {
       });
     }
     const emptiesAllQueues =
-      (finishingRegularToday && visibleSavedItems.length === 0) ||
-      (effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0);
+      (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&

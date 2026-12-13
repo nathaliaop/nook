@@ -155,9 +155,11 @@ export function StudyCalendarView() {
     if (viewMode === "year") {
       const nextYear = cursorYear - 1;
       setManualCursor({ year: nextYear, monthIndex: cursorMonth });
-      const nextDate =
-        nextYear === todayParsed.year ? null : formatDateKey(nextYear, cursorMonth, 1);
-      syncCalendarUrl("year", nextDate);
+      const isCurrentMonth =
+        nextYear === todayParsed.year && cursorMonth === todayParsed.monthIndex;
+      const nextDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, cursorMonth, 1);
+      setManualSelectedDateKey(nextDate);
+      syncCalendarUrl("year", nextYear === todayParsed.year ? null : nextDate);
       return;
     }
     const nextYear = cursorMonth === 0 ? cursorYear - 1 : cursorYear;
@@ -175,9 +177,11 @@ export function StudyCalendarView() {
     if (viewMode === "year") {
       const nextYear = cursorYear + 1;
       setManualCursor({ year: nextYear, monthIndex: cursorMonth });
-      const nextDate =
-        nextYear === todayParsed.year ? null : formatDateKey(nextYear, cursorMonth, 1);
-      syncCalendarUrl("year", nextDate);
+      const isCurrentMonth =
+        nextYear === todayParsed.year && cursorMonth === todayParsed.monthIndex;
+      const nextDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, cursorMonth, 1);
+      setManualSelectedDateKey(nextDate);
+      syncCalendarUrl("year", nextYear === todayParsed.year ? null : nextDate);
       return;
     }
     const nextYear = cursorMonth === 11 ? cursorYear + 1 : cursorYear;
