@@ -333,6 +333,9 @@ export function StudyStream() {
     wasInSavedForLater: boolean;
     triggeredDayComplete?: boolean;
   } | null>(null);
+  const [lastSavedActionUndo, setLastSavedActionUndo] = useState<{
+    itemId: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!hydrated || skippedLoaded) return;
@@ -801,6 +804,7 @@ export function StudyStream() {
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
       setLastDeletedUndo(null);
+      setLastSavedActionUndo(null);
       let capMaxIntervalDays: number | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
         setLastCounterUndo({
@@ -900,6 +904,7 @@ export function StudyStream() {
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
+    setLastSavedActionUndo({ itemId: currentItem.id });
     if (!effectiveSavedMode && !focusUnitId && regularQueue.length <= 1) {
       setSkippedUntilMap((prev) => {
         let changed = false;
@@ -965,6 +970,7 @@ export function StudyStream() {
       allLanguagesClear &&
       !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
     setLastDeletedUndo(null);
+    setLastSavedActionUndo(null);
     setLastSkippedUndo({
       itemId: skippedId,
       wasSavedMode: effectiveSavedMode,
@@ -1070,6 +1076,7 @@ export function StudyStream() {
     clearThread(getStudyThreadKey(deletedId));
     setPendingUndoItemId(null);
     setLastSkippedUndo(null);
+    setLastSavedActionUndo(null);
     deleteItem(deletedId);
     setLastDeletedUndo({
       itemId: deletedId,
@@ -1174,6 +1181,29 @@ export function StudyStream() {
     streamCardStorageKey,
   ]);
 
+  const handleUndoSaveForLater = useCallback(() => {
+    if (!lastSavedActionUndo) return;
+    setHasNavigated(true);
+    stopAllAudio();
+    setCardStep((s) => s + 1);
+    setPendingAdvance(null);
+    setToastMsg(null);
+    const restoreId = lastSavedActionUndo.itemId;
+    removeFromSavedForLater(restoreId);
+    setSavedMode(false);
+    resetLocalCard();
+    setDismissedPin(null);
+    setPendingUndoItemId(restoreId);
+    setPinnedStudyCard(streamCardStorageKey, restoreId);
+    setLastSavedActionUndo(null);
+  }, [
+    lastSavedActionUndo,
+    removeFromSavedForLater,
+    resetLocalCard,
+    setPinnedStudyCard,
+    streamCardStorageKey,
+  ]);
+
   const handleUnsaveCurrent = useCallback(() => {
     if (!currentItem) return;
     setHasNavigated(true);
@@ -1181,6 +1211,7 @@ export function StudyStream() {
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
+    setLastSavedActionUndo(null);
     const unsavedId = currentItem.id;
     setPinnedStudyCard(streamCardStorageKey, unsavedId);
     removeFromSavedForLater(unsavedId);
@@ -1222,6 +1253,10 @@ export function StudyStream() {
       handleUndoDelete();
       return;
     }
+    if (lastSavedActionUndo) {
+      handleUndoSaveForLater();
+      return;
+    }
     if (lastSkippedUndo) {
       handleUndoSkip();
       return;
@@ -1253,10 +1288,12 @@ export function StudyStream() {
   }, [
     focusUnitId,
     handleUndoDelete,
+    handleUndoSaveForLater,
     handleUndoSkip,
     langFilter,
     lastCounterUndo,
     lastDeletedUndo,
+    lastSavedActionUndo,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
@@ -1351,7 +1388,7 @@ export function StudyStream() {
       }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (!askOpen && (lastDeletedUndo || lastSkippedUndo || lastRepUndo)) {
+        if (!askOpen && (lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)) {
           e.preventDefault();
           handleUndo();
         }
@@ -1362,7 +1399,7 @@ export function StudyStream() {
 
       if (
         e.key.toLowerCase() === "z" &&
-        (lastDeletedUndo || lastSkippedUndo || lastRepUndo) &&
+        (lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo) &&
         !askOpen
       ) {
         e.preventDefault();
@@ -1423,6 +1460,7 @@ export function StudyStream() {
     isCounterCloze,
     pendingAdvance,
     lastDeletedUndo,
+    lastSavedActionUndo,
     lastRepUndo,
     lastSkippedUndo,
     revealed,
@@ -1668,7 +1706,7 @@ export function StudyStream() {
         onStartTomorrow={() => {
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
-        canUndo={Boolean(lastDeletedUndo || lastSkippedUndo || lastRepUndo)}
+        canUndo={Boolean(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)}
         onUndo={handleUndo}
       />
     );
@@ -3531,7 +3569,7 @@ export function StudyStream() {
       )}
 
       {/* Bottom row outside the card: subtle Undo arrow (left) */}
-      {(lastDeletedUndo || lastSkippedUndo || lastRepUndo) && (
+      {(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo) && (
         <div className="flex items-center pt-0.5">
           <button
             type="button"
