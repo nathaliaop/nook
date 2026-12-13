@@ -2531,7 +2531,8 @@ export function StudyStream() {
 
             {/* Sprint / Vocab prep progress pips (4x Right to master) + universal overflow menu */}
             <div className="flex shrink-0 items-center gap-2">
-              {(unitStatus === "sprint" || unitStatus === "vocab_prep") && (
+              {(unitStatus === "sprint" || unitStatus === "vocab_prep") &&
+                sprintRightCount < SPRINT_MASTERY_THRESHOLD && (
                 <div
                   className="inline-flex items-center gap-1"
                   title={
