@@ -238,4 +238,29 @@ describe("segmentEssayWithCorrections and getUnmatchedEssayCorrections", () => {
       corrections[1],
     ]);
   });
+
+  it("does not misclassify capitalization-only fixes as accent and matches Portuguese stem notes", () => {
+    expect(
+      resolveEssayCorrectionCategory({
+        original: "france",
+        suggestion: "France",
+        note: "Capitalize country names.",
+        category: "spelling",
+      })
+    ).toBe("spelling");
+    expect(
+      resolveEssayCorrectionCategory({
+        original: "grand",
+        suggestion: "grande",
+        note: "Erro de concordância de gênero.",
+      })
+    ).toBe("agreement");
+    expect(
+      resolveEssayCorrectionCategory({
+        original: "beacoup",
+        suggestion: "beaucoup",
+        note: "Erro de digitação e ortografia.",
+      })
+    ).toBe("spelling");
+  });
 });

@@ -11,6 +11,8 @@ describe("article-extract", () => {
       "example.com"
     );
     expect(isSafePublicHttpUrl("http://localhost:3000/test")).toBeNull();
+    expect(isSafePublicHttpUrl("http://localhost./test")).toBeNull();
+    expect(isSafePublicHttpUrl("http://metadata.google.internal./latest")).toBeNull();
     expect(isSafePublicHttpUrl("http://127.0.0.1/secret")).toBeNull();
     expect(isSafePublicHttpUrl("http://192.168.1.5/admin")).toBeNull();
     expect(isSafePublicHttpUrl("file:///etc/passwd")).toBeNull();

@@ -85,10 +85,10 @@ describe("Ask nook auto-log and starred favorites", () => {
 
     logs = upsertAskLogEntry(logs, {
       id: "chat-1",
-      threadKey: "study:1",
+      threadKey: "study:different-card",
       title: "Updated title ignored",
-      language: "FR",
-      contextLabel: "Défi 3 U5",
+      language: "JP",
+      contextLabel: "MNN L32",
       messages: [
         { id: "u1", role: "user", text: "Q1" },
         { id: "a1", role: "assistant", text: "A1" },
@@ -101,6 +101,9 @@ describe("Ask nook auto-log and starred favorites", () => {
     expect(logs.length).toBe(1);
     expect(logs[0].starred).toBe(true);
     expect(logs[0].title).toBe("Original title");
+    expect(logs[0].threadKey).toBe("study:1");
+    expect(logs[0].language).toBe("FR");
+    expect(logs[0].contextLabel).toBe("Défi 3 U5");
     expect(logs[0].messages.length).toBe(4);
 
     logs = deleteAskLogEntry(logs, "chat-1");
