@@ -277,6 +277,44 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it("does not apply single-kanji kun'yomi inside unknown compounds or when a parenthetical reading follows", () => {
+    const empty = new Set<string>();
+
+    // Known compound 駐車 gets ちゅうしゃ (never くるま on 車)
+    expect(annotateJapaneseText("駐車します", empty, true)[0]).toEqual({
+      text: "駐車",
+      furigana: "ちゅうしゃ",
+    });
+
+    // Unknown compound 洗車 must not annotate 車 as くるま
+    expect(annotateJapaneseText("洗車: car wash", empty, true)).toEqual([
+      { text: "洗車: car wash" },
+    ]);
+
+    // Explicit parenthetical readings suppress conflicting or duplicate auto-furigana
+    expect(annotateJapaneseText("1. 駐車 (ちゅうしゃ, chūsha): parking", empty, true)).toEqual([
+      { text: "1. 駐車 (ちゅうしゃ, chūsha): parking" },
+    ]);
+    expect(annotateJapaneseText("車 (しゃ): car, vehicle", empty, true)).toEqual([
+      { text: "車 (しゃ): car, vehicle" },
+    ]);
+    expect(annotateJapaneseText("2. 違反 (いはん, ihan): violation", empty, true)).toEqual([
+      { text: "2. 違反 (いはん, ihan): violation" },
+    ]);
+
+    // Standalone 車 and non-parenthetical examples still get normal furigana
+    expect(annotateJapaneseText("車に乗ります。", empty, true)[0]).toEqual({
+      text: "車",
+      furigana: "くるま",
+    });
+    expect(
+      annotateJapaneseText("same kanji as 違う, chigau", empty, true).find((s) => s.text === "違")
+    ).toEqual({
+      text: "違",
+      furigana: "ちが",
+    });
+  });
 });
 
 describe("Kanji read per-kanji furigana and full-catalog compliance", () => {

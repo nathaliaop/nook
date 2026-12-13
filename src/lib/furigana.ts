@@ -954,6 +954,12 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["枚", "枚", "まい"],
   ["様", "様", "さま"],
   ["番", "番", "ばん"],
+  ["前日", "前日", "ぜんじつ"],
+  ["十時", "十時", "じゅうじ"],
+  ["七時", "七時", "しちじ"],
+  ["二回", "二回", "にかい"],
+  ["駐車", "駐車", "ちゅうしゃ"],
+  ["席を", "席", "せき"],
 ];
 
 interface DictEntry {
@@ -1318,12 +1324,24 @@ function annotatePlainJapaneseText(
       continue;
     }
 
+    const prevChar = i > 0 ? text[i - 1] : "";
+    const nextChar = i + 1 < text.length ? text[i + 1] : "";
+    const nextStartsMultiCharWord =
+      KANJI_CHAR_RE.test(nextChar) &&
+      startChars.has(nextChar) &&
+      dict.some((e) => e.match.length >= 2 && text.startsWith(e.match, i + 1));
+    const isSingleKanjiInsideCompound =
+      KANJI_CHAR_RE.test(ch) &&
+      (KANJI_CHAR_RE.test(prevChar) || (KANJI_CHAR_RE.test(nextChar) && !nextStartsMultiCharWord));
+
     let matched: DictEntry | null = null;
     for (const entry of dict) {
-      if (text.startsWith(entry.match, i)) {
-        matched = entry;
-        break;
-      }
+      if (!text.startsWith(entry.match, i)) continue;
+      // Never slap a standalone single-kanji kun'yomi (e.g. 車 -> くるま) onto
+      // one character of an unrecognized multi-kanji compound (e.g. 駐車).
+      if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
+      matched = entry;
+      break;
     }
 
     if (matched) {
@@ -1332,17 +1350,24 @@ function annotatePlainJapaneseText(
       const suffix = matched.match.slice(kIdx + matched.kanjiPart.length);
       const afterMatch = text.slice(i + matched.match.length);
 
+      // If the text already gives an explicit hiragana reading in parentheses
+      // immediately after this word (e.g. "車 (しゃ)" or "違反 (いはん, ihan)"),
+      // do not overlay a dictionary reading that may contradict or duplicate it.
+      const hasExplicitParenReading =
+        /^\s*[（(][\u3041-\u3096ー]+(?:\s*[,、/・]\s*|\s*[）)])/.test(afterMatch);
+
       const shouldShow =
-        showAll ||
-        (masteredWords
-          ? !isPlainWordMastered(
-              matched.match,
-              matched.kanjiPart,
-              matched.furigana,
-              afterMatch,
-              masteredWords
-            )
-          : hasUnstudiedKanji(matched.kanjiPart, studiedKanji));
+        !hasExplicitParenReading &&
+        (showAll ||
+          (masteredWords
+            ? !isPlainWordMastered(
+                matched.match,
+                matched.kanjiPart,
+                matched.furigana,
+                afterMatch,
+                masteredWords
+              )
+            : hasUnstudiedKanji(matched.kanjiPart, studiedKanji)));
 
       if (shouldShow) {
         if (prefix) plainBuf += prefix;
@@ -1350,7 +1375,8 @@ function annotatePlainJapaneseText(
         segments.push({ text: matched.kanjiPart, furigana: matched.furigana });
         if (suffix) plainBuf += suffix;
       } else {
-        // Word is already mastered (or every kanji studied in legacy mode), render plain
+        // Word is already mastered, has an explicit parenthetical reading, or
+        // every kanji is studied in legacy mode: render plain.
         plainBuf += matched.match;
       }
       i += matched.match.length;

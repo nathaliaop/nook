@@ -273,6 +273,9 @@ function isCurrentLessonPill(
   return currentLesson === pillLesson;
 }
 
+const ASK_TRAILING_KANA_PAREN_RE = /^\s*[（(][\u3041-\u3096ー]+(?:\s*[,、/・]\s*|\s*[）)])/;
+const ASK_PURE_JP_TOKEN_RE = /^[\u3040-\u30FF\u4E00-\u9FFF々ー]+$/;
+
 function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number }) {
   const inlineMdRe =
     /\*\*\*([^*\n]+?)\*\*\*|\*\*((?:(?!\*\*(?!\*))[^\n])+?)\*\*|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
@@ -286,21 +289,31 @@ function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number 
         <RubyText key={`t-${lastIdx}`} text={text.slice(lastIdx, match.index)} showAll />
       );
     }
+    const afterToken = text.slice(match.index + match[0].length);
+    const hasTrailingReading = ASK_TRAILING_KANA_PAREN_RE.test(afterToken);
+    const renderLeaf = (content: string) =>
+      hasTrailingReading && ASK_PURE_JP_TOKEN_RE.test(content.trim()) ? (
+        content
+      ) : (
+        <RubyText text={content} showAll />
+      );
+
     if (match[1] !== undefined) {
       nodes.push(
         <strong key={`bi-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
-          <em className="italic">
-            <RubyText text={match[1]} showAll />
-          </em>
+          <em className="italic">{renderLeaf(match[1])}</em>
         </strong>
       );
     } else if (match[2] !== undefined) {
+      const skipNestedRuby = hasTrailingReading && ASK_PURE_JP_TOKEN_RE.test(match[2].trim());
       nodes.push(
         <strong key={`b-${match.index}`} className="font-semibold text-[var(--nook-ink)]">
-          {depth < 3 ? (
+          {skipNestedRuby ? (
+            match[2]
+          ) : depth < 3 ? (
             <AskInlineFormatted text={match[2]} depth={depth + 1} />
           ) : (
-            <RubyText text={match[2]} showAll />
+            renderLeaf(match[2])
           )}
         </strong>
       );
@@ -310,7 +323,7 @@ function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number 
           key={`c-${match.index}`}
           className="rounded bg-[var(--nook-surface-2)] px-1 py-0.5 font-mono text-[0.92em] text-[var(--nook-ink)]"
         >
-          <RubyText text={match[3]} showAll />
+          {renderLeaf(match[3])}
         </code>
       );
     } else if (match[4] !== undefined) {
@@ -319,7 +332,7 @@ function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number 
           key={`i-${match.index}`}
           className={depth > 0 ? "italic" : "italic text-[var(--nook-ink-muted)]"}
         >
-          <RubyText text={match[4]} showAll />
+          {renderLeaf(match[4])}
         </em>
       );
     }
