@@ -283,6 +283,8 @@ export function StudyStream() {
     setPinnedStudyCard,
     koreaderCards,
     editItem,
+    deleteItem,
+    restoreDeletedItem,
     getLessonKaiwaAudioUrl,
     cloudUser,
     cloudSyncReady,
@@ -323,6 +325,12 @@ export function StudyStream() {
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
     wasSavedMode: boolean;
+    triggeredDayComplete?: boolean;
+  } | null>(null);
+  const [lastDeletedUndo, setLastDeletedUndo] = useState<{
+    itemId: string;
+    wasSavedMode: boolean;
+    wasInSavedForLater: boolean;
     triggeredDayComplete?: boolean;
   } | null>(null);
 
@@ -784,6 +792,7 @@ export function StudyStream() {
       clearThread(getStudyThreadKey(currentItem.id));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
+      setLastDeletedUndo(null);
       let capMaxIntervalDays: number | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
         setLastCounterUndo({
@@ -875,6 +884,7 @@ export function StudyStream() {
     clearThread(getStudyThreadKey(currentItem.id));
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
+    setLastDeletedUndo(null);
     if (!effectiveSavedMode && !focusUnitId && regularQueue.length <= 1) {
       setSkippedUntilMap((prev) => {
         let changed = false;
@@ -935,6 +945,7 @@ export function StudyStream() {
       allLanguagesClear &&
       visibleSavedItems.length === 0 &&
       !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
+    setLastDeletedUndo(null);
     setLastSkippedUndo({
       itemId: skippedId,
       wasSavedMode: effectiveSavedMode,
@@ -999,6 +1010,92 @@ export function StudyStream() {
     [currentItem, editFront, editItem, editMeaning, getEditableCardDefaults, isAdmin]
   );
 
+  const handleDeleteCurrent = useCallback(() => {
+    if (!currentItem || !isAdmin) return;
+    setHasNavigated(true);
+    stopAllAudio();
+    setCardMenuOpen(false);
+    setEditModalOpen(false);
+    const deletedId = currentItem.id;
+    const wasInSavedForLater = savedForLaterIds.includes(deletedId);
+    const willTriggerDayComplete =
+      !effectiveSavedMode &&
+      !focusUnitId &&
+      regularQueue.length <= 1 &&
+      visibleSavedItems.length === 0 &&
+      allLanguagesClear &&
+      !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
+
+    clearStudyInputDraft(deletedId);
+    clearThread(getStudyThreadKey(deletedId));
+    setPendingUndoItemId(null);
+    setLastSkippedUndo(null);
+    deleteItem(deletedId);
+    setLastDeletedUndo({
+      itemId: deletedId,
+      wasSavedMode: effectiveSavedMode,
+      wasInSavedForLater,
+      triggeredDayComplete: willTriggerDayComplete,
+    });
+    if (effectiveSavedMode && visibleSavedItems.length <= 1) {
+      setSavedMode(false);
+    }
+    advance(false);
+  }, [
+    advance,
+    allLanguagesClear,
+    clearThread,
+    currentItem,
+    deleteItem,
+    effectiveSavedMode,
+    focusUnitId,
+    isAdmin,
+    regularQueue.length,
+    savedForLaterIds,
+    state.dailyEffort.dailyStageAwarded,
+    state.dailyEffort.studyDate,
+    todayKey,
+    visibleSavedItems.length,
+  ]);
+
+  const handleUndoDelete = useCallback(() => {
+    if (!lastDeletedUndo) return;
+    setHasNavigated(true);
+    stopAllAudio();
+    setCardStep((s) => s + 1);
+    setPendingAdvance(null);
+    setToastMsg(null);
+    const restoreId = lastDeletedUndo.itemId;
+    restoreDeletedItem(restoreId);
+    if (lastDeletedUndo.wasInSavedForLater) {
+      saveForLater(restoreId);
+    }
+    const targetSlot = lastDeletedUndo.wasSavedMode
+      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+      : streamCardStorageKey;
+    if (lastDeletedUndo.wasSavedMode) {
+      setSavedMode(true);
+    }
+    if (lastDeletedUndo.triggeredDayComplete) {
+      revertDailyQueueComplete();
+    }
+    resetLocalCard();
+    setDismissedPin(null);
+    setPendingUndoItemId(restoreId);
+    setPinnedStudyCard(targetSlot, restoreId);
+    setLastDeletedUndo(null);
+  }, [
+    focusUnitId,
+    langFilter,
+    lastDeletedUndo,
+    resetLocalCard,
+    restoreDeletedItem,
+    revertDailyQueueComplete,
+    saveForLater,
+    setPinnedStudyCard,
+    streamCardStorageKey,
+  ]);
+
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
     setHasNavigated(true);
@@ -1042,6 +1139,7 @@ export function StudyStream() {
     stopAllAudio();
     setCardMenuOpen(false);
     setLastSkippedUndo(null);
+    setLastDeletedUndo(null);
     const unsavedId = currentItem.id;
     setPinnedStudyCard(streamCardStorageKey, unsavedId);
     removeFromSavedForLater(unsavedId);
@@ -1079,6 +1177,10 @@ export function StudyStream() {
   }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
 
   const handleUndo = useCallback(() => {
+    if (lastDeletedUndo) {
+      handleUndoDelete();
+      return;
+    }
     if (lastSkippedUndo) {
       handleUndoSkip();
       return;
@@ -1109,9 +1211,11 @@ export function StudyStream() {
     setPinnedStudyCard(targetSlot, undoneId);
   }, [
     focusUnitId,
+    handleUndoDelete,
     handleUndoSkip,
     langFilter,
     lastCounterUndo,
+    lastDeletedUndo,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
@@ -1206,7 +1310,7 @@ export function StudyStream() {
       }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (!askOpen && (lastSkippedUndo || lastRepUndo)) {
+        if (!askOpen && (lastDeletedUndo || lastSkippedUndo || lastRepUndo)) {
           e.preventDefault();
           handleUndo();
         }
@@ -1217,7 +1321,7 @@ export function StudyStream() {
 
       if (
         e.key.toLowerCase() === "z" &&
-        (lastSkippedUndo || lastRepUndo) &&
+        (lastDeletedUndo || lastSkippedUndo || lastRepUndo) &&
         !askOpen
       ) {
         e.preventDefault();
@@ -1277,6 +1381,7 @@ export function StudyStream() {
     handleUndo,
     isCounterCloze,
     pendingAdvance,
+    lastDeletedUndo,
     lastRepUndo,
     lastSkippedUndo,
     revealed,
@@ -1522,7 +1627,7 @@ export function StudyStream() {
         onStartTomorrow={() => {
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
-        canUndo={Boolean(lastSkippedUndo || lastRepUndo)}
+        canUndo={Boolean(lastDeletedUndo || lastSkippedUndo || lastRepUndo)}
         onUndo={handleUndo}
       />
     );
@@ -2493,6 +2598,32 @@ export function StudyStream() {
                       <span>{locale === "pt" ? "Editar" : "Edit"}</span>
                     </button>
                   )}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleDeleteCurrent}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-left text-xs font-medium text-[var(--nook-danger)] transition-colors hover:bg-[var(--nook-danger-soft)]"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                      </svg>
+                      <span>{locale === "pt" ? "Excluir" : "Delete"}</span>
+                    </button>
+                  )}
                 </div>
               )}
               </div>
@@ -3359,7 +3490,7 @@ export function StudyStream() {
       )}
 
       {/* Bottom row outside the card: subtle Undo arrow (left) */}
-      {(lastSkippedUndo || lastRepUndo) && (
+      {(lastDeletedUndo || lastSkippedUndo || lastRepUndo) && (
         <div className="flex items-center pt-0.5">
           <button
             type="button"

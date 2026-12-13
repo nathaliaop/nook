@@ -317,6 +317,8 @@ interface NookContextValue {
   removeFromSavedForLater: (itemId: string) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
+  deleteItem: (itemId: string) => void;
+  restoreDeletedItem: (itemId: string) => void;
   toggleUnitStudied: (
     unitId: string,
     studied: boolean,
@@ -1263,6 +1265,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [remoteUnits, uiLocale]
   );
 
+  const deletedItemIdSet = useMemo(
+    () => new Set(state.settings.deletedItemIds ?? []),
+    [state.settings.deletedItemIds]
+  );
+
   const allItems = useMemo(() => {
     void ptItemsReady;
     const validUnitIds = new Set(units.map((u) => u.id));
@@ -1272,8 +1279,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds),
       ...bundledReader,
       ...state.extraItems,
-    ].map((item) => localizeStudyItem(item, uiLocale));
-  }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady]);
+    ]
+      .filter((item) => !deletedItemIdSet.has(item.id))
+      .map((item) => localizeStudyItem(item, uiLocale));
+  }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady, deletedItemIdSet]);
+
+  const activeKoreaderCards = useMemo(
+    () =>
+      deletedItemIdSet.size > 0
+        ? koreaderCards.filter((card) => !deletedItemIdSet.has(card.external_id))
+        : koreaderCards,
+    [koreaderCards, deletedItemIdSet]
+  );
 
   const koreaderEnabled = state.settings.koreaderSync?.enabled ?? true;
 
@@ -1346,7 +1363,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const koreaderBuckets = isAdmin
         ? partitionKoreaderStudyItems({
-            cards: koreaderCards,
+            cards: activeKoreaderCards,
             koreaderSync: state.settings.koreaderSync,
             langFilter: targetFilter,
             reviewStates: state.reviewStates,
@@ -1415,7 +1432,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     clientNow,
     dailyNewCards,
     isAdmin,
-    koreaderCards,
+    activeKoreaderCards,
     uiLocale,
   ]);
 
@@ -2461,6 +2478,83 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: new Date().toISOString(),
         kind: "upsert_reviews",
         reviews: [nextRev],
+      },
+    ]);
+  };
+
+  const deleteItem = (itemId: string) => {
+    const cleanId = itemId.trim();
+    if (!cleanId) return;
+    const prev = stateRef.current;
+    const existingDeleted = prev.settings.deletedItemIds ?? [];
+    if (existingDeleted.includes(cleanId)) return;
+
+    const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
+    const nextDeleted = [...existingDeleted, cleanId];
+    const nextSaved = removeSavedForLaterForDate(prev.settings.savedForLater, cleanId, activeDate);
+    const savedChanged =
+      (prev.settings.savedForLater?.ids.length ?? 0) !== (nextSaved?.ids.length ?? 0) ||
+      prev.settings.savedForLater?.date !== nextSaved?.date;
+
+    const nextSettings: UserSettings = {
+      ...prev.settings,
+      deletedItemIds: nextDeleted,
+    };
+    if (nextSaved) {
+      nextSettings.savedForLater = nextSaved;
+    } else {
+      delete nextSettings.savedForLater;
+    }
+
+    const nextState: NookStoreState = {
+      ...prev,
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["saved_for_later"],
+        savedForLaterField: savedChanged ? ["deletedItemIds", "savedForLater"] : "deletedItemIds",
+      },
+    ]);
+  };
+
+  const restoreDeletedItem = (itemId: string) => {
+    const cleanId = itemId.trim();
+    if (!cleanId) return;
+    const prev = stateRef.current;
+    const existingDeleted = prev.settings.deletedItemIds ?? [];
+    if (!existingDeleted.includes(cleanId)) return;
+
+    const nextDeleted = existingDeleted.filter((id) => id !== cleanId);
+    const nextSettings: UserSettings = { ...prev.settings };
+    if (nextDeleted.length > 0) {
+      nextSettings.deletedItemIds = nextDeleted;
+    } else {
+      delete nextSettings.deletedItemIds;
+    }
+
+    const nextState: NookStoreState = {
+      ...prev,
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: new Date().toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["saved_for_later"],
+        savedForLaterField: "deletedItemIds",
       },
     ]);
   };
@@ -4131,6 +4225,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         removeFromSavedForLater,
         setPinnedStudyCard,
         editItem,
+        deleteItem,
+        restoreDeletedItem,
         toggleUnitStudied,
         setUnitMode,
         toggleDefiLessonStudied,
@@ -4167,7 +4263,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUser,
         aiAllowed,
         isAdmin,
-        koreaderCards,
+        koreaderCards: activeKoreaderCards,
         isBirthdayBoostActive,
         docsSyncAvailable,
         weeklyDocSyncEligible,

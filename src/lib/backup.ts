@@ -11,6 +11,7 @@ import {
 } from "@/lib/language-settings";
 import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
+  sanitizeDeletedItemIds,
   sanitizePinnedStudyCards,
   sanitizePriorityLessonId,
   sanitizeSavedForLaterState,
@@ -330,6 +331,7 @@ export function parseBackupPayload(
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
   const askLogs = sanitizeAskLogs(rawSettings.askLogs);
+  const deletedItemIds = sanitizeDeletedItemIds(rawSettings.deletedItemIds);
 
   const settings: UserSettings = {
     theme:
@@ -387,6 +389,7 @@ export function parseBackupPayload(
       ? { studyCalendar: sanitizeStudyCalendarLog(rawSettings.studyCalendar) }
       : {}),
     ...(askLogs && askLogs.length > 0 ? { askLogs } : {}),
+    ...(deletedItemIds ? { deletedItemIds } : {}),
   };
 
   const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)

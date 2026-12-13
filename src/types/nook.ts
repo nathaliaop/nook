@@ -435,6 +435,8 @@ export interface UserSettings {
   studyCalendar?: StudyCalendarLog;
   /** Auto-logged recent Ask nook chats (last 30) plus starred favorites kept indefinitely. */
   askLogs?: AskLogEntry[];
+  /** Study item IDs deleted by the learner from the UI (synced across devices; restorable via Undo). */
+  deletedItemIds?: string[];
 }
 
 export interface EssayDraftEntry {

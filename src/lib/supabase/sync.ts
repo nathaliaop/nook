@@ -808,6 +808,9 @@ export async function loadOrBootstrapCloudState(
         deskDrafts: decodedSaved
           ? mergeDeskDrafts(localState.settings.deskDrafts, decodedSaved.deskDrafts)
           : localState.settings.deskDrafts,
+        deletedItemIds: decodedSaved
+          ? decodedSaved.deletedItemIds
+          : localState.settings.deletedItemIds,
         weeklyDocSync:
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
@@ -1211,7 +1214,14 @@ export async function upsertUserSettings(
       | "pinnedStudyCards"
       | "priorityLessonId"
       | "deskDrafts"
-      | Array<"savedForLater" | "pinnedStudyCards" | "priorityLessonId" | "deskDrafts">;
+      | "deletedItemIds"
+      | Array<
+          | "savedForLater"
+          | "pinnedStudyCards"
+          | "priorityLessonId"
+          | "deskDrafts"
+          | "deletedItemIds"
+        >;
     replaceStudyCalendarDate?: string;
   }
 ) {
@@ -1237,7 +1247,8 @@ export async function upsertUserSettings(
       settings.savedForLater,
       settings.pinnedStudyCards,
       settings.priorityLessonId,
-      settings.deskDrafts
+      settings.deskDrafts,
+      settings.deletedItemIds
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
@@ -1265,7 +1276,7 @@ export async function upsertUserSettings(
 
     // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
     // before updating so an unsynced second device never clobbers same-day entries
-    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId vs deskDrafts).
+    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
     const needCalendarMerge = "study_calendar" in partialRow;
     const needSavedMerge =
       "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
@@ -1323,11 +1334,15 @@ export async function upsertUserSettings(
               const nextDrafts = fields.has("deskDrafts")
                 ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
                 : cloudDecoded.deskDrafts;
+              const nextDeleted = fields.has("deletedItemIds")
+                ? settings.deletedItemIds
+                : cloudDecoded.deletedItemIds;
               partialRow.saved_for_later = encodeSavedForLaterForDb(
                 nextSaved,
                 nextPinned,
                 nextPriority,
-                nextDrafts
+                nextDrafts,
+                nextDeleted
               );
             }
           }

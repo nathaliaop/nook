@@ -74,16 +74,22 @@ export function sanitizePriorityLessonId(raw: unknown): string | undefined {
   return trimmed;
 }
 
+export function sanitizeDeletedItemIds(raw: unknown): string[] | undefined {
+  const ids = dedupeIds(raw).filter((id) => id.length <= 160);
+  return ids.length > 0 ? ids : undefined;
+}
+
 /**
- * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, and optional `deskDrafts`
- * inside the existing `user_settings.saved_for_later` JSONB column without requiring a DB migration.
- * Remains 100% backward compatible with `{ date, ids }` payloads.
+ * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, optional `deskDrafts`,
+ * and optional `deletedItemIds` inside the existing `user_settings.saved_for_later` JSONB column
+ * without requiring a DB migration. Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
   savedForLater?: SavedForLaterState,
   pinnedStudyCards?: Record<string, string>,
   priorityLessonId?: string,
-  deskDrafts?: DeskDraftsState
+  deskDrafts?: DeskDraftsState,
+  deletedItemIds?: string[]
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (savedForLater && savedForLater.ids.length > 0) {
@@ -102,6 +108,10 @@ export function encodeSavedForLaterForDb(
   if (cleanDrafts) {
     payload.deskDrafts = cleanDrafts;
   }
+  const cleanDeleted = sanitizeDeletedItemIds(deletedItemIds);
+  if (cleanDeleted) {
+    payload.deletedItemIds = cleanDeleted;
+  }
   return payload;
 }
 
@@ -110,6 +120,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   pinnedStudyCards?: Record<string, string>;
   priorityLessonId?: string;
   deskDrafts?: DeskDraftsState;
+  deletedItemIds?: string[];
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
@@ -124,11 +135,16 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizeDeskDrafts((raw as { deskDrafts?: unknown }).deskDrafts)
       : undefined;
+  const deletedItemIds =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizeDeletedItemIds((raw as { deletedItemIds?: unknown }).deletedItemIds)
+      : undefined;
   return {
     savedForLater,
     pinnedStudyCards,
     ...(priorityLessonId ? { priorityLessonId } : {}),
     ...(deskDrafts ? { deskDrafts } : {}),
+    ...(deletedItemIds ? { deletedItemIds } : {}),
   };
 }
 

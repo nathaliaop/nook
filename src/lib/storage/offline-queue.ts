@@ -16,7 +16,8 @@ export type SavedForLaterPackedField =
   | "savedForLater"
   | "pinnedStudyCards"
   | "priorityLessonId"
-  | "deskDrafts";
+  | "deskDrafts"
+  | "deletedItemIds";
 
 export type OfflineMutation =
   | { id: string; createdAt: string; kind: "upsert_reviews"; reviews: ReviewState[] }
