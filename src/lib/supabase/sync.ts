@@ -409,7 +409,9 @@ export function selectCloudDailyEffort(
           Number(rawYesterdayRow?.effort_points ?? 0),
           Number(rawTodayRow?.effort_points ?? 0)
         ),
-        daily_stage_awarded: Boolean(rawTodayRow?.daily_stage_awarded),
+        daily_stage_awarded: Boolean(
+          rawYesterdayRow?.daily_stage_awarded || rawTodayRow?.daily_stage_awarded
+        ),
       }
     : rawYesterdayRow;
 
@@ -628,7 +630,9 @@ export async function loadOrBootstrapCloudState(
         Number(rawYesterdayEffortRow?.effort_points ?? 0),
         Number(rawTodayEffortRow.effort_points ?? 0)
       ),
-      dailyStageAwarded: Boolean(rawTodayEffortRow.daily_stage_awarded),
+      dailyStageAwarded: Boolean(
+        rawYesterdayEffortRow?.daily_stage_awarded || rawTodayEffortRow.daily_stage_awarded
+      ),
     };
     const clearedToday: DailyEffortState = {
       studyDate: today,
@@ -1965,31 +1969,43 @@ export async function fetchInitialAskLogs(
   userId: string,
   recentLimit = LOCAL_CACHE_RECENT_ASK_LOGS
 ): Promise<{ logs: AskLogEntry[]; hasMoreOlder: boolean; tableAvailable: boolean }> {
-  const [starredRes, recentRes] = await Promise.all([
-    supabase
-      .from("user_ask_logs")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("starred", true)
-      .order("updated_at", { ascending: false }),
-    supabase
-      .from("user_ask_logs")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("starred", false)
-      .order("updated_at", { ascending: false })
-      .limit(recentLimit + 1),
-  ]);
-
-  if (starredRes.error || recentRes.error) {
-    const err = starredRes.error ?? recentRes.error;
+  let starredRows: DbAskLogRow[];
+  let recentRes: { data: unknown; error: unknown };
+  try {
+    [starredRows, recentRes] = await Promise.all([
+      fetchAllPagedRows<DbAskLogRow>((from, to) =>
+        supabase
+          .from("user_ask_logs")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("starred", true)
+          .order("updated_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, to)
+      ),
+      supabase
+        .from("user_ask_logs")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("starred", false)
+        .order("updated_at", { ascending: false })
+        .limit(recentLimit + 1),
+    ]);
+  } catch (err) {
     if (isMissingRelationError(err)) {
       return { logs: [], hasMoreOlder: false, tableAvailable: false };
     }
     throw err;
   }
 
-  const starredEntries = ((starredRes.data ?? []) as DbAskLogRow[])
+  if (recentRes.error) {
+    if (isMissingRelationError(recentRes.error)) {
+      return { logs: [], hasMoreOlder: false, tableAvailable: false };
+    }
+    throw recentRes.error;
+  }
+
+  const starredEntries = starredRows
     .map(mapDbAskLogRow)
     .filter((e): e is AskLogEntry => e !== null);
 

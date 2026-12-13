@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   extractArticleFromHtml,
+  extractArticleFromPlainText,
   isSafePublicHttpUrl,
 } from "@/lib/article-extract";
 
@@ -179,7 +180,9 @@ export async function POST(req: Request) {
     }
 
     const rawText = await readBoundedText(res, MAX_HTML_BYTES);
-    const extracted = extractArticleFromHtml(rawText, currentUrl.toString());
+    const extracted = contentType.includes("text/plain")
+      ? extractArticleFromPlainText(rawText, currentUrl.toString())
+      : extractArticleFromHtml(rawText, currentUrl.toString());
 
     if (!extracted.body || extracted.paragraphs.length === 0) {
       return NextResponse.json(

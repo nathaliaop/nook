@@ -744,24 +744,41 @@ export function StudyStream() {
     return () => clearTimeout(timer);
   }, [advance, pendingAdvance]);
 
+  const prevItemIdRef = useRef<string | null>(currentItem?.id ?? null);
   useEffect(() => {
-    if (!currentItem || !isTypedInputCard(currentItem)) return;
-    const savedDraft = readStudyInputDraft(currentItem.id);
-    if (!savedDraft) return;
+    const nextId = currentItem?.id ?? null;
+    const itemChanged = prevItemIdRef.current !== nextId;
+    prevItemIdRef.current = nextId;
+    const savedDraft =
+      currentItem && isTypedInputCard(currentItem)
+        ? readStudyInputDraft(currentItem.id)
+        : "";
+    if (!itemChanged && !savedDraft) return;
+    if (itemChanged) {
+      evalAbortRef.current?.abort();
+      evalAbortRef.current = null;
+      stopAllAudio();
+    }
     let cancelled = false;
     queueMicrotask(() => {
-      if (!cancelled) {
+      if (cancelled) return;
+      if (itemChanged) {
+        resetLocalCard();
+        if (savedDraft) {
+          setTextInput(savedDraft);
+        }
+      } else if (savedDraft) {
         setTextInput((prev) => (prev === "" ? savedDraft : prev));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [currentItem]);
+  }, [currentItem, resetLocalCard]);
 
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
-      if (!currentItem) return;
+      if (!currentItem || pendingAdvance) return;
       clearStudyInputDraft(currentItem.id);
       captureSessionQueueOrder();
       clearThread(getStudyThreadKey(currentItem.id));
@@ -844,6 +861,7 @@ export function StudyStream() {
       focusUnitId,
       locale,
       nowMs,
+      pendingAdvance,
       recordRep,
       regularQueue.length,
       visibleSavedItems.length,
@@ -1228,7 +1246,7 @@ export function StudyStream() {
         return;
       }
 
-      if (isTapReveal && revealed) {
+      if (isTapReveal && revealed && !pendingAdvance) {
         if (e.key === "ArrowLeft") {
           e.preventDefault();
           handleGrade(false);
@@ -1241,7 +1259,7 @@ export function StudyStream() {
         }
       }
 
-      if (e.key === "Enter" && isAutoGraded && revealed) {
+      if (e.key === "Enter" && isAutoGraded && revealed && !pendingAdvance) {
         e.preventDefault();
         handleContinueAutoGraded();
       }
@@ -1258,6 +1276,7 @@ export function StudyStream() {
     handleGrade,
     handleUndo,
     isCounterCloze,
+    pendingAdvance,
     lastRepUndo,
     lastSkippedUndo,
     revealed,
@@ -2504,7 +2523,7 @@ export function StudyStream() {
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}-${locale}`}
+                  key={`${currentItem.id}-${cardStep}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}-${locale}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
@@ -3297,15 +3316,17 @@ export function StudyStream() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        disabled={Boolean(pendingAdvance)}
                         onClick={() => handleGrade(false)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-danger-soft)] px-5 py-2 text-xs font-semibold text-[var(--nook-danger)] hover:opacity-90 disabled:opacity-50"
                       >
                         <span>{t.common.wrong}</span>
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(pendingAdvance)}
                         onClick={() => handleGrade(true)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
                       >
                         <span>{t.common.right}</span>
                       </button>
@@ -3313,8 +3334,9 @@ export function StudyStream() {
                   ) : (
                     <button
                       type="button"
+                      disabled={Boolean(pendingAdvance)}
                       onClick={handleContinueAutoGraded}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
                     >
                       <span>{t.common.continue}</span>
                       <kbd className="hidden font-mono text-[10px] font-normal opacity-65 sm:inline">

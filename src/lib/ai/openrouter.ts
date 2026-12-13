@@ -84,13 +84,23 @@ export function parseAiJson<T>(raw: string): T {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
+  const ensureObject = (value: unknown): T => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("Invalid JSON response from AI model.");
+    }
+    return value as T;
+  };
   try {
-    return JSON.parse(stripped) as T;
+    return ensureObject(JSON.parse(stripped));
   } catch {
     const firstBrace = stripped.indexOf("{");
     const lastBrace = stripped.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace > firstBrace) {
-      return JSON.parse(stripped.slice(firstBrace, lastBrace + 1)) as T;
+      try {
+        return ensureObject(JSON.parse(stripped.slice(firstBrace, lastBrace + 1)));
+      } catch {
+        // Fall through to unified error below
+      }
     }
     throw new Error("Invalid JSON response from AI model.");
   }
@@ -1007,17 +1017,27 @@ export async function gradeWeeklyComposition(params: {
       });
       const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
 
+      const rawKanaFlags = Array.isArray(parsed.kanaForLearnedKanji)
+        ? parsed.kanaForLearnedKanji
+        : [];
       const filteredKanaFlags =
         params.language === "JP"
           ? studiedKanjiProvided
             ? filterKanaFlagsToStudiedKanji({
-                flags: parsed.kanaForLearnedKanji ?? [],
+                flags: rawKanaFlags,
                 essayText: params.essayText,
                 studiedKanji: studiedKanjiSet,
                 unitCodeMap: mergedUnitCodeMap,
               })
-            : (parsed.kanaForLearnedKanji ?? []).filter(
-                (f) => Boolean(f.kana?.trim() && f.kanji?.trim())
+            : rawKanaFlags.filter(
+                (f) =>
+                  Boolean(
+                    f &&
+                      typeof f.kana === "string" &&
+                      f.kana.trim() &&
+                      typeof f.kanji === "string" &&
+                      f.kanji.trim()
+                  )
               )
           : [];
 
@@ -1031,17 +1051,27 @@ export async function gradeWeeklyComposition(params: {
         fallbackOverall
       );
 
+      const safePatternsUsed = Array.isArray(parsed.patternsUsed)
+        ? parsed.patternsUsed.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+        : [];
+      const safeKanjiUsed = Array.isArray(parsed.kanjiUsed)
+        ? parsed.kanjiUsed.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [];
+
       return {
         accuracyScore: computeWeightedEssayScore(aspectScores, params.language),
         aspectScores,
         naturalnessSummary:
-          parsed.naturalnessSummary ??
-          (isPt ? "Texto claro e natural." : "Clear, natural writing."),
+          typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim()
+            ? parsed.naturalnessSummary
+            : isPt
+              ? "Texto claro e natural."
+              : "Clear, natural writing.",
         corrections: sanitizeEssayCorrections(parsed.corrections),
-        patternsUsed: parsed.patternsUsed ?? [],
+        patternsUsed: safePatternsUsed,
         kanjiUsed:
           params.language === "JP"
-            ? Array.from(new Set([...(parsed.kanjiUsed ?? []), ...deterministicKanji]))
+            ? Array.from(new Set([...safeKanjiUsed, ...deterministicKanji]))
             : [],
         kanaForLearnedKanji: filteredKanaFlags,
       };
@@ -1180,9 +1210,26 @@ export async function extractDocItemsFromBlocks(params: {
   }>(raw);
 
   const items: StudyItem[] = [];
-  for (const [idx, entry] of (parsed.items ?? []).entries()) {
-    if (!entry.word || !entry.meaning) continue;
-    const hash = entry.blockHash || params.blocks[0].hash;
+  const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+  for (const [idx, entry] of rawItems.entries()) {
+    if (!entry || typeof entry !== "object") continue;
+    const word = typeof entry.word === "string" ? entry.word.trim() : "";
+    const meaning = typeof entry.meaning === "string" ? entry.meaning.trim() : "";
+    if (!word || !meaning) continue;
+    const reading = typeof entry.reading === "string" ? entry.reading.trim() : "";
+    const exampleSentence =
+      typeof entry.exampleSentence === "string" && entry.exampleSentence.trim()
+        ? entry.exampleSentence.trim()
+        : word;
+    const exampleEnglish =
+      typeof entry.exampleEnglish === "string" && entry.exampleEnglish.trim()
+        ? entry.exampleEnglish.trim()
+        : meaning;
+    const askHint = typeof entry.askHint === "string" ? entry.askHint.trim() : "";
+    const hash =
+      typeof entry.blockHash === "string" && entry.blockHash.trim()
+        ? entry.blockHash.trim()
+        : params.blocks[0].hash;
     items.push({
       id: `doc-${params.docKind}-${hash}-${idx}`,
       unitId: params.defaultUnitId,
@@ -1191,13 +1238,13 @@ export async function extractDocItemsFromBlocks(params: {
       isQuickEligible: true,
       sourceRef: `Google Docs (${params.docKind})`,
       payload: {
-        word: entry.word.trim(),
-        reading: (entry.reading ?? "").trim(),
-        meaning: entry.meaning.trim(),
-        contextSentence: (entry.exampleSentence ?? entry.word).trim(),
-        exampleSentence: (entry.exampleSentence ?? entry.word).trim(),
-        exampleEnglish: (entry.exampleEnglish ?? entry.meaning).trim(),
-        ...(entry.askHint ? { askHint: entry.askHint.trim() } : {}),
+        word,
+        reading,
+        meaning,
+        contextSentence: exampleSentence,
+        exampleSentence,
+        exampleEnglish,
+        ...(askHint ? { askHint } : {}),
       },
     });
   }

@@ -46,10 +46,10 @@ export function upsertAskLogEntry(
 
   const nextItem: AskLogEntry = {
     id: entry.id,
-    threadKey: entry.threadKey,
+    threadKey: existing?.threadKey || entry.threadKey,
     title: existing?.title || entry.title,
-    language: entry.language,
-    contextLabel: entry.contextLabel,
+    language: existing?.language ?? entry.language,
+    contextLabel: existing?.contextLabel || entry.contextLabel,
     starred: existing?.starred ?? false,
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,

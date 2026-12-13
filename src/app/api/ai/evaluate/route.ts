@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     const result = await evaluateProductionAnswer(body);
     return NextResponse.json(result);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Dados da resposta inválidos." : "Invalid answer payload." },
         { status: 400 }

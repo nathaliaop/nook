@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     const translated = await translateReadingArticle(body);
     return NextResponse.json(translated);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Pedido de tradução inválido." : "Invalid translation request." },
         { status: 400 }

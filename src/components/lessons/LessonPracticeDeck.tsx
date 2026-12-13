@@ -188,6 +188,7 @@ export function LessonPracticeDeck({
   const [filter, setFilter] = useState<PracticeFilter>("all");
   const [deck, setDeck] = useState<StudyItem[]>(() => [...items]);
   const [index, setIndex] = useState(0);
+  const [deckRevision, setDeckRevision] = useState(0);
   const [completed, setCompleted] = useState(false);
 
   // Reconcile deck when incoming items change (e.g. async aiAllowed hydration or canListen toggle)
@@ -255,6 +256,29 @@ export function LessonPracticeDeck({
     () => (rawCurrentItem ? resolveExerciseVariant(rawCurrentItem, undefined, 0) : null),
     [rawCurrentItem]
   );
+
+  const prevCurrentItemIdRef = useRef<string | null>(rawCurrentItem?.id ?? null);
+  useEffect(() => {
+    const nextId = rawCurrentItem?.id ?? null;
+    if (prevCurrentItemIdRef.current !== nextId) {
+      prevCurrentItemIdRef.current = nextId;
+      evalAbortRef.current?.abort();
+      evalAbortRef.current = null;
+      stopAllAudio();
+      queueMicrotask(() => {
+        setEvaluating(false);
+        setRevealed(false);
+        setContextPeeked(false);
+        setSelectedNuance(null);
+        setTextInput("");
+        setEvalResult(null);
+        setEvalError(null);
+        setParticleHint(null);
+        setShownFurigana({});
+      });
+    }
+  }, [rawCurrentItem?.id]);
+
   const currentUnit = (currentItem ? unitById?.get(currentItem.unitId) : undefined) ?? unit;
   const currentUnitId = currentUnit?.id ?? currentItem?.unitId ?? "practice";
   const currentUnitCode = currentUnit?.code ?? currentItem?.unitId ?? "";
@@ -272,6 +296,7 @@ export function LessonPracticeDeck({
     setFilter(nextFilter);
     setDeck(doShuffle ? shuffleItems(filtered) : filtered);
     setIndex(0);
+    setDeckRevision((r) => r + 1);
     setCompleted(false);
     resetCardUi();
   };
@@ -364,6 +389,7 @@ export function LessonPracticeDeck({
   const handleTypedInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
+    if (revealed) return;
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -638,7 +664,7 @@ export function LessonPracticeDeck({
 
           {currentItem.exerciseType === "kanji" ? (
             <KanjiCanvas
-              key={`${currentItem.id}-${index}`}
+              key={`${currentItem.id}-${index}-${deckRevision}`}
               payload={currentItem.payload as KanjiPayload}
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
@@ -646,7 +672,7 @@ export function LessonPracticeDeck({
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
-              key={`${currentItem.id}-${index}`}
+              key={`${currentItem.id}-${index}-${deckRevision}`}
               language={currentItem.language}
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedKanji}
@@ -657,7 +683,7 @@ export function LessonPracticeDeck({
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${index}-${locale}`}
+                  key={`${currentItem.id}-${index}-${deckRevision}-${locale}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
@@ -1000,6 +1026,7 @@ export function LessonPracticeDeck({
                             autoCorrect="off"
                             autoCapitalize="none"
                             spellCheck={false}
+                            readOnly={revealed}
                             value={textInput}
                             onChange={handleTypedInputChange}
                             onKeyDown={(e) => {
@@ -1161,6 +1188,7 @@ export function LessonPracticeDeck({
                         autoCorrect="off"
                         autoCapitalize="none"
                         spellCheck={false}
+                        readOnly={revealed}
                         value={textInput}
                         onChange={handleTypedInputChange}
                         onPaste={answerLimitWarning.handlePaste}

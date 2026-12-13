@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     const grading = await gradeWeeklyComposition(body);
     return NextResponse.json(grading);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Dados da redação inválidos." : "Invalid essay payload." },
         { status: 400 }

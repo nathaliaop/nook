@@ -25,13 +25,18 @@ export async function GET(request: Request) {
     }
   }
 
+  let authFailed = false;
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     if (code) {
-      const { data } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) {
+        authFailed = true;
+      }
       const session = data?.session;
       const user = session?.user;
       if (
+        !error &&
         user?.email &&
         session?.provider_token &&
         isEmailAdmin(user.email, process.env.ADMIN_EMAILS)
@@ -60,9 +65,16 @@ export async function GET(request: Request) {
         }
       }
     } else if (tokenHash && type) {
-      await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+      if (error) {
+        authFailed = true;
+      }
     }
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  const redirectUrl = new URL(`${origin}${next}`);
+  if (authFailed) {
+    redirectUrl.searchParams.set("auth_error", "callback_failed");
+  }
+  return NextResponse.redirect(redirectUrl.toString());
 }

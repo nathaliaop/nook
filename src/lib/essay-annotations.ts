@@ -44,9 +44,9 @@ function smallLevenshtein(a: string, b: string): number {
 const NATURALNESS_NOTE_RE =
   /\b(natural|idiomatic|phrasing|phrase|smoother|native|fluency|awkward|literal|soaria|mais natural|fluidez|expressão|expressao|nativo|coloquial)\b/i;
 const AGREEMENT_NOTE_RE =
-  /\b(gender|masculine|feminine|singular|plural|agreement|accord|gênero|genero|masculino|feminino|concordânci|concordanci)\b/i;
+  /\b(gender|masculine|feminine|singular|plural|agreement|accord|gênero|genero|masculino|feminino|concordânci[a-zà-ÿ]*|concordanci[a-zà-ÿ]*)\b/i;
 const SPELLING_NOTE_RE =
-  /\b(spell|spelling|typo|misspell|orthograph|ortograf|grafia|escrita|digitaç|digitac)\b/i;
+  /\b(spell|spelling|typo|misspell[a-z]*|orthograph[a-zà-ÿ]*|ortograf[a-zà-ÿ]*|grafia|escrita|digitaç[a-zà-ÿ]*|digitac[a-zà-ÿ]*)\b/i;
 
 /**
  * Every essay correction category includes a concise explanatory note in its popover.
@@ -67,7 +67,12 @@ export function resolveEssayCorrectionCategory(correction: {
 }): EssayCorrectionCategory {
   const orig = correction.original.normalize("NFC").trim();
   const sugg = correction.suggestion.normalize("NFC").trim();
-  if (orig && sugg && orig !== sugg && stripDiacriticsLower(orig) === stripDiacriticsLower(sugg)) {
+  if (
+    orig &&
+    sugg &&
+    orig.toLowerCase() !== sugg.toLowerCase() &&
+    stripDiacriticsLower(orig) === stripDiacriticsLower(sugg)
+  ) {
     return "accent";
   }
 

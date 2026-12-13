@@ -660,6 +660,7 @@ function LessonRecapContent() {
   const [selectedKanjiIdx, setSelectedKanjiIdx] = useState(0);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string | null } | null>(null);
 
+  const practiceParam = searchParams.get("practice");
   useEffect(() => {
     const syncPractice = () => {
       const active = new URLSearchParams(window.location.search).get("practice") === "1";
@@ -669,7 +670,7 @@ function LessonRecapContent() {
     syncPractice();
     window.addEventListener("popstate", syncPractice);
     return () => window.removeEventListener("popstate", syncPractice);
-  }, []);
+  }, [practiceParam]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

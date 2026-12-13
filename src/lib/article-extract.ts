@@ -43,7 +43,7 @@ export function isSafePublicHttpUrl(raw: string): URL | null {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return null;
   }
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
   if (!host || !host.includes(".")) return null;
   if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
     return null;
@@ -319,6 +319,37 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
   }
 
   const body = paragraphs.join("\n\n");
+  const detectedLanguage = detectArticleLanguage(`${title}\n${body}`);
+
+  return {
+    title,
+    paragraphs,
+    body,
+    detectedLanguage,
+    sourceHost,
+  };
+}
+
+export function extractArticleFromPlainText(
+  text: string,
+  sourceUrl: string
+): ExtractedArticle {
+  let sourceHost = "";
+  try {
+    sourceHost = new URL(sourceUrl).hostname.replace(/^www\./i, "");
+  } catch {
+    sourceHost = "";
+  }
+
+  const paragraphs = text
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n+/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p.length >= 20)
+    .slice(0, 80);
+
+  const body = paragraphs.join("\n\n");
+  const title = cleanArticleTitle(sourceHost || "Article");
   const detectedLanguage = detectArticleLanguage(`${title}\n${body}`);
 
   return {

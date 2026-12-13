@@ -634,10 +634,15 @@ export function AskDrawer() {
         recorderRef.current = null;
         autoStoppingRef.current = false;
       }
+      sheetDragRef.current = null;
+      mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
       queueMicrotask(() => {
         setRecording(false);
         setRecordingSec(0);
         setEncodingAudio(false);
+        setMicError(null);
+        setDraggingSheet(false);
+        setMobileHeightDvh(DEFAULT_MOBILE_HEIGHT_DVH);
         setShowLogs(false);
         setLogSearch("");
         setMenuLogId(null);
@@ -788,6 +793,7 @@ export function AskDrawer() {
     if (!askOpen || typeof window === "undefined") return;
     const body = document.body;
     const savedScrollY = window.scrollY;
+    const lockedUrl = `${window.location.pathname}${window.location.search}`;
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     const prev = {
       overflow: body.style.overflow,
@@ -817,7 +823,9 @@ export function AskDrawer() {
       body.style.right = prev.right;
       body.style.width = prev.width;
       body.style.paddingRight = prev.paddingRight;
-      window.scrollTo(0, savedScrollY);
+      if (`${window.location.pathname}${window.location.search}` === lockedUrl) {
+        window.scrollTo(0, savedScrollY);
+      }
     };
   }, [askOpen]);
 

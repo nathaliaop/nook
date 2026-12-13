@@ -126,7 +126,11 @@ export async function POST(req: Request) {
     summary?: BackupEmailSummary;
   };
   try {
-    body = (await req.json()) as {
+    const raw = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    body = raw as {
       filename?: unknown;
       content?: unknown;
       uiLocale?: unknown;

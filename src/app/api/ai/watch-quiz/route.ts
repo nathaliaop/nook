@@ -105,7 +105,7 @@ export async function POST(req: Request) {
       keyPhrases: quiz.keyPhrases,
     });
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Pedido de quiz inválido." : "Invalid video quiz request." },
         { status: 400 }

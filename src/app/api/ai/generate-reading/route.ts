@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const story = await generateCustomReading(body);
     return NextResponse.json(story);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Pedido de leitura inválido." : "Invalid reading request." },
         { status: 400 }

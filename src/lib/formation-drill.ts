@@ -27,6 +27,7 @@ const JP_PARTICLE_TYPING_TRAPS: ReadonlyArray<{
 
 function normalizeFrench(text: string): string {
   return text
+    .normalize("NFC")
     .trim()
     .toLowerCase()
     .replace(/[’‘`]/g, "'")
@@ -43,6 +44,7 @@ function stripDiacritics(text: string): string {
 
 function normalizeJapanese(text: string): string {
   const stripped = text
+    .normalize("NFC")
     .trim()
     .replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
   return finalizeJapaneseRomaji(stripped);

@@ -108,7 +108,7 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Pedido de áudio inválido." : "Invalid TTS payload." },
         { status: 400 }

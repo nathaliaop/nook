@@ -273,6 +273,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
   const [quotedText, setQuotedText] = useState<string | null>(null);
+  const [quotedPath, setQuotedPath] = useState<string>(pathname);
+  if (quotedPath !== pathname) {
+    setQuotedPath(pathname);
+    if (quotedText !== null) setQuotedText(null);
+  }
   const threadGenRef = useRef<Record<string, number>>({});
 
   // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
@@ -620,6 +625,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }));
       setActiveLogIdByKey((prev) => ({ ...prev, [activeThreadKey]: entry.id }));
       setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
+      setLoadingByKey((prev) => {
+        if (!prev[activeThreadKey]) return prev;
+        const next = { ...prev };
+        delete next[activeThreadKey];
+        return next;
+      });
+      setLastFailedByKey((prev) => {
+        if (!prev[activeThreadKey]) return prev;
+        const next = { ...prev };
+        delete next[activeThreadKey];
+        return next;
+      });
     },
     [activeThreadKey]
   );
@@ -746,7 +763,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             uiLocale: locale,
           }),
         });
-        const data = (await res.json()) as { answer?: string; error?: string };
+        const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
         if (!res.ok) {
           throw new Error(
@@ -889,7 +906,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             uiLocale: locale,
           }),
         });
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
           transcript?: string;
           answer?: string;
           error?: string;
@@ -1036,7 +1053,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as { answer?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
       if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
       if (!res.ok) {
         throw new Error(

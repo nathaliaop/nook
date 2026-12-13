@@ -829,7 +829,7 @@ export function countChatUserTurns(transcript: string): number {
   if (!transcript) return 0;
   return transcript
     .split(/\r?\n/)
-    .filter((line) => line.startsWith("You: ")).length;
+    .filter((line) => line.startsWith("You: ") || line.startsWith("Você: ")).length;
 }
 
 export function isCompletedChatEntry(entry: {

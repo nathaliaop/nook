@@ -110,7 +110,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(recap);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Dados da conversa inválidos." : "Invalid conversation payload." },
         { status: 400 }

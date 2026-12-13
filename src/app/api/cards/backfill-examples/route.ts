@@ -135,7 +135,9 @@ export async function POST(req: Request) {
       (isFrenchCard(card) ? out?.nativeDefinition?.trim() : null) ||
       card.context?.native_definition?.trim() ||
       null;
-    if (!out?.example?.trim() && !out?.nativeDefinition?.trim()) continue;
+    const hasNewExample = Boolean(out?.example?.trim());
+    const hasNewNativeDef = isFrenchCard(card) && Boolean(out?.nativeDefinition?.trim());
+    if (!hasNewExample && !hasNewNativeDef) continue;
 
     const nextContext = {
       ...(card.context ?? {}),

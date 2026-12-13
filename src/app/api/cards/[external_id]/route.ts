@@ -147,6 +147,7 @@ export async function PUT(req: Request, context: RouteContext) {
       );
       const nextContext = hasContextUpdate
         ? {
+            ...(row.context ?? {}),
             before: row.context?.before ?? null,
             highlight: row.context?.highlight ?? null,
             after: row.context?.after ?? null,

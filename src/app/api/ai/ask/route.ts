@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     const answer = await askNookTutor(body);
     return NextResponse.json({ answer });
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Dados da pergunta inválidos." : "Invalid question payload." },
         { status: 400 }

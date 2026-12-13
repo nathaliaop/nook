@@ -290,7 +290,7 @@ export async function fetchOpenRouterKeyStatus(
     throw new Error(`OpenRouter key lookup failed (${keyRes.status}).`);
   }
 
-  const json = (await keyRes.json()) as {
+  let json: {
     data?: {
       usage?: number | null;
       usage_daily?: number | null;
@@ -298,6 +298,11 @@ export async function fetchOpenRouterKeyStatus(
       usage_monthly?: number | null;
     };
   };
+  try {
+    json = (await keyRes.json()) as typeof json;
+  } catch {
+    throw new Error("OpenRouter key lookup returned invalid JSON.");
+  }
 
   const d = json.data ?? {};
   const keySpentUsd =

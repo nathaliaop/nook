@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
-    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    if (err instanceof z.ZodError) {
       return NextResponse.json(
         { error: isPt ? "Dados de áudio inválidos." : "Invalid audio payload." },
         { status: 400 }
