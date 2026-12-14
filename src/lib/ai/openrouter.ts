@@ -1737,7 +1737,7 @@ export async function defineWordInContext(params: {
     uiLocale: params.uiLocale,
     system: [
       `You are a concise ${targetLang} dictionary helper.`,
-      `Given a tapped word and its sentence context, return its dictionary/lemma form and a brief natural meaning in ${glossLang} (2-6 words max, no fluff).`,
+      `Given a tapped word and its sentence context, return its dictionary/lemma form and the most direct, everyday translation in ${glossLang} (1-5 words; always use the simple single-word equivalent when one exists, e.g. "chin" not "lower part of the face").`,
       "Translate ONLY the tapped word in its sentence context, never the entire sentence.",
       CLEAN_TYPOGRAPHY_RULE,
       params.language === "JP"

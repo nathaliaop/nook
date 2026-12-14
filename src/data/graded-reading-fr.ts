@@ -74,6 +74,7 @@ export const FR_GRADED_READINGS: GradedReadingItem[] = [
         ],
         glossary: [
           { word: "un petit mot", meaning: "a short note, quick message" },
+          { word: "le menton", meaning: "chin" },
           { word: "mettre en confiance", meaning: "to put at ease, reassure" },
           { word: "guetter", meaning: "to watch out for, keep an eye out for" },
           { word: "une gouttière", meaning: "roof gutter" },

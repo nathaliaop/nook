@@ -391,6 +391,7 @@ export const PT_GRADED_READING_OVERLAYS: Record<string, GradedReadingPtOverlay> 
         ],
         glossaryMeanings: [
           "um bilhetinho, um recado curto",
+          "queixo",
           "deixar à vontade, tranquilizar",
           "espreitar, ficar de olho em",
           "uma calha (de telhado)",
