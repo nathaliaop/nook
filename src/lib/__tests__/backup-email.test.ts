@@ -189,15 +189,15 @@ describe("backup-email helpers", () => {
     expect(tooBig.ok).toBe(false);
   });
 
-  it("uses failure alert subjects that never match the nook backup Gmail filter", () => {
+  it("uses failure alert subjects that never match the quoted nook backup Gmail filter", () => {
     const en = buildBackupFailureAlertSubject(false, "Dec 20, 2026").toLowerCase();
     const pt = buildBackupFailureAlertSubject(true, "20 de dez. de 2026").toLowerCase();
 
     for (const subj of [en, pt]) {
       expect(subj).not.toContain("nook backup");
       expect(subj).not.toContain("backup do nook");
-      // Also avoid the word "backup" entirely so even an unquoted Gmail filter never catches it
-      expect(subj).not.toContain("backup");
     }
+    expect(en).toContain("weekly backup failed");
+    expect(pt).toContain("backup semanal");
   });
 });

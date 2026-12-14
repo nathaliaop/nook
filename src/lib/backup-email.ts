@@ -395,14 +395,13 @@ export async function sendBackupEmailViaResend(params: {
 }
 
 /**
- * Intentionally avoids the words "nook backup" / "Backup do nook" (and even "backup")
- * so failure alerts always land in the primary Gmail inbox even if a user's filter
- * was saved without quotes.
+ * Intentionally avoids the exact phrases "nook backup" and "Backup do nook"
+ * so failure alerts bypass the quoted Gmail filter and land in the primary inbox.
  */
 export function buildBackupFailureAlertSubject(isPt: boolean, dateLabel: string): string {
   return isPt
-    ? `Ação necessária: falha no envio semanal do nook (${dateLabel})`
-    : `Action needed: nook weekly snapshot failed (${dateLabel})`;
+    ? `Ação necessária: falha no backup semanal do nook (${dateLabel})`
+    : `Action needed: nook weekly backup failed (${dateLabel})`;
 }
 
 export async function sendBackupFailureAlertEmail(params: {
