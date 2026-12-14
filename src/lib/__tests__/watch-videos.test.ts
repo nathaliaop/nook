@@ -220,8 +220,8 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(fullPasted).toContain("Cette partie est après trois minutes");
   });
 
-  it("validates curated catalog contains only 1 jour, 1 question, Easy French, and TED-Ed videos", () => {
-    expect(CURATED_WATCH_VIDEOS.length).toBeGreaterThanOrEqual(18);
+  it("validates curated catalog contains only 1 jour, 1 question and TED-Ed videos", () => {
+    expect(CURATED_WATCH_VIDEOS.length).toBeGreaterThanOrEqual(14);
     expect(CURATED_WATCH_VIDEOS.filter((v) => v.channel === "TED-Ed").length).toBeGreaterThanOrEqual(4);
 
     const seenIds = new Set<string>();
@@ -238,7 +238,7 @@ describe("Desk Watch video helpers and curated catalog", () => {
       expect(v.startSeconds).toBeUndefined();
       expect(v.endSeconds).toBeUndefined();
 
-      expect(["1 jour, 1 question", "Easy French", "TED-Ed"]).toContain(v.channel);
+      expect(["1 jour, 1 question", "TED-Ed"]).toContain(v.channel);
       expect(v.durationLabel).toMatch(/^\d+ min \d{2}$/);
       expect(v.comprehension).toHaveLength(3);
       for (const q of v.comprehension ?? []) {
