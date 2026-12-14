@@ -786,3 +786,22 @@ describe("Kanji read per-kanji furigana and full-catalog compliance", () => {
     expect(violations).toEqual([]);
   });
 });
+
+describe("Homophone vocab headwords show kanji with furigana", () => {
+  it("writes kana-only homophones like たつ (time) as 経[た]つ", async () => {
+    const { SEED_STUDY_ITEMS } = await import("@/data/curriculum-seed");
+    const expected: Record<string, [string, string]> = {
+      "mnn-34-v-tatsu-time-2ed": ["経つ", "経"],
+      "mnn-17-v-a-cold-33": ["風邪", "風邪"],
+      "mnn-7-v-chopsticks-11": ["箸", "箸"],
+      "mnn-36-v-au-accident-2ed": ["遭う", "遭"],
+    };
+    for (const [id, [word, kanjiPart]] of Object.entries(expected)) {
+      const item = SEED_STUDY_ITEMS.find((i) => i.id === id);
+      const p = item?.payload as { word: string; reading: string };
+      expect(p.word).toBe(word);
+      const segs = segmentWordWithReading(p.word, p.reading, new Set(), undefined, true);
+      expect(segs[0]).toEqual({ text: kanjiPart, furigana: p.reading.slice(0, p.reading.length - (word.length - kanjiPart.length)) });
+    }
+  });
+});

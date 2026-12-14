@@ -107,25 +107,25 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   // 取る / とる (pass/take vs take a holiday vs rob/steal)
   "mnn-14-v-to-take-pass-to-some-8": "塩を取る",
   "mnn-31-v-take-a-holiday-day-o-3": "休みを取る",
-  "mnn-37-v-to-rob-steal-8": "財布をとられる",
+  "mnn-37-v-to-rob-steal-8": "財布を盗られる",
 
   // ひく / 引く (catch a cold vs pull)
-  "mnn-32-v-catch-a-cold-9": "かぜをひく",
+  "mnn-32-v-catch-a-cold-9": "風邪を引く",
   "mnn-23-v-to-pull-3": "レバーを引く",
 
   // かかる (take time/cost money vs phone call comes in)
   "mnn-11-v-to-take-time-cost-mo-2": "時間がかかる",
 
   // Polysemous 2nd-Edition L34-L50 verbs
-  "mnn-34-v-sasu": "傘をさす",
-  "mnn-36-v-au-accident-2ed": "事故にあう",
+  "mnn-34-v-sasu": "傘を差す",
+  "mnn-36-v-au-accident-2ed": "事故に遭う",
   "mnn-37-v-yakeru-37-2ed": "うちが焼ける",
   "mnn-38-v-tsuku-lie-2ed": "うそをつく",
   "mnn-39-v-suit-match-fit-2ed": "服が合う",
   "mnn-40-v-appear-on-exam-2ed": "問題が出る",
   "mnn-42-v-be-paid-bonus-2ed": "ボーナスが出る",
   "mnn-46-v-mnn-46-v-yakeru-2ed": "パンが焼ける",
-  "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶をいれる",
+  "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶を淹れる",
 
   // あと〜 (~ left, in ~ more vs あとで later)
   "mnn-33-v-left-in-more-38": "あと五分",
@@ -134,11 +134,11 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-32-v-enough-sufficient-15": "十分な時間",
 
   // せき (cough vs 席 seat) & 熱 (fever) — [symptom] が出る collocations
-  "mnn-32-v-cough-21": "せきが出る",
+  "mnn-32-v-cough-21": "咳が出る",
   "mnn-17-v-fever-20": "熱が出る",
 
   // たつ (elapse time vs 立つ stand up)
-  "mnn-34-v-tatsu-time-2ed": "三年がたつ",
+  "mnn-34-v-tatsu-time-2ed": "三年が経つ",
 
   // Additional audited homophone / polysemy disambiguations
   "mnn-35-v-saa-35-2ed": "さあ、分かりません",
@@ -146,11 +146,11 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-39-v-also-moreover-2ed": "また、日本語も話せます",
   "mnn-44-v-mnn-44-v-mata-furthermore-2ed": "また、日本語も話せます",
   "mnn-29-v-turn-on-come-on-a-li-3": "電気がつく",
-  "mnn-30-v-put-up-post-paste-1": "ポスターをはる",
-  "mnn-29-v-wipe-16": "テーブルをふく",
-  "mnn-17-v-a-cold-33": "かぜをひく",
+  "mnn-30-v-put-up-post-paste-1": "ポスターを貼る",
+  "mnn-29-v-wipe-16": "テーブルを拭く",
+  "mnn-17-v-a-cold-33": "風邪を引く",
   "mnn-50-v-to-be-humble-equivalen-2": "ここにおります",
-  "mnn-43-v-to-run-out-be-used-up-8": "お金がなくなる",
+  "mnn-43-v-to-run-out-be-used-up-8": "お金が無くなる",
   "mnn-30-v-hang-2": "壁に絵を掛ける",
   "mnn-38-v-to-lock-with-a-key-7": "かぎを掛ける",
   "mnn-49-v-to-sit-on-a-chair-3": "いすに掛ける",
