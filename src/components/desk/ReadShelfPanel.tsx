@@ -831,8 +831,8 @@ export function ReadShelfPanel() {
                 : tab === "read"
                   ? `${t.desk.archive} (${archivedCount})`
                   : isPt
-                    ? `Palavras salvas (${savedWords.length})`
-                    : `Saved words (${savedWords.length})`}
+                    ? `Palavras (${savedWords.length})`
+                    : `Words (${savedWords.length})`}
             </button>
           ))}
         </div>
