@@ -6,6 +6,7 @@ import { useMessages } from "@/i18n/useMessages";
 import {
   getEssayCategoryLabel,
   segmentEssayWithCorrections,
+  splitEssayCorrectionNote,
 } from "@/lib/essay-annotations";
 import type { EssayCorrection, Language } from "@/types/nook";
 
@@ -312,19 +313,37 @@ export function AnnotatedEssayText({
               </svg>
             </button>
           </div>
-          {activeCorrection.note ? (
-            <p
-              className={`mt-1.5 text-[var(--nook-ink-muted)] ${
-                isJp ? "leading-[2]" : "leading-relaxed"
-              }`}
-            >
-              {isJp ? (
-                <RubyText text={activeCorrection.note} showAll />
-              ) : (
-                activeCorrection.note
-              )}
-            </p>
-          ) : (
+          {activeCorrection.note ? (() => {
+            const noteBullets = splitEssayCorrectionNote(activeCorrection.note);
+            if (noteBullets.length >= 2) {
+              return (
+                <ul
+                  className={`mt-1.5 list-disc space-y-1 pl-4 text-[var(--nook-ink-muted)] ${
+                    isJp ? "leading-[1.9]" : "leading-relaxed"
+                  }`}
+                >
+                  {noteBullets.map((item, idx) => (
+                    <li key={idx}>
+                      {isJp ? <RubyText text={item} showAll /> : item}
+                    </li>
+                  ))}
+                </ul>
+              );
+            }
+            return (
+              <p
+                className={`mt-1.5 text-[var(--nook-ink-muted)] ${
+                  isJp ? "leading-[2]" : "leading-relaxed"
+                }`}
+              >
+                {isJp ? (
+                  <RubyText text={activeCorrection.note} showAll />
+                ) : (
+                  activeCorrection.note
+                )}
+              </p>
+            );
+          })() : (
             <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="text-[var(--nook-ink-muted)] line-through">
                 {isJp ? (

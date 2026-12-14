@@ -9,6 +9,7 @@ import {
   sanitizeEssayAspectScores,
   sanitizeEssayCorrections,
   segmentEssayWithCorrections,
+  splitEssayCorrectionNote,
 } from "@/lib/essay-annotations";
 import type { EssayCorrection } from "@/types/nook";
 
@@ -283,5 +284,40 @@ describe("segmentEssayWithCorrections and getUnmatchedEssayCorrections", () => {
         note: "Erro de digitação e ortografia.",
       })
     ).toBe("spelling");
+  });
+});
+
+describe("splitEssayCorrectionNote", () => {
+  it("splits newline-separated bullets and strips leading markers", () => {
+    expect(
+      splitEssayCorrectionNote("- いっしょ needs the small っ\n- りょこう has a short こ\n- Extra の is not needed")
+    ).toEqual([
+      "いっしょ needs the small っ",
+      "りょこう has a short こ",
+      "Extra の is not needed",
+    ]);
+  });
+
+  it("splits 3-clause Oxford-comma lists into scannable bullets", () => {
+    expect(
+      splitEssayCorrectionNote("いっしょ needs the small っ, りょこう has a short こ, and the extra の is not needed.")
+    ).toEqual([
+      "いっしょ needs the small っ",
+      "りょこう has a short こ",
+      "the extra の is not needed.",
+    ]);
+  });
+
+  it("splits multi-sentence notes while keeping single-point notes with commas intact", () => {
+    expect(
+      splitEssayCorrectionNote("Use が after 好き. The particle を does not pair with 好き.")
+    ).toEqual([
+      "Use が after 好き.",
+      "The particle を does not pair with 好き.",
+    ]);
+
+    expect(splitEssayCorrectionNote("In French, use avoir with this verb.")).toEqual([
+      "In French, use avoir with this verb.",
+    ]);
   });
 });

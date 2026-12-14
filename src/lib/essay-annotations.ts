@@ -394,3 +394,61 @@ export function getUnmatchedEssayCorrections(
   }
   return corrections.filter((_, idx) => !matched.has(idx));
 }
+
+const LEADING_BULLET_RE = /^(?:[-•*]|\d+[.)])\s+/;
+const MULTI_CLAUSE_CONJ_RE = /^(?:and|e)\s+/i;
+
+function isSubstantialClause(clause: string): boolean {
+  const trimmed = clause.trim();
+  if (trimmed.length < 10) return false;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return words.length >= 3 || trimmed.length >= 16;
+}
+
+/**
+ * Splits a multi-point essay correction note into clean bullet points for the popover.
+ * - Explicit newline-separated lines (with or without leading `-`/`•`) always become bullets.
+ * - Multi-sentence notes become one bullet per sentence.
+ * - Single-sentence multi-clause lists (e.g. "A needs X, B has Y, and C is not needed.")
+ *   are split into bullets when 3+ substantial clauses are present, while single-point
+ *   notes with a normal comma stay a single paragraph.
+ */
+export function splitEssayCorrectionNote(note: string): string[] {
+  const trimmed = note.trim();
+  if (!trimmed) return [];
+
+  // 1. Explicit newline-separated items
+  if (trimmed.includes("\n")) {
+    const lines = trimmed
+      .split(/\r?\n+/)
+      .map((line) => line.trim().replace(LEADING_BULLET_RE, "").trim())
+      .filter(Boolean);
+    if (lines.length >= 2) return lines;
+  }
+
+  // 2. Multiple sentences (avoiding common abbreviations like e.g., i.e., ex., etc.)
+  const sentences = trimmed
+    .split(/(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr))(?<=[.!?。])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length >= 2 && sentences.every((s) => s.length >= 8)) {
+    return sentences;
+  }
+
+  // 3. Single sentence listing 3+ independent clauses separated by commas + "and"/"e"
+  const rawCommaParts = trimmed.split(/,\s+/).map((p) => p.trim()).filter(Boolean);
+  if (rawCommaParts.length >= 3) {
+    const lastPart = rawCommaParts[rawCommaParts.length - 1];
+    if (MULTI_CLAUSE_CONJ_RE.test(lastPart)) {
+      const cleaned = rawCommaParts.map((part, idx) =>
+        idx === rawCommaParts.length - 1 ? part.replace(MULTI_CLAUSE_CONJ_RE, "").trim() : part
+      );
+      if (cleaned.every(isSubstantialClause)) {
+        return cleaned;
+      }
+    }
+  }
+
+  return [trimmed];
+}
+
