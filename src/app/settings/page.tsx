@@ -1224,6 +1224,16 @@ export default function SettingsPage() {
                       </div>
                     </div>
 
+                    <p className="px-0.5 text-[11px] text-[var(--nook-ink-subtle)]">
+                      {activeTab === "cloud"
+                        ? isPt
+                          ? `Salvo diariamente às ${cloudBackupLocalTime} na nuvem (últimos 30 dias).`
+                          : `Saved daily at ${cloudBackupLocalTime} in the cloud (last 30 days).`
+                        : isPt
+                          ? "Salvo diariamente neste navegador (últimos 7 dias)."
+                          : "Auto-saved daily in this browser (last 7 days)."}
+                    </p>
+
                     <div className="max-h-72 divide-y divide-[var(--nook-border)] overflow-y-auto rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
                       {activeTab === "cloud"
                         ? cloudSnapshots.map((snap) => {
