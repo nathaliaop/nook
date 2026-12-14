@@ -1,8 +1,10 @@
+import { lookup as dnsLookup } from "node:dns/promises";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   extractArticleFromHtml,
   extractArticleFromPlainText,
+  isBlockedIpAddress,
   isSafePublicHttpUrl,
 } from "@/lib/article-extract";
 
@@ -13,6 +15,18 @@ const schema = z.object({
 
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
+
+async function resolvesToPublicIpsOnly(url: URL): Promise<boolean> {
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
+  if (!host) return false;
+  try {
+    const records = await dnsLookup(host, { all: true, verbatim: true });
+    if (!Array.isArray(records) || records.length === 0) return false;
+    return records.every((rec) => !isBlockedIpAddress(rec.address));
+  } catch {
+    return false;
+  }
+}
 
 async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
   if (!res.body) {
@@ -93,6 +107,16 @@ export async function POST(req: Request) {
     let res: Response | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (!(await resolvesToPublicIpsOnly(currentUrl))) {
+        return NextResponse.json(
+          {
+            error: isPt
+              ? "Insira um link público válido começando com https://."
+              : "Please enter a valid public link starting with https://.",
+          },
+          { status: 400 }
+        );
+      }
       const attempt = await fetch(currentUrl.toString(), {
         method: "GET",
         redirect: "manual",

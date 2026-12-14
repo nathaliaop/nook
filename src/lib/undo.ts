@@ -13,7 +13,7 @@ export interface RepUndoSnapshot {
   isRight: boolean;
   createdAtMs: number;
   prevReviewState: ReviewState | undefined;
-  prevUnitStatus: UnitStatus;
+  prevUnitStatus?: UnitStatus;
   prevDailyEffort: DailyEffortState;
   prevGardenActive: GardenActiveState;
   prevGardenBlooms: GardenBloomEvent[];
@@ -48,10 +48,13 @@ export function applyRepUndo(
   return {
     ...currentState,
     reviewStates: nextReviewStates,
-    unitStates: {
-      ...currentState.unitStates,
-      [snapshot.unitId]: snapshot.prevUnitStatus,
-    },
+    unitStates:
+      snapshot.prevUnitStatus !== undefined
+        ? {
+            ...currentState.unitStates,
+            [snapshot.unitId]: snapshot.prevUnitStatus,
+          }
+        : currentState.unitStates,
     settings: restoreSettings
       ? {
           ...currentState.settings,

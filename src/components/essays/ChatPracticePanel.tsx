@@ -453,6 +453,7 @@ export function ChatPracticePanel({
   const [shouldWrapUp, setShouldWrapUp] = useState(false);
 
   const [recording, setRecording] = useState(false);
+  const [encodingAudio, setEncodingAudio] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [sending, setSending] = useState(false);
   const [wrapping, setWrapping] = useState(false);
@@ -545,6 +546,7 @@ export function ChatPracticePanel({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef(0);
   const startingMicRef = useRef(false);
+  const stoppingMicRef = useRef(false);
   const mountedRef = useRef(true);
   const sessionGenRef = useRef(0);
   const draftHydratedRef = useRef(false);
@@ -1291,8 +1293,10 @@ export function ChatPracticePanel({
   };
 
   const stopAndSubmitRecording = async () => {
-    if (!recorderRef.current) return;
+    if (!recorderRef.current || stoppingMicRef.current) return;
     const gen = sessionGenRef.current;
+    stoppingMicRef.current = true;
+    setEncodingAudio(true);
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -1315,7 +1319,13 @@ export function ChatPracticePanel({
             : "Could not read your recording."
       );
     } finally {
-      if (mountedRef.current && sessionGenRef.current === gen) setRecordSeconds(0);
+      stoppingMicRef.current = false;
+      if (mountedRef.current && sessionGenRef.current === gen) {
+        setEncodingAudio(false);
+        setRecordSeconds(0);
+      } else if (mountedRef.current) {
+        setEncodingAudio(false);
+      }
     }
   };
 
@@ -1329,7 +1339,7 @@ export function ChatPracticePanel({
     stopChatVoice();
     setSpeakingMsgIdx(null);
 
-    if (sending || startingMicRef.current) return;
+    if (sending || startingMicRef.current || stoppingMicRef.current) return;
 
     if (recording && recorderRef.current) {
       await stopAndSubmitRecording();
@@ -1413,7 +1423,7 @@ export function ChatPracticePanel({
 
   const handleSendTyped = async () => {
     const raw = typedInput.trim();
-    if (!raw || sending || wrapping || recording || startingMicRef.current) return;
+    if (!raw || sending || wrapping || recording || startingMicRef.current || stoppingMicRef.current) return;
     stopChatVoice();
     setSpeakingMsgIdx(null);
     const text = (language === "JP" ? finalizeJapaneseRomaji(raw) : raw).slice(
@@ -1923,7 +1933,7 @@ export function ChatPracticePanel({
               <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
-                  disabled={sending || wrapping}
+                  disabled={sending || wrapping || encodingAudio}
                   onClick={() => void handleToggleMic()}
                   aria-label={
                     recording

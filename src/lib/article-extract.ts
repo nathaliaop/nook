@@ -16,17 +16,68 @@ const BLOCKED_HOST_PATTERNS = [
   /\.local$/i,
   /\.internal$/i,
   /\.localhost$/i,
-  /^0\.0\.0\.0$/,
+  /^0\./,
   /^127\./,
   /^10\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
   /^192\.168\./,
   /^169\.254\./,
   /^172\.(1[6-9]|2\d|3[01])\./,
+  /^\[?::\]?$/,
   /^\[?::1\]?$/,
+  /^\[?::ffff:/i,
   /^\[?fc/i,
   /^\[?fd/i,
-  /^\[?fe80/i,
+  /^\[?fe[89ab]/i,
 ];
+
+function isBlockedIpv4(ip: string): boolean {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return true;
+  const nums = parts.map((p) => Number(p));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = nums;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+/**
+ * Returns true if a resolved IPv4 or IPv6 address is private, loopback, link-local,
+ * CGNAT, unspecified, multicast, or IPv4-mapped to a blocked IPv4 address.
+ */
+export function isBlockedIpAddress(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!ip) return true;
+  if (!ip.includes(":")) {
+    return isBlockedIpv4(ip);
+  }
+  const zoneStripped = ip.split("%")[0];
+  if (zoneStripped === "::" || zoneStripped === "::1") return true;
+  if (zoneStripped.startsWith("::ffff:")) {
+    const mapped = zoneStripped.slice("::ffff:".length);
+    if (mapped.includes(".")) {
+      return isBlockedIpv4(mapped);
+    }
+    // Hex-encoded IPv4-mapped IPv6 e.g. ::ffff:7f00:1
+    const hexParts = mapped.split(":");
+    if (hexParts.length === 2) {
+      const hi = Number.parseInt(hexParts[0], 16);
+      const lo = Number.parseInt(hexParts[1], 16);
+      if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
+        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+        return isBlockedIpv4(ipv4);
+      }
+    }
+    return true;
+  }
+  if (/^(fc|fd|fe[89ab]|ff)/i.test(zoneStripped)) return true;
+  return false;
+}
 
 /**
  * Validate that a user-supplied URL is a public http/https URL (basic SSRF guard).

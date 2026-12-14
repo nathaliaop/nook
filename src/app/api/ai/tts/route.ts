@@ -23,6 +23,20 @@ function cleanTextForSpeech(raw: string): string {
     .trim();
 }
 
+const XML_AMP = "\u0026";
+const XML_SEMI = "\u003b";
+const SSML_ENTITIES: Record<string, string> = {
+  "\u0026": `${XML_AMP}amp${XML_SEMI}`,
+  "<": `${XML_AMP}lt${XML_SEMI}`,
+  ">": `${XML_AMP}gt${XML_SEMI}`,
+  '"': `${XML_AMP}quot${XML_SEMI}`,
+  "'": `${XML_AMP}apos${XML_SEMI}`,
+};
+
+function escapeSsmlText(text: string): string {
+  return text.replace(/[\u0026<>"']/g, (ch) => SSML_ENTITIES[ch] ?? ch);
+}
+
 async function synthesizeWithEdgeTts(
   spokenText: string,
   language: "JP" | "FR"
@@ -42,7 +56,7 @@ async function synthesizeWithEdgeTts(
 
     try {
       await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-      const { audioStream } = tts.toStream(spokenText);
+      const { audioStream } = tts.toStream(escapeSsmlText(spokenText));
       const chunks: Buffer[] = [];
       for await (const chunk of audioStream) {
         chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));

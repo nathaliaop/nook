@@ -125,6 +125,39 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(undone.gardenBlooms).toHaveLength(0);
   });
 
+  it("does not inject virtual reading-pool unit IDs into unitStates on undo", () => {
+    const store = createMinimalStore();
+    const now = new Date("2026-04-16T15:00:00.000Z");
+    const afterRep = {
+      ...store,
+      reviewStates: {
+        ...store.reviewStates,
+        "read-vocab-1": gradeBinaryReview(
+          createInitialReviewState("read-vocab-1", { now }),
+          "read-vocab-1",
+          true,
+          { now }
+        ),
+      },
+    };
+    const snapshot: RepUndoSnapshot = {
+      itemId: "read-vocab-1",
+      unitId: "reader-vocab",
+      isRight: true,
+      createdAtMs: now.getTime(),
+      prevReviewState: undefined,
+      prevUnitStatus: undefined,
+      prevDailyEffort: store.dailyEffort,
+      prevGardenActive: store.gardenActive,
+      prevGardenBlooms: [],
+      createdGraduationBloomId: null,
+    };
+
+    const undone = applyRepUndo(afterRep, snapshot);
+    expect(undone.reviewStates["read-vocab-1"]).toBeUndefined();
+    expect("reader-vocab" in undone.unitStates).toBe(false);
+  });
+
   it("persists canSpeak (default true), canListen, and 1-hour speak snooze with auto-expiry", () => {
     const map = new Map<string, string>();
     const fakeStorage = {

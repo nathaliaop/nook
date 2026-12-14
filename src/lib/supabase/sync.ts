@@ -996,12 +996,14 @@ async function bootstrapNewCloudUser(
 ): Promise<void> {
   const nowIso = new Date().toISOString();
 
-  const unitRows = Object.entries(localState.unitStates).map(([unitId, status]) => ({
-    user_id: userId,
-    unit_id: unitId,
-    status,
-    updated_at: nowIso,
-  }));
+  const unitRows = Object.entries(localState.unitStates)
+    .filter(([unitId]) => unitId !== "koreader" && unitId !== "reader-vocab")
+    .map(([unitId, status]) => ({
+      user_id: userId,
+      unit_id: unitId,
+      status,
+      updated_at: nowIso,
+    }));
 
   const allReviews = Object.values(localState.reviewStates);
   const localReaderVocab = localState.extraItems.filter((item) =>
@@ -1113,12 +1115,14 @@ export async function syncRestoredBackupToCloud(
 ): Promise<void> {
   const nowIso = new Date().toISOString();
 
-  const unitRows = Object.entries(restoredState.unitStates).map(([unitId, status]) => ({
-    user_id: userId,
-    unit_id: unitId,
-    status,
-    updated_at: nowIso,
-  }));
+  const unitRows = Object.entries(restoredState.unitStates)
+    .filter(([unitId]) => unitId !== "koreader" && unitId !== "reader-vocab")
+    .map(([unitId, status]) => ({
+      user_id: userId,
+      unit_id: unitId,
+      status,
+      updated_at: nowIso,
+    }));
 
   const allReviews = Object.values(restoredState.reviewStates);
   const restoredReaderVocab = restoredState.extraItems.filter((item) =>

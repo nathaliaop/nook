@@ -120,12 +120,12 @@ export async function GET(req: Request) {
   // Check which target users are due right now based on their saved Settings schedule (default: Wed 12:00 BRT)
   const matchedIds = Array.from(userIdsByEmail.values());
   const scheduleByUserId = new Map<string, ReturnType<typeof sanitizeWeeklyDocSyncSchedule>>();
-  const latestSyncByUserId = new Map<string, string>();
+  const docSyncsByUserId = new Map<string, Map<string, string>>();
 
   if (matchedIds.length > 0 && !forceRun) {
     const [settingsRes, cursorsRes] = await Promise.all([
       admin.from("user_settings").select("user_id, weekly_doc_sync").in("user_id", matchedIds),
-      admin.from("doc_sync_cursors").select("user_id, last_synced_at").in("user_id", matchedIds),
+      admin.from("doc_sync_cursors").select("user_id, doc_id, last_synced_at").in("user_id", matchedIds),
     ]);
 
     if (settingsRes.error || cursorsRes.error) {
@@ -146,11 +146,20 @@ export async function GET(req: Request) {
       }
     }
     if (Array.isArray(cursorsRes.data)) {
-      for (const row of cursorsRes.data as Array<{ user_id: string; last_synced_at?: string | null }>) {
-        if (!row.last_synced_at) continue;
-        const prev = latestSyncByUserId.get(row.user_id);
+      for (const row of cursorsRes.data as Array<{
+        user_id: string;
+        doc_id?: string | null;
+        last_synced_at?: string | null;
+      }>) {
+        if (!row.doc_id || !row.last_synced_at) continue;
+        let userDocs = docSyncsByUserId.get(row.user_id);
+        if (!userDocs) {
+          userDocs = new Map<string, string>();
+          docSyncsByUserId.set(row.user_id, userDocs);
+        }
+        const prev = userDocs.get(row.doc_id);
         if (!prev || row.last_synced_at > prev) {
-          latestSyncByUserId.set(row.user_id, row.last_synced_at);
+          userDocs.set(row.doc_id, row.last_synced_at);
         }
       }
     }
@@ -174,7 +183,26 @@ export async function GET(req: Request) {
 
     if (!forceRun) {
       const userSchedule = scheduleByUserId.get(userId);
-      const lastSyncedAt = latestSyncByUserId.get(userId) ?? null;
+      const userDocs = docSyncsByUserId.get(userId);
+      const configuredDocIds = Object.values(target.docIds).filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0
+      );
+      // Use the oldest last_synced_at across configured docs (or null if any doc
+      // has never synced) so a partial multi-doc failure still gets retried.
+      let lastSyncedAt: string | null = null;
+      if (configuredDocIds.length > 0 && userDocs) {
+        let oldest: string | null = null;
+        let allHaveSynced = true;
+        for (const docId of configuredDocIds) {
+          const ts = userDocs.get(docId);
+          if (!ts) {
+            allHaveSynced = false;
+            break;
+          }
+          if (!oldest || ts < oldest) oldest = ts;
+        }
+        lastSyncedAt = allHaveSynced ? oldest : null;
+      }
       const isDue = shouldRunWeeklyDocSyncNow(userSchedule, now, {
         lastSyncedAt,
         matchHour: !isDailyFallback,

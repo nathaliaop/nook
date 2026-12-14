@@ -869,9 +869,14 @@ export function StudyStream() {
 
       // If this completes the regular or saved stream for today, lock any active skipped
       // cards for the rest of today so they do not reappear after 1 hour.
-      const finishingRegularToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+      const finishingRegularToday =
+        !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
       const finishingSavedToday =
-        effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+        effectiveSavedMode &&
+        !focusUnitId &&
+        visibleSavedItems.length <= 1 &&
+        regularQueue.length === 0 &&
+        allLanguagesClear;
       if (isRight && (finishingRegularToday || finishingSavedToday)) {
         const lockedIds: string[] = [];
         for (const [id, entry] of Object.entries(skippedUntilMap)) {
@@ -912,6 +917,7 @@ export function StudyStream() {
     },
     [
       advance,
+      allLanguagesClear,
       captureSessionQueueOrder,
       clearThread,
       currentItem,
@@ -938,7 +944,8 @@ export function StudyStream() {
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
     setLastRepLockedSkippedIds(null);
-    const lockingForToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    const lockingForToday =
+      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
     const lockedSkippedIds: string[] = [];
     if (lockingForToday) {
       for (const [id, entry] of Object.entries(skippedUntilMap)) {
@@ -969,6 +976,7 @@ export function StudyStream() {
     advance(false);
   }, [
     advance,
+    allLanguagesClear,
     clearThread,
     currentItem,
     effectiveSavedMode,
@@ -989,9 +997,14 @@ export function StudyStream() {
     setToastMsg(null);
     const skippedId = currentItem.id;
     const expiresAt = Date.now() + SKIP_SNOOZE_MS;
-    const finishingRegularToday = !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+    const finishingRegularToday =
+      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
     const finishingSavedToday =
-      effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+      effectiveSavedMode &&
+      !focusUnitId &&
+      visibleSavedItems.length <= 1 &&
+      regularQueue.length === 0 &&
+      allLanguagesClear;
     const lockingForToday = finishingRegularToday || finishingSavedToday;
     const lockedSkippedIds: string[] = [];
     if (lockingForToday) {
@@ -1102,9 +1115,13 @@ export function StudyStream() {
     const deletedId = currentItem.id;
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
     const finishingRegularToday =
-      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1;
+      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
     const finishingSavedToday =
-      effectiveSavedMode && !focusUnitId && visibleSavedItems.length <= 1 && regularQueue.length === 0;
+      effectiveSavedMode &&
+      !focusUnitId &&
+      visibleSavedItems.length <= 1 &&
+      regularQueue.length === 0 &&
+      allLanguagesClear;
     const lockedSkippedIds: string[] = [];
     if (finishingRegularToday || finishingSavedToday) {
       for (const [id, entry] of Object.entries(skippedUntilMap)) {

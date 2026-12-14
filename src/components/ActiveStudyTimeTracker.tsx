@@ -30,12 +30,13 @@ function resolveCategory(
   if (pathname === "/lessons" || pathname.startsWith("/lessons/")) {
     return lessonPracticeActive ? "lesson_practice" : "lesson_recap";
   }
-  if (pathname === "/chat") return "chat";
-  if (pathname === "/essays") return "essay";
-  if (pathname === "/desk") {
+  if (pathname === "/chat" || pathname === "/essays" || pathname === "/desk") {
+    if (tabParam === "read") return "read";
     if (tabParam === "watch") return "watch";
     if (tabParam === "chat") return "chat";
     if (tabParam === "essays") return "essay";
+    if (pathname === "/chat") return "chat";
+    if (pathname === "/essays") return "essay";
     return "read";
   }
   return null;

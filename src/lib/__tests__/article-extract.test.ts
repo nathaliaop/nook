@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectArticleLanguage,
   extractArticleFromHtml,
+  isBlockedIpAddress,
   isSafePublicHttpUrl,
 } from "@/lib/article-extract";
 
@@ -13,10 +14,23 @@ describe("article-extract", () => {
     expect(isSafePublicHttpUrl("http://localhost:3000/test")).toBeNull();
     expect(isSafePublicHttpUrl("http://localhost./test")).toBeNull();
     expect(isSafePublicHttpUrl("http://metadata.google.internal./latest")).toBeNull();
+    expect(isSafePublicHttpUrl("http://0.1.2.3/secret")).toBeNull();
+    expect(isSafePublicHttpUrl("http://100.64.0.1/cgnat")).toBeNull();
     expect(isSafePublicHttpUrl("http://127.0.0.1/secret")).toBeNull();
     expect(isSafePublicHttpUrl("http://192.168.1.5/admin")).toBeNull();
     expect(isSafePublicHttpUrl("file:///etc/passwd")).toBeNull();
     expect(isSafePublicHttpUrl("not a url")).toBeNull();
+
+    // DNS-resolved IP address checks
+    expect(isBlockedIpAddress("127.0.0.1")).toBe(true);
+    expect(isBlockedIpAddress("169.254.169.254")).toBe(true);
+    expect(isBlockedIpAddress("100.64.0.1")).toBe(true);
+    expect(isBlockedIpAddress("0.1.2.3")).toBe(true);
+    expect(isBlockedIpAddress("::1")).toBe(true);
+    expect(isBlockedIpAddress("::ffff:127.0.0.1")).toBe(true);
+    expect(isBlockedIpAddress("::ffff:7f00:1")).toBe(true);
+    expect(isBlockedIpAddress("93.184.216.34")).toBe(false);
+    expect(isBlockedIpAddress("2606:2800:220:1:248:1893:25c8:1946")).toBe(false);
   });
 
   it("extracts title and readable paragraphs from article HTML", () => {

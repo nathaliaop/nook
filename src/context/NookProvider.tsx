@@ -1701,7 +1701,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       isRight,
       createdAtMs: now.getTime(),
       prevReviewState: prev.reviewStates[item.id],
-      prevUnitStatus: rawUnitStatus,
+      prevUnitStatus: isReadingPool ? undefined : rawUnitStatus,
       prevDailyEffort: prev.dailyEffort,
       prevGardenActive: prev.gardenActive,
       prevGardenBlooms: prev.gardenBlooms,
@@ -1996,13 +1996,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons"],
         });
       }
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_unit",
-        unitId: snap.unitId,
-        status: snap.prevUnitStatus,
-      });
+      if (snap.prevUnitStatus !== undefined) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_unit",
+          unitId: snap.unitId,
+          status: snap.prevUnitStatus,
+        });
+      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
