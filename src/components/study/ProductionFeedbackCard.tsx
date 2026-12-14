@@ -5,6 +5,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import {
   applyMinorSlipsToSentence,
+  computeInlineSentenceDiff,
   diffWordChars,
   resolveClozeAccentTypedWord,
   segmentSentenceWithSlips,
@@ -303,6 +304,27 @@ export function ClozeFeedbackCard({
 }
 
 /**
+ * Renders a passing answer's Alternative phrasing with the words shared with the
+ * learner's answer in muted ink and only the differing words in bold full ink,
+ * so the change is easy to spot at a glance.
+ */
+function AlternativeHighlightedText({ ops }: { ops: InlineDiffOp[] }) {
+  return (
+    <span className="text-[var(--nook-ink-muted)]">
+      {ops.map((op, i) => {
+        if (op.type === "delete") return null;
+        if (op.type === "equal") return <span key={i}>{op.corrected}</span>;
+        return (
+          <span key={i} className="font-bold text-[var(--nook-ink)]">
+            {op.corrected}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
  * Shared Produce and Transform feedback card:
  * - Passed (clean or with inline slips): calm sage card with "Correct" and
  *   inline bold "Alternative:" when modelAnswer is a distinct phrasing.
@@ -344,6 +366,18 @@ export function ProductionFeedbackCard({
     !(!passed && inlineDiffShown) &&
     !(passed && isSameProductionAnswer(comparableUserAnswer, modelAnswer, language));
 
+  const alternativeOps = useMemo(() => {
+    if (!passed || !showModelBox || !comparableUserAnswer) return null;
+    // Inline ruby brackets (漢[かん]) would be flagged as differences, so keep the plain view.
+    if (isJp && /\[[^\]]*\]/.test(modelAnswer)) return null;
+    const ops = computeInlineSentenceDiff(comparableUserAnswer, modelAnswer, language);
+    if (!ops) return null;
+    const hasVisibleChange = ops.some(
+      (op) => (op.type === "insert" || op.type === "replace") && op.corrected?.trim()
+    );
+    return hasVisibleChange ? ops : null;
+  }, [passed, showModelBox, comparableUserAnswer, isJp, modelAnswer, language]);
+
   const outerTone = passed
     ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
     : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]";
@@ -370,7 +404,13 @@ export function ProductionFeedbackCard({
               </span>{" "}
             </>
           )}
-          {isJp ? <RubyText text={modelAnswer} showAll /> : modelAnswer}
+          {passed && alternativeOps ? (
+            <AlternativeHighlightedText ops={alternativeOps} />
+          ) : isJp ? (
+            <RubyText text={modelAnswer} showAll />
+          ) : (
+            modelAnswer
+          )}
         </div>
       )}
 
