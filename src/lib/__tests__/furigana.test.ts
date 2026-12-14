@@ -242,6 +242,55 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(isRubyTokenMastered("来", "き", "ます", bkbMastered)).toBe(true);
   });
 
+  it("aligns multi-word, bracketed, parenthetical, slash, and wave-dash JP vocab readings cleanly", () => {
+    expect(
+      segmentWordWithReading(
+        "[〜、] もう 一杯 いかがですか。",
+        "[〜、] もう いっぱい いかがですか。",
+        new Set(),
+        undefined,
+        true
+      )
+    ).toEqual([
+      { text: "[〜、] もう " },
+      { text: "一杯", furigana: "いっぱい" },
+      { text: " いかがですか。" },
+    ]);
+
+    expect(
+      segmentWordWithReading("男の 人", "おとこの ひと", new Set(), undefined, true)
+    ).toEqual([
+      { text: "男", furigana: "おとこ" },
+      { text: "の " },
+      { text: "人", furigana: "ひと" },
+    ]);
+
+    expect(
+      segmentWordWithReading("トイレ（お手洗い）", "トイレ（おてあらい）", new Set(), undefined, true)
+    ).toEqual([
+      { text: "トイレ（お" },
+      { text: "手洗", furigana: "てあら" },
+      { text: "い）" },
+    ]);
+
+    expect(
+      segmentWordWithReading("夫／主人", "おっと／しゅじん", new Set(), undefined, true)
+    ).toEqual([
+      { text: "夫", furigana: "おっと" },
+      { text: "／" },
+      { text: "主人", furigana: "しゅじん" },
+    ]);
+
+    expect(
+      segmentWordWithReading("〜年〜組", "〜ねん〜くみ", new Set(), undefined, true)
+    ).toEqual([
+      { text: "〜" },
+      { text: "年", furigana: "ねん" },
+      { text: "〜" },
+      { text: "組", furigana: "くみ" },
+    ]);
+  });
+
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
     // 日本 is mastered, 毎日 has only 5-day interval (not mastered)
     const inline = annotateJapaneseText(

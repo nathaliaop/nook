@@ -1476,6 +1476,7 @@ export function StudyStream() {
       }
 
       if (editModalOpen || cardMenuOpen) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       const target = e.target as HTMLElement | null;
       if (
@@ -1510,6 +1511,10 @@ export function StudyStream() {
 
       if (!currentItem || askOpen) return;
 
+      const isFocusedInteractive = Boolean(
+        target?.closest('button, a[href], [role="button"], [role="menuitem"]')
+      );
+
       const isTapReveal =
         !isCounterCloze &&
         (currentItem.exerciseType === "vocab" ||
@@ -1523,7 +1528,7 @@ export function StudyStream() {
         currentItem.exerciseType === "transform" ||
         currentItem.exerciseType === "produce";
 
-      if (e.code === "Space" && isTapReveal && !revealed) {
+      if (e.code === "Space" && isTapReveal && !revealed && !isFocusedInteractive) {
         e.preventDefault();
         setRevealed(true);
         return;
@@ -1542,7 +1547,7 @@ export function StudyStream() {
         }
       }
 
-      if (e.key === "Enter" && isAutoGraded && revealed && !pendingAdvance) {
+      if (e.key === "Enter" && isAutoGraded && revealed && !pendingAdvance && !isFocusedInteractive) {
         e.preventDefault();
         handleContinueAutoGraded();
       }

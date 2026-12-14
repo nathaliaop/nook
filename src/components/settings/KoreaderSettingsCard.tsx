@@ -282,6 +282,7 @@ export function KoreaderSettingsCard({
                       setOpen(true);
                     }}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       if (e.key === "Backspace" && query === "" && activeAvailableChips.length > 0) {
                         handleRemoveLanguage(activeAvailableChips[activeAvailableChips.length - 1]);
                       } else if (e.key === "Enter" && suggestions.length > 0) {

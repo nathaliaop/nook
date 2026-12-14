@@ -19,18 +19,16 @@ export type SavedForLaterPackedField =
   | "deskDrafts"
   | "deletedItemIds";
 
-export type OfflineMutation =
-  | { id: string; createdAt: string; kind: "upsert_reviews"; reviews: ReviewState[] }
-  | { id: string; createdAt: string; kind: "delete_review"; itemId: string }
-  | { id: string; createdAt: string; kind: "upsert_unit"; unitId: string; status: UnitStatus }
-  | { id: string; createdAt: string; kind: "upsert_effort"; effort: DailyEffortState }
-  | { id: string; createdAt: string; kind: "upsert_garden_active"; active: GardenActiveState }
-  | { id: string; createdAt: string; kind: "insert_bloom"; bloom: GardenBloomEvent }
-  | { id: string; createdAt: string; kind: "delete_bloom"; bloomId: string }
-  | { id: string; createdAt: string; kind: "insert_composition"; comp: CompositionEntry }
+type OfflineMutationPayload =
+  | { kind: "upsert_reviews"; reviews: ReviewState[] }
+  | { kind: "delete_review"; itemId: string }
+  | { kind: "upsert_unit"; unitId: string; status: UnitStatus }
+  | { kind: "upsert_effort"; effort: DailyEffortState }
+  | { kind: "upsert_garden_active"; active: GardenActiveState }
+  | { kind: "insert_bloom"; bloom: GardenBloomEvent }
+  | { kind: "delete_bloom"; bloomId: string }
+  | { kind: "insert_composition"; comp: CompositionEntry }
   | {
-      id: string;
-      createdAt: string;
       kind: "upsert_settings";
       settings: UserSettings;
       columns?: string[];
@@ -38,19 +36,39 @@ export type OfflineMutation =
       deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
     }
-  | { id: string; createdAt: string; kind: "upsert_reading_progress"; progress: ReadingProgressState }
-  | { id: string; createdAt: string; kind: "upsert_custom_reading"; reading: GradedReadingItem }
-  | { id: string; createdAt: string; kind: "delete_custom_reading"; readingId: string }
-  | { id: string; createdAt: string; kind: "upsert_custom_video"; video: WatchVideoItem }
-  | { id: string; createdAt: string; kind: "delete_custom_video"; videoId: string }
-  | { id: string; createdAt: string; kind: "upsert_reader_vocab"; item: StudyItem }
-  | { id: string; createdAt: string; kind: "delete_reader_vocab"; itemId: string };
+  | { kind: "upsert_reading_progress"; progress: ReadingProgressState }
+  | { kind: "upsert_custom_reading"; reading: GradedReadingItem }
+  | { kind: "delete_custom_reading"; readingId: string }
+  | { kind: "upsert_custom_video"; video: WatchVideoItem }
+  | { kind: "delete_custom_video"; videoId: string }
+  | { kind: "upsert_reader_vocab"; item: StudyItem }
+  | { kind: "delete_reader_vocab"; itemId: string };
+
+export type OfflineMutation = OfflineMutationPayload & {
+  id: string;
+  createdAt: string;
+  /** Strictly monotonic insertion sequence to break same-millisecond createdAt ties */
+  seq?: number;
+};
 
 const DB_NAME = "nook_offline_sync_v1";
 const STORE_NAME = "mutations";
 
 // In-memory fallback for non-browser / test environments without indexedDB
 let memoryQueue: OfflineMutation[] = [];
+let lastSeq = 0;
+
+function nextMutationSeq(): number {
+  const candidate = Date.now() * 1000;
+  lastSeq = candidate > lastSeq ? candidate : lastSeq + 1;
+  return lastSeq;
+}
+
+function compareOfflineMutations(a: OfflineMutation, b: OfflineMutation): number {
+  const byTime = a.createdAt.localeCompare(b.createdAt);
+  if (byTime !== 0) return byTime;
+  return (a.seq ?? 0) - (b.seq ?? 0);
+}
 
 function hasIndexedDb(): boolean {
   return typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
@@ -87,15 +105,17 @@ function requestBackgroundSync(): void {
 }
 
 export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise<void> {
+  const ordered: OfflineMutation =
+    mutation.seq !== undefined ? mutation : { ...mutation, seq: nextMutationSeq() };
   if (!hasIndexedDb()) {
-    memoryQueue = [...memoryQueue.filter((m) => m.id !== mutation.id), mutation];
+    memoryQueue = [...memoryQueue.filter((m) => m.id !== ordered.id), ordered];
     return;
   }
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).put(mutation);
+      tx.objectStore(STORE_NAME).put(ordered);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -107,7 +127,7 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
 
 export async function listOfflineMutations(): Promise<OfflineMutation[]> {
   if (!hasIndexedDb()) {
-    return [...memoryQueue].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return [...memoryQueue].sort(compareOfflineMutations);
   }
   const db = await openDb();
   try {
@@ -117,7 +137,7 @@ export async function listOfflineMutations(): Promise<OfflineMutation[]> {
       req.onsuccess = () => resolve((req.result as OfflineMutation[]) ?? []);
       req.onerror = () => reject(req.error);
     });
-    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return rows.sort(compareOfflineMutations);
   } finally {
     db.close();
   }

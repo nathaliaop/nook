@@ -1464,6 +1464,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     await clearOfflineMutations().catch(() => {
       // Ignore IndexedDB errors on sign-out
     });
+    clearRepUndo();
+    const freshState = buildDefaultState(new Date());
+    const freshReading = { ...DEFAULT_READING_PROGRESS };
+    stateRef.current = freshState;
+    setState(freshState);
+    readingProgressRef.current = freshReading;
+    setReadingProgress(freshReading);
+    customReadingsRef.current = [];
+    setCustomReadings([]);
+    customVideosRef.current = [];
+    setCustomVideos([]);
+    setKoreaderCards([]);
+    setPendingOfflineCount(0);
+    dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
+    setDailyNewCards({ date: "", regular: 0, koreader: 0 });
+    dailyPlantGrowthRef.current = { date: "", growths: {} };
+    setDailyPlantGrowthRecord({ date: "", growths: {} });
     setCloudUser(null);
     cloudUserRef.current = null;
     setAiAllowed(false);
@@ -1476,10 +1493,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.removeItem("nook_ai_status_cache_v1");
       window.localStorage.removeItem(KOREADER_CARDS_CACHE_KEY);
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+      window.localStorage.removeItem(DAILY_NEW_CARDS_KEY);
+      window.localStorage.removeItem(LAST_REP_UNDO_KEY);
+      window.localStorage.removeItem("nook_pinned_study_cards_v1");
+      window.localStorage.removeItem("nook_reading_progress_v1");
+      window.localStorage.removeItem("nook_custom_readings_v1");
+      window.localStorage.removeItem("nook_custom_videos_v1");
     } catch {
       // Ignore storage errors
     }
-  }, []);
+  }, [clearRepUndo]);
 
   const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {
     return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);
@@ -1626,18 +1651,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (candidate.language === "JP") unlockedJp += 1;
       else unlockedFr += 1;
     }
+    const isDualLanguageMode = sanitizeStudyLanguages(prev.settings.studyLanguages) === "BOTH";
     const cardCountsForRatio =
       unlockedJp > 0 && unlockedFr > 0
         ? { JP: unlockedJp, FR: unlockedFr }
         : { JP: totalJp, FR: totalFr };
-    const plantWateringMultiplier = getLanguageWateringMultiplier(
-      item.language,
-      unlockedJp > 0 && unlockedFr > 0
-        ? cardCountsForRatio
-        : unlockedJp > 0 || unlockedFr > 0
-          ? { JP: unlockedJp, FR: unlockedFr }
-          : cardCountsForRatio
-    );
+    const plantWateringMultiplier = isDualLanguageMode
+      ? getLanguageWateringMultiplier(
+          item.language,
+          unlockedJp > 0 && unlockedFr > 0
+            ? cardCountsForRatio
+            : unlockedJp > 0 || unlockedFr > 0
+              ? { JP: unlockedJp, FR: unlockedFr }
+              : cardCountsForRatio
+        )
+      : 1;
     const effortRes = !isKoreader
       ? applyStudyEffort(
           prev.dailyEffort,
@@ -2262,6 +2290,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
   ) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const nowIso = new Date().toISOString();
     const primaryLang = BOTANICAL_SPECIES[prev.gardenActive.speciesId].language;
@@ -2480,6 +2509,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const editItem = (itemId: string, front: string, meaning: string) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const existing =
       prev.reviewStates[itemId] ??
@@ -2510,6 +2540,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const deleteItem = (itemId: string) => {
     const cleanId = itemId.trim();
     if (!cleanId) return;
+    clearRepUndo();
     const prev = stateRef.current;
     const existingDeleted = prev.settings.deletedItemIds ?? [];
     if (existingDeleted.includes(cleanId)) return;
@@ -2581,6 +2612,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const restoreDeletedItem = (itemId: string) => {
     const cleanId = itemId.trim();
     if (!cleanId) return;
+    clearRepUndo();
     const prev = stateRef.current;
     const existingDeleted = prev.settings.deletedItemIds ?? [];
     if (!existingDeleted.includes(cleanId)) return;
@@ -2618,6 +2650,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     studied: boolean,
     initialStatus: "vocab_prep" | "sprint" = "sprint"
   ) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const status: UnitStatus = studied ? initialStatus : "locked";
     const nowIso = new Date().toISOString();
@@ -2731,6 +2764,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     if (currentStatus === "locked") return;
+    clearRepUndo();
     const nowIso = new Date().toISOString();
     let nextSettings = prev.settings;
     let settingsChanged = false;
@@ -2846,6 +2880,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     studied: boolean,
     initialMode: "vocab_prep" | "sprint" = "sprint"
   ) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     const nowIso = new Date().toISOString();
@@ -2949,6 +2984,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     lessonIndex: number,
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const currentStatus = prev.unitStates[unitId] ?? "locked";
     if (currentStatus === "locked") return;
@@ -3046,6 +3082,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const nextId = lessonId && lessonId.trim() ? lessonId.trim() : undefined;
     if (prev.settings.priorityLessonId === nextId) return;
+    clearRepUndo();
     const nextSettings: UserSettings = { ...prev.settings };
     if (nextId) {
       nextSettings.priorityLessonId = nextId;
@@ -3358,6 +3395,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     grading: EssayGradingResult;
     kind?: "essay" | "chat";
   }) => {
+    clearRepUndo();
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -3517,6 +3555,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       completed: boolean,
       meta?: { title?: string; language?: Language }
     ) => {
+      clearRepUndo();
       const now = new Date();
       const nowIso = now.toISOString();
       const prev = readingProgressRef.current;
@@ -3636,7 +3675,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [getActiveEffortMultiplier, persistCloudMutations]
+    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const saveReadingChapter = useCallback(
@@ -3671,6 +3710,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       completed: boolean,
       meta?: { title?: string; language?: Language }
     ) => {
+      clearRepUndo();
       const now = new Date();
       const nowIso = now.toISOString();
       const prev = readingProgressRef.current;
@@ -3795,7 +3835,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [getActiveEffortMultiplier, persistCloudMutations]
+    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const toggleReadingChapterCompleted = useCallback(
@@ -3805,6 +3845,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       language?: Language,
       meta?: { title?: string; bookFinished?: boolean }
     ) => {
+      clearRepUndo();
       const now = new Date();
       const nowIso = now.toISOString();
       const prevState = stateRef.current;
@@ -3935,7 +3976,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [getActiveEffortMultiplier, persistCloudMutations]
+    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const completeGradedReading = useCallback(
@@ -3946,6 +3987,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       format: "short" | "book";
       chapterIndex?: number;
     }): void => {
+      clearRepUndo();
       const now = new Date();
       const nowIso = now.toISOString();
       const prevProgress = readingProgressRef.current;
@@ -4067,7 +4109,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [getActiveEffortMultiplier, persistCloudMutations]
+    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
   );
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {

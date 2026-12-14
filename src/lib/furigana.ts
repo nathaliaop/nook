@@ -339,6 +339,7 @@ export function segmentWordWithReading(
     return [{ text: word }];
   }
 
+  const fullReading = reading.trim();
   const cleanReading = primaryReading(reading);
 
   if (!showAll) {
@@ -368,7 +369,7 @@ export function segmentWordWithReading(
     }
   }
 
-  if (!cleanReading) {
+  if (!fullReading && !cleanReading) {
     return [{ text: word }];
   }
 
@@ -387,59 +388,75 @@ export function segmentWordWithReading(
     parts.push({ text: word.slice(lastIdx), isKanji: false });
   }
 
-  // Try exact okurigana-anchored alignment against cleanReading
-  const aligned: RubySegment[] = [];
-  let rPos = 0;
-  let alignmentOk = true;
+  const tryAlign = (candidate: string): RubySegment[] | null => {
+    if (!candidate) return null;
+    const normCandidate = candidate.replace(/～/g, "〜");
+    const aligned: RubySegment[] = [];
+    let rPos = 0;
 
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    if (!part.isKanji) {
-      const normalizedAnchor = part.text.replace(/[〜～]/g, "");
-      if (!normalizedAnchor) {
-        aligned.push({ text: part.text });
-        continue;
-      }
-      if (cleanReading.startsWith(normalizedAnchor, rPos)) {
-        rPos += normalizedAnchor.length;
-        aligned.push({ text: part.text });
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (!part.isKanji) {
+        const normPart = part.text.replace(/～/g, "〜");
+        if (normCandidate.startsWith(normPart, rPos)) {
+          rPos += normPart.length;
+          aligned.push({ text: part.text });
+          continue;
+        }
+        const strippedAnchor = normPart.replace(/〜/g, "");
+        if (!strippedAnchor) {
+          aligned.push({ text: part.text });
+          continue;
+        }
+        if (normCandidate.startsWith(strippedAnchor, rPos)) {
+          rPos += strippedAnchor.length;
+          aligned.push({ text: part.text });
+        } else {
+          return null;
+        }
       } else {
-        alignmentOk = false;
-        break;
-      }
-    } else {
-      // Find next non-kanji anchor (if any)
-      const nextPart = parts[i + 1];
-      let endRPos = cleanReading.length;
-      if (nextPart && !nextPart.isKanji) {
-        const nextAnchor = nextPart.text.replace(/[〜～]/g, "");
-        if (nextAnchor) {
-          const found = cleanReading.indexOf(nextAnchor, rPos + 1);
+        const nextPart = parts[i + 1];
+        let endRPos = normCandidate.length;
+        if (nextPart && !nextPart.isKanji) {
+          const nextNorm = nextPart.text.replace(/～/g, "〜");
+          let found = normCandidate.indexOf(nextNorm, rPos + 1);
           if (found === -1) {
-            alignmentOk = false;
-            break;
+            const nextStripped = nextNorm.replace(/〜/g, "");
+            if (nextStripped) {
+              found = normCandidate.indexOf(nextStripped, rPos + 1);
+            }
+          }
+          if (found === -1) {
+            return null;
           }
           endRPos = found;
         }
-      }
-      const furi = cleanReading.slice(rPos, endRPos);
-      rPos = endRPos;
-      const shouldAnnotate =
-        showAll || Boolean(masteredWords) || hasUnstudiedKanji(part.text, studiedKanji);
-      if (furi && shouldAnnotate) {
-        aligned.push({ text: part.text, furigana: furi });
-      } else {
-        aligned.push({ text: part.text });
+        const furi = normCandidate.slice(rPos, endRPos);
+        rPos = endRPos;
+        const shouldAnnotate =
+          showAll || Boolean(masteredWords) || hasUnstudiedKanji(part.text, studiedKanji);
+        if (furi && shouldAnnotate) {
+          aligned.push({ text: part.text, furigana: furi });
+        } else {
+          aligned.push({ text: part.text });
+        }
       }
     }
-  }
 
-  if (alignmentOk && rPos === cleanReading.length) {
-    return aligned;
-  }
+    return rPos === normCandidate.length ? aligned : null;
+  };
 
-  // Fallback: attach full reading over the whole word if alignment differed (e.g. special notes)
-  return [{ text: word, furigana: cleanReading }];
+  // Try exact alignment against the full reading first (preserves spaces, slashes,
+  // parentheses, and wave-dash anchors like "〜年〜組" or "男の 人"), then fall
+  // back to primaryReading (strips trailing notes/alternate readings).
+  const fullAligned = tryAlign(fullReading);
+  if (fullAligned) return fullAligned;
+
+  const primaryAligned = cleanReading !== fullReading ? tryAlign(cleanReading) : null;
+  if (primaryAligned) return primaryAligned;
+
+  // Fallback: attach reading over the whole word if alignment differed
+  return [{ text: word, furigana: cleanReading || fullReading }];
 }
 
 const KANJI_READ_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;

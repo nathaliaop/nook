@@ -8,6 +8,7 @@ import {
   applyMinorSlipsToSentence,
   computeInlineSentenceDiff,
   diffWordChars,
+  resolveClozeAccentTypedWord,
   sanitizeMinorSlips,
   segmentSentenceWithSlips,
 } from "@/lib/minor-slips";
@@ -178,6 +179,15 @@ describe("Minor spelling and accent slip helpers", () => {
       )
     ).toBeNull();
     expect(computeInlineSentenceDiff("", "Bonjour.", "FR")).toBeNull();
+  });
+
+  it("extracts multi-word French Cloze accent slips from full typed sentences", () => {
+    expect(resolveClozeAccentTypedWord("Hier, il a parle avec son ami.", "a parlé")).toBe(
+      "a parle"
+    );
+    expect(resolveClozeAccentTypedWord("Ils se reveillent tot le matin.", "se réveillent")).toBe(
+      "se reveillent"
+    );
   });
 });
 

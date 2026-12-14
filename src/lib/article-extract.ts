@@ -394,12 +394,22 @@ export function extractArticleFromPlainText(
     sourceHost = "";
   }
 
-  const paragraphs = text
+  const rawParagraphs = text
     .replace(/\r\n/g, "\n")
     .split(/\n\s*\n+/)
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter((p) => p.length >= 20)
     .slice(0, 80);
+
+  const paragraphs: string[] = [];
+  let totalChars = 0;
+  for (const p of rawParagraphs) {
+    if (paragraphs.length > 0 && totalChars + p.length > MAX_TOTAL_CHARS) break;
+    const bounded = p.length > MAX_TOTAL_CHARS ? p.slice(0, MAX_TOTAL_CHARS) : p;
+    paragraphs.push(bounded);
+    totalChars += bounded.length;
+    if (totalChars >= MAX_TOTAL_CHARS) break;
+  }
 
   const body = paragraphs.join("\n\n");
   const title = cleanArticleTitle(sourceHost || "Article");

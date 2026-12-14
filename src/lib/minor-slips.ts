@@ -152,13 +152,26 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
   const plainTyped = stripDiacriticsLower(cleanTyped);
   const plainHint = stripDiacriticsLower(cleanHint);
   if (plainTyped === plainHint) return cleanTyped;
-  const idx = plainTyped.indexOf(plainHint);
-  if (idx >= 0) {
-    // Map code-unit offset safely by scanning NFC words
-    const tokens = cleanTyped.match(/[\p{L}\p{N}''-]+/gu) ?? [];
-    for (const token of tokens) {
-      if (stripDiacriticsLower(token) === plainHint) {
-        return token;
+  if (plainTyped.indexOf(plainHint) >= 0) {
+    const tokenRe = /[\p{L}\p{N}''-]+/gu;
+    const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => t.toLowerCase());
+    const typedMatches = [...cleanTyped.matchAll(tokenRe)];
+    if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
+      for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
+        let allMatch = true;
+        for (let j = 0; j < hintTokens.length; j++) {
+          if (stripDiacriticsLower(typedMatches[i + j][0]) !== hintTokens[j]) {
+            allMatch = false;
+            break;
+          }
+        }
+        if (allMatch) {
+          const first = typedMatches[i];
+          const last = typedMatches[i + hintTokens.length - 1];
+          const start = first.index ?? 0;
+          const end = (last.index ?? 0) + last[0].length;
+          return cleanTyped.slice(start, end);
+        }
       }
     }
   }

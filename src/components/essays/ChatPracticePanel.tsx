@@ -1915,17 +1915,19 @@ export function ChatPracticePanel({
                     ? "Ver resumo e salvar"
                     : "View feedback and save"}
               </button>
-              <button
-                type="button"
-                disabled={wrapping}
-                onClick={() => {
-                  setShouldWrapUp(false);
-                  setTurnLimit((prev) => Math.min(40, Math.max(prev, userTurnCount) + 4));
-                }}
-                className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
-              >
-                {isPt ? "Continuar a conversa" : "Continue the conversation"}
-              </button>
+              {userTurnCount < 40 && (
+                <button
+                  type="button"
+                  disabled={wrapping}
+                  onClick={() => {
+                    setShouldWrapUp(false);
+                    setTurnLimit((prev) => Math.min(40, Math.max(prev, userTurnCount) + 4));
+                  }}
+                  className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)] disabled:opacity-40"
+                >
+                  {isPt ? "Continuar a conversa" : "Continue the conversation"}
+                </button>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2.5">

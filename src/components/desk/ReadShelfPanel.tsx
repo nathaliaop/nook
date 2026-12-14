@@ -479,8 +479,8 @@ export function ReadShelfPanel() {
         signal: controller.signal,
         body: JSON.stringify({
           targetLanguage,
-          title: sourceTitle,
-          body: sourceBody,
+          title: sourceTitle.slice(0, 240),
+          body: sourceBody.slice(0, 8_000),
           unlockedBoundary,
           uiLocale: locale,
         }),

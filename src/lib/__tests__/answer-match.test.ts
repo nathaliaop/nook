@@ -140,6 +140,11 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
     expect(exactAccent.passed).toBe(true);
     expect(exactAccent.accentHint).toBeUndefined();
 
+    // French ligature œ/æ accepts standard keyboard oe/ae
+    const ligature = checkFormationAnswerWithDetail("ma soeur", ["ma", "ma sœur"], "FR", "ma sœur");
+    expect(ligature.passed).toBe(true);
+    expect(ligature.accentHint).toBeUndefined();
+
     // Full-sentence French Cloze passes with exact accents, fails if accents are missing
     const fullSentenceFr = checkClozeAnswer({
       userInput: "Je lui explique calmement pour qu'il prenne son temps.",

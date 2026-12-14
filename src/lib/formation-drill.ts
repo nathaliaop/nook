@@ -30,6 +30,8 @@ function normalizeFrench(text: string): string {
     .normalize("NFC")
     .trim()
     .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
     .replace(/[’‘`]/g, "'")
     .replace(/\s*'\s*/g, "'")
     .replace(/^[.,;:!?¡¿"'«»\s]+|[.,;:!?¡¿"'«»\s]+$/g, "")
@@ -39,7 +41,11 @@ function normalizeFrench(text: string): string {
 }
 
 function stripDiacritics(text: string): string {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return text
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 function normalizeJapanese(text: string): string {

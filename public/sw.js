@@ -207,7 +207,11 @@ async function listQueuedOfflineMutations() {
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
     });
-    return rows.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    return rows.sort((a, b) => {
+      const byTime = String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+      if (byTime !== 0) return byTime;
+      return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+    });
   } finally {
     db.close();
   }

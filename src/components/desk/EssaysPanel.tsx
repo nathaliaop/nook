@@ -243,8 +243,14 @@ export function EssaysPanel() {
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const [draftsLoaded, setDraftsLoaded] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [submittingByLang, setSubmittingByLang] = useState<Record<Language, boolean>>({
+    JP: false,
+    FR: false,
+  });
+  const [errorByLang, setErrorByLang] = useState<Record<Language, string | null>>({
+    JP: null,
+    FR: null,
+  });
   const [latestResult, setLatestResult] = useState<{
     language: Language;
     essayText: string;
@@ -374,6 +380,8 @@ export function EssaysPanel() {
   }, [flushPendingCloudDrafts]);
 
   const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
+  const submitting = submittingByLang[activeLang];
+  const error = errorByLang[activeLang];
   const essayText = drafts[activeLang];
   const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isComposingRef = useRef(false);
@@ -539,25 +547,26 @@ export function EssaysPanel() {
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    const submitLang = activeLang;
     const submittedText =
-      activeLang === "JP" ? finalizeJapaneseRomaji(essayText.trim()) : essayText.trim();
-    setSubmitting(true);
-    setError(null);
+      submitLang === "JP" ? finalizeJapaneseRomaji(essayText.trim()) : essayText.trim();
+    setSubmittingByLang((prev) => ({ ...prev, [submitLang]: true }));
+    setErrorByLang((prev) => ({ ...prev, [submitLang]: null }));
     try {
       const profile = buildUnlockedCurriculumProfile({
         units,
         unitStates: state.unitStates,
         items: allItems,
-        language: activeLang,
+        language: submitLang,
       });
       const res = await fetch("/api/ai/grade-essay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          language: activeLang,
+          language: submitLang,
           prompt: currentPromptText,
           essayText: submittedText,
-          ...(activeLang === "JP"
+          ...(submitLang === "JP"
             ? {
                 studiedKanji: profile.studiedKanji,
                 studiedKanjiUnitCodes: profile.studiedKanjiUnitCodes,
@@ -578,27 +587,29 @@ export function EssaysPanel() {
       }
       const grading = (await res.json()) as EssayGradingResult;
       saveComposition({
-        language: activeLang,
+        language: submitLang,
         prompt: currentPromptText,
         essayText: submittedText,
         grading,
       });
       setLatestResult({
-        language: activeLang,
+        language: submitLang,
         essayText: submittedText,
         grading,
       });
       updateEssayText("", { immediate: true });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : locale === "pt"
-            ? "Não foi possível enviar a redação."
-            : "Failed to submit essay."
-      );
+      setErrorByLang((prev) => ({
+        ...prev,
+        [submitLang]:
+          err instanceof Error
+            ? err.message
+            : locale === "pt"
+              ? "Não foi possível enviar a redação."
+              : "Failed to submit essay.",
+      }));
     } finally {
-      setSubmitting(false);
+      setSubmittingByLang((prev) => ({ ...prev, [submitLang]: false }));
     }
   };
 
