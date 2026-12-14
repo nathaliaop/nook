@@ -18,7 +18,7 @@ export function SettingsToggle({
       />
       <span
         aria-hidden="true"
-        className={`h-6 w-11 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--nook-accent)] ${
+        className={`h-6 w-11 rounded-full transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--nook-accent)] group-hover:brightness-110 ${
           checked ? "bg-[var(--nook-accent)]" : "bg-[var(--nook-border-strong)]"
         }`}
       />

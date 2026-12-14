@@ -196,7 +196,7 @@ export function KoreaderSettingsCard({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-      <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+      <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
         <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-[var(--nook-ink)]">

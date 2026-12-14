@@ -555,7 +555,7 @@ export default function SettingsPage() {
         </div>
 
         {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
-          <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
             <span className="text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.showAllLang}
             </span>
@@ -566,7 +566,7 @@ export default function SettingsPage() {
           </label>
         )}
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="text-sm font-medium text-[var(--nook-ink)]">
             {t.settings.autoGuidedKanji}
           </span>
@@ -576,7 +576,7 @@ export default function SettingsPage() {
           />
         </label>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="text-sm font-medium text-[var(--nook-ink)]">
             {t.settings.autoPlayAudio}
           </span>
@@ -586,7 +586,7 @@ export default function SettingsPage() {
           />
         </label>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="min-w-0 space-y-0.5">
             <span className="block text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.pauseStudyTime}
@@ -608,7 +608,7 @@ export default function SettingsPage() {
         </label>
 
         {/* Pause / Trip Mode */}
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="min-w-0 space-y-0.5">
             <span className="block text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.tripMode}
