@@ -1,8 +1,7 @@
-import { State } from "ts-fsrs";
 import {
-  LEARN_AHEAD_WINDOW_MS,
   hydrateCard,
   isCardDueNow,
+  isLearnAheadCandidate,
   studyDateForTimestamp,
 } from "@/lib/fsrs";
 import {
@@ -151,14 +150,8 @@ export function partitionKoreaderStudyItems(params: {
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
       if (!isCardDueNow(hydrated, nowMs, today)) {
-        const dueMs = hydrated.due.getTime();
-        if (
-          rev.sprintRightCount === 0 &&
-          dueMs > nowMs &&
-          dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
-          (hydrated.state === State.Learning || hydrated.state === State.Relearning)
-        ) {
-          learnAheadCards.push({ card, sortMs: dueMs });
+        if (isLearnAheadCandidate(rev, hydrated, nowMs)) {
+          learnAheadCards.push({ card, sortMs: hydrated.due.getTime() });
         }
         continue;
       }
@@ -224,14 +217,8 @@ export function partitionReaderVocabStudyItems(params: {
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
       if (!isCardDueNow(hydrated, nowMs, today)) {
-        const dueMs = hydrated.due.getTime();
-        if (
-          rev.sprintRightCount === 0 &&
-          dueMs > nowMs &&
-          dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
-          (hydrated.state === State.Learning || hydrated.state === State.Relearning)
-        ) {
-          learnAheadItems.push({ item, sortMs: dueMs });
+        if (isLearnAheadCandidate(rev, hydrated, nowMs)) {
+          learnAheadItems.push({ item, sortMs: hydrated.due.getTime() });
         }
         continue;
       }

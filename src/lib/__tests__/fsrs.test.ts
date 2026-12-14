@@ -2,6 +2,7 @@ import { State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
   buildStudyQueue,
+  buildStudyQueueDetailed,
   canStartTomorrowEarly,
   computeCardLifecycleStats,
   createInitialReviewState,
@@ -1874,5 +1875,119 @@ describe("FSRS binary scheduler & queue", () => {
     expect(hydrated.last_review).toBeUndefined();
     const now = new Date();
     expect(() => isCardDueNow(hydrated, now.getTime(), todayIsoDate(now))).not.toThrow();
+  });
+
+  it("reports <10m waiting learn-ahead cards separately while due cards remain (including missed 4/4 maintenance cards) so due count stays monotonic", () => {
+    const now = new Date("2026-12-14T15:00:00Z");
+    const unit: CurriculumUnit = {
+      id: "mnn-33",
+      code: "MNN 33",
+      language: "JP",
+      track: "mnn",
+      title: "Lesson 33",
+      sortOrder: 33,
+    };
+    const cardA: StudyItem = {
+      id: "card-a",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "食べる",
+        reading: "たべる",
+        meaning: "to eat",
+        contextSentence: "",
+        exampleSentence: "ごはんを食べます。",
+        exampleEnglish: "I eat rice.",
+      },
+    };
+    const cardB: StudyItem = {
+      id: "card-b",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "飲む",
+        reading: "のむ",
+        meaning: "to drink",
+        contextSentence: "",
+        exampleSentence: "水を飲みます。",
+        exampleEnglish: "I drink water.",
+      },
+    };
+
+    // Both cards are 4/4 maintenance cards due right now
+    const makeDueReview = (id: string): ReviewState => {
+      let st: ReviewState | undefined;
+      let t = new Date("2026-08-01T12:00:00Z");
+      for (let i = 0; i < SPRINT_MASTERY_THRESHOLD; i += 1) {
+        st = gradeBinaryReview(st, id, true, { unitStatus: "maintenance", now: t });
+        t = new Date(new Date(st.fsrsCard.due).getTime() + 60_000);
+      }
+      return {
+        ...st!,
+        fsrsCard: {
+          ...st!.fsrsCard,
+          state: State.Review,
+          due: new Date(now.getTime() - 60_000),
+        },
+      };
+    };
+
+    const reviewStates: Record<string, ReviewState> = {
+      "card-a": makeDueReview("card-a"),
+      "card-b": makeDueReview("card-b"),
+    };
+
+    const initial = buildStudyQueueDetailed({
+      units: [unit],
+      unitStates: { "mnn-33": "maintenance" },
+      items: [cardA, cardB],
+      reviewStates,
+      langFilter: "JP",
+      now,
+    });
+    expect(initial.queue.length).toBe(2);
+    expect(initial.waitingLearnAhead.length).toBe(0);
+
+    // Miss card-a: keeps sprintRightCount=4, enters State.Relearning due in <=10m.
+    // Total (queue + waitingLearnAhead) stays 2 instead of dropping to 1!
+    reviewStates["card-a"] = gradeBinaryReview(reviewStates["card-a"], "card-a", false, {
+      unitStatus: "maintenance",
+      now,
+    });
+    expect(reviewStates["card-a"].sprintRightCount).toBe(SPRINT_MASTERY_THRESHOLD);
+    expect(reviewStates["card-a"].fsrsCard.state).toBe(State.Relearning);
+
+    const afterMiss = buildStudyQueueDetailed({
+      units: [unit],
+      unitStates: { "mnn-33": "maintenance" },
+      items: [cardA, cardB],
+      reviewStates,
+      langFilter: "JP",
+      now,
+    });
+    expect(afterMiss.queue.map((i) => i.id)).toEqual(["card-b"]);
+    expect(afterMiss.waitingLearnAhead.map((i) => i.id)).toEqual(["card-a"]);
+    expect(afterMiss.queue.length + afterMiss.waitingLearnAhead.length).toBe(2);
+
+    // Answer card-b right: queue empties and pulls card-a from learnAhead -> total drops 2 -> 1!
+    reviewStates["card-b"] = gradeBinaryReview(reviewStates["card-b"], "card-b", true, {
+      unitStatus: "maintenance",
+      now,
+    });
+    const afterPassB = buildStudyQueueDetailed({
+      units: [unit],
+      unitStates: { "mnn-33": "maintenance" },
+      items: [cardA, cardB],
+      reviewStates,
+      langFilter: "JP",
+      now,
+    });
+    expect(afterPassB.queue.map((i) => i.id)).toEqual(["card-a"]);
+    expect(afterPassB.waitingLearnAhead).toEqual([]);
+    expect(afterPassB.queue.length + afterPassB.waitingLearnAhead.length).toBe(1);
   });
 });

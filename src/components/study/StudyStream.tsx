@@ -260,6 +260,7 @@ export function StudyStream() {
     langFilter,
     studiedLanguages,
     studyQueue,
+    waitingLearnAheadQueue,
     otherLanguageQueue,
     canSpeak,
     snoozeSpeakOneHour,
@@ -562,15 +563,28 @@ export function StudyStream() {
   const queuePhaseCounts = useMemo(() => {
     let due = 0;
     let newCards = 0;
+    const regularIds = new Set<string>();
     for (const item of regularQueue) {
+      regularIds.add(item.id);
       if (isNewStudyItem(state.reviewStates[item.id])) {
         newCards += 1;
       } else {
         due += 1;
       }
     }
+    if (regularQueue.length > 0) {
+      for (const item of waitingLearnAheadQueue) {
+        if (
+          !regularIds.has(item.id) &&
+          !savedIdSet.has(item.id) &&
+          !skippedIdSet.has(item.id)
+        ) {
+          due += 1;
+        }
+      }
+    }
     return { due, newCards, total: due + newCards };
-  }, [regularQueue, state.reviewStates]);
+  }, [regularQueue, waitingLearnAheadQueue, savedIdSet, skippedIdSet, state.reviewStates]);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),

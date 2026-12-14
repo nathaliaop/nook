@@ -20,7 +20,7 @@ import {
   SEED_STUDY_ITEMS,
 } from "@/data/curriculum-seed";
 import {
-  buildStudyQueue,
+  buildStudyQueueDetailed,
   canStartTomorrowEarly,
   createInitialReviewState,
   DAILY_NEW_CARDS_CAP,
@@ -341,6 +341,7 @@ interface NookContextValue {
   ) => void;
   recordStudyTime: (category: StudyTimeCategory, secondsDelta: number) => void;
   studyQueue: StudyItem[];
+  waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
   weakSpots: WeakSpotEntry[];
   recordRep: (
@@ -1469,7 +1470,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, isAdmin, koreaderEnabled]);
 
-  const { studyQueue, otherLanguageQueue } = useMemo(() => {
+  const { studyQueue, waitingLearnAheadQueue, otherLanguageQueue } = useMemo(() => {
     const effectiveToday = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
     const usedRegularNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
@@ -1483,8 +1484,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const textbookItems = allItems.filter((item) => !isReaderVocabStudyItem(item));
 
-    const buildForFilter = (targetFilter: LanguageFilter): StudyItem[] => {
-      const textbookQueue = buildStudyQueue({
+    const buildForFilter = (
+      targetFilter: LanguageFilter
+    ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
+      const textbookResult = buildStudyQueueDetailed({
         units,
         unitStates: state.unitStates,
         items: textbookItems,
@@ -1504,7 +1507,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (focusUnitId) {
-        return textbookQueue;
+        return textbookResult;
       }
 
       const koreaderBuckets = isAdmin
@@ -1544,20 +1547,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const readingLearnAhead = [...koreaderBuckets.learnAhead, ...readerBuckets.learnAhead];
 
       if (readingDue.length === 0 && readingNew.length === 0 && readingLearnAhead.length === 0) {
-        return textbookQueue;
+        return textbookResult;
       }
 
-      const combined = sprinkleKoreaderItems(textbookQueue, [...readingDue, ...readingNew]);
-      return combined.length > 0 ? combined : readingLearnAhead;
+      const combined = sprinkleKoreaderItems(textbookResult.queue, [...readingDue, ...readingNew]);
+      if (combined.length === 0) {
+        return { queue: readingLearnAhead, waitingLearnAhead: [] };
+      }
+      return {
+        queue: combined,
+        waitingLearnAhead: [...textbookResult.waitingLearnAhead, ...readingLearnAhead],
+      };
     };
 
-    const primaryQueue = buildForFilter(langFilter);
+    const primary = buildForFilter(langFilter);
     const otherQueue =
       !focusUnitId && activeStudyLanguages === "BOTH" && langFilter !== "ALL"
-        ? buildForFilter(langFilter === "JP" ? "FR" : "JP")
+        ? buildForFilter(langFilter === "JP" ? "FR" : "JP").queue
         : [];
 
-    return { studyQueue: primaryQueue, otherLanguageQueue: otherQueue };
+    return {
+      studyQueue: primary.queue,
+      waitingLearnAheadQueue: primary.waitingLearnAhead,
+      otherLanguageQueue: otherQueue,
+    };
   }, [
     units,
     state.unitStates,
@@ -4644,6 +4657,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setStarterGardenSeeds,
         recordStudyTime,
         studyQueue,
+        waitingLearnAheadQueue,
         otherLanguageQueue,
         weakSpots,
         recordRep,

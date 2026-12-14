@@ -1018,17 +1018,20 @@ export function isNewStudyItem(rev: ReviewState | undefined): boolean {
 }
 
 /**
- * Build the prioritized Study queue:
- * - Phase 1 (Due cards first): all due reviews across priority lesson, Vocab prep,
- *   Sprint, and Maintenance woven together using the priority cadence.
- * - Phase 2 (New cards after due cards are cleared): unseen cards across priority lesson,
- *   Vocab prep, Sprint, and reverse-chronological Maintenance backlog trickle, woven together
- *   and capped to `maxNewCards` when provided.
- * Within each priority tier:
- * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
- * - FR rotates equally across all exercise types (grammar, nuance, listening, speaking, vocab).
+ * Returns true when a card is a missed short-term Learning/Relearning card
+ * whose due timestamp falls within the 10-minute learn-ahead window.
+ * Relearning cards are always lapses (even when a 4/4 card keeps its
+ * sprintRightCount in maintenance), while Learning cards only qualify when
+ * missed (sprintRightCount === 0) so freshly answered new cards aren't pulled early.
  */
-export function buildStudyQueue(params: {
+export function isLearnAheadCandidate(rev: ReviewState, card: Card, nowMs: number): boolean {
+  const dueMs = card.due.getTime();
+  if (!(dueMs > nowMs && dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS)) return false;
+  if (card.state === State.Relearning) return true;
+  return card.state === State.Learning && rev.sprintRightCount === 0;
+}
+
+export interface BuildStudyQueueParams {
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
   items: StudyItem[];
@@ -1045,7 +1048,30 @@ export function buildStudyQueue(params: {
   maxNewCards?: number;
   effectiveStudyDate?: string;
   now?: Date;
-}): StudyItem[] {
+}
+
+export interface StudyQueueDetailed {
+  queue: StudyItem[];
+  /** Missed Learning/Relearning cards due within 10 minutes that are waiting behind the active queue. */
+  waitingLearnAhead: StudyItem[];
+}
+
+/**
+ * Build the prioritized Study queue:
+ * - Phase 1 (Due cards first): all due reviews across priority lesson, Vocab prep,
+ *   Sprint, and Maintenance woven together using the priority cadence.
+ * - Phase 2 (New cards after due cards are cleared): unseen cards across priority lesson,
+ *   Vocab prep, Sprint, and reverse-chronological Maintenance backlog trickle, woven together
+ *   and capped to `maxNewCards` when provided.
+ * Within each priority tier:
+ * - JP follows a 40% Vocab / 40% Kanji / 20% Grammar & Context cadence.
+ * - FR rotates equally across all exercise types (grammar, nuance, listening, speaking, vocab).
+ */
+export function buildStudyQueue(params: BuildStudyQueueParams): StudyItem[] {
+  return buildStudyQueueDetailed(params).queue;
+}
+
+export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQueueDetailed {
   const now = params.now ?? new Date();
   const today = params.effectiveStudyDate ?? studyDateForTimestamp(now);
   const unitMap = new Map(params.units.map((u) => [u.id, u]));
@@ -1096,7 +1122,7 @@ export function buildStudyQueue(params: {
         (params.reviewStates[a.id]?.sprintRightCount ?? 0) -
         (params.reviewStates[b.id]?.sprintRightCount ?? 0)
     );
-    return interleaveTier(sorted);
+    return { queue: interleaveTier(sorted), waitingLearnAhead: [] };
   }
 
   const matchesPriority = buildPriorityItemMatcher(params.priorityLessonId, params.items);
@@ -1117,14 +1143,8 @@ export function buildStudyQueue(params: {
   const nowMs = now.getTime();
 
   const maybeQueueLearnAhead = (item: StudyItem, rev: ReviewState, card: Card) => {
-    const dueMs = card.due.getTime();
-    if (
-      rev.sprintRightCount === 0 &&
-      dueMs > nowMs &&
-      dueMs - nowMs <= LEARN_AHEAD_WINDOW_MS &&
-      (card.state === State.Learning || card.state === State.Relearning)
-    ) {
-      learnAhead.push({ item, dueMs });
+    if (isLearnAheadCandidate(rev, card, nowMs)) {
+      learnAhead.push({ item, dueMs: card.due.getTime() });
     }
   };
 
@@ -1214,12 +1234,17 @@ export function buildStudyQueue(params: {
       ? rawNewQueue.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
       : rawNewQueue;
 
-  if (dueQueue.length === 0 && cappedNewQueue.length === 0 && learnAhead.length > 0) {
-    learnAhead.sort((a, b) => a.dueMs - b.dueMs);
-    return learnAhead.map((entry) => entry.item);
+  learnAhead.sort((a, b) => a.dueMs - b.dueMs);
+  const sortedLearnAhead = learnAhead.map((entry) => entry.item);
+
+  if (dueQueue.length === 0 && cappedNewQueue.length === 0 && sortedLearnAhead.length > 0) {
+    return { queue: sortedLearnAhead, waitingLearnAhead: [] };
   }
 
-  return weaveNewIntoReviews(dueQueue, cappedNewQueue);
+  return {
+    queue: weaveNewIntoReviews(dueQueue, cappedNewQueue),
+    waitingLearnAhead: sortedLearnAhead,
+  };
 }
 
 const WARMUP_DUE_CARDS = 3;
