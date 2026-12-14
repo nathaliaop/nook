@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
 import { KoreaderSettingsCard } from "@/components/settings/KoreaderSettingsCard";
+import { SettingsToggle } from "@/components/settings/SettingsToggle";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
@@ -37,38 +38,6 @@ function localizeSyncError(message: string | null, isPt: boolean): string | null
     default:
       return message;
   }
-}
-
-function SettingsToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="peer sr-only"
-      />
-      <span
-        aria-hidden="true"
-        className={`h-6 w-11 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--nook-accent)] ${
-          checked ? "bg-[var(--nook-accent)]" : "bg-[var(--nook-border-strong)]"
-        }`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-          checked ? "translate-x-5" : "translate-x-0"
-        }`}
-      />
-    </span>
-  );
 }
 
 export default function SettingsPage() {
@@ -639,13 +608,13 @@ export default function SettingsPage() {
         </label>
 
         {/* Pause / Trip Mode */}
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="min-w-0 space-y-0.5">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="min-w-0 space-y-0.5">
+            <span className="block text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.tripMode}
-            </div>
+            </span>
             {tripActive && state.settings.tripModeStartedAt && (
-              <p className="text-xs font-medium text-[var(--nook-warn)]">
+              <span className="block text-xs font-medium text-[var(--nook-warn)]">
                 {t.settings.tripActive} (
                 {new Date(state.settings.tripModeStartedAt).toLocaleDateString(
                   isPt ? "pt-BR" : "en-US",
@@ -655,22 +624,12 @@ export default function SettingsPage() {
                   }
                 )}
                 )
-              </p>
+              </span>
             )}
-          </div>
+          </span>
 
-          <button
-            type="button"
-            onClick={() => setTripMode(!tripActive)}
-            className={`shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-              tripActive
-                ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
-            }`}
-          >
-            {tripActive ? t.settings.resumeReviews : t.settings.pauseReviews}
-          </button>
-        </div>
+          <SettingsToggle checked={tripActive} onChange={setTripMode} />
+        </label>
 
       </section>
 

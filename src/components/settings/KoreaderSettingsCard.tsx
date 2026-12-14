@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SettingsToggle } from "@/components/settings/SettingsToggle";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   formatBcp47LanguageLabel,
@@ -195,7 +196,7 @@ export function KoreaderSettingsCard({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-      <label className="flex cursor-pointer items-start justify-between gap-4 px-5 py-4">
+      <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
         <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-[var(--nook-ink)]">
@@ -211,11 +212,9 @@ export function KoreaderSettingsCard({
               : "Include synced Exlibris lookups in your Study stream"}
           </p>
         </div>
-        <input
-          type="checkbox"
-          className="nook-check mt-0.5"
+        <SettingsToggle
           checked={settings.enabled}
-          onChange={(e) => handleToggleEnabled(e.target.checked)}
+          onChange={handleToggleEnabled}
         />
       </label>
 
