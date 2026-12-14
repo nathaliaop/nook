@@ -535,11 +535,11 @@ export function buildBackupFailureAlertContent(params: {
       : "The email provider returned an error while sending your Sunday attachment.";
     steps = isPt
       ? [
-          "Tente clicar em E-mail manualmente em nook -> Configurações -> Backup.",
+          "Tente enviar manualmente em nook -> Configurações -> Backup -> E-mail.",
           "Se isso se repetir no próximo domingo, verifique sua RESEND_API_KEY e os logs da Vercel.",
         ]
       : [
-          "Try clicking Email manually in nook -> Settings -> Backup.",
+          "Try sending it manually via nook -> Settings -> Backup -> Email.",
           "If this repeats next Sunday, check your RESEND_API_KEY and Vercel function logs.",
         ];
     statusNote = isPt
