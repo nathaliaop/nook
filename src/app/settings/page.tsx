@@ -911,58 +911,63 @@ export default function SettingsPage() {
                 ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
                 : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
               return (
-                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--nook-border)] pt-2.5">
-                  <span className="text-xs text-[var(--nook-ink-muted)]">
-                    {isPt ? "Sincronização automática" : "Weekly auto-sync"}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label={isPt ? "Dia da sincronização semanal" : "Weekly sync day"}
-                      value={schedule.enabled ? String(schedule.dayOfWeek) : "off"}
-                      onChange={(e) => {
-                        if (e.target.value === "off") {
-                          setWeeklyDocSync({ ...schedule, enabled: false, timezone: detectedTz });
-                        } else {
-                          setWeeklyDocSync({
-                            ...schedule,
-                            enabled: true,
-                            dayOfWeek: Number(e.target.value),
-                            timezone: detectedTz,
-                          });
+                <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <label className="group flex cursor-pointer items-center gap-2.5">
+                      <span className="text-xs text-[var(--nook-ink-muted)] group-hover:text-[var(--nook-ink)]">
+                        {isPt ? "Sincronização automática" : "Weekly auto-sync"}
+                      </span>
+                      <SettingsToggle
+                        checked={schedule.enabled}
+                        onChange={(enabled) =>
+                          setWeeklyDocSync({ ...schedule, enabled, timezone: detectedTz })
                         }
-                      }}
-                      className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                    >
-                      <option value="off">{isPt ? "Desativado" : "Off"}</option>
-                      {dayLabels.map((label, idx) => (
-                        <option key={label} value={String(idx)}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-
+                      />
+                    </label>
                     {schedule.enabled && (
-                      <select
-                        aria-label={
-                          isPt ? "Horário da sincronização semanal" : "Weekly sync time"
-                        }
-                        value={String(schedule.hourBrt)}
-                        onChange={(e) =>
-                          setWeeklyDocSync({
-                            ...schedule,
-                            enabled: true,
-                            hourBrt: Number(e.target.value),
-                            timezone: detectedTz,
-                          })
-                        }
-                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                      >
-                        {Array.from({ length: 24 }, (_, h) => (
-                          <option key={h} value={String(h)}>
-                            {String(h).padStart(2, "0")}:00
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          aria-label={isPt ? "Dia da sincronização semanal" : "Weekly sync day"}
+                          value={String(schedule.dayOfWeek)}
+                          onChange={(e) =>
+                            setWeeklyDocSync({
+                              ...schedule,
+                              enabled: true,
+                              dayOfWeek: Number(e.target.value),
+                              timezone: detectedTz,
+                            })
+                          }
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                        >
+                          {dayLabels.map((label, idx) => (
+                            <option key={label} value={String(idx)}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          aria-label={
+                            isPt ? "Horário da sincronização semanal" : "Weekly sync time"
+                          }
+                          value={String(schedule.hourBrt)}
+                          onChange={(e) =>
+                            setWeeklyDocSync({
+                              ...schedule,
+                              enabled: true,
+                              hourBrt: Number(e.target.value),
+                              timezone: detectedTz,
+                            })
+                          }
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                        >
+                          {Array.from({ length: 24 }, (_, h) => (
+                            <option key={h} value={String(h)}>
+                              {String(h).padStart(2, "0")}:00
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
                   </div>
                 </div>

@@ -298,7 +298,7 @@ export function AnnotatedEssayText({
               type="button"
               onClick={closePopover}
               aria-label={isPt ? "Fechar comentário" : "Close note"}
-              className="rounded-md p-0.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+              className="-m-1 rounded-md p-1.5 text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
             >
               <svg
                 viewBox="0 0 16 16"

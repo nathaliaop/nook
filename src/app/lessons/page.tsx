@@ -110,30 +110,34 @@ function LessonStatusCheckbox({
         e.stopPropagation();
         onCycle();
       }}
-      className={`mt-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-[1.5px] transition-colors sm:mt-0 ${
-        status !== "locked"
-          ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-ink-muted)]"
-          : "border-[var(--nook-border-strong)] bg-transparent hover:border-[var(--nook-ink-muted)]"
-      }`}
+      className="group/chk -m-2 mt-[-6px] flex shrink-0 cursor-pointer items-center justify-center p-2 sm:mt-[-8px]"
     >
-      {status === "vocab_prep" ? (
-        <span className="h-[7px] w-[7px] rounded-full border-[1.5px] border-current" />
-      ) : status === "sprint" ? (
-        <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      ) : status === "maintenance" ? (
-        <svg
-          className="h-3 w-3"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3.5 8.5l3 3 6-6" />
-        </svg>
-      ) : null}
+      <span
+        className={`flex h-4 w-4 items-center justify-center rounded-[4px] border-[1.5px] transition-colors ${
+          status !== "locked"
+            ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)] group-hover/chk:border-[var(--nook-ink-muted)]"
+            : "border-[var(--nook-border-strong)] bg-transparent group-hover/chk:border-[var(--nook-ink-muted)]"
+        }`}
+      >
+        {status === "vocab_prep" ? (
+          <span className="h-[7px] w-[7px] rounded-full border-[1.5px] border-current" />
+        ) : status === "sprint" ? (
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+        ) : status === "maintenance" ? (
+          <svg
+            className="h-3 w-3"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 8.5l3 3 6-6" />
+          </svg>
+        ) : null}
+      </span>
     </button>
   );
 }

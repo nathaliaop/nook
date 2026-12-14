@@ -1908,7 +1908,7 @@ export function GradedReaderView({
                     }}
                     title={t.common.listen}
                     aria-label={t.common.listen}
-                    className="rounded p-0.5 text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-accent)]"
+                    className="-m-1 rounded-md p-1.5 text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-accent)]"
                   >
                     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -1922,7 +1922,7 @@ export function GradedReaderView({
                       setActivePopover(null);
                     }}
                     aria-label={t.common.close}
-                    className="text-sm leading-none text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    className="-m-1 rounded-md p-1.5 text-sm leading-none text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
                   >
                     ×
                   </button>
