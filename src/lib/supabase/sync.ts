@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import {
+  createBackupPayload,
+  type BackupSummary,
+  type NookBackupFile,
+} from "@/lib/backup";
+import { DAILY_CLOUD_BACKUP_RETENTION_DAYS } from "@/lib/backup-email";
 import { sanitizeCustomReadingItem } from "@/lib/custom-readings";
 import {
   isCustomWatchRowPayload,
@@ -32,6 +38,7 @@ import {
   getBrasiliaHour,
   hydrateCard,
   nextIsoDate,
+  NOOK_TIMEZONE,
   previousIsoDate,
   sanitizeWeakSpotMemory,
   todayIsoDate,
@@ -2170,3 +2177,452 @@ export async function deleteAskLogRow(
     throw error;
   }
 }
+
+export interface CloudDailyBackupMeta {
+  date: string;
+  savedAt: string;
+  summary: BackupSummary;
+}
+
+/**
+ * Read-only server/client snapshot builder: fetches a user's full cloud state from Supabase
+ * without ever mutating any rows, returning a standard `NookBackupFile` ready for storage or email.
+ */
+export async function fetchCloudBackupPayload(
+  supabase: SupabaseClient,
+  userId: string,
+  now: Date = new Date()
+): Promise<NookBackupFile | null> {
+  const today = todayIsoDate(now, NOOK_TIMEZONE);
+  const yesterday = previousIsoDate(now, NOOK_TIMEZONE);
+  const tomorrow = tomorrowIsoDate(now, NOOK_TIMEZONE);
+
+  const [
+    unitStatesRes,
+    allReviewRows,
+    effortRes,
+    activeRes,
+    allBloomRows,
+    allCompRows,
+    settingsRes,
+    docCursorsRes,
+    readingProgressOutcome,
+    customReadingsOutcome,
+    askLogsOutcome,
+  ] = await Promise.all([
+    supabase.from("user_unit_states").select("*").eq("user_id", userId),
+    fetchAllPagedRows<DbReviewStateRow>((from, to) =>
+      supabase
+        .from("review_states")
+        .select("*")
+        .eq("user_id", userId)
+        .order("item_id", { ascending: true })
+        .range(from, to)
+    ),
+    supabase
+      .from("daily_effort")
+      .select("*")
+      .eq("user_id", userId)
+      .in("study_date", [yesterday, today, tomorrow]),
+    supabase.from("garden_active").select("*").eq("user_id", userId).maybeSingle(),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("garden_blooms")
+        .select("*")
+        .eq("user_id", userId)
+        .order("bloomed_at", { ascending: false })
+        .range(from, to)
+    ),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("compositions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
+    supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("doc_sync_cursors")
+      .select("synced_block_hashes, last_synced_at")
+      .eq("user_id", userId),
+    supabase
+      .from("user_reading_progress")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then((res) => {
+        if (res.error) {
+          if (isMissingRelationError(res.error)) return { available: false as const, row: null };
+          throw res.error;
+        }
+        return {
+          available: true as const,
+          row: (res.data ?? null) as Record<string, unknown> | null,
+        };
+      }),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("user_custom_readings")
+        .select("id, payload, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    )
+      .then((rows) => ({ available: true as const, rows }))
+      .catch((err) => {
+        if (isMissingRelationError(err)) {
+          return { available: false as const, rows: [] as Array<Record<string, unknown>> };
+        }
+        throw err;
+      }),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("user_ask_logs")
+        .select("id, thread_key, title, language, context_label, starred, created_at, updated_at, messages")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .range(from, to)
+    )
+      .then((rows) => ({ available: true as const, rows }))
+      .catch((err) => {
+        if (isMissingRelationError(err)) {
+          return { available: false as const, rows: [] as Array<Record<string, unknown>> };
+        }
+        throw err;
+      }),
+  ]);
+
+  if (unitStatesRes.error) throw unitStatesRes.error;
+  if (effortRes.error) throw effortRes.error;
+  if (activeRes.error) throw activeRes.error;
+  if (settingsRes.error) throw settingsRes.error;
+  if (docCursorsRes.error) throw docCursorsRes.error;
+
+  const hasCloudData = Boolean(
+    settingsRes.data ||
+      (unitStatesRes.data && unitStatesRes.data.length > 0) ||
+      allReviewRows.length > 0 ||
+      activeRes.data
+  );
+  if (!hasCloudData) return null;
+
+  const unitStates: Record<string, UnitStatus> = {};
+  for (const row of unitStatesRes.data ?? []) {
+    unitStates[row.unit_id as string] = row.status as UnitStatus;
+  }
+
+  const reviewStates: Record<string, ReviewState> = {};
+  for (const row of allReviewRows) {
+    reviewStates[row.item_id] = mapDbReviewRowToState(row);
+  }
+
+  const dailyEffort = selectCloudDailyEffort(
+    (effortRes.data ?? []) as DbDailyEffortRow[],
+    now
+  );
+
+  const rawActiveRow = activeRes.data as {
+    species_id?: string | null;
+    stage?: number | null;
+    effort_in_stage?: number | null;
+    planted_at?: string | null;
+    secondary_species_id?: string | null;
+    secondary_stage?: number | null;
+    secondary_effort_in_stage?: number | null;
+    secondary_planted_at?: string | null;
+  } | null;
+
+  const primarySpecies: BotanicalSpeciesId =
+    rawActiveRow?.species_id && isBotanicalSpeciesId(rawActiveRow.species_id)
+      ? rawActiveRow.species_id
+      : "sakura";
+  const secondarySpecies =
+    rawActiveRow?.secondary_species_id &&
+    isBotanicalSpeciesId(rawActiveRow.secondary_species_id) &&
+    BOTANICAL_SPECIES[rawActiveRow.secondary_species_id].language !==
+      BOTANICAL_SPECIES[primarySpecies].language
+      ? rawActiveRow.secondary_species_id
+      : undefined;
+
+  const gardenActive: GardenActiveState = {
+    speciesId: primarySpecies,
+    language: BOTANICAL_SPECIES[primarySpecies].language,
+    stage: clampPlantStage(Number(rawActiveRow?.stage ?? 0)),
+    ...(typeof rawActiveRow?.effort_in_stage === "number"
+      ? { effortInStage: Math.max(0, rawActiveRow.effort_in_stage) }
+      : {}),
+    ...(typeof rawActiveRow?.planted_at === "string"
+      ? { plantedAt: rawActiveRow.planted_at }
+      : {}),
+    ...(secondarySpecies ? { secondarySpeciesId: secondarySpecies } : {}),
+    ...(typeof rawActiveRow?.secondary_stage === "number"
+      ? { secondaryStage: clampPlantStage(rawActiveRow.secondary_stage) }
+      : {}),
+    ...(typeof rawActiveRow?.secondary_effort_in_stage === "number"
+      ? { secondaryEffortInStage: Math.max(0, rawActiveRow.secondary_effort_in_stage) }
+      : {}),
+    ...(typeof rawActiveRow?.secondary_planted_at === "string"
+      ? { secondaryPlantedAt: rawActiveRow.secondary_planted_at }
+      : {}),
+  };
+
+  const gardenBlooms: GardenBloomEvent[] = allBloomRows
+    .filter((r) => isBotanicalSpeciesId(String(r.species_id)))
+    .map((r) => ({
+      id: r.id as string,
+      speciesId: r.species_id as BotanicalSpeciesId,
+      language: r.language as Language,
+      reason: r.reason as string,
+      bloomedAt: r.bloomed_at as string,
+      ...(typeof r.planted_at === "string" ? { plantedAt: r.planted_at } : {}),
+    }));
+
+  const compositions: CompositionEntry[] = allCompRows.map((r) => ({
+    id: r.id as string,
+    language: r.language as Language,
+    prompt: r.prompt as string,
+    essayText: r.essay_text as string,
+    grading: r.grading as EssayGradingResult,
+    createdAt: r.created_at as string,
+  }));
+
+  const extraItems: StudyItem[] = [];
+  let latestDocSyncIso: string | null = null;
+  for (const row of docCursorsRes.data ?? []) {
+    const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
+    if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
+      extraItems.push(...raw.items);
+    }
+    const syncedAt = row.last_synced_at as string | null;
+    if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {
+      latestDocSyncIso = syncedAt;
+    }
+  }
+
+  let readingProgress: ReadingProgressState | undefined;
+  let customReadings: GradedReadingItem[] | undefined;
+  let customVideos: WatchVideoItem[] | undefined;
+  if (readingProgressOutcome.available && readingProgressOutcome.row) {
+    readingProgress = sanitizeReadingProgress({
+      completedIds: readingProgressOutcome.row.completed_ids,
+      chapterProgress: readingProgressOutcome.row.chapter_progress,
+      completedChapters: readingProgressOutcome.row.completed_chapters,
+    });
+  }
+  if (customReadingsOutcome.available) {
+    const readings: GradedReadingItem[] = [];
+    const videos: WatchVideoItem[] = [];
+    for (const row of customReadingsOutcome.rows) {
+      if (isReaderVocabRowPayload(row.payload)) {
+        const cleanVocab = sanitizeReaderVocabItem(row.payload);
+        if (cleanVocab) extraItems.push(cleanVocab);
+      } else if (isCustomWatchRowPayload(row.payload)) {
+        const cleanVideo = sanitizeCustomWatchVideo(row.payload);
+        if (cleanVideo) videos.push(cleanVideo);
+      } else {
+        const clean = sanitizeCustomReadingItem(row.payload);
+        if (clean) readings.push(clean);
+      }
+    }
+    if (readings.length > 0) customReadings = readings;
+    if (videos.length > 0) customVideos = videos;
+  }
+
+  const askLogs: AskLogEntry[] | undefined =
+    askLogsOutcome.available && askLogsOutcome.rows.length > 0
+      ? sanitizeAskLogs(
+          askLogsOutcome.rows.map((r) => ({
+            id: r.id,
+            threadKey: r.thread_key,
+            title: r.title,
+            language: r.language,
+            contextLabel: r.context_label,
+            starred: r.starred,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+            messages: r.messages,
+          }))
+        )
+      : undefined;
+
+  const decodedDefi =
+    settingsRes.data?.defi_unlocked_lessons &&
+    typeof settingsRes.data.defi_unlocked_lessons === "object"
+      ? decodeDefiLessonsFromDb(settingsRes.data.defi_unlocked_lessons)
+      : null;
+
+  const decodedSaved =
+    settingsRes.data && "saved_for_later" in settingsRes.data
+      ? decodeSavedForLaterFromDb(settingsRes.data.saved_for_later)
+      : null;
+
+  const settings: UserSettings = {
+    theme: (settingsRes.data?.theme as "dark" | "light") ?? "dark",
+    uiLocale:
+      settingsRes.data?.ui_locale === "pt" || settingsRes.data?.ui_locale === "en"
+        ? settingsRes.data.ui_locale
+        : "en",
+    studyLanguages:
+      settingsRes.data && "study_languages" in settingsRes.data
+        ? sanitizeStudyLanguages(settingsRes.data.study_languages)
+        : DEFAULT_STUDY_LANGUAGES,
+    showAllLang: Boolean(settingsRes.data?.show_all_lang),
+    koreaderSync:
+      settingsRes.data && "koreader_sync_settings" in settingsRes.data
+        ? sanitizeKoreaderSyncSettings(settingsRes.data.koreader_sync_settings)
+        : DEFAULT_KOREADER_SYNC_SETTINGS,
+    autoGuidedKanji: Boolean(settingsRes.data?.auto_guided_kanji),
+    autoPlayAudio: Boolean(settingsRes.data?.auto_play_audio),
+    tripModeStartedAt: (settingsRes.data?.trip_mode_started_at as string | null) ?? null,
+    essayCredits: Number(settingsRes.data?.essay_credits ?? 1),
+    essayNextCreditAt:
+      (settingsRes.data?.essay_next_credit_at as string) ?? now.toISOString(),
+    lastDocsSyncedAt: latestDocSyncIso,
+    ...(decodedDefi
+      ? {
+          defiUnlockedLessons: decodedDefi.defiUnlockedLessons,
+          defiSprintLessons: decodedDefi.defiSprintLessons,
+        }
+      : {}),
+    ...(settingsRes.data && "defi_vocab_prep_lessons" in settingsRes.data
+      ? {
+          defiVocabPrepLessons: sanitizeDefiLessonIndexMap(
+            settingsRes.data.defi_vocab_prep_lessons
+          ),
+        }
+      : {}),
+    ...(decodedSaved
+      ? {
+          savedForLater: decodedSaved.savedForLater,
+          pinnedStudyCards: decodedSaved.pinnedStudyCards,
+          priorityLessonId: decodedSaved.priorityLessonId,
+          deskDrafts: decodedSaved.deskDrafts,
+          deletedItemIds: decodedSaved.deletedItemIds,
+        }
+      : {}),
+    ...(settingsRes.data && "weekly_doc_sync" in settingsRes.data
+      ? {
+          weeklyDocSync: sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync),
+        }
+      : {}),
+    ...(settingsRes.data && "study_calendar" in settingsRes.data
+      ? {
+          studyCalendar: sanitizeStudyCalendarLog(settingsRes.data.study_calendar),
+        }
+      : {}),
+    ...(askLogs && askLogs.length > 0 ? { askLogs } : {}),
+  };
+
+  const state: NookStoreState = {
+    unitStates,
+    reviewStates,
+    dailyEffort,
+    gardenActive,
+    gardenBlooms,
+    compositions,
+    settings,
+    extraItems,
+  };
+
+  return createBackupPayload(state, now, {
+    readingProgress,
+    customReadings,
+    customVideos,
+  });
+}
+
+export async function listCloudDailyBackups(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<{ available: boolean; snapshots: CloudDailyBackupMeta[] }> {
+  const { data, error } = await supabase
+    .from("daily_backups")
+    .select("backup_date, created_at, summary")
+    .eq("user_id", userId)
+    .order("backup_date", { ascending: false })
+    .limit(DAILY_CLOUD_BACKUP_RETENTION_DAYS);
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { available: false, snapshots: [] };
+    }
+    throw error;
+  }
+
+  const snapshots: CloudDailyBackupMeta[] = (data ?? []).map((row) => {
+    const rawSummary = (row.summary ?? {}) as Record<string, unknown>;
+    const savedAt =
+      typeof row.created_at === "string" ? row.created_at : new Date().toISOString();
+    return {
+      date: String(row.backup_date),
+      savedAt,
+      summary: {
+        exportedAt:
+          typeof rawSummary.exportedAt === "string" ? rawSummary.exportedAt : savedAt,
+        studiedUnitCount: Number(rawSummary.studiedUnitCount ?? 0) || 0,
+        reviewCount: Number(rawSummary.reviewCount ?? 0) || 0,
+        bloomCount: Number(rawSummary.bloomCount ?? 0) || 0,
+        essayCount: Number(rawSummary.essayCount ?? 0) || 0,
+      },
+    };
+  });
+
+  return { available: true, snapshots };
+}
+
+export async function fetchCloudDailyBackupPayload(
+  supabase: SupabaseClient,
+  userId: string,
+  backupDate: string
+): Promise<NookBackupFile | null> {
+  const { data, error } = await supabase
+    .from("daily_backups")
+    .select("payload")
+    .eq("user_id", userId)
+    .eq("backup_date", backupDate)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingRelationError(error)) return null;
+    throw error;
+  }
+  if (!data?.payload || typeof data.payload !== "object") return null;
+  return data.payload as NookBackupFile;
+}
+
+export async function upsertCloudDailyBackup(
+  supabase: SupabaseClient,
+  userId: string,
+  backupDate: string,
+  payload: NookBackupFile,
+  summary: BackupSummary,
+  now: Date = new Date()
+): Promise<void> {
+  const { error } = await supabase.from("daily_backups").upsert(
+    {
+      user_id: userId,
+      backup_date: backupDate,
+      payload,
+      summary,
+      created_at: now.toISOString(),
+    },
+    { onConflict: "user_id,backup_date" }
+  );
+  if (error) throw error;
+
+  // Prune rolling snapshots older than DAILY_CLOUD_BACKUP_RETENTION_DAYS
+  const cutoff = new Date(
+    now.getTime() - DAILY_CLOUD_BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000
+  );
+  const cutoffDate = todayIsoDate(cutoff, NOOK_TIMEZONE);
+  const { error: pruneError } = await supabase
+    .from("daily_backups")
+    .delete()
+    .eq("user_id", userId)
+    .lt("backup_date", cutoffDate);
+  if (pruneError && !isMissingRelationError(pruneError)) {
+    throw pruneError;
+  }
+}
+

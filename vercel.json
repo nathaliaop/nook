@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/sync-docs?source=daily",
       "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/daily-backup",
+      "schedule": "0 6 * * *"
     }
   ]
 }

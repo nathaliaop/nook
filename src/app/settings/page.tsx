@@ -12,15 +12,21 @@ import {
   parseBackupPayload,
   type BackupSummary,
 } from "@/lib/backup";
+import { formatDailyCloudBackupLocalTime } from "@/lib/backup-email";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
-import { getActiveTimezone, getTimezoneShortLabel } from "@/lib/fsrs";
+import { getActiveTimezone } from "@/lib/fsrs";
 import { setStudyTimePaused, useStudyTimePaused } from "@/lib/study-time-pause";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
 } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  fetchCloudDailyBackupPayload,
+  listCloudDailyBackups,
+  type CloudDailyBackupMeta,
+} from "@/lib/supabase/sync";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
@@ -92,6 +98,9 @@ export default function SettingsPage() {
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [dailySnapshots, setDailySnapshots] = useState<DailyBackupRecord[]>([]);
+  const [cloudSnapshots, setCloudSnapshots] = useState<CloudDailyBackupMeta[]>([]);
+  const [snapshotTab, setSnapshotTab] = useState<"cloud" | "local">("cloud");
+  const [loadingCloudSnapshotDate, setLoadingCloudSnapshotDate] = useState<string | null>(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -136,6 +145,27 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [hydrated, state]);
+
+  useEffect(() => {
+    if (!hydrated || !supabaseReady || !cloudUser?.id) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    let cancelled = false;
+    void listCloudDailyBackups(supabase, cloudUser.id)
+      .then(({ snapshots }) => {
+        if (cancelled) return;
+        setCloudSnapshots(snapshots);
+        if (snapshots.length === 0) {
+          setSnapshotTab("local");
+        }
+      })
+      .catch(() => {
+        // Ignore cloud backup list errors when offline or migration not applied yet
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, supabaseReady, cloudUser?.id]);
 
   const handleDownloadBackup = () => {
     setBackupError(null);
@@ -283,6 +313,94 @@ export default function SettingsPage() {
       customReadings: parsed.customReadings,
       customVideos: parsed.customVideos,
     });
+  };
+
+  const handleDownloadCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
+    if (!cloudUser?.id) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setBackupError(null);
+    setBackupNotice(null);
+    setLoadingCloudSnapshotDate(snap.date);
+    try {
+      const payload = await fetchCloudDailyBackupPayload(supabase, cloudUser.id, snap.date);
+      if (!payload) {
+        setBackupError(
+          isPt
+            ? "Não foi possível carregar esta cópia na nuvem."
+            : "Could not load that cloud snapshot."
+        );
+        return;
+      }
+      const filename = `nook-backup-${snap.date}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setBackupNotice(
+        isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
+      );
+    } catch {
+      setBackupError(
+        isPt
+          ? "Erro ao baixar esta cópia da nuvem."
+          : "Could not download that cloud snapshot."
+      );
+    } finally {
+      setLoadingCloudSnapshotDate(null);
+    }
+  };
+
+  const handleSelectCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
+    if (!cloudUser?.id) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setBackupError(null);
+    setBackupNotice(null);
+    setLoadingCloudSnapshotDate(snap.date);
+    try {
+      const payload = await fetchCloudDailyBackupPayload(supabase, cloudUser.id, snap.date);
+      if (!payload) {
+        setBackupError(
+          isPt
+            ? "Não foi possível carregar esta cópia na nuvem."
+            : "Could not load that cloud snapshot."
+        );
+        return;
+      }
+      const parsed = parseBackupPayload(
+        JSON.stringify(payload),
+        buildDefaultState(new Date()),
+        uiLocale
+      );
+      if (!parsed.ok) {
+        setBackupError(parsed.error);
+        return;
+      }
+      setSnapshotsOpen(false);
+      setPendingRestore({
+        state: parsed.state,
+        summary: parsed.summary,
+        readingProgress: parsed.readingProgress,
+        customReadings: parsed.customReadings,
+        customVideos: parsed.customVideos,
+      });
+    } catch {
+      setBackupError(
+        isPt
+          ? "Erro ao carregar esta cópia da nuvem."
+          : "Could not load that cloud snapshot."
+      );
+    } finally {
+      setLoadingCloudSnapshotDate(null);
+    }
   };
 
   const handleSelectBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -789,7 +907,6 @@ export default function SettingsPage() {
             {weeklyDocSyncEligible && (() => {
               const schedule = state.settings.weeklyDocSync ?? DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE;
               const detectedTz = getActiveTimezone();
-              const tzShort = getTimezoneShortLabel(new Date(), detectedTz);
               const dayLabels = isPt
                 ? ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
                 : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -842,7 +959,7 @@ export default function SettingsPage() {
                       >
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={String(h)}>
-                            {String(h).padStart(2, "0")}:00 {tzShort}
+                            {String(h).padStart(2, "0")}:00
                           </option>
                         ))}
                       </select>
@@ -876,206 +993,326 @@ export default function SettingsPage() {
         )}
 
         <div className="space-y-3 px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-sm font-medium text-[var(--nook-ink)]">
-                {t.settings.backupTitle}
-              </div>
-              <p className="text-xs text-[var(--nook-ink-subtle)]">
-                {dailySnapshots.length > 0
-                  ? isPt
-                    ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString("pt-BR")}`
-                    : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString("en-US")}`
-                  : isPt
-                    ? "Backup diário automático (últimos 7 dias)"
-                    : "Auto-saved daily (last 7 days)"}
-              </p>
-            </div>
+          {(() => {
+            const hasAnySnapshots = cloudSnapshots.length > 0 || dailySnapshots.length > 0;
+            const latestSavedAt = cloudSnapshots[0]?.savedAt ?? dailySnapshots[0]?.savedAt ?? null;
+            const cloudBackupLocalTime = formatDailyCloudBackupLocalTime();
+            const activeTab: "cloud" | "local" =
+              cloudSnapshots.length > 0 && snapshotTab === "cloud"
+                ? "cloud"
+                : dailySnapshots.length > 0
+                  ? "local"
+                  : "cloud";
 
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleSelectBackupFile}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={handleDownloadBackup}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" x2="12" y1="15" y2="3" />
-                </svg>
-                <span>{t.settings.downloadBackup}</span>
-              </button>
-              {isAdmin && cloudUser?.email && (
-                <button
-                  type="button"
-                  disabled={emailingBackup}
-                  onClick={() => void handleEmailBackup()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="20" height="16" x="2" y="4" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                  </svg>
-                  <span>
-                    {emailingBackup
-                      ? isPt
-                        ? "Enviando…"
-                        : "Sending…"
-                      : isPt
-                        ? "E-mail"
-                        : "Email"}
-                  </span>
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={restoringBackup}
-                onClick={() => {
-                  if (dailySnapshots.length > 0) {
-                    setSnapshotsOpen((o) => !o);
-                  } else {
-                    fileInputRef.current?.click();
-                  }
-                }}
-                aria-expanded={dailySnapshots.length > 0 ? snapshotsOpen : undefined}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                <span>{t.settings.restoreBackup}</span>
-              </button>
-            </div>
-          </div>
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-sm font-medium text-[var(--nook-ink)]">
+                      {t.settings.backupTitle}
+                    </div>
+                    <p className="text-xs text-[var(--nook-ink-subtle)]">
+                      {cloudUser?.id
+                        ? isPt
+                          ? `Cópia diária na nuvem às ${cloudBackupLocalTime} (mantém últimos 30 dias)${isAdmin ? " e e-mail aos domingos" : ""}.${
+                              latestSavedAt
+                                ? ` Última: ${new Date(latestSavedAt).toLocaleString("pt-BR")}`
+                                : ""
+                            }`
+                          : `Daily cloud snapshot at ${cloudBackupLocalTime} (keeps last 30 days)${isAdmin ? " plus Sunday email" : ""}.${
+                              latestSavedAt
+                                ? ` Last: ${new Date(latestSavedAt).toLocaleString("en-US")}`
+                                : ""
+                            }`
+                        : dailySnapshots.length > 0
+                          ? isPt
+                            ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString("pt-BR")}`
+                            : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString("en-US")}`
+                          : isPt
+                            ? "Backup diário automático (últimos 7 dias)"
+                            : "Auto-saved daily (last 7 days)"}
+                    </p>
+                  </div>
 
-          {snapshotsOpen && dailySnapshots.length > 0 && (
-            <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[var(--nook-ink)]">
-                  {isPt ? "Restaurar uma cópia" : "Choose a backup to restore"}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={restoringBackup}
-                    onClick={() => {
-                      setSnapshotsOpen(false);
-                      fileInputRef.current?.click();
-                    }}
-                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
-                  >
-                    {isPt ? "Escolher arquivo .json…" : "Upload .json file…"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSnapshotsOpen(false)}
-                    className="text-[11px] text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-                  >
-                    {isPt ? "Fechar" : "Close"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleSelectBackupFile}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDownloadBackup}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" x2="12" y1="15" y2="3" />
+                      </svg>
+                      <span>{t.settings.downloadBackup}</span>
+                    </button>
+                    {isAdmin && cloudUser?.email && (
+                      <button
+                        type="button"
+                        disabled={emailingBackup}
+                        onClick={() => void handleEmailBackup()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                      >
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                        <span>
+                          {emailingBackup
+                            ? isPt
+                              ? "Enviando…"
+                              : "Sending…"
+                            : isPt
+                              ? "E-mail"
+                              : "Email"}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={restoringBackup}
+                      onClick={() => {
+                        if (hasAnySnapshots) {
+                          setSnapshotsOpen((o) => !o);
+                        } else {
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      aria-expanded={hasAnySnapshots ? snapshotsOpen : undefined}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                      </svg>
+                      <span>{t.settings.restoreBackup}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-                {dailySnapshots.map((snap) => (
-                  <div
-                    key={snap.date}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="font-mono font-medium text-[var(--nook-ink)]">
-                        {snap.date}
+                {snapshotsOpen && hasAnySnapshots && (
+                  <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-[var(--nook-ink)]">
+                          {isPt ? "Restaurar uma cópia" : "Choose a backup to restore"}
+                        </span>
+                        {cloudSnapshots.length > 0 && dailySnapshots.length > 0 && (
+                          <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => setSnapshotTab("cloud")}
+                              className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                                activeTab === "cloud"
+                                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                              }`}
+                            >
+                              {isPt ? `Nuvem (${cloudSnapshots.length})` : `Cloud (${cloudSnapshots.length})`}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSnapshotTab("local")}
+                              className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                                activeTab === "local"
+                                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                              }`}
+                            >
+                              {isPt ? `Este aparelho (${dailySnapshots.length})` : `This device (${dailySnapshots.length})`}
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
-                        {snap.summary.studiedUnitCount}{" "}
-                        {isPt
-                          ? snap.summary.studiedUnitCount === 1
-                            ? "lição"
-                            : "lições"
-                          : snap.summary.studiedUnitCount === 1
-                            ? "lesson"
-                            : "lessons"}
-                        , {snap.summary.reviewCount}{" "}
-                        {isPt
-                          ? snap.summary.reviewCount === 1
-                            ? "revisão"
-                            : "revisões"
-                          : snap.summary.reviewCount === 1
-                            ? "review"
-                            : "reviews"}
-                        , {snap.summary.bloomCount}{" "}
-                        {isPt
-                          ? snap.summary.bloomCount === 1
-                            ? "flor"
-                            : "flores"
-                          : snap.summary.bloomCount === 1
-                            ? "bloom"
-                            : "blooms"}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={restoringBackup}
+                          onClick={() => {
+                            setSnapshotsOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                        >
+                          {isPt ? "Escolher arquivo .json…" : "Upload .json file…"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSnapshotsOpen(false)}
+                          className="text-[11px] text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
+                        >
+                          {isPt ? "Fechar" : "Close"}
+                        </button>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadDailySnapshot(snap)}
-                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
-                      >
-                        {t.settings.downloadBackup}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={restoringBackup}
-                        onClick={() => {
-                          setSnapshotsOpen(false);
-                          handleSelectDailySnapshot(snap);
-                        }}
-                        className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-                      >
-                        {t.settings.restoreBackup}
-                      </button>
+
+                    <div className="max-h-72 divide-y divide-[var(--nook-border)] overflow-y-auto rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                      {activeTab === "cloud"
+                        ? cloudSnapshots.map((snap) => {
+                            const isBusy = loadingCloudSnapshotDate === snap.date;
+                            return (
+                              <div
+                                key={snap.date}
+                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="font-mono font-medium text-[var(--nook-ink)]">
+                                    {snap.date}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--nook-ink-subtle)]">
+                                    {snap.summary.studiedUnitCount}{" "}
+                                    {isPt
+                                      ? snap.summary.studiedUnitCount === 1
+                                        ? "lição"
+                                        : "lições"
+                                      : snap.summary.studiedUnitCount === 1
+                                        ? "lesson"
+                                        : "lessons"}
+                                    , {snap.summary.reviewCount}{" "}
+                                    {isPt
+                                      ? snap.summary.reviewCount === 1
+                                        ? "revisão"
+                                        : "revisões"
+                                      : snap.summary.reviewCount === 1
+                                        ? "review"
+                                        : "reviews"}
+                                    , {snap.summary.bloomCount}{" "}
+                                    {isPt
+                                      ? snap.summary.bloomCount === 1
+                                        ? "flor"
+                                        : "flores"
+                                      : snap.summary.bloomCount === 1
+                                        ? "bloom"
+                                        : "blooms"}
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || restoringBackup}
+                                    onClick={() => void handleDownloadCloudSnapshot(snap)}
+                                    className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                                  >
+                                    {t.settings.downloadBackup}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || restoringBackup}
+                                    onClick={() => void handleSelectCloudSnapshot(snap)}
+                                    className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+                                  >
+                                    {isBusy
+                                      ? isPt
+                                        ? "Carregando…"
+                                        : "Loading…"
+                                      : t.settings.restoreBackup}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        : dailySnapshots.map((snap) => (
+                            <div
+                              key={snap.date}
+                              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                            >
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="font-mono font-medium text-[var(--nook-ink)]">
+                                  {snap.date}
+                                </div>
+                                <div className="text-[11px] text-[var(--nook-ink-subtle)]">
+                                  {snap.summary.studiedUnitCount}{" "}
+                                  {isPt
+                                    ? snap.summary.studiedUnitCount === 1
+                                      ? "lição"
+                                      : "lições"
+                                    : snap.summary.studiedUnitCount === 1
+                                      ? "lesson"
+                                      : "lessons"}
+                                  , {snap.summary.reviewCount}{" "}
+                                  {isPt
+                                    ? snap.summary.reviewCount === 1
+                                      ? "revisão"
+                                      : "revisões"
+                                    : snap.summary.reviewCount === 1
+                                      ? "review"
+                                      : "reviews"}
+                                  , {snap.summary.bloomCount}{" "}
+                                  {isPt
+                                    ? snap.summary.bloomCount === 1
+                                      ? "flor"
+                                      : "flores"
+                                    : snap.summary.bloomCount === 1
+                                      ? "bloom"
+                                      : "blooms"}
+                                </div>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadDailySnapshot(snap)}
+                                  className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+                                >
+                                  {t.settings.downloadBackup}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={restoringBackup}
+                                  onClick={() => {
+                                    setSnapshotsOpen(false);
+                                    handleSelectDailySnapshot(snap);
+                                  }}
+                                  className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+                                >
+                                  {t.settings.restoreBackup}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                )}
+              </>
+            );
+          })()}
 
         {pendingRestore && (
           <div className="space-y-3 rounded-xl border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] p-3.5 text-xs">
