@@ -24,6 +24,7 @@ import {
 } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
+  fetchAllAskLogsForBackup,
   fetchCloudDailyBackupPayload,
   fetchDocSyncCursors,
   listCloudDailyBackups,
@@ -173,16 +174,49 @@ export default function SettingsPage() {
     };
   }, [hydrated, supabaseReady, cloudUser?.id]);
 
-  const loadOptionalDocSyncCursors = async (): Promise<DocSyncCursorBackup[] | undefined> => {
-    if (!cloudUser?.id) return undefined;
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) return undefined;
-    try {
-      const cursors = await fetchDocSyncCursors(supabase, cloudUser.id);
-      return cursors.length > 0 ? cursors : undefined;
-    } catch {
-      return undefined;
+  const buildFullManualBackupPayload = async (now: Date) => {
+    let docSyncCursors: DocSyncCursorBackup[] | undefined;
+    let mergedState: NookStoreState = state;
+
+    if (cloudUser?.id) {
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        const [cursorsRes, cloudAskLogsRes] = await Promise.all([
+          fetchDocSyncCursors(supabase, cloudUser.id).catch(() => []),
+          fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => []),
+        ]);
+        if (cursorsRes.length > 0) {
+          docSyncCursors = cursorsRes;
+        }
+        if (cloudAskLogsRes.length > 0) {
+          const byId = new Map(cloudAskLogsRes.map((entry) => [entry.id, entry]));
+          for (const localEntry of state.settings.askLogs ?? []) {
+            const existing = byId.get(localEntry.id);
+            if (!existing || localEntry.updatedAt >= existing.updatedAt) {
+              byId.set(localEntry.id, localEntry);
+            }
+          }
+          const mergedAskLogs = Array.from(byId.values()).sort((a, b) =>
+            b.updatedAt.localeCompare(a.updatedAt)
+          );
+          mergedState = {
+            ...state,
+            settings: {
+              ...state.settings,
+              askLogs: mergedAskLogs,
+            },
+          };
+        }
+      }
     }
+
+    return createBackupPayload(mergedState, now, {
+      readingProgress,
+      customReadings,
+      customVideos,
+      koreaderCards,
+      docSyncCursors,
+    });
   };
 
   const handleDownloadBackup = async () => {
@@ -190,14 +224,7 @@ export default function SettingsPage() {
     setBackupNotice(null);
     const now = new Date();
     const filename = formatBackupFilename(now);
-    const docSyncCursors = await loadOptionalDocSyncCursors();
-    const payload = createBackupPayload(state, now, {
-      readingProgress,
-      customReadings,
-      customVideos,
-      koreaderCards,
-      docSyncCursors,
-    });
+    const payload = await buildFullManualBackupPayload(now);
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
     });
@@ -221,14 +248,7 @@ export default function SettingsPage() {
     try {
       const now = new Date();
       const filename = formatBackupFilename(now);
-      const docSyncCursors = await loadOptionalDocSyncCursors();
-      const payload = createBackupPayload(state, now, {
-        readingProgress,
-        customReadings,
-        customVideos,
-        koreaderCards,
-        docSyncCursors,
-      });
+      const payload = await buildFullManualBackupPayload(now);
       let calendarReads = 0;
       let calendarWatches = 0;
       for (const day of Object.values(state.settings.studyCalendar ?? {})) {

@@ -2670,6 +2670,43 @@ export async function fetchDocSyncCursors(
   return normalizeDocSyncCursorRows(data as ReadonlyArray<Record<string, unknown>> | null);
 }
 
+export async function fetchAllAskLogsForBackup(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<AskLogEntry[]> {
+  try {
+    const rows = await fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("user_ask_logs")
+        .select(
+          "id, thread_key, title, language, context_label, starred, created_at, updated_at, messages"
+        )
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .range(from, to)
+    );
+    if (rows.length === 0) return [];
+    return (
+      sanitizeAskLogs(
+        rows.map((r) => ({
+          id: r.id,
+          threadKey: r.thread_key,
+          title: r.title,
+          language: r.language,
+          contextLabel: r.context_label,
+          starred: r.starred,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+          messages: r.messages,
+        }))
+      ) ?? []
+    );
+  } catch (err) {
+    if (isMissingRelationError(err)) return [];
+    throw err;
+  }
+}
+
 export async function listCloudDailyBackups(
   supabase: SupabaseClient,
   userId: string
