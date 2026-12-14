@@ -726,6 +726,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const syncDownForUser = useCallback(
     async (client: SupabaseClient, user: CloudUserInfo) => {
       await enqueueCloudWork(async () => {
+        if (cloudUserRef.current?.id !== user.id) return;
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           setSyncStatus("offline");
           return;
@@ -735,6 +736,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         try {
           // First push any queued offline mutations before pulling latest cloud state
           await flushOfflineQueue(client, user.id);
+          if (cloudUserRef.current?.id !== user.id) return;
 
           const pullEpoch = localMutationEpochRef.current;
           const res = await loadOrBootstrapCloudState(
@@ -747,6 +749,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               customVideos: customVideosRef.current,
             }
           );
+          if (cloudUserRef.current?.id !== user.id) return;
           if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
           if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
           // Only apply cloud snapshot if no local rep/undo/backup/reading mutation occurred while the pull was in flight
@@ -805,7 +808,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                     m.kind === "upsert_custom_reading"
                 )
                 .map((m) => m.reading);
-              if (localMutationEpochRef.current === pullEpoch) {
+              if (
+                cloudUserRef.current?.id === user.id &&
+                localMutationEpochRef.current === pullEpoch
+              ) {
                 const cloudIds = new Set(res.customReadings.map((r) => r.id));
                 const mergedCustomReadings = [
                   ...queuedReadings.filter((r) => !cloudIds.has(r.id)),
@@ -815,14 +821,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 setCustomReadings(mergedCustomReadings);
               }
             }
-            if (res.customVideos && localMutationEpochRef.current === pullEpoch) {
+            if (
+              res.customVideos &&
+              cloudUserRef.current?.id === user.id &&
+              localMutationEpochRef.current === pullEpoch
+            ) {
               customVideosRef.current = res.customVideos;
               setCustomVideos(res.customVideos);
             }
           }
+          if (cloudUserRef.current?.id !== user.id) return;
           lastVisibilitySyncRef.current = Date.now();
           setSyncStatus("synced");
         } catch (err) {
+          if (cloudUserRef.current?.id !== user.id) return;
           setSyncStatus("error");
           setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
         }
@@ -1080,6 +1092,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUserRef.current = info;
         void syncDownForUser(client, info);
       } else {
+        localMutationEpochRef.current += 1;
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
@@ -1460,6 +1473,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signOutCloud = useCallback(async () => {
     const client = supabaseRef.current;
     if (!client) return;
+    localMutationEpochRef.current += 1;
+    cloudUserRef.current = null;
+    setCloudUser(null);
     await client.auth.signOut();
     await clearOfflineMutations().catch(() => {
       // Ignore IndexedDB errors on sign-out
