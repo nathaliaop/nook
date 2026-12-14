@@ -14,6 +14,7 @@ import {
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
 import { getActiveTimezone, getTimezoneShortLabel } from "@/lib/fsrs";
+import { setStudyTimePaused, useStudyTimePaused } from "@/lib/study-time-pause";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -68,6 +69,7 @@ export default function SettingsPage() {
     signOutCloud,
   } = useNook();
   const { t } = useMessages();
+  const studyTimePaused = useStudyTimePaused();
   const isPt = uiLocale === "pt";
 
   const [syncingDocs, setSyncingDocs] = useState(false);
@@ -586,6 +588,29 @@ export default function SettingsPage() {
             className="nook-check"
             checked={Boolean(state.settings.autoPlayAudio)}
             onChange={(e) => setAutoPlayAudio(e.target.checked)}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+          <span className="min-w-0 space-y-0.5">
+            <span className="block text-sm font-medium text-[var(--nook-ink)]">
+              {t.settings.pauseStudyTime}
+            </span>
+            <span
+              className={`block text-xs ${
+                studyTimePaused
+                  ? "font-medium text-[var(--nook-warn)]"
+                  : "text-[var(--nook-ink-muted)]"
+              }`}
+            >
+              {studyTimePaused ? t.settings.studyTimePausedHint : t.settings.pauseStudyTimeHint}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="nook-check"
+            checked={studyTimePaused}
+            onChange={(e) => setStudyTimePaused(e.target.checked)}
           />
         </label>
 

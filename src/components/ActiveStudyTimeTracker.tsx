@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import { useStudyTimePaused } from "@/lib/study-time-pause";
 import type { StudyTimeCategory } from "@/types/nook";
 
 const TICK_MS = 5_000;
@@ -74,12 +75,10 @@ export function ActiveStudyTimeTracker() {
   const dailyGoalDone =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
-  const category = resolveCategory(
-    pathname,
-    tabParam,
-    dailyGoalDone,
-    lessonPracticeActive
-  );
+  const timePaused = useStudyTimePaused();
+  const category = timePaused
+    ? null
+    : resolveCategory(pathname, tabParam, dailyGoalDone, lessonPracticeActive);
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);

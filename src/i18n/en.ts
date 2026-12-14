@@ -134,6 +134,9 @@ export interface Messages {
     showAllLang: string;
     autoGuidedKanji: string;
     autoPlayAudio: string;
+    pauseStudyTime: string;
+    pauseStudyTimeHint: string;
+    studyTimePausedHint: string;
     tripMode: string;
     tripActive: string;
     pauseReviews: string;
@@ -309,6 +312,9 @@ export const EN_MESSAGES: Messages = {
     showAllLang: "Show “All” filter",
     autoGuidedKanji: "Auto-guided kanji strokes",
     autoPlayAudio: "Play audio by default on card reveal",
+    pauseStudyTime: "Pause study time counting",
+    pauseStudyTimeHint: "Stops adding minutes to your study calendar on this device.",
+    studyTimePausedHint: "Study time is paused on this device. Turn it off to count time again.",
     tripMode: "Trip mode",
     tripActive: "Paused",
     pauseReviews: "Pause",
