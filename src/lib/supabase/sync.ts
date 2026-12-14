@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import type { KoreaderClientCard } from "@/lib/koreader-study";
 import {
   createBackupPayload,
   type BackupSummary,
@@ -306,6 +307,7 @@ export interface LocalReadingSnapshot {
   readingProgress: ReadingProgressState;
   customReadings: GradedReadingItem[];
   customVideos?: WatchVideoItem[];
+  koreaderCards?: KoreaderClientCard[];
 }
 
 export interface CloudLoadResult {
@@ -1237,6 +1239,35 @@ export async function syncRestoredBackupToCloud(
         )
       : Promise.resolve(),
   ]);
+
+  if (restoredReading?.koreaderCards && restoredReading.koreaderCards.length > 0) {
+    const nowIso = new Date().toISOString();
+    const rows = restoredReading.koreaderCards.map((c) => ({
+      user_id: userId,
+      external_id: c.external_id,
+      word: c.word,
+      language: c.language,
+      language_locked: Boolean(c.language_locked),
+      definition: c.definition,
+      definitions: c.definitions,
+      phonetic: c.phonetic,
+      context: c.context,
+      book: c.book,
+      looked_up_at: c.looked_up_at,
+      source: c.source || "koreader",
+      deleted_at: null,
+      updated_at: nowIso,
+    }));
+    for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
+      const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
+      const { error } = await supabase
+        .from("koreader_cards")
+        .upsert(chunk, { onConflict: "user_id,external_id" });
+      if (error && !isMissingRelationError(error)) {
+        throw error;
+      }
+    }
+  }
 }
 
 // ==================== Targeted Incremental Upserts ====================
@@ -2525,10 +2556,49 @@ export async function fetchCloudBackupPayload(
     extraItems,
   };
 
+  const koreaderCards: KoreaderClientCard[] | undefined = await fetchAllPagedRows<
+    Record<string, unknown>
+  >((from, to) =>
+    supabase
+      .from("koreader_cards")
+      .select(
+        "id, external_id, word, language, language_locked, definition, definitions, phonetic, context, book, looked_up_at, source"
+      )
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .order("looked_up_at", { ascending: false })
+      .range(from, to)
+  )
+    .then((rows) =>
+      rows.length > 0
+        ? rows.map((r) => ({
+            id: String(r.id),
+            external_id: String(r.external_id),
+            word: String(r.word),
+            language: String(r.language),
+            language_locked: Boolean(r.language_locked),
+            definition: typeof r.definition === "string" ? r.definition : null,
+            definitions: Array.isArray(r.definitions)
+              ? (r.definitions as KoreaderClientCard["definitions"])
+              : [],
+            phonetic: typeof r.phonetic === "string" ? r.phonetic : null,
+            context: (r.context ?? null) as KoreaderClientCard["context"],
+            book: typeof r.book === "string" ? r.book : null,
+            looked_up_at: String(r.looked_up_at),
+            source: typeof r.source === "string" && r.source.trim() ? r.source : "koreader",
+          }))
+        : undefined
+    )
+    .catch((err) => {
+      if (isMissingRelationError(err)) return undefined;
+      throw err;
+    });
+
   return createBackupPayload(state, now, {
     readingProgress,
     customReadings,
     customVideos,
+    koreaderCards,
   });
 }
 

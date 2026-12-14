@@ -29,6 +29,7 @@ import {
 } from "@/lib/supabase/sync";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import type { KoreaderClientCard } from "@/lib/koreader-study";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
 
@@ -68,6 +69,7 @@ export default function SettingsPage() {
     cloudUser,
     cloudSyncReady,
     isAdmin,
+    koreaderCards,
     docsSyncAvailable,
     weeklyDocSyncEligible,
     syncStatus,
@@ -92,6 +94,7 @@ export default function SettingsPage() {
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
+    koreaderCards?: KoreaderClientCard[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [emailingBackup, setEmailingBackup] = useState(false);
@@ -176,6 +179,7 @@ export default function SettingsPage() {
       readingProgress,
       customReadings,
       customVideos,
+      koreaderCards,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -204,6 +208,7 @@ export default function SettingsPage() {
         readingProgress,
         customReadings,
         customVideos,
+        koreaderCards,
       });
       let calendarReads = 0;
       let calendarWatches = 0;
@@ -312,6 +317,7 @@ export default function SettingsPage() {
       readingProgress: parsed.readingProgress,
       customReadings: parsed.customReadings,
       customVideos: parsed.customVideos,
+      koreaderCards: parsed.koreaderCards,
     });
   };
 
@@ -391,6 +397,7 @@ export default function SettingsPage() {
         readingProgress: parsed.readingProgress,
         customReadings: parsed.customReadings,
         customVideos: parsed.customVideos,
+        koreaderCards: parsed.koreaderCards,
       });
     } catch {
       setBackupError(
@@ -424,6 +431,7 @@ export default function SettingsPage() {
         readingProgress: parsed.readingProgress,
         customReadings: parsed.customReadings,
         customVideos: parsed.customVideos,
+        koreaderCards: parsed.koreaderCards,
       });
     } catch {
       setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
@@ -440,6 +448,7 @@ export default function SettingsPage() {
         readingProgress: pendingRestore.readingProgress,
         customReadings: pendingRestore.customReadings,
         customVideos: pendingRestore.customVideos,
+        koreaderCards: pendingRestore.koreaderCards,
       });
       setBackupNotice(
         cloudUser

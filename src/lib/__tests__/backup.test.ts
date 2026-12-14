@@ -201,4 +201,42 @@ describe("JSON Backup & Restore", () => {
     expect(parsed.state.settings.defiSprintLessons).toEqual({ "defi-3-5": [0, 1, 2, 3] });
     expect(parsed.state.settings.defiVocabPrepLessons).toEqual({ "defi-3-6": [0, 1, 2, 3] });
   });
+
+  it("round-trips KOReader / Kindle vocabulary cards including enriched definitions and context", () => {
+    const sample = makeSampleState();
+    const payload = createBackupPayload(sample, new Date("2026-12-14T06:00:00Z"), {
+      koreaderCards: [
+        {
+          id: "kr-1",
+          external_id: "ex-1",
+          word: "éphémère",
+          language: "fr",
+          language_locked: true,
+          definition: "qui ne dure qu'un temps très court",
+          definitions: [{ part_of_speech: "adj", text: "short-lived" }],
+          phonetic: "/e.fe.mɛʁ/",
+          context: {
+            before: "Une beauté ",
+            highlight: "éphémère",
+            after: " au printemps.",
+            sentence: "Une beauté éphémère au printemps.",
+            example: "La gloire est souvent éphémère.",
+            native_definition: "Qui dure peu de temps.",
+          },
+          book: "Le Petit Prince",
+          looked_up_at: "2026-12-10T12:00:00Z",
+          source: "koreader",
+        },
+      ],
+    });
+
+    const parsed = parseBackupPayload(JSON.stringify(payload), makeSampleState());
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.koreaderCards).toHaveLength(1);
+    expect(parsed.koreaderCards?.[0].external_id).toBe("ex-1");
+    expect(parsed.koreaderCards?.[0].language_locked).toBe(true);
+    expect(parsed.koreaderCards?.[0].context?.example).toBe("La gloire est souvent éphémère.");
+  });
 });

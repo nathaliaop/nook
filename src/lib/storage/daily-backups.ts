@@ -1,5 +1,6 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import type { KoreaderClientCard } from "@/lib/koreader-study";
 import {
   createBackupPayload,
   type BackupSummary,
@@ -64,6 +65,7 @@ export async function saveDailyBackupSnapshot(
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
+    koreaderCards?: KoreaderClientCard[];
   },
   now: Date = new Date()
 ): Promise<DailyBackupRecord> {

@@ -1,5 +1,6 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import type { KoreaderClientCard } from "@/lib/koreader-study";
 import { sanitizeAskLogs } from "@/lib/ask-logs";
 import { sanitizeCustomReadings } from "@/lib/custom-readings";
 import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
@@ -40,6 +41,7 @@ export interface NookBackupFile {
   readingProgress?: ReadingProgressState;
   customReadings?: GradedReadingItem[];
   customVideos?: WatchVideoItem[];
+  koreaderCards?: KoreaderClientCard[];
 }
 
 export interface BackupSummary {
@@ -58,6 +60,7 @@ export type ParseBackupResult =
       readingProgress?: ReadingProgressState;
       customReadings?: GradedReadingItem[];
       customVideos?: WatchVideoItem[];
+      koreaderCards?: KoreaderClientCard[];
     }
   | { ok: false; error: string };
 
@@ -72,6 +75,7 @@ export function createBackupPayload(
     readingProgress?: ReadingProgressState;
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
+    koreaderCards?: KoreaderClientCard[];
   }
 ): NookBackupFile {
   return {
@@ -82,6 +86,9 @@ export function createBackupPayload(
     ...(reading?.readingProgress ? { readingProgress: reading.readingProgress } : {}),
     ...(reading?.customReadings ? { customReadings: reading.customReadings } : {}),
     ...(reading?.customVideos ? { customVideos: reading.customVideos } : {}),
+    ...(reading?.koreaderCards && reading.koreaderCards.length > 0
+      ? { koreaderCards: reading.koreaderCards }
+      : {}),
   };
 }
 
@@ -411,6 +418,66 @@ export function parseBackupPayload(
   const customVideos = Array.isArray(parsed.customVideos)
     ? sanitizeCustomWatchVideos(parsed.customVideos)
     : undefined;
+  const koreaderCards: KoreaderClientCard[] | undefined = Array.isArray(parsed.koreaderCards)
+    ? parsed.koreaderCards
+        .filter(
+          (row): row is Record<string, unknown> =>
+            isRecord(row) &&
+            typeof row.external_id === "string" &&
+            row.external_id.trim().length > 0 &&
+            typeof row.word === "string" &&
+            row.word.trim().length > 0 &&
+            typeof row.language === "string" &&
+            row.language.trim().length > 0
+        )
+        .map((row) => {
+          const rawDefs = Array.isArray(row.definitions)
+            ? row.definitions
+                .filter((d): d is Record<string, unknown> => isRecord(d) && typeof d.text === "string")
+                .map((d) => ({
+                  part_of_speech:
+                    typeof d.part_of_speech === "string" ? d.part_of_speech : null,
+                  text: d.text as string,
+                }))
+            : [];
+          const rawCtx = isRecord(row.context) && typeof row.context.sentence === "string"
+            ? {
+                before: typeof row.context.before === "string" ? row.context.before : null,
+                highlight:
+                  typeof row.context.highlight === "string" ? row.context.highlight : null,
+                after: typeof row.context.after === "string" ? row.context.after : null,
+                sentence: row.context.sentence,
+                ...(typeof row.context.example === "string" || row.context.example === null
+                  ? { example: row.context.example as string | null }
+                  : {}),
+                ...(typeof row.context.native_definition === "string" ||
+                row.context.native_definition === null
+                  ? { native_definition: row.context.native_definition as string | null }
+                  : {}),
+              }
+            : null;
+          return {
+            id: typeof row.id === "string" && row.id.trim() ? row.id : (row.external_id as string),
+            external_id: row.external_id as string,
+            word: row.word as string,
+            language: row.language as string,
+            ...(typeof row.language_locked === "boolean"
+              ? { language_locked: row.language_locked }
+              : {}),
+            definition: typeof row.definition === "string" ? row.definition : null,
+            definitions: rawDefs,
+            phonetic: typeof row.phonetic === "string" ? row.phonetic : null,
+            context: rawCtx,
+            book: typeof row.book === "string" ? row.book : null,
+            looked_up_at:
+              typeof row.looked_up_at === "string" && !Number.isNaN(Date.parse(row.looked_up_at))
+                ? row.looked_up_at
+                : exportedAt,
+            source:
+              typeof row.source === "string" && row.source.trim() ? row.source : "koreader",
+          };
+        })
+    : undefined;
 
   const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
 
@@ -429,6 +496,7 @@ export function parseBackupPayload(
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
     ...(customVideos ? { customVideos } : {}),
+    ...(koreaderCards && koreaderCards.length > 0 ? { koreaderCards } : {}),
     summary: {
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,

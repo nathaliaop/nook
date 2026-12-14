@@ -4564,7 +4564,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setClientNow(new Date());
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
-      if (reading?.readingProgress || reading?.customReadings || reading?.customVideos) {
+      if (
+        reading?.readingProgress ||
+        reading?.customReadings ||
+        reading?.customVideos ||
+        reading?.koreaderCards
+      ) {
         const nextProgress = reading.readingProgress ?? readingProgressRef.current;
         const nextCustom = reading.customReadings ?? customReadingsRef.current;
         const nextVideos = reading.customVideos ?? customVideosRef.current;
@@ -4583,10 +4588,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           writeCustomWatchVideos(nextVideos);
           setCustomVideos(nextVideos);
         }
+        if (reading.koreaderCards && reading.koreaderCards.length > 0) {
+          setKoreaderCards(reading.koreaderCards);
+          try {
+            window.localStorage.setItem(
+              KOREADER_CARDS_CACHE_KEY,
+              JSON.stringify(reading.koreaderCards)
+            );
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
         restoredReadingSnapshot = {
           readingProgress: nextProgress,
           customReadings: nextCustom,
           customVideos: nextVideos,
+          ...(reading.koreaderCards && reading.koreaderCards.length > 0
+            ? { koreaderCards: reading.koreaderCards }
+            : {}),
         };
       }
 
