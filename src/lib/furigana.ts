@@ -11,6 +11,11 @@ export interface MasteredJapaneseWords {
   /** Exact normalized kanji words/compounds the learner has mastered in FSRS */
   exactWords: Set<string>;
   /**
+   * Primary readings recorded for mastered bare kanji words (e.g. "熱" -> {"ねつ"})
+   * so mastering a single-kanji noun does not hide unrelated readings like 熱[あつ]い.
+   */
+  exactWordReadings?: Map<string, Set<string>>;
+  /**
    * Conjugatable verb / i-adjective stems in `${kanjiRun}|${stemReading}` form
    * (e.g. "決|き" from 決める / きめる) so inflected forms like 決めて, 決めた,
    * 決めない match while unrelated compounds like 決定 stay annotated.
@@ -207,6 +212,23 @@ function isReviewMastered(rev: ReviewState | undefined): boolean {
   return Boolean(rev.masteredAt) || (rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS;
 }
 
+function addExactWordReading(
+  target: MasteredJapaneseWords,
+  word: string,
+  reading: string
+): void {
+  if (!reading) return;
+  if (!target.exactWordReadings) {
+    target.exactWordReadings = new Map<string, Set<string>>();
+  }
+  let set = target.exactWordReadings.get(word);
+  if (!set) {
+    set = new Set<string>();
+    target.exactWordReadings.set(word, set);
+  }
+  set.add(reading);
+}
+
 function registerMasteredWord(
   rawWord: string,
   rawReading: string,
@@ -227,10 +249,18 @@ function registerMasteredWord(
   const kanjiPart = m[0];
   const suffix = word.slice(idx + kanjiPart.length);
 
+  if (!prefix && !suffix && cleanReading) {
+    addExactWordReading(target, word, cleanReading);
+    return;
+  }
+
   if (!prefix && suffix) {
     // Suru verbs and na/no adjectives also master their kanji stem noun
     if (suffix === "する" || suffix === "します" || suffix === "な" || suffix === "の") {
       target.exactWords.add(kanjiPart);
+      if (cleanReading && cleanReading.endsWith(suffix)) {
+        addExactWordReading(target, kanjiPart, cleanReading.slice(0, cleanReading.length - suffix.length));
+      }
       return;
     }
     if (cleanReading && cleanReading.endsWith(suffix)) {
@@ -260,6 +290,7 @@ export function getMasteredJapaneseWords(
 ): MasteredJapaneseWords {
   const result: MasteredJapaneseWords = {
     exactWords: new Set<string>(),
+    exactWordReadings: new Map<string, Set<string>>(),
     stemReadings: new Set<string>(),
   };
 
@@ -283,6 +314,18 @@ export function getMasteredJapaneseWords(
   return result;
 }
 
+function isExactWordReadingCompatible(
+  word: string,
+  furigana: string | undefined,
+  mastered: MasteredJapaneseWords
+): boolean {
+  if (!mastered.exactWords.has(word)) return false;
+  if (!furigana) return true;
+  const knownReadings = mastered.exactWordReadings?.get(word);
+  if (!knownReadings || knownReadings.size === 0) return true;
+  return knownReadings.has(furigana);
+}
+
 /**
  * Returns true if an inline ruby token (e.g. `決[き]` followed by `めていません`,
  * or `日本[にほん]`) belongs to a Japanese word or conjugation the learner has mastered.
@@ -294,7 +337,7 @@ export function isRubyTokenMastered(
   mastered: MasteredJapaneseWords
 ): boolean {
   if (!kanji) return false;
-  if (mastered.exactWords.has(kanji)) return true;
+  if (isExactWordReadingCompatible(kanji, furigana, mastered)) return true;
   if (furigana && HIRAGANA_START_RE.test(followingText)) {
     if (mastered.stemReadings.has(`${kanji}|${furigana}`)) {
       return true;
@@ -310,7 +353,16 @@ function isPlainWordMastered(
   followingText: string,
   mastered: MasteredJapaneseWords
 ): boolean {
-  if (mastered.exactWords.has(surface) || mastered.exactWords.has(kanjiPart)) {
+  if (surface === kanjiPart) {
+    if (isExactWordReadingCompatible(kanjiPart, furigana, mastered)) {
+      return true;
+    }
+  } else if (mastered.exactWords.has(surface)) {
+    return true;
+  } else if (
+    !HIRAGANA_START_RE.test(surface.slice(surface.indexOf(kanjiPart) + kanjiPart.length)) &&
+    isExactWordReadingCompatible(kanjiPart, furigana, mastered)
+  ) {
     return true;
   }
   const kIdx = surface.indexOf(kanjiPart);
@@ -919,13 +971,6 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["戻っ", "戻", "もど"],
   ["戻る", "戻", "もど"],
   ["真ん中", "真ん中", "まんなか"],
-  ["中から", "中", "なか"],
-  ["中に", "中", "なか"],
-  ["中で", "中", "なか"],
-  ["中を", "中", "なか"],
-  ["中は", "中", "なか"],
-  ["中が", "中", "なか"],
-  ["中へ", "中", "なか"],
   ["一杯", "一杯", "いっぱい"],
   ["一緒", "一緒", "いっしょ"],
   ["造ら", "造", "つく"],
@@ -1141,10 +1186,15 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["歩いて十分", "歩いて十分", "あるいてじゅっぷん"],
   ["十分くらい", "十分", "じゅっぷん"],
   ["十分ぐらい", "十分", "じゅっぷん"],
-  ["の中", "中", "なか"],
+  ["授業中", "授業中", "じゅぎょうちゅう"],
+  ["午前中", "午前中", "ごぜんちゅう"],
+  ["中学生", "中学生", "ちゅうがくせい"],
+  ["中心", "中心", "ちゅうしん"],
+  ["四百年", "四百年", "よんひゃくねん"],
+  ["一か月", "一か月", "いっかげつ"],
+  ["か月", "月", "げつ"],
   ["中", "中", "なか"],
   ["雨が", "雨", "あめ"],
-  ["中まで", "中", "なか"],
   ["の末", "末", "すえ"],
   ["席を", "席", "せき"],
 ];
@@ -1504,6 +1554,7 @@ function annotatePlainJapaneseText(
 
   const SINGLE_KANJI_SUFFIXES = new Set(["様", "語", "階", "歳", "枚", "番", "回", "個", "度", "時"]);
   const KANJI_NUMERAL_RE = /^[一二三四五六七八九十百千万何]$/;
+  const DIGIT_CHAR_RE = /^[0-9０-９]$/;
   let prevWasMatchedWord = false;
 
   while (i < text.length) {
@@ -1518,17 +1569,20 @@ function annotatePlainJapaneseText(
 
     const prevChar = i > 0 ? text[i - 1] : "";
     const nextChar = i + 1 < text.length ? text[i + 1] : "";
-    const nextStartsMultiCharWord =
+    const nextStartsOkuriganaWord =
       KANJI_CHAR_RE.test(nextChar) &&
       startChars.has(nextChar) &&
-      dict.some((e) => e.match.length >= 2 && text.startsWith(e.match, i + 1));
+      dict.some((e) => e.match.length >= 2 && e.kanjiPart.length === 1 && text.startsWith(e.match, i + 1));
     const isAllowedSuffixOrCounter =
-      (SINGLE_KANJI_SUFFIXES.has(ch) && (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar))) ||
+      (SINGLE_KANJI_SUFFIXES.has(ch) &&
+        (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar))) ||
       (KANJI_NUMERAL_RE.test(ch) && SINGLE_KANJI_SUFFIXES.has(nextChar));
     const isSingleKanjiInsideCompound =
       KANJI_CHAR_RE.test(ch) &&
       !isAllowedSuffixOrCounter &&
-      (KANJI_CHAR_RE.test(prevChar) || (KANJI_CHAR_RE.test(nextChar) && !nextStartsMultiCharWord));
+      (KANJI_CHAR_RE.test(prevChar) ||
+        DIGIT_CHAR_RE.test(prevChar) ||
+        (KANJI_CHAR_RE.test(nextChar) && !nextStartsOkuriganaWord));
 
     let matched: DictEntry | null = null;
     for (const entry of dict) {

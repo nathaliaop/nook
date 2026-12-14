@@ -331,6 +331,15 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("本日はお忙しい中、お時間をいただきありがとうございます。")).toContain(
       "お忙[いそが]しい中[なか]、"
     );
+    expect(fmt("ただいま授業中ですので、お静かに。")).toContain("授業中[じゅぎょうちゅう]ですので");
+    expect(fmt("午前中に宅配便が届くはずです。")).toContain("午前中[ごぜんちゅう]に");
+    expect(fmt("午前中は日本語の授業があります。")).toContain("午前中[ごぜんちゅう]は");
+    expect(fmt("この駅は町の中心にあります。")).toContain("町[まち]の中心[ちゅうしん]に");
+    expect(fmt("中学生のとき、剣道を習っていました。")).toContain("中学生[ちゅうがくせい]のとき");
+    expect(fmt("四百年の歴史があります。")).toContain("四百年[よんひゃくねん]");
+    expect(fmt("1か月かかります。")).toContain("1か月[げつ]");
+    expect(fmt("一か月かかります。")).toContain("一か月[いっかげつ]");
+    expect(fmt("1月と10人と1足と2、3日")).not.toMatch(/\[(つき|ひと|あし|ひ)\]/);
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
@@ -345,6 +354,17 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "毎日", furigana: "まいにち" },
       { text: "勉強", furigana: "べんきょう" },
     ]);
+
+    // Mastering a single-kanji noun (熱 ねつ) must not hide unrelated okurigana/readings (熱[あつ]い)
+    const feverMastered = getMasteredJapaneseWords({
+      "mnn-17-v-fever-20": makeMasteredReview("mnn-17-v-fever-20"),
+    });
+    const hotPlain = annotateJapaneseText("熱いコーヒー", new Set(), false, feverMastered);
+    expect(hotPlain.some((s) => s.text === "熱" && s.furigana === "あつ")).toBe(true);
+    const hotInline = annotateJapaneseText("熱[あつ]いコーヒー", new Set(), false, feverMastered);
+    expect(hotInline.some((s) => s.text === "熱" && s.furigana === "あつ")).toBe(true);
+    const feverPlain = annotateJapaneseText("熱があります", new Set(), false, feverMastered);
+    expect(feverPlain.some((s) => s.furigana)).toBe(false);
   });
 
   it("respects masteredWords and showAll in segmentWordWithReading", () => {

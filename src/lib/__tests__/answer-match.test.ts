@@ -207,6 +207,9 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
     expect(classifyJpVerbDrillItem({ prompt: "高かったです → Plain form" })).toBeNull();
     expect(classifyJpVerbDrillItem({ prompt: "安くないです → Plain form" })).toBeNull();
     expect(classifyJpVerbDrillItem({ prompt: "忙しくなかったです → Plain form" })).toBeNull();
+    expect(
+      classifyJpVerbDrillItem({ prompt: "旅行の準備をする ___ 三日かかりました" })
+    ).toBeNull();
 
     const jpVerbPools = ["mnn-14:0", "mnn-17:0", "mnn-20:0", "mnn-27:0", "mnn-33:0", "mnn-48:0"];
     for (const key of jpVerbPools) {

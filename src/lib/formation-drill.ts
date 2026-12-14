@@ -242,7 +242,7 @@ export function classifyJpVerbDrillItem(item: {
 }): JpVerbDrillGroup | null {
   const prompt = item.prompt ?? "";
   const hint = item.hint ?? "";
-  if (!prompt || JP_ADJ_RE.test(prompt)) return null;
+  if (!prompt || prompt.includes("___") || JP_ADJ_RE.test(prompt)) return null;
   const head = prompt.split(/[→(]/)[0].trim();
   if (/(?:です|(?<!ません)でした|じゃない|ではない)$/.test(head)) return null;
   if (/^(?:来[るま]|くる|きま|.+来[るま])/.test(head)) return "kuru";

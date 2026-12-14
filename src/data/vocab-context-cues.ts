@@ -6,7 +6,6 @@
 export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   // 出る (leave vs come out vs graduate vs participate vs depart)
   "mnn-32-v-participate-in-a-mat-13": "試合に出る",
-  "mnn-36-v-to-participate-in-atte-2": "試合に出る",
   "mnn-23-v-to-come-out-e-g-chan-6": "お釣りが出る",
   "mnn-16-v-to-graduate-from-a-u-9": "大学を出る",
   "mnn-14-v-to-go-out-of-leave-a-19": "家を出る",
@@ -31,7 +30,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-32-v-doctor-18": "病院の先生",
 
   // 注意する (be careful vs warn/advise)
-  "mnn-33-v-be-careful-of-e-g-ca-9": "車に注意する",
+  "mnn33-vocab-chuui": "車に注意する",
   "mnn-37-v-to-warn-advise-caution-7": "静かにするように注意される",
 
   // もう (already vs not anymore)
@@ -80,7 +79,6 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
 
   // さあ (come on! vs well, let me see)
   "mnn-14-v-come-on-right-encour-41": "さあ、出発しましょう",
-  "mnn-40-v-well-let-me-see-unsure-33": "さあ、分かりません",
 
   // 〜人 (nationality vs people counter)
   "mnn-1-v-nationality-suffix-6": "ブラジル人",
@@ -104,7 +102,6 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-8-v-well-let-me-see-49": "そうですね、忙しいですが",
 
   // 薄い (thin vs weak flavor/light color)
-  "mnn-42-v-thin-books-paper-layer-6": "薄いノート",
   "mnn-44-v-weak-flavor-light-colo-11": "お茶が薄い",
 
   // 取る / とる (pass/take vs take a holiday vs rob/steal)
@@ -118,7 +115,6 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
 
   // かかる (take time/cost money vs phone call comes in)
   "mnn-11-v-to-take-time-cost-mo-2": "時間がかかる",
-  "mnn-35-v-to-get-through-on-the-6": "電話がかかる",
 
   // Polysemous 2nd-Edition L34-L50 verbs
   "mnn-34-v-sasu": "傘をさす",
