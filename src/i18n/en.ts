@@ -302,7 +302,7 @@ export const EN_MESSAGES: Messages = {
     tendingNow: "Potting bench",
     didYouKnow: "Did you know?",
     greenhouseTitle: "Greenhouse",
-    greenhouseEmpty: "Your first bloom will settle in here once your plant reaches full bloom or you complete a lesson, essay, chat week, or mini-book.",
+    greenhouseEmpty: "Your first bloom will settle in here once your plant reaches full bloom or you graduate a lesson or score 80+ on an essay.",
   },
   settings: {
     title: "Settings",

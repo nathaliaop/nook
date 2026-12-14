@@ -264,7 +264,18 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "2 conversas completas / semana" : "2 full chats / week"}
+              {locale === "pt"
+                ? "Conversa por voz (até 2× / semana)"
+                : "Voice chat (up to 2× / week)"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
+              +150 pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt" ? "Redação semanal (nota 80+)" : "Weekly essay (80+ score)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
@@ -273,7 +284,7 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Redação semanal" : "Weekly essay"}
+              {locale === "pt" ? "Conclusão de lição" : "Lesson graduation"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
