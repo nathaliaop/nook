@@ -1798,13 +1798,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const effortMatchesToday = effortRes.dailyEffort.studyDate === today;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
       studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
-        effortPoints: effortRes.dailyEffort.effortPoints,
+        effortPoints: effortMatchesToday ? effortRes.dailyEffort.effortPoints : 0,
         cardsDelta: 1,
         language: item.language,
-        dailyGoalReached: effortRes.dailyEffort.dailyStageAwarded,
+        dailyGoalReached: effortMatchesToday ? effortRes.dailyEffort.dailyStageAwarded : false,
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
         newCards: { regular: nextNewCards.regular, koreader: nextNewCards.koreader },
       }),
@@ -1861,8 +1862,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? ["study_calendar", "saved_for_later"]
         : ["study_calendar"];
     const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: effortRes.dailyEffort },
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: effortRes.gardenActive },
+      ...(!isKoreader
+        ? [
+            { id: createUuid(), createdAt: nowIso, kind: "upsert_effort" as const, effort: effortRes.dailyEffort },
+            { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active" as const, active: effortRes.gardenActive },
+          ]
+        : []),
       {
         id: createUuid(),
         createdAt: nowIso,
