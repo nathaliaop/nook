@@ -400,6 +400,12 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("何キロあるか")).toContain("何[なん]キロ");
     expect(fmt("木漏れ日を浴びる")).toContain("木漏れ日[こもれび]");
     expect(fmt("図書館の手描きノート")).toContain("手描き[てがき]");
+    expect(fmt("手作りのいちごジャム")).toContain("手作り[てづくり]");
+    expect(fmt("手書きの手紙")).toContain("手書き[てがき]");
+    expect(fmt("三日月の穴が開いた")).toContain("三日月[みかづき]");
+    expect(fmt("古い座布団の箱")).toContain("座布団[ざぶとん]");
+    expect(fmt("一番の友達、ゆうと君です")).toContain("ゆうと君[くん]");
+    expect(fmt("古時計と夜明け")).toContain("古時計[ふるどけい]と夜明け[よあけ]");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

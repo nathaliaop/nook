@@ -77,6 +77,29 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
 
     expect(
       checkClozeAnswer({
+        userInput: "間に合わない場合わ",
+        acceptedAnswers: ["間に合わない場合は", "まにあわないばあいは"],
+        language: "JP",
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "は", romajiKey: "ha" },
+    });
+
+    expect(
+      checkClozeAnswer({
+        userInput: "わたしは医者でわありません。",
+        before: "わたしは医者",
+        acceptedAnswers: ["じゃありません", "ではありません"],
+        language: "JP",
+      })
+    ).toEqual({
+      passed: false,
+      particleTypingHint: { expectedParticle: "は", romajiKey: "ha" },
+    });
+
+    expect(
+      checkClozeAnswer({
         userInput: "お",
         acceptedAnswers: ["を"],
         before: "りんご",

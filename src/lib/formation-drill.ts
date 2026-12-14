@@ -113,12 +113,21 @@ export function checkClozeAnswer(params: {
 
     for (const trap of JP_PARTICLE_TYPING_TRAPS) {
       if (!kanaInput.includes(trap.typed)) continue;
-      const fixedKana = kanaInput.replaceAll(trap.typed, trap.expectedParticle);
       const matchesTrap = candidates.some((cand) => {
         const normCand = normalizeJapanese(cand);
         if (!normCand) return false;
         const candKana = toHiragana(normCand);
-        return candKana.includes(trap.expectedParticle) && candKana === fixedKana;
+        if (candKana.length !== kanaInput.length) return false;
+        let diffCount = 0;
+        for (let k = 0; k < candKana.length; k++) {
+          if (kanaInput[k] === candKana[k]) continue;
+          if (kanaInput[k] === trap.typed && candKana[k] === trap.expectedParticle) {
+            diffCount++;
+          } else {
+            return false;
+          }
+        }
+        return diffCount > 0;
       });
       if (matchesTrap) {
         return {
