@@ -1049,8 +1049,8 @@ export default function SettingsPage() {
                     <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
                       {cloudUser?.id
                         ? isPt
-                          ? `Backup na nuvem às ${cloudBackupLocalTime} (30 dias)${isAdmin ? " e e-mail aos domingos" : ""}`
-                          : `Daily cloud backup at ${cloudBackupLocalTime} (30 days)${isAdmin ? " and Sunday email" : ""}`
+                          ? `Backup na nuvem às ${cloudBackupLocalTime} (últimos 30 dias)${isAdmin ? " e e-mail aos domingos" : ""}`
+                          : `Daily cloud backup at ${cloudBackupLocalTime} (last 30 days)${isAdmin ? " and Sunday email" : ""}`
                         : isPt
                           ? "Backup diário automático (últimos 7 dias)"
                           : "Auto-saved daily (last 7 days)"}
