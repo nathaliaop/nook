@@ -823,7 +823,7 @@ export const WEEKLY_CHAT_GOAL = 2;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
 export const ESSAY_BLOOM_MIN_SCORE = 60;
 export const ESSAY_BLOOM_GOAL = 3;
-export const CHAT_BLOOM_GOAL = 10;
+export const CHAT_BLOOM_GOAL = 15;
 
 export function countChatUserTurns(transcript: string): number {
   if (!transcript) return 0;
@@ -893,7 +893,7 @@ export function getMilestoneSpecies(
  * Determine whether saving a new Essay or Chat earns a rare cumulative per-language
  * Greenhouse milestone bloom (no Monday reset):
  * - Essays: every 3 essays in that language scoring >= 60 -> Moss Bowl (JP) / Grapevine (FR).
- * - Chats: every 10 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+ * - Chats: every 15 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
  */
 export function shouldAwardCompositionMilestoneBloom(params: {
   newComp: {

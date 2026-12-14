@@ -3649,7 +3649,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     // Essays and Chat stay separate from the daily Study Garden goal (Study = cards only).
     // Cumulative per-language milestones (no Monday reset):
     // - Essays: every 3 essays in that language scoring 60+ -> Moss Bowl (JP) / Grapevine (FR).
-    // - Chat: every 10 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+    // - Chat: every 15 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
     const milestone = shouldAwardCompositionMilestoneBloom({
       newComp: comp,
       priorCompositions: prev.compositions,

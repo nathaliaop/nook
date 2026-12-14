@@ -555,10 +555,10 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     ).toBe("Conquistada por 3 redações em francês com nota 60+.");
     expect(
       formatSpecialBloomReason({ reason: "Chat Milestone (JP)", language: "JP" }, "en")
-    ).toBe("Earned for completing 10 Japanese chats.");
+    ).toBe("Earned for completing 15 Japanese chats.");
     expect(
       formatSpecialBloomReason({ reason: "Chat Milestone (FR)", language: "FR" }, "pt")
-    ).toBe("Conquistada ao concluir 10 conversas em francês.");
+    ).toBe("Conquistada ao concluir 15 conversas em francês.");
     expect(
       formatSpecialBloomReason({ reason: "Graduated MNN L18", language: "JP" }, "en")
     ).toBe("Earned for graduating MNN L18.");
@@ -567,10 +567,10 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     ).toBe("Conquistada ao concluir D2 U4 L1.");
   });
 
-  it("keeps milestone species exclusive from daily seeds and awards cumulative per-language essay (3x 60+) and chat (10x) blooms", () => {
+  it("keeps milestone species exclusive from daily seeds and awards cumulative per-language essay (3x 60+) and chat (15x) blooms", () => {
     expect(ESSAY_BLOOM_MIN_SCORE).toBe(60);
     expect(ESSAY_BLOOM_GOAL).toBe(3);
-    expect(CHAT_BLOOM_GOAL).toBe(10);
+    expect(CHAT_BLOOM_GOAL).toBe(15);
 
     const dailyJp = getDailySeedSpeciesByLanguage("JP");
     const dailyFr = getDailySeedSpeciesByLanguage("FR");
@@ -632,7 +632,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       })
     ).toEqual({ speciesId: "moss", reason: "Essay Milestone (JP)" });
 
-    // Chats: 10 completed chats per language (4+ user turns), independent across JP and FR
+    // Chats: 15 completed chats per language (4+ user turns), independent across JP and FR
     const fullChat = (language: "JP" | "FR") => ({
       language,
       prompt: "[Chat] Weekend",
@@ -643,28 +643,28 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       prompt: "[Chat] Short",
       essayText: "nook: Q1\nYou: A1\nnook: Q2\nYou: A2",
     });
-    const nineJpChats = Array.from({ length: 9 }, () => fullChat("JP"));
+    const fourteenJpChats = Array.from({ length: 14 }, () => fullChat("JP"));
     const fiveFrChats = Array.from({ length: 5 }, () => fullChat("FR"));
 
-    // Early-ended chat does not trigger 10th milestone
+    // Early-ended chat does not trigger 15th milestone
     expect(
       shouldAwardCompositionMilestoneBloom({
         newComp: shortChat("JP"),
-        priorCompositions: nineJpChats,
+        priorCompositions: fourteenJpChats,
       })
     ).toBeNull();
-    // 10th JP chat awards Hydrangea even with FR chats mixed in
+    // 15th JP chat awards Hydrangea even with FR chats mixed in
     expect(
       shouldAwardCompositionMilestoneBloom({
         newComp: fullChat("JP"),
-        priorCompositions: [...nineJpChats, ...fiveFrChats],
+        priorCompositions: [...fourteenJpChats, ...fiveFrChats],
       })
     ).toEqual({ speciesId: "hydrangea", reason: "Chat Milestone (JP)" });
-    // 10th FR chat awards Mimosa
+    // 15th FR chat awards Mimosa
     expect(
       shouldAwardCompositionMilestoneBloom({
         newComp: fullChat("FR"),
-        priorCompositions: Array.from({ length: 9 }, () => fullChat("FR")),
+        priorCompositions: Array.from({ length: 14 }, () => fullChat("FR")),
       })
     ).toEqual({ speciesId: "mimosa", reason: "Chat Milestone (FR)" });
   });

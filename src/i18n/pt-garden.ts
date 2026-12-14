@@ -428,8 +428,8 @@ export function formatSpecialBloomReason(
   }
   if (bloom.reason.startsWith("Chat Milestone")) {
     return isPt
-      ? `Conquistada ao concluir 10 conversas em ${langName}.`
-      : `Earned for completing 10 ${langName} chats.`;
+      ? `Conquistada ao concluir 15 conversas em ${langName}.`
+      : `Earned for completing 15 ${langName} chats.`;
   }
   if (bloom.reason.startsWith("Weekly Essay")) {
     return isPt
