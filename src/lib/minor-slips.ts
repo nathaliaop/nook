@@ -162,16 +162,28 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
     if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
       for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
         let allMatch = true;
+        let firstTokenOffset = 0;
         for (let j = 0; j < hintTokens.length; j++) {
-          if (stripDiacriticsLower(typedMatches[i + j][0]) !== hintTokens[j]) {
-            allMatch = false;
-            break;
+          const rawToken = typedMatches[i + j][0];
+          const normToken = stripDiacriticsLower(rawToken);
+          if (normToken === hintTokens[j]) continue;
+          if (j === 0) {
+            const suffix = `'${hintTokens[0]}`;
+            if (normToken.endsWith(suffix)) {
+              const apostropheIdx = Math.max(rawToken.lastIndexOf("'"), rawToken.lastIndexOf("’"));
+              if (apostropheIdx >= 0) {
+                firstTokenOffset = apostropheIdx + 1;
+                continue;
+              }
+            }
           }
+          allMatch = false;
+          break;
         }
         if (allMatch) {
           const first = typedMatches[i];
           const last = typedMatches[i + hintTokens.length - 1];
-          const start = first.index ?? 0;
+          const start = (first.index ?? 0) + firstTokenOffset;
           const end = (last.index ?? 0) + last[0].length;
           return cleanTyped.slice(start, end);
         }

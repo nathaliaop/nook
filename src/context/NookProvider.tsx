@@ -2922,19 +2922,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [];
     if (settingsChanged) {
+      const defiUnlockedChanged =
+        nextSettings.defiUnlockedLessons !== prev.settings.defiUnlockedLessons ||
+        nextSettings.defiSprintLessons !== prev.settings.defiSprintLessons;
+      const defiVocabPrepChanged =
+        nextSettings.defiVocabPrepLessons !== prev.settings.defiVocabPrepLessons;
       const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_settings",
-        settings: nextSettings,
-        columns: [
-          "defi_unlocked_lessons",
-          "defi_vocab_prep_lessons",
-          ...(priorityChanged ? ["saved_for_later"] : []),
-        ],
-        ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
-      });
+      const settingsColumns = [
+        ...(defiUnlockedChanged ? ["defi_unlocked_lessons"] : []),
+        ...(defiVocabPrepChanged ? ["defi_vocab_prep_lessons"] : []),
+        ...(priorityChanged ? ["saved_for_later"] : []),
+      ];
+      if (settingsColumns.length > 0) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: settingsColumns,
+          ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
+        });
+      }
     }
     for (const retiredId of retiredUnitIds) {
       mutations.push({
@@ -3033,19 +3041,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [];
     if (settingsChanged) {
+      const defiUnlockedChanged =
+        nextSettings.defiUnlockedLessons !== prev.settings.defiUnlockedLessons ||
+        nextSettings.defiSprintLessons !== prev.settings.defiSprintLessons;
+      const defiVocabPrepChanged =
+        nextSettings.defiVocabPrepLessons !== prev.settings.defiVocabPrepLessons;
       const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_settings",
-        settings: nextSettings,
-        columns: [
-          "defi_unlocked_lessons",
-          "defi_vocab_prep_lessons",
-          ...(priorityChanged ? ["saved_for_later"] : []),
-        ],
-        ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
-      });
+      const settingsColumns = [
+        ...(defiUnlockedChanged ? ["defi_unlocked_lessons"] : []),
+        ...(defiVocabPrepChanged ? ["defi_vocab_prep_lessons"] : []),
+        ...(priorityChanged ? ["saved_for_later"] : []),
+      ];
+      if (settingsColumns.length > 0) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: settingsColumns,
+          ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
+        });
+      }
     }
     for (const retiredId of retiredUnitIds) {
       mutations.push({

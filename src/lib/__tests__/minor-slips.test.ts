@@ -194,6 +194,18 @@ describe("Minor spelling and accent slip helpers", () => {
         "n’ait pas encore vu"
       )
     ).toBe("n'ait pas encore vu");
+    expect(
+      resolveClozeAccentTypedWord(
+        "J'aurais du écouter tes conseils avant de signer ce contrat.",
+        "aurais dû"
+      )
+    ).toBe("aurais du");
+    expect(
+      resolveClozeAccentTypedWord(
+        "Quand j'etais étudiant, je passais mes soirées au cinéma.",
+        "étais"
+      )
+    ).toBe("etais");
   });
 });
 
