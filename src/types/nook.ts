@@ -373,7 +373,8 @@ export type StudyTimeCategory =
   | "read"
   | "watch"
   | "chat"
-  | "essay";
+  | "essay"
+  | "ask";
 
 export interface StudyCalendarDayRecord {
   effortPoints: number;

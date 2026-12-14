@@ -34,6 +34,7 @@ export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "watch",
   "chat",
   "essay",
+  "ask",
 ] as const;
 
 export interface ResolvedCalendarItem {

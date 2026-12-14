@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { useStudyTimePaused } from "@/lib/study-time-pause";
@@ -36,8 +37,10 @@ function resolveCategory(
   dailyGoalDone: boolean,
   studyCardActive: boolean,
   lessonPracticeActive: boolean,
-  deskActivity: DeskActivityCategory
+  deskActivity: DeskActivityCategory,
+  askOpen: boolean
 ): StudyTimeCategory | null {
+  if (askOpen) return "ask";
   if (!pathname) return null;
   if (pathname === "/") {
     if (!studyCardActive) return null;
@@ -56,8 +59,9 @@ function resolveCategory(
 /**
  * Quiet background active-time tracker.
  * Counts active seconds across Study, Extra study, Lessons (granularly stored as
- * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, and Essays,
+ * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, Essays, and Ask nook,
  * waiting for real interaction before counting and pausing when idle or hidden.
+ * When the Ask nook drawer is open, active time is attributed to "ask" separately from cards.
  * On Study, only counts while an active card is on screen (not on empty caught-up screens).
  * On Lessons, only counts inside /lessons/[unitId] (not while browsing the /lessons index).
  * On Desk, only counts once the learner opens a story/video, starts a chat,
@@ -68,6 +72,7 @@ function resolveCategory(
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
   const { hydrated, state, recordStudyTime } = useNook();
+  const { askOpen } = useAsk();
   const [studyCardActive, setStudyCardActive] = useState(false);
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
   const [deskActivity, setDeskActivity] = useState<DeskActivityCategory>(null);
@@ -106,7 +111,14 @@ export function ActiveStudyTimeTracker() {
   const timePaused = useStudyTimePaused();
   const category = timePaused
     ? null
-    : resolveCategory(pathname, dailyGoalDone, studyCardActive, lessonPracticeActive, deskActivity);
+    : resolveCategory(
+        pathname,
+        dailyGoalDone,
+        studyCardActive,
+        lessonPracticeActive,
+        deskActivity,
+        askOpen
+      );
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
@@ -140,7 +152,9 @@ export function ActiveStudyTimeTracker() {
     const isSeamlessTransition =
       (prevCategory === "study" && category === "extra_study") ||
       (prevCategory === "lesson_recap" && category === "lesson_practice") ||
-      (prevCategory === "lesson_practice" && category === "lesson_recap");
+      (prevCategory === "lesson_practice" && category === "lesson_recap") ||
+      (prevCategory !== null && category === "ask") ||
+      (prevCategory === "ask" && category !== null);
 
     // Flush previous category before switching
     if (prevCategory !== category) {

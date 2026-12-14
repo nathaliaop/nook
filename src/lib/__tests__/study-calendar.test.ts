@@ -605,4 +605,17 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(getCalendarDayLevel(inProgress)).toBe(2);
     expect(getCalendarDayLevel({ ...inProgress, dailyGoalReached: true })).toBe(3);
   });
+
+  it("tracks Ask nook study time separately from Study cards and merges across devices", () => {
+    const phone = recordStudyCalendarDuration(
+      recordStudyCalendarDuration(undefined, "2026-12-14", "study", 900, "d_phone"),
+      "2026-12-14",
+      "ask",
+      240,
+      "d_phone"
+    );
+    const laptop = recordStudyCalendarDuration(undefined, "2026-12-14", "ask", 180, "d_laptop");
+    const merged = mergeStudyCalendarLogs(phone, laptop);
+    expect(merged["2026-12-14"]?.timeSeconds).toEqual({ study: 900, ask: 420 });
+  });
 });

@@ -613,6 +613,11 @@ export function StudyCalendarView() {
                 label: isPt ? "Redação" : "Essays",
                 seconds: selectedDay.timeSeconds.essay ?? 0,
               },
+              {
+                key: "ask",
+                label: isPt ? "Perguntar ao nook" : "Ask nook",
+                seconds: selectedDay.timeSeconds.ask ?? 0,
+              },
             ].filter((e) => e.seconds >= 1)
           : [];
         const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 1);
