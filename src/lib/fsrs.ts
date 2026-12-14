@@ -488,8 +488,15 @@ export function gradeBinaryReview(
   const result = scheduler.repeat(hydrated, now);
   const nextCard: Card = { ...result[rating].card };
 
+  const isEffectiveBacklogTrickle =
+    options?.isBacklogTrickle !== undefined
+      ? options.isBacklogTrickle
+      : options?.unitStatus !== undefined
+        ? options.unitStatus === "maintenance" && base.isBacklogTrickle
+        : base.isBacklogTrickle;
+
   // First-sight Right on a reverse-chronological backlog trickle item pushes it 30+ days out
-  if (isRight && base.isBacklogTrickle && hydrated.reps === 0 && !options?.capMaxIntervalDays) {
+  if (isRight && isEffectiveBacklogTrickle && hydrated.reps === 0 && !options?.capMaxIntervalDays) {
     const thirtyTwoDaysMs = 32 * 24 * 60 * 60 * 1000;
     nextCard.scheduled_days = Math.max(nextCard.scheduled_days, 32);
     nextCard.stability = Math.max(nextCard.stability, 32);

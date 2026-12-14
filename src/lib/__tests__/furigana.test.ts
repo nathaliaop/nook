@@ -353,7 +353,7 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("わたしのおじいさんは八十歳です。")).toContain("八十歳[はちじゅっさい]");
     expect(fmt("毎日漢字を十個覚えます。")).toContain("十個[じゅっこ]");
     expect(fmt("家から駅まで十分かかります。")).toContain("十分[じゅっぷん]かかります");
-    expect(fmt("箱は大・中・小の三種類があります。")).toContain("中[ちゅう]");
+    expect(fmt("箱は大・中・小の三種類があります。")).toContain("大・中・小[だい・ちゅう・しょう]");
     expect(fmt("今月の二十日に大阪へ行きます。")).toContain("二十日[はつか]");
     expect(fmt("十五日に大阪へ行きます。")).toContain("十五日[じゅうごにち]");
     expect(fmt("毎月二十五日に会社から給料が出ます。")).toContain("二十五日[にじゅうごにち]");
@@ -406,6 +406,33 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("古い座布団の箱")).toContain("座布団[ざぶとん]");
     expect(fmt("一番の友達、ゆうと君です")).toContain("ゆうと君[くん]");
     expect(fmt("古時計と夜明け")).toContain("古時計[ふるどけい]と夜明け[よあけ]");
+    expect(fmt("Position nouns (上・下・前・後ろ・右・左・中・外・隣・近く・間)")).toContain(
+      "左[ひだり]・中[なか]・外[そと]"
+    );
+    expect(fmt("箱は大・中・小の三種類があります。")).toContain("大・中・小[だい・ちゅう・しょう]");
+    expect(fmt("目覚まし時計をセットしました。")).toContain("目覚まし時計[めざましどけい]");
+    expect(fmt("朝ごはんに焼き魚を食べました。")).toContain("焼き魚[やきざかな]");
+    expect(fmt("母は生け花をしています。")).toContain("生け花[いけばな]");
+    expect(fmt("痛み止めを飲みました。")).toContain("痛み止め[いたみどめ]");
+    expect(fmt("鳥の鳴き声が聞こえます。")).toContain("鳴き声[なきごえ]");
+    expect(fmt("おとぎ話に白い馬車が出てきます。")).toContain("おとぎ話[ばなし]");
+    expect(fmt("もみじの押し葉")).toContain("押し葉[おしば]");
+    expect(fmt("深いうま味")).toContain("うま味[み]");
+    expect(fmt("「七人の侍」は有名な映画です。")).toContain("七人の侍[しちにんのさむらい]");
+    expect(segmentWordWithReading("隅 と 角", "すみ / かど", new Set(), undefined, true)).toEqual([
+      { text: "隅", furigana: "すみ" },
+      { text: " と " },
+      { text: "角", furigana: "かど" },
+    ]);
+    expect(
+      segmentWordWithReading("涼しい・暖かい", "すずしい / あたたかい", new Set(), undefined, true)
+    ).toEqual([
+      { text: "涼", furigana: "すず" },
+      { text: "しい" },
+      { text: "・" },
+      { text: "暖", furigana: "あたた" },
+      { text: "かい" },
+    ]);
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

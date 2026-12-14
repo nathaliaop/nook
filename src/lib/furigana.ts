@@ -509,8 +509,41 @@ export function segmentWordWithReading(
   const primaryAligned = cleanReading !== fullReading ? tryAlign(cleanReading) : null;
   if (primaryAligned) return primaryAligned;
 
+  // Paired vocab cards with slash-separated readings (e.g. "隅 と 角" + "すみ / かど",
+  // "涼しい・暖かい" + "すずしい / あたたかい"): align each sub-word against its reading.
+  const readingParts = fullReading
+    .split(/\s*[/／]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (readingParts.length >= 2) {
+    for (const sepRe of [/(\s+と\s+)/, /(・)/]) {
+      const tokens = word.split(sepRe);
+      const wordParts = tokens.filter((_, idx) => idx % 2 === 0);
+      if (wordParts.length === readingParts.length) {
+        const merged: RubySegment[] = [];
+        for (let idx = 0; idx < tokens.length; idx++) {
+          if (idx % 2 === 1) {
+            merged.push({ text: tokens[idx] });
+          } else {
+            const subIdx = idx / 2;
+            merged.push(
+              ...segmentWordWithReading(
+                wordParts[subIdx],
+                readingParts[subIdx],
+                studiedKanji,
+                masteredWords,
+                showAll
+              )
+            );
+          }
+        }
+        return merged;
+      }
+    }
+  }
+
   // Fallback: attach reading over the whole word if alignment differed
-  return [{ text: word, furigana: cleanReading || fullReading }];
+  return [{ text: word, furigana: fullReading.includes("/") ? fullReading : cleanReading || fullReading }];
 }
 
 const KANJI_READ_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
@@ -1193,7 +1226,16 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["午前中", "午前中", "ごぜんちゅう"],
   ["中学生", "中学生", "ちゅうがくせい"],
   ["中心", "中心", "ちゅうしん"],
-  ["・中・", "中", "ちゅう"],
+  ["大・中・小", "大・中・小", "だい・ちゅう・しょう"],
+  ["目覚まし時計", "目覚まし時計", "めざましどけい"],
+  ["焼き魚", "焼き魚", "やきざかな"],
+  ["生け花", "生け花", "いけばな"],
+  ["痛み止め", "痛み止め", "いたみどめ"],
+  ["鳴き声", "鳴き声", "なきごえ"],
+  ["おとぎ話", "話", "ばなし"],
+  ["押し葉", "押し葉", "おしば"],
+  ["うま味", "味", "み"],
+  ["七人の侍", "七人の侍", "しちにんのさむらい"],
   ["三種類", "三種類", "さんしゅるい"],
   ["提出", "提出", "ていしゅつ"],
   ["片付", "片付", "かたづ"],
