@@ -152,7 +152,7 @@ export const PT_MESSAGES: Messages = {
     autoPlayAudio: "Tocar áudio automaticamente ao revelar o cartão",
     pauseStudyTime: "Pausar contagem do tempo de estudo",
     pauseStudyTimeHint:
-      "Para de somar minutos ao seu calendário de estudos neste aparelho até você ativar novamente.",
+      "Para de contar o tempo de estudo neste aparelho até você ativar novamente.",
     studyTimePausedHint: "O tempo de estudo está pausado neste aparelho. Desative para voltar a contar.",
     tripMode: "Modo viagem",
     tripActive: "Pausado",
