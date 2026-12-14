@@ -618,6 +618,20 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       })
     ).toEqual({ speciesId: "grapevine", reason: "Essay Milestone (FR)" });
 
+    // Real CompositionEntry shape stores accuracyScore under grading.accuracyScore
+    const makeGradedEntry = (language: "JP" | "FR", accuracyScore: number) => ({
+      language,
+      prompt: "Weekly topic",
+      essayText: "Draft text",
+      grading: { accuracyScore },
+    });
+    expect(
+      shouldAwardCompositionMilestoneBloom({
+        newComp: makeGradedEntry("JP", 78),
+        priorCompositions: [makeGradedEntry("JP", 64), makeGradedEntry("JP", 81)],
+      })
+    ).toEqual({ speciesId: "moss", reason: "Essay Milestone (JP)" });
+
     // Chats: 10 completed chats per language (4+ user turns), independent across JP and FR
     const fullChat = (language: "JP" | "FR") => ({
       language,

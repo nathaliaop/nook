@@ -3679,10 +3679,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       else set.delete(readingId);
       const nextChapterProgress = { ...prev.chapterProgress };
       if (completed) delete nextChapterProgress[readingId];
+      const nextCompletedChapters = { ...prev.completedChapters };
+      if (!completed) delete nextCompletedChapters[readingId];
       const next: ReadingProgressState = {
         ...prev,
         completedIds: Array.from(set),
         chapterProgress: nextChapterProgress,
+        completedChapters: nextCompletedChapters,
       };
       readingProgressRef.current = next;
       setReadingProgress(next);

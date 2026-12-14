@@ -901,16 +901,20 @@ export function shouldAwardCompositionMilestoneBloom(params: {
     prompt: string;
     essayText: string;
     accuracyScore?: number;
+    grading?: { accuracyScore?: number };
   };
   priorCompositions: Array<{
     language: Language;
     prompt: string;
     essayText: string;
     accuracyScore?: number;
+    grading?: { accuracyScore?: number };
   }>;
 }): { speciesId: BotanicalSpeciesId; reason: string } | null {
   const { newComp, priorCompositions } = params;
   const lang = newComp.language;
+  const getEssayScore = (c: { accuracyScore?: number; grading?: { accuracyScore?: number } }) =>
+    c.accuracyScore ?? c.grading?.accuracyScore ?? 0;
 
   if (newComp.prompt.startsWith("[Chat] ")) {
     if (!isCompletedChatEntry(newComp)) return null;
@@ -927,13 +931,13 @@ export function shouldAwardCompositionMilestoneBloom(params: {
     return null;
   }
 
-  const score = newComp.accuracyScore ?? 0;
+  const score = getEssayScore(newComp);
   if (score < ESSAY_BLOOM_MIN_SCORE) return null;
   const priorQualifyingEssays = priorCompositions.filter(
     (c) =>
       c.language === lang &&
       isEssayEntry(c) &&
-      (c.accuracyScore ?? 0) >= ESSAY_BLOOM_MIN_SCORE
+      getEssayScore(c) >= ESSAY_BLOOM_MIN_SCORE
   ).length;
   const totalQualifyingEssays = priorQualifyingEssays + 1;
   if (totalQualifyingEssays % ESSAY_BLOOM_GOAL === 0) {
