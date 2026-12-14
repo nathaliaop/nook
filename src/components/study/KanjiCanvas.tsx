@@ -29,6 +29,8 @@ export function KanjiCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
+  // Once the guide has been shown for this card, it counts as a miss even if switched back off.
+  const [guidedUsed, setGuidedUsed] = useState(false);
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
@@ -232,9 +234,13 @@ export function KanjiCanvas({
     if (res.passed) {
       setFreestylePassed(true);
       setFeedback(
-        locale === "pt"
-          ? "Ótimo traçado: ordem e direção certinhas."
-          : "Clean match: stroke order and direction verified."
+        guidedUsed
+          ? locale === "pt"
+            ? "Ótimo traçado. Conta como erro porque o guia foi usado neste cartão."
+            : "Clean match. Counts as a miss because the guide was used on this card."
+          : locale === "pt"
+            ? "Ótimo traçado: ordem e direção certinhas."
+            : "Clean match: stroke order and direction verified."
       );
     } else {
       setFreestylePassed(false);
@@ -245,6 +251,7 @@ export function KanjiCanvas({
       );
       if (autoGuided) {
         setMode("guided");
+        setGuidedUsed(true);
         setStrokes([]);
         setFreestyleChecked(false);
       }
@@ -306,6 +313,7 @@ export function KanjiCanvas({
           <button
             type="button"
             onClick={() => {
+              if (mode !== "guided") setGuidedUsed(true);
               setMode(mode === "guided" ? "freestyle" : "guided");
               setStrokes([]);
               setFreestyleChecked(false);
@@ -373,7 +381,9 @@ export function KanjiCanvas({
                 )}
                 <button
                   type="button"
-                  onClick={() => onGrade(resolveKanjiGrade("freestyle", freestylePassed))}
+                  onClick={() =>
+                    onGrade(resolveKanjiGrade(guidedUsed ? "guided" : "freestyle", freestylePassed))
+                  }
                   className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                 >
                   {t.common.continue}
