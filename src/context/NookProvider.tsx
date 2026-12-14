@@ -1068,7 +1068,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     client.auth
       .getUser()
-      .then(({ data }) => {
+      .then(async ({ data, error }) => {
         if (!active) return;
         if (data.user) {
           const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
@@ -1077,16 +1077,38 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           void syncDownForUser(client, info).finally(() => {
             if (active) setCloudSyncReady(true);
           });
-        } else {
-          setCloudUser(null);
-          cloudUserRef.current = null;
-          setSyncStatus("local");
-          setCloudSyncReady(true);
+          return;
         }
+        const isOfflineOrNetworkErr =
+          (typeof navigator !== "undefined" && !navigator.onLine) ||
+          error?.name === "AuthRetryableFetchError" ||
+          error?.status === 0;
+        if (isOfflineOrNetworkErr) {
+          // When offline, getUser() cannot reach /auth/v1/user and resolves with user: null.
+          // Fall back to the cached cookie session so offline mutations still enqueue in IndexedDB.
+          const { data: sessionData } = await client.auth.getSession().catch(() => ({
+            data: { session: null },
+          }));
+          if (!active) return;
+          const cachedUser = sessionData?.session?.user;
+          if (cachedUser) {
+            const info: CloudUserInfo = { id: cachedUser.id, email: cachedUser.email ?? null };
+            setCloudUser(info);
+            cloudUserRef.current = info;
+            setSyncStatus("offline");
+            setCloudSyncReady(true);
+            return;
+          }
+        }
+        setCloudUser(null);
+        cloudUserRef.current = null;
+        setSyncStatus("local");
+        setCloudSyncReady(true);
       })
       .catch(() => {
         if (active) {
-          setSyncStatus("local");
+          const offline = typeof navigator !== "undefined" && !navigator.onLine;
+          setSyncStatus(offline && cloudUserRef.current ? "offline" : "local");
           setCloudSyncReady(true);
         }
       });
@@ -3680,7 +3702,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
-            replaceStudyCalendarDate: today,
+            ...(!completed ? { replaceStudyCalendarDate: today } : {}),
           },
         ]);
         return;
@@ -3840,7 +3862,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
-            replaceStudyCalendarDate: today,
+            ...(!completed ? { replaceStudyCalendarDate: today } : {}),
           },
         ]);
         return;
@@ -3981,7 +4003,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["study_calendar"],
-            replaceStudyCalendarDate: today,
+            ...(!markingRead ? { replaceStudyCalendarDate: today } : {}),
           },
         ]);
         return;

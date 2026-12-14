@@ -302,6 +302,20 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "書", furigana: "か" },
       { text: "いてあります。" },
     ]);
+
+    const fmt = (s: string) =>
+      annotateJapaneseText(s, new Set(), true)
+        .map((seg) => (seg.furigana ? `${seg.text}[${seg.furigana}]` : seg.text))
+        .join("");
+    expect(fmt("毎月一日に家賃を払います。")).toContain("毎月一日[まいつきついたち]");
+    expect(fmt("このコーヒー、熱い？")).toContain("熱[あつ]い");
+    expect(fmt("次の駅で電車を降ります。")).toContain("降[お]ります");
+    expect(fmt("駅をまちがえて降りてしまいました。")).toContain("降[お]りて");
+    expect(fmt("毎日電車で大学に通っています。")).toContain("通[かよ]っています");
+    expect(fmt("駅から東の方へ十分くらい歩くと海が見えます。")).toContain(
+      "東[ひがし]の方[ほう]へ十分[じゅっぷん]くらい"
+    );
+    expect(fmt("部屋の中までうるさいです。")).toContain("中[なか]まで");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
