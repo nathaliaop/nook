@@ -105,7 +105,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "produce",
     variants: [
       {
-        cue: "That sign says “No parking.”",
+        cue: "“No parking” is written on that sign.",
         patternHint: "Pattern: あそこに「〜」と書いてあります / 〜という意味です",
         placeholder: "Write your own Japanese sentence...",
         sampleAnswer: "あの看板に「駐車禁止」と書いてあります。",

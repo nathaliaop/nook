@@ -821,7 +821,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
         pattern: "〜と書いてあります / 〜という意味です / 〜と伝えていただけませんか",
         summary: "Quote written signs (〜と書いてあります), explain meanings (〜という意味です), or politely ask someone to relay a message.",
         examples: [
-          { text: "あそこに「立入禁止」と書いてあります。", translation: "It says “Keep Out” over there." },
+          { text: "あそこに「立入禁止」と書いてあります。", translation: "“Keep Out” is written over there." },
           { text: "田中さんに「明日は2時からだ」と伝えていただけませんか。", translation: "Could you please tell Tanaka that tomorrow starts at 2?" },
         ],
       },

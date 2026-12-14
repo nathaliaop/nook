@@ -54,7 +54,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN L33 - Listening",
     payload: {
-      askHint: "Listen for 〜という意味 (means...), 〜と書いてあります (it says...), and 〜と伝えていただけませんか (could you tell them...).",
+      askHint: "Listen for 〜という意味 (means...), 〜と書いてあります (is written...), and 〜と伝えていただけませんか (could you tell them...).",
       variants: [
         {
           audioText: "すみません、田中さんに「明日の会議は三時からだ」と伝えていただけませんか。",

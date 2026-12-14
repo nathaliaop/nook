@@ -289,6 +289,19 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "〜" },
       { text: "組", furigana: "くみ" },
     ]);
+
+    expect(
+      annotateJapaneseText("あの看板に「駐車禁止」と書いてあります。", new Set(), true)
+    ).toEqual([
+      { text: "あの" },
+      { text: "看板", furigana: "かんばん" },
+      { text: "に「" },
+      { text: "駐車", furigana: "ちゅうしゃ" },
+      { text: "禁止", furigana: "きんし" },
+      { text: "」と" },
+      { text: "書", furigana: "か" },
+      { text: "いてあります。" },
+    ]);
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

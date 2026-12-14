@@ -1602,7 +1602,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     sourceRef: "MNN II L33 - Reading",
     payload: makeReading(
       "入口[いりぐち]に「使用禁止[しようきんし]」と書[か]いてあります。壊[こわ]れているので、使[つか]うなという意味[いみ]です。",
-      "It says “Do Not Use” at the entrance. Because it’s broken, it means “Don’t use it.”",
+      "“Do Not Use” is written at the entrance. Because it’s broken, it means “Don’t use it.”",
       "Combines L33 sign-quoting (〜と書いてあります), prohibitive (使うな), and explanation (〜という意味です)."
     ),
   },
