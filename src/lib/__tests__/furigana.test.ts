@@ -455,6 +455,8 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("アルバイト帰りの大学生")).toContain("アルバイト帰[がえ]りの");
     expect(fmt("少し歩いては立ち止まり、ふりかえります")).toContain("立ち止[たちど]まり");
     expect(fmt("少し立ち止まった夜")).toContain("立ち止[たちど]まった");
+    expect(fmt("来る → 来れば")).toContain("来[く]る → 来[く]れば");
+    expect(fmt("大学の研究室で新しい実験を行っています。")).toContain("実験[じっけん]を行[おこな]っています");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

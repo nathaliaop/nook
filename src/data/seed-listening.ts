@@ -396,7 +396,7 @@ export const SEED_LISTENING_ITEMS: StudyItem[] = [
       variants: [
         {
           audioText: "佐藤さんは、来月から新しい仕事を始めると言っていましたよ。",
-          question: "佐藤[さとう]さんは何[なに]と言[い]っていましたか。",
+          question: "佐藤[さとう]さんは何[なん]と言[い]っていましたか。",
           correctAnswer: "来月[らいげつ]から新[あたら]しい仕事[しごと]をすること",
           distractors: [
             "来週[らいしゅう]から1か月[げつ]の休[やす]みを取[と]ること",

@@ -1742,7 +1742,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       before: "Nous",
       baseVerb: "devoir",
       after: "agir plus tôt pour protéger cette forêt.",
-      acceptedAnswers: ["aurions dû", "aurions du"],
+      acceptedAnswers: ["aurions dû"],
       answerDisplay: "aurions dû",
       explanation:
         "Use the conditionnel passé of devoir (avoir in conditionnel présent + dû) to express « should have » in the past.",

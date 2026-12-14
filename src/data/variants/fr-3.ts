@@ -1734,7 +1734,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
         before: "Tu",
         baseVerb: "devoir",
         after: "nous prévenir avant de modifier le programme.",
-        acceptedAnswers: ["aurais dû", "aurais du"],
+        acceptedAnswers: ["aurais dû"],
         answerDisplay: "aurais dû",
         explanation:
           "Conditionnel passé of devoir = conditionnel présent of avoir (tu aurais) + past participle dû (“should have”).",
@@ -1744,7 +1744,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
         before: "Les élus",
         baseVerb: "devoir",
         after: "consulter les habitants plus tôt.",
-        acceptedAnswers: ["auraient dû", "auraient du"],
+        acceptedAnswers: ["auraient dû"],
         answerDisplay: "auraient dû",
         explanation:
           "Use auraient dû (avoir in conditionnel présent + dû) to say “they should have consulted”.",
