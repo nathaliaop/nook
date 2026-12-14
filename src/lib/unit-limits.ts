@@ -208,9 +208,11 @@ export function retireCompetingActiveUnits(params: {
   return {
     nextUnitStates,
     retiredUnitIds,
-    nextDefiSprintLessons,
+    nextDefiSprintLessons: defiSprintLessonsChanged ? nextDefiSprintLessons : defiSprintLessons,
     defiSprintLessonsChanged,
-    nextDefiVocabPrepLessons,
+    nextDefiVocabPrepLessons: defiVocabPrepLessonsChanged
+      ? nextDefiVocabPrepLessons
+      : defiVocabPrepLessons,
     defiVocabPrepLessonsChanged,
     priorityCleared,
   };

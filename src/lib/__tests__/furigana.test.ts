@@ -437,6 +437,18 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "ナイル" },
       { text: "川", furigana: "がわ" },
     ]);
+    expect(segmentWordWithReading("五つ", "いつつ", new Set(), undefined, true)).toEqual([
+      { text: "五", furigana: "いつ" },
+      { text: "つ" },
+    ]);
+    expect(segmentWordWithReading("困難な", "こんなんな", new Set(), undefined, true)).toEqual([
+      { text: "困難", furigana: "こんなん" },
+      { text: "な" },
+    ]);
+    expect(segmentWordWithReading("左利き", "ひだりきき", new Set(), undefined, true)).toEqual([
+      { text: "左利", furigana: "ひだりき" },
+      { text: "き" },
+    ]);
     expect(fmt("ナイル川はアフリカにある長い川です。")).toContain("ナイル川[がわ]は");
     expect(fmt("仕事帰りに焼き鳥を食べました。")).toContain("仕事帰り[しごとがえり]に");
     expect(fmt("アルバイト帰りの大学生")).toContain("アルバイト帰[がえ]りの");

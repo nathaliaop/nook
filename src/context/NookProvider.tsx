@@ -2904,8 +2904,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ) {
         nextSettings = {
           ...nextSettings,
-          defiSprintLessons: retired.nextDefiSprintLessons,
-          defiVocabPrepLessons: retired.nextDefiVocabPrepLessons,
+          ...(retired.defiSprintLessonsChanged
+            ? { defiSprintLessons: retired.nextDefiSprintLessons }
+            : {}),
+          ...(retired.defiVocabPrepLessonsChanged
+            ? { defiVocabPrepLessons: retired.nextDefiVocabPrepLessons }
+            : {}),
           ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;
@@ -3021,8 +3025,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ) {
         nextSettings = {
           ...nextSettings,
-          defiSprintLessons: retired.nextDefiSprintLessons,
-          defiVocabPrepLessons: retired.nextDefiVocabPrepLessons,
+          ...(retired.defiSprintLessonsChanged
+            ? { defiSprintLessons: retired.nextDefiSprintLessons }
+            : {}),
+          ...(retired.defiVocabPrepLessonsChanged
+            ? { defiVocabPrepLessons: retired.nextDefiVocabPrepLessons }
+            : {}),
           ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;

@@ -478,11 +478,28 @@ export function segmentWordWithReading(
         let endRPos = normCandidate.length;
         if (nextPart && !nextPart.isKanji) {
           const nextNorm = katakanaToHiragana(nextPart.text.replace(/～/g, "〜"));
-          let found = hiraCandidate.indexOf(nextNorm, rPos + 1);
-          if (found === -1) {
-            const nextStripped = nextNorm.replace(/〜/g, "");
-            if (nextStripped) {
-              found = hiraCandidate.indexOf(nextStripped, rPos + 1);
+          const isTrailingSuffix = i + 1 === parts.length - 1;
+          let found = -1;
+          if (isTrailingSuffix) {
+            if (hiraCandidate.endsWith(nextNorm) && hiraCandidate.length - nextNorm.length > rPos) {
+              found = hiraCandidate.length - nextNorm.length;
+            } else {
+              const nextStripped = nextNorm.replace(/〜/g, "");
+              if (
+                nextStripped &&
+                hiraCandidate.endsWith(nextStripped) &&
+                hiraCandidate.length - nextStripped.length > rPos
+              ) {
+                found = hiraCandidate.length - nextStripped.length;
+              }
+            }
+          } else {
+            found = hiraCandidate.indexOf(nextNorm, rPos + 1);
+            if (found === -1) {
+              const nextStripped = nextNorm.replace(/〜/g, "");
+              if (nextStripped) {
+                found = hiraCandidate.indexOf(nextStripped, rPos + 1);
+              }
             }
           }
           if (found === -1) {
