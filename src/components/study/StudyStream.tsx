@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { dispatchStudyCardActive } from "@/components/ActiveStudyTimeTracker";
 import {
   formatInputLimitWarning,
   INPUT_LIMIT_WARNING_CLASS,
@@ -1791,6 +1792,21 @@ export function StudyStream() {
       setDayCompleteVisible(false);
     };
   }, [isDayCompleteScreen, setDayCompleteVisible]);
+
+  const hasActiveStudyCard = Boolean(
+    hydrated &&
+      (hasLocalCache || cloudSyncReady) &&
+      skippedLoaded &&
+      !isDayCompleteScreen &&
+      currentItem
+  );
+
+  useEffect(() => {
+    dispatchStudyCardActive(hasActiveStudyCard);
+    return () => {
+      dispatchStudyCardActive(false);
+    };
+  }, [hasActiveStudyCard]);
 
   useEffect(() => {
     if (!queueGenuinelyEmpty || isDailyStageAwardedToday) return;

@@ -12,6 +12,7 @@ const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
 const LESSON_PRACTICE_EVENT = "nook:lesson-practice";
 const DESK_ACTIVITY_EVENT = "nook:desk-activity";
+const STUDY_CARD_ACTIVE_EVENT = "nook:study-card-active";
 
 export type DeskActivityCategory = "read" | "watch" | "chat" | "essay" | null;
 
@@ -25,18 +26,25 @@ export function dispatchDeskActivity(category: DeskActivityCategory) {
   window.dispatchEvent(new CustomEvent(DESK_ACTIVITY_EVENT, { detail: { category } }));
 }
 
+export function dispatchStudyCardActive(active: boolean) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STUDY_CARD_ACTIVE_EVENT, { detail: { active } }));
+}
+
 function resolveCategory(
   pathname: string | null,
   dailyGoalDone: boolean,
+  studyCardActive: boolean,
   lessonPracticeActive: boolean,
   deskActivity: DeskActivityCategory
 ): StudyTimeCategory | null {
   if (!pathname) return null;
   if (pathname === "/") {
+    if (!studyCardActive) return null;
     return dailyGoalDone ? "extra_study" : "study";
   }
   if (pathname === "/weak-spots") return "weak_spots";
-  if (pathname === "/lessons" || pathname.startsWith("/lessons/")) {
+  if (pathname.startsWith("/lessons/")) {
     return lessonPracticeActive ? "lesson_practice" : "lesson_recap";
   }
   if (pathname === "/chat" || pathname === "/essays" || pathname === "/desk") {
@@ -50,6 +58,8 @@ function resolveCategory(
  * Counts active seconds across Study, Extra study, Lessons (granularly stored as
  * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, and Essays,
  * waiting for real interaction before counting and pausing when idle or hidden.
+ * On Study, only counts while an active card is on screen (not on empty caught-up screens).
+ * On Lessons, only counts inside /lessons/[unitId] (not while browsing the /lessons index).
  * On Desk, only counts once the learner opens a story/video, starts a chat,
  * or begins writing/reviewing an essay (not while browsing shelves/pickers).
  * For Watch, listens to exact YouTube iframe play/pause state so long videos
@@ -58,10 +68,17 @@ function resolveCategory(
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
   const { hydrated, state, recordStudyTime } = useNook();
+  const [studyCardActive, setStudyCardActive] = useState(false);
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
   const [deskActivity, setDeskActivity] = useState<DeskActivityCategory>(null);
 
   useEffect(() => {
+    const onStudyCardActive = (event: Event) => {
+      const active = Boolean(
+        (event as CustomEvent<{ active?: boolean }>).detail?.active
+      );
+      setStudyCardActive(active);
+    };
     const onLessonPractice = (event: Event) => {
       const active = Boolean(
         (event as CustomEvent<{ active?: boolean }>).detail?.active
@@ -72,9 +89,11 @@ export function ActiveStudyTimeTracker() {
       const next = (event as CustomEvent<{ category?: DeskActivityCategory }>).detail?.category ?? null;
       setDeskActivity(next);
     };
+    window.addEventListener(STUDY_CARD_ACTIVE_EVENT, onStudyCardActive);
     window.addEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
     window.addEventListener(DESK_ACTIVITY_EVENT, onDeskActivity);
     return () => {
+      window.removeEventListener(STUDY_CARD_ACTIVE_EVENT, onStudyCardActive);
       window.removeEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
       window.removeEventListener(DESK_ACTIVITY_EVENT, onDeskActivity);
     };
@@ -87,7 +106,7 @@ export function ActiveStudyTimeTracker() {
   const timePaused = useStudyTimePaused();
   const category = timePaused
     ? null
-    : resolveCategory(pathname, dailyGoalDone, lessonPracticeActive, deskActivity);
+    : resolveCategory(pathname, dailyGoalDone, studyCardActive, lessonPracticeActive, deskActivity);
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
