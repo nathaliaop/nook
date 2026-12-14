@@ -433,6 +433,15 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       { text: "暖", furigana: "あたた" },
       { text: "かい" },
     ]);
+    expect(segmentWordWithReading("ナイル川", "ないるがわ", new Set(), undefined, true)).toEqual([
+      { text: "ナイル" },
+      { text: "川", furigana: "がわ" },
+    ]);
+    expect(fmt("ナイル川はアフリカにある長い川です。")).toContain("ナイル川[がわ]は");
+    expect(fmt("仕事帰りに焼き鳥を食べました。")).toContain("仕事帰り[しごとがえり]に");
+    expect(fmt("アルバイト帰りの大学生")).toContain("アルバイト帰[がえ]りの");
+    expect(fmt("少し歩いては立ち止まり、ふりかえります")).toContain("立ち止[たちど]まり");
+    expect(fmt("少し立ち止まった夜")).toContain("立ち止[たちど]まった");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

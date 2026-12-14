@@ -4407,27 +4407,91 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const removeCustomVocabItem = useCallback(
     (itemId: string) => {
       localMutationEpochRef.current += 1;
-      setState((prev) => {
-        const nextExtra = prev.extraItems.filter((i) => i.id !== itemId);
-        const nextReviews = { ...prev.reviewStates };
-        delete nextReviews[itemId];
-        const nextState: NookStoreState = {
-          ...prev,
-          extraItems: nextExtra,
-          reviewStates: nextReviews,
+      const isBundled = BUNDLED_READER_VOCAB_ITEMS.some((i) => i.id === itemId);
+      const prev = stateRef.current;
+      const nextExtra = prev.extraItems.filter((i) => i.id !== itemId);
+      const nextReviews = { ...prev.reviewStates };
+      delete nextReviews[itemId];
+
+      let nextSettings = prev.settings;
+      if (isBundled) {
+        const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
+        const existingDeleted = prev.settings.deletedItemIds ?? [];
+        const nextDeleted = existingDeleted.includes(itemId)
+          ? existingDeleted
+          : [...existingDeleted, itemId];
+        const nextSaved = removeSavedForLaterForDate(
+          prev.settings.savedForLater,
+          itemId,
+          activeDate
+        );
+        let pinnedChanged = false;
+        let nextPinned: Record<string, string> | undefined = prev.settings.pinnedStudyCards;
+        if (prev.settings.pinnedStudyCards) {
+          const cleaned: Record<string, string> = {};
+          for (const [slot, pinnedId] of Object.entries(prev.settings.pinnedStudyCards)) {
+            if (pinnedId === itemId) {
+              pinnedChanged = true;
+            } else {
+              cleaned[slot] = pinnedId;
+            }
+          }
+          if (pinnedChanged) {
+            nextPinned = Object.keys(cleaned).length > 0 ? cleaned : undefined;
+            writeLocalPinnedStudyCards(nextPinned ?? {});
+          }
+        }
+        nextSettings = {
+          ...prev.settings,
+          deletedItemIds: nextDeleted,
         };
-        stateRef.current = nextState;
-        return nextState;
-      });
+        if (nextSaved) {
+          nextSettings.savedForLater = nextSaved;
+        } else {
+          delete nextSettings.savedForLater;
+        }
+        if (nextPinned) {
+          nextSettings.pinnedStudyCards = nextPinned;
+        } else {
+          delete nextSettings.pinnedStudyCards;
+        }
+      }
+
+      const nextState: NookStoreState = {
+        ...prev,
+        extraItems: nextExtra,
+        reviewStates: nextReviews,
+        settings: nextSettings,
+      };
+      stateRef.current = nextState;
+      setState(nextState);
 
       const nowIso = new Date().toISOString();
       persistCloudMutations([
-        {
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "delete_reader_vocab",
-          itemId,
-        },
+        ...(isBundled
+          ? [
+              {
+                id: createUuid(),
+                createdAt: nowIso,
+                kind: "upsert_settings" as const,
+                settings: nextSettings,
+                columns: ["saved_for_later"],
+                savedForLaterField: [
+                  "deletedItemIds",
+                  "savedForLater",
+                  "pinnedStudyCards",
+                ] as SavedForLaterPackedField[],
+                deletedItemDelta: { add: itemId },
+              },
+            ]
+          : [
+              {
+                id: createUuid(),
+                createdAt: nowIso,
+                kind: "delete_reader_vocab" as const,
+                itemId,
+              },
+            ]),
         {
           id: createUuid(),
           createdAt: nowIso,

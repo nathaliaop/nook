@@ -27,6 +27,10 @@ const KANJI_CHAR_RE = /[\u4E00-\u9FFF]/;
 const KANJI_RUN_RE = /[\u4E00-\u9FFF々]+/g;
 const HIRAGANA_START_RE = /^[\u3041-\u3096]/;
 
+function katakanaToHiragana(text: string): string {
+  return text.replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
 /**
  * Returns true if the given text contains any kanji character that has NOT
  * been studied yet in the unlocked Basic Kanji Book units.
@@ -445,14 +449,15 @@ export function segmentWordWithReading(
   const tryAlign = (candidate: string): RubySegment[] | null => {
     if (!candidate) return null;
     const normCandidate = candidate.replace(/～/g, "〜");
+    const hiraCandidate = katakanaToHiragana(normCandidate);
     const aligned: RubySegment[] = [];
     let rPos = 0;
 
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
       if (!part.isKanji) {
-        const normPart = part.text.replace(/～/g, "〜");
-        if (normCandidate.startsWith(normPart, rPos)) {
+        const normPart = katakanaToHiragana(part.text.replace(/～/g, "〜"));
+        if (hiraCandidate.startsWith(normPart, rPos)) {
           rPos += normPart.length;
           aligned.push({ text: part.text });
           continue;
@@ -462,7 +467,7 @@ export function segmentWordWithReading(
           aligned.push({ text: part.text });
           continue;
         }
-        if (normCandidate.startsWith(strippedAnchor, rPos)) {
+        if (hiraCandidate.startsWith(strippedAnchor, rPos)) {
           rPos += strippedAnchor.length;
           aligned.push({ text: part.text });
         } else {
@@ -472,12 +477,12 @@ export function segmentWordWithReading(
         const nextPart = parts[i + 1];
         let endRPos = normCandidate.length;
         if (nextPart && !nextPart.isKanji) {
-          const nextNorm = nextPart.text.replace(/～/g, "〜");
-          let found = normCandidate.indexOf(nextNorm, rPos + 1);
+          const nextNorm = katakanaToHiragana(nextPart.text.replace(/～/g, "〜"));
+          let found = hiraCandidate.indexOf(nextNorm, rPos + 1);
           if (found === -1) {
             const nextStripped = nextNorm.replace(/〜/g, "");
             if (nextStripped) {
-              found = normCandidate.indexOf(nextStripped, rPos + 1);
+              found = hiraCandidate.indexOf(nextStripped, rPos + 1);
             }
           }
           if (found === -1) {
@@ -1236,6 +1241,9 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["押し葉", "押し葉", "おしば"],
   ["うま味", "味", "み"],
   ["七人の侍", "七人の侍", "しちにんのさむらい"],
+  ["仕事帰り", "仕事帰り", "しごとがえり"],
+  ["アルバイト帰り", "帰", "がえ"],
+  ["立ち止", "立ち止", "たちど"],
   ["三種類", "三種類", "さんしゅるい"],
   ["提出", "提出", "ていしゅつ"],
   ["片付", "片付", "かたづ"],
@@ -1556,7 +1564,10 @@ function getSentenceDict(): DictEntry[] {
       const idx = m.index ?? 0;
       const prefix = word.slice(0, idx);
       const suffix = word.slice(idx + m[0].length);
-      if (reading.startsWith(prefix) && reading.endsWith(suffix)) {
+      const hiraReading = katakanaToHiragana(reading);
+      const hiraPrefix = katakanaToHiragana(prefix);
+      const hiraSuffix = katakanaToHiragana(suffix);
+      if (hiraReading.startsWith(hiraPrefix) && hiraReading.endsWith(hiraSuffix)) {
         const furi = reading.slice(prefix.length, reading.length - suffix.length);
         if (furi) {
           // Index full word first (more specific) and bare kanji run if multi-kanji
