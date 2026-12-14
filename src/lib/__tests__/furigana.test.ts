@@ -340,6 +340,20 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("1か月かかります。")).toContain("1か月[げつ]");
     expect(fmt("一か月かかります。")).toContain("一か月[いっかげつ]");
     expect(fmt("1月と10人と1足と2、3日")).not.toMatch(/\[(つき|ひと|あし|ひ)\]/);
+    expect(fmt("4月に桜が咲きます。")).not.toContain("月[つき]");
+    expect(fmt("提出する前に間違いがないか確かめます。")).toContain("提出[ていしゅつ]する");
+    expect(fmt("机の上をきちんと片付けるのが好きです。")).toContain("片付[かたづ]ける");
+    expect(fmt("社会のために役立つ仕事をしたいです。")).toContain("役立[やくだ]つ");
+    expect(fmt("教室は三階です。")).toContain("三階[さんがい]");
+    expect(fmt("事務所は四階です。")).toContain("四階[よんかい]");
+    expect(fmt("靴売り場は地下一階です。")).toContain("一階[いっかい]");
+    expect(fmt("お兄さんは何歳ですか。")).toContain("何歳[なんさい]");
+    expect(fmt("二十歳になると大人として認められます。")).toContain("二十歳[はたち]");
+    expect(fmt("大学進学のために十八歳で上京しました。")).toContain("十八歳[じゅうはっさい]");
+    expect(fmt("わたしのおじいさんは八十歳です。")).toContain("八十歳[はちじゅっさい]");
+    expect(fmt("毎日漢字を十個覚えます。")).toContain("十個[じゅっこ]");
+    expect(fmt("家から駅まで十分かかります。")).toContain("十分[じゅっぷん]かかります");
+    expect(fmt("箱は大・中・小の三種類があります。")).toContain("中[ちゅう]");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
@@ -365,6 +379,24 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(hotInline.some((s) => s.text === "熱" && s.furigana === "あつ")).toBe(true);
     const feverPlain = annotateJapaneseText("熱があります", new Set(), false, feverMastered);
     expect(feverPlain.some((s) => s.furigana)).toBe(false);
+
+    // Homographs with different readings must not hide each other (人 じん vs ひと, 開く あく vs ひらく)
+    const jinMastered = getMasteredJapaneseWords({
+      "mnn-1-v-nationality-suffix-6": makeMasteredReview("mnn-1-v-nationality-suffix-6"),
+    });
+    expect(segmentWordWithReading("人", "ひと", new Set(), jinMastered)).toEqual([
+      { text: "人", furigana: "ひと" },
+    ]);
+    const akuMastered = getMasteredJapaneseWords({
+      "mnn-29-v-open-intransitive-e--1": makeMasteredReview("mnn-29-v-open-intransitive-e--1"),
+    });
+    expect(segmentWordWithReading("開く", "ひらく", new Set(), akuMastered)).toEqual([
+      { text: "開", furigana: "ひら" },
+      { text: "く" },
+    ]);
+    expect(segmentWordWithReading("開く", "あく", new Set(), akuMastered)).toEqual([
+      { text: "開く" },
+    ]);
   });
 
   it("respects masteredWords and showAll in segmentWordWithReading", () => {
@@ -480,8 +512,8 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       annotateJapaneseText("三枚", empty, true).find((s) => s.text === "枚")
     ).toEqual({ text: "枚", furigana: "まい" });
     expect(
-      annotateJapaneseText("五階", empty, true).find((s) => s.text === "階")
-    ).toEqual({ text: "階", furigana: "かい" });
+      annotateJapaneseText("五階", empty, true).find((s) => s.text === "五階")
+    ).toEqual({ text: "五階", furigana: "ごかい" });
   });
 });
 

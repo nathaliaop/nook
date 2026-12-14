@@ -240,6 +240,9 @@ function registerMasteredWord(
   target.exactWords.add(word);
 
   const cleanReading = primaryReading(rawReading);
+  if (cleanReading) {
+    addExactWordReading(target, word, cleanReading);
+  }
   const runs = [...word.matchAll(KANJI_RUN_RE)];
   if (runs.length !== 1) return;
 
@@ -249,10 +252,7 @@ function registerMasteredWord(
   const kanjiPart = m[0];
   const suffix = word.slice(idx + kanjiPart.length);
 
-  if (!prefix && !suffix && cleanReading) {
-    addExactWordReading(target, word, cleanReading);
-    return;
-  }
+  if (!prefix && !suffix) return;
 
   if (!prefix && suffix) {
     // Suru verbs and na/no adjectives also master their kanji stem noun
@@ -353,19 +353,21 @@ function isPlainWordMastered(
   followingText: string,
   mastered: MasteredJapaneseWords
 ): boolean {
+  const kIdx = surface.indexOf(kanjiPart);
+  const surfaceReading =
+    kIdx >= 0 ? surface.slice(0, kIdx) + furigana + surface.slice(kIdx + kanjiPart.length) : furigana;
   if (surface === kanjiPart) {
     if (isExactWordReadingCompatible(kanjiPart, furigana, mastered)) {
       return true;
     }
-  } else if (mastered.exactWords.has(surface)) {
+  } else if (isExactWordReadingCompatible(surface, surfaceReading, mastered)) {
     return true;
   } else if (
-    !HIRAGANA_START_RE.test(surface.slice(surface.indexOf(kanjiPart) + kanjiPart.length)) &&
+    !HIRAGANA_START_RE.test(surface.slice(kIdx + kanjiPart.length)) &&
     isExactWordReadingCompatible(kanjiPart, furigana, mastered)
   ) {
     return true;
   }
-  const kIdx = surface.indexOf(kanjiPart);
   const afterKanji =
     kIdx >= 0 ? surface.slice(kIdx + kanjiPart.length) + followingText : followingText;
   if (HIRAGANA_START_RE.test(afterKanji) && mastered.stemReadings.has(`${kanjiPart}|${furigana}`)) {
@@ -397,7 +399,7 @@ export function segmentWordWithReading(
   if (!showAll) {
     if (masteredWords) {
       const normalized = normalizeJapaneseWord(word);
-      if (masteredWords.exactWords.has(normalized)) {
+      if (isExactWordReadingCompatible(normalized, cleanReading || undefined, masteredWords)) {
         return [{ text: word }];
       }
       // Also check verb/adjective stem match for single-kanji-run inflected forms
@@ -1186,10 +1188,33 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["歩いて十分", "歩いて十分", "あるいてじゅっぷん"],
   ["十分くらい", "十分", "じゅっぷん"],
   ["十分ぐらい", "十分", "じゅっぷん"],
+  ["十分かか", "十分", "じゅっぷん"],
   ["授業中", "授業中", "じゅぎょうちゅう"],
   ["午前中", "午前中", "ごぜんちゅう"],
   ["中学生", "中学生", "ちゅうがくせい"],
   ["中心", "中心", "ちゅうしん"],
+  ["・中・", "中", "ちゅう"],
+  ["三種類", "三種類", "さんしゅるい"],
+  ["提出", "提出", "ていしゅつ"],
+  ["片付", "片付", "かたづ"],
+  ["役立", "役立", "やくだ"],
+  ["一階", "一階", "いっかい"],
+  ["二階", "二階", "にかい"],
+  ["三階", "三階", "さんがい"],
+  ["四階", "四階", "よんかい"],
+  ["五階", "五階", "ごかい"],
+  ["何階", "何階", "なんがい"],
+  ["何歳", "何歳", "なんさい"],
+  ["二十歳", "二十歳", "はたち"],
+  ["十八歳", "十八歳", "じゅうはっさい"],
+  ["八十歳", "八十歳", "はちじゅっさい"],
+  ["一個", "一個", "いっこ"],
+  ["二個", "二個", "にこ"],
+  ["三個", "三個", "さんこ"],
+  ["四個", "四個", "よんこ"],
+  ["五個", "五個", "ごこ"],
+  ["十個", "十個", "じゅっこ"],
+  ["何個", "何個", "なんこ"],
   ["四百年", "四百年", "よんひゃくねん"],
   ["一か月", "一か月", "いっかげつ"],
   ["か月", "月", "げつ"],
@@ -1552,7 +1577,7 @@ function annotatePlainJapaneseText(
     }
   };
 
-  const SINGLE_KANJI_SUFFIXES = new Set(["様", "語", "階", "歳", "枚", "番", "回", "個", "度", "時"]);
+  const SINGLE_KANJI_SUFFIXES = new Set(["様", "語", "枚", "番", "度"]);
   const KANJI_NUMERAL_RE = /^[一二三四五六七八九十百千万何]$/;
   const DIGIT_CHAR_RE = /^[0-9０-９]$/;
   let prevWasMatchedWord = false;
@@ -1574,9 +1599,8 @@ function annotatePlainJapaneseText(
       startChars.has(nextChar) &&
       dict.some((e) => e.match.length >= 2 && e.kanjiPart.length === 1 && text.startsWith(e.match, i + 1));
     const isAllowedSuffixOrCounter =
-      (SINGLE_KANJI_SUFFIXES.has(ch) &&
-        (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar))) ||
-      (KANJI_NUMERAL_RE.test(ch) && SINGLE_KANJI_SUFFIXES.has(nextChar));
+      SINGLE_KANJI_SUFFIXES.has(ch) &&
+      (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar));
     const isSingleKanjiInsideCompound =
       KANJI_CHAR_RE.test(ch) &&
       !isAllowedSuffixOrCounter &&
@@ -1590,6 +1614,16 @@ function annotatePlainJapaneseText(
       // Never slap a standalone single-kanji kun'yomi (e.g. 車 -> くるま) onto
       // one character of an unrecognized multi-kanji compound (e.g. 洗車).
       if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
+      // Never let a single-kanji+okurigana/particle entry (e.g. 月に, 出す, 付け, 立つ)
+      // hijack a digit counter (4月に) or the trailing kanji of an unknown compound.
+      if (
+        entry.match.length >= 2 &&
+        entry.kanjiPart.length === 1 &&
+        KANJI_CHAR_RE.test(entry.match[0]) &&
+        (DIGIT_CHAR_RE.test(prevChar) || (KANJI_CHAR_RE.test(prevChar) && !prevWasMatchedWord))
+      ) {
+        continue;
+      }
       matched = entry;
       break;
     }

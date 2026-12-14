@@ -1055,6 +1055,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       void listOfflineMutations().then((rows) => {
         if (!cancelled) setPendingOfflineCount(rows.length);
       });
+      const bootClient = supabaseRef.current ?? createSupabaseBrowserClient();
+      if (bootClient) {
+        supabaseRef.current = bootClient;
+        const cachedUser = readCachedCloudUser();
+        if (cachedUser) {
+          cloudUserRef.current = cachedUser;
+          setCloudUser(cachedUser);
+        }
+      }
       setHydrated(true);
     });
     return () => {
@@ -1095,7 +1104,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   // Connect Supabase Auth, multi-device Postgres sync, and offline->online auto-replay
   useEffect(() => {
     if (!hydrated) return;
-    const client = createSupabaseBrowserClient();
+    const client = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!client) {
       queueMicrotask(() => setCloudSyncReady(true));
       return;
