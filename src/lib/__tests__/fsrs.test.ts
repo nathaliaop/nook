@@ -1366,7 +1366,7 @@ describe("FSRS binary scheduler & queue", () => {
     expect(new Set(frTypesSeen).size).toBeGreaterThanOrEqual(2);
   });
 
-  it("allows starting tomorrow early from 22:00 onward once today is complete, and transitions cleanly across midnight", () => {
+  it("allows starting tomorrow early from 21:00 onward once today is complete, and transitions cleanly across midnight", () => {
     const tz = "America/Sao_Paulo";
     const doneToday = {
       studyDate: "2026-12-06",
@@ -1379,12 +1379,12 @@ describe("FSRS binary scheduler & queue", () => {
       dailyStageAwarded: false,
     };
 
-    // 21:59 BRT -> too early
-    const beforeCutoff = new Date("2026-12-06T21:59:00-03:00");
+    // 20:59 BRT -> too early
+    const beforeCutoff = new Date("2026-12-06T20:59:00-03:00");
     expect(canStartTomorrowEarly(doneToday, beforeCutoff, tz)).toBe(false);
 
-    // 22:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
-    const atCutoff = new Date("2026-12-06T22:00:00-03:00");
+    // 21:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
+    const atCutoff = new Date("2026-12-06T21:00:00-03:00");
     expect(canStartTomorrowEarly(doneToday, atCutoff, tz)).toBe(true);
     expect(canStartTomorrowEarly(unfinishedToday, atCutoff, tz)).toBe(false);
     expect(

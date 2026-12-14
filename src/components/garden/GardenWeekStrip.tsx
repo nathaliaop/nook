@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -31,6 +31,13 @@ export function GardenWeekStrip() {
     y: number;
   } | null>(null);
 
+  useEffect(() => {
+    if (!hovered) return;
+    const handleScroll = () => setHovered(null);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hovered]);
+
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const todayKey = useMemo(
     () => resolveEffectiveStudyDate(state.dailyEffort, now),
@@ -51,6 +58,9 @@ export function GardenWeekStrip() {
   const last7Keys = useMemo(() => getLastNDaysKeys(todayKey, 7), [todayKey]);
 
   const updateHover = (dateKey: string, clientX: number, clientY: number) => {
+    if (typeof window === "undefined" || !window.matchMedia("(hover: hover)").matches) {
+      return;
+    }
     const tooltipWidth = 240;
     const x = Math.min(
       Math.max(12, clientX - tooltipWidth / 2),

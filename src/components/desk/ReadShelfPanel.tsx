@@ -574,7 +574,7 @@ export function ReadShelfPanel() {
       resetUrlImport();
       setComposerError(null);
       setAddOpen(false);
-      setShelfTab("unread");
+      handleSelectShelfTab("unread");
       openStory(created.id, created);
       return;
     }
@@ -593,7 +593,7 @@ export function ReadShelfPanel() {
     resetUrlImport();
     setComposerError(null);
     setAddOpen(false);
-    setShelfTab("unread");
+    handleSelectShelfTab("unread");
     openStory(created.id, created);
   };
 
@@ -689,7 +689,7 @@ export function ReadShelfPanel() {
       addCustomReading(created);
       setGenTopic("");
       setAddOpen(false);
-      setShelfTab("unread");
+      handleSelectShelfTab("unread");
       openStory(created.id, created);
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;

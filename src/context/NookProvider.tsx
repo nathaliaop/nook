@@ -1517,7 +1517,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       : rawUnitStatus;
     const effectiveStudyDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
     const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
-      isBacklogTrickle: effectiveStatus === "maintenance",
+      isBacklogTrickle: !isReadingPool && effectiveStatus === "maintenance",
       unitStatus: effectiveStatus,
       now,
       effectiveStudyDate,

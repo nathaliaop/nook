@@ -338,9 +338,9 @@ export function isMisfiledPreGraceEffortRow(
   const updatedBrtDate = todayIsoDate(updatedAt);
 
   // 1) Row stamped with `calendarToday` while `updated_at` was still on an earlier local day:
-  //    - If written at >= 22:00 on the immediately preceding day, this is a legitimate
+  //    - If written at >= 21:00 on the immediately preceding day, this is a legitimate
   //      "Start tomorrow early" session, NOT a misfiled pre-grace UTC row.
-  //    - Otherwise (e.g. old UTC rollover at 21:00–21:59 BRT or >1 day earlier), treat as misfiled.
+  //    - Otherwise (e.g. before 21:00 BRT or >1 day earlier), treat as misfiled.
   if (updatedBrtDate < calendarToday) {
     const isLegitimateEarlyTomorrow =
       nextIsoDate(updatedBrtDate) === calendarToday &&
@@ -358,11 +358,19 @@ export function isMisfiledPreGraceEffortRow(
       ? todayIsoDate(yesterdayUpdatedAt)
       : null;
   const yesterdayCalendarDate = yesterdayRow?.study_date ?? null;
+  const yesterdayCompletedEarlyTomorrow = Boolean(
+    yesterdayUpdatedAt &&
+      yesterdayUpdatedBrtDate &&
+      yesterdayCalendarDate &&
+      nextIsoDate(yesterdayUpdatedBrtDate) === yesterdayCalendarDate &&
+      getBrasiliaHour(yesterdayUpdatedAt) >= EARLY_TOMORROW_START_HOUR
+  );
   const yesterdayActuallyCompleted = Boolean(
     yesterdayRow?.daily_stage_awarded &&
       (!yesterdayUpdatedBrtDate ||
         !yesterdayCalendarDate ||
-        yesterdayUpdatedBrtDate >= yesterdayCalendarDate)
+        yesterdayUpdatedBrtDate >= yesterdayCalendarDate ||
+        yesterdayCompletedEarlyTomorrow)
   );
   if (yesterdayActuallyCompleted) return false;
 
@@ -665,13 +673,21 @@ export async function loadOrBootstrapCloudState(
       ? rawActiveSpecies
       : localState.gardenActive.speciesId;
   const rawSecondarySpecies = rawActiveRow?.secondary_species_id;
+  const localSecondary = localState.gardenActive.secondarySpeciesId;
+  const validLocalSecondary =
+    localSecondary &&
+    isBotanicalSpeciesId(localSecondary) &&
+    BOTANICAL_SPECIES[localSecondary].language !==
+      BOTANICAL_SPECIES[resolvedPrimarySpecies].language
+      ? localSecondary
+      : undefined;
   const resolvedSecondarySpecies =
     rawSecondarySpecies &&
     isBotanicalSpeciesId(rawSecondarySpecies) &&
     BOTANICAL_SPECIES[rawSecondarySpecies].language !==
       BOTANICAL_SPECIES[resolvedPrimarySpecies].language
       ? rawSecondarySpecies
-      : localState.gardenActive.secondarySpeciesId;
+      : validLocalSecondary;
 
   const gardenActive: GardenActiveState = rawActiveRow
     ? {

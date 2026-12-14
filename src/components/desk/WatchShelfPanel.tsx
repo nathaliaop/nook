@@ -589,7 +589,7 @@ export function WatchShelfPanel() {
     });
     addCustomVideo(created);
     resetComposer();
-    setShelfTab("unwatched");
+    handleSelectShelfTab("unwatched");
     openVideo(created.id);
 
     if (shouldGenerateQuiz) {
