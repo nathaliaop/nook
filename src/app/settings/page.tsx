@@ -39,6 +39,38 @@ function localizeSyncError(message: string | null, isPt: boolean): string | null
   }
 }
 
+function SettingsToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`h-6 w-11 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--nook-accent)] ${
+          checked ? "bg-[var(--nook-accent)]" : "bg-[var(--nook-border-strong)]"
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </span>
+  );
+}
+
 export default function SettingsPage() {
   const {
     state,
@@ -558,11 +590,9 @@ export default function SettingsPage() {
             <span className="text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.showAllLang}
             </span>
-            <input
-              type="checkbox"
-              className="nook-check"
+            <SettingsToggle
               checked={state.settings.showAllLang}
-              onChange={(e) => setShowAllLang(e.target.checked)}
+              onChange={setShowAllLang}
             />
           </label>
         )}
@@ -571,11 +601,9 @@ export default function SettingsPage() {
           <span className="text-sm font-medium text-[var(--nook-ink)]">
             {t.settings.autoGuidedKanji}
           </span>
-          <input
-            type="checkbox"
-            className="nook-check"
+          <SettingsToggle
             checked={state.settings.autoGuidedKanji}
-            onChange={(e) => setAutoGuidedKanji(e.target.checked)}
+            onChange={setAutoGuidedKanji}
           />
         </label>
 
@@ -583,11 +611,9 @@ export default function SettingsPage() {
           <span className="text-sm font-medium text-[var(--nook-ink)]">
             {t.settings.autoPlayAudio}
           </span>
-          <input
-            type="checkbox"
-            className="nook-check"
+          <SettingsToggle
             checked={Boolean(state.settings.autoPlayAudio)}
-            onChange={(e) => setAutoPlayAudio(e.target.checked)}
+            onChange={setAutoPlayAudio}
           />
         </label>
 
@@ -606,11 +632,9 @@ export default function SettingsPage() {
               {studyTimePaused ? t.settings.studyTimePausedHint : t.settings.pauseStudyTimeHint}
             </span>
           </span>
-          <input
-            type="checkbox"
-            className="nook-check"
+          <SettingsToggle
             checked={studyTimePaused}
-            onChange={(e) => setStudyTimePaused(e.target.checked)}
+            onChange={setStudyTimePaused}
           />
         </label>
 

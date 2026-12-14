@@ -313,7 +313,7 @@ export const EN_MESSAGES: Messages = {
     autoGuidedKanji: "Auto-guided kanji strokes",
     autoPlayAudio: "Play audio by default on card reveal",
     pauseStudyTime: "Pause study time counting",
-    pauseStudyTimeHint: "Stops adding minutes to your study calendar on this device.",
+    pauseStudyTimeHint: "Stops adding minutes to your study calendar until you turn it back on.",
     studyTimePausedHint: "Study time is paused on this device. Turn it off to count time again.",
     tripMode: "Trip mode",
     tripActive: "Paused",

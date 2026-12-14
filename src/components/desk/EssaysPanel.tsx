@@ -39,6 +39,7 @@ import {
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS, clampToCharLimit } from "@/lib/ai/input-limits";
+import { completedPromptSet, pickUncompletedPromptIdx } from "@/lib/essay-prompt-pick";
 import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
@@ -195,6 +196,8 @@ export function EssaysPanel() {
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
+    hydrated,
+    nowMs,
   } = useNook();
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -449,6 +452,31 @@ export function EssaysPanel() {
     }
   }, [activeLang, promptIdx, draftsLoaded]);
 
+  const activePromptTexts = useMemo(
+    () =>
+      activeLang === "JP"
+        ? JP_ESSAY_PROMPTS.map(jpPromptToPlainText)
+        : FR_ESSAY_PROMPTS.map((p) => p.text),
+    [activeLang]
+  );
+  const completedPrompts = useMemo(
+    () => completedPromptSet(state.compositions, activeLang),
+    [state.compositions, activeLang]
+  );
+  const skipCheckedLangRef = useRef<Language | null>(null);
+  useEffect(() => {
+    if (!draftsLoaded || !hydrated) return;
+    if (skipCheckedLangRef.current === activeLang) return;
+    skipCheckedLangRef.current = activeLang;
+    queueMicrotask(() => {
+      setPromptIdx((i) => pickUncompletedPromptIdx(i, activePromptTexts, completedPrompts));
+    });
+  }, [draftsLoaded, hydrated, activeLang, activePromptTexts, completedPrompts]);
+
+  const handleAnotherPrompt = () => {
+    setPromptIdx((i) => pickUncompletedPromptIdx(i + 1, activePromptTexts, completedPrompts));
+  };
+
   const promptSlot =
     activeLang === "JP"
       ? promptIdx % JP_ESSAY_PROMPTS.length
@@ -643,15 +671,26 @@ export function EssaysPanel() {
           ))}
         </div>
 
-        {tab === "write" && (
-          <button
-            type="button"
-            onClick={() => setPromptIdx((i) => i + 1)}
-            className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-          >
-            {t.desk.anotherPrompt}
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {tab === "write" && (
+            <button
+              type="button"
+              onClick={handleAnotherPrompt}
+              className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
+            >
+              {t.desk.anotherPrompt}
+            </button>
+          )}
+          {credits > 0 ? (
+            <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
+              {t.desk.creditReady(credits)}
+            </span>
+          ) : (
+            <span className="text-[var(--nook-ink-muted)]">
+              {t.desk.nextCreditDays(daysUntilCredit(state.settings.essayNextCreditAt, nowMs))}
+            </span>
+          )}
+        </div>
       </div>
 
       {tab === "write" ? (

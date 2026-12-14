@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { ChatTabPanel } from "./ChatTabPanel";
-import { daysUntilCredit, EssaysPanel } from "./EssaysPanel";
+import { EssaysPanel } from "./EssaysPanel";
 import { ReadShelfPanel } from "./ReadShelfPanel";
 import { WatchShelfPanel } from "./WatchShelfPanel";
 
@@ -17,7 +17,7 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 }
 
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
-  const { state, hydrated, hasLocalCache, cloudSyncReady, nowMs } = useNook();
+  const { hydrated, hasLocalCache, cloudSyncReady } = useNook();
   const { t } = useMessages();
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
@@ -60,8 +60,6 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
     { key: "chat", label: t.desk.chat },
     { key: "essays", label: t.desk.essays },
   ];
-
-  const credits = state.settings.essayCredits;
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
     return (
@@ -162,21 +160,6 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
             );
           })}
         </div>
-
-        {/* Quiet right status: blank on Read/Watch/Chat, credit status on Essays */}
-        {activeTab === "essays" && (
-          <div className="flex justify-end text-xs text-[var(--nook-ink-muted)]">
-            {credits > 0 ? (
-              <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
-                {t.desk.creditReady(credits)}
-              </span>
-            ) : (
-              <span>
-                {t.desk.nextCreditDays(daysUntilCredit(state.settings.essayNextCreditAt, nowMs))}
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
       {activeTab === "read" && <ReadShelfPanel />}
