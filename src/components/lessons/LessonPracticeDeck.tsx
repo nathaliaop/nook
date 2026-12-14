@@ -18,7 +18,11 @@ import {
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
-import { speakText } from "@/lib/audio/tts";
+import {
+  resolveVocabExampleSpeechText,
+  resolveVocabSpeechText,
+  speakText,
+} from "@/lib/audio/tts";
 import {
   hasUnstudiedKanji,
   isRubyTokenMastered,
@@ -334,7 +338,7 @@ export function LessonPracticeDeck({
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
     lastVocabAutoPlayedRef.current = cardKey;
-    const spoken = p.word;
+    const spoken = resolveVocabSpeechText(p.word, p.reading, currentItem.language);
     const timer = window.setTimeout(() => {
       speakText(spoken, currentItem.language);
     }, 120);
@@ -758,7 +762,7 @@ export function LessonPracticeDeck({
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                       {revealed && (
                         <ListenChip
-                          text={p.word}
+                          text={resolveVocabSpeechText(p.word, p.reading, currentItem.language)}
                           language={currentItem.language}
                           label={t.common.listen}
                         />
@@ -811,7 +815,17 @@ export function LessonPracticeDeck({
                             </span>
                             <button
                               type="button"
-                              onClick={() => speakText(p.exampleSentence, currentItem.language)}
+                              onClick={() =>
+                                speakText(
+                                  resolveVocabExampleSpeechText(
+                                    p.exampleSentence,
+                                    p.word,
+                                    p.reading,
+                                    currentItem.language
+                                  ),
+                                  currentItem.language
+                                )
+                              }
                               title={
                                 isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
                               }

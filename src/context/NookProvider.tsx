@@ -1957,7 +1957,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const baseReverted = applyRepUndo(stateRef.current, snap);
+    const beforeUndo = stateRef.current;
+    const effortChanged =
+      beforeUndo.dailyEffort.studyDate !== snap.prevDailyEffort.studyDate ||
+      beforeUndo.dailyEffort.effortPoints !== snap.prevDailyEffort.effortPoints ||
+      Boolean(beforeUndo.dailyEffort.dailyStageAwarded) !==
+        Boolean(snap.prevDailyEffort.dailyStageAwarded);
+    const gardenActiveChanged =
+      beforeUndo.gardenActive.speciesId !== snap.prevGardenActive.speciesId ||
+      beforeUndo.gardenActive.stage !== snap.prevGardenActive.stage ||
+      beforeUndo.gardenActive.effortInStage !== snap.prevGardenActive.effortInStage ||
+      beforeUndo.gardenActive.secondarySpeciesId !== snap.prevGardenActive.secondarySpeciesId ||
+      beforeUndo.gardenActive.secondaryStage !== snap.prevGardenActive.secondaryStage ||
+      beforeUndo.gardenActive.secondaryEffortInStage !==
+        snap.prevGardenActive.secondaryEffortInStage;
+    const baseReverted = applyRepUndo(beforeUndo, snap);
     const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, new Date(snap.createdAtMs));
     const sameDayPrev = snap.prevDailyEffort.studyDate === snapDate;
     const prevCalDay = baseReverted.settings.studyCalendar?.[snapDate];
@@ -2016,18 +2030,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(revertedState);
 
     const mutations: OfflineMutation[] = [
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: snap.prevDailyEffort },
-      ...(!sameDayPrev
+      ...(effortChanged
+        ? [
+            { id: createUuid(), createdAt: nowIso, kind: "upsert_effort" as const, effort: snap.prevDailyEffort },
+            ...(!sameDayPrev
+              ? [
+                  {
+                    id: createUuid(),
+                    createdAt: nowIso,
+                    kind: "upsert_effort" as const,
+                    effort: { studyDate: snapDate, effortPoints: 0, dailyStageAwarded: false },
+                  },
+                ]
+              : []),
+          ]
+        : []),
+      ...(gardenActiveChanged
         ? [
             {
               id: createUuid(),
               createdAt: nowIso,
-              kind: "upsert_effort" as const,
-              effort: { studyDate: snapDate, effortPoints: 0, dailyStageAwarded: false },
+              kind: "upsert_garden_active" as const,
+              active: snap.prevGardenActive,
             },
           ]
         : []),
-      { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: snap.prevGardenActive },
       snap.prevReviewState
         ? { id: createUuid(), createdAt: nowIso, kind: "upsert_reviews", reviews: [snap.prevReviewState] }
         : { id: createUuid(), createdAt: nowIso, kind: "delete_review", itemId: snap.itemId },
