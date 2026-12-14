@@ -410,6 +410,7 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       "左[ひだり]・中[なか]・外[そと]"
     );
     expect(fmt("箱は大・中・小の三種類があります。")).toContain("大・中・小[だい・ちゅう・しょう]");
+    expect(fmt("大、中、小")).toContain("大、中、小[だい、ちゅう、しょう]");
     expect(fmt("目覚まし時計をセットしました。")).toContain("目覚まし時計[めざましどけい]");
     expect(fmt("朝ごはんに焼き魚を食べました。")).toContain("焼き魚[やきざかな]");
     expect(fmt("母は生け花をしています。")).toContain("生け花[いけばな]");
