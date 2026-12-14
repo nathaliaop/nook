@@ -6,6 +6,8 @@ import { NOOK_TIMEZONE } from "@/lib/fsrs";
 
 export const MAX_BACKUP_EMAIL_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
+export type BackupFailureKind = "too_large" | "email" | "cloud";
+
 export type PreparedBackupAttachment =
   | {
       ok: true;
@@ -19,6 +21,7 @@ export type PreparedBackupAttachment =
       ok: false;
       status: 400;
       error: string;
+      failureKind?: BackupFailureKind;
     };
 
 /**
@@ -89,12 +92,17 @@ export function prepareBackupEmailAttachment(params: {
     };
   }
 
+  const gzMb = (gzipped.byteLength / (1024 * 1024)).toFixed(1);
+  const rawMb = (rawBuf.byteLength / (1024 * 1024)).toFixed(1);
+  const limitMb = (maxBytes / (1024 * 1024)).toFixed(1);
+
   return {
     ok: false,
     status: 400,
+    failureKind: "too_large" as const,
     error: isPt
-      ? "Arquivo de backup grande demais mesmo compactado."
-      : "Backup payload is too large even after compression.",
+      ? `O anexo do backup tem ${gzMb} MB compactado (${rawMb} MB em JSON), acima do limite de ${limitMb} MB por e-mail. Use Exportar.`
+      : `Backup attachment is ${gzMb} MB gzipped (${rawMb} MB raw JSON), above the ${limitMb} MB email limit. Use Export instead.`,
   };
 }
 
@@ -287,6 +295,30 @@ export function buildBackupEmailHtml(params: {
 </html>`;
 }
 
+export function extractResendErrorDetail(status: number, bodyText: string): string {
+  const trimmed = bodyText.trim();
+  if (trimmed) {
+    try {
+      const parsed = JSON.parse(trimmed) as { message?: unknown; error?: unknown };
+      const msg =
+        typeof parsed.message === "string"
+          ? parsed.message.trim()
+          : typeof parsed.error === "string"
+            ? parsed.error.trim()
+            : "";
+      if (msg) {
+        return `Resend (${status}): ${msg.slice(0, 180)}`;
+      }
+    } catch {
+      const plain = trimmed.replace(/\s+/g, " ").slice(0, 140);
+      if (plain && !plain.startsWith("<")) {
+        return `Resend (${status}): ${plain}`;
+      }
+    }
+  }
+  return `Resend (${status})`;
+}
+
 export async function sendBackupEmailViaResend(params: {
   toEmail: string;
   isPt: boolean;
@@ -294,7 +326,9 @@ export async function sendBackupEmailViaResend(params: {
   content: string;
   summary: Required<BackupEmailSummary>;
   now?: Date;
-}): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+}): Promise<
+  { ok: true } | { ok: false; status: number; error: string; failureKind?: BackupFailureKind }
+> {
   const { toEmail, isPt, filename, content, summary } = params;
   const now = params.now ?? new Date();
 
@@ -303,6 +337,7 @@ export async function sendBackupEmailViaResend(params: {
     return {
       ok: false,
       status: 503,
+      failureKind: "email",
       error: isPt
         ? "Adicione RESEND_API_KEY nas variáveis de ambiente da Vercel para ativar o envio por e-mail."
         : "Add RESEND_API_KEY to your Vercel Environment Variables to enable email backups.",
@@ -369,6 +404,7 @@ export async function sendBackupEmailViaResend(params: {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
+      const detail = extractResendErrorDetail(res.status, errText);
       console.error("[backup/email] Resend upstream error", {
         status: res.status,
         body: errText.slice(0, 300),
@@ -376,20 +412,30 @@ export async function sendBackupEmailViaResend(params: {
       return {
         ok: false,
         status: 502,
+        failureKind: "email",
         error: isPt
-          ? "Não foi possível enviar o e-mail agora. Tente baixar o arquivo."
-          : "Could not send the email right now. Try downloading the file instead.",
+          ? `Não foi possível enviar o e-mail (${detail}). Tente baixar o arquivo.`
+          : `Could not send the email (${detail}). Try downloading the file instead.`,
       };
     }
 
     return { ok: true };
-  } catch {
+  } catch (err) {
+    const netDetail =
+      err instanceof Error && err.message.trim()
+        ? err.message.trim().slice(0, 140)
+        : "";
     return {
       ok: false,
       status: 502,
+      failureKind: "email",
       error: isPt
-        ? "Erro de conexão ao enviar o e-mail. Tente novamente."
-        : "Network error while sending the email. Please try again.",
+        ? netDetail
+          ? `Erro de conexão ao enviar o e-mail (${netDetail}). Tente novamente.`
+          : "Erro de conexão ao enviar o e-mail. Tente novamente."
+        : netDetail
+          ? `Network error while sending the email (${netDetail}). Please try again.`
+          : "Network error while sending the email. Please try again.",
     };
   }
 }
@@ -404,14 +450,173 @@ export function buildBackupFailureAlertSubject(isPt: boolean, dateLabel: string)
     : `Action needed: nook weekly backup failed (${dateLabel})`;
 }
 
+export function classifyBackupFailureKind(params: {
+  step: "snapshot" | "email";
+  reason: string;
+  failureKind?: BackupFailureKind;
+}): BackupFailureKind {
+  if (params.failureKind) return params.failureKind;
+  if (params.step === "snapshot") return "cloud";
+  const lower = params.reason.toLowerCase();
+  if (
+    lower.includes("too large") ||
+    lower.includes("email limit") ||
+    lower.includes("grande demais") ||
+    lower.includes("limite de")
+  ) {
+    return "too_large";
+  }
+  return "email";
+}
+
+export function buildBackupFailureAlertContent(params: {
+  isPt: boolean;
+  dateLabel: string;
+  kind: BackupFailureKind;
+  reason: string;
+}): { html: string; text: string } {
+  const { isPt, dateLabel, kind, reason } = params;
+  const safeReason =
+    reason.trim().slice(0, 400) || (isPt ? "Erro desconhecido" : "Unknown error");
+
+  let headline: string;
+  let intro: string;
+  let steps: string[];
+  let statusNote: string;
+  let statusWarn = false;
+
+  if (kind === "too_large") {
+    headline = isPt
+      ? "O backup semanal passou do limite de 5 MB por e-mail"
+      : "Weekly backup exceeded the 5 MB email limit";
+    intro = isPt
+      ? "Mesmo compactado em gzip, o backup ficou grande demais para enviar por e-mail."
+      : "Even after gzip compression, your backup was too large to attach to an email.";
+    steps = isPt
+      ? [
+          "Baixe uma cópia local completa quando quiser em nook -> Configurações -> Backup -> Exportar (sem limite de tamanho).",
+          "Para reduzir futuros backups por e-mail, remova conversas antigas do Ask nook ou histórias longas coladas.",
+          "Ou aumente MAX_BACKUP_EMAIL_BYTES em src/lib/backup-email.ts (o Gmail aceita até 25 MB).",
+        ]
+      : [
+          "Download a full local copy anytime via nook -> Settings -> Backup -> Export (no size limit).",
+          "To shrink future email backups, remove older Ask nook threads or large custom pasted stories.",
+          "Or raise MAX_BACKUP_EMAIL_BYTES in src/lib/backup-email.ts (Gmail supports up to 25 MB).",
+        ];
+    statusNote = isPt
+      ? "Seu backup diário na nuvem foi salvo normalmente hoje."
+      : "Your daily cloud snapshot succeeded today.";
+  } else if (kind === "cloud") {
+    headline = isPt
+      ? "Falha no backup diário na nuvem"
+      : "Daily cloud snapshot failed";
+    intro = isPt
+      ? "O nook não conseguiu ler ou salvar a cópia de hoje no banco de dados."
+      : "Nook could not read or save today’s snapshot in the database.";
+    steps = isPt
+      ? [
+          "Exporte uma cópia local em nook -> Configurações -> Backup -> Exportar por segurança.",
+          "Verifique o painel do banco de dados (saúde e uso dos 500 MB de espaço).",
+        ]
+      : [
+          "Export a local copy via nook -> Settings -> Backup -> Export as a safety net.",
+          "Check your database dashboard (health and 500 MB storage usage).",
+        ];
+    statusNote = isPt
+      ? "Nenhuma cópia na nuvem foi salva hoje. Seus dados ativos de estudo não foram afetados."
+      : "No cloud snapshot was saved today. Your live study tables are unaffected.";
+    statusWarn = true;
+  } else {
+    headline = isPt
+      ? "Não foi possível entregar o e-mail do backup semanal"
+      : "Weekly backup email could not be delivered";
+    intro = isPt
+      ? "O provedor de e-mail retornou um erro ao enviar seu anexo de domingo."
+      : "The email provider returned an error while sending your Sunday attachment.";
+    steps = isPt
+      ? [
+          "Tente clicar em E-mail manualmente em nook -> Configurações -> Backup.",
+          "Se isso se repetir no próximo domingo, verifique sua RESEND_API_KEY e os logs da Vercel.",
+        ]
+      : [
+          "Try clicking Email manually in nook -> Settings -> Backup.",
+          "If this repeats next Sunday, check your RESEND_API_KEY and Vercel function logs.",
+        ];
+    statusNote = isPt
+      ? "Seu backup diário na nuvem foi salvo normalmente hoje."
+      : "Your daily cloud snapshot succeeded today.";
+  }
+
+  const stepsTitle = isPt ? "O que você pode fazer" : "What you can do";
+  const stepsHtml = steps
+    .map((s) => `<li style="margin-bottom:4px">${escapeHtml(s)}</li>`)
+    .join("");
+  const statusColor = statusWarn ? "#991b1b" : "#3f6e54";
+
+  const text = `${headline} (${dateLabel})\n\n${intro}\n\n${safeReason}\n\n${stepsTitle}:\n${steps.map((s) => `- ${s}`).join("\n")}\n\n${statusNote}`;
+
+  const html = `<!DOCTYPE html>
+<html lang="${isPt ? "pt-BR" : "en"}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f5f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2922;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:460px;margin:0 auto;">
+    <tr>
+      <td style="background-color:#ffffff;border:1px solid #e4e2da;border-radius:16px;padding:24px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:16px">
+          <tr>
+            <td style="font-size:15px;font-weight:600;color:#1f2922;">
+              <img src="cid:nook-icon" alt="nook" width="20" height="20" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:8px;" />nook
+            </td>
+            <td align="right" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#6f7872;">
+              ${escapeHtml(dateLabel)}
+            </td>
+          </tr>
+        </table>
+
+        <div style="font-size:15px;font-weight:600;color:#1f2922;margin-bottom:6px;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:99px;background-color:#dc2626;vertical-align:middle;margin-right:7px;"></span>${escapeHtml(headline)}
+        </div>
+        <p style="margin:0 0 14px 0;font-size:13px;line-height:1.55;color:#5c655f;">
+          ${escapeHtml(intro)}
+        </p>
+
+        <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#991b1b;line-height:1.5;word-break:break-word;">
+          ${escapeHtml(safeReason)}
+        </div>
+
+        <div style="background-color:#f8f7f3;border:1px solid #eceae2;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:600;color:#1f2922;margin-bottom:6px;">
+            ${escapeHtml(stepsTitle)}
+          </div>
+          <ul style="margin:0 0 0 16px;padding:0;font-size:12.5px;line-height:1.55;color:#5c655f;">
+            ${stepsHtml}
+          </ul>
+        </div>
+
+        <div style="font-size:12px;color:${statusColor};line-height:1.5;">
+          ${escapeHtml(statusNote)}
+        </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { html, text };
+}
+
 export async function sendBackupFailureAlertEmail(params: {
   toEmail: string;
   isPt: boolean;
   step: "snapshot" | "email";
   reason: string;
+  failureKind?: BackupFailureKind;
   now?: Date;
 }): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
-  const { toEmail, isPt, step, reason } = params;
+  const { toEmail, isPt, step, reason, failureKind } = params;
   const now = params.now ?? new Date();
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -427,55 +632,13 @@ export async function sendBackupFailureAlertEmail(params: {
   }).format(now);
 
   const subject = buildBackupFailureAlertSubject(isPt, dateLabel);
-  const stepLabel =
-    step === "snapshot"
-      ? isPt
-        ? "cópia na nuvem"
-        : "cloud snapshot"
-      : isPt
-        ? "envio semanal por e-mail"
-        : "weekly email delivery";
-  const safeReason = reason.trim().slice(0, 400) || (isPt ? "Erro desconhecido" : "Unknown error");
-
-  const text = isPt
-    ? `O envio semanal automático do nook (${dateLabel}) falhou na etapa de ${stepLabel}.\n\nDetalhes: ${safeReason}\n\nVocê pode exportar uma cópia manualmente em nook -> Configurações -> Backup -> Exportar.`
-    : `Your automated weekly nook snapshot (${dateLabel}) failed during the ${stepLabel} step.\n\nDetails: ${safeReason}\n\nYou can export a copy manually in nook -> Settings -> Backup -> Export.`;
-
-  const html = `<!DOCTYPE html>
-<html lang="${isPt ? "pt-BR" : "en"}">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-</head>
-<body style="margin:0;padding:24px 12px;background-color:#f5f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2922;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:460px;margin:0 auto;">
-    <tr>
-      <td style="background-color:#ffffff;border:1px solid #e4e2da;border-radius:16px;padding:24px;">
-        <div style="font-size:15px;font-weight:600;color:#991b1b;margin-bottom:8px;">
-          ${escapeHtml(subject)}
-        </div>
-        <p style="margin:0 0 14px 0;font-size:13px;line-height:1.55;color:#5c655f;">
-          ${escapeHtml(
-            isPt
-              ? `A rotina semanal do nook falhou na etapa de ${stepLabel}.`
-              : `The weekly nook job failed during the ${stepLabel} step.`
-          )}
-        </p>
-        <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#7f1d1d;word-break:break-word;">
-          ${escapeHtml(safeReason)}
-        </div>
-        <div style="font-size:12px;color:#6f7872;line-height:1.5;">
-          ${escapeHtml(
-            isPt
-              ? "Abra nook -> Configurações -> Backup -> Exportar para salvar uma cópia manualmente."
-              : "Open nook -> Settings -> Backup -> Export to save a copy manually."
-          )}
-        </div>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  const kind = classifyBackupFailureKind({ step, reason, failureKind });
+  const { html, text } = buildBackupFailureAlertContent({
+    isPt,
+    dateLabel,
+    kind,
+    reason,
+  });
 
   const fromEmail =
     process.env.BACKUP_FROM_EMAIL?.trim() || "nook <onboarding@resend.dev>";
@@ -493,6 +656,14 @@ export async function sendBackupFailureAlertEmail(params: {
         subject,
         text,
         html,
+        attachments: [
+          {
+            filename: "nook-icon.png",
+            content: NOOK_EMAIL_ICON_BASE64,
+            content_type: "image/png",
+            content_id: "nook-icon",
+          },
+        ],
       }),
     });
     if (!res.ok) {

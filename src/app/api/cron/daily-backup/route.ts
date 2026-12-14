@@ -136,6 +136,7 @@ export async function GET(req: Request) {
             isPt,
             step: "email",
             reason: emailRes.error,
+            failureKind: emailRes.failureKind,
             now,
           }).catch(() => {});
         }
@@ -153,6 +154,7 @@ export async function GET(req: Request) {
           isPt,
           step: "snapshot",
           reason,
+          failureKind: "cloud",
           now,
         }).catch(() => {});
       }

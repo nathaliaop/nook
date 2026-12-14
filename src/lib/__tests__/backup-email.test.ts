@@ -2,8 +2,11 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { createBackupPayload } from "@/lib/backup";
 import {
+  buildBackupFailureAlertContent,
   buildBackupFailureAlertSubject,
+  classifyBackupFailureKind,
   computeBackupEmailSummary,
+  extractResendErrorDetail,
   formatDailyCloudBackupLocalTime,
   isWeeklyEmailBackupDay,
   prepareBackupEmailAttachment,
@@ -179,7 +182,7 @@ describe("backup-email helpers", () => {
       expect(JSON.parse(unzipped)).toEqual(data);
     }
 
-    // 4. Even gzipped exceeds tiny limit -> clean 400 error
+    // 4. Even gzipped exceeds tiny limit -> clean 400 error with too_large kind
     const tooBig = prepareBackupEmailAttachment({
       filename: "nook-backup-2026-12-20.json",
       content: pretty,
@@ -187,6 +190,10 @@ describe("backup-email helpers", () => {
       maxBytes: 32,
     });
     expect(tooBig.ok).toBe(false);
+    if (!tooBig.ok) {
+      expect(tooBig.failureKind).toBe("too_large");
+      expect(tooBig.error).toContain("MB gzipped");
+    }
   });
 
   it("uses failure alert subjects that never match the quoted nook backup Gmail filter", () => {
@@ -199,5 +206,59 @@ describe("backup-email helpers", () => {
     }
     expect(en).toContain("weekly backup failed");
     expect(pt).toContain("backup semanal");
+  });
+
+  it("extracts readable Resend upstream error messages without leaking HTML bodies", () => {
+    expect(
+      extractResendErrorDetail(403, JSON.stringify({ message: "API key is invalid" }))
+    ).toBe("Resend (403): API key is invalid");
+    expect(extractResendErrorDetail(502, "<html>Bad Gateway</html>")).toBe("Resend (502)");
+    expect(extractResendErrorDetail(429, "Rate limit exceeded")).toBe(
+      "Resend (429): Rate limit exceeded"
+    );
+  });
+
+  it("builds tailored failure alert emails with nook icon header for all 3 failure modes", () => {
+    expect(
+      classifyBackupFailureKind({ step: "snapshot", reason: "timeout" })
+    ).toBe("cloud");
+    expect(
+      classifyBackupFailureKind({
+        step: "email",
+        reason: "Backup attachment is 5.4 MB gzipped, above the 5.0 MB email limit.",
+      })
+    ).toBe("too_large");
+    expect(
+      classifyBackupFailureKind({ step: "email", reason: "Resend (502)" })
+    ).toBe("email");
+
+    const sizeAlert = buildBackupFailureAlertContent({
+      isPt: false,
+      dateLabel: "Dec 20, 2026",
+      kind: "too_large",
+      reason: "Backup attachment is 5.4 MB gzipped (42.1 MB raw JSON), above the 5.0 MB email limit.",
+    });
+    expect(sizeAlert.html).toContain("cid:nook-icon");
+    expect(sizeAlert.html).toContain("MAX_BACKUP_EMAIL_BYTES");
+    expect(sizeAlert.html).toContain("Ask nook");
+
+    const emailAlert = buildBackupFailureAlertContent({
+      isPt: false,
+      dateLabel: "Dec 20, 2026",
+      kind: "email",
+      reason: "Resend (502): temporary error",
+    });
+    expect(emailAlert.html).toContain("cid:nook-icon");
+    expect(emailAlert.html).toContain("RESEND_API_KEY");
+    expect(emailAlert.html.toLowerCase()).not.toContain("later today");
+
+    const cloudAlert = buildBackupFailureAlertContent({
+      isPt: true,
+      dateLabel: "20 de dez. de 2026",
+      kind: "cloud",
+      reason: "connection timeout",
+    });
+    expect(cloudAlert.html).toContain("cid:nook-icon");
+    expect(cloudAlert.html).toContain("500 MB");
   });
 });
