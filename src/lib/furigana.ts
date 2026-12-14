@@ -1249,11 +1249,28 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["（木）", "木", "もく"],
   ["（金）", "金", "きん"],
   ["（土）", "土", "ど"],
-  ["が開き", "開", "あ"],
-  ["が開く", "開", "あ"],
-  ["が開い", "開", "あ"],
-  ["で開き", "開", "あ"],
-  ["に開き", "開", "あ"],
+  ["を開い", "開", "ひら"],
+  ["を開き", "開", "ひら"],
+  ["を開く", "開", "ひら"],
+  ["開かれ", "開", "ひら"],
+  ["開い", "開", "あ"],
+  ["開き", "開", "あ"],
+  ["開く", "開", "あ"],
+  ["空の", "空", "から"],
+  ["が空い", "空", "あ"],
+  ["も空い", "空", "す"],
+  ["空け", "空", "あ"],
+  ["量る", "量", "はか"],
+  ["量り", "量", "はか"],
+  ["量っ", "量", "はか"],
+  ["量ら", "量", "はか"],
+  ["が入れ", "入", "はい"],
+  ["で入れ", "入", "はい"],
+  ["後ほど", "後", "のち"],
+  ["表す", "表", "あらわ"],
+  ["表し", "表", "あらわ"],
+  ["表さ", "表", "あらわ"],
+  ["小ぎつね", "小", "こ"],
   ["何と", "何", "なん"],
   ["何の", "何", "なん"],
   ["自動", "自動", "じどう"],
@@ -1383,11 +1400,13 @@ function deriveVerbStems(params: {
       return { primary: [`${kanjiPart}${stemSuffix}`], secondary: [] };
     }
   } else if (!VERB_MEANING_RE.test(meaning)) {
-    // Automatically derive i-adjective conjugated stems (e.g. 多い -> 多く / 多かっ / 多さ)
+    // Automatically derive i-adjective conjugated stems (e.g. 多い -> 多く / 多かっ / 多さ / 多すぎ)
     if (
       suffix === "い" ||
       suffix === "しい" ||
       suffix === "かい" ||
+      suffix === "きい" ||
+      suffix === "さい" ||
       suffix === "ない" ||
       suffix === "らい" ||
       suffix === "るい" ||
@@ -1399,7 +1418,7 @@ function deriveVerbStems(params: {
           `${kanjiPart}${stemBase}く`,
           `${kanjiPart}${stemBase}かっ`,
         ],
-        secondary: [`${kanjiPart}${stemBase}さ`],
+        secondary: [`${kanjiPart}${stemBase}さ`, `${kanjiPart}${stemBase}すぎ`],
       };
     }
     return { primary: [], secondary: [] };

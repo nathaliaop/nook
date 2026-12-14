@@ -369,6 +369,23 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("週末に自宅で料理教室を開いています。")).toContain("を開[ひら]いています");
     expect(fmt("先生は会議の時間について、何と言いましたか。")).toContain("何[なん]と");
     expect(fmt("それは何の本ですか。")).toContain("何[なん]の本[ほん]");
+    expect(fmt("テレビの音が少し大きすぎるので、もう少し小さくしてください。")).toContain(
+      "大[おお]きすぎるので、もう少[すこ]し小[ちい]さくしてください"
+    );
+    expect(fmt("大きくないです")).toContain("大[おお]きくないです");
+    expect(fmt("空の瓶は洗ってからリサイクルに出します。")).toContain("空[から]の瓶");
+    expect(fmt("席が空いているかどうか聞いてみます。")).toContain("空[あ]いている");
+    expect(fmt("有名なのに、いつも空いています。")).toContain("空[す]いています");
+    expect(fmt("壁の横に空けておいた釘")).toContain("空[あ]けて");
+    expect(fmt("荷物の重さを量ってください。")).toContain("量[はか]って");
+    expect(fmt("ホールには六百人が入れます。")).toContain("入[はい]れます");
+    expect(fmt("予約なしで入れます。")).toContain("入[はい]れます");
+    expect(fmt("後ほど資料をお送りいたします。")).toContain("後[のち]ほど");
+    expect(fmt("季節を表す美しい表現")).toContain("表[あらわ]す");
+    expect(fmt("いたずらな小ぎつね")).toContain("小[こ]ぎつね");
+    expect(fmt("店がいつ開くかわかりません。")).toContain("開[あ]くか");
+    expect(fmt("その店は開いていますか。")).toContain("開[あ]いていますか");
+    expect(fmt("開いています (あいています)")).toContain("開[あ]いています");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
