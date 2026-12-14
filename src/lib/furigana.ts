@@ -1374,6 +1374,63 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["雨が", "雨", "あめ"],
   ["の末", "末", "すえ"],
   ["席を", "席", "せき"],
+  ["来よう", "来", "こ"],
+  ["来い", "来", "こ"],
+  ["来させ", "来", "こ"],
+  ["幸せ", "幸", "しあわ"],
+  ["笑顔", "笑顔", "えがお"],
+  ["普段", "普段", "ふだん"],
+  ["地元", "地元", "じもと"],
+  ["気温", "気温", "きおん"],
+  ["改札", "改札", "かいさつ"],
+  ["欠席", "欠席", "けっせき"],
+  ["正確", "正確", "せいかく"],
+  ["人間", "人間", "にんげん"],
+  ["正直", "正直", "しょうじき"],
+  ["久しぶり", "久", "ひさ"],
+  ["少々", "少々", "しょうしょう"],
+  ["辺り", "辺", "あた"],
+  ["真っ白", "真", "ま"],
+  ["年末", "年末", "ねんまつ"],
+  ["目標", "目標", "もくひょう"],
+  ["費用", "費用", "ひよう"],
+  ["右上", "右上", "みぎうえ"],
+  ["屋台", "屋台", "やたい"],
+  ["社会学", "社会学", "しゃかいがく"],
+  ["電気代", "電気代", "でんきだい"],
+  ["ガス代", "代", "だい"],
+  ["参加者", "参加者", "さんかしゃ"],
+  ["細かい", "細", "こま"],
+  ["細か", "細", "こま"],
+  ["良い", "良", "よ"],
+  ["良く", "良", "よ"],
+  ["良かっ", "良", "よ"],
+  ["良けれ", "良", "よ"],
+  ["預かる", "預", "あず"],
+  ["預かり", "預", "あず"],
+  ["預かっ", "預", "あず"],
+  ["預け", "預", "あず"],
+  ["囲む", "囲", "かこ"],
+  ["囲ま", "囲", "かこ"],
+  ["囲み", "囲", "かこ"],
+  ["囲ん", "囲", "かこ"],
+  ["広がる", "広", "ひろ"],
+  ["広がり", "広", "ひろ"],
+  ["広がっ", "広", "ひろ"],
+  ["備える", "備", "そな"],
+  ["備え", "備", "そな"],
+  ["替える", "替", "か"],
+  ["替え", "替", "か"],
+  ["驚く", "驚", "おどろ"],
+  ["驚き", "驚", "おどろ"],
+  ["驚い", "驚", "おどろ"],
+  ["流れる", "流", "なが"],
+  ["流れ", "流", "なが"],
+  ["一時", "一時", "いちじ"],
+  ["二時", "二時", "にじ"],
+  ["三時", "三時", "さんじ"],
+  ["八時", "八時", "はちじ"],
+  ["三回", "三回", "さんかい"],
 ];
 
 interface DictEntry {
@@ -1383,6 +1440,7 @@ interface DictEntry {
 }
 
 const VERB_MEANING_RE = /^(?:\([^)]*\)\s*)?to\s|\b,\s*to\s/i;
+const VERB_HINT_RE = /\b(?:group\s+[i123]+|godan|ichidan|transitive|intransitive|verb)\b/i;
 
 // Primary godan stems (negative/passive a-row, polite/conjunctive i-row, and te/ta stem)
 const GODAN_PRIMARY_ENDINGS: Record<string, readonly string[]> = {
@@ -1450,7 +1508,7 @@ const ICHIDAN_PRE_RU = new Set(
 );
 
 // Anchors for 1-mora ichidan verbs with no okurigana (e.g. 見る, 寝る, 着る, 出る)
-const ICHIDAN_BARE_PRIMARY_SUFFIXES = ["ま", "て", "た", "な", "ら", "よ", "れ", "ず"];
+const ICHIDAN_BARE_PRIMARY_SUFFIXES = ["ま", "て", "た", "な", "ら", "よ", "れ", "ろ", "ず"];
 
 /**
  * Derive conjugated verb stems (primary + secondary) from a dictionary-form or 〜ます
@@ -1463,8 +1521,9 @@ function deriveVerbStems(params: {
   suffix: string;
   reading: string;
   meaning: string;
+  askHint?: string;
 }): { primary: string[]; secondary: string[] } {
-  const { word, kanjiPart, reading, meaning } = params;
+  const { word, kanjiPart, reading, meaning, askHint } = params;
   let { suffix } = params;
   if (!suffix || suffix.endsWith("する") || word.endsWith("来る")) {
     return { primary: [], secondary: [] };
@@ -1494,8 +1553,8 @@ function deriveVerbStems(params: {
       // e-row masu stem (e.g. 食べます -> 食べ)
       return { primary: [`${kanjiPart}${stemSuffix}`], secondary: [] };
     }
-  } else if (!VERB_MEANING_RE.test(meaning)) {
-    // Automatically derive i-adjective conjugated stems (e.g. 多い -> 多く / 多かっ / 多さ / 多すぎ)
+  } else if (!VERB_MEANING_RE.test(meaning) && !VERB_HINT_RE.test(askHint ?? "")) {
+    // Automatically derive i-adjective conjugated stems (e.g. 多い -> 多く / 多かっ / 多けれ / 多さ / 多すぎ)
     if (
       suffix === "い" ||
       suffix === "しい" ||
@@ -1512,6 +1571,7 @@ function deriveVerbStems(params: {
         primary: [
           `${kanjiPart}${stemBase}く`,
           `${kanjiPart}${stemBase}かっ`,
+          `${kanjiPart}${stemBase}けれ`,
         ],
         secondary: [`${kanjiPart}${stemBase}さ`, `${kanjiPart}${stemBase}すぎ`],
       };
@@ -1604,6 +1664,7 @@ function getSentenceDict(): DictEntry[] {
               suffix,
               reading,
               meaning: p.meaning,
+              askHint: p.askHint,
             });
             for (const stem of derived.primary) {
               primaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi });

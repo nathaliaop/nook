@@ -804,4 +804,39 @@ describe("Homophone vocab headwords show kanji with furigana", () => {
       expect(segs[0]).toEqual({ text: kanjiPart, furigana: p.reading.slice(0, p.reading.length - (word.length - kanjiPart.length)) });
     }
   });
+
+  it("harvests MNN II verb stems via askHint, i-adj ければ, bare ichidan ろ, and audited words", () => {
+    const fmt = (s: string) =>
+      annotateJapaneseText(s, new Set(), true)
+        .map((seg) => (seg.furigana ? `${seg.text}[${seg.furigana}]` : seg.text))
+        .join("");
+
+    // MNN II verbs whose meaning omits "to " (rescued via askHint)
+    expect(fmt("新しいお知らせが貼ってあります。")).toContain("貼[は]って");
+    expect(fmt("空を自由に飛んでみたいです。")).toContain("飛[と]んで");
+    expect(fmt("みんなで楽しく踊りました。")).toContain("踊[おど]りました");
+    expect(fmt("白い猫を飼っています。")).toContain("飼[か]っています");
+    expect(fmt("元の所に戻してください。")).toContain("戻[もど]して");
+    expect(fmt("安全な場所へ逃げてください。")).toContain("逃[に]げて");
+
+    // i-adjective conditional 〜ければ, bare ichidan imperative ろ, and 来る irregulars
+    expect(fmt("安ければ買います。")).toContain("安[やす]ければ");
+    expect(fmt("ちゃんと見ろ。")).toContain("見[み]ろ");
+    expect(fmt("来よう、来い、来させる")).toBe("来[こ]よう、来[こ]い、来[こ]させる");
+
+    // Audited high-frequency words
+    expect(fmt("家族と笑顔で過ごせて本当に幸せそうです。")).toContain("笑顔[えがお]");
+    expect(fmt("家族と笑顔で過ごせて本当に幸せそうです。")).toContain("幸[しあわ]せ");
+    expect(fmt("荷物を預かってくれました。")).toContain("預[あず]かって");
+    expect(fmt("山に囲まれた小さな村")).toContain("囲[かこ]まれた");
+    expect(fmt("水田が広がっています。")).toContain("広[ひろ]がっています");
+    expect(fmt("地震に備えて用意します。")).toContain("備[そな]えて");
+    expect(fmt("電球を取り替えました。")).toContain("替[か]えました");
+    expect(fmt("駅の改札の右側")).toContain("改札[かいさつ]");
+    expect(fmt("地元の若者に人気")).toContain("地元[じもと]");
+    expect(fmt("今日は気温が低いです。")).toContain("気温[きおん]");
+    expect(fmt("普段は洋服を着ます。")).toContain("普段[ふだん]");
+    expect(fmt("良くないです")).toContain("良[よ]くないです");
+    expect(fmt("この字は細かすぎます。")).toContain("細[こま]かすぎます");
+  });
 });
