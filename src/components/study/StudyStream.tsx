@@ -3250,28 +3250,38 @@ export function StudyStream() {
                               "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] opacity-55";
                           }
                         }
+                        const optionClass = `w-full rounded-xl border p-3.5 text-left transition-colors ${cls}`;
+                        const optionInner = (
+                          <div className="text-sm font-medium leading-loose">
+                            {currentItem.language === "JP" ? (
+                              <RubyText
+                                text={opt.text}
+                                studiedKanji={studiedBkbKanji}
+                                masteredWords={masteredWords}
+                              />
+                            ) : (
+                              opt.text
+                            )}
+                          </div>
+                        );
+                        if (selectedNuance !== null) {
+                          return (
+                            <div key={idx} className={`${optionClass} select-text`}>
+                              {optionInner}
+                            </div>
+                          );
+                        }
                         return (
                           <button
                             key={idx}
                             type="button"
-                            disabled={selectedNuance !== null}
                             onClick={() => {
                               setSelectedNuance(idx);
                               setRevealed(true);
                             }}
-                            className={`w-full rounded-xl border p-3.5 text-left transition-colors ${cls}`}
+                            className={optionClass}
                           >
-                            <div className="text-sm font-medium leading-loose">
-                              {currentItem.language === "JP" ? (
-                                <RubyText
-                                  text={opt.text}
-                                  studiedKanji={studiedBkbKanji}
-                                  masteredWords={masteredWords}
-                                />
-                              ) : (
-                                opt.text
-                              )}
-                            </div>
+                            {optionInner}
                           </button>
                         );
                       })}

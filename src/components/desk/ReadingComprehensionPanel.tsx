@@ -170,18 +170,13 @@ export function ReadingComprehensionPanel({
                       }
                     }
 
-                    return (
-                      <button
-                        key={optIdx}
-                        type="button"
-                        disabled={isAnswered}
-                        onClick={() => handleSelect(qIdx, optIdx)}
-                        className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                          isJp ? "leading-[2]" : "leading-relaxed"
-                        } ${btnStyle}`}
-                      >
+                    const optionClass = `flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      isJp ? "leading-[2]" : "leading-relaxed"
+                    } ${btnStyle}`;
+                    const optionInner = (
+                      <>
                         <span
-                          className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-semibold ${
+                          className={`mt-0.5 inline-flex h-4 w-4 shrink-0 select-none items-center justify-center rounded text-[10px] font-semibold ${
                             isAnswered && isRightOption
                               ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
                               : isAnswered && isPicked
@@ -207,6 +202,25 @@ export function ReadingComprehensionPanel({
                             opt
                           )}
                         </span>
+                      </>
+                    );
+
+                    if (isAnswered) {
+                      return (
+                        <div key={optIdx} className={`${optionClass} select-text`}>
+                          {optionInner}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        onClick={() => handleSelect(qIdx, optIdx)}
+                        className={optionClass}
+                      >
+                        {optionInner}
                       </button>
                     );
                   })}

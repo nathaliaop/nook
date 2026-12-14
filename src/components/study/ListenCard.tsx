@@ -245,25 +245,36 @@ export function ListenCard({
               }
             }
 
+            const optionClass = `w-full rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
+              language === "JP" ? "leading-[2]" : ""
+            } ${btnStyle}`;
+            const optionInner =
+              language === "JP" ? (
+                <RubyText
+                  text={opt.text}
+                  studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
+                />
+              ) : (
+                opt.text
+              );
+
+            if (revealed) {
+              return (
+                <div key={`${opt.text}-${idx}`} className={`${optionClass} select-text`}>
+                  {optionInner}
+                </div>
+              );
+            }
+
             return (
               <button
                 key={`${opt.text}-${idx}`}
                 type="button"
-                disabled={revealed}
                 onClick={() => handlePick(idx)}
-                className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
-                  language === "JP" ? "leading-[2]" : ""
-                } ${btnStyle}`}
+                className={optionClass}
               >
-                {language === "JP" ? (
-                  <RubyText
-                    text={opt.text}
-                    studiedKanji={studiedKanji}
-                    masteredWords={masteredWords}
-                  />
-                ) : (
-                  opt.text
-                )}
+                {optionInner}
               </button>
             );
           })}
