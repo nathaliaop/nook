@@ -1006,35 +1006,32 @@ export default function SettingsPage() {
 
             return (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="text-sm font-medium text-[var(--nook-ink)]">
                       {t.settings.backupTitle}
                     </div>
-                    <p className="text-xs text-[var(--nook-ink-subtle)]">
+                    <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
                       {cloudUser?.id
                         ? isPt
-                          ? `Cópia diária na nuvem às ${cloudBackupLocalTime} (mantém últimos 30 dias)${isAdmin ? " e e-mail aos domingos" : ""}.${
-                              latestSavedAt
-                                ? ` Última: ${new Date(latestSavedAt).toLocaleString("pt-BR")}`
-                                : ""
-                            }`
-                          : `Daily cloud snapshot at ${cloudBackupLocalTime} (keeps last 30 days)${isAdmin ? " plus Sunday email" : ""}.${
-                              latestSavedAt
-                                ? ` Last: ${new Date(latestSavedAt).toLocaleString("en-US")}`
-                                : ""
-                            }`
-                        : dailySnapshots.length > 0
-                          ? isPt
-                            ? `Backup diário automático. Último: ${new Date(dailySnapshots[0].savedAt).toLocaleString("pt-BR")}`
-                            : `Auto-saved daily. Last: ${new Date(dailySnapshots[0].savedAt).toLocaleString("en-US")}`
-                          : isPt
-                            ? "Backup diário automático (últimos 7 dias)"
-                            : "Auto-saved daily (last 7 days)"}
+                          ? `Backup na nuvem às ${cloudBackupLocalTime} (30 dias)${isAdmin ? ", e-mail aos domingos" : ""}`
+                          : `Daily cloud backup at ${cloudBackupLocalTime} (30 days)${isAdmin ? ", Sunday email" : ""}`
+                        : isPt
+                          ? "Backup diário automático (últimos 7 dias)"
+                          : "Auto-saved daily (last 7 days)"}
                     </p>
+                    {latestSavedAt && (
+                      <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+                        {isPt ? "Último: " : "Last: "}
+                        {new Date(latestSavedAt).toLocaleString(isPt ? "pt-BR" : "en-US", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <input
                       ref={fileInputRef}
                       type="file"
