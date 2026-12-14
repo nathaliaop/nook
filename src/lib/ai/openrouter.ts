@@ -610,19 +610,25 @@ async function callOpenRouterAskWithTools(params: {
 
   const sendRequest = async (
     messages: Array<Record<string, unknown>>,
-    opts: { withTools: boolean; jsonFormat?: boolean }
+    opts: { toolMode: "auto" | "none" | "omit"; jsonFormat?: boolean }
   ): Promise<{ res: Response; model: string }> => {
-    const sendSingle = (model: string, withTools: boolean, jsonFormat: boolean) => {
-      const useJson = jsonFormat && !withTools && !model.startsWith("anthropic/");
+    const sendSingle = (
+      model: string,
+      toolMode: "auto" | "none" | "omit",
+      jsonFormat: boolean
+    ) => {
+      const useJson = jsonFormat && toolMode !== "auto" && !model.startsWith("anthropic/");
       return fetch(OPENROUTER_URL, {
         method: "POST",
         headers: buildOpenRouterHeaders(apiKey),
         body: JSON.stringify({
           model,
           messages,
-          ...(withTools
+          ...(toolMode === "auto"
             ? { tools: [CURRICULUM_SYLLABUS_TOOL], tool_choice: "auto" }
-            : {}),
+            : toolMode === "none"
+              ? { tools: [CURRICULUM_SYLLABUS_TOOL], tool_choice: "none" }
+              : {}),
           ...(useJson ? { response_format: { type: "json_object" } } : {}),
           temperature: 0.25,
         }),
@@ -633,7 +639,7 @@ async function callOpenRouterAskWithTools(params: {
     let activeModel = params.model;
     let res: Response;
     try {
-      res = await sendSingle(activeModel, opts.withTools, Boolean(opts.jsonFormat));
+      res = await sendSingle(activeModel, opts.toolMode, Boolean(opts.jsonFormat));
     } catch (err) {
       const isTimeout = err instanceof Error && err.name === "TimeoutError";
       throw new AiUpstreamError(
@@ -663,7 +669,7 @@ async function callOpenRouterAskWithTools(params: {
       if (!creditsIssue && res.status !== 401) {
         // If a provider rejects tool calling on multimodal audio (HTTP 400),
         // retry cleanly once without tools and with the compact syllabus appended.
-        if (res.status === 400 && opts.withTools) {
+        if (res.status === 400 && opts.toolMode !== "omit") {
           const fallbackMessages = messages.map((m, idx) =>
             idx === 0 && typeof m.content === "string"
               ? {
@@ -699,7 +705,7 @@ async function callOpenRouterAskWithTools(params: {
           try {
             const retryRes = await sendSingle(
               fallbackModel,
-              opts.withTools,
+              opts.toolMode,
               Boolean(opts.jsonFormat)
             );
             activeModel = fallbackModel;
@@ -735,8 +741,28 @@ async function callOpenRouterAskWithTools(params: {
     return { res, model: activeModel };
   };
 
+  const retryPlainWithContext = async (extraSystemContext?: string): Promise<string> => {
+    const plainMessages = baseMessages.map((m, idx) =>
+      idx === 0 && typeof m.content === "string" && extraSystemContext
+        ? { ...m, content: `${m.content}\n\n${extraSystemContext}` }
+        : m
+    );
+    const retry = await sendRequest(plainMessages, {
+      toolMode: "omit",
+      jsonFormat: Boolean(params.expectJsonFinal),
+    });
+    const retryData = (await retry.res.json()) as OpenRouterAskResponse;
+    void recordAiUsageEvent({
+      surface: "ask",
+      source: params.source,
+      model: retryData.model ?? retry.model,
+      usage: retryData.usage,
+    });
+    return (retryData.choices?.[0]?.message?.content ?? "").trim();
+  };
+
   // Turn 1: let the model answer directly (~90% of questions) or call lookup_curriculum_syllabus
-  const turn1 = await sendRequest(baseMessages, { withTools: true });
+  const turn1 = await sendRequest(baseMessages, { toolMode: "auto" });
   const data1 = (await turn1.res.json()) as OpenRouterAskResponse;
   void recordAiUsageEvent({
     surface: "ask",
@@ -749,10 +775,20 @@ async function callOpenRouterAskWithTools(params: {
   const toolCalls = (msg1?.tool_calls ?? []).slice(0, 3);
 
   if (toolCalls.length === 0) {
-    return (msg1?.content ?? "").trim();
+    const directContent = (msg1?.content ?? "").trim();
+    if (directContent) return directContent;
+    const recovered = await retryPlainWithContext();
+    if (recovered) return recovered;
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "ask",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
   }
 
-  // Execute tool call(s) locally in 0ms and send Turn 2 without tools (guaranteed final answer)
+  // Execute tool call(s) locally in 0ms and send Turn 2 with tool_choice: "none"
   const toolMessages: Array<Record<string, unknown>> = toolCalls.map((tc) => ({
     role: "tool",
     tool_call_id: tc.id,
@@ -773,7 +809,7 @@ async function callOpenRouterAskWithTools(params: {
   ];
 
   const turn2 = await sendRequest(turn2Messages, {
-    withTools: false,
+    toolMode: "none",
     jsonFormat: Boolean(params.expectJsonFinal),
   });
   const data2 = (await turn2.res.json()) as OpenRouterAskResponse;
@@ -784,7 +820,29 @@ async function callOpenRouterAskWithTools(params: {
     usage: data2.usage,
   });
 
-  return (data2.choices?.[0]?.message?.content ?? "").trim();
+  const turn2Content = (data2.choices?.[0]?.message?.content ?? "").trim();
+  if (turn2Content) return turn2Content;
+
+  // Some providers return an empty content string after role:"tool" turns.
+  // Retry once with the syllabus tool output folded directly into the system prompt.
+  const inlinedToolContext = toolMessages
+    .map((m) => (typeof m.content === "string" ? m.content : ""))
+    .filter(Boolean)
+    .join("\n\n");
+  const recovered = await retryPlainWithContext(
+    inlinedToolContext
+      ? `Curriculum syllabus lookup result (use this to answer the learner directly):\n${inlinedToolContext}`
+      : undefined
+  );
+  if (recovered) return recovered;
+
+  throw new AiUpstreamError(
+    formatOpenRouterErrorMessage({
+      surface: "ask",
+      isCreditsError: false,
+      uiLocale: params.uiLocale,
+    })
+  );
 }
 
 export async function askNookTutor(params: {

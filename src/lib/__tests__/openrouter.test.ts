@@ -443,4 +443,81 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     });
     expect(bodies).toHaveLength(3);
   });
+
+  it("recovers by retrying without role:tool messages when Turn 2 returns empty content after a syllabus tool call", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-123456";
+    const { askNookTutor } = await import("@/lib/ai/openrouter");
+
+    const bodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        bodies.push(body);
+        if (bodies.length === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    role: "assistant",
+                    content: null,
+                    tool_calls: [
+                      {
+                        id: "call_empty_2",
+                        type: "function",
+                        function: {
+                          name: "lookup_curriculum_syllabus",
+                          arguments: JSON.stringify({ language: "JP", query: "からです" }),
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (bodies.length === 2) {
+          // Simulate provider returning empty content on Turn 2
+          return new Response(
+            JSON.stringify({ choices: [{ message: { role: "assistant", content: "" } }] }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: "MNN L9 teaches 〜からです for giving reasons.",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const answer = await askNookTutor({
+      language: "JP",
+      cardContext: "Essay feedback",
+      question: "Is there a lesson where なぜなら...からです is taught?",
+      weakSpots: [],
+      uiLocale: "en",
+    });
+
+    expect(answer).toContain("MNN L9");
+    expect(bodies).toHaveLength(3);
+    // Turn 2 kept tools with tool_choice: "none"
+    expect(bodies[1].tool_choice).toBe("none");
+    // Turn 3 retried cleanly without tools or role:tool messages, with syllabus result in system prompt
+    expect(bodies[2].tools).toBeUndefined();
+    const retryMessages = bodies[2].messages as Array<{ role: string; content: string }>;
+    expect(retryMessages.some((m) => m.role === "tool")).toBe(false);
+    expect(retryMessages[0].content).toContain("Curriculum syllabus lookup result");
+  });
 });
