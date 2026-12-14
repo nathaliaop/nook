@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -230,6 +231,7 @@ export function EssaysPanel() {
   const handleSelectMode = (mode: "write" | "archive") => {
     if (mode === tab) return;
     setTab(mode);
+    if (mode !== "write") setEssayEngaged(false);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "essays");
@@ -243,6 +245,7 @@ export function EssaysPanel() {
       // Ignore history API errors
     }
   };
+  const [essayEngaged, setEssayEngaged] = useState(false);
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const [draftsLoaded, setDraftsLoaded] = useState(false);
@@ -497,6 +500,14 @@ export function EssaysPanel() {
 
   const credits = state.settings.essayCredits;
   const canSubmit = aiAllowed && credits > 0 && essayText.trim().length >= 12 && !submitting;
+  const isActivelyWritingEssay =
+    tab === "write" &&
+    (essayEngaged || submitting || Boolean(latestResult && latestResult.language === activeLang));
+
+  useEffect(() => {
+    dispatchDeskActivity(isActivelyWritingEssay ? "essay" : null);
+    return () => dispatchDeskActivity(null);
+  }, [isActivelyWritingEssay]);
 
   const visibleArchive = state.compositions.filter(
     (c) =>
@@ -736,7 +747,11 @@ export function EssaysPanel() {
             ref={essayTextareaRef}
             maxLength={AI_INPUT_LIMITS.essayChars}
             value={essayText}
-            onChange={handleEssayChange}
+            onFocus={() => setEssayEngaged(true)}
+            onChange={(e) => {
+              setEssayEngaged(true);
+              handleEssayChange(e);
+            }}
             onPaste={essayLimitWarning.handlePaste}
             onKeyDown={essayLimitWarning.handleKeyDown}
             onCompositionStart={() => {

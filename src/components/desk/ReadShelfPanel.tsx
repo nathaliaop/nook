@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -158,6 +159,11 @@ export function ReadShelfPanel() {
   useEffect(() => {
     if (!openReadingId) return;
     window.scrollTo(0, 0);
+  }, [openReadingId]);
+
+  useEffect(() => {
+    dispatchDeskActivity(openReadingId ? "read" : null);
+    return () => dispatchDeskActivity(null);
   }, [openReadingId]);
 
   const closeStory = useCallback(() => {

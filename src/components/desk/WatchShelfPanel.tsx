@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import {
@@ -149,6 +150,11 @@ export function WatchShelfPanel() {
   useEffect(() => {
     if (!openVideoId) return;
     window.scrollTo(0, 0);
+  }, [openVideoId]);
+
+  useEffect(() => {
+    dispatchDeskActivity(openVideoId ? "watch" : null);
+    return () => dispatchDeskActivity(null);
   }, [openVideoId]);
 
   const closeVideo = useCallback(() => {

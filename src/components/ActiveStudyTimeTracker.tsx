@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import { useStudyTimePaused } from "@/lib/study-time-pause";
@@ -11,17 +11,25 @@ const TICK_MS = 5_000;
 const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
 const LESSON_PRACTICE_EVENT = "nook:lesson-practice";
+const DESK_ACTIVITY_EVENT = "nook:desk-activity";
+
+export type DeskActivityCategory = "read" | "watch" | "chat" | "essay" | null;
 
 export function dispatchLessonPracticeActive(active: boolean) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(LESSON_PRACTICE_EVENT, { detail: { active } }));
 }
 
+export function dispatchDeskActivity(category: DeskActivityCategory) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(DESK_ACTIVITY_EVENT, { detail: { category } }));
+}
+
 function resolveCategory(
   pathname: string | null,
-  tabParam: string | null,
   dailyGoalDone: boolean,
-  lessonPracticeActive: boolean
+  lessonPracticeActive: boolean,
+  deskActivity: DeskActivityCategory
 ): StudyTimeCategory | null {
   if (!pathname) return null;
   if (pathname === "/") {
@@ -32,13 +40,7 @@ function resolveCategory(
     return lessonPracticeActive ? "lesson_practice" : "lesson_recap";
   }
   if (pathname === "/chat" || pathname === "/essays" || pathname === "/desk") {
-    if (tabParam === "read") return "read";
-    if (tabParam === "watch") return "watch";
-    if (tabParam === "chat") return "chat";
-    if (tabParam === "essays") return "essay";
-    if (pathname === "/chat") return "chat";
-    if (pathname === "/essays") return "essay";
-    return "read";
+    return deskActivity;
   }
   return null;
 }
@@ -48,15 +50,16 @@ function resolveCategory(
  * Counts active seconds across Study, Extra study, Lessons (granularly stored as
  * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, and Essays,
  * waiting for real interaction before counting and pausing when idle or hidden.
+ * On Desk, only counts once the learner opens a story/video, starts a chat,
+ * or begins writing/reviewing an essay (not while browsing shelves/pickers).
  * For Watch, listens to exact YouTube iframe play/pause state so long videos
  * count every playing second and stop immediately on pause or end.
  */
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab");
   const { hydrated, state, recordStudyTime } = useNook();
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
+  const [deskActivity, setDeskActivity] = useState<DeskActivityCategory>(null);
 
   useEffect(() => {
     const onLessonPractice = (event: Event) => {
@@ -65,9 +68,15 @@ export function ActiveStudyTimeTracker() {
       );
       setLessonPracticeActive(active);
     };
+    const onDeskActivity = (event: Event) => {
+      const next = (event as CustomEvent<{ category?: DeskActivityCategory }>).detail?.category ?? null;
+      setDeskActivity(next);
+    };
     window.addEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
+    window.addEventListener(DESK_ACTIVITY_EVENT, onDeskActivity);
     return () => {
       window.removeEventListener(LESSON_PRACTICE_EVENT, onLessonPractice);
+      window.removeEventListener(DESK_ACTIVITY_EVENT, onDeskActivity);
     };
   }, []);
 
@@ -78,7 +87,7 @@ export function ActiveStudyTimeTracker() {
   const timePaused = useStudyTimePaused();
   const category = timePaused
     ? null
-    : resolveCategory(pathname, tabParam, dailyGoalDone, lessonPracticeActive);
+    : resolveCategory(pathname, dailyGoalDone, lessonPracticeActive, deskActivity);
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);

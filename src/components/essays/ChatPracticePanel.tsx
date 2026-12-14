@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
@@ -450,6 +451,10 @@ export function ChatPracticePanel({
   const { state, saveChatDraft } = useNook();
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  useEffect(() => {
+    dispatchDeskActivity(activeTopic ? "chat" : null);
+    return () => dispatchDeskActivity(null);
+  }, [activeTopic]);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
   const [activeCategory, setActiveCategory] = useState<TopicCategory | "custom">("favorites");
   const [customTopic, setCustomTopic] = useState("");
