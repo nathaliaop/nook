@@ -246,51 +246,15 @@ export default function SettingsPage() {
     setBackupNotice(null);
     setEmailingBackup(true);
     try {
-      const now = new Date();
-      const filename = formatBackupFilename(now);
-      const payload = await buildFullManualBackupPayload(now);
-      let calendarReads = 0;
-      let calendarWatches = 0;
-      for (const day of Object.values(state.settings.studyCalendar ?? {})) {
-        for (const act of day.activities ?? []) {
-          if (act.kind === "read") calendarReads += 1;
-          else if (act.kind === "watch") calendarWatches += 1;
-        }
-      }
-      const completedReadIds = readingProgress.completedIds.filter(
-        (id) => !id.startsWith("watch:")
-      );
-      const completedWatchCount =
-        readingProgress.completedIds.length - completedReadIds.length;
-      const completedReadingCount =
-        completedReadIds.length +
-        Object.entries(readingProgress.completedChapters).reduce(
-          (sum, [id, chapters]) =>
-            completedReadIds.includes(id) ? sum : sum + chapters.length,
-          0
-        );
-      const summary = {
-        studiedLessons: Object.values(state.unitStates).filter((s) => s !== "locked").length,
-        studiedCards: Object.keys(state.reviewStates).length,
-        gardenBlooms: state.gardenBlooms.length,
-        essays: state.compositions.filter((c) => !c.prompt.startsWith("[Chat] ")).length,
-        voiceChats: state.compositions.filter((c) => c.prompt.startsWith("[Chat] ")).length,
-        reads: Math.max(completedReadingCount, calendarReads),
-        watches: Math.max(completedWatchCount, calendarWatches),
-      };
       const res = await fetch("/api/backup/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename,
-          content: JSON.stringify(payload, null, 2),
-          uiLocale,
-          summary,
-        }),
+        body: JSON.stringify({ uiLocale }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         email?: string;
+        filename?: string;
         error?: string;
       };
       if (!res.ok) {
@@ -302,10 +266,11 @@ export default function SettingsPage() {
         );
         return;
       }
+      const sentFilename = data.filename ?? formatBackupFilename(new Date());
       setBackupNotice(
         isPt
-          ? `${filename} enviado para ${data.email ?? cloudUser?.email ?? "seu e-mail"}.`
-          : `Sent ${filename} to ${data.email ?? cloudUser?.email ?? "your email"}.`
+          ? `${sentFilename} enviado para ${data.email ?? cloudUser?.email ?? "seu e-mail"}.`
+          : `Sent ${sentFilename} to ${data.email ?? cloudUser?.email ?? "your email"}.`
       );
     } catch {
       setBackupError(
