@@ -181,6 +181,7 @@ export function summarizeUnlockedCurriculum(
 function primaryReading(raw: string): string {
   const cleaned = raw
     .trim()
+    .replace(/[\[\]]/g, "")
     .replace(/^[〜～・\s]+/, "")
     .split(/[・／\/\s（(]/)[0]
     .replace(/[〜～]+$/, "");

@@ -120,7 +120,8 @@ export function ListenCard({
   }, [autoPlay, itemId, language, session]);
 
   if (!session) return null;
-  const { variant, variantIndex, options } = session;
+  const { variantIndex, options } = session;
+  const variant = payload.variants[variantIndex] ?? session.variant;
   const revealed = pickedIdx !== null;
 
   const handlePlay = (mode: "normal" | "slow") => {

@@ -1215,14 +1215,6 @@ export async function syncRestoredBackupToCloud(
       userId,
       new Set(unitRows.map((u) => u.unit_id))
     ),
-    pruneStaleUserRows(
-      supabase,
-      "user_ask_logs",
-      "id",
-      userId,
-      new Set((restoredState.settings.askLogs ?? []).map((l) => l.id)),
-      { ignoreMissingRelation: true }
-    ),
     restoredReading
       ? pruneStaleUserRows(
           supabase,

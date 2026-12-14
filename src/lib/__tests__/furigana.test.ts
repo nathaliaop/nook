@@ -196,6 +196,52 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(inline.filter((s) => s.furigana)).toEqual([{ text: "決定", furigana: "けってい" }]);
   });
 
+  it("strips brackets from BKB kanji promptKana when registering mastered stems", () => {
+    const bkbItems: StudyItem[] = [
+      {
+        id: "bkb-17-kanji-止",
+        unitId: "bkb-17",
+        language: "JP",
+        exerciseType: "kanji",
+        isQuickEligible: true,
+        payload: {
+          targetKanji: "止",
+          fullWord: "止める",
+          promptKana: "[と]める",
+          promptMeaning: "to stop",
+          strokeCount: 4,
+        },
+      },
+      {
+        id: "bkb-9-kanji-来",
+        unitId: "bkb-9",
+        language: "JP",
+        exerciseType: "kanji",
+        isQuickEligible: true,
+        payload: {
+          targetKanji: "来",
+          fullWord: "来る",
+          promptKana: "[く]る",
+          promptMeaning: "to come",
+          strokeCount: 7,
+        },
+      },
+    ];
+    const bkbMastered = getMasteredJapaneseWords(
+      {
+        "bkb-17-kanji-止": makeMasteredReview("bkb-17-kanji-止", 30),
+        "bkb-9-kanji-来": makeMasteredReview("bkb-9-kanji-来", 30),
+      },
+      bkbItems
+    );
+    expect(bkbMastered.stemReadings.has("止|と")).toBe(true);
+    expect(bkbMastered.stemReadings.has("来|く")).toBe(true);
+    expect(bkbMastered.stemReadings.has("来|き")).toBe(true);
+    expect(bkbMastered.stemReadings.has("来|こ")).toBe(true);
+    expect(isRubyTokenMastered("止", "と", "めてください", bkbMastered)).toBe(true);
+    expect(isRubyTokenMastered("来", "き", "ます", bkbMastered)).toBe(true);
+  });
+
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
     // 日本 is mastered, 毎日 has only 5-day interval (not mastered)
     const inline = annotateJapaneseText(
