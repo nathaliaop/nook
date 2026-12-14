@@ -75,10 +75,12 @@ describe("Full-lesson exercise coverage across all curriculum units", () => {
       expect(types.has("vocab")).toBe(false);
     }
 
-    const nonBkbKanji = SEED_STUDY_ITEMS.filter(
-      (i) => (i.exerciseType === "kanji" || i.exerciseType === "kanji_read") && !i.unitId.startsWith("bkb-")
+    const nonBkbOrKanaWrite = SEED_STUDY_ITEMS.filter(
+      (i) =>
+        (i.exerciseType === "kanji" && !i.unitId.startsWith("bkb-") && !i.unitId.startsWith("kana-")) ||
+        (i.exerciseType === "kanji_read" && !i.unitId.startsWith("bkb-"))
     );
-    expect(nonBkbKanji).toEqual([]);
+    expect(nonBkbOrKanaWrite).toEqual([]);
   });
 
   it("validates every Listen, Reading, Nuance, Cloze, Speak, Transform, and Produce payload cleanly", () => {

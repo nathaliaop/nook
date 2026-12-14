@@ -836,9 +836,9 @@ function LessonRecapContent() {
     }
   }, [unitId, isDefi, activeDefiSub]);
 
-  // For BKB units: extract every kanji card and its related compound words from that lesson
+  // For BKB & Kana units: extract every write card and (for BKB) its related compound words
   const bkbKanjiEntries = useMemo(() => {
-    if (!unit || unit.track !== "bkb") return [];
+    if (!unit || (unit.track !== "bkb" && unit.track !== "kana")) return [];
     const kanjiItems = unitItems.filter((i) => i.exerciseType === "kanji");
     const vocabItems = unitItems.filter(
       (i) => i.exerciseType === "vocab" || i.exerciseType === "kanji_read"
@@ -1024,17 +1024,27 @@ function LessonRecapContent() {
         </div>
       )}
 
-      {/* BKB Kanji Grid Recap */}
-      {unit.track === "bkb" ? (
+      {/* BKB Kanji & Kana Grid Recap */}
+      {unit.track === "bkb" || unit.track === "kana" ? (
         <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <h2 className="font-semibold text-[var(--nook-ink)]">
-              {isPt
-                ? `Kanjis em ${unit.code} (${bkbKanjiEntries.length})`
-                : `Kanji in ${unit.code} (${bkbKanjiEntries.length})`}
+              {unit.track === "kana"
+                ? isPt
+                  ? `Kana em ${unit.code} (${bkbKanjiEntries.length})`
+                  : `Kana in ${unit.code} (${bkbKanjiEntries.length})`
+                : isPt
+                  ? `Kanjis em ${unit.code} (${bkbKanjiEntries.length})`
+                  : `Kanji in ${unit.code} (${bkbKanjiEntries.length})`}
             </h2>
             <span className="text-[var(--nook-ink-subtle)]">
-              {isPt ? "Toque em um kanji para ver palavras com ele" : "Tap a kanji to see its words"}
+              {unit.track === "kana"
+                ? isPt
+                  ? "Toque em um caractere para ver o número de traços"
+                  : "Tap a character to see its stroke count"
+                : isPt
+                  ? "Toque em um kanji para ver palavras com ele"
+                  : "Tap a kanji to see its words"}
             </span>
           </div>
 
@@ -1056,7 +1066,7 @@ function LessonRecapContent() {
                     {k.char}
                   </span>
                   <span className="mt-1 max-w-full truncate text-[11px] text-[var(--nook-ink-muted)]">
-                    {k.meaning.split(",")[0]}
+                    {k.meaning.trim() ? k.meaning.split(",")[0] : k.promptKana}
                   </span>
                 </button>
               );
@@ -1072,7 +1082,9 @@ function LessonRecapContent() {
                   </div>
                   <div className="space-y-0.5">
                     <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                      {selectedKanji.fullWord} ({selectedKanji.meaning})
+                      {selectedKanji.meaning.trim()
+                        ? `${selectedKanji.fullWord} (${selectedKanji.meaning})`
+                        : selectedKanji.fullWord}
                     </div>
                     <div className="text-xs text-[var(--nook-accent)]">
                       {selectedKanji.promptKana}

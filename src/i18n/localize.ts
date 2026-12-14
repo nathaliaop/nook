@@ -56,6 +56,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
     studyItemPtPromise = Promise.all([
       import("./overlays/pt-items-mnn-1"),
       import("./overlays/pt-items-mnn-2"),
+      import("./overlays/pt-items-kana"),
       import("./overlays/pt-items-defi-1"),
       import("./overlays/pt-items-defi"),
       import("./overlays/pt-listening-defi-2"),
@@ -73,6 +74,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
         ([
           mnn1Items,
           mnn2Items,
+          kanaItems,
           defi1Items,
           defiItems,
           defiExtraListening,
@@ -89,6 +91,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           itemPtOverlays = {
             ...mnn1Items.PT_MNN_1_AND_KANJI_OVERLAYS,
             ...mnn2Items.PT_MNN_2_ITEM_OVERLAYS,
+            ...kanaItems.PT_KANA_ITEM_OVERLAYS,
             ...defi1Items.PT_DEFI_1_ITEM_OVERLAYS,
             ...defiItems.PT_DEFI_ITEM_OVERLAYS,
             ...defiExtraListening.PT_DEFI_EXTRA_LISTENING_OVERLAYS,

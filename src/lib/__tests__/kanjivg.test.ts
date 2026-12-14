@@ -101,4 +101,34 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(res.passed).toBe(false);
     expect(res.failedStrokeIndex).toBe(1);
   });
+
+  it("includes official KanjiVG geometries for all 46 base hiragana and 46 base katakana", () => {
+    const allKana =
+      "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" +
+      "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+    for (const ch of allKana) {
+      const geom = KANJI_GEOMETRIES[ch];
+      expect(geom, `Missing KanjiVG geometry for ${ch}`).toBeDefined();
+      expect(geom.strokes.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("distinguishes lookalike katakana pairs (シ vs ツ and ソ vs ン) by stroke direction", () => {
+    const drawCanonical = (ch: string) =>
+      KANJI_GEOMETRIES[ch].strokes.map((s) =>
+        s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+      );
+
+    // シ vs ツ
+    expect(validateKanjiFreestyle("シ", drawCanonical("シ"), CANVAS).passed).toBe(true);
+    expect(validateKanjiFreestyle("ツ", drawCanonical("ツ"), CANVAS).passed).toBe(true);
+    expect(validateKanjiFreestyle("シ", drawCanonical("ツ"), CANVAS).passed).toBe(false);
+    expect(validateKanjiFreestyle("ツ", drawCanonical("シ"), CANVAS).passed).toBe(false);
+
+    // ソ vs ン
+    expect(validateKanjiFreestyle("ソ", drawCanonical("ソ"), CANVAS).passed).toBe(true);
+    expect(validateKanjiFreestyle("ン", drawCanonical("ン"), CANVAS).passed).toBe(true);
+    expect(validateKanjiFreestyle("ソ", drawCanonical("ン"), CANVAS).passed).toBe(false);
+    expect(validateKanjiFreestyle("ン", drawCanonical("ソ"), CANVAS).passed).toBe(false);
+  });
 });

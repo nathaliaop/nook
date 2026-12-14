@@ -27,6 +27,10 @@ interface CompiledKanji {
 const TARGET_KANJI_LIST = Array.from(
   new Set(
     [
+      // Base 46 Hiragana (あ–ん)
+      "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん",
+      // Base 46 Katakana (ア–ン)
+      "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン",
       // BKB L1
       "日月木山川田人口車門",
       // BKB L2
@@ -79,7 +83,7 @@ const TARGET_KANJI_LIST = Array.from(
     ]
       .join("")
       .split("")
-      .filter((ch) => /[\u4e00-\u9faf]/.test(ch))
+      .filter((ch) => /[\u3041-\u3096\u30a1-\u30f6\u4e00-\u9faf]/.test(ch))
   )
 );
 

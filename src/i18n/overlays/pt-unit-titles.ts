@@ -79,6 +79,16 @@ export const PT_UNIT_TITLES: Record<string, string> = {
   "bkb-3": "Números (一・二・三・四・五・六・七・八・九・十・百・千・万・円・年)",
   "bkb-2": "Pictogramas II (火・水・金・土・子・女・学・生・先・私)",
   "bkb-1": "Pictogramas I (日・月・木・山・川・田・人・口・車・門)",
+  "kana-k5": "ラ リ ル レ ロ ワ ヲ ン",
+  "kana-k4": "マ ミ ム メ モ ヤ ユ ヨ",
+  "kana-k3": "ナ ニ ヌ ネ ノ ハ ヒ フ ヘ ホ",
+  "kana-k2": "サ シ ス セ ソ タ チ ツ テ ト",
+  "kana-k1": "ア イ ウ エ オ カ キ ク ケ コ",
+  "kana-h5": "ら り る れ ろ わ を ん",
+  "kana-h4": "ま み む め も や ゆ よ",
+  "kana-h3": "な に ぬ ね の は ひ ふ へ ほ",
+  "kana-h2": "さ し す せ そ た ち つ て と",
+  "kana-h1": "あ い う え お か き く け こ",
 
   // ==================== Défi 1–3 (A1 → B1) ====================
   "defi-3-9": "Êtres différents (conditionnel passé, hipótese no passado, necessidade, avant que/après que, n’importe qui/quoi)",

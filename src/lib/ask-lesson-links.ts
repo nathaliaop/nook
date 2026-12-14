@@ -65,6 +65,7 @@ function extractMatchTokens(raw: string): string[] {
 function formatUnitShortCode(unit: CurriculumUnit): string {
   if (unit.track === "mnn") return `MNN ${unit.code}`;
   if (unit.track === "bkb") return `BKB ${unit.code}`;
+  if (unit.track === "kana") return `Kana ${unit.code}`;
   return unit.code;
 }
 

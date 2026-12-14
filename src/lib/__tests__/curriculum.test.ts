@@ -9,8 +9,8 @@ import { KANJI_GEOMETRIES } from "@/lib/kanjivg";
 import type { KanjiPayload } from "@/types/nook";
 
 describe("Curriculum seed integrity & clean starting state", () => {
-  it("contains all 97 textbook syllabus units with unique IDs", () => {
-    expect(CURRICULUM_UNITS).toHaveLength(97);
+  it("contains all 107 syllabus units (textbooks + Kana) with unique IDs", () => {
+    expect(CURRICULUM_UNITS).toHaveLength(107);
     const ids = new Set(CURRICULUM_UNITS.map((u) => u.id));
     expect(ids.size).toBe(CURRICULUM_UNITS.length);
   });
@@ -114,13 +114,17 @@ describe("Curriculum seed integrity & clean starting state", () => {
     expect(frVocab.length).toBeGreaterThanOrEqual(340);
   });
 
-  it("sources kanji exclusively from Basic Kanji Book (251 kanji across L1–L22) and backs every kanji with KanjiVG geometry", () => {
-    const kanjiItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji");
-    expect(kanjiItems).toHaveLength(251);
-    for (const item of kanjiItems) {
+  it("sources write cards exclusively from Basic Kanji Book (251) and Kana (92) and backs every character with KanjiVG geometry", () => {
+    const writeItems = SEED_STUDY_ITEMS.filter((i) => i.exerciseType === "kanji");
+    expect(writeItems).toHaveLength(343);
+    const bkbWrite = writeItems.filter((i) => i.unitId.startsWith("bkb-"));
+    const kanaWrite = writeItems.filter((i) => i.unitId.startsWith("kana-"));
+    expect(bkbWrite).toHaveLength(251);
+    expect(kanaWrite).toHaveLength(92);
+    for (const item of writeItems) {
       expect(
-        item.unitId.startsWith("bkb-"),
-        `Non-BKB kanji card found: ${item.id} (${item.unitId})`
+        item.unitId.startsWith("bkb-") || item.unitId.startsWith("kana-"),
+        `Unexpected write card source: ${item.id} (${item.unitId})`
       ).toBe(true);
       const payload = item.payload as KanjiPayload;
       expect(

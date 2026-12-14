@@ -2,6 +2,7 @@ import type { GardenBloomEvent, StudyItem, VocabPayload } from "@/types/nook";
 import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "./curriculum-units";
 import { BKB_KANJI_STUDY_ITEMS } from "./seed-bkb-kanji";
 import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
+import { KANA_STUDY_ITEMS } from "./seed-kana";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
 import { DEFI_CONJUGATION_ITEMS } from "./seed-defi-conjugation";
 import { DEFI_1_EXERCISES } from "./seed-defi-exercises-0";
@@ -399,6 +400,7 @@ export const SEED_STUDY_ITEMS: StudyItem[] = attachExerciseVariants(
     ...MNN_EXERCISES_3.filter((item) => item.exerciseType !== "vocab"),
     ...BKB_KANJI_STUDY_ITEMS,
     ...BKB_ALL_VOCAB_ITEMS,
+    ...KANA_STUDY_ITEMS,
     ...DEFI_FULL_VOCAB_ITEMS,
     ...DEFI_EXTRA_LISTENING_ITEMS,
     ...DEFI_EXTRA_AND_SPEAK_ITEMS,

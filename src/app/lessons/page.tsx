@@ -35,6 +35,7 @@ const TEXTBOOKS: TextbookSection[] = [
     language: "JP",
   },
   { track: "bkb", title: "Basic Kanji Book Vol. 1", language: "JP" },
+  { track: "kana", title: "Kana", language: "JP" },
   { track: "defi", title: "Défi 1–3", language: "FR" },
 ];
 
@@ -207,6 +208,7 @@ export default function LessonsPage() {
     langFilter,
     weakSpots,
     aiAllowed,
+    isAdmin,
     toggleUnitStudied,
     setUnitMode,
     toggleDefiLessonStudied,
@@ -395,7 +397,11 @@ export default function LessonsPage() {
       <div className="space-y-5">
         {visibleBooks.map((book) => {
           const bookUnits = units
-            .filter((u) => u.track === book.track)
+            .filter(
+              (u) =>
+                u.track === book.track &&
+                !(isAdmin && u.track === "kana" && u.id.startsWith("kana-h"))
+            )
             .sort((a, b) => b.sortOrder - a.sortOrder);
 
           if (bookUnits.length === 0) return null;
@@ -551,7 +557,11 @@ export default function LessonsPage() {
             >
               <div className="border-b border-[var(--nook-border)] px-5 py-3.5">
                 <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {locale === "pt" && book.titlePt ? book.titlePt : book.title}
+                  {book.track === "kana" && isAdmin
+                    ? "Katakana"
+                    : locale === "pt" && book.titlePt
+                      ? book.titlePt
+                      : book.title}
                 </h2>
               </div>
 

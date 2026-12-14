@@ -2,7 +2,7 @@ import type { Card } from "ts-fsrs";
 
 export type Language = "JP" | "FR";
 export type LanguageFilter = "ALL" | Language;
-export type Track = "mnn" | "bkb" | "defi" | "docs";
+export type Track = "mnn" | "bkb" | "kana" | "defi" | "docs";
 export type UnitStatus = "locked" | "vocab_prep" | "sprint" | "maintenance";
 
 export type ExerciseType =

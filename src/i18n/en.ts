@@ -180,10 +180,10 @@ export const EN_MESSAGES: Messages = {
   },
   exerciseTypes: {
     vocab: "Vocab",
-    kanji_read: "Kanji read",
+    kanji_read: "Read",
     nuance: "Nuance",
     reading: "Reading",
-    kanji: "Kanji write",
+    kanji: "Write",
     cloze: "Cloze",
     transform: "Transform",
     produce: "Produce",
