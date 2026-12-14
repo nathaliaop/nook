@@ -151,7 +151,8 @@ export const PT_MESSAGES: Messages = {
     autoGuidedKanji: "Traços guiados automáticos de kanji",
     autoPlayAudio: "Tocar áudio automaticamente ao revelar o cartão",
     pauseStudyTime: "Pausar contagem do tempo de estudo",
-    pauseStudyTimeHint: "Para de somar minutos ao seu calendário de estudos até você ativar novamente.",
+    pauseStudyTimeHint:
+      "Para de somar minutos ao seu calendário de estudos neste aparelho até você ativar novamente.",
     studyTimePausedHint: "O tempo de estudo está pausado neste aparelho. Desative para voltar a contar.",
     tripMode: "Modo viagem",
     tripActive: "Pausado",
