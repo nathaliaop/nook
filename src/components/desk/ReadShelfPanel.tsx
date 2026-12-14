@@ -341,7 +341,7 @@ export function ReadShelfPanel() {
     );
   }, [completedSet, langFilter, shelfTab]);
 
-  const visibleItems = useMemo(() => {
+  const { inProgressItems, libraryItems } = useMemo(() => {
     const byLang = allReadings.filter(
       (item) => langFilter === "ALL" || item.language === langFilter
     );
@@ -349,23 +349,24 @@ export function ReadShelfPanel() {
       shelfTab === "read" ? completedSet.has(item.id) : !completedSet.has(item.id)
     );
 
-    if (shelfTab === "unread") {
-      return [...filtered].sort((a, b) => {
-        const aInProgress =
-          (readingProgress.chapterProgress[a.id] ?? 0) > 0 ||
-          (readingProgress.completedChapters[a.id]?.length ?? 0) > 0
-            ? 1
-            : 0;
-        const bInProgress =
-          (readingProgress.chapterProgress[b.id] ?? 0) > 0 ||
-          (readingProgress.completedChapters[b.id]?.length ?? 0) > 0
-            ? 1
-            : 0;
-        if (aInProgress !== bInProgress) return bInProgress - aInProgress;
-        return 0;
-      });
+    if (shelfTab !== "unread") {
+      return { inProgressItems: [] as GradedReadingItem[], libraryItems: filtered };
     }
-    return filtered;
+
+    const inProgress: GradedReadingItem[] = [];
+    const rest: GradedReadingItem[] = [];
+    for (const item of filtered) {
+      const isInProgressBook =
+        item.format === "book" &&
+        ((readingProgress.chapterProgress[item.id] ?? 0) > 0 ||
+          (readingProgress.completedChapters[item.id]?.length ?? 0) > 0);
+      if (isInProgressBook) {
+        inProgress.push(item);
+      } else {
+        rest.push(item);
+      }
+    }
+    return { inProgressItems: inProgress, libraryItems: rest };
   }, [
     allReadings,
     completedSet,
@@ -830,8 +831,8 @@ export function ReadShelfPanel() {
                 : tab === "read"
                   ? `${t.desk.archive} (${archivedCount})`
                   : isPt
-                    ? `Salvos (${savedWords.length})`
-                    : `Saved (${savedWords.length})`}
+                    ? `Palavras salvas (${savedWords.length})`
+                    : `Saved words (${savedWords.length})`}
             </button>
           ))}
         </div>
@@ -1474,7 +1475,7 @@ export function ReadShelfPanel() {
             })}
           </div>
         )
-      ) : visibleItems.length === 0 && visibleTadokuBooks.length === 0 ? (
+      ) : inProgressItems.length === 0 && libraryItems.length === 0 && visibleTadokuBooks.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
           {!builtInReadingsSettled
             ? isPt
@@ -1485,104 +1486,186 @@ export function ReadShelfPanel() {
               : t.desk.emptyUnreadShelf}
         </div>
       ) : (
-        <div
-          data-pt-reading-ready={ptReadingReady ? "1" : "0"}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {visibleItems.map((item) => {
-            const isBook = item.format === "book";
-            const isClassic = item.origin === "classic";
-            const sourceKind = getReadingSourceKind(item);
-            const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
-            const kindLabel = isClassic
-              ? isPt
-                ? `Clássico, ${item.chapters.length} cap.`
-                : `Classic, ${item.chapters.length} ch.`
-              : isBook
-                ? `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`
-                : `${t.desk.shortRead}, ${item.readTimeLabel ?? "3 min"}`;
+        <div data-pt-reading-ready={ptReadingReady ? "1" : "0"} className="space-y-4">
+          {inProgressItems.length > 0 && (
+            <div className="space-y-2">
+              <div className="px-0.5 text-xs font-medium text-[var(--nook-accent)]">
+                {isPt ? "Continuar lendo" : "Continue reading"}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {inProgressItems.map((item) => {
+                  const isClassic = item.origin === "classic";
+                  const sourceKind = getReadingSourceKind(item);
+                  const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
+                  const kindLabel = isClassic
+                    ? isPt
+                      ? `Clássico, ${item.chapters.length} cap.`
+                      : `Classic, ${item.chapters.length} ch.`
+                    : `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`;
+                  const doneCount = readingProgress.completedChapters[item.id]?.length ?? 0;
+                  const savedChapter = readingProgress.chapterProgress[item.id] ?? 0;
+                  const totalChapters = Math.max(1, item.chapters.length);
+                  const progressPct = Math.min(
+                    100,
+                    Math.round(
+                      ((doneCount > 0 ? doneCount : savedChapter) / totalChapters) * 100
+                    )
+                  );
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => openStory(item.id)}
-                className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span
-                    className={
-                      isBook || isClassic
-                        ? "font-medium text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)]"
-                    }
-                  >
-                    {langFilter === "ALL" ? `${item.language} / ` : ""}
-                    {kindLabel}
-                  </span>
-                  <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                    {getRightBadge(item)}
-                  </span>
-                </div>
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openStory(item.id)}
+                      className="space-y-1.5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[var(--nook-accent)]">
+                          {langFilter === "ALL" ? `${item.language} / ` : ""}
+                          {kindLabel}
+                        </span>
+                        <span className="shrink-0 font-medium text-[var(--nook-accent)]">
+                          {getRightBadge(item)}
+                        </span>
+                      </div>
 
-                <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {item.title}
-                </div>
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                    {ptOverlay?.portugueseTitle ?? item.englishTitle}
-                    {item.author ? (
-                      <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
-                    ) : null}
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
-                  >
-                    {getReadingSourceLabel(sourceKind, locale)}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                        {item.title}
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                          {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                          {item.author ? (
+                            <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
+                          ) : null}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                        >
+                          {getReadingSourceLabel(sourceKind, locale)}
+                        </span>
+                      </div>
 
-          {visibleTadokuBooks.map((book) => {
-            const isBookRead = completedSet.has(book.id);
-            const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
-            const levelText = isPt ? book.levelLabelPt : book.levelLabel;
+                      <div className="pt-1">
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--nook-border)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                            style={{ width: `${Math.max(8, progressPct)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-            return (
-              <button
-                key={book.id}
-                type="button"
-                onClick={() => openStory(book.id)}
-                className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[var(--nook-accent)]">
-                    {langFilter === "ALL" ? "JP / " : ""}
-                    {isPt ? "Livro Tadoku" : "Tadoku book"}
-                  </span>
-                  <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                    {isBookRead ? t.desk.readBadge : levelText}
-                  </span>
+          {(libraryItems.length > 0 || visibleTadokuBooks.length > 0) && (
+            <div className="space-y-2">
+              {inProgressItems.length > 0 && (
+                <div className="px-0.5 text-xs font-medium text-[var(--nook-ink-muted)]">
+                  {isPt ? "Biblioteca" : "Library"}
                 </div>
+              )}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {libraryItems.map((item) => {
+                  const isBook = item.format === "book";
+                  const isClassic = item.origin === "classic";
+                  const sourceKind = getReadingSourceKind(item);
+                  const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
+                  const kindLabel = isClassic
+                    ? isPt
+                      ? `Clássico, ${item.chapters.length} cap.`
+                      : `Classic, ${item.chapters.length} ch.`
+                    : isBook
+                      ? `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`
+                      : `${t.desk.shortRead}, ${item.readTimeLabel ?? "3 min"}`;
 
-                <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {book.title}
-                </div>
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                    {subtitle}
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
-                  >
-                    Tadoku
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openStory(item.id)}
+                      className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span
+                          className={
+                            isBook || isClassic
+                              ? "font-medium text-[var(--nook-accent)]"
+                              : "text-[var(--nook-ink-muted)]"
+                          }
+                        >
+                          {langFilter === "ALL" ? `${item.language} / ` : ""}
+                          {kindLabel}
+                        </span>
+                        <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                          {getRightBadge(item)}
+                        </span>
+                      </div>
+
+                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                        {item.title}
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                          {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                          {item.author ? (
+                            <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
+                          ) : null}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                        >
+                          {getReadingSourceLabel(sourceKind, locale)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {visibleTadokuBooks.map((book) => {
+                  const isBookRead = completedSet.has(book.id);
+                  const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
+                  const levelText = isPt ? book.levelLabelPt : book.levelLabel;
+
+                  return (
+                    <button
+                      key={book.id}
+                      type="button"
+                      onClick={() => openStory(book.id)}
+                      className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[var(--nook-accent)]">
+                          {langFilter === "ALL" ? "JP / " : ""}
+                          {isPt ? "Livro Tadoku" : "Tadoku book"}
+                        </span>
+                        <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                          {isBookRead ? t.desk.readBadge : levelText}
+                        </span>
+                      </div>
+
+                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                        {book.title}
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                          {subtitle}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
+                        >
+                          Tadoku
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
