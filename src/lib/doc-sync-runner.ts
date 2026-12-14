@@ -393,7 +393,7 @@ export async function runDocsSyncForUser(params: {
   const allSavedDocItems: StudyItem[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
-  let remainingUnprocessedBlocks = 0;
+  const remainingUnprocessedBlocks = 0;
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
@@ -442,64 +442,84 @@ export async function runDocsSyncForUser(params: {
     let docExtractionFailed = false;
 
     if (newBlocks.length > 0) {
-      // Cap per-sync batch to 6 newest blocks; leave any overflow blocks unmarked for the next sync
-      const batch = newBlocks.slice(-6);
-      remainingUnprocessedBlocks += Math.max(0, newBlocks.length - batch.length);
-
-      let batchSucceeded = false;
-      if (isOpenRouterConfigured()) {
-        try {
-          const llmItems = await extractDocItemsFromBlocks({
-            language: doc.language,
-            docKind: doc.kind,
-            defaultUnitId: doc.defaultUnitId,
-            blocks: batch,
-          });
-          freshForDoc.push(...llmItems);
-          batchSucceeded = true;
-        } catch {
-          failedExtractions += 1;
-          batchSucceeded = false;
-        }
-      } else if (doc.kind === "jp_personal") {
-        // Only jp_personal has a deterministic fallback when OpenRouter is unconfigured.
-        batchSucceeded = true;
-      } else {
-        failedExtractions += 1;
-        batchSucceeded = false;
+      // Process all unseen blocks in chunks of 12 (up to 3 chunks concurrently) so every new
+      // block is captured in a single sync without overflowing a single LLM prompt.
+      const CHUNK_SIZE = 12;
+      const CONCURRENCY = 3;
+      const chunks: Array<typeof newBlocks> = [];
+      for (let i = 0; i < newBlocks.length; i += CHUNK_SIZE) {
+        chunks.push(newBlocks.slice(i, i + CHUNK_SIZE));
       }
 
-      // Deterministic fallback for JP personal romaji shorthand if LLM returned nothing (or isn't configured)
-      if (batchSucceeded && freshForDoc.length === 0 && doc.kind === "jp_personal") {
-        for (const b of batch) {
-          for (const [idx, line] of b.text.split("\n").entries()) {
-            const parsed = normalizePersonalJpLine(line);
-            if (!parsed) continue;
-            freshForDoc.push({
-              id: `doc-${doc.kind}-${b.hash}-${idx}`,
-              unitId: doc.defaultUnitId,
-              language: "JP",
-              exerciseType: "vocab",
-              isQuickEligible: true,
-              sourceRef: `Google Docs (${doc.kind})`,
-              payload: {
-                word: parsed.readingKana,
-                reading: parsed.readingKana,
-                meaning: parsed.rawGloss,
-                contextSentence: parsed.original,
-                exampleSentence: parsed.readingKana,
-                exampleEnglish: parsed.rawGloss,
-              },
-            });
+      for (let waveStart = 0; waveStart < chunks.length; waveStart += CONCURRENCY) {
+        const wave = chunks.slice(waveStart, waveStart + CONCURRENCY);
+        const results = await Promise.all(
+          wave.map(async (chunk) => {
+            const chunkItems: StudyItem[] = [];
+            let chunkSucceeded = false;
+
+            if (isOpenRouterConfigured()) {
+              try {
+                const llmItems = await extractDocItemsFromBlocks({
+                  language: doc.language,
+                  docKind: doc.kind,
+                  defaultUnitId: doc.defaultUnitId,
+                  blocks: chunk,
+                });
+                chunkItems.push(...llmItems);
+                chunkSucceeded = true;
+              } catch {
+                chunkSucceeded = false;
+              }
+            } else if (doc.kind === "jp_personal") {
+              // Only jp_personal has a deterministic fallback when OpenRouter is unconfigured.
+              chunkSucceeded = true;
+            } else {
+              chunkSucceeded = false;
+            }
+
+            // Deterministic fallback for JP personal romaji shorthand if LLM returned nothing (or isn't configured)
+            if (chunkSucceeded && chunkItems.length === 0 && doc.kind === "jp_personal") {
+              for (const b of chunk) {
+                for (const [idx, line] of b.text.split("\n").entries()) {
+                  const parsed = normalizePersonalJpLine(line);
+                  if (!parsed) continue;
+                  chunkItems.push({
+                    id: `doc-${doc.kind}-${b.hash}-${idx}`,
+                    unitId: doc.defaultUnitId,
+                    language: "JP",
+                    exerciseType: "vocab",
+                    isQuickEligible: true,
+                    sourceRef: `Google Docs (${doc.kind})`,
+                    payload: {
+                      word: parsed.readingKana,
+                      reading: parsed.readingKana,
+                      meaning: parsed.rawGloss,
+                      contextSentence: parsed.original,
+                      exampleSentence: parsed.readingKana,
+                      exampleEnglish: parsed.rawGloss,
+                    },
+                  });
+                }
+              }
+            }
+
+            return { chunk, chunkItems, chunkSucceeded };
+          })
+        );
+
+        for (const { chunk, chunkItems, chunkSucceeded } of results) {
+          if (chunkSucceeded) {
+            freshForDoc.push(...chunkItems);
+            for (const b of chunk) seen.add(b.hash);
+          } else {
+            docExtractionFailed = true;
           }
         }
       }
 
-      // ONLY advance seen hashes for blocks whose extraction actually succeeded
-      if (batchSucceeded) {
-        for (const b of batch) seen.add(b.hash);
-      } else {
-        docExtractionFailed = true;
+      if (docExtractionFailed) {
+        failedExtractions += 1;
       }
     }
 
