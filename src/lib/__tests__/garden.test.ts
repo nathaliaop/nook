@@ -551,10 +551,10 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     ).toBe("Conquistada ao concluir sua meta semanal de conversa em francês.");
     expect(
       formatSpecialBloomReason({ reason: "Essay Milestone (JP)", language: "JP" }, "en")
-    ).toBe("Earned for 3 Japanese essays scoring 60+.");
+    ).toBe("Earned for 3 Japanese essays scoring 80+.");
     expect(
       formatSpecialBloomReason({ reason: "Essay Milestone (FR)", language: "FR" }, "pt")
-    ).toBe("Conquistada por 3 redações em francês com nota 60+.");
+    ).toBe("Conquistada por 3 redações em francês com nota 80+.");
     expect(
       formatSpecialBloomReason({ reason: "Chat Milestone (JP)", language: "JP" }, "en")
     ).toBe("Earned for completing 15 Japanese chats.");
@@ -570,7 +570,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
   });
 
   it("keeps lesson/essay milestone species exclusive, includes Hydrangea & Mimosa in daily seeds, and treats Chat as weekly plant growth", () => {
-    expect(ESSAY_BLOOM_MIN_SCORE).toBe(60);
+    expect(ESSAY_BLOOM_MIN_SCORE).toBe(80);
     expect(ESSAY_BLOOM_GOAL).toBe(3);
     expect(CHAT_BLOOM_GOAL).toBe(15);
     expect(WEEKLY_CHAT_GOAL).toBe(2);
@@ -593,7 +593,7 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       expect(MILESTONE_ONLY_SPECIES.has(b)).toBe(false);
     }
 
-    // Essays: scores below 60 do not count; 3rd qualifying essay in JP awards Moss Bowl; FR is separate
+    // Essays: scores below 80 do not count; 3rd qualifying essay in JP awards Moss Bowl; FR is separate
     const makeEssay = (language: "JP" | "FR", accuracyScore: number) => ({
       language,
       prompt: "Weekly topic",
@@ -601,27 +601,27 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       accuracyScore,
     });
     const priorEssays = [
-      makeEssay("JP", 45), // too low
-      makeEssay("JP", 62), // #1 JP
-      makeEssay("FR", 78), // #1 FR
-      makeEssay("JP", 70), // #2 JP
+      makeEssay("JP", 72), // too low
+      makeEssay("JP", 82), // #1 JP
+      makeEssay("FR", 88), // #1 FR
+      makeEssay("JP", 85), // #2 JP
     ];
     expect(
       shouldAwardCompositionMilestoneBloom({
-        newComp: makeEssay("JP", 59),
+        newComp: makeEssay("JP", 79),
         priorCompositions: priorEssays,
       })
     ).toBeNull();
     expect(
       shouldAwardCompositionMilestoneBloom({
-        newComp: makeEssay("JP", 60),
+        newComp: makeEssay("JP", 80),
         priorCompositions: priorEssays,
       })
     ).toEqual({ speciesId: "moss", reason: "Essay Milestone (JP)" });
     expect(
       shouldAwardCompositionMilestoneBloom({
         newComp: makeEssay("FR", 85),
-        priorCompositions: [makeEssay("FR", 65), makeEssay("FR", 72)],
+        priorCompositions: [makeEssay("FR", 81), makeEssay("FR", 84)],
       })
     ).toEqual({ speciesId: "grapevine", reason: "Essay Milestone (FR)" });
 
@@ -634,8 +634,8 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     });
     expect(
       shouldAwardCompositionMilestoneBloom({
-        newComp: makeGradedEntry("JP", 78),
-        priorCompositions: [makeGradedEntry("JP", 64), makeGradedEntry("JP", 81)],
+        newComp: makeGradedEntry("JP", 84),
+        priorCompositions: [makeGradedEntry("JP", 80), makeGradedEntry("JP", 88)],
       })
     ).toEqual({ speciesId: "moss", reason: "Essay Milestone (JP)" });
 

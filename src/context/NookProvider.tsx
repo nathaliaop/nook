@@ -3648,7 +3648,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Essays award cumulative per-language milestone blooms (3 essays scoring 60+ -> Moss Bowl / Grapevine).
+    // Essays award cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
     // Completed Voice Chats award weekly active-plant growth (+150 pts, up to 2/week), matching Read & Watch.
     const milestone = shouldAwardCompositionMilestoneBloom({
       newComp: comp,

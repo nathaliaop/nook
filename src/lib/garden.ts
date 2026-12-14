@@ -824,7 +824,7 @@ export const WEEKLY_READ_GOAL = 2;
 export const WEEKLY_WATCH_GOAL = 2;
 export const WEEKLY_CHAT_GOAL = 2;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
-export const ESSAY_BLOOM_MIN_SCORE = 60;
+export const ESSAY_BLOOM_MIN_SCORE = 80;
 export const ESSAY_BLOOM_GOAL = 3;
 export const CHAT_BLOOM_GOAL = 15;
 
@@ -911,7 +911,7 @@ export function getMilestoneSpecies(
 /**
  * Determine whether saving a new Essay earns a rare cumulative per-language
  * Greenhouse milestone bloom (no Monday reset):
- * - Essays: every 3 essays in that language scoring >= 60 -> Moss Bowl (JP) / Grapevine (FR).
+ * - Essays: every 3 essays in that language scoring >= 80 -> Moss Bowl (JP) / Grapevine (FR).
  * - Chats now award weekly active-plant growth (+150 pts, up to 2/week) instead of a special bloom.
  */
 export function shouldAwardCompositionMilestoneBloom(params: {

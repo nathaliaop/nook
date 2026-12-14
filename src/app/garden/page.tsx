@@ -33,7 +33,7 @@ function localizeBloomReason(reason: string, locale: UiLocale): string {
   const chatMilestoneMatch = /^Chat Milestone \((.+)\)$/.exec(reason);
   if (chatMilestoneMatch) return `15 conversas (${chatMilestoneMatch[1]})`;
   const essayMilestoneMatch = /^Essay Milestone \((.+)\)$/.exec(reason);
-  if (essayMilestoneMatch) return `3 redações 60+ (${essayMilestoneMatch[1]})`;
+  if (essayMilestoneMatch) return `3 redações 80+ (${essayMilestoneMatch[1]})`;
   const chatMatch = /^Weekly Chat \((.+)\)$/.exec(reason);
   if (chatMatch) return `Conversas da semana (${chatMatch[1]})`;
   const essayMatch = /^Weekly Essay \((.+)\)$/.exec(reason);

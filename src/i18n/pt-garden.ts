@@ -423,8 +423,8 @@ export function formatSpecialBloomReason(
 
   if (bloom.reason.startsWith("Essay Milestone")) {
     return isPt
-      ? `Conquistada por 3 redações em ${langName} com nota 60+.`
-      : `Earned for 3 ${langName} essays scoring 60+.`;
+      ? `Conquistada por 3 redações em ${langName} com nota 80+.`
+      : `Earned for 3 ${langName} essays scoring 80+.`;
   }
   if (bloom.reason.startsWith("Chat Milestone")) {
     return isPt
