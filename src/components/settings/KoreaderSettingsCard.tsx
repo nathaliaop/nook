@@ -44,11 +44,17 @@ export function KoreaderSettingsCard({
         const data = (await res.json()) as {
           cards?: Array<{
             language?: string | null;
-            context?: { example?: string | null } | null;
+            context?: { example?: string | null; native_definition?: string | null } | null;
           }>;
         };
         const cards = data.cards ?? [];
-        const missing = cards.filter((c) => !c.context?.example?.trim()).length;
+        const missing = cards.filter((c) => {
+          const needsExample = !c.context?.example?.trim();
+          const lang = (c.language ?? "").trim().toLowerCase();
+          const isFrench = lang === "fr" || lang.startsWith("fr-");
+          const needsNativeDef = isFrench && !c.context?.native_definition?.trim();
+          return needsExample || needsNativeDef;
+        }).length;
         return {
           counts: summarizeKoreaderLanguageCounts(cards),
           missing,

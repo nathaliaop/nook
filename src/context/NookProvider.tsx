@@ -664,16 +664,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [cloudUser?.id]);
 
   const flushOfflineQueue = useCallback(async (client: SupabaseClient, userId: string) => {
+    if (cloudUserRef.current?.id !== userId) return;
     const queued = await listOfflineMutations();
+    if (cloudUserRef.current?.id !== userId) return;
     setPendingOfflineCount(queued.length);
     if (queued.length === 0) return;
 
     let remaining = queued.length;
     for (const mut of queued) {
+      if (cloudUserRef.current?.id !== userId) return;
       await replayOfflineMutation(client, userId, mut);
+      if (cloudUserRef.current?.id !== userId) return;
       await removeOfflineMutation(mut.id);
       remaining = Math.max(0, remaining - 1);
-      setPendingOfflineCount(remaining);
+      if (cloudUserRef.current?.id === userId) {
+        setPendingOfflineCount(remaining);
+      }
     }
   }, []);
 
@@ -696,10 +702,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         await enqueuePromise;
         const activeClient = supabaseRef.current;
         const activeUser = cloudUserRef.current;
-        if (!activeClient || !activeUser) return;
+        if (!activeClient || !activeUser || activeUser.id !== user.id) return;
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           const remaining = await listOfflineMutations();
+          if (cloudUserRef.current?.id !== activeUser.id) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus("offline");
           return;
@@ -709,9 +716,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncError(null);
         try {
           await flushOfflineQueue(activeClient, activeUser.id);
+          if (cloudUserRef.current?.id !== activeUser.id) return;
           setSyncStatus("synced");
         } catch (err) {
+          if (cloudUserRef.current?.id !== activeUser.id) return;
           const remaining = await listOfflineMutations();
+          if (cloudUserRef.current?.id !== activeUser.id) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus(
             typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -4293,9 +4303,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             restored,
             restoredReadingSnapshot
           );
+          if (cloudUserRef.current?.id !== user.id) return;
           lastVisibilitySyncRef.current = Date.now();
           setSyncStatus("synced");
         } catch (err) {
+          if (cloudUserRef.current?.id !== user.id) return;
           setSyncStatus("error");
           setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
           throw err;
