@@ -1981,11 +1981,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ...(savedForLaterChanged ? (["savedForLater"] as const) : []),
       ...(priorityCleared ? (["priorityLessonId"] as const) : []),
     ];
-    const reviewSettingsColumns = defiSprintChanged
-      ? ["study_calendar", "defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
-      : savedForLaterFields.length > 0
-        ? ["study_calendar", "saved_for_later"]
-        : ["study_calendar"];
+    const reviewSettingsColumns = [
+      "study_calendar",
+      ...(defiSprintChanged ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons"] : []),
+      ...(savedForLaterFields.length > 0 ? ["saved_for_later"] : []),
+    ];
     const mutations: OfflineMutation[] = [
       ...(!isKoreader
         ? [
@@ -2004,9 +2004,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               savedForLaterField:
                 savedForLaterFields.length === 1 ? savedForLaterFields[0] : savedForLaterFields,
             }
-          : defiSprintChanged
-            ? { savedForLaterField: "priorityLessonId" as const }
-            : {}),
+          : {}),
       },
       {
         id: createUuid(),
@@ -2924,13 +2922,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [];
     if (settingsChanged) {
+      const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
-        savedForLaterField: "priorityLessonId",
+        columns: [
+          "defi_unlocked_lessons",
+          "defi_vocab_prep_lessons",
+          ...(priorityChanged ? ["saved_for_later"] : []),
+        ],
+        ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
       });
     }
     for (const retiredId of retiredUnitIds) {
@@ -3030,13 +3033,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const mutations: OfflineMutation[] = [];
     if (settingsChanged) {
+      const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"],
-        savedForLaterField: "priorityLessonId",
+        columns: [
+          "defi_unlocked_lessons",
+          "defi_vocab_prep_lessons",
+          ...(priorityChanged ? ["saved_for_later"] : []),
+        ],
+        ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
       });
     }
     for (const retiredId of retiredUnitIds) {
@@ -4406,6 +4414,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const removeCustomVocabItem = useCallback(
     (itemId: string) => {
+      clearRepUndo();
       localMutationEpochRef.current += 1;
       const isBundled = BUNDLED_READER_VOCAB_ITEMS.some((i) => i.id === itemId);
       const prev = stateRef.current;
@@ -4414,6 +4423,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       delete nextReviews[itemId];
 
       let nextSettings = prev.settings;
+      let savedChanged = false;
+      let pinnedChanged = false;
       if (isBundled) {
         const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
         const existingDeleted = prev.settings.deletedItemIds ?? [];
@@ -4425,7 +4436,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           itemId,
           activeDate
         );
-        let pinnedChanged = false;
+        savedChanged =
+          (prev.settings.savedForLater?.ids.length ?? 0) !== (nextSaved?.ids.length ?? 0) ||
+          prev.settings.savedForLater?.date !== nextSaved?.date;
         let nextPinned: Record<string, string> | undefined = prev.settings.pinnedStudyCards;
         if (prev.settings.pinnedStudyCards) {
           const cleaned: Record<string, string> = {};
@@ -4466,6 +4479,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
 
+      const packedFields: SavedForLaterPackedField[] = [
+        "deletedItemIds",
+        ...(savedChanged ? (["savedForLater"] as const) : []),
+        ...(pinnedChanged ? (["pinnedStudyCards"] as const) : []),
+      ];
       const nowIso = new Date().toISOString();
       persistCloudMutations([
         ...(isBundled
@@ -4476,11 +4494,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 kind: "upsert_settings" as const,
                 settings: nextSettings,
                 columns: ["saved_for_later"],
-                savedForLaterField: [
-                  "deletedItemIds",
-                  "savedForLater",
-                  "pinnedStudyCards",
-                ] as SavedForLaterPackedField[],
+                savedForLaterField:
+                  packedFields.length === 1 ? packedFields[0] : packedFields,
                 deletedItemDelta: { add: itemId },
               },
             ]
@@ -4500,7 +4515,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [clearRepUndo, persistCloudMutations]
   );
 
   const restoreBackupState = useCallback(

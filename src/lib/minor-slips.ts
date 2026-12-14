@@ -135,6 +135,9 @@ function escapeRegex(value: string): string {
 
 function stripDiacriticsLower(value: string): string {
   return value
+    .replace(/[’‘`]/g, "'")
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -153,7 +156,7 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
   const plainHint = stripDiacriticsLower(cleanHint);
   if (plainTyped === plainHint) return cleanTyped;
   if (plainTyped.indexOf(plainHint) >= 0) {
-    const tokenRe = /[\p{L}\p{N}''-]+/gu;
+    const tokenRe = /[\p{L}\p{N}'’-]+/gu;
     const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => t.toLowerCase());
     const typedMatches = [...cleanTyped.matchAll(tokenRe)];
     if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {

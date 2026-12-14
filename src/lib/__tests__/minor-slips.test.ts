@@ -188,6 +188,12 @@ describe("Minor spelling and accent slip helpers", () => {
     expect(resolveClozeAccentTypedWord("Ils se reveillent tot le matin.", "se réveillent")).toBe(
       "se reveillent"
     );
+    expect(
+      resolveClozeAccentTypedWord(
+        "Ca m'etonne qu'il n'ait pas encore vu ce message.",
+        "n’ait pas encore vu"
+      )
+    ).toBe("n'ait pas encore vu");
   });
 });
 

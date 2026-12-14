@@ -230,7 +230,7 @@ function addExactWordReading(
     set = new Set<string>();
     target.exactWordReadings.set(word, set);
   }
-  set.add(reading);
+  set.add(katakanaToHiragana(reading));
 }
 
 function registerMasteredWord(
@@ -327,7 +327,7 @@ function isExactWordReadingCompatible(
   if (!furigana) return true;
   const knownReadings = mastered.exactWordReadings?.get(word);
   if (!knownReadings || knownReadings.size === 0) return true;
-  return knownReadings.has(furigana);
+  return knownReadings.has(katakanaToHiragana(furigana));
 }
 
 /**

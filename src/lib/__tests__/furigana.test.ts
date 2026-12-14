@@ -485,6 +485,18 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(segmentWordWithReading("開く", "あく", new Set(), akuMastered)).toEqual([
       { text: "開く" },
     ]);
+
+    // Mastered katakana+kanji word with hiragana reading (ナイル川 / ないるがわ) hides furigana
+    const nileMastered = getMasteredJapaneseWords({
+      "bkb-1-v-the-nile-river-17": makeMasteredReview("bkb-1-v-the-nile-river-17"),
+    });
+    const nileAnnotated = annotateJapaneseText(
+      "ナイル川はアフリカにある長い川です。",
+      new Set(),
+      false,
+      nileMastered
+    );
+    expect(nileAnnotated[0]).toEqual({ text: "ナイル川はアフリカにある" });
   });
 
   it("respects masteredWords and showAll in segmentWordWithReading", () => {
