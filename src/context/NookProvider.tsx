@@ -44,6 +44,7 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   countWeeklyCalendarActivities,
+  countWeeklyCompletedChats,
   getActiveGardenPlants,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
@@ -51,6 +52,7 @@ import {
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
   shouldAwardCompositionMilestoneBloom,
+  WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
   WEEKLY_WATCH_GOAL,
 } from "@/lib/garden";
@@ -3646,10 +3648,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Essays and Chat stay separate from the daily Study Garden goal (Study = cards only).
-    // Cumulative per-language milestones (no Monday reset):
-    // - Essays: every 3 essays in that language scoring 60+ -> Moss Bowl (JP) / Grapevine (FR).
-    // - Chat: every 15 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+    // Essays award cumulative per-language milestone blooms (3 essays scoring 60+ -> Moss Bowl / Grapevine).
+    // Completed Voice Chats award weekly active-plant growth (+150 pts, up to 2/week), matching Read & Watch.
     const milestone = shouldAwardCompositionMilestoneBloom({
       newComp: comp,
       priorCompositions: prev.compositions,
@@ -3664,14 +3664,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       : null;
 
+    const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
+    const weeklyChatsBefore = isChat ? countWeeklyCompletedChats(prev.compositions, today) : 0;
+    const canAwardChatGrowth = isChat && weeklyChatsBefore < WEEKLY_CHAT_GOAL;
+
+    const chatEffortRes = canAwardChatGrowth
+      ? applyStudyEffort(prev.dailyEffort, prev.gardenActive, "voice_chat", now, {
+          language: entry.language,
+          effortMultiplier: getActiveEffortMultiplier(now),
+        })
+      : null;
+
     const existingNextMs = new Date(prev.settings.essayNextCreditAt).getTime();
     const preservedNextCreditAt =
       !Number.isNaN(existingNextMs) && existingNextMs > now.getTime()
         ? prev.settings.essayNextCreditAt
         : nextWeek;
 
-    const nextSettings = isChat
-      ? prev.settings
+    const nextCalendar = chatEffortRes
+      ? recordStudyCalendarEffort(prev.settings.studyCalendar, today, {
+          effortPoints: chatEffortRes.dailyEffort.effortPoints,
+          language: entry.language,
+          dailyGoalReached: chatEffortRes.dailyEffort.dailyStageAwarded,
+        })
+      : prev.settings.studyCalendar;
+
+    const nextSettings: UserSettings = isChat
+      ? chatEffortRes
+        ? { ...prev.settings, studyCalendar: nextCalendar }
+        : prev.settings
       : {
           ...prev.settings,
           essayCredits: Math.max(0, prev.settings.essayCredits - 1),
@@ -3680,12 +3701,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const nextState: NookStoreState = {
       ...prev,
+      ...(chatEffortRes
+        ? {
+            dailyEffort: chatEffortRes.dailyEffort,
+            gardenActive: chatEffortRes.gardenActive,
+          }
+        : {}),
       compositions: [comp, ...prev.compositions],
       gardenBlooms: bloom ? [bloom, ...prev.gardenBlooms] : prev.gardenBlooms,
       settings: nextSettings,
     };
     stateRef.current = nextState;
     setState(nextState);
+    if (chatEffortRes) {
+      setClientNow(now);
+    }
     if (bloom) {
       setPendingSpecialBlooms((prevQueue) => [...prevQueue, bloom]);
     }
@@ -3695,6 +3725,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ];
     if (bloom) {
       mutations.push({ id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom });
+    }
+    if (chatEffortRes) {
+      mutations.push(
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_effort",
+          effort: chatEffortRes.dailyEffort,
+        },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_garden_active",
+          active: chatEffortRes.gardenActive,
+        },
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["study_calendar"],
+        }
+      );
     }
     if (!isChat) {
       mutations.push({

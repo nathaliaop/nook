@@ -455,13 +455,16 @@ function pluralizeUnit(noun: string, count: number): string {
 export const SHORT_READ_EFFORT_POINTS = 150;
 /** Watching a Desk Watch video awards +150 pts (1/4 of a 600-pt plant stage), capped once per day. */
 export const WATCH_VIDEO_EFFORT_POINTS = 150;
+/** Completing a Desk Voice Chat awards +150 pts (1/4 of a 600-pt plant stage), up to 2/week. */
+export const VOICE_CHAT_EFFORT_POINTS = 150;
 
 export function getExerciseEffortPoints(
-  type: ExerciseType | "essay" | "short_read" | "watch_video"
+  type: ExerciseType | "essay" | "short_read" | "watch_video" | "voice_chat"
 ): number {
   if (type === "essay") return DAILY_EFFORT_TARGET;
   if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
   if (type === "watch_video") return WATCH_VIDEO_EFFORT_POINTS;
+  if (type === "voice_chat") return VOICE_CHAT_EFFORT_POINTS;
   if (
     type === "kanji" ||
     type === "cloze" ||
@@ -509,7 +512,7 @@ export interface EffortUpdateResult {
 export function applyStudyEffort(
   currentDaily: DailyEffortState,
   currentActive: GardenActiveState,
-  exerciseType: ExerciseType | "essay" | "short_read" | "watch_video",
+  exerciseType: ExerciseType | "essay" | "short_read" | "watch_video" | "voice_chat",
   now: Date = new Date(),
   options?: {
     language?: Language;
@@ -532,7 +535,9 @@ export function applyStudyEffort(
       : 1;
   const delta = Math.round(getExerciseEffortPoints(exerciseType) * effortBoost);
   const isSeparateImmersionBonus =
-    exerciseType === "short_read" || exerciseType === "watch_video";
+    exerciseType === "short_read" ||
+    exerciseType === "watch_video" ||
+    exerciseType === "voice_chat";
   const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
   const effectiveDelta =
     isSeparateImmersionBonus || options?.uncappedPlantWatering
@@ -628,10 +633,8 @@ export function applyStudyEffort(
 export const MILESTONE_ONLY_SPECIES: ReadonlySet<BotanicalSpeciesId> = new Set<BotanicalSpeciesId>([
   "bamboo",
   "moss",
-  "hydrangea",
   "olive",
   "grapevine",
-  "mimosa",
 ]);
 
 export function getDailySeedSpeciesByLanguage(
@@ -875,6 +878,22 @@ export function countWeeklyCalendarActivities(
   return { reads, watches };
 }
 
+export function countWeeklyCompletedChats(
+  compositions: Array<{ prompt: string; essayText: string; createdAt: string }>,
+  todayIso: string
+): number {
+  const weekStartIso = startOfIsoWeekIsoDate(todayIso);
+  let count = 0;
+  for (const comp of compositions) {
+    if (!isCompletedChatEntry(comp)) continue;
+    const compDate = todayIsoDate(new Date(comp.createdAt));
+    if (compDate >= weekStartIso && compDate <= todayIso) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function getMilestoneSpecies(
   language: Language,
   kind: "lesson" | "essay" | "chat"
@@ -890,10 +909,10 @@ export function getMilestoneSpecies(
 }
 
 /**
- * Determine whether saving a new Essay or Chat earns a rare cumulative per-language
+ * Determine whether saving a new Essay earns a rare cumulative per-language
  * Greenhouse milestone bloom (no Monday reset):
  * - Essays: every 3 essays in that language scoring >= 60 -> Moss Bowl (JP) / Grapevine (FR).
- * - Chats: every 15 completed chats in that language -> Hydrangea (JP) / Mimosa (FR).
+ * - Chats now award weekly active-plant growth (+150 pts, up to 2/week) instead of a special bloom.
  */
 export function shouldAwardCompositionMilestoneBloom(params: {
   newComp: {
@@ -917,17 +936,6 @@ export function shouldAwardCompositionMilestoneBloom(params: {
     c.accuracyScore ?? c.grading?.accuracyScore ?? 0;
 
   if (newComp.prompt.startsWith("[Chat] ")) {
-    if (!isCompletedChatEntry(newComp)) return null;
-    const priorLangChats = priorCompositions.filter(
-      (c) => c.language === lang && isCompletedChatEntry(c)
-    ).length;
-    const totalLangChats = priorLangChats + 1;
-    if (totalLangChats % CHAT_BLOOM_GOAL === 0) {
-      return {
-        speciesId: getMilestoneSpecies(lang, "chat"),
-        reason: `Chat Milestone (${lang})`,
-      };
-    }
     return null;
   }
 

@@ -8,6 +8,7 @@ import {
   condenseGardenBlooms,
   countChatUserTurns,
   countWeeklyCalendarActivities,
+  countWeeklyCompletedChats,
   DAILY_EFFORT_TARGET,
   ESSAY_BLOOM_GOAL,
   ESSAY_BLOOM_MIN_SCORE,
@@ -28,6 +29,7 @@ import {
   shouldAwardCompositionMilestoneBloom,
   STAGE_LABELS,
   startOfIsoWeekIsoDate,
+  VOICE_CHAT_EFFORT_POINTS,
   WATCH_VIDEO_EFFORT_POINTS,
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
@@ -567,15 +569,20 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
     ).toBe("Conquistada ao concluir D2 U4 L1.");
   });
 
-  it("keeps milestone species exclusive from daily seeds and awards cumulative per-language essay (3x 60+) and chat (15x) blooms", () => {
+  it("keeps lesson/essay milestone species exclusive, includes Hydrangea & Mimosa in daily seeds, and treats Chat as weekly plant growth", () => {
     expect(ESSAY_BLOOM_MIN_SCORE).toBe(60);
     expect(ESSAY_BLOOM_GOAL).toBe(3);
     expect(CHAT_BLOOM_GOAL).toBe(15);
+    expect(WEEKLY_CHAT_GOAL).toBe(2);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(150);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(150);
 
     const dailyJp = getDailySeedSpeciesByLanguage("JP");
     const dailyFr = getDailySeedSpeciesByLanguage("FR");
-    expect(dailyJp).toHaveLength(5);
-    expect(dailyFr).toHaveLength(5);
+    expect(dailyJp).toHaveLength(6);
+    expect(dailyFr).toHaveLength(6);
+    expect(dailyJp).toContain("hydrangea");
+    expect(dailyFr).toContain("mimosa");
     for (const id of [...dailyJp, ...dailyFr]) {
       expect(MILESTONE_ONLY_SPECIES.has(id)).toBe(false);
     }
@@ -632,41 +639,37 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
       })
     ).toEqual({ speciesId: "moss", reason: "Essay Milestone (JP)" });
 
-    // Chats: 15 completed chats per language (4+ user turns), independent across JP and FR
-    const fullChat = (language: "JP" | "FR") => ({
+    // Chats no longer award a special milestone bloom; they water the active plant up to 2/week
+    const fullChat = (language: "JP" | "FR", createdAt = "2026-12-14T15:00:00Z") => ({
       language,
       prompt: "[Chat] Weekend",
       essayText: "nook: Q1\nYou: A1\nnook: Q2\nYou: A2\nnook: Q3\nYou: A3\nnook: Q4\nYou: A4",
+      createdAt,
     });
-    const shortChat = (language: "JP" | "FR") => ({
+    const shortChat = (language: "JP" | "FR", createdAt = "2026-12-14T15:00:00Z") => ({
       language,
       prompt: "[Chat] Short",
       essayText: "nook: Q1\nYou: A1\nnook: Q2\nYou: A2",
+      createdAt,
     });
-    const fourteenJpChats = Array.from({ length: 14 }, () => fullChat("JP"));
-    const fiveFrChats = Array.from({ length: 5 }, () => fullChat("FR"));
-
-    // Early-ended chat does not trigger 15th milestone
-    expect(
-      shouldAwardCompositionMilestoneBloom({
-        newComp: shortChat("JP"),
-        priorCompositions: fourteenJpChats,
-      })
-    ).toBeNull();
-    // 15th JP chat awards Hydrangea even with FR chats mixed in
     expect(
       shouldAwardCompositionMilestoneBloom({
         newComp: fullChat("JP"),
-        priorCompositions: [...fourteenJpChats, ...fiveFrChats],
+        priorCompositions: Array.from({ length: 14 }, () => fullChat("JP")),
       })
-    ).toEqual({ speciesId: "hydrangea", reason: "Chat Milestone (JP)" });
-    // 15th FR chat awards Mimosa
+    ).toBeNull();
+
     expect(
-      shouldAwardCompositionMilestoneBloom({
-        newComp: fullChat("FR"),
-        priorCompositions: Array.from({ length: 14 }, () => fullChat("FR")),
-      })
-    ).toEqual({ speciesId: "mimosa", reason: "Chat Milestone (FR)" });
+      countWeeklyCompletedChats(
+        [
+          fullChat("JP", "2026-12-13T15:00:00Z"), // Sunday previous week
+          fullChat("JP", "2026-12-14T15:00:00Z"), // Monday this week
+          shortChat("FR", "2026-12-14T16:00:00Z"), // too few turns
+          fullChat("FR", "2026-12-15T15:00:00Z"), // Tuesday this week
+        ],
+        "2026-12-15"
+      )
+    ).toBe(2);
   });
 
   it("counts weekly readings and videos within the current Monday-Sunday ISO week", () => {
