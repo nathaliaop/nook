@@ -78,16 +78,16 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "bkb-1", track: "bkb", language: "JP", sortOrder: 1, code: "L1", title: "Pictographs I (日・月・木・山・川・田・人・口・車・門)" },
 
   // ==================== Kana (Hiragana H1–H5 & Katakana K1–K5) ====================
-  { id: "kana-k5", track: "kana", language: "JP", sortOrder: 10, code: "K5", title: "ラ リ ル レ ロ ワ ヲ ン" },
-  { id: "kana-k4", track: "kana", language: "JP", sortOrder: 9, code: "K4", title: "マ ミ ム メ モ ヤ ユ ヨ" },
-  { id: "kana-k3", track: "kana", language: "JP", sortOrder: 8, code: "K3", title: "ナ ニ ヌ ネ ノ ハ ヒ フ ヘ ホ" },
-  { id: "kana-k2", track: "kana", language: "JP", sortOrder: 7, code: "K2", title: "サ シ ス セ ソ タ チ ツ テ ト" },
-  { id: "kana-k1", track: "kana", language: "JP", sortOrder: 6, code: "K1", title: "ア イ ウ エ オ カ キ ク ケ コ" },
-  { id: "kana-h5", track: "kana", language: "JP", sortOrder: 5, code: "H5", title: "ら り る れ ろ わ を ん" },
-  { id: "kana-h4", track: "kana", language: "JP", sortOrder: 4, code: "H4", title: "ま み む め も や ゆ よ" },
-  { id: "kana-h3", track: "kana", language: "JP", sortOrder: 3, code: "H3", title: "な に ぬ ね の は ひ ふ へ ほ" },
-  { id: "kana-h2", track: "kana", language: "JP", sortOrder: 2, code: "H2", title: "さ し す せ そ た ち つ て と" },
-  { id: "kana-h1", track: "kana", language: "JP", sortOrder: 1, code: "H1", title: "あ い う え お か き く け こ" },
+  { id: "kana-k5", track: "kana", language: "JP", sortOrder: 10, code: "K5", title: "ラ and ワ families, ン (ラ・リ・ル・レ・ロ・ワ・ヲ・ン)" },
+  { id: "kana-k4", track: "kana", language: "JP", sortOrder: 9, code: "K4", title: "マ and ヤ families (マ・ミ・ム・メ・モ・ヤ・ユ・ヨ)" },
+  { id: "kana-k3", track: "kana", language: "JP", sortOrder: 8, code: "K3", title: "ナ and ハ families (ナ・ニ・ヌ・ネ・ノ・ハ・ヒ・フ・ヘ・ホ)" },
+  { id: "kana-k2", track: "kana", language: "JP", sortOrder: 7, code: "K2", title: "サ and タ families (サ・シ・ス・セ・ソ・タ・チ・ツ・テ・ト)" },
+  { id: "kana-k1", track: "kana", language: "JP", sortOrder: 6, code: "K1", title: "ア and カ families (ア・イ・ウ・エ・オ・カ・キ・ク・ケ・コ)" },
+  { id: "kana-h5", track: "kana", language: "JP", sortOrder: 5, code: "H5", title: "ら and わ families, ん (ら・り・る・れ・ろ・わ・を・ん)" },
+  { id: "kana-h4", track: "kana", language: "JP", sortOrder: 4, code: "H4", title: "ま and や families (ま・み・む・め・も・や・ゆ・よ)" },
+  { id: "kana-h3", track: "kana", language: "JP", sortOrder: 3, code: "H3", title: "な and は families (な・に・ぬ・ね・の・は・ひ・ふ・へ・ほ)" },
+  { id: "kana-h2", track: "kana", language: "JP", sortOrder: 2, code: "H2", title: "さ and た families (さ・し・す・せ・そ・た・ち・つ・て・と)" },
+  { id: "kana-h1", track: "kana", language: "JP", sortOrder: 1, code: "H1", title: "あ and か families (あ・い・う・え・お・か・き・く・け・こ)" },
 
   // ==================== Défi 1–3 (A1 → B1) ====================
   { id: "defi-3-9", track: "defi", language: "FR", sortOrder: 39, code: "Défi 3 U9", title: "Êtres différents (conditionnel passé, hypothèse au passé, nécessité, avant que/après que, n’importe qui/quoi)" },
