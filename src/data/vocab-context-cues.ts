@@ -107,7 +107,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   // 取る / とる (pass/take vs take a holiday vs rob/steal)
   "mnn-14-v-to-take-pass-to-some-8": "塩を取る",
   "mnn-31-v-take-a-holiday-day-o-3": "休みを取る",
-  "mnn-37-v-to-rob-steal-8": "財布を盗られる",
+  "mnn-37-v-to-rob-steal-8": "財布をとられる",
 
   // ひく / 引く (catch a cold vs pull)
   "mnn-32-v-catch-a-cold-9": "風邪を引く",
@@ -117,7 +117,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-11-v-to-take-time-cost-mo-2": "時間がかかる",
 
   // Polysemous 2nd-Edition L34-L50 verbs
-  "mnn-34-v-sasu": "傘を差す",
+  "mnn-34-v-sasu": "傘をさす",
   "mnn-36-v-au-accident-2ed": "事故に遭う",
   "mnn-37-v-yakeru-37-2ed": "うちが焼ける",
   "mnn-38-v-tsuku-lie-2ed": "うそをつく",
@@ -125,7 +125,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-40-v-appear-on-exam-2ed": "問題が出る",
   "mnn-42-v-be-paid-bonus-2ed": "ボーナスが出る",
   "mnn-46-v-mnn-46-v-yakeru-2ed": "パンが焼ける",
-  "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶を淹れる",
+  "mnn-50-v-mnn-50-v-ireru-brew-2ed": "お茶をいれる",
 
   // あと〜 (~ left, in ~ more vs あとで later)
   "mnn-33-v-left-in-more-38": "あと五分",
@@ -150,7 +150,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-29-v-wipe-16": "テーブルを拭く",
   "mnn-17-v-a-cold-33": "風邪を引く",
   "mnn-50-v-to-be-humble-equivalen-2": "ここにおります",
-  "mnn-43-v-to-run-out-be-used-up-8": "お金が無くなる",
+  "mnn-43-v-to-run-out-be-used-up-8": "お金がなくなる",
   "mnn-30-v-hang-2": "壁に絵を掛ける",
   "mnn-38-v-to-lock-with-a-key-7": "かぎを掛ける",
   "mnn-49-v-to-sit-on-a-chair-3": "いすに掛ける",
