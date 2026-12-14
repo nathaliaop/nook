@@ -234,13 +234,9 @@ export function KanjiCanvas({
     if (res.passed) {
       setFreestylePassed(true);
       setFeedback(
-        guidedUsed
-          ? locale === "pt"
-            ? "Ótimo traçado. Conta como erro porque o guia foi usado neste cartão."
-            : "Clean match. Counts as a miss because the guide was used on this card."
-          : locale === "pt"
-            ? "Ótimo traçado: ordem e direção certinhas."
-            : "Clean match: stroke order and direction verified."
+        locale === "pt"
+          ? "Ótimo traçado: ordem e direção certinhas."
+          : "Clean match: stroke order and direction verified."
       );
     } else {
       setFreestylePassed(false);
