@@ -203,6 +203,10 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
     expect(classifyJpVerbDrillItem({ prompt: "来ます → て-form" })).toBe("kuru");
     expect(classifyJpVerbDrillItem({ prompt: "勉強します → て-form" })).toBe("suru");
     expect(classifyJpVerbDrillItem({ prompt: "います → て-form" })).toBe("group2");
+    expect(classifyJpVerbDrillItem({ prompt: "休みます (polite past negative)" })).toBe("group1");
+    expect(classifyJpVerbDrillItem({ prompt: "高かったです → Plain form" })).toBeNull();
+    expect(classifyJpVerbDrillItem({ prompt: "安くないです → Plain form" })).toBeNull();
+    expect(classifyJpVerbDrillItem({ prompt: "忙しくなかったです → Plain form" })).toBeNull();
 
     const jpVerbPools = ["mnn-14:0", "mnn-17:0", "mnn-20:0", "mnn-27:0", "mnn-33:0", "mnn-48:0"];
     for (const key of jpVerbPools) {

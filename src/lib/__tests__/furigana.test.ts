@@ -325,6 +325,12 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("あと十分で入学式が始まります。")).toContain("十分[じゅっぷん]で");
     expect(fmt("ここで十分ほど休ませていただけませんか。")).toContain("十分[じゅっぷん]ほど");
     expect(fmt("私の家は駅から歩いて十分です。")).toContain("歩いて十分[あるいてじゅっぷん]です");
+    expect(fmt("もし明日雨が降っても、駅の中のイベントなので中止になりませんよ。")).toContain(
+      "明日[あした]雨[あめ]が降[ふ]っても、駅[えき]の中[なか]のイベント"
+    );
+    expect(fmt("本日はお忙しい中、お時間をいただきありがとうございます。")).toContain(
+      "お忙[いそが]しい中[なか]、"
+    );
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

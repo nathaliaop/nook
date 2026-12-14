@@ -1178,7 +1178,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         writeCachedCloudUser(info);
         setCloudUser(info);
         cloudUserRef.current = info;
-        void syncDownForUser(client, info);
+        void syncDownForUser(client, info).finally(() => {
+          if (active) setCloudSyncReady(true);
+        });
       } else {
         const offline = typeof navigator !== "undefined" && !navigator.onLine;
         if (event === "INITIAL_SESSION" && offline) {
@@ -1187,6 +1189,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setCloudUser(fallbackUser);
             cloudUserRef.current = fallbackUser;
             setSyncStatus("offline");
+            setCloudSyncReady(true);
             return;
           }
         }
@@ -1197,6 +1200,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudUserRef.current = null;
         setSyncStatus("local");
         setSyncError(null);
+        setCloudSyncReady(true);
       }
     });
 
@@ -1578,6 +1582,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     clearCachedCloudUser();
     cloudUserRef.current = null;
     setCloudUser(null);
+    setCloudSyncReady(true);
     await client.auth.signOut();
     await clearOfflineMutations().catch(() => {
       // Ignore IndexedDB errors on sign-out
@@ -3896,6 +3901,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
+      const hasMatchingEntryInTodayCalendar = Boolean(
+        prevState.settings.studyCalendar?.[today]?.activities?.some(
+          (a) => a.id === entryId || a.id.startsWith(`${entryId}:ch:`)
+        )
+      );
       const canAwardDailyPip =
         completed &&
         Boolean(rewardLanguage) &&
@@ -3944,7 +3954,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   kind: "upsert_settings" as const,
                   settings: nextSettings,
                   columns: ["study_calendar"],
-                  ...(!completed && alreadyInTodayCalendar
+                  ...(!completed && hasMatchingEntryInTodayCalendar
                     ? { replaceStudyCalendarDate: today }
                     : {}),
                 },

@@ -232,7 +232,7 @@ const JP_GROUP2_RE =
   /(食べる|食べま|見る|見ま|起きる|起きま|寝る|寝ま|止める|止めま|ほめる|ほめま|教える|教えま|開ける|開けま|閉める|閉めま|借りる|借りま|(?:^|[\s・])(?:いる|いま)|覚える|覚えま|忘れる|忘れま|考える|考えま|調べる|調べま|答える|答えま|捨てる|捨てま|変える|変えま|届ける|届けま|続ける|続けま|出かける|出かけま|晴れる|晴れま|遅れる|遅れま|育てる|育てま|掛ける|掛けま|決める|決めま|迎える|迎えま|集める|集めま|降りる|降りま|浴びる|浴びま|着る|着ま|過ぎる|過ぎま)/;
 
 const JP_ADJ_RE =
-  /^(高い|安い|いい|広い|暖かい|おいしい|細かい|忙しい|うれしい|長い|重い|大きい|静か|きれい|有名|複雑|雨|医者|休み|火事|健康)/;
+  /^(高い|安い|いい|広い|暖かい|おいしい|細かい|忙しい|うれしい|長い|重い|大きい|静か|きれい|有名|複雑|雨|医者|休み(?![まみむめも])|火事|健康)/;
 
 export type JpVerbDrillGroup = "kuru" | "suru" | "group2" | "group1";
 
@@ -244,12 +244,13 @@ export function classifyJpVerbDrillItem(item: {
   const hint = item.hint ?? "";
   if (!prompt || JP_ADJ_RE.test(prompt)) return null;
   const head = prompt.split(/[→(]/)[0].trim();
+  if (/(?:です|(?<!ません)でした|じゃない|ではない)$/.test(head)) return null;
   if (/^(?:来[るま]|くる|きま|.+来[るま])/.test(head)) return "kuru";
   if (/^(?:する|しま|.+[を\s](?:する|しま)|[\u4E00-\u9FFF\u30A1-\u30FF]{2,}(?:する|しま))/.test(head)) {
     return "suru";
   }
   if (/group\s*2|ichidan/i.test(hint) || JP_GROUP2_RE.test(head)) return "group2";
-  if (/(ます|ません|ました|[うくぐすつぬぶむる](\s|→|\(|$))/.test(prompt)) {
+  if (/(?:ます|ません|ました|ませんでした|[うくぐすつぬぶむる])$/.test(head)) {
     return "group1";
   }
   return null;
