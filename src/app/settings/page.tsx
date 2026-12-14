@@ -419,7 +419,28 @@ export default function SettingsPage() {
     setPendingRestore(null);
 
     try {
-      const text = await file.text();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const isGzip =
+        (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) ||
+        file.name.toLowerCase().endsWith(".gz");
+      let text: string;
+      if (isGzip) {
+        if (typeof DecompressionStream !== "function") {
+          setBackupError(
+            isPt
+              ? "Este navegador não suporta arquivos .gz compactados. Descompacte o arquivo primeiro."
+              : "This browser cannot decompress .gz files directly. Unzip the file first."
+          );
+          return;
+        }
+        const decompressedStream = new Blob([bytes])
+          .stream()
+          .pipeThrough(new DecompressionStream("gzip"));
+        text = await new Response(decompressedStream).text();
+      } else {
+        text = new TextDecoder("utf-8").decode(bytes);
+      }
+
       const parsed = parseBackupPayload(text, buildDefaultState(new Date()), uiLocale);
       if (!parsed.ok) {
         setBackupError(parsed.error);
@@ -1049,7 +1070,7 @@ export default function SettingsPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept=".json,application/json"
+                      accept=".json,.gz,application/json,application/gzip,application/x-gzip"
                       onChange={handleSelectBackupFile}
                       className="hidden"
                     />
@@ -1183,7 +1204,7 @@ export default function SettingsPage() {
                           }}
                           className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
                         >
-                          {isPt ? "Escolher arquivo .json…" : "Upload .json file…"}
+                          {isPt ? "Escolher arquivo .json / .gz…" : "Upload .json / .gz file…"}
                         </button>
                         <button
                           type="button"

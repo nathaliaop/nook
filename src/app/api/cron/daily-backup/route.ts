@@ -6,6 +6,7 @@ import {
   computeBackupEmailSummary,
   isWeeklyEmailBackupDay,
   sendBackupEmailViaResend,
+  sendBackupFailureAlertEmail,
 } from "@/lib/backup-email";
 import { NOOK_TIMEZONE, todayIsoDate } from "@/lib/fsrs";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
@@ -95,9 +96,14 @@ export async function GET(req: Request) {
   const errors: Array<{ userId: string; step: string; error: string }> = [];
 
   for (const user of users) {
+    const isAdminUser = Boolean(
+      user.email && isEmailAdmin(user.email, process.env.ADMIN_EMAILS)
+    );
+    let isPt = false;
     try {
       const payload = await fetchCloudBackupPayload(admin, user.id, now);
       if (!payload) continue;
+      isPt = payload.state.settings.uiLocale === "pt";
 
       const summary: BackupSummary = {
         exportedAt: payload.exportedAt,
@@ -112,12 +118,7 @@ export async function GET(req: Request) {
       await upsertCloudDailyBackup(admin, user.id, backupDate, payload, summary, now);
       backedUpCount += 1;
 
-      if (
-        shouldEmailAdmins &&
-        user.email &&
-        isEmailAdmin(user.email, process.env.ADMIN_EMAILS)
-      ) {
-        const isPt = payload.state.settings.uiLocale === "pt";
+      if (shouldEmailAdmins && isAdminUser && user.email) {
         const emailRes = await sendBackupEmailViaResend({
           toEmail: user.email,
           isPt,
@@ -130,14 +131,31 @@ export async function GET(req: Request) {
           emailedCount += 1;
         } else {
           errors.push({ userId: user.id, step: "email", error: emailRes.error });
+          await sendBackupFailureAlertEmail({
+            toEmail: user.email,
+            isPt,
+            step: "email",
+            reason: emailRes.error,
+            now,
+          }).catch(() => {});
         }
       }
     } catch (err) {
+      const reason = err instanceof Error ? err.message : "Unknown backup error";
       errors.push({
         userId: user.id,
         step: "snapshot",
-        error: err instanceof Error ? err.message : "Unknown backup error",
+        error: reason,
       });
+      if (shouldEmailAdmins && isAdminUser && user.email) {
+        await sendBackupFailureAlertEmail({
+          toEmail: user.email,
+          isPt,
+          step: "snapshot",
+          reason,
+          now,
+        }).catch(() => {});
+      }
     }
   }
 

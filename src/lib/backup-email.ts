@@ -1,9 +1,102 @@
+import { gzipSync } from "node:zlib";
 import type { NookBackupFile } from "@/lib/backup";
 import { NOOK_EMAIL_ICON_BASE64 } from "@/lib/email-icon-base64";
 import { getLocalDayOfWeek } from "@/lib/doc-sync-schedule";
 import { NOOK_TIMEZONE } from "@/lib/fsrs";
 
 export const MAX_BACKUP_EMAIL_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
+
+export type PreparedBackupAttachment =
+  | {
+      ok: true;
+      filename: string;
+      contentType: "application/json" | "application/gzip";
+      base64: string;
+      byteLength: number;
+      mode: "raw" | "compact" | "gzip";
+    }
+  | {
+      ok: false;
+      status: 400;
+      error: string;
+    };
+
+/**
+ * Prepare a backup payload for email attachment:
+ * 1. Keep raw JSON if <= maxBytes.
+ * 2. Otherwise try compact JSON (no indentation) if it fits <= maxBytes.
+ * 3. Otherwise gzip-compress to .json.gz if <= maxBytes.
+ */
+export function prepareBackupEmailAttachment(params: {
+  filename: string;
+  content: string;
+  isPt: boolean;
+  maxBytes?: number;
+}): PreparedBackupAttachment {
+  const { filename, content, isPt } = params;
+  const maxBytes = params.maxBytes ?? MAX_BACKUP_EMAIL_BYTES;
+
+  if (!content) {
+    return {
+      ok: false,
+      status: 400,
+      error: isPt
+        ? "Arquivo de backup inválido ou vazio."
+        : "Backup payload is empty or invalid.",
+    };
+  }
+
+  const rawBuf = Buffer.from(content, "utf-8");
+  if (rawBuf.byteLength <= maxBytes) {
+    return {
+      ok: true,
+      filename,
+      contentType: "application/json",
+      base64: rawBuf.toString("base64"),
+      byteLength: rawBuf.byteLength,
+      mode: "raw",
+    };
+  }
+
+  let compactStr = content;
+  try {
+    compactStr = JSON.stringify(JSON.parse(content));
+    const compactBuf = Buffer.from(compactStr, "utf-8");
+    if (compactBuf.byteLength <= maxBytes) {
+      return {
+        ok: true,
+        filename,
+        contentType: "application/json",
+        base64: compactBuf.toString("base64"),
+        byteLength: compactBuf.byteLength,
+        mode: "compact",
+      };
+    }
+  } catch {
+    // Not valid JSON; fall through to gzip of raw string.
+  }
+
+  const gzipped = gzipSync(Buffer.from(compactStr, "utf-8"), { level: 9 });
+  if (gzipped.byteLength <= maxBytes) {
+    const gzFilename = filename.endsWith(".gz") ? filename : `${filename}.gz`;
+    return {
+      ok: true,
+      filename: gzFilename,
+      contentType: "application/gzip",
+      base64: gzipped.toString("base64"),
+      byteLength: gzipped.byteLength,
+      mode: "gzip",
+    };
+  }
+
+  return {
+    ok: false,
+    status: 400,
+    error: isPt
+      ? "Arquivo de backup grande demais mesmo compactado."
+      : "Backup payload is too large even after compression.",
+  };
+}
 
 /** Fixed daily cloud backup UTC hour (06:00 UTC = 03:00 BRT). */
 export const DAILY_CLOUD_BACKUP_UTC_HOUR = 6;
@@ -216,14 +309,9 @@ export async function sendBackupEmailViaResend(params: {
     };
   }
 
-  if (!content || Buffer.byteLength(content, "utf-8") > MAX_BACKUP_EMAIL_BYTES) {
-    return {
-      ok: false,
-      status: 400,
-      error: isPt
-        ? "Arquivo de backup inválido ou grande demais."
-        : "Backup payload is empty or too large.",
-    };
+  const prepared = prepareBackupEmailAttachment({ filename, content, isPt });
+  if (!prepared.ok) {
+    return prepared;
   }
 
   const dateLabel = new Intl.DateTimeFormat(isPt ? "pt-BR" : "en-US", {
@@ -241,7 +329,12 @@ export async function sendBackupEmailViaResend(params: {
     ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nConversas por voz: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
     : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nVoice chats: ${summary.voiceChats}\nReadings: ${summary.reads}\nVideos: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
 
-  const html = buildBackupEmailHtml({ isPt, dateLabel, filename, summary });
+  const html = buildBackupEmailHtml({
+    isPt,
+    dateLabel,
+    filename: prepared.filename,
+    summary,
+  });
   const fromEmail =
     process.env.BACKUP_FROM_EMAIL?.trim() || "nook <onboarding@resend.dev>";
 
@@ -260,9 +353,9 @@ export async function sendBackupEmailViaResend(params: {
         html,
         attachments: [
           {
-            filename,
-            content: Buffer.from(content, "utf-8").toString("base64"),
-            content_type: "application/json",
+            filename: prepared.filename,
+            content: prepared.base64,
+            content_type: prepared.contentType,
           },
           {
             filename: "nook-icon.png",
@@ -298,5 +391,116 @@ export async function sendBackupEmailViaResend(params: {
         ? "Erro de conexão ao enviar o e-mail. Tente novamente."
         : "Network error while sending the email. Please try again.",
     };
+  }
+}
+
+/**
+ * Intentionally avoids the words "nook backup" / "Backup do nook" (and even "backup")
+ * so failure alerts always land in the primary Gmail inbox even if a user's filter
+ * was saved without quotes.
+ */
+export function buildBackupFailureAlertSubject(isPt: boolean, dateLabel: string): string {
+  return isPt
+    ? `Ação necessária: falha no envio semanal do nook (${dateLabel})`
+    : `Action needed: nook weekly snapshot failed (${dateLabel})`;
+}
+
+export async function sendBackupFailureAlertEmail(params: {
+  toEmail: string;
+  isPt: boolean;
+  step: "snapshot" | "email";
+  reason: string;
+  now?: Date;
+}): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const { toEmail, isPt, step, reason } = params;
+  const now = params.now ?? new Date();
+
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (!resendKey) {
+    return { ok: false, status: 503, error: "RESEND_API_KEY is not configured." };
+  }
+
+  const dateLabel = new Intl.DateTimeFormat(isPt ? "pt-BR" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: NOOK_TIMEZONE,
+  }).format(now);
+
+  const subject = buildBackupFailureAlertSubject(isPt, dateLabel);
+  const stepLabel =
+    step === "snapshot"
+      ? isPt
+        ? "cópia na nuvem"
+        : "cloud snapshot"
+      : isPt
+        ? "envio semanal por e-mail"
+        : "weekly email delivery";
+  const safeReason = reason.trim().slice(0, 400) || (isPt ? "Erro desconhecido" : "Unknown error");
+
+  const text = isPt
+    ? `O envio semanal automático do nook (${dateLabel}) falhou na etapa de ${stepLabel}.\n\nDetalhes: ${safeReason}\n\nVocê pode exportar uma cópia manualmente em nook -> Configurações -> Backup -> Exportar.`
+    : `Your automated weekly nook snapshot (${dateLabel}) failed during the ${stepLabel} step.\n\nDetails: ${safeReason}\n\nYou can export a copy manually in nook -> Settings -> Backup -> Export.`;
+
+  const html = `<!DOCTYPE html>
+<html lang="${isPt ? "pt-BR" : "en"}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f5f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2922;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:460px;margin:0 auto;">
+    <tr>
+      <td style="background-color:#ffffff;border:1px solid #e4e2da;border-radius:16px;padding:24px;">
+        <div style="font-size:15px;font-weight:600;color:#991b1b;margin-bottom:8px;">
+          ${escapeHtml(subject)}
+        </div>
+        <p style="margin:0 0 14px 0;font-size:13px;line-height:1.55;color:#5c655f;">
+          ${escapeHtml(
+            isPt
+              ? `A rotina semanal do nook falhou na etapa de ${stepLabel}.`
+              : `The weekly nook job failed during the ${stepLabel} step.`
+          )}
+        </p>
+        <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#7f1d1d;word-break:break-word;">
+          ${escapeHtml(safeReason)}
+        </div>
+        <div style="font-size:12px;color:#6f7872;line-height:1.5;">
+          ${escapeHtml(
+            isPt
+              ? "Abra nook -> Configurações -> Backup -> Exportar para salvar uma cópia manualmente."
+              : "Open nook -> Settings -> Backup -> Export to save a copy manually."
+          )}
+        </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const fromEmail =
+    process.env.BACKUP_FROM_EMAIL?.trim() || "nook <onboarding@resend.dev>";
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        subject,
+        text,
+        html,
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, status: 502, error: `Alert email failed (${res.status})` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 502, error: "Network error while sending alert email." };
   }
 }

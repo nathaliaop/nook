@@ -1,9 +1,12 @@
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { createBackupPayload } from "@/lib/backup";
 import {
+  buildBackupFailureAlertSubject,
   computeBackupEmailSummary,
   formatDailyCloudBackupLocalTime,
   isWeeklyEmailBackupDay,
+  prepareBackupEmailAttachment,
 } from "@/lib/backup-email";
 import type { NookStoreState } from "@/types/nook";
 
@@ -114,5 +117,87 @@ describe("backup-email helpers", () => {
       reads: 2,
       watches: 1,
     });
+  });
+
+  it("keeps raw JSON under limit, compacts when pretty JSON exceeds limit, and gzips when compact still exceeds limit", () => {
+    const data = {
+      version: 1,
+      app: "nook",
+      items: Array.from({ length: 80 }, (_, i) => ({
+        id: `item-${i}`,
+        prompt: "食べる (たべる) — to eat",
+        notes: "Repeated study history payload for compression test",
+      })),
+    };
+    const pretty = JSON.stringify(data, null, 2);
+    const compact = JSON.stringify(data);
+    const prettyBytes = Buffer.byteLength(pretty, "utf-8");
+    const compactBytes = Buffer.byteLength(compact, "utf-8");
+
+    // 1. Fits raw
+    const rawRes = prepareBackupEmailAttachment({
+      filename: "nook-backup-2026-12-20.json",
+      content: pretty,
+      isPt: false,
+      maxBytes: prettyBytes + 100,
+    });
+    expect(rawRes.ok).toBe(true);
+    if (rawRes.ok) {
+      expect(rawRes.mode).toBe("raw");
+      expect(rawRes.filename).toBe("nook-backup-2026-12-20.json");
+      expect(rawRes.contentType).toBe("application/json");
+    }
+
+    // 2. Pretty exceeds limit, compact fits
+    const compactRes = prepareBackupEmailAttachment({
+      filename: "nook-backup-2026-12-20.json",
+      content: pretty,
+      isPt: false,
+      maxBytes: compactBytes + 10,
+    });
+    expect(compactRes.ok).toBe(true);
+    if (compactRes.ok) {
+      expect(compactRes.mode).toBe("compact");
+      expect(compactRes.filename).toBe("nook-backup-2026-12-20.json");
+      expect(compactRes.contentType).toBe("application/json");
+      expect(JSON.parse(Buffer.from(compactRes.base64, "base64").toString("utf-8"))).toEqual(data);
+    }
+
+    // 3. Compact still exceeds limit -> gzipped .json.gz round-trips losslessly
+    const gzipRes = prepareBackupEmailAttachment({
+      filename: "nook-backup-2026-12-20.json",
+      content: pretty,
+      isPt: false,
+      maxBytes: compactBytes - 100,
+    });
+    expect(gzipRes.ok).toBe(true);
+    if (gzipRes.ok) {
+      expect(gzipRes.mode).toBe("gzip");
+      expect(gzipRes.filename).toBe("nook-backup-2026-12-20.json.gz");
+      expect(gzipRes.contentType).toBe("application/gzip");
+      const unzipped = gunzipSync(Buffer.from(gzipRes.base64, "base64")).toString("utf-8");
+      expect(JSON.parse(unzipped)).toEqual(data);
+    }
+
+    // 4. Even gzipped exceeds tiny limit -> clean 400 error
+    const tooBig = prepareBackupEmailAttachment({
+      filename: "nook-backup-2026-12-20.json",
+      content: pretty,
+      isPt: false,
+      maxBytes: 32,
+    });
+    expect(tooBig.ok).toBe(false);
+  });
+
+  it("uses failure alert subjects that never match the nook backup Gmail filter", () => {
+    const en = buildBackupFailureAlertSubject(false, "Dec 20, 2026").toLowerCase();
+    const pt = buildBackupFailureAlertSubject(true, "20 de dez. de 2026").toLowerCase();
+
+    for (const subj of [en, pt]) {
+      expect(subj).not.toContain("nook backup");
+      expect(subj).not.toContain("backup do nook");
+      // Also avoid the word "backup" entirely so even an unquoted Gmail filter never catches it
+      expect(subj).not.toContain("backup");
+    }
   });
 });
