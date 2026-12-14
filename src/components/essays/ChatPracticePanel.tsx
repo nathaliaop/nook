@@ -67,6 +67,13 @@ function shortGrammarTag(targetGrammar?: string): string | null {
   return part || null;
 }
 
+function stripGrammarTagPrefix(targetGrammar?: string): string | null {
+  if (!targetGrammar) return null;
+  const colonIdx = targetGrammar.indexOf(":");
+  const body = colonIdx >= 0 ? targetGrammar.slice(colonIdx + 1).trim() : targetGrammar.trim();
+  return body || null;
+}
+
 const JP_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
   {
@@ -1528,6 +1535,9 @@ export function ChatPracticePanel({
           {visibleTopics.map((topic) => {
             const displayTitle = isPt && topic.titlePt ? topic.titlePt : topic.title;
             const displaySubtitle = isPt && topic.subtitlePt ? topic.subtitlePt : topic.subtitle;
+            const grammarHeading = stripGrammarTagPrefix(topic.targetGrammar);
+            const cardTitle = grammarHeading ?? displayTitle;
+            const showTopicLine = Boolean(grammarHeading) && topic.category !== "grammar";
             return (
               <button
                 key={topic.title}
@@ -1542,22 +1552,24 @@ export function ChatPracticePanel({
                 }
                 className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[var(--nook-ink)]">{displayTitle}</div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-semibold leading-snug text-[var(--nook-ink)]">
+                    {cardTitle}
+                  </div>
                   {topic.tag && (
                     <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
                       {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] leading-relaxed text-[var(--nook-ink-muted)]">
-                  {displaySubtitle}
-                </div>
-                {topic.targetGrammar && (
-                  <div className="pt-0.5 font-mono text-[10px] text-[var(--nook-ink-subtle)]">
-                    {topic.targetGrammar}
+                {showTopicLine && (
+                  <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                    {displayTitle}
                   </div>
                 )}
+                <div className="text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
+                  {displaySubtitle}
+                </div>
               </button>
             );
           })}
