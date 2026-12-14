@@ -177,7 +177,44 @@ const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
 const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
+const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
+
+function readCachedCloudUser(): CloudUserInfo | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(LAST_CLOUD_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { id?: unknown; email?: unknown };
+    if (typeof parsed.id === "string" && parsed.id.trim().length > 0) {
+      return {
+        id: parsed.id,
+        email: typeof parsed.email === "string" ? parsed.email : null,
+      };
+    }
+  } catch {
+    // Ignore storage read/parse errors
+  }
+  return null;
+}
+
+function writeCachedCloudUser(info: CloudUserInfo): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LAST_CLOUD_USER_KEY, JSON.stringify(info));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function clearCachedCloudUser(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(LAST_CLOUD_USER_KEY);
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 export type DailyPlantGrowths = Partial<
   Record<Language, { fromStage: number; toStage: number }>
@@ -498,6 +535,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
   const cloudWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const localMutationEpochRef = useRef<number>(0);
+  const authEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
   const [dailyNewCards, setDailyNewCards] = useState<{
@@ -1065,13 +1103,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     supabaseRef.current = client;
 
     let active = true;
+    const bootAuthEpoch = authEpochRef.current;
 
     client.auth
       .getUser()
       .then(async ({ data, error }) => {
-        if (!active) return;
+        if (!active || authEpochRef.current !== bootAuthEpoch) return;
         if (data.user) {
           const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
+          writeCachedCloudUser(info);
           setCloudUser(info);
           cloudUserRef.current = info;
           void syncDownForUser(client, info).finally(() => {
@@ -1079,52 +1119,80 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           });
           return;
         }
+        const isOfflineNow = typeof navigator !== "undefined" && !navigator.onLine;
         const isOfflineOrNetworkErr =
-          (typeof navigator !== "undefined" && !navigator.onLine) ||
+          isOfflineNow ||
           error?.name === "AuthRetryableFetchError" ||
           error?.status === 0;
         if (isOfflineOrNetworkErr) {
-          // When offline, getUser() cannot reach /auth/v1/user and resolves with user: null.
-          // Fall back to the cached cookie session so offline mutations still enqueue in IndexedDB.
+          // When offline (especially >1h after the JWT expires), both getUser() and getSession()
+          // can return null. Fall back to the cached session or LAST_CLOUD_USER_KEY so offline
+          // mutations still enqueue in IndexedDB and replay cleanly on reconnect.
           const { data: sessionData } = await client.auth.getSession().catch(() => ({
             data: { session: null },
           }));
-          if (!active) return;
-          const cachedUser = sessionData?.session?.user;
-          if (cachedUser) {
-            const info: CloudUserInfo = { id: cachedUser.id, email: cachedUser.email ?? null };
-            setCloudUser(info);
-            cloudUserRef.current = info;
-            setSyncStatus("offline");
+          if (!active || authEpochRef.current !== bootAuthEpoch) return;
+          const cachedSessionUser = sessionData?.session?.user;
+          const fallbackUser: CloudUserInfo | null = cachedSessionUser
+            ? { id: cachedSessionUser.id, email: cachedSessionUser.email ?? null }
+            : readCachedCloudUser();
+          if (fallbackUser) {
+            setCloudUser(fallbackUser);
+            cloudUserRef.current = fallbackUser;
+            if (typeof navigator !== "undefined" && !navigator.onLine) {
+              setSyncStatus("offline");
+            }
             setCloudSyncReady(true);
             return;
           }
         }
+        clearCachedCloudUser();
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
         setCloudSyncReady(true);
       })
       .catch(() => {
-        if (active) {
+        if (active && authEpochRef.current === bootAuthEpoch) {
           const offline = typeof navigator !== "undefined" && !navigator.onLine;
+          if (offline && !cloudUserRef.current) {
+            const fallbackUser = readCachedCloudUser();
+            if (fallbackUser) {
+              setCloudUser(fallbackUser);
+              cloudUserRef.current = fallbackUser;
+            }
+          }
           setSyncStatus(offline && cloudUserRef.current ? "offline" : "local");
           setCloudSyncReady(true);
         }
       });
 
-    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session?.user) {
+        authEpochRef.current += 1;
         const info: CloudUserInfo = {
           id: session.user.id,
           email: session.user.email ?? null,
         };
+        writeCachedCloudUser(info);
         setCloudUser(info);
         cloudUserRef.current = info;
         void syncDownForUser(client, info);
       } else {
+        const offline = typeof navigator !== "undefined" && !navigator.onLine;
+        if (event === "INITIAL_SESSION" && offline) {
+          const fallbackUser = cloudUserRef.current ?? readCachedCloudUser();
+          if (fallbackUser) {
+            setCloudUser(fallbackUser);
+            cloudUserRef.current = fallbackUser;
+            setSyncStatus("offline");
+            return;
+          }
+        }
+        authEpochRef.current += 1;
         localMutationEpochRef.current += 1;
+        clearCachedCloudUser();
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
@@ -1505,7 +1573,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signOutCloud = useCallback(async () => {
     const client = supabaseRef.current;
     if (!client) return;
+    authEpochRef.current += 1;
     localMutationEpochRef.current += 1;
+    clearCachedCloudUser();
     cloudUserRef.current = null;
     setCloudUser(null);
     await client.auth.signOut();
@@ -3678,16 +3748,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         weeklyBefore.watches < WEEKLY_WATCH_GOAL;
 
       if (!canAwardDailyWatch || !language) {
-        const nextSettings: UserSettings = {
-          ...prevState.settings,
-          studyCalendar: nextCalendar,
-        };
-        const nextState: NookStoreState = {
-          ...prevState,
-          settings: nextSettings,
-        };
-        stateRef.current = nextState;
-        setState(nextState);
+        const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
+        const nextSettings: UserSettings = calendarChanged
+          ? { ...prevState.settings, studyCalendar: nextCalendar }
+          : prevState.settings;
+        if (calendarChanged) {
+          const nextState: NookStoreState = {
+            ...prevState,
+            settings: nextSettings,
+          };
+          stateRef.current = nextState;
+          setState(nextState);
+        }
 
         persistCloudMutations([
           {
@@ -3696,14 +3768,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_reading_progress",
             progress: next,
           },
-          {
-            id: createUuid(),
-            createdAt: nowIso,
-            kind: "upsert_settings",
-            settings: nextSettings,
-            columns: ["study_calendar"],
-            ...(!completed ? { replaceStudyCalendarDate: today } : {}),
-          },
+          ...(calendarChanged
+            ? [
+                {
+                  id: createUuid(),
+                  createdAt: nowIso,
+                  kind: "upsert_settings" as const,
+                  settings: nextSettings,
+                  columns: ["study_calendar"],
+                  ...(!completed && alreadyInTodayCalendar
+                    ? { replaceStudyCalendarDate: today }
+                    : {}),
+                },
+              ]
+            : []),
         ]);
         return;
       }
@@ -3838,16 +3916,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           );
 
       if (!canAwardDailyPip || !rewardLanguage) {
-        const nextSettings: UserSettings = {
-          ...prevState.settings,
-          studyCalendar: nextCalendar,
-        };
-        const nextState: NookStoreState = {
-          ...prevState,
-          settings: nextSettings,
-        };
-        stateRef.current = nextState;
-        setState(nextState);
+        const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
+        const nextSettings: UserSettings = calendarChanged
+          ? { ...prevState.settings, studyCalendar: nextCalendar }
+          : prevState.settings;
+        if (calendarChanged) {
+          const nextState: NookStoreState = {
+            ...prevState,
+            settings: nextSettings,
+          };
+          stateRef.current = nextState;
+          setState(nextState);
+        }
 
         persistCloudMutations([
           {
@@ -3856,14 +3936,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_reading_progress",
             progress: next,
           },
-          {
-            id: createUuid(),
-            createdAt: nowIso,
-            kind: "upsert_settings",
-            settings: nextSettings,
-            columns: ["study_calendar"],
-            ...(!completed ? { replaceStudyCalendarDate: today } : {}),
-          },
+          ...(calendarChanged
+            ? [
+                {
+                  id: createUuid(),
+                  createdAt: nowIso,
+                  kind: "upsert_settings" as const,
+                  settings: nextSettings,
+                  columns: ["study_calendar"],
+                  ...(!completed && alreadyInTodayCalendar
+                    ? { replaceStudyCalendarDate: today }
+                    : {}),
+                },
+              ]
+            : []),
         ]);
         return;
       }
@@ -3980,16 +4066,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           );
 
       if (!canAwardDailyPip || !language) {
-        const nextSettings: UserSettings = {
-          ...prevState.settings,
-          studyCalendar: nextCalendar,
-        };
-        const nextState: NookStoreState = {
-          ...prevState,
-          settings: nextSettings,
-        };
-        stateRef.current = nextState;
-        setState(nextState);
+        const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
+        const nextSettings: UserSettings = calendarChanged
+          ? { ...prevState.settings, studyCalendar: nextCalendar }
+          : prevState.settings;
+        if (calendarChanged) {
+          const nextState: NookStoreState = {
+            ...prevState,
+            settings: nextSettings,
+          };
+          stateRef.current = nextState;
+          setState(nextState);
+        }
         persistCloudMutations([
           {
             id: createUuid(),
@@ -3997,14 +4085,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_reading_progress",
             progress: next,
           },
-          {
-            id: createUuid(),
-            createdAt: nowIso,
-            kind: "upsert_settings",
-            settings: nextSettings,
-            columns: ["study_calendar"],
-            ...(!markingRead ? { replaceStudyCalendarDate: today } : {}),
-          },
+          ...(calendarChanged
+            ? [
+                {
+                  id: createUuid(),
+                  createdAt: nowIso,
+                  kind: "upsert_settings" as const,
+                  settings: nextSettings,
+                  columns: ["study_calendar"],
+                  ...(!markingRead && alreadyInTodayCalendar
+                    ? { replaceStudyCalendarDate: today }
+                    : {}),
+                },
+              ]
+            : []),
         ]);
         return;
       }

@@ -196,6 +196,14 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
   });
 
   it("guarantees JP Quick Drill verb rounds include kuru, suru, Group 2, and Group 1", () => {
+    expect(classifyJpVerbDrillItem({ prompt: "書きます → て-form" })).toBe("group1");
+    expect(classifyJpVerbDrillItem({ prompt: "行きます → て-form" })).toBe("group1");
+    expect(classifyJpVerbDrillItem({ prompt: "話します → て-form" })).toBe("group1");
+    expect(classifyJpVerbDrillItem({ prompt: "買います → て-form" })).toBe("group1");
+    expect(classifyJpVerbDrillItem({ prompt: "来ます → て-form" })).toBe("kuru");
+    expect(classifyJpVerbDrillItem({ prompt: "勉強します → て-form" })).toBe("suru");
+    expect(classifyJpVerbDrillItem({ prompt: "います → て-form" })).toBe("group2");
+
     const jpVerbPools = ["mnn-14:0", "mnn-17:0", "mnn-20:0", "mnn-27:0", "mnn-33:0", "mnn-48:0"];
     for (const key of jpVerbPools) {
       const pool = FORMATION_DRILLS[key];

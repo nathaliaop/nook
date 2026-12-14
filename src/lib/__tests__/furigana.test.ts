@@ -316,6 +316,15 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       "東[ひがし]の方[ほう]へ十分[じゅっぷん]くらい"
     );
     expect(fmt("部屋の中までうるさいです。")).toContain("中[なか]まで");
+    expect(fmt("銀行でお金を降ろします。")).toContain("降[お]ろします");
+    expect(fmt("四十分ぐらいかかります。")).toContain("四十分[よんじゅっぷん]ぐらい");
+    expect(fmt("毎日三十分くらい運動したほうがいいですよ。")).toContain(
+      "毎日[まいにち]三十分[さんじゅっぷん]くらい"
+    );
+    expect(fmt("毎朝十分間、チームでミーティングを行います。")).toContain("十分間[じゅっぷんかん]");
+    expect(fmt("あと十分で入学式が始まります。")).toContain("十分[じゅっぷん]で");
+    expect(fmt("ここで十分ほど休ませていただけませんか。")).toContain("十分[じゅっぷん]ほど");
+    expect(fmt("私の家は駅から歩いて十分です。")).toContain("歩いて十分[あるいてじゅっぷん]です");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {
