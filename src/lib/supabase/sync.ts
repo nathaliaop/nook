@@ -5,6 +5,8 @@ import type { KoreaderClientCard } from "@/lib/koreader-study";
 import {
   createBackupPayload,
   type BackupSummary,
+  type DocSyncCursorBackup,
+  type DocSyncCursorKind,
   type NookBackupFile,
 } from "@/lib/backup";
 import { DAILY_CLOUD_BACKUP_RETENTION_DAYS } from "@/lib/backup-email";
@@ -308,6 +310,7 @@ export interface LocalReadingSnapshot {
   customReadings: GradedReadingItem[];
   customVideos?: WatchVideoItem[];
   koreaderCards?: KoreaderClientCard[];
+  docSyncCursors?: DocSyncCursorBackup[];
 }
 
 export interface CloudLoadResult {
@@ -1266,6 +1269,22 @@ export async function syncRestoredBackupToCloud(
       if (error && !isMissingRelationError(error)) {
         throw error;
       }
+    }
+  }
+
+  if (restoredReading?.docSyncCursors && restoredReading.docSyncCursors.length > 0) {
+    const cursorRows = restoredReading.docSyncCursors.map((c) => ({
+      user_id: userId,
+      doc_id: c.doc_id,
+      doc_kind: c.doc_kind,
+      synced_block_hashes: c.synced_block_hashes,
+      last_synced_at: c.last_synced_at,
+    }));
+    const { error } = await supabase
+      .from("doc_sync_cursors")
+      .upsert(cursorRows, { onConflict: "user_id,doc_id" });
+    if (error && !isMissingRelationError(error)) {
+      throw error;
     }
   }
 }
@@ -2275,7 +2294,7 @@ export async function fetchCloudBackupPayload(
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
     supabase
       .from("doc_sync_cursors")
-      .select("synced_block_hashes, last_synced_at")
+      .select("doc_id, doc_kind, synced_block_hashes, last_synced_at")
       .eq("user_id", userId),
     supabase
       .from("user_reading_progress")
@@ -2594,12 +2613,61 @@ export async function fetchCloudBackupPayload(
       throw err;
     });
 
+  const docSyncCursors = normalizeDocSyncCursorRows(docCursorsRes.data);
+
   return createBackupPayload(state, now, {
     readingProgress,
     customReadings,
     customVideos,
     koreaderCards,
+    docSyncCursors: docSyncCursors.length > 0 ? docSyncCursors : undefined,
   });
+}
+
+function normalizeDocSyncCursorRows(
+  rows: ReadonlyArray<Record<string, unknown>> | null | undefined
+): DocSyncCursorBackup[] {
+  if (!rows || rows.length === 0) return [];
+  const validDocKinds = new Set<DocSyncCursorKind>([
+    "fr_teacher",
+    "jp_teacher",
+    "jp_personal",
+    "fr_personal",
+    "jp_archived",
+  ]);
+  const out: DocSyncCursorBackup[] = [];
+  for (const r of rows) {
+    if (
+      r &&
+      typeof r.doc_id === "string" &&
+      r.doc_id.trim().length > 0 &&
+      typeof r.doc_kind === "string" &&
+      validDocKinds.has(r.doc_kind as DocSyncCursorKind)
+    ) {
+      out.push({
+        doc_id: r.doc_id.trim(),
+        doc_kind: r.doc_kind as DocSyncCursorKind,
+        synced_block_hashes: r.synced_block_hashes ?? [],
+        last_synced_at: typeof r.last_synced_at === "string" ? r.last_synced_at : null,
+      });
+    }
+  }
+  return out;
+}
+
+export async function fetchDocSyncCursors(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<DocSyncCursorBackup[]> {
+  const { data, error } = await supabase
+    .from("doc_sync_cursors")
+    .select("doc_id, doc_kind, synced_block_hashes, last_synced_at")
+    .eq("user_id", userId);
+  if (error) {
+    if (isMissingRelationError(error)) return [];
+    throw error;
+  }
+  return normalizeDocSyncCursorRows(data as ReadonlyArray<Record<string, unknown>> | null);
 }
 
 export async function listCloudDailyBackups(

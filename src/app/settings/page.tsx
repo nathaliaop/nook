@@ -11,6 +11,7 @@ import {
   formatBackupFilename,
   parseBackupPayload,
   type BackupSummary,
+  type DocSyncCursorBackup,
 } from "@/lib/backup";
 import { formatDailyCloudBackupLocalTime } from "@/lib/backup-email";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
@@ -24,6 +25,7 @@ import {
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   fetchCloudDailyBackupPayload,
+  fetchDocSyncCursors,
   listCloudDailyBackups,
   type CloudDailyBackupMeta,
 } from "@/lib/supabase/sync";
@@ -95,6 +97,7 @@ export default function SettingsPage() {
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
+    docSyncCursors?: DocSyncCursorBackup[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [emailingBackup, setEmailingBackup] = useState(false);
@@ -170,16 +173,30 @@ export default function SettingsPage() {
     };
   }, [hydrated, supabaseReady, cloudUser?.id]);
 
-  const handleDownloadBackup = () => {
+  const loadOptionalDocSyncCursors = async (): Promise<DocSyncCursorBackup[] | undefined> => {
+    if (!cloudUser?.id) return undefined;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return undefined;
+    try {
+      const cursors = await fetchDocSyncCursors(supabase, cloudUser.id);
+      return cursors.length > 0 ? cursors : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const handleDownloadBackup = async () => {
     setBackupError(null);
     setBackupNotice(null);
     const now = new Date();
     const filename = formatBackupFilename(now);
+    const docSyncCursors = await loadOptionalDocSyncCursors();
     const payload = createBackupPayload(state, now, {
       readingProgress,
       customReadings,
       customVideos,
       koreaderCards,
+      docSyncCursors,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -204,11 +221,13 @@ export default function SettingsPage() {
     try {
       const now = new Date();
       const filename = formatBackupFilename(now);
+      const docSyncCursors = await loadOptionalDocSyncCursors();
       const payload = createBackupPayload(state, now, {
         readingProgress,
         customReadings,
         customVideos,
         koreaderCards,
+        docSyncCursors,
       });
       let calendarReads = 0;
       let calendarWatches = 0;
@@ -318,6 +337,7 @@ export default function SettingsPage() {
       customReadings: parsed.customReadings,
       customVideos: parsed.customVideos,
       koreaderCards: parsed.koreaderCards,
+      docSyncCursors: parsed.docSyncCursors,
     });
   };
 
@@ -398,6 +418,7 @@ export default function SettingsPage() {
         customReadings: parsed.customReadings,
         customVideos: parsed.customVideos,
         koreaderCards: parsed.koreaderCards,
+        docSyncCursors: parsed.docSyncCursors,
       });
     } catch {
       setBackupError(
@@ -453,6 +474,7 @@ export default function SettingsPage() {
         customReadings: parsed.customReadings,
         customVideos: parsed.customVideos,
         koreaderCards: parsed.koreaderCards,
+        docSyncCursors: parsed.docSyncCursors,
       });
     } catch {
       setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
@@ -470,6 +492,7 @@ export default function SettingsPage() {
         customReadings: pendingRestore.customReadings,
         customVideos: pendingRestore.customVideos,
         koreaderCards: pendingRestore.koreaderCards,
+        docSyncCursors: pendingRestore.docSyncCursors,
       });
       setBackupNotice(
         cloudUser

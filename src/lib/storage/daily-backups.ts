@@ -4,6 +4,7 @@ import type { KoreaderClientCard } from "@/lib/koreader-study";
 import {
   createBackupPayload,
   type BackupSummary,
+  type DocSyncCursorBackup,
   type NookBackupFile,
 } from "@/lib/backup";
 import { todayIsoDate } from "@/lib/fsrs";
@@ -66,6 +67,7 @@ export async function saveDailyBackupSnapshot(
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
+    docSyncCursors?: DocSyncCursorBackup[];
   },
   now: Date = new Date()
 ): Promise<DailyBackupRecord> {

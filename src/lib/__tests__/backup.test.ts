@@ -239,4 +239,38 @@ describe("JSON Backup & Restore", () => {
     expect(parsed.koreaderCards?.[0].language_locked).toBe(true);
     expect(parsed.koreaderCards?.[0].context?.example).toBe("La gloire est souvent éphémère.");
   });
+
+  it("round-trips doc_sync_cursors and filters out invalid doc kinds", () => {
+    const sample = makeSampleState();
+    const payload = createBackupPayload(sample, new Date("2026-12-14T06:00:00Z"), {
+      docSyncCursors: [
+        {
+          doc_id: "gdoc-jp-123",
+          doc_kind: "jp_teacher",
+          synced_block_hashes: { hashes: ["h1", "h2"], items: [] },
+          last_synced_at: "2026-12-14T03:00:00Z",
+        },
+      ],
+    });
+    const raw = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+    (raw.docSyncCursors as unknown[]).push({
+      doc_id: "bad-doc",
+      doc_kind: "not_a_real_kind",
+      synced_block_hashes: [],
+      last_synced_at: null,
+    });
+
+    const parsed = parseBackupPayload(JSON.stringify(raw), makeSampleState());
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.docSyncCursors).toEqual([
+      {
+        doc_id: "gdoc-jp-123",
+        doc_kind: "jp_teacher",
+        synced_block_hashes: { hashes: ["h1", "h2"], items: [] },
+        last_synced_at: "2026-12-14T03:00:00Z",
+      },
+    ]);
+  });
 });

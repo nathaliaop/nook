@@ -33,6 +33,20 @@ import type {
   UserSettings,
 } from "@/types/nook";
 
+export type DocSyncCursorKind =
+  | "fr_teacher"
+  | "jp_teacher"
+  | "jp_personal"
+  | "fr_personal"
+  | "jp_archived";
+
+export interface DocSyncCursorBackup {
+  doc_id: string;
+  doc_kind: DocSyncCursorKind;
+  synced_block_hashes: unknown;
+  last_synced_at: string | null;
+}
+
 export interface NookBackupFile {
   version: 1;
   app: "nook";
@@ -42,6 +56,7 @@ export interface NookBackupFile {
   customReadings?: GradedReadingItem[];
   customVideos?: WatchVideoItem[];
   koreaderCards?: KoreaderClientCard[];
+  docSyncCursors?: DocSyncCursorBackup[];
 }
 
 export interface BackupSummary {
@@ -61,6 +76,7 @@ export type ParseBackupResult =
       customReadings?: GradedReadingItem[];
       customVideos?: WatchVideoItem[];
       koreaderCards?: KoreaderClientCard[];
+      docSyncCursors?: DocSyncCursorBackup[];
     }
   | { ok: false; error: string };
 
@@ -76,6 +92,7 @@ export function createBackupPayload(
     customReadings?: GradedReadingItem[];
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
+    docSyncCursors?: DocSyncCursorBackup[];
   }
 ): NookBackupFile {
   return {
@@ -88,6 +105,9 @@ export function createBackupPayload(
     ...(reading?.customVideos ? { customVideos: reading.customVideos } : {}),
     ...(reading?.koreaderCards && reading.koreaderCards.length > 0
       ? { koreaderCards: reading.koreaderCards }
+      : {}),
+    ...(reading?.docSyncCursors && reading.docSyncCursors.length > 0
+      ? { docSyncCursors: reading.docSyncCursors }
       : {}),
   };
 }
@@ -479,6 +499,36 @@ export function parseBackupPayload(
         })
     : undefined;
 
+  const VALID_DOC_KINDS = new Set<DocSyncCursorKind>([
+    "fr_teacher",
+    "jp_teacher",
+    "jp_personal",
+    "fr_personal",
+    "jp_archived",
+  ]);
+  const docSyncCursors: DocSyncCursorBackup[] | undefined = Array.isArray(parsed.docSyncCursors)
+    ? parsed.docSyncCursors
+        .filter(
+          (row): row is Record<string, unknown> =>
+            isRecord(row) &&
+            typeof row.doc_id === "string" &&
+            row.doc_id.trim().length > 0 &&
+            typeof row.doc_kind === "string" &&
+            VALID_DOC_KINDS.has(row.doc_kind as DocSyncCursorKind) &&
+            (Array.isArray(row.synced_block_hashes) || isRecord(row.synced_block_hashes))
+        )
+        .map((row) => ({
+          doc_id: (row.doc_id as string).trim(),
+          doc_kind: row.doc_kind as DocSyncCursorKind,
+          synced_block_hashes: row.synced_block_hashes,
+          last_synced_at:
+            typeof row.last_synced_at === "string" &&
+            !Number.isNaN(Date.parse(row.last_synced_at))
+              ? row.last_synced_at
+              : null,
+        }))
+    : undefined;
+
   const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
 
   return {
@@ -497,6 +547,7 @@ export function parseBackupPayload(
     ...(customReadings ? { customReadings } : {}),
     ...(customVideos ? { customVideos } : {}),
     ...(koreaderCards && koreaderCards.length > 0 ? { koreaderCards } : {}),
+    ...(docSyncCursors && docSyncCursors.length > 0 ? { docSyncCursors } : {}),
     summary: {
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,

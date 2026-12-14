@@ -4568,7 +4568,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         reading?.readingProgress ||
         reading?.customReadings ||
         reading?.customVideos ||
-        reading?.koreaderCards
+        reading?.koreaderCards ||
+        reading?.docSyncCursors
       ) {
         const nextProgress = reading.readingProgress ?? readingProgressRef.current;
         const nextCustom = reading.customReadings ?? customReadingsRef.current;
@@ -4605,6 +4606,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           customVideos: nextVideos,
           ...(reading.koreaderCards && reading.koreaderCards.length > 0
             ? { koreaderCards: reading.koreaderCards }
+            : {}),
+          ...(reading.docSyncCursors && reading.docSyncCursors.length > 0
+            ? { docSyncCursors: reading.docSyncCursors }
             : {}),
         };
       }
