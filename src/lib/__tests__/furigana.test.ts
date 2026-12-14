@@ -386,6 +386,20 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("店がいつ開くかわかりません。")).toContain("開[あ]くか");
     expect(fmt("その店は開いていますか。")).toContain("開[あ]いていますか");
     expect(fmt("開いています (あいています)")).toContain("開[あ]いています");
+    expect(fmt("熱々の麺")).toContain("熱々[あつあつ]");
+    expect(fmt("工事現場の入り口に看板が立っています。")).toContain("入り口[いりぐち]");
+    expect(fmt("電車にぎりぎり間に合いました。")).toContain("間に合[まにあ]いました");
+    expect(fmt("あっという間に海へ")).toContain("あっという間[ま]に");
+    expect(fmt("みんなで大笑いしました。")).toContain("大笑い[おおわらい]");
+    expect(fmt("正しい数字を表に書き込んでください。")).toContain("表に書[ひょうにか]き");
+    expect(fmt("費用を計算するために表を作りました。")).toContain("表[ひょう]を作[つく]りました");
+    expect(fmt("封筒の表に相手の住所を書きます。")).toContain("表[おもて]に");
+    expect(fmt("クッキーを十焼きました。")).toContain("十焼[とおや]きました");
+    expect(fmt("新しいことばを十覚えました。")).toContain("十覚[とおおぼ]えました");
+    expect(fmt("Intransitive pair: 下りる (おりる, to get off).")).not.toContain("下[くだ]");
+    expect(fmt("何キロあるか")).toContain("何[なん]キロ");
+    expect(fmt("木漏れ日を浴びる")).toContain("木漏れ日[こもれび]");
+    expect(fmt("図書館の手描きノート")).toContain("手描き[てがき]");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

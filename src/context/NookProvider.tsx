@@ -2693,11 +2693,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const editItem = (itemId: string, front: string, meaning: string) => {
     clearRepUndo();
+    const now = new Date();
     const prev = stateRef.current;
     const existing =
       prev.reviewStates[itemId] ??
       createInitialReviewState(itemId, {
         isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
+        now,
       });
     const nextRev: ReviewState = {
       ...existing,
@@ -2708,12 +2710,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
     };
     stateRef.current = nextState;
+    setClientNow(now);
     setState(nextState);
 
     persistCloudMutations([
       {
         id: createUuid(),
-        createdAt: new Date().toISOString(),
+        createdAt: now.toISOString(),
         kind: "upsert_reviews",
         reviews: [nextRev],
       },

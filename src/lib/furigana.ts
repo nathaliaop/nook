@@ -1270,7 +1270,24 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["表す", "表", "あらわ"],
   ["表し", "表", "あらわ"],
   ["表さ", "表", "あらわ"],
+  ["表を", "表", "ひょう"],
+  ["表に書", "表に書", "ひょうにか"],
   ["小ぎつね", "小", "こ"],
+  ["熱々", "熱々", "あつあつ"],
+  ["入り口", "入り口", "いりぐち"],
+  ["間に合", "間に合", "まにあ"],
+  ["あっという間に", "間", "ま"],
+  ["大笑い", "大笑い", "おおわらい"],
+  ["十焼", "十焼", "とおや"],
+  ["十覚", "十覚", "とおおぼ"],
+  ["下りる", "下", "お"],
+  ["下りて", "下", "お"],
+  ["下りた", "下", "お"],
+  ["下りな", "下", "お"],
+  ["下りま", "下", "お"],
+  ["何キロ", "何", "なん"],
+  ["木漏れ日", "木漏れ日", "こもれび"],
+  ["手描き", "手描き", "てがき"],
   ["何と", "何", "なん"],
   ["何の", "何", "なん"],
   ["自動", "自動", "じどう"],
@@ -1665,6 +1682,7 @@ function annotatePlainJapaneseText(
       !isAllowedSuffixOrCounter &&
       (KANJI_CHAR_RE.test(prevChar) ||
         DIGIT_CHAR_RE.test(prevChar) ||
+        nextChar === "々" ||
         (KANJI_CHAR_RE.test(nextChar) && !nextStartsOkuriganaWord));
 
     let matched: DictEntry | null = null;
