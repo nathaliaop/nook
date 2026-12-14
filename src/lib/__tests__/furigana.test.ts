@@ -354,6 +354,21 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("毎日漢字を十個覚えます。")).toContain("十個[じゅっこ]");
     expect(fmt("家から駅まで十分かかります。")).toContain("十分[じゅっぷん]かかります");
     expect(fmt("箱は大・中・小の三種類があります。")).toContain("中[ちゅう]");
+    expect(fmt("今月の二十日に大阪へ行きます。")).toContain("二十日[はつか]");
+    expect(fmt("十五日に大阪へ行きます。")).toContain("十五日[じゅうごにち]");
+    expect(fmt("毎月二十五日に会社から給料が出ます。")).toContain("二十五日[にじゅうごにち]");
+    expect(fmt("暇な時に音楽を聞きます。")).toContain("時[とき]に");
+    expect(fmt("フランクリンは「時は金なり」と言いました。")).toContain("時[とき]は金[かね]なり");
+    expect(fmt("地図の上で駅の場所を指して教えてくれました。")).toContain("指[さ]して");
+    expect(fmt("わたしはブラジル人です。")).toContain("ブラジル人[じん]");
+    expect(fmt("先生はイギリス人です。")).toContain("イギリス人[じん]");
+    expect(fmt("イベントは十月十二日（土）に開かれます。")).toContain("（土[ど]）");
+    expect(fmt("電車が止まって、ドアが開きました。")).toContain("ドアが開[あ]きました");
+    expect(fmt("このドアに触ると、自動で開きます。")).toContain("自動[じどう]で開[あ]きます");
+    expect(fmt("銀行は朝九時に開きます。")).toContain("九時[くじ]に開[あ]きます");
+    expect(fmt("週末に自宅で料理教室を開いています。")).toContain("を開[ひら]いています");
+    expect(fmt("先生は会議の時間について、何と言いましたか。")).toContain("何[なん]と");
+    expect(fmt("それは何の本ですか。")).toContain("何[なん]の本[ほん]");
   });
 
   it("hides furigana only on exact mastered nouns and keeps unmastered words sharing a kanji annotated", () => {

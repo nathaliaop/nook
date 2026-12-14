@@ -47,6 +47,8 @@ type OfflineMutationPayload =
 export type OfflineMutation = OfflineMutationPayload & {
   id: string;
   createdAt: string;
+  /** Account ID that created this mutation, preventing cross-account replay */
+  userId?: string;
   /** Strictly monotonic insertion sequence to break same-millisecond createdAt ties */
   seq?: number;
 };

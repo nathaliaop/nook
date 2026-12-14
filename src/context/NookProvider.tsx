@@ -711,6 +711,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let remaining = queued.length;
     for (const mut of queued) {
       if (cloudUserRef.current?.id !== userId) return;
+      if (mut.userId && mut.userId !== userId) {
+        await removeOfflineMutation(mut.id);
+        remaining = Math.max(0, remaining - 1);
+        if (cloudUserRef.current?.id === userId) {
+          setPendingOfflineCount(remaining);
+        }
+        continue;
+      }
       await replayOfflineMutation(client, userId, mut);
       if (cloudUserRef.current?.id !== userId) return;
       await removeOfflineMutation(mut.id);
@@ -732,7 +740,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // swipe-closing the PWA mid-request never drops an in-flight mutation.
       const enqueuePromise = (async () => {
         for (const m of mutations) {
-          await enqueueOfflineMutation(m);
+          await enqueueOfflineMutation({ ...m, userId: m.userId ?? user.id });
         }
       })();
 
@@ -1159,7 +1167,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
+        setSyncError(null);
         setCloudSyncReady(true);
+        void enqueueCloudWork(async () => {
+          if (cloudUserRef.current) return;
+          await clearOfflineMutations().catch(() => {});
+          if (!cloudUserRef.current) setPendingOfflineCount(0);
+        });
       })
       .catch(() => {
         if (active && authEpochRef.current === bootAuthEpoch) {
@@ -1210,6 +1224,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("local");
         setSyncError(null);
         setCloudSyncReady(true);
+        void enqueueCloudWork(async () => {
+          if (cloudUserRef.current) return;
+          await clearOfflineMutations().catch(() => {});
+          if (!cloudUserRef.current) setPendingOfflineCount(0);
+        });
       }
     });
 
