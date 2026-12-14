@@ -123,10 +123,27 @@ describe("FSRS binary scheduler & queue", () => {
     const stats = getUnitMasteryStats("mnn-33", items, reviewStates);
     expect(stats).toEqual({ mastered: 2, rooted: 2, total: 2, isComplete: true });
 
-    // A single Wrong resets sprintRightCount to 0 and increments lapseCount
-    const missed = gradeBinaryReview(reviewStates["item-jp-vocab"], "item-jp-vocab", false, { now });
-    expect(missed.sprintRightCount).toBe(0);
-    expect(missed.lapseCount).toBe(1);
+    // A Wrong on a card that already reached 4/4 keeps it in maintenance (no pips returning)
+    // while still incrementing lapseCount and scheduling FSRS relearning.
+    const missedAfterMastery = gradeBinaryReview(
+      reviewStates["item-jp-vocab"],
+      "item-jp-vocab",
+      false,
+      { now }
+    );
+    expect(missedAfterMastery.sprintRightCount).toBe(SPRINT_MASTERY_THRESHOLD);
+    expect(missedAfterMastery.lapseCount).toBe(1);
+
+    // A Wrong before reaching 4/4 still resets sprintRightCount to 0
+    const twoRight = gradeBinaryReview(
+      gradeBinaryReview(undefined, "item-mid-sprint", true, { now }),
+      "item-mid-sprint",
+      true,
+      { now }
+    );
+    const missedMidSprint = gradeBinaryReview(twoRight, "item-mid-sprint", false, { now });
+    expect(missedMidSprint.sprintRightCount).toBe(0);
+    expect(missedMidSprint.lapseCount).toBe(1);
   });
 
   it("jumps backlog trickle items 30+ days out on first-sight Right", () => {
