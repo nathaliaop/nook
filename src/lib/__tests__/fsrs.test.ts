@@ -1379,12 +1379,12 @@ describe("FSRS binary scheduler & queue", () => {
       dailyStageAwarded: false,
     };
 
-    // 20:59 BRT -> too early
-    const beforeCutoff = new Date("2026-12-06T20:59:00-03:00");
+    // 21:59 BRT -> too early
+    const beforeCutoff = new Date("2026-12-06T21:59:00-03:00");
     expect(canStartTomorrowEarly(doneToday, beforeCutoff, tz)).toBe(false);
 
-    // 21:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
-    const atCutoff = new Date("2026-12-06T21:00:00-03:00");
+    // 22:00 BRT -> unlocked when today is done or when queue is genuinely empty, still blocked when unfinished with cards left
+    const atCutoff = new Date("2026-12-06T22:00:00-03:00");
     expect(canStartTomorrowEarly(doneToday, atCutoff, tz)).toBe(true);
     expect(canStartTomorrowEarly(unfinishedToday, atCutoff, tz)).toBe(false);
     expect(

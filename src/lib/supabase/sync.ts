@@ -338,9 +338,9 @@ export function isMisfiledPreGraceEffortRow(
   const updatedBrtDate = todayIsoDate(updatedAt);
 
   // 1) Row stamped with `calendarToday` while `updated_at` was still on an earlier local day:
-  //    - If written at >= 21:00 on the immediately preceding day, this is a legitimate
+  //    - If written at >= 22:00 on the immediately preceding day, this is a legitimate
   //      "Start tomorrow early" session, NOT a misfiled pre-grace UTC row.
-  //    - Otherwise (e.g. before 21:00 BRT or >1 day earlier), treat as misfiled.
+  //    - Otherwise (e.g. old UTC rollover at 21:00–21:59 BRT or >1 day earlier), treat as misfiled.
   if (updatedBrtDate < calendarToday) {
     const isLegitimateEarlyTomorrow =
       nextIsoDate(updatedBrtDate) === calendarToday &&

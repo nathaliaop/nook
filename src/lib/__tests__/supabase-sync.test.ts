@@ -501,19 +501,19 @@ describe("Supabase cloud sync mappers", () => {
       dailyStageAwarded: true,
     });
 
-    // 5) Misfiled early evening row (before 21:00 BRT): Sunday 20:43 BRT stamped as 2026-11-30 -> heals to fresh 2026-11-30!
+    // 5) Old UTC bug: Sunday 21:43 BRT (2026-11-30T00:43Z) stamped as 2026-11-30 even when 2026-11-29 was also done -> heals to fresh 2026-11-30!
     const utcShiftedEvening = [
       {
         study_date: "2026-11-29",
         effort_points: 300,
         daily_stage_awarded: true,
-        updated_at: "2026-11-28T23:30:00.000Z", // 20:30 BRT on Nov 28
+        updated_at: "2026-11-29T00:30:00.000Z", // 21:30 BRT on Nov 28!
       },
       {
         study_date: "2026-11-30",
         effort_points: 300,
         daily_stage_awarded: true,
-        updated_at: "2026-11-29T23:43:00.000Z", // 20:43 BRT on Nov 29
+        updated_at: "2026-11-30T00:43:00.000Z", // 21:43 BRT on Nov 29!
       },
     ];
     expect(
@@ -525,13 +525,13 @@ describe("Supabase cloud sync mappers", () => {
       dailyStageAwarded: false,
     });
 
-    // 6) Cascaded misfiled row: Saturday 20:30 BRT shifted to 2026-11-29 + Sunday 00:43 BRT shifted to 2026-11-30 -> heals to fresh 2026-11-30!
+    // 6) Cascaded UTC bug: Saturday 21:30 BRT shifted to 2026-11-29 + Sunday 00:43 BRT shifted to 2026-11-30 -> heals to fresh 2026-11-30!
     const cascadedUtc = [
       {
         study_date: "2026-11-29",
         effort_points: 300,
         daily_stage_awarded: true,
-        updated_at: "2026-11-28T23:30:00.000Z", // 20:30 BRT on Nov 28
+        updated_at: "2026-11-29T00:30:00.000Z", // 21:30 BRT on Nov 28
       },
       {
         study_date: "2026-11-30",
@@ -547,7 +547,7 @@ describe("Supabase cloud sync mappers", () => {
       dailyStageAwarded: false,
     });
 
-    // 7) Legitimate Start tomorrow early: Sunday 21:15 BRT (2026-11-30T00:15Z) stamped as 2026-11-30 -> preserved next morning!
+    // 7) Legitimate Start tomorrow early: Sunday 23:15 BRT (2026-11-30T02:15Z) stamped as 2026-11-30 -> preserved next morning!
     const earlyTomorrowRows = [
       {
         study_date: "2026-11-29",
@@ -559,7 +559,7 @@ describe("Supabase cloud sync mappers", () => {
         study_date: "2026-11-30",
         effort_points: 150,
         daily_stage_awarded: false,
-        updated_at: "2026-11-30T00:15:00.000Z", // 21:15 BRT on Nov 29 (Start tomorrow early)
+        updated_at: "2026-11-30T02:15:00.000Z", // 23:15 BRT on Nov 29 (Start tomorrow early)
       },
     ];
     expect(

@@ -245,7 +245,7 @@ export function isCardDueNow(
  *     the next day starts right at 00:00 local midnight.
  *   - Otherwise, the previous calendar day remains open until 04:00 local so late-night study still finishes yesterday.
  */
-export const EARLY_TOMORROW_START_HOUR = 21;
+export const EARLY_TOMORROW_START_HOUR = 22;
 
 export function resolveEffectiveStudyDate(
   currentDaily?: { studyDate?: string; effortPoints?: number; dailyStageAwarded?: boolean } | null,
@@ -275,7 +275,7 @@ export function resolveEffectiveStudyDate(
 }
 
 /**
- * True during the late-evening window (21:00 to 23:59 local time) once today's
+ * True during the late-evening window (22:00 to 23:59 local time) once today's
  * daily study goal is already complete and the user has not yet started tomorrow.
  */
 export function canStartTomorrowEarly(
