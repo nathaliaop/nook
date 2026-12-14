@@ -196,27 +196,58 @@ export function GardenCardStats() {
         ? DAILY_NEW_CARDS_CAP / 2
         : DAILY_NEW_CARDS_CAP;
 
-    // Weekly classes resume Jan 15, 2027: ~35 JP cards/wk (alternating kanji+vocab / grammar)
+    // Holiday break with no weekly classes: Dec 20, 2026 through Jan 5, 2027 (classes resume Jan 6, 2027).
+    // Weekly inflow when classes are running: ~35 JP cards/wk (alternating kanji+vocab / grammar)
     // + ~28.5 FR cards/wk (1 Defi lesson/wk) = ~63.5 cards/wk (~9.07/day).
-    const WEEKLY_CLASSES_START_MS = Date.UTC(2027, 0, 15);
+    const CLASS_BREAK_START_MS = Date.UTC(2026, 11, 20);
+    const CLASS_BREAK_END_MS = Date.UTC(2027, 0, 6);
     const activeHorizonLangs =
       langFilter === "ALL" ? studiedLanguages : [langFilter];
     const weeklyInflowPerDay =
       ((activeHorizonLangs.includes("JP") ? 35 : 0) +
         (activeHorizonLangs.includes("FR") ? 28.5 : 0)) /
       7;
-    const daysBeforeClasses = Math.max(
-      0,
-      Math.ceil((WEEKLY_CLASSES_START_MS - nowMs) / 86_400_000)
-    );
-    const introducedBeforeClasses = daysBeforeClasses * dailyPace;
-    let daysToIntroduce: number;
-    if (unseenCount <= introducedBeforeClasses) {
-      daysToIntroduce = Math.ceil(unseenCount / dailyPace);
-    } else {
-      const remainingAfterBreak = unseenCount - introducedBeforeClasses;
-      const netPace = Math.max(0.5, dailyPace - weeklyInflowPerDay);
-      daysToIntroduce = daysBeforeClasses + Math.ceil(remainingAfterBreak / netPace);
+    const netPace = Math.max(0.5, dailyPace - weeklyInflowPerDay);
+
+    let remaining = unseenCount;
+    let daysToIntroduce = 0;
+
+    // Phase 1: before holiday break (weekly classes active)
+    if (remaining > 0 && nowMs < CLASS_BREAK_START_MS) {
+      const daysBeforeBreak = Math.max(
+        0,
+        Math.ceil((CLASS_BREAK_START_MS - nowMs) / 86_400_000)
+      );
+      const introducedBeforeBreak = daysBeforeBreak * netPace;
+      if (remaining <= introducedBeforeBreak) {
+        daysToIntroduce += Math.ceil(remaining / netPace);
+        remaining = 0;
+      } else {
+        daysToIntroduce += daysBeforeBreak;
+        remaining -= introducedBeforeBreak;
+      }
+    }
+
+    // Phase 2: during holiday break Dec 20 - Jan 5 (no weekly classes)
+    if (remaining > 0 && nowMs < CLASS_BREAK_END_MS) {
+      const breakStart = Math.max(nowMs, CLASS_BREAK_START_MS);
+      const daysInBreak = Math.max(
+        0,
+        Math.ceil((CLASS_BREAK_END_MS - breakStart) / 86_400_000)
+      );
+      const introducedInBreak = daysInBreak * dailyPace;
+      if (remaining <= introducedInBreak) {
+        daysToIntroduce += Math.ceil(remaining / dailyPace);
+        remaining = 0;
+      } else {
+        daysToIntroduce += daysInBreak;
+        remaining -= introducedInBreak;
+      }
+    }
+
+    // Phase 3: Jan 6, 2027 onward (weekly classes resumed)
+    if (remaining > 0) {
+      daysToIntroduce += Math.ceil(remaining / netPace);
     }
 
     const remainingInFlight = Math.max(0, target - masteredCount - unseenCount);
