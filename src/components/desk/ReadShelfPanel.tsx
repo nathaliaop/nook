@@ -29,7 +29,7 @@ import type { ExtractedArticleLanguage } from "@/lib/article-extract";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
-import { isNewStudyItem } from "@/lib/fsrs";
+import { isNewStudyItem, MASTERED_INTERVAL_DAYS } from "@/lib/fsrs";
 import {
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -49,6 +49,7 @@ import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
 
 type WordSource = "stories" | "external" | "notes";
+type WordMemoryStatus = "unreviewed" | "active" | "perennial";
 
 interface UnifiedWordRow {
   id: string;
@@ -58,7 +59,7 @@ interface UnifiedWordRow {
   reading?: string;
   meaning: string;
   subtitle: string;
-  reviewed: boolean;
+  status: WordMemoryStatus;
   canEdit: boolean;
 }
 
@@ -159,6 +160,13 @@ export function ReadShelfPanel() {
 
   const savedWords = useMemo<UnifiedWordRow[]>(() => {
     const rows: UnifiedWordRow[] = [];
+    const resolveStatus = (rev: (typeof state.reviewStates)[string]): WordMemoryStatus => {
+      if (isNewStudyItem(rev)) return "unreviewed";
+      if ((rev?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+        return "perennial";
+      }
+      return "active";
+    };
 
     // 1. Story-mined words (Desk -> Read)
     for (const item of allItems) {
@@ -179,7 +187,7 @@ export function ReadShelfPanel() {
         reading: payload.reading,
         meaning: overrides?.meaning?.trim() || payload.meaning,
         subtitle,
-        reviewed: !isNewStudyItem(rev),
+        status: resolveStatus(rev),
         canEdit: true,
       });
     }
@@ -206,7 +214,7 @@ export function ReadShelfPanel() {
           reading: card.phonetic?.trim() || undefined,
           meaning: overrides?.meaning?.trim() || meaningBase,
           subtitle: card.book?.trim() || "Kindle",
-          reviewed: !isNewStudyItem(rev),
+          status: resolveStatus(rev),
           canEdit: true,
         });
       }
@@ -227,7 +235,7 @@ export function ReadShelfPanel() {
         reading: extracted.reading,
         meaning: overrides?.meaning?.trim() || extracted.meaning,
         subtitle: item.sourceRef?.trim() || (isPt ? "Notas" : "Class notes"),
-        reviewed: !isNewStudyItem(rev),
+        status: resolveStatus(rev),
         canEdit: extracted.canEdit,
       });
     }
@@ -1733,18 +1741,24 @@ export function ReadShelfPanel() {
                                 )}
                               <span
                                 className={`text-[11px] ${
-                                  row.reviewed
+                                  row.status === "perennial"
                                     ? "text-[var(--nook-accent)]"
-                                    : "text-[var(--nook-ink-subtle)]"
+                                    : row.status === "active"
+                                      ? "text-[var(--nook-ink-muted)]"
+                                      : "text-[var(--nook-ink-subtle)]"
                                 }`}
                               >
-                                {row.reviewed
+                                {row.status === "perennial"
                                   ? isPt
-                                    ? "Revisado"
-                                    : "Reviewed"
-                                  : isPt
-                                    ? "Novo"
-                                    : "Unreviewed"}
+                                    ? "Perene"
+                                    : "Perennial"
+                                  : row.status === "active"
+                                    ? isPt
+                                      ? "Ativo"
+                                      : "Active"
+                                    : isPt
+                                      ? "Novo"
+                                      : "Unreviewed"}
                               </span>
                             </div>
                             {row.meaning && (

@@ -924,7 +924,7 @@ export function GardenCardStats() {
               <div className="flex items-center justify-between gap-3 border-t border-[var(--nook-border)] pt-3 text-xs">
                 <div className="min-w-0">
                   <div className="font-medium text-[var(--nook-ink)]">
-                    {isPt ? "Todos dominados" : "All mastered"}
+                    {isPt ? "Todos perenes" : "All perennial"}
                   </div>
                   <div className="text-[11px] text-[var(--nook-ink-muted)]">
                     {isPt ? "Inclui aulas semanais" : "Includes weekly classes"}

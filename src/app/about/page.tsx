@@ -278,8 +278,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Conclusão de lição (todos do Sprint 4× certos)"
-                : "Lesson graduation (all Sprint cards 4× right)"}
+                ? "Domínio de lição (todos do Sprint 4× certos)"
+                : "Lesson mastery (all Sprint cards 4× right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
@@ -289,8 +289,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Domínio de revisão (todos de Manutenção dominados)"
-                : "Backlog mastery (all Maintenance cards mastered)"}
+                ? "Domínio de revisão (todos de Manutenção perenes)"
+                : "Backlog mastery (all Maintenance cards perennial)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
