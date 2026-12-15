@@ -1541,6 +1541,7 @@ export function GradedReaderView({
   const handleFinish = () => {
     stopAudio();
     teardownMp3();
+    setAudioEngine("tts");
     setMp3Time(0);
     setMp3Duration(0);
     setChunkIdx(0);

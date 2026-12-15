@@ -228,26 +228,44 @@ export function getStudyStreamLockTimestamp(
   return null;
 }
 
+function isSameLockObject(
+  raw: StudyStreamLockState | undefined,
+  clean: StudyStreamLockState | undefined
+): boolean {
+  if (raw === clean) return true;
+  if (!raw || !clean) return false;
+  const rawKeys = Object.keys(raw);
+  const cleanKeys = Object.keys(clean);
+  if (rawKeys.length !== cleanKeys.length) return false;
+  return cleanKeys.every(
+    (k) =>
+      raw[k as keyof StudyStreamLockState] === clean[k as keyof StudyStreamLockState]
+  );
+}
+
 export function applyStudyStreamLock(
   current: StudyStreamLockState | undefined,
   activeStudyDate: string,
   scope: LanguageFilter,
   lockedAtMs: number
 ): StudyStreamLockState | undefined {
+  const cleanCurrent = sanitizeStudyStreamLock(current);
+  const canonicalCurrent = isSameLockObject(current, cleanCurrent) ? current : cleanCurrent;
   const ts = Number.isFinite(lockedAtMs) && lockedAtMs > 0 ? Math.floor(lockedAtMs) : 0;
-  if (ts <= 0 || !ISO_DATE_RE.test(activeStudyDate)) return sanitizeStudyStreamLock(current);
-  if (current && current.date > activeStudyDate) return sanitizeStudyStreamLock(current);
+  if (ts <= 0 || !ISO_DATE_RE.test(activeStudyDate)) return canonicalCurrent;
+  if (cleanCurrent && cleanCurrent.date > activeStudyDate) return canonicalCurrent;
   const base =
-    current && current.date === activeStudyDate ? sanitizeStudyStreamLock(current) : undefined;
+    cleanCurrent && cleanCurrent.date === activeStudyDate ? cleanCurrent : undefined;
+  const canonicalBase = base ? canonicalCurrent : undefined;
   if (scope === "ALL") {
-    if (base?.ALL !== undefined && base.ALL <= ts) return current;
+    if (base?.ALL !== undefined && base.ALL <= ts) return canonicalBase;
     const next: StudyStreamLockState = { date: activeStudyDate, ALL: ts };
     if (base?.JP !== undefined && base.JP < ts) next.JP = base.JP;
     if (base?.FR !== undefined && base.FR < ts) next.FR = base.FR;
     return next;
   }
   const existingForLang = base ? getStudyStreamLockTimestamp(base, activeStudyDate, scope) : null;
-  if (existingForLang !== null && existingForLang <= ts) return current;
+  if (existingForLang !== null && existingForLang <= ts) return canonicalBase;
   return {
     ...(base ?? { date: activeStudyDate }),
     [scope]: ts,

@@ -64,6 +64,10 @@ export function ReadShelfPanel() {
   const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  useEffect(() => {
+    cloudUserIdRef.current = cloudUser?.id ?? null;
+  }, [cloudUser?.id]);
 
   const [shelfTab, setShelfTab] = useState<"unread" | "read">("unread");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
@@ -631,6 +635,7 @@ export function ReadShelfPanel() {
   const handleGenerateStory = async () => {
     if (!aiAllowed || generating) return;
     const targetLang = activeComposerLang;
+    const targetUserId = cloudUserIdRef.current;
     generateAbortRef.current?.abort();
     const controller = new AbortController();
     generateAbortRef.current = controller;
@@ -668,7 +673,13 @@ export function ReadShelfPanel() {
           uiLocale: locale,
         }),
       });
-      if (controller.signal.aborted || !mountedRef.current) return;
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as {
         title?: string;
         titleRuby?: string;
@@ -681,7 +692,13 @@ export function ReadShelfPanel() {
         comprehension?: GradedReadingItem["chapters"][number]["comprehension"];
         error?: string;
       };
-      if (controller.signal.aborted || !mountedRef.current) return;
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       if (!res.ok || !data.title || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
         throw new Error(
           data.error ??
@@ -719,7 +736,7 @@ export function ReadShelfPanel() {
         ],
       };
 
-      addCustomReading(created);
+      addCustomReading(created, targetUserId);
       setGenTopic("");
       setAddOpen(false);
       if (
@@ -730,7 +747,13 @@ export function ReadShelfPanel() {
         openStory(created.id, created);
       }
     } catch (err) {
-      if (controller.signal.aborted || !mountedRef.current) return;
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       setComposerError(
         err instanceof Error
           ? err.message

@@ -325,20 +325,68 @@ export function createInitialReviewState(
  * after hydrating from localStorage or JSONB.
  */
 export function hydrateCard(raw: Card): Card {
-  const parsedDue = raw.due instanceof Date ? raw.due : new Date(raw.due);
+  const safeRaw = raw && typeof raw === "object" ? raw : createEmptyCard();
+  const parsedDue = safeRaw.due instanceof Date ? safeRaw.due : new Date(safeRaw.due);
   const due = Number.isFinite(parsedDue.getTime()) ? parsedDue : new Date();
   let lastReview: Date | undefined;
-  if (raw.last_review) {
+  if (safeRaw.last_review) {
     const parsedLast =
-      raw.last_review instanceof Date ? raw.last_review : new Date(raw.last_review);
+      safeRaw.last_review instanceof Date ? safeRaw.last_review : new Date(safeRaw.last_review);
     if (Number.isFinite(parsedLast.getTime())) {
       lastReview = parsedLast;
     }
   }
+  const rawState = Number(safeRaw.state);
+  const state: State =
+    rawState === State.New ||
+    rawState === State.Learning ||
+    rawState === State.Review ||
+    rawState === State.Relearning
+      ? rawState
+      : State.New;
+  const reps = Number.isFinite(Number(safeRaw.reps))
+    ? Math.max(0, Math.floor(Number(safeRaw.reps)))
+    : 0;
+  const lapses = Number.isFinite(Number(safeRaw.lapses))
+    ? Math.max(0, Math.floor(Number(safeRaw.lapses)))
+    : 0;
+  const scheduledDays = Number.isFinite(Number(safeRaw.scheduled_days))
+    ? Math.max(0, Math.floor(Number(safeRaw.scheduled_days)))
+    : 0;
+  const learningSteps = Number.isFinite(Number(safeRaw.learning_steps))
+    ? Math.max(0, Math.floor(Number(safeRaw.learning_steps)))
+    : 0;
+  const rawStability = Number(safeRaw.stability);
+  const rawDifficulty = Number(safeRaw.difficulty);
+  const allowFreshZeroMemory =
+    state === State.New ||
+    (state === State.Learning && reps === 0 && rawStability === 0 && rawDifficulty === 0);
+  const stability = allowFreshZeroMemory
+    ? Number.isFinite(rawStability) && rawStability >= 0
+      ? rawStability
+      : 0
+    : Number.isFinite(rawStability) && rawStability > 0
+      ? rawStability
+      : Math.max(1, scheduledDays);
+  const difficulty = allowFreshZeroMemory
+    ? Number.isFinite(rawDifficulty) && rawDifficulty >= 0 && rawDifficulty <= 10
+      ? rawDifficulty
+      : 0
+    : Number.isFinite(rawDifficulty) && rawDifficulty >= 1 && rawDifficulty <= 10
+      ? rawDifficulty
+      : 5;
+
   return {
-    ...raw,
+    ...safeRaw,
     due,
     last_review: lastReview,
+    state,
+    stability,
+    difficulty,
+    reps,
+    lapses,
+    scheduled_days: scheduledDays,
+    learning_steps: learningSteps,
   };
 }
 

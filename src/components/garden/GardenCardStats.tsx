@@ -168,7 +168,9 @@ export function GardenCardStats() {
     for (const item of textbookItems) {
       if (isStudyStreamExcludedType(item.exerciseType)) continue;
       if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
-      const rev = state.reviewStates[item.id];
+      const rev = Object.hasOwn(state.reviewStates, item.id)
+        ? state.reviewStates[item.id]
+        : undefined;
       const isUnseen = isNewStudyItem(rev);
       if (langFilter !== "ALL" && item.language !== langFilter) {
         if (isUnseen && studiedLanguages.includes(item.language)) {
@@ -301,10 +303,14 @@ export function GardenCardStats() {
     for (const item of textbookItems) {
       if (isStudyStreamExcludedType(item.exerciseType)) continue;
       if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
-      const rev = state.reviewStates[item.id];
+      const rev = Object.hasOwn(state.reviewStates, item.id)
+        ? state.reviewStates[item.id]
+        : undefined;
       const isUnseen = isNewStudyItem(rev);
 
-      const status = defiItemStatus.get(item.id) ?? state.unitStates[item.unitId] ?? "locked";
+      const status =
+        defiItemStatus.get(item.id) ??
+        (Object.hasOwn(state.unitStates, item.unitId) ? state.unitStates[item.unitId] : "locked");
       if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
       if (langFilter !== "ALL" && item.language !== langFilter) {
@@ -505,7 +511,10 @@ export function GardenCardStats() {
         continue;
       }
       total += 1;
-      const isReviewed = !isNewStudyItem(state.reviewStates[card.external_id]);
+      const cardRev = Object.hasOwn(state.reviewStates, card.external_id)
+        ? state.reviewStates[card.external_id]
+        : undefined;
+      const isReviewed = !isNewStudyItem(cardRev);
       if (isReviewed) {
         reviewed += 1;
       }

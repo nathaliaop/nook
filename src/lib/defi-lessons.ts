@@ -924,7 +924,30 @@ export function findDefiSubLessonIndexByLabel(
     }
   }
 
-  // 2. Keyword overlap fallback (using >= 3-char tokens to catch "en", "qui", "que" contexts)
+  // 2. Keyword overlap fallback (using >= 3-char tokens; down-weight generic head-words like "pronoms" so specific terms like "indefinis" win ties)
+  const genericTokens = new Set([
+    "les",
+    "des",
+    "une",
+    "aux",
+    "pour",
+    "avec",
+    "dans",
+    "sur",
+    "par",
+    "plus",
+    "que",
+    "qui",
+    "pronom",
+    "pronoms",
+    "verbe",
+    "verbes",
+    "temps",
+    "forme",
+    "formes",
+    "expression",
+    "exprimer",
+  ]);
   const labelTokens = normLabel.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
   if (labelTokens.length === 0) return null;
 
@@ -938,7 +961,9 @@ export function findDefiSubLessonIndexByLabel(
     );
     let score = 0;
     for (const tok of labelTokens) {
-      if (patTokens.has(tok)) score += 1;
+      if (patTokens.has(tok)) {
+        score += genericTokens.has(tok) ? 0.5 : 2;
+      }
     }
     if (score > bestScore) {
       bestScore = score;

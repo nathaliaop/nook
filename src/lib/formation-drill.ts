@@ -116,23 +116,41 @@ export function checkClozeAnswer(params: {
     });
     if (passed) return { passed: true };
 
+    const matchesSingleParticleSwap = (
+      inputStr: string,
+      candStr: string,
+      typed: string,
+      expectedParticle: string
+    ): boolean => {
+      if (candStr.length !== inputStr.length) return false;
+      let diffCount = 0;
+      for (let k = 0; k < candStr.length; k++) {
+        if (inputStr[k] === candStr[k]) continue;
+        if (inputStr[k] === typed && candStr[k] === expectedParticle) {
+          diffCount++;
+        } else {
+          return false;
+        }
+      }
+      return diffCount > 0;
+    };
+
     for (const trap of JP_PARTICLE_TYPING_TRAPS) {
-      if (!kanaInput.includes(trap.typed)) continue;
+      if (!kanaInput.includes(trap.typed) && !kanaInputKeepChoon.includes(trap.typed)) continue;
       const matchesTrap = candidates.some((cand) => {
         const normCand = normalizeJapanese(cand);
         if (!normCand) return false;
         const candKana = toHiragana(normCand);
-        if (candKana.length !== kanaInput.length) return false;
-        let diffCount = 0;
-        for (let k = 0; k < candKana.length; k++) {
-          if (kanaInput[k] === candKana[k]) continue;
-          if (kanaInput[k] === trap.typed && candKana[k] === trap.expectedParticle) {
-            diffCount++;
-          } else {
-            return false;
-          }
+        if (matchesSingleParticleSwap(kanaInput, candKana, trap.typed, trap.expectedParticle)) {
+          return true;
         }
-        return diffCount > 0;
+        const candKanaKeepChoon = toHiragana(normCand, { convertLongVowelMark: false });
+        return matchesSingleParticleSwap(
+          kanaInputKeepChoon,
+          candKanaKeepChoon,
+          trap.typed,
+          trap.expectedParticle
+        );
       });
       if (matchesTrap) {
         return {

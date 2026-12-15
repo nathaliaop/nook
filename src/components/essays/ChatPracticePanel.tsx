@@ -417,12 +417,15 @@ interface ChatPracticePanelProps {
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
   isSignedIn: boolean;
-  onSaveCompletedChat: (entry: {
-    language: Language;
-    prompt: string;
-    essayText: string;
-    grading: EssayGradingResult;
-  }) => void;
+  onSaveCompletedChat: (
+    entry: {
+      language: Language;
+      prompt: string;
+      essayText: string;
+      grading: EssayGradingResult;
+    },
+    expectedUserId?: string | null
+  ) => void;
   renderFeedback: (language: Language, grading: EssayGradingResult) => React.ReactNode;
 }
 
@@ -448,7 +451,11 @@ export function ChatPracticePanel({
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const { setPageContext } = useAsk();
-  const { state, saveChatDraft } = useNook();
+  const { state, saveChatDraft, cloudUser } = useNook();
+  const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  useEffect(() => {
+    cloudUserIdRef.current = cloudUser?.id ?? null;
+  }, [cloudUser?.id]);
   const [topicBatch, setTopicBatch] = useState(0);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   useEffect(() => {
@@ -866,7 +873,9 @@ export function ChatPracticePanel({
     setShouldWrapUp(draft.shouldWrapUp);
   };
 
-  const clearSavedDraft = () => {
+  const clearSavedDraft = (expectedUserId?: string | null) => {
+    const ownerUserId = expectedUserId !== undefined ? expectedUserId : cloudUserIdRef.current;
+    if (ownerUserId !== cloudUserIdRef.current) return;
     const nowIso = new Date().toISOString();
     chatDraftTsRef.current = Date.parse(nowIso);
     try {
@@ -874,7 +883,7 @@ export function ChatPracticePanel({
     } catch {
       // Ignore storage errors
     }
-    saveChatDraft(language, null, nowIso);
+    saveChatDraft(language, null, nowIso, ownerUserId);
   };
 
   // Restore any in-progress chat draft for this language across tab switches, reloads, or devices
@@ -1001,6 +1010,7 @@ export function ChatPracticePanel({
       skipNextCloudPersistRef.current = false;
       return;
     }
+    const ownerUserId = cloudUserIdRef.current;
     const nowIso = new Date().toISOString();
     chatDraftTsRef.current = Date.parse(nowIso);
     const nextDraft: ChatDraftEntry = {
@@ -1019,7 +1029,7 @@ export function ChatPracticePanel({
     } catch {
       // Ignore quota / storage errors
     }
-    saveChatDraft(language, nextDraft, nowIso);
+    saveChatDraft(language, nextDraft, nowIso, ownerUserId);
   }, [
     draftStorageKey,
     language,
@@ -1310,6 +1320,7 @@ export function ChatPracticePanel({
       return;
     }
     const gen = sessionGenRef.current;
+    const targetUserId = cloudUserIdRef.current;
     const clampedLimit = Math.min(40, Math.max(MAX_TURNS, Math.floor(turnLimit)));
     const nextTurn = Math.min(40, Math.max(1, Math.floor(userTurnCount) + 1));
     sendingRef.current = true;
@@ -1347,7 +1358,13 @@ export function ChatPracticePanel({
         shouldWrapUp?: boolean;
         error?: string;
       };
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (
+        !mountedRef.current ||
+        sessionGenRef.current !== gen ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       if (!res.ok || !data.assistantReply) {
         throw new Error(
           data.error ??
@@ -1363,7 +1380,13 @@ export function ChatPracticePanel({
       const assistantMsgIdx = messages.length + 1;
       if (autoPlayVoiceRef.current) {
         await prefetchChatVoice(assistantReply);
-        if (!mountedRef.current || sessionGenRef.current !== gen) return;
+        if (
+          !mountedRef.current ||
+          sessionGenRef.current !== gen ||
+          cloudUserIdRef.current !== targetUserId
+        ) {
+          return;
+        }
       }
       setMessages((prev) => [
         ...prev,
@@ -1384,7 +1407,13 @@ export function ChatPracticePanel({
         });
       }
     } catch (err) {
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (
+        !mountedRef.current ||
+        sessionGenRef.current !== gen ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       setLastFailedTurn(opts);
       setError(
         err instanceof Error
@@ -1397,7 +1426,11 @@ export function ChatPracticePanel({
       if (sessionGenRef.current === gen) {
         sendingRef.current = false;
       }
-      if (mountedRef.current && sessionGenRef.current === gen) {
+      if (
+        mountedRef.current &&
+        sessionGenRef.current === gen &&
+        cloudUserIdRef.current === targetUserId
+      ) {
         setSending(false);
       }
     }
@@ -1622,6 +1655,7 @@ export function ChatPracticePanel({
       return;
     }
     const gen = sessionGenRef.current;
+    const targetUserId = cloudUserIdRef.current;
     wrappingRef.current = true;
     stopChatVoice();
     setSpeakingMsgIdx(null);
@@ -1648,7 +1682,13 @@ export function ChatPracticePanel({
         }),
       });
       const data = (await res.json().catch(() => ({}))) as EssayGradingResult & { error?: string };
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (
+        !mountedRef.current ||
+        sessionGenRef.current !== gen ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       if (!res.ok) {
         throw new Error(
           data.error ??
@@ -1658,20 +1698,29 @@ export function ChatPracticePanel({
         );
       }
       setRecap(data);
-      clearSavedDraft();
+      clearSavedDraft(targetUserId);
       if (userTurnCount >= MAX_TURNS) {
         const formattedTranscript = messages
           .map((m) => `${m.role === "assistant" ? "nook" : isPt ? "Você" : "You"}: ${m.text}`)
           .join("\n");
-        onSaveCompletedChat({
-          language,
-          prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
-          essayText: formattedTranscript,
-          grading: data,
-        });
+        onSaveCompletedChat(
+          {
+            language,
+            prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
+            essayText: formattedTranscript,
+            grading: data,
+          },
+          targetUserId
+        );
       }
     } catch (err) {
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (
+        !mountedRef.current ||
+        sessionGenRef.current !== gen ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -1683,7 +1732,11 @@ export function ChatPracticePanel({
       if (sessionGenRef.current === gen) {
         wrappingRef.current = false;
       }
-      if (mountedRef.current && sessionGenRef.current === gen) {
+      if (
+        mountedRef.current &&
+        sessionGenRef.current === gen &&
+        cloudUserIdRef.current === targetUserId
+      ) {
         setWrapping(false);
       }
     }

@@ -70,7 +70,9 @@ export function KanjiCanvas({
 
     // Guided ghost paths & directional numbering
     if (currentMode === "guided") {
-      const geom = KANJI_GEOMETRIES[payload.targetKanji];
+      const geom = Object.hasOwn(KANJI_GEOMETRIES, payload.targetKanji)
+        ? KANJI_GEOMETRIES[payload.targetKanji]
+        : undefined;
       if (geom) {
         ctx.save();
         ctx.strokeStyle = ghostColor;

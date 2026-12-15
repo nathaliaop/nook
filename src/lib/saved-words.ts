@@ -199,7 +199,10 @@ export function buildUnifiedSavedWords(params: {
       const overrides = rev?.customOverrides;
       const defs = Array.isArray(card.definitions) ? card.definitions : [];
       const meaningBase =
-        card.definition?.trim() || defs[0]?.text?.trim() || "";
+        (coreLang === "FR" ? card.context?.native_definition?.trim() : "") ||
+        card.definition?.trim() ||
+        defs[0]?.text?.trim() ||
+        "";
       rows.push({
         id: card.external_id,
         source: "external",
