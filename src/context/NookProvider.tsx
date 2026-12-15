@@ -71,10 +71,13 @@ import {
   type OfflineMutation,
   type SavedForLaterPackedField,
 } from "@/lib/storage/offline-queue";
+import type { DocSyncCursorBackup } from "@/lib/backup";
 import { saveDailyBackupSnapshot } from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   createUuid,
+  fetchAllAskLogsForBackup,
+  fetchDocSyncCursors,
   loadOrBootstrapCloudState,
   mergeCatalogItems,
   mergeCatalogUnits,
@@ -473,6 +476,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [aiAllowed, setAiAllowed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [koreaderCards, setKoreaderCards] = useState<KoreaderClientCard[]>([]);
+  const cloudDocSyncCursorsRef = useRef<DocSyncCursorBackup[]>([]);
+  const cloudAllAskLogsRef = useRef<AskLogEntry[]>([]);
+  const backupExtrasFetchedForUserRef = useRef<string | null>(null);
+  const [backupExtrasVersion, setBackupExtrasVersion] = useState(0);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
@@ -1287,13 +1294,78 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, hydrated]);
 
+  // Fetch docSyncCursors and full Ask nook threads once per signed-in session so
+  // rolling 7-day local snapshots match Cloud snapshots and manual Exports with zero per-review overhead.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!cloudUser?.id) {
+      cloudDocSyncCursorsRef.current = [];
+      cloudAllAskLogsRef.current = [];
+      backupExtrasFetchedForUserRef.current = null;
+      return;
+    }
+    if (backupExtrasFetchedForUserRef.current === cloudUser.id) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+    backupExtrasFetchedForUserRef.current = cloudUser.id;
+    void Promise.all([
+      fetchDocSyncCursors(supabase, cloudUser.id).catch(() => []),
+      fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => []),
+    ]).then(([cursors, allLogs]) => {
+      if (cancelled) return;
+      cloudDocSyncCursorsRef.current = cursors;
+      cloudAllAskLogsRef.current = allLogs;
+      if (cursors.length > 0 || allLogs.length > 0) {
+        setBackupExtrasVersion((v) => v + 1);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, cloudUser?.id]);
+
   // Automatically maintain a rolling 7-day daily backup snapshot in IndexedDB
   useEffect(() => {
     if (!hydrated) return;
     const timer = window.setTimeout(() => {
+      const cloudLogs = cloudAllAskLogsRef.current;
+      let stateForBackup: NookStoreState = state;
+      if (cloudLogs.length > 0) {
+        const byId = new Map(cloudLogs.map((entry) => [entry.id, entry]));
+        for (const localEntry of state.settings.askLogs ?? []) {
+          const existing = byId.get(localEntry.id);
+          if (!existing || localEntry.updatedAt >= existing.updatedAt) {
+            byId.set(localEntry.id, localEntry);
+          }
+        }
+        const mergedAskLogs = Array.from(byId.values()).sort((a, b) =>
+          b.updatedAt.localeCompare(a.updatedAt)
+        );
+        stateForBackup = {
+          ...state,
+          settings: {
+            ...state.settings,
+            askLogs: mergedAskLogs,
+          },
+        };
+      }
+      const docSyncCursors =
+        cloudDocSyncCursorsRef.current.length > 0
+          ? cloudDocSyncCursorsRef.current
+          : undefined;
+
       void saveDailyBackupSnapshot(
-        state,
-        { readingProgress, customReadings, customVideos },
+        stateForBackup,
+        {
+          readingProgress,
+          customReadings,
+          customVideos,
+          koreaderCards,
+          docSyncCursors,
+        },
         new Date()
       ).catch(() => {
         // Ignore IndexedDB quota or private-browsing errors
@@ -1302,7 +1374,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [hydrated, state, readingProgress, customReadings, customVideos]);
+  }, [
+    hydrated,
+    state,
+    readingProgress,
+    customReadings,
+    customVideos,
+    koreaderCards,
+    backupExtrasVersion,
+  ]);
 
   // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze) across refreshes
   useEffect(() => {
