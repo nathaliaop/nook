@@ -321,8 +321,8 @@ export function KanjiCanvas({
                 setGuidedUsed(true);
               }
               setMode(turningOnGuided ? "guided" : "freestyle");
+              setStrokes([]);
               if (!passedUnassisted) {
-                setStrokes([]);
                 setFreestyleChecked(false);
                 setFreestylePassed(false);
                 setFeedback(null);
