@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
 import { recordAiUsageEvent } from "@/lib/ai/credits";
 import {
@@ -219,6 +220,61 @@ export function formatOpenRouterErrorMessage(params: {
 
 const DEFAULT_AI_TIMEOUT_MS = 30_000;
 
+function asTrimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function scheduleAiUsageEvent(event: Parameters<typeof recordAiUsageEvent>[0]): void {
+  try {
+    after(() => Promise.resolve(recordAiUsageEvent(event)).catch(() => {}));
+  } catch {
+    void Promise.resolve(recordAiUsageEvent(event)).catch(() => {});
+  }
+}
+
+function parseAiJsonOrThrow<T>(
+  raw: string,
+  opts: { surface?: AiFeatureSurface; uiLocale?: UiLocale }
+): T {
+  try {
+    return parseAiJson<T>(raw);
+  } catch {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: opts.surface,
+        isCreditsError: false,
+        uiLocale: opts.uiLocale,
+      })
+    );
+  }
+}
+
+async function readOpenRouterJson<T extends object>(
+  res: Response,
+  opts: { surface?: AiFeatureSurface; uiLocale?: UiLocale }
+): Promise<T> {
+  try {
+    const parsed: unknown = await res.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Non-object OpenRouter JSON payload");
+    }
+    return parsed as T;
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    throw new AiUpstreamError(
+      isTimeout
+        ? opts.uiLocale === "pt"
+          ? "A IA demorou demais para responder. Tente novamente em instantes."
+          : "AI took too long to respond. Please try again in a moment."
+        : formatOpenRouterErrorMessage({
+            surface: opts.surface,
+            isCreditsError: false,
+            uiLocale: opts.uiLocale,
+          })
+    );
+  }
+}
+
 export function getOpenRouterReferer(
   env: Record<string, string | undefined> = process.env
 ): string | undefined {
@@ -376,18 +432,18 @@ async function callOpenRouter(params: {
     );
   }
 
-  const data = (await res.json()) as {
+  const data = await readOpenRouterJson<{
     model?: string;
     usage?: unknown;
     choices?: Array<{ message?: { content?: string } }>;
-  };
-  void recordAiUsageEvent({
+  }>(res, { surface: params.surface, uiLocale: params.uiLocale });
+  scheduleAiUsageEvent({
     surface: params.surface,
     source: params.source,
     model: data.model ?? activeModel,
     usage: data.usage,
   });
-  return data.choices?.[0]?.message?.content?.trim() ?? "";
+  return asTrimmedString(data.choices?.[0]?.message?.content);
 }
 
 const FR_BIEN_BEFORE_ARRIVE_RE = /(?<![\p{L}])bien\s+arriv[eé]e?s?(?![\p{L}])/iu;
@@ -517,26 +573,26 @@ export async function evaluateProductionAnswer(params: {
         system: systemPrompt,
         user: JSON.stringify(userPayload),
       });
-      const parsed = parseAiJson<{
+      const parsed = parseAiJsonOrThrow<{
         passed?: boolean;
-        feedback?: string;
-        modelAnswer?: string;
-        modelAnswerKana?: string;
+        feedback?: unknown;
+        modelAnswer?: unknown;
+        modelAnswerKana?: unknown;
         minorSlips?: unknown;
-      }>(raw);
+      }>(raw, { surface: isProduce ? "produce" : "transform", uiLocale: params.uiLocale });
       const passed = Boolean(parsed.passed);
       if (passed && bienArriveMismatch) {
         return bienArriveMismatch;
       }
       const minorSlips = passed ? sanitizeMinorSlips(parsed.minorSlips, cleaned) : [];
       const modelAnswerKana =
-        params.language === "JP" && typeof parsed.modelAnswerKana === "string"
-          ? parsed.modelAnswerKana.trim().slice(0, 600)
+        params.language === "JP"
+          ? asTrimmedString(parsed.modelAnswerKana).slice(0, 600)
           : "";
       return {
         passed,
-        feedback: parsed.feedback?.trim() || params.explanation,
-        modelAnswer: parsed.modelAnswer?.trim() || params.sampleAnswer,
+        feedback: asTrimmedString(parsed.feedback) || params.explanation,
+        modelAnswer: asTrimmedString(parsed.modelAnswer) || params.sampleAnswer,
         ...(modelAnswerKana && !/[\u4e00-\u9fff]/.test(modelAnswerKana) ? { modelAnswerKana } : {}),
         ...(minorSlips.length > 0 ? { minorSlips } : {}),
       };
@@ -634,7 +690,11 @@ function executeSyllabusToolCall(
   defaultLanguage: Language | "ALL"
 ): string {
   try {
-    const parsed = rawArgs ? (JSON.parse(rawArgs) as Record<string, unknown>) : {};
+    const raw: unknown = rawArgs ? JSON.parse(rawArgs) : {};
+    const parsed =
+      raw && typeof raw === "object" && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : {};
     const lang =
       parsed.language === "JP" || parsed.language === "FR" || parsed.language === "ALL"
         ? parsed.language
@@ -681,7 +741,7 @@ async function callOpenRouterAskWithTools(params: {
 
   const sendRequest = async (
     messages: Array<Record<string, unknown>>,
-    opts: { toolMode: "auto" | "none" | "omit"; jsonFormat?: boolean }
+    opts: { toolMode: "auto" | "none" | "omit"; jsonFormat?: boolean; preferredModel?: string }
   ): Promise<{ res: Response; model: string }> => {
     const sendSingle = (
       model: string,
@@ -707,7 +767,7 @@ async function callOpenRouterAskWithTools(params: {
       });
     };
 
-    let activeModel = params.model;
+    let activeModel = opts.preferredModel ?? params.model;
     let res: Response;
     try {
       res = await sendSingle(activeModel, opts.toolMode, Boolean(opts.jsonFormat));
@@ -752,12 +812,14 @@ async function callOpenRouterAskWithTools(params: {
               : m
           );
           try {
+            const useJsonOnRetry = Boolean(opts.jsonFormat || params.expectJsonFinal) && !activeModel.startsWith("anthropic/");
             const retryNoTools = await fetch(OPENROUTER_URL, {
               method: "POST",
               headers: buildOpenRouterHeaders(apiKey),
               body: JSON.stringify({
                 model: activeModel,
                 messages: fallbackMessages,
+                ...(useJsonOnRetry ? { response_format: { type: "json_object" } } : {}),
                 temperature: 0.25,
               }),
               signal: AbortSignal.timeout(35_000),
@@ -765,34 +827,41 @@ async function callOpenRouterAskWithTools(params: {
             if (retryNoTools.ok) {
               return { res: retryNoTools, model: activeModel };
             }
+            const retryBody = await retryNoTools.text().catch(() => "");
+            if (isOpenRouterCreditsError(retryNoTools.status, retryBody) || retryNoTools.status === 401) {
+              res = retryNoTools;
+              errorBody = retryBody;
+            }
           } catch {
             // Continue to fallback models below
           }
         }
 
-        const fallbacks = Array.from(
-          new Set([getFastModel(), DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
-        ).filter((candidate) => candidate !== activeModel);
+        if (!isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
+          const fallbacks = Array.from(
+            new Set([getFastModel(), DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+          ).filter((candidate) => candidate !== activeModel);
 
-        for (const fallbackModel of fallbacks) {
-          try {
-            const retryRes = await sendSingle(
-              fallbackModel,
-              opts.toolMode,
-              Boolean(opts.jsonFormat)
-            );
-            activeModel = fallbackModel;
-            res = retryRes;
-            if (res.ok) {
-              errorBody = "";
-              break;
+          for (const fallbackModel of fallbacks) {
+            try {
+              const retryRes = await sendSingle(
+                fallbackModel,
+                opts.toolMode,
+                Boolean(opts.jsonFormat)
+              );
+              activeModel = fallbackModel;
+              res = retryRes;
+              if (res.ok) {
+                errorBody = "";
+                break;
+              }
+              errorBody = await res.text().catch(() => "");
+              if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+                break;
+              }
+            } catch {
+              // Try next fallback model
             }
-            errorBody = await res.text().catch(() => "");
-            if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
-              break;
-            }
-          } catch {
-            // Try next fallback model
           }
         }
       }
@@ -814,7 +883,10 @@ async function callOpenRouterAskWithTools(params: {
     return { res, model: activeModel };
   };
 
-  const retryPlainWithContext = async (extraSystemContext?: string): Promise<string> => {
+  const retryPlainWithContext = async (
+    extraSystemContext?: string,
+    preferredModel?: string
+  ): Promise<string> => {
     const plainMessages = baseMessages.map((m, idx) =>
       idx === 0 && typeof m.content === "string" && extraSystemContext
         ? { ...m, content: `${m.content}\n\n${extraSystemContext}` }
@@ -823,21 +895,28 @@ async function callOpenRouterAskWithTools(params: {
     const retry = await sendRequest(plainMessages, {
       toolMode: "omit",
       jsonFormat: Boolean(params.expectJsonFinal),
+      preferredModel,
     });
-    const retryData = (await retry.res.json()) as OpenRouterAskResponse;
-    void recordAiUsageEvent({
+    const retryData = await readOpenRouterJson<OpenRouterAskResponse>(retry.res, {
+      surface: "ask",
+      uiLocale: params.uiLocale,
+    });
+    scheduleAiUsageEvent({
       surface: "ask",
       source: params.source,
       model: retryData.model ?? retry.model,
       usage: retryData.usage,
     });
-    return (retryData.choices?.[0]?.message?.content ?? "").trim();
+    return asTrimmedString(retryData.choices?.[0]?.message?.content);
   };
 
   // Turn 1: let the model answer directly (~90% of questions) or call lookup_curriculum_syllabus
   const turn1 = await sendRequest(baseMessages, { toolMode: "auto" });
-  const data1 = (await turn1.res.json()) as OpenRouterAskResponse;
-  void recordAiUsageEvent({
+  const data1 = await readOpenRouterJson<OpenRouterAskResponse>(turn1.res, {
+    surface: "ask",
+    uiLocale: params.uiLocale,
+  });
+  scheduleAiUsageEvent({
     surface: "ask",
     source: params.source,
     model: data1.model ?? turn1.model,
@@ -848,9 +927,9 @@ async function callOpenRouterAskWithTools(params: {
   const toolCalls = (msg1?.tool_calls ?? []).slice(0, 3);
 
   if (toolCalls.length === 0) {
-    const directContent = (msg1?.content ?? "").trim();
+    const directContent = asTrimmedString(msg1?.content);
     if (directContent) return directContent;
-    const recovered = await retryPlainWithContext();
+    const recovered = await retryPlainWithContext(undefined, turn1.model);
     if (recovered) return recovered;
     throw new AiUpstreamError(
       formatOpenRouterErrorMessage({
@@ -889,16 +968,20 @@ async function callOpenRouterAskWithTools(params: {
     const turn2 = await sendRequest(turn2Messages, {
       toolMode: "none",
       jsonFormat: Boolean(params.expectJsonFinal),
+      preferredModel: turn1.model,
     });
-    const data2 = (await turn2.res.json()) as OpenRouterAskResponse;
-    void recordAiUsageEvent({
+    const data2 = await readOpenRouterJson<OpenRouterAskResponse>(turn2.res, {
+      surface: "ask",
+      uiLocale: params.uiLocale,
+    });
+    scheduleAiUsageEvent({
       surface: "ask",
       source: params.source,
       model: data2.model ?? turn2.model,
       usage: data2.usage,
     });
 
-    const turn2Content = (data2.choices?.[0]?.message?.content ?? "").trim();
+    const turn2Content = asTrimmedString(data2.choices?.[0]?.message?.content);
     if (turn2Content) return turn2Content;
   } catch (err) {
     if (err instanceof AiUpstreamError && (err.isCreditsError || err.status === 401)) {
@@ -917,7 +1000,8 @@ async function callOpenRouterAskWithTools(params: {
   const recovered = await retryPlainWithContext(
     inlinedToolContext
       ? `Curriculum syllabus lookup result (use this to answer the learner directly):\n${inlinedToolContext}`
-      : undefined
+      : undefined,
+    turn1.model
   );
   if (recovered) return recovered;
 
@@ -1067,11 +1151,14 @@ export async function askNookTutorWithAudio(params: {
     ],
   });
 
-  const parsed = parseAiJson<{ transcript?: string; answer?: string }>(raw);
+  const parsed = parseAiJsonOrThrow<{ transcript?: unknown; answer?: unknown }>(raw, {
+    surface: "ask",
+    uiLocale: params.uiLocale,
+  });
   const transcript =
-    parsed.transcript?.trim() || (isPt ? "Pergunta por voz" : "Voice question");
+    asTrimmedString(parsed.transcript) || (isPt ? "Pergunta por voz" : "Voice question");
   const answer =
-    parsed.answer?.trim() ||
+    asTrimmedString(parsed.answer) ||
     (isPt
       ? "Não consegui entender o áudio com clareza. Tente gravar novamente."
       : "I couldn’t catch that clearly. Please try recording again.");
@@ -1159,7 +1246,10 @@ export async function gradeWeeklyComposition(params: {
             : {}),
         }),
       });
-      const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
+      const parsed = parseAiJsonOrThrow<Partial<EssayGradingResult>>(raw, {
+        surface: "essay",
+        uiLocale: params.uiLocale,
+      });
 
       const rawKanaFlags = Array.isArray(parsed.kanaForLearnedKanji)
         ? parsed.kanaForLearnedKanji
@@ -1344,9 +1434,9 @@ export async function extractDocItemsFromBlocks(params: {
     }),
   });
 
-  const parsed = parseAiJson<{
+  const parsed = parseAiJsonOrThrow<{
     items?: Array<Record<string, unknown>>;
-  }>(raw);
+  }>(raw, { surface: "docs_sync" });
 
   const items: StudyItem[] = [];
   const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
@@ -1631,17 +1721,17 @@ async function callOpenRouterWithAudio(params: {
     );
   }
 
-  const data = (await res.json()) as {
+  const data = await readOpenRouterJson<{
     model?: string;
     usage?: unknown;
     choices?: Array<{ message?: { content?: string } }>;
-  };
-  void recordAiUsageEvent({
+  }>(res, { surface: params.surface, uiLocale: params.uiLocale });
+  scheduleAiUsageEvent({
     surface: params.surface,
     model: data.model ?? activeModel,
     usage: data.usage,
   });
-  return data.choices?.[0]?.message?.content?.trim() ?? "";
+  return asTrimmedString(data.choices?.[0]?.message?.content);
 }
 
 /**
@@ -1756,21 +1846,24 @@ export async function runConversationTurn(params: {
     jsonMode: true,
   });
 
-  const parsed = parseAiJson<{
-    userTranscript?: string;
-    assistantReply?: string;
-    pronunciationNote?: string;
+  const parsed = parseAiJsonOrThrow<{
+    userTranscript?: unknown;
+    assistantReply?: unknown;
+    pronunciationNote?: unknown;
     shouldWrapUp?: boolean;
-  }>(raw);
+  }>(raw, { surface: "chat", uiLocale: params.uiLocale });
 
   return {
-    userTranscript: (parsed.userTranscript ?? normalizedTyped).trim(),
+    userTranscript:
+      typeof parsed.userTranscript === "string"
+        ? parsed.userTranscript.trim()
+        : normalizedTyped.trim(),
     assistantReply:
-      parsed.assistantReply?.trim() ||
+      asTrimmedString(parsed.assistantReply) ||
       (params.language === "JP"
         ? "なるほど、面白いですね。もう少し教えていただけますか？"
         : "C’est très intéressant ! Tu peux m’en dire un peu plus ?"),
-    pronunciationNote: parsed.pronunciationNote?.trim() || undefined,
+    pronunciationNote: asTrimmedString(parsed.pronunciationNote) || undefined,
     shouldWrapUp: Boolean(isFinalTurn),
   };
 }
@@ -1841,7 +1934,10 @@ export async function summarizeConversationFeedback(params: {
     }),
   });
 
-  const parsed = parseAiJson<Partial<EssayGradingResult>>(raw);
+  const parsed = parseAiJsonOrThrow<Partial<EssayGradingResult>>(raw, {
+    surface: "chat",
+    uiLocale: params.uiLocale,
+  });
   const rawScore = parseFiniteScore(parsed.accuracyScore);
   const cleanedCorrections = Array.isArray(parsed.corrections)
     ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections).slice(0, 4)).map(
@@ -1853,15 +1949,20 @@ export async function summarizeConversationFeedback(params: {
         })
       )
     : [];
+  const safePatternsUsed = Array.isArray(parsed.patternsUsed)
+    ? parsed.patternsUsed
+        .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+        .map((p) => p.trim())
+    : [];
   return {
     accuracyScore: Math.max(0, Math.min(100, Math.round(rawScore ?? 86))),
     naturalnessSummary:
-      parsed.naturalnessSummary ??
+      asTrimmedString(parsed.naturalnessSummary) ||
       (isPt
         ? "Conversa fluida e natural. Você conduziu o diálogo com tranquilidade."
         : "Warm, natural exchange. You kept the conversation flowing smoothly."),
     corrections: cleanedCorrections,
-    patternsUsed: Array.isArray(parsed.patternsUsed) ? parsed.patternsUsed : [],
+    patternsUsed: safePatternsUsed,
     // Spoken voice chats are transcribed by the AI, so written kanji/kana checks are disabled.
     kanjiUsed: [],
     kanaForLearnedKanji: [],
@@ -1911,12 +2012,12 @@ export async function defineWordInContext(params: {
     }),
   });
 
-  const parsed = parseAiJson<{
-    baseWord?: string;
+  const parsed = parseAiJsonOrThrow<{
+    baseWord?: unknown;
     reading?: string;
     meaning?: string;
     level?: string;
-  }>(raw);
+  }>(raw, { surface: "dictionary", uiLocale: params.uiLocale });
 
   const rawLevel = typeof parsed.level === "string" ? parsed.level.trim().toUpperCase() : "";
   const validLevel =
@@ -1929,7 +2030,7 @@ export async function defineWordInContext(params: {
         : undefined;
 
   return {
-    baseWord: (parsed.baseWord ?? params.word).trim() || params.word,
+    baseWord: asTrimmedString(parsed.baseWord) || params.word,
     reading: typeof parsed.reading === "string" ? parsed.reading.trim() : "",
     meaning:
       typeof parsed.meaning === "string" && parsed.meaning.trim()
@@ -2001,7 +2102,10 @@ export async function evaluateSpokenAudio(params: {
     jsonMode: true,
   });
 
-  const parsed = parseAiJson<Partial<SpokenAudioEvaluation>>(raw);
+  const parsed = parseAiJsonOrThrow<Partial<SpokenAudioEvaluation>>(raw, {
+    surface: "speech",
+    uiLocale: params.uiLocale,
+  });
   const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
   const passed = Boolean(parsed.passed) && transcript.length > 0;
   const feedback =
@@ -2132,7 +2236,10 @@ export async function generateCustomReading(params: {
     timeoutMs: 45_000,
   });
 
-  const parsed = parseAiJson<Partial<GeneratedReadingOutput>>(raw);
+  const parsed = parseAiJsonOrThrow<Partial<GeneratedReadingOutput>>(raw, {
+    surface: "reading",
+    uiLocale: params.uiLocale,
+  });
   const title = typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim() : "";
   const paragraphs = Array.isArray(parsed.paragraphs)
     ? parsed.paragraphs
@@ -2305,46 +2412,45 @@ export async function generateWatchVideoQuiz(params: {
     }),
   });
 
-  const parsed = parseAiJson<{
+  const parsed = parseAiJsonOrThrow<{
     comprehension?: Array<{
-      question?: string;
-      options?: string[];
-      correctIndex?: number;
-      explanation?: string;
-      explanationPt?: string;
+      question?: unknown;
+      options?: unknown[];
+      correctIndex?: unknown;
+      explanation?: unknown;
+      explanationPt?: unknown;
     }>;
     keyPhrases?: Array<{
-      term?: string;
-      meaning?: string;
-      meaningPt?: string;
+      term?: unknown;
+      meaning?: unknown;
+      meaningPt?: unknown;
     }>;
-  }>(raw);
+  }>(raw, { surface: "watch", uiLocale: params.uiLocale });
 
   const comprehension = Array.isArray(parsed.comprehension)
     ? parsed.comprehension
         .map((q) => {
-          const question = typeof q?.question === "string" ? q.question.trim() : "";
-          const options = Array.isArray(q?.options)
-            ? q.options
-                .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
-                .map((o) => o.trim())
-                .slice(0, 4)
-            : [];
+          const question = asTrimmedString(q?.question);
+          const rawOptions = Array.isArray(q?.options) ? q.options : [];
+          const options: string[] = [];
+          const keptOriginalIndices: number[] = [];
+          for (let i = 0; i < rawOptions.length && options.length < 4; i += 1) {
+            const opt = asTrimmedString(rawOptions[i]);
+            if (opt) {
+              options.push(opt);
+              keptOriginalIndices.push(i);
+            }
+          }
+          const rawCorrect = q?.correctIndex;
           const correctIndex =
-            typeof q?.correctIndex === "number" &&
-            Number.isInteger(q.correctIndex) &&
-            q.correctIndex >= 0 &&
-            q.correctIndex < options.length
-              ? q.correctIndex
-              : 0;
-          const explanation = typeof q?.explanation === "string" ? q.explanation.trim() : "";
-          const explanationPt =
-            typeof q?.explanationPt === "string" && q.explanationPt.trim()
-              ? q.explanationPt.trim()
-              : explanation;
+            typeof rawCorrect === "number" && Number.isInteger(rawCorrect)
+              ? keptOriginalIndices.indexOf(rawCorrect)
+              : -1;
+          const explanation = asTrimmedString(q?.explanation);
+          const explanationPt = asTrimmedString(q?.explanationPt) || explanation;
           return { question, options, correctIndex, explanation, explanationPt };
         })
-        .filter((q) => q.question && q.options.length >= 2 && q.explanation)
+        .filter((q) => q.question && q.options.length >= 2 && q.correctIndex >= 0 && q.explanation)
         .slice(0, 3)
     : [];
 
@@ -2435,7 +2541,10 @@ export async function translateReadingArticle(params: {
     timeoutMs: 45_000,
   });
 
-  const parsed = parseAiJson<Partial<TranslatedReadingOutput>>(raw);
+  const parsed = parseAiJsonOrThrow<Partial<TranslatedReadingOutput>>(raw, {
+    surface: "reading",
+    uiLocale: params.uiLocale,
+  });
   const title =
     typeof parsed.title === "string" && parsed.title.trim()
       ? parsed.title.trim()
@@ -2587,13 +2696,13 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       .join("\n"),
   });
 
-  const parsed = parseAiJson<{
+  const parsed = parseAiJsonOrThrow<{
     base_word?: unknown;
     definition?: unknown;
     definitions?: unknown;
     example?: unknown;
     native_definition?: unknown;
-  }>(raw);
+  }>(raw, { surface: "koreader_definitions" });
 
   const primary =
     typeof parsed.definition === "string" ? parsed.definition.trim() : "";
@@ -2698,7 +2807,9 @@ export async function generateKoreaderExamplesBatchWithAi(
     user: JSON.stringify(payload),
   });
 
-  const parsed = parseAiJson<{ examples?: unknown }>(raw);
+  const parsed = parseAiJsonOrThrow<{ examples?: unknown }>(raw, {
+    surface: "koreader_definitions",
+  });
   const rows = Array.isArray(parsed.examples) ? parsed.examples : [];
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;

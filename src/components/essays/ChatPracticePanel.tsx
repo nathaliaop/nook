@@ -372,7 +372,7 @@ function segmentChatWords(
     return out;
   }
 
-  const clean = stripInlineFurigana(text);
+  const clean = language === "JP" ? stripInlineFurigana(text) : text;
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     try {
       const seg = new Intl.Segmenter(language === "JP" ? "ja" : "fr", {
@@ -465,6 +465,7 @@ export function ChatPracticePanel({
   const [shouldWrapUp, setShouldWrapUp] = useState(false);
 
   const [recording, setRecording] = useState(false);
+  const [startingMic, setStartingMic] = useState(false);
   const [encodingAudio, setEncodingAudio] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [sending, setSending] = useState(false);
@@ -559,6 +560,8 @@ export function ChatPracticePanel({
   const recordSecondsRef = useRef(0);
   const startingMicRef = useRef(false);
   const stoppingMicRef = useRef(false);
+  const sendingRef = useRef(false);
+  const wrappingRef = useRef(false);
   const mountedRef = useRef(true);
   const sessionGenRef = useRef(0);
   const draftHydratedRef = useRef(false);
@@ -567,6 +570,7 @@ export function ChatPracticePanel({
   const composingRef = useRef(false);
   const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
   const ttsAbortRef = useRef<AbortController | null>(null);
+  const ttsPrefetchAbortRef = useRef<AbortController | null>(null);
   const ttsGenRef = useRef(0);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
   const glossCacheRef = useRef<Map<string, { baseWord: string; reading?: string; meaning: string }>>(
@@ -638,6 +642,12 @@ export function ChatPracticePanel({
       meaning: "...",
       loading: true,
     });
+    const queryWord = cleaned.slice(0, 60).trim();
+    const querySentence = sentence.slice(0, 1200).trim();
+    if (!queryWord || !querySentence) {
+      setActiveGloss(null);
+      return;
+    }
     try {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
@@ -645,8 +655,8 @@ export function ChatPracticePanel({
         body: JSON.stringify({
           action: "define",
           language,
-          word: cleaned,
-          sentence,
+          word: queryWord,
+          sentence: querySentence,
           uiLocale: locale,
         }),
       });
@@ -657,11 +667,18 @@ export function ChatPracticePanel({
       };
       if (!mountedRef.current || glossGenRef.current !== gen) return;
       if (!res.ok || !data.meaning) {
+        const offline = typeof navigator !== "undefined" && navigator.onLine === false;
         setActiveGloss({
           msgIdx,
           word: cleaned,
           baseWord: cleaned,
-          meaning: isPt ? "Indisponível offline" : "Unavailable offline",
+          meaning: offline
+            ? isPt
+              ? "Indisponível offline"
+              : "Unavailable offline"
+            : isPt
+              ? "Não foi possível consultar agora"
+              : "Lookup unavailable right now",
         });
         return;
       }
@@ -674,11 +691,18 @@ export function ChatPracticePanel({
       setActiveGloss({ msgIdx, word: cleaned, ...resolved });
     } catch {
       if (!mountedRef.current || glossGenRef.current !== gen) return;
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       setActiveGloss({
         msgIdx,
         word: cleaned,
         baseWord: cleaned,
-        meaning: isPt ? "Indisponível offline" : "Unavailable offline",
+        meaning: offline
+          ? isPt
+            ? "Indisponível offline"
+            : "Unavailable offline"
+          : isPt
+            ? "Erro de rede ao consultar"
+            : "Network error during lookup",
       });
     }
   };
@@ -687,6 +711,8 @@ export function ChatPracticePanel({
     ttsGenRef.current += 1;
     ttsAbortRef.current?.abort();
     ttsAbortRef.current = null;
+    ttsPrefetchAbortRef.current?.abort();
+    ttsPrefetchAbortRef.current = null;
     if (ttsAudioRef.current) {
       ttsAudioRef.current.onended = null;
       ttsAudioRef.current.onerror = null;
@@ -788,7 +814,9 @@ export function ChatPracticePanel({
     const cacheKey = `${language}:${trimmed}`;
     if (ttsCacheRef.current.has(cacheKey)) return;
 
+    ttsPrefetchAbortRef.current?.abort();
     const controller = new AbortController();
+    ttsPrefetchAbortRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch("/api/ai/tts", {
@@ -812,6 +840,9 @@ export function ChatPracticePanel({
     } catch {
       // Fall through silently; playChatVoice will handle fallback if needed
     } finally {
+      if (ttsPrefetchAbortRef.current === controller) {
+        ttsPrefetchAbortRef.current = null;
+      }
       window.clearTimeout(timeoutId);
     }
   };
@@ -893,14 +924,29 @@ export function ChatPracticePanel({
   // Adopt newer cloud chat draft (or clear tombstone) when syncing from another device
   useEffect(() => {
     if (!draftHydratedRef.current || !cloudChatSlot) return;
-    if (recording || sending || wrapping || recap) return;
+    if (recording || encodingAudio || startingMic || startingMicRef.current || sending || wrapping || recap) {
+      return;
+    }
     const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
     if (cloudTs <= chatDraftTsRef.current) return;
 
     let cancelled = false;
     queueMicrotask(() => {
-      if (cancelled) return;
+      if (cancelled || startingMicRef.current || stoppingMicRef.current || sendingRef.current || wrappingRef.current) {
+        return;
+      }
       chatDraftTsRef.current = cloudTs;
+      const resetTransientUi = () => {
+        sessionGenRef.current += 1;
+        glossGenRef.current += 1;
+        stopChatVoice();
+        setSpeakingMsgIdx(null);
+        setActiveGloss(null);
+        setError(null);
+        setLastFailedTurn(null);
+        setRecap(null);
+        setTypedInput("");
+      };
       if (isClearedChatDraft(cloudChatSlot)) {
         try {
           window.localStorage.removeItem(draftStorageKey);
@@ -908,6 +954,7 @@ export function ChatPracticePanel({
           // Ignore storage errors
         }
         if (activeTopic) {
+          resetTransientUi();
           setActiveTopic(null);
           setActiveGrammar(undefined);
           setMessages([]);
@@ -915,11 +962,11 @@ export function ChatPracticePanel({
           setUserTurnCount(0);
           setTurnLimit(MAX_TURNS);
           setShouldWrapUp(false);
-          setError(null);
         }
         return;
       }
 
+      resetTransientUi();
       skipNextCloudPersistRef.current = true;
       applyChatDraft(cloudChatSlot);
       try {
@@ -931,7 +978,7 @@ export function ChatPracticePanel({
     return () => {
       cancelled = true;
     };
-  }, [activeTopic, cloudChatSlot, draftStorageKey, recap, recording, sending, wrapping]);
+  }, [activeTopic, cloudChatSlot, draftStorageKey, encodingAudio, recap, recording, sending, startingMic, wrapping]);
 
   // Persist active in-progress chat draft locally and to cloud after every turn
   useEffect(() => {
@@ -1084,6 +1131,8 @@ export function ChatPracticePanel({
       ttsGenRef.current += 1;
       ttsAbortRef.current?.abort();
       ttsAbortRef.current = null;
+      ttsPrefetchAbortRef.current?.abort();
+      ttsPrefetchAbortRef.current = null;
       if (ttsAudioRef.current) {
         ttsAudioRef.current.pause();
         ttsAudioRef.current.src = "";
@@ -1104,6 +1153,9 @@ export function ChatPracticePanel({
   const resetChat = () => {
     sessionGenRef.current += 1;
     glossGenRef.current += 1;
+    sendingRef.current = false;
+    wrappingRef.current = false;
+    stoppingMicRef.current = false;
     clearSavedDraft();
     stopChatVoice();
     setSpeakingMsgIdx(null);
@@ -1114,6 +1166,7 @@ export function ChatPracticePanel({
     timerRef.current = null;
     recordSecondsRef.current = 0;
     setRecording(false);
+    setEncodingAudio(false);
     setRecordSeconds(0);
     setSending(false);
     setWrapping(false);
@@ -1136,17 +1189,19 @@ export function ChatPracticePanel({
     title: string;
     category: TopicCategory | "custom";
     targetGrammar?: string;
-  }) => {
-    if (!aiAllowed || sending) return;
-    const trimmed = opts.title.trim();
-    if (!trimmed) return;
+  }): Promise<boolean> => {
+    if (!aiAllowed || sendingRef.current || sending) return false;
+    const trimmed = opts.title.trim().slice(0, AI_INPUT_LIMITS.chatTopicChars);
+    if (!trimmed) return false;
+    const clampedGrammar = opts.targetGrammar?.slice(0, 160);
 
     const gen = ++sessionGenRef.current;
     glossGenRef.current += 1;
+    sendingRef.current = true;
     setActiveGloss(null);
     setActiveTopic(trimmed);
     setActiveCategory(opts.category);
-    setActiveGrammar(opts.targetGrammar);
+    setActiveGrammar(clampedGrammar);
     setMessages([]);
     setPronunciationNotes([]);
     setUserTurnCount(0);
@@ -1168,8 +1223,8 @@ export function ChatPracticePanel({
           language,
           topic: trimmed,
           category: opts.category,
-          targetGrammar: opts.targetGrammar,
-          unlockedBoundary,
+          targetGrammar: clampedGrammar,
+          unlockedBoundary: unlockedBoundary.slice(0, 300),
           history: [],
           turnNumber: 0,
           maxTurns: MAX_TURNS,
@@ -1180,7 +1235,7 @@ export function ChatPracticePanel({
         assistantReply?: string;
         error?: string;
       };
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       if (!res.ok || !data.assistantReply) {
         throw new Error(
           data.error ??
@@ -1191,7 +1246,7 @@ export function ChatPracticePanel({
       }
       if (autoPlayVoiceRef.current) {
         await prefetchChatVoice(data.assistantReply);
-        if (!mountedRef.current || sessionGenRef.current !== gen) return;
+        if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       }
       setMessages([{ role: "assistant", text: data.assistantReply }]);
       if (autoPlayVoiceRef.current) {
@@ -1200,8 +1255,9 @@ export function ChatPracticePanel({
           setSpeakingMsgIdx((cur) => (cur === 0 ? null : cur));
         });
       }
+      return true;
     } catch (err) {
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       setError(
         err instanceof Error
           ? err.message
@@ -1211,7 +1267,11 @@ export function ChatPracticePanel({
       );
       setActiveTopic(null);
       setActiveGrammar(undefined);
+      return false;
     } finally {
+      if (sessionGenRef.current === gen) {
+        sendingRef.current = false;
+      }
       if (mountedRef.current && sessionGenRef.current === gen) {
         setSending(false);
       }
@@ -1219,25 +1279,40 @@ export function ChatPracticePanel({
   };
 
   const submitTurnPayload = async (opts: { userAudioBase64?: string; userText?: string }) => {
-    if (!activeTopic) return;
+    if (
+      !activeTopic ||
+      !aiAllowed ||
+      sendingRef.current ||
+      wrappingRef.current ||
+      recording ||
+      startingMicRef.current ||
+      stoppingMicRef.current
+    ) {
+      return;
+    }
     const gen = sessionGenRef.current;
     const nextTurn = userTurnCount + 1;
+    sendingRef.current = true;
     setSending(true);
     setError(null);
     setLastFailedTurn(null);
 
     try {
+      const clampedHistory = messages.slice(-AI_INPUT_LIMITS.chatMaxTurns).map((m) => ({
+        role: m.role,
+        text: m.text.slice(0, AI_INPUT_LIMITS.chatMessageChars),
+      }));
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "turn",
           language,
-          topic: activeTopic,
+          topic: activeTopic.slice(0, AI_INPUT_LIMITS.chatTopicChars),
           category: activeCategory,
-          targetGrammar: activeGrammar,
-          unlockedBoundary,
-          history: messages.slice(-AI_INPUT_LIMITS.chatMaxTurns),
+          targetGrammar: activeGrammar?.slice(0, 160),
+          unlockedBoundary: unlockedBoundary.slice(0, 300),
+          history: clampedHistory,
           userAudioBase64: opts.userAudioBase64,
           userText: opts.userText?.slice(0, AI_INPUT_LIMITS.chatMessageChars),
           turnNumber: nextTurn,
@@ -1264,15 +1339,16 @@ export function ChatPracticePanel({
 
       const userLine =
         data.userTranscript || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
+      const assistantReply = data.assistantReply;
       const assistantMsgIdx = messages.length + 1;
-      setMessages((prev) => [...prev, { role: "user", text: userLine }]);
       if (autoPlayVoiceRef.current) {
-        await prefetchChatVoice(data.assistantReply);
+        await prefetchChatVoice(assistantReply);
         if (!mountedRef.current || sessionGenRef.current !== gen) return;
       }
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: data.assistantReply! },
+        { role: "user", text: userLine },
+        { role: "assistant", text: assistantReply },
       ]);
       setUserTurnCount(nextTurn);
       if (data.pronunciationNote) {
@@ -1283,7 +1359,7 @@ export function ChatPracticePanel({
       }
       if (autoPlayVoiceRef.current) {
         setSpeakingMsgIdx(assistantMsgIdx);
-        playChatVoice(data.assistantReply, () => {
+        playChatVoice(assistantReply, () => {
           setSpeakingMsgIdx((cur) => (cur === assistantMsgIdx ? null : cur));
         });
       }
@@ -1298,6 +1374,9 @@ export function ChatPracticePanel({
             : "Could not process your reply."
       );
     } finally {
+      if (sessionGenRef.current === gen) {
+        sendingRef.current = false;
+      }
       if (mountedRef.current && sessionGenRef.current === gen) {
         setSending(false);
       }
@@ -1316,10 +1395,13 @@ export function ChatPracticePanel({
     recordSecondsRef.current = 0;
     setRecording(false);
     const handle = recorderRef.current;
-    recorderRef.current = null;
     try {
       const { base64Wav } = await handle.stop();
+      if (recorderRef.current === handle) {
+        recorderRef.current = null;
+      }
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      stoppingMicRef.current = false;
       await submitTurnPayload({ userAudioBase64: base64Wav });
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
@@ -1331,6 +1413,9 @@ export function ChatPracticePanel({
             : "Could not read your recording."
       );
     } finally {
+      if (recorderRef.current === handle) {
+        recorderRef.current = null;
+      }
       stoppingMicRef.current = false;
       if (mountedRef.current && sessionGenRef.current === gen) {
         setEncodingAudio(false);
@@ -1351,12 +1436,14 @@ export function ChatPracticePanel({
     stopChatVoice();
     setSpeakingMsgIdx(null);
 
-    if (sending || startingMicRef.current || stoppingMicRef.current) return;
+    if (sendingRef.current || wrappingRef.current || sending || startingMicRef.current || stoppingMicRef.current) return;
 
     if (recording && recorderRef.current) {
       await stopAndSubmitRecording();
       return;
     }
+
+    if (!aiAllowed) return;
 
     if (!isVoiceRecordingSupported()) {
       setShowTypeFallback(true);
@@ -1372,8 +1459,32 @@ export function ChatPracticePanel({
     setError(null);
     setLastFailedTurn(null);
     startingMicRef.current = true;
+    setStartingMic(true);
+    let activeHandle: VoiceRecordingHandle | null = null;
     try {
-      const handle = await startVoiceRecording();
+      const handle = await startVoiceRecording({
+        onError: (err) => {
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          if (activeHandle && recorderRef.current === activeHandle) {
+            recorderRef.current = null;
+          }
+          recordSecondsRef.current = 0;
+          if (!mountedRef.current || sessionGenRef.current !== gen) return;
+          setRecording(false);
+          setRecordSeconds(0);
+          setShowTypeFallback(true);
+          setError(
+            err.message ||
+              (isPt
+                ? "Ocorreu um erro na gravação. Você pode digitar sua resposta abaixo."
+                : "Recording stopped unexpectedly. You can type your reply below.")
+          );
+        },
+      });
+      activeHandle = handle;
       if (!mountedRef.current || sessionGenRef.current !== gen) {
         handle.cancel();
         return;
@@ -1401,6 +1512,9 @@ export function ChatPracticePanel({
       );
     } finally {
       startingMicRef.current = false;
+      if (mountedRef.current) {
+        setStartingMic(false);
+      }
     }
   };
 
@@ -1435,7 +1549,19 @@ export function ChatPracticePanel({
 
   const handleSendTyped = async () => {
     const raw = typedInput.trim();
-    if (!raw || sending || wrapping || recording || startingMicRef.current || stoppingMicRef.current) return;
+    if (
+      !raw ||
+      !aiAllowed ||
+      sendingRef.current ||
+      wrappingRef.current ||
+      sending ||
+      wrapping ||
+      recording ||
+      startingMicRef.current ||
+      stoppingMicRef.current
+    ) {
+      return;
+    }
     stopChatVoice();
     setSpeakingMsgIdx(null);
     const text = (language === "JP" ? finalizeJapaneseRomaji(raw) : raw).slice(
@@ -1448,25 +1574,44 @@ export function ChatPracticePanel({
   };
 
   const handleWrapUp = async () => {
-    if (!activeTopic || userTurnCount < MAX_TURNS || messages.length < 2 || wrapping) return;
+    if (
+      !activeTopic ||
+      !aiAllowed ||
+      userTurnCount < MAX_TURNS ||
+      messages.length < 2 ||
+      sendingRef.current ||
+      wrappingRef.current ||
+      wrapping ||
+      recording ||
+      encodingAudio ||
+      startingMicRef.current ||
+      stoppingMicRef.current
+    ) {
+      return;
+    }
     const gen = sessionGenRef.current;
+    wrappingRef.current = true;
     stopChatVoice();
     setSpeakingMsgIdx(null);
     setWrapping(true);
     setError(null);
     setLastFailedTurn(null);
     try {
+      const clampedTurns = messages.slice(-AI_INPUT_LIMITS.chatMaxTurns).map((m) => ({
+        role: m.role,
+        text: m.text.slice(0, AI_INPUT_LIMITS.chatMessageChars),
+      }));
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "recap",
           language,
-          topic: activeTopic,
-          targetGrammar: activeGrammar,
-          unlockedBoundary,
-          turns: messages.slice(-AI_INPUT_LIMITS.chatMaxTurns),
-          pronunciationNotes,
+          topic: activeTopic.slice(0, AI_INPUT_LIMITS.chatTopicChars),
+          targetGrammar: activeGrammar?.slice(0, 160),
+          unlockedBoundary: unlockedBoundary.slice(0, 300),
+          turns: clampedTurns,
+          pronunciationNotes: pronunciationNotes.slice(-40).map((n) => n.slice(0, 400)),
           uiLocale: locale,
         }),
       });
@@ -1503,6 +1648,9 @@ export function ChatPracticePanel({
             : "Unable to finish conversation."
       );
     } finally {
+      if (sessionGenRef.current === gen) {
+        wrappingRef.current = false;
+      }
       if (mountedRef.current && sessionGenRef.current === gen) {
         setWrapping(false);
       }
@@ -1547,7 +1695,7 @@ export function ChatPracticePanel({
               <button
                 key={topic.title}
                 type="button"
-                disabled={sending}
+                disabled={!aiAllowed || sending}
                 onClick={() =>
                   void startConversation({
                     title: displayTitle,
@@ -1596,13 +1744,17 @@ export function ChatPracticePanel({
                 if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter" && customTopic.trim()) {
                   e.preventDefault();
+                  if (!aiAllowed || sending) return;
                   void startConversation({
                     title: customTopic,
                     category: "custom",
                     targetGrammar: defaultCustomGrammar,
+                  }).then((ok) => {
+                    if (ok) {
+                      setCustomTopic("");
+                      topicLimitWarning.clear();
+                    }
                   });
-                  setCustomTopic("");
-                  topicLimitWarning.clear();
                   return;
                 }
                 topicLimitWarning.handleKeyDown(e);
@@ -1612,15 +1764,18 @@ export function ChatPracticePanel({
             />
             <button
               type="button"
-              disabled={!customTopic.trim() || sending}
+              disabled={!aiAllowed || !customTopic.trim() || sending}
               onClick={() => {
                 void startConversation({
                   title: customTopic,
                   category: "custom",
                   targetGrammar: defaultCustomGrammar,
+                }).then((ok) => {
+                  if (ok) {
+                    setCustomTopic("");
+                    topicLimitWarning.clear();
+                  }
                 });
-                setCustomTopic("");
-                topicLimitWarning.clear();
               }}
               className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
             >
@@ -1734,10 +1889,10 @@ export function ChatPracticePanel({
             )}
             <span className="hidden sm:inline">{isPt ? "Áudio automático" : "Auto-read"}</span>
           </button>
-          {!recap && !recording && !shouldWrapUp && userTurnCount >= MAX_TURNS && (
+          {!recap && !recording && !startingMic && !encodingAudio && !shouldWrapUp && userTurnCount >= MAX_TURNS && (
             <button
               type="button"
-              disabled={sending || wrapping}
+              disabled={!aiAllowed || sending || wrapping || recording || startingMic || encodingAudio}
               onClick={() => void handleWrapUp()}
               className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-40"
             >
@@ -1775,7 +1930,9 @@ export function ChatPracticePanel({
                       if (!seg.isWord) {
                         return <span key={sIdx}>{seg.text}</span>;
                       }
-                      const cleanSeg = stripInlineFurigana(seg.text).trim();
+                      const cleanSeg = (
+                        language === "JP" ? stripInlineFurigana(seg.text) : seg.text
+                      ).trim();
                       const isSelected =
                         glossHere !== null && glossHere.word === cleanSeg;
                       return (
@@ -1783,7 +1940,11 @@ export function ChatPracticePanel({
                           key={sIdx}
                           type="button"
                           onClick={() =>
-                            void handleTapWord(idx, cleanSeg, stripInlineFurigana(msg.text))
+                            void handleTapWord(
+                              idx,
+                              cleanSeg,
+                              language === "JP" ? stripInlineFurigana(msg.text) : msg.text
+                            )
                           }
                           className={`inline rounded px-0.5 text-left transition-colors ${
                             isSelected
@@ -1885,7 +2046,7 @@ export function ChatPracticePanel({
           {lastFailedTurn && (
             <button
               type="button"
-              disabled={sending}
+              disabled={!aiAllowed || sending || wrapping || recording || startingMic || encodingAudio}
               onClick={() => void submitTurnPayload(lastFailedTurn)}
               className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
             >
@@ -1920,7 +2081,7 @@ export function ChatPracticePanel({
               </p>
               <button
                 type="button"
-                disabled={wrapping}
+                disabled={!aiAllowed || wrapping || sending || recording || startingMic || encodingAudio}
                 onClick={() => void handleWrapUp()}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
               >
@@ -1952,7 +2113,7 @@ export function ChatPracticePanel({
               <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
-                  disabled={sending || wrapping || encodingAudio}
+                  disabled={!aiAllowed || sending || wrapping || encodingAudio || startingMic}
                   onClick={() => void handleToggleMic()}
                   aria-label={
                     recording
@@ -2053,6 +2214,7 @@ export function ChatPracticePanel({
                         if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
                         if (e.key === "Enter" && typedInput.trim()) {
                           e.preventDefault();
+                          if (!aiAllowed) return;
                           void handleSendTyped();
                           return;
                         }
@@ -2073,7 +2235,7 @@ export function ChatPracticePanel({
                     />
                     <button
                       type="button"
-                      disabled={!typedInput.trim() || sending || wrapping || recording}
+                      disabled={!aiAllowed || !typedInput.trim() || sending || wrapping || recording || startingMic || encodingAudio}
                       onClick={() => void handleSendTyped()}
                       className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                     >

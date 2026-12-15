@@ -11,9 +11,10 @@ import type {
 
 const LANGUAGES: readonly Language[] = ["JP", "FR"];
 const MAX_CHAT_MESSAGES = 40;
-const MAX_CHAT_MESSAGE_CHARS = 2400;
+const MAX_CHAT_MESSAGE_CHARS = 2000;
 const MAX_PRONUNCIATION_NOTES = 40;
-const MAX_TOPIC_CHARS = 240;
+const MAX_TOPIC_CHARS = AI_INPUT_LIMITS.chatTopicChars;
+const MAX_GRAMMAR_CHARS = 160;
 
 export function isClearedChatDraft(
   slot: ChatDraftSlot | undefined | null
@@ -61,18 +62,18 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
     return undefined;
   }
 
-  const messages: ChatDraftMessage[] = [];
+  const allMessages: ChatDraftMessage[] = [];
   for (const m of obj.messages) {
     if (!m || typeof m !== "object" || Array.isArray(m)) continue;
     const msg = m as { role?: unknown; text?: unknown };
     if ((msg.role === "assistant" || msg.role === "user") && typeof msg.text === "string") {
-      messages.push({
+      allMessages.push({
         role: msg.role,
         text: msg.text.slice(0, MAX_CHAT_MESSAGE_CHARS),
       });
     }
-    if (messages.length >= MAX_CHAT_MESSAGES) break;
   }
+  const messages = allMessages.slice(-MAX_CHAT_MESSAGES);
   if (messages.length === 0) return undefined;
 
   const cat = obj.activeCategory;
@@ -84,7 +85,7 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
   const pronunciationNotes = Array.isArray(obj.pronunciationNotes)
     ? obj.pronunciationNotes
         .filter((n): n is string => typeof n === "string" && n.trim().length > 0)
-        .slice(0, MAX_PRONUNCIATION_NOTES)
+        .slice(-MAX_PRONUNCIATION_NOTES)
         .map((n) => n.slice(0, 400))
     : [];
 
@@ -101,7 +102,7 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
   return {
     activeTopic: obj.activeTopic.trim().slice(0, MAX_TOPIC_CHARS),
     ...(typeof obj.activeGrammar === "string" && obj.activeGrammar.trim()
-      ? { activeGrammar: obj.activeGrammar.trim().slice(0, MAX_TOPIC_CHARS) }
+      ? { activeGrammar: obj.activeGrammar.trim().slice(0, MAX_GRAMMAR_CHARS) }
       : {}),
     activeCategory,
     messages,

@@ -122,7 +122,9 @@ async function blobToBase64Wav(blob: Blob): Promise<{ base64Wav: string; duratio
   }
 }
 
-export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
+export async function startVoiceRecording(options?: {
+  onError?: (err: Error) => void;
+}): Promise<VoiceRecordingHandle> {
   if (!isVoiceRecordingSupported()) {
     throw new Error("Microphone recording is not supported in this browser.");
   }
@@ -161,22 +163,33 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
     throw err;
   }
 
+  let cancelled = false;
+  let failed = false;
+  let failError: Error | null = null;
+  let stopTimer: number | null = null;
+  let pendingReject: ((err: Error) => void) | null = null;
+
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
     if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+  recorder.onerror = () => {
+    if (cancelled) return;
+    failed = true;
+    const err = new Error("Recording failed. Please check microphone permissions.");
+    failError = err;
+    stopTracks();
+    options?.onError?.(err);
   };
 
   // Flush chunks every 250ms so mobile Safari / Chrome never drops trailing audio
   try {
     recorder.start(250);
   } catch (err) {
+    recorder.onerror = null;
     stopTracks();
     throw err;
   }
-
-  let cancelled = false;
-  let stopTimer: number | null = null;
-  let pendingReject: ((err: Error) => void) | null = null;
 
   return {
     cancel: () => {
@@ -203,8 +216,17 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
           reject(new Error("Recording cancelled."));
           return;
         }
+        if (failed) {
+          stopTracks();
+          reject(failError ?? new Error("Recording failed. Please check microphone permissions."));
+          return;
+        }
         pendingReject = reject;
         recorder.onstop = async () => {
+          if (stopTimer !== null) {
+            window.clearTimeout(stopTimer);
+            stopTimer = null;
+          }
           pendingReject = null;
           stopTracks();
           if (cancelled) {
@@ -234,6 +256,10 @@ export async function startVoiceRecording(): Promise<VoiceRecordingHandle> {
           }
         };
         recorder.onerror = () => {
+          if (stopTimer !== null) {
+            window.clearTimeout(stopTimer);
+            stopTimer = null;
+          }
           pendingReject = null;
           stopTracks();
           reject(new Error("Recording failed. Please check microphone permissions."));

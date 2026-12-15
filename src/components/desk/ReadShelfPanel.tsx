@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { useAsk } from "@/context/AskProvider";
@@ -80,6 +81,9 @@ export function ReadShelfPanel() {
     areGradedReadingPtOverlaysLoaded()
   );
 
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+
   // Sync open story (?story=<id>) and shelf tab (?view=read) with URL so refresh and back work cleanly
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +107,7 @@ export function ReadShelfPanel() {
       cancelled = true;
       window.removeEventListener("popstate", syncFromUrl);
     };
-  }, []);
+  }, [searchKey]);
 
   const handleSelectShelfTab = useCallback((nextTab: "unread" | "read") => {
     setShelfTab(nextTab);
@@ -141,11 +145,6 @@ export function ReadShelfPanel() {
   useEffect(() => {
     if (!openReadingId) return;
     window.scrollTo(0, 0);
-  }, [openReadingId]);
-
-  useEffect(() => {
-    dispatchDeskActivity(openReadingId ? "read" : null);
-    return () => dispatchDeskActivity(null);
   }, [openReadingId]);
 
   const closeStory = useCallback(() => {
@@ -285,6 +284,18 @@ export function ReadShelfPanel() {
     [openReadingId]
   );
 
+  const openReadingIdRef = useRef<string | null>(openReadingId);
+  const langFilterRef = useRef(langFilter);
+  useEffect(() => {
+    openReadingIdRef.current = openReadingId;
+    langFilterRef.current = langFilter;
+  }, [langFilter, openReadingId]);
+
+  useEffect(() => {
+    dispatchDeskActivity(openReading || openTadokuBook ? "read" : null);
+    return () => dispatchDeskActivity(null);
+  }, [openReading, openTadokuBook]);
+
   // When browsing the Read shelf (no open story yet), register the Read shelf Ask context.
   // Once a story or Tadoku book opens, its reader view owns the story-scoped Ask context instead.
   useEffect(() => {
@@ -338,10 +349,19 @@ export function ReadShelfPanel() {
     const inProgress: GradedReadingItem[] = [];
     const rest: GradedReadingItem[] = [];
     for (const item of filtered) {
+      const totalChapters = item.chapters.length;
+      const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+      const clampedSaved =
+        totalChapters > 0 && Number.isFinite(rawSaved)
+          ? Math.min(Math.max(0, Math.floor(rawSaved)), totalChapters - 1)
+          : 0;
+      const validDoneCount = new Set(
+        (readingProgress.completedChapters[item.id] ?? []).filter(
+          (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
+        )
+      ).size;
       const isInProgressBook =
-        item.format === "book" &&
-        ((readingProgress.chapterProgress[item.id] ?? 0) > 0 ||
-          (readingProgress.completedChapters[item.id]?.length ?? 0) > 0);
+        item.format === "book" && (clampedSaved > 0 || validDoneCount > 0);
       if (isInProgressBook) {
         inProgress.push(item);
       } else {
@@ -368,6 +388,12 @@ export function ReadShelfPanel() {
   const composerAbortRef = useRef<AbortController | null>(null);
   const generateAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const abortComposerRequest = useCallback(() => {
+    composerAbortRef.current?.abort();
+    composerAbortRef.current = null;
+    setFetchingUrl(false);
+    setTranslatingTo(null);
+  }, []);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -447,8 +473,12 @@ export function ReadShelfPanel() {
 
   const handleTranslateExtracted = async (targetLanguage: Language) => {
     if (!aiAllowed || translatingTo || fetchingUrl) return;
-    const sourceTitle = extractedSource?.title ?? pasteTitle.trim();
-    const sourceBody = extractedSource?.body ?? pasteBody.trim();
+    const sourceTitle = translatedPreview
+      ? (extractedSource?.title ?? pasteTitle.trim())
+      : pasteTitle.trim();
+    const sourceBody = translatedPreview
+      ? (extractedSource?.body ?? pasteBody.trim())
+      : pasteBody.trim();
     if (!sourceBody) return;
 
     composerAbortRef.current?.abort();
@@ -588,6 +618,7 @@ export function ReadShelfPanel() {
 
   const handleGenerateStory = async () => {
     if (!aiAllowed || generating) return;
+    const targetLang = activeComposerLang;
     generateAbortRef.current?.abort();
     const controller = new AbortController();
     generateAbortRef.current = controller;
@@ -597,10 +628,10 @@ export function ReadShelfPanel() {
       const unlockedBoundary = summarizeUnlockedCurriculum(
         units,
         state.unitStates,
-        activeComposerLang
+        targetLang
       );
       const langWeak = weakSpots
-        .filter((w) => w.item.language === activeComposerLang)
+        .filter((w) => w.item.language === targetLang)
         .slice(0, 4)
         .map((w) =>
           "word" in w.item.payload
@@ -616,7 +647,7 @@ export function ReadShelfPanel() {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          language: activeComposerLang,
+          language: targetLang,
           genre: genGenre,
           topic: genTopic.trim() || undefined,
           unlockedBoundary,
@@ -647,10 +678,10 @@ export function ReadShelfPanel() {
         );
       }
 
-      const id = `custom-ai-${activeComposerLang.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const id = `custom-ai-${targetLang.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const created: GradedReadingItem = {
         id,
-        language: activeComposerLang,
+        language: targetLang,
         format: "short",
         origin: "custom",
         sourceKind: "ai",
@@ -659,7 +690,7 @@ export function ReadShelfPanel() {
         englishTitle: data.englishTitle ?? data.title,
         levelBadge:
           data.levelBadge ??
-          (activeComposerLang === "JP" ? "Steady (N4)" : "Steady (B1)"),
+          (targetLang === "JP" ? "Steady (N4)" : "Steady (B1)"),
         readTimeLabel: data.readTimeLabel ?? "3 min",
         blurb: data.blurb ?? "",
         chapters: [
@@ -678,8 +709,13 @@ export function ReadShelfPanel() {
       addCustomReading(created);
       setGenTopic("");
       setAddOpen(false);
-      handleSelectShelfTab("unread");
-      openStory(created.id, created);
+      if (
+        !openReadingIdRef.current &&
+        (langFilterRef.current === "ALL" || langFilterRef.current === targetLang)
+      ) {
+        handleSelectShelfTab("unread");
+        openStory(created.id, created);
+      }
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
@@ -731,8 +767,16 @@ export function ReadShelfPanel() {
 
   if (openReading) {
     const chapterCount = openReading.chapters?.length ?? 0;
-    const doneChapters = new Set(readingProgress.completedChapters[openReading.id] ?? []);
-    const savedChapter = readingProgress.chapterProgress[openReading.id];
+    const doneChapters = new Set(
+      (readingProgress.completedChapters[openReading.id] ?? []).filter(
+        (idx) => Number.isInteger(idx) && idx >= 0 && idx < chapterCount
+      )
+    );
+    const rawSavedChapter = readingProgress.chapterProgress[openReading.id];
+    const savedChapter =
+      chapterCount > 0 && typeof rawSavedChapter === "number" && Number.isFinite(rawSavedChapter)
+        ? Math.min(Math.max(0, Math.floor(rawSavedChapter)), chapterCount - 1)
+        : undefined;
     let initialChapterIndex = 0;
     if (chapterCount > 1) {
       if (
@@ -776,17 +820,26 @@ export function ReadShelfPanel() {
   const getRightBadge = (item: GradedReadingItem): string => {
     if (completedSet.has(item.id)) return t.desk.readBadge;
     if (item.format === "book") {
-      const doneCount = readingProgress.completedChapters[item.id]?.length ?? 0;
+      const totalChapters = item.chapters.length;
+      const doneCount = new Set(
+        (readingProgress.completedChapters[item.id] ?? []).filter(
+          (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
+        )
+      ).size;
       if (doneCount > 0) {
         return isPt
-          ? `${doneCount}/${item.chapters.length} lidos`
-          : `${doneCount}/${item.chapters.length} read`;
+          ? `${doneCount}/${totalChapters} lidos`
+          : `${doneCount}/${totalChapters} read`;
       }
-      const savedChapter = readingProgress.chapterProgress[item.id] ?? 0;
+      const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+      const savedChapter =
+        totalChapters > 0 && Number.isFinite(rawSaved)
+          ? Math.min(Math.max(0, Math.floor(rawSaved)), totalChapters - 1)
+          : 0;
       if (savedChapter > 0) {
         return isPt
-          ? `Cap. ${savedChapter + 1} de ${item.chapters.length}`
-          : `Ch. ${savedChapter + 1} of ${item.chapters.length}`;
+          ? `Cap. ${savedChapter + 1} de ${totalChapters}`
+          : `Ch. ${savedChapter + 1} of ${totalChapters}`;
       }
     }
     return localizeLevelBadge(item.levelBadge);
@@ -819,6 +872,7 @@ export function ReadShelfPanel() {
           <button
             type="button"
             onClick={() => {
+              abortComposerRequest();
               if (addOpen && addMode === "generate") {
                 setAddOpen(false);
               } else {
@@ -874,8 +928,10 @@ export function ReadShelfPanel() {
             type="button"
             onClick={() => {
               if (addOpen && addMode === "paste") {
+                abortComposerRequest();
                 setAddOpen(false);
               } else {
+                if (addMode !== "paste") abortComposerRequest();
                 setAddMode("paste");
                 setAddOpen(true);
               }
@@ -935,6 +991,7 @@ export function ReadShelfPanel() {
               <button
                 type="button"
                 onClick={() => {
+                  if (addMode !== "paste") abortComposerRequest();
                   setAddMode("paste");
                   setComposerError(null);
                 }}
@@ -949,6 +1006,7 @@ export function ReadShelfPanel() {
               <button
                 type="button"
                 onClick={() => {
+                  if (addMode !== "generate") abortComposerRequest();
                   setAddMode("generate");
                   setComposerError(null);
                 }}
@@ -1154,7 +1212,17 @@ export function ReadShelfPanel() {
                   <input
                     type="text"
                     value={pasteTitle}
-                    onChange={(e) => setPasteTitle(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPasteTitle(next);
+                      setTranslatedPreview(null);
+                      if (!next.trim() && !pasteBody.trim()) {
+                        setManualPasteLang(null);
+                        setExtractedSource(null);
+                      } else {
+                        setExtractedSource((prev) => (prev ? { ...prev, title: next.trim() } : null));
+                      }
+                    }}
                     placeholder={
                       isPt ? "Título (opcional)..." : "Title (optional)..."
                     }
@@ -1170,6 +1238,8 @@ export function ReadShelfPanel() {
                       if (!next.trim() && !pasteTitle.trim()) {
                         setManualPasteLang(null);
                         setExtractedSource(null);
+                      } else {
+                        setExtractedSource((prev) => (prev ? { ...prev, body: next.trim() } : null));
                       }
                     }}
                     placeholder={
@@ -1348,9 +1418,18 @@ export function ReadShelfPanel() {
                       ? `Clássico, ${item.chapters.length} cap.`
                       : `Classic, ${item.chapters.length} ch.`
                     : `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`;
-                  const doneCount = readingProgress.completedChapters[item.id]?.length ?? 0;
-                  const savedChapter = readingProgress.chapterProgress[item.id] ?? 0;
-                  const totalChapters = Math.max(1, item.chapters.length);
+                  const chapterCount = item.chapters.length;
+                  const doneCount = new Set(
+                    (readingProgress.completedChapters[item.id] ?? []).filter(
+                      (idx) => Number.isInteger(idx) && idx >= 0 && idx < chapterCount
+                    )
+                  ).size;
+                  const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+                  const savedChapter =
+                    chapterCount > 0 && Number.isFinite(rawSaved)
+                      ? Math.min(Math.max(0, Math.floor(rawSaved)), chapterCount - 1)
+                      : 0;
+                  const totalChapters = Math.max(1, chapterCount);
                   const progressPct = Math.min(
                     100,
                     Math.round(

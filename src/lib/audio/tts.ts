@@ -190,6 +190,7 @@ export function speakText(
   cancelPendingSpeak();
 
   const synth = window.speechSynthesis;
+  activeUtterance = null;
   const wasActive = synth.speaking || synth.pending;
   if (wasActive) {
     lastCancelAt = Date.now();
@@ -207,9 +208,18 @@ export function speakText(
     const voice = allowVoiceOverride ? pickBestVoice(language, options?.bcp47) : null;
     if (voice) utter.voice = voice;
 
-    if (options?.onStart) utter.onstart = options.onStart;
+    if (options?.onStart) {
+      utter.onstart = () => {
+        if (activeUtterance === utter) {
+          options.onStart?.();
+        }
+      };
+    }
+    let done = false;
     const finish = () => {
-      if (activeUtterance === utter) activeUtterance = null;
+      if (done || activeUtterance !== utter) return;
+      done = true;
+      activeUtterance = null;
       options?.onEnd?.();
     };
     utter.onend = finish;

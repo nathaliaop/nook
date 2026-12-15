@@ -681,8 +681,13 @@ export function GradedReaderView({
   ]);
 
   const completedChapterSet = useMemo(
-    () => new Set(readingProgress.completedChapters[reading.id] ?? []),
-    [reading.id, readingProgress.completedChapters]
+    () =>
+      new Set(
+        (readingProgress.completedChapters[reading.id] ?? []).filter(
+          (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
+        )
+      ),
+    [reading.id, readingProgress.completedChapters, totalChapters]
   );
   const isCurrentChapterRead = isCompleted || completedChapterSet.has(chapterIdx);
 
@@ -911,15 +916,22 @@ export function GradedReaderView({
     [chapterMp3Url, chunkIdx, speakFromChunk, teardownMp3]
   );
 
+  const lookupReqIdRef = useRef(0);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const cancelPendingLookup = useCallback(() => {
+    lookupReqIdRef.current += 1;
+    lookupAbortRef.current?.abort();
+    lookupAbortRef.current = null;
+  }, []);
+
   useEffect(() => {
     return () => {
       playbackGenRef.current += 1;
+      cancelPendingLookup();
       teardownMp3();
       stopSpeaking();
     };
-  }, [teardownMp3]);
-
-  const lookupReqIdRef = useRef(0);
+  }, [cancelPendingLookup, teardownMp3]);
 
   // Dismiss word popover or custom sentence selection on outside tap
   useEffect(() => {
@@ -928,7 +940,7 @@ export function GradedReaderView({
       const target = e.target as HTMLElement | null;
       if (activePopover) {
         if (!target?.closest("[data-nook-word-popover]") && !target?.closest("ruby, button")) {
-          lookupReqIdRef.current += 1;
+          cancelPendingLookup();
           setActivePopover(null);
         }
       }
@@ -940,7 +952,7 @@ export function GradedReaderView({
     };
     document.addEventListener("pointerdown", handleOutside);
     return () => document.removeEventListener("pointerdown", handleOutside);
-  }, [activePopover, selectionAction]);
+  }, [activePopover, cancelPendingLookup, selectionAction]);
 
   const handleTogglePlayPause = () => {
     if (isPlaying) {
@@ -1003,22 +1015,36 @@ export function GradedReaderView({
   const wordLookupCacheRef = useRef<Map<string, WordDefinitionEntry>>(new Map());
 
   const [copiedSelection, setCopiedSelection] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
   const longPressRef = useRef<{
     timer: number;
     startX: number;
     startY: number;
   } | null>(null);
+  const longPressCleanupRef = useRef<(() => void) | null>(null);
   const suppressNextClickRef = useRef(false);
+
+  const clearLongPressListeners = useCallback(() => {
+    longPressCleanupRef.current?.();
+    longPressCleanupRef.current = null;
+  }, []);
 
   const cancelLongPress = useCallback(() => {
     if (longPressRef.current) {
       window.clearTimeout(longPressRef.current.timer);
       longPressRef.current = null;
     }
-  }, []);
+    clearLongPressListeners();
+  }, [clearLongPressListeners]);
 
   useEffect(() => {
-    return () => cancelLongPress();
+    return () => {
+      cancelLongPress();
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
   }, [cancelLongPress]);
 
   const computePopoverPos = (el: HTMLElement) => {
@@ -1039,6 +1065,7 @@ export function GradedReaderView({
     el: HTMLElement
   ) => {
     if (suppressNextClickRef.current) return;
+    cancelPendingLookup();
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
@@ -1056,6 +1083,7 @@ export function GradedReaderView({
     el: HTMLElement
   ) => {
     if (suppressNextClickRef.current) return;
+    cancelPendingLookup();
     if (activePopover?.key === key) {
       setActivePopover(null);
       return;
@@ -1072,6 +1100,8 @@ export function GradedReaderView({
     }
 
     const reqId = ++lookupReqIdRef.current;
+    const controller = new AbortController();
+    lookupAbortRef.current = controller;
     setActivePopover({
       key,
       entry: {
@@ -1091,6 +1121,7 @@ export function GradedReaderView({
       const res = await fetch("/api/read/lookup-word", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           word,
           language: reading.language,
@@ -1098,7 +1129,7 @@ export function GradedReaderView({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         word?: string;
         baseWord?: string;
         reading?: string;
@@ -1106,7 +1137,7 @@ export function GradedReaderView({
         level?: string;
         error?: string;
       };
-      if (lookupReqIdRef.current !== reqId) return;
+      if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
       if (!res.ok || !data.meaning) {
         setActivePopover({
           key,
@@ -1146,7 +1177,7 @@ export function GradedReaderView({
       writeStoredWordLookup(cacheKey, entry);
       setActivePopover({ key, entry, top, left, contextSentence });
     } catch {
-      if (lookupReqIdRef.current !== reqId) return;
+      if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
       setActivePopover({
         key,
         entry: {
@@ -1164,6 +1195,10 @@ export function GradedReaderView({
         contextSentence,
         failed: true,
       });
+    } finally {
+      if (lookupAbortRef.current === controller) {
+        lookupAbortRef.current = null;
+      }
     }
   };
 
@@ -1182,13 +1217,28 @@ export function GradedReaderView({
       const timer = window.setTimeout(() => {
       longPressRef.current = null;
       suppressNextClickRef.current = true;
+      clearLongPressListeners();
+      let suppressTimer: number | null = null;
+      const cleanup = () => {
+        window.removeEventListener("pointerup", clearSuppression);
+        window.removeEventListener("pointercancel", clearSuppression);
+        if (suppressTimer !== null) {
+          window.clearTimeout(suppressTimer);
+          suppressTimer = null;
+        }
+      };
       const clearSuppression = () => {
         window.removeEventListener("pointerup", clearSuppression);
         window.removeEventListener("pointercancel", clearSuppression);
-        window.setTimeout(() => {
+        suppressTimer = window.setTimeout(() => {
+          suppressTimer = null;
+          if (longPressCleanupRef.current === cleanup) {
+            longPressCleanupRef.current = null;
+          }
           suppressNextClickRef.current = false;
         }, 120);
       };
+      longPressCleanupRef.current = cleanup;
       window.addEventListener("pointerup", clearSuppression, { once: true });
       window.addEventListener("pointercancel", clearSuppression, { once: true });
 
@@ -1208,7 +1258,7 @@ export function GradedReaderView({
       const maxLeft = box ? Math.max(8, box.width - 252) : 12;
       const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
-      lookupReqIdRef.current += 1;
+      cancelPendingLookup();
       setActivePopover(null);
       setCopiedSelection(false);
       setSelectionAction({
@@ -1239,7 +1289,13 @@ export function GradedReaderView({
         .writeText(sel.text)
         .then(() => {
           setCopiedSelection(true);
-          window.setTimeout(() => setCopiedSelection(false), 1200);
+          if (copiedTimerRef.current !== null) {
+            window.clearTimeout(copiedTimerRef.current);
+          }
+          copiedTimerRef.current = window.setTimeout(() => {
+            copiedTimerRef.current = null;
+            setCopiedSelection(false);
+          }, 1200);
         })
         .catch(() => {
           // Clipboard write can fail on restricted or unfocused mobile contexts.
@@ -1248,6 +1304,7 @@ export function GradedReaderView({
   };
 
   const handleAskSelection = (sel: SelectionAction) => {
+    cancelPendingLookup();
     setSelectionAction(null);
     setActivePopover(null);
     window.getSelection()?.removeAllRanges();
@@ -1263,6 +1320,7 @@ export function GradedReaderView({
     const key = `sel-${sel.text.slice(0, 40)}`;
     const cacheKey = `${reading.language}:${locale}:sel:${sel.text.toLowerCase()}|${sel.contextSentence.slice(0, 80)}`;
 
+    cancelPendingLookup();
     setSelectionAction(null);
     window.getSelection()?.removeAllRanges();
 
@@ -1302,6 +1360,8 @@ export function GradedReaderView({
     }
 
     const reqId = ++lookupReqIdRef.current;
+    const controller = new AbortController();
+    lookupAbortRef.current = controller;
     setActivePopover({
       key,
       entry: {
@@ -1322,6 +1382,7 @@ export function GradedReaderView({
       const res = await fetch("/api/read/lookup-word", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           word: sel.text,
           language: reading.language,
@@ -1330,13 +1391,13 @@ export function GradedReaderView({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         word?: string;
         reading?: string;
         meaning?: string;
         error?: string;
       };
-      if (lookupReqIdRef.current !== reqId) return;
+      if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
       if (!res.ok || !data.meaning) {
         setActivePopover({
           key,
@@ -1377,7 +1438,7 @@ export function GradedReaderView({
         contextSentence: sel.contextSentence,
       });
     } catch {
-      if (lookupReqIdRef.current !== reqId) return;
+      if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
       setActivePopover({
         key,
         entry: {
@@ -1396,6 +1457,10 @@ export function GradedReaderView({
         contextSentence: sel.contextSentence,
         failed: true,
       });
+    } finally {
+      if (lookupAbortRef.current === controller) {
+        lookupAbortRef.current = null;
+      }
     }
   };
 
@@ -1406,7 +1471,7 @@ export function GradedReaderView({
     setMp3Duration(0);
     setAudioEngine("tts");
     setChunkIdx(0);
-    lookupReqIdRef.current += 1;
+    cancelPendingLookup();
     setActivePopover(null);
     setSelectionAction(null);
     const clamped = Math.min(Math.max(0, nextIdx), totalChapters - 1);
@@ -1644,11 +1709,11 @@ export function GradedReaderView({
               </div>
 
               <div className="flex flex-wrap items-center gap-1">
-                {reading.chapters.map((ch, idx) => {
+                {reading.chapters.map((_ch, idx) => {
                   const chDone = isCompleted || completedChapterSet.has(idx);
                   return (
                     <button
-                      key={ch.title}
+                      key={idx}
                       type="button"
                       onClick={() => goToChapter(idx)}
                       aria-label={`${locale === "pt" ? "Capítulo" : "Chapter"} ${idx + 1}${chDone ? (locale === "pt" ? " (lido)" : " (read)") : ""}`}
@@ -1922,7 +1987,7 @@ export function GradedReaderView({
                   <button
                     type="button"
                     onClick={() => {
-                      lookupReqIdRef.current += 1;
+                      cancelPendingLookup();
                       setActivePopover(null);
                     }}
                     aria-label={t.common.close}
