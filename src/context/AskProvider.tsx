@@ -44,6 +44,26 @@ import type { AskLogEntry, Language } from "@/types/nook";
 
 export type { AskLogEntry, AskMessage };
 
+const ASK_LOGS_CLOUD_SYNCED_KEY = "nook_ask_logs_cloud_synced_v1";
+
+function hasAskLogsSyncedForUser(userId: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ASK_LOGS_CLOUD_SYNCED_KEY) === userId;
+  } catch {
+    return false;
+  }
+}
+
+function markAskLogsSyncedForUser(userId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ASK_LOGS_CLOUD_SYNCED_KEY, userId);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const EMPTY_MESSAGES: AskMessage[] = [];
 
 export interface AskPageContext {
@@ -346,20 +366,27 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
         lastAskLogsSyncMsRef.current = Date.now();
         const currentLocal = localAskLogsRef.current;
-        const allowBackfill = !skipInitialBackfillRef.current;
-        skipInitialBackfillRef.current = false;
+        const allowBackfill =
+          !skipInitialBackfillRef.current && !hasAskLogsSyncedForUser(userId);
+        skipInitialBackfillRef.current = true;
 
         // First-time migration only: when the cloud table is empty, push existing local logs up.
-        // Skip backfill right after switching accounts so the previous user's cache cannot leak.
-        // Once cloud has rows, treat cloud as authoritative so deletions on another device
-        // propagate cleanly instead of being resurrected from a stale localStorage cache.
+        // Skip backfill after a prior cloud sync for this account or right after switching accounts
+        // so cross-device deletions propagate cleanly instead of being resurrected from local cache.
         if (allowBackfill && res.logs.length === 0 && !res.hasMoreOlder && currentLocal.length > 0) {
-          void upsertAskLogsBatch(client, userId, currentLocal).catch((err) => {
-            console.error("[ask-logs] backfill failed:", err);
-          });
+          void upsertAskLogsBatch(client, userId, currentLocal)
+            .then(() => {
+              if (activeAskUserIdRef.current === userId) {
+                markAskLogsSyncedForUser(userId);
+              }
+            })
+            .catch((err) => {
+              console.error("[ask-logs] backfill failed:", err);
+            });
           setHasMoreOlderLogs(false);
           return;
         }
+        markAskLogsSyncedForUser(userId);
 
         const remoteIds = new Set(res.logs.map((l) => l.id));
         const hasLoadedOlder = olderRemoteLogsRef.current.length > 0;
@@ -407,7 +434,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       olderLogsEpochRef.current += 1;
       loadingOlderLogsRef.current = false;
       const switchedFromSignedInUser = prevUserId !== null;
-      skipInitialBackfillRef.current = switchedFromSignedInUser;
+      skipInitialBackfillRef.current =
+        switchedFromSignedInUser || (userId !== null && hasAskLogsSyncedForUser(userId));
       if (switchedFromSignedInUser) {
         localAskLogsRef.current = [];
         askLogsRef.current = [];
@@ -431,6 +459,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         if (switchedFromSignedInUser) {
           saveAskLogs([]);
         }
+        setOpenForPath(null);
         setThreadsByKey({});
         setLoadingByKey({});
         setErrorByKey({});
@@ -593,7 +622,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const commitAskLogs = useCallback(
     (nextLogs: AskLogEntry[]) => {
-      skipInitialBackfillRef.current = false;
+      if (activeAskUserIdRef.current) {
+        skipInitialBackfillRef.current = true;
+        markAskLogsSyncedForUser(activeAskUserIdRef.current);
+      }
       olderLogsEpochRef.current += 1;
       if (loadingOlderLogsRef.current) {
         loadingOlderLogsRef.current = false;

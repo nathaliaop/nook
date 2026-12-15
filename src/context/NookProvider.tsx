@@ -247,6 +247,7 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   "nook_study_input_drafts_v1",
   "nook_reading_lookup_cache_v3",
   "nook_counter_cloze_progress_v1",
+  "nook_ask_logs_cloud_synced_v1",
 ] as const;
 
 function readWeeklyAwardedSet(weekStart: string): Set<string> {
@@ -573,7 +574,7 @@ interface NookContextValue {
     text: string,
     updatedAt?: string,
     expectedUserId?: string | null
-  ) => void;
+  ) => boolean;
   saveChatDraft: (
     language: Language,
     draft: ChatDraftEntry | null,
@@ -599,7 +600,7 @@ interface NookContextValue {
       kind?: "essay" | "chat";
     },
     expectedUserId?: string | null
-  ) => void;
+  ) => boolean;
   readingProgress: ReadingProgressState;
   customReadings: GradedReadingItem[];
   customVideos: WatchVideoItem[];
@@ -4545,14 +4546,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       text: string,
       updatedAt?: string,
       expectedUserId?: string | null
-    ) => {
+    ): boolean => {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
-        return;
+        return false;
       }
       const prev = stateRef.current;
       const nowIso = updatedAt ?? new Date().toISOString();
       const prevEntry = prev.settings.deskDrafts?.essays?.[language];
-      if (prevEntry && prevEntry.text === text) return;
+      if (prevEntry && prevEntry.text === text) return true;
 
       const nextDrafts: DeskDraftsState = {
         ...prev.settings.deskDrafts,
@@ -4580,6 +4581,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           savedForLaterField: "deskDrafts",
         },
       ]);
+      return true;
     },
     [persistCloudMutations]
   );
@@ -4882,9 +4884,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       kind?: "essay" | "chat";
     },
     expectedUserId?: string | null
-  ) => {
+  ): boolean => {
     if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
-      return;
+      return false;
     }
     clearRepUndo();
     const prev = stateRef.current;
@@ -4903,7 +4905,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     // Only archive and count voice chats that were spoken through to the end (all required turns).
     if (isChat && !isCompletedChatEntry(comp)) {
-      return;
+      return false;
     }
 
     // Essays award cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
@@ -5018,6 +5020,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
     }
     persistCloudMutations(mutations);
+    return true;
   };
 
   const addCustomReading = useCallback(

@@ -1,0 +1,120 @@
+import type { Language } from "@/types/nook";
+
+const INLINE_RUBY_RE = /([\u4e00-\u9fff々]+)(\[[^\]\s]{1,24}\])/g;
+
+export interface ChatWordSegment {
+  text: string;
+  isWord: boolean;
+}
+
+export function stripInlineFurigana(text: string): string {
+  return text.replace(/\[[^\]\s]{1,24}\]/g, "");
+}
+
+function segmentPlainText(
+  plain: string,
+  language: Language
+): Array<{ start: number; end: number; isWord: boolean }> {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    try {
+      const seg = new Intl.Segmenter(language === "JP" ? "ja" : "fr", {
+        granularity: "word",
+      });
+      const out: Array<{ start: number; end: number; isWord: boolean }> = [];
+      for (const part of seg.segment(plain)) {
+        const isPureNumber = /^[0-9０-９]+$/.test(part.segment);
+        out.push({
+          start: part.index,
+          end: part.index + part.segment.length,
+          isWord: Boolean(part.isWordLike) && !isPureNumber,
+        });
+      }
+      return out;
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const regex =
+    language === "JP"
+      ? /([\u4e00-\u9fff々]+|[\u3040-\u309f]+|[\u30a0-\u30ffー]+)/g
+      : /([A-Za-zÀ-ÿœŒæÆ'-]+)/g;
+  const out: Array<{ start: number; end: number; isWord: boolean }> = [];
+  let last = 0;
+  for (const m of plain.matchAll(regex)) {
+    const idx = m.index ?? 0;
+    if (idx > last) {
+      out.push({ start: last, end: idx, isWord: false });
+    }
+    out.push({ start: idx, end: idx + m[0].length, isWord: true });
+    last = idx + m[0].length;
+  }
+  if (last < plain.length) {
+    out.push({ start: last, end: plain.length, isWord: false });
+  }
+  return out;
+}
+
+/**
+ * Segment assistant chat messages into individual tappable words while keeping
+ * Japanese inline furigana tokens (`漢字[かんじ]`) intact and aligned to word
+ * boundaries (never swallowing unrelated following hiragana/particles).
+ */
+export function segmentChatWords(text: string, language: Language): ChatWordSegment[] {
+  if (!text) return [];
+  if (language === "JP" && /[\u4e00-\u9fff々]+\[[^\]\s]{1,24}\]/.test(text)) {
+    const units: Array<{ plainStart: number; plainEnd: number; raw: string }> = [];
+    let plain = "";
+    let last = 0;
+    for (const m of text.matchAll(INLINE_RUBY_RE)) {
+      const idx = m.index ?? 0;
+      for (let i = last; i < idx; i += 1) {
+        units.push({ plainStart: plain.length, plainEnd: plain.length + 1, raw: text[i] });
+        plain += text[i];
+      }
+      const base = m[1];
+      units.push({
+        plainStart: plain.length,
+        plainEnd: plain.length + base.length,
+        raw: m[0],
+      });
+      plain += base;
+      last = idx + m[0].length;
+    }
+    for (let i = last; i < text.length; i += 1) {
+      units.push({ plainStart: plain.length, plainEnd: plain.length + 1, raw: text[i] });
+      plain += text[i];
+    }
+
+    const rawSegs = segmentPlainText(plain, "JP");
+    const out: ChatWordSegment[] = [];
+    let uIdx = 0;
+    let sIdx = 0;
+    while (sIdx < rawSegs.length) {
+      let segEnd = rawSegs[sIdx].end;
+      let isWord = rawSegs[sIdx].isWord;
+      let rawChunk = "";
+      while (uIdx < units.length && units[uIdx].plainStart < segEnd) {
+        rawChunk += units[uIdx].raw;
+        if (units[uIdx].plainEnd > segEnd) {
+          segEnd = units[uIdx].plainEnd;
+          isWord = true;
+        }
+        uIdx += 1;
+      }
+      while (sIdx < rawSegs.length && rawSegs[sIdx].end <= segEnd) {
+        sIdx += 1;
+      }
+      if (rawChunk) {
+        out.push({ text: rawChunk, isWord });
+      }
+    }
+    return out;
+  }
+
+  const clean = language === "JP" ? stripInlineFurigana(text) : text;
+  return segmentPlainText(clean, language).map((seg) => ({
+    text: clean.slice(seg.start, seg.end),
+    isWord: seg.isWord,
+  }));
+}
