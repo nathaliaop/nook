@@ -736,7 +736,9 @@ export function ReadShelfPanel() {
         ],
       };
 
-      addCustomReading(created, targetUserId);
+      if (!addCustomReading(created, targetUserId)) {
+        return;
+      }
       setGenTopic("");
       setAddOpen(false);
       if (

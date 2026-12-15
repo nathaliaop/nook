@@ -12,9 +12,10 @@ let voicesListenerAttached = false;
 let pendingSpeakCleanup: (() => void) | null = null;
 
 function cancelPendingSpeak(): void {
-  if (pendingSpeakCleanup) {
-    pendingSpeakCleanup();
+  const cleanup = pendingSpeakCleanup;
+  if (cleanup) {
     pendingSpeakCleanup = null;
+    cleanup();
   }
 }
 
@@ -273,7 +274,6 @@ export function speakText(
       if (settled) return;
       settled = true;
       clearWait();
-      options?.onEnd?.();
     };
     return true;
   }
@@ -291,7 +291,6 @@ export function speakText(
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
-      options?.onEnd?.();
     };
     return true;
   }
