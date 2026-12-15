@@ -17,6 +17,7 @@ import {
   checkFormationAnswerWithDetail,
   drawDrillRound,
   FORMATION_DRILL_ROUND_SIZE,
+  type JpParticleTypingHint,
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
@@ -49,12 +50,13 @@ const BOOK_NAMES: Record<string, string> = {
   mnn: "Minna no Nihongo",
   bkb: "Basic Kanji Book Vol. 1",
   defi: "Défi 1–3",
+  kana: "Kana",
   docs: "Class Notes",
 };
 
 function getBookName(track: string, locale: UiLocale): string {
   if (track === "docs") return locale === "pt" ? "Notas de aula" : "Class Notes";
-  return BOOK_NAMES[track] ?? track;
+  return Object.hasOwn(BOOK_NAMES, track) ? BOOK_NAMES[track] : track;
 }
 
 function FormationIrregularsCarousel({
@@ -161,6 +163,7 @@ function FormationQuickDrill({
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
   const [checked, setChecked] = useState<null | { correct: boolean; accentHint?: string }>(null);
+  const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -179,6 +182,7 @@ function FormationQuickDrill({
     setIdx(0);
     setInput("");
     setChecked(null);
+    setParticleHint(null);
     setScore(0);
     setDone(false);
   };
@@ -193,6 +197,11 @@ function FormationQuickDrill({
       language,
       current.displayAnswer
     );
+    if (!res.passed && res.particleTypingHint) {
+      setParticleHint(res.particleTypingHint);
+      return;
+    }
+    setParticleHint(null);
     setChecked({ correct: res.passed, accentHint: res.accentHint });
     if (res.passed) setScore((s) => s + 1);
   };
@@ -200,6 +209,7 @@ function FormationQuickDrill({
   const handleNext = () => {
     setInput("");
     setChecked(null);
+    setParticleHint(null);
     if (idx + 1 >= round.length) {
       setDone(true);
     } else {
@@ -316,6 +326,7 @@ function FormationQuickDrill({
                 readOnly={checked !== null}
                 onChange={(e) => {
                   if (checked !== null) return;
+                  if (particleHint) setParticleHint(null);
                   const raw = e.target.value;
                   const isComposing = Boolean(
                     (e.nativeEvent as InputEvent | undefined)?.isComposing
@@ -382,6 +393,38 @@ function FormationQuickDrill({
                 </button>
               )}
             </div>
+
+            {particleHint && checked === null && (
+              <div
+                role="status"
+                className="rounded-lg border border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--nook-ink)]"
+              >
+                <strong className="font-semibold text-[var(--nook-warn)]">
+                  {isPt ? "Dica de digitação:" : "Typing tip:"}
+                </strong>{" "}
+                {isPt ? (
+                  <>
+                    Digite{" "}
+                    <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                      {particleHint.romajiKey}
+                    </code>{" "}
+                    para a partícula{" "}
+                    <strong className="font-semibold">{particleHint.expectedParticle}</strong> e
+                    verifique de novo.
+                  </>
+                ) : (
+                  <>
+                    Type{" "}
+                    <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                      {particleHint.romajiKey}
+                    </code>{" "}
+                    for the particle{" "}
+                    <strong className="font-semibold">{particleHint.expectedParticle}</strong>, then
+                    check again.
+                  </>
+                )}
+              </div>
+            )}
 
             {checked && (
               checked.correct && checked.accentHint ? (
@@ -769,8 +812,8 @@ function LessonRecapContent() {
 
   const recap = useMemo(() => {
     void ptRecapsReady;
-    return localizeLessonRecap(unitId, getLessonRecap(unitId), locale);
-  }, [unitId, locale, ptRecapsReady]);
+    return unit ? localizeLessonRecap(unit.id, getLessonRecap(unit.id), locale) : null;
+  }, [unit, locale, ptRecapsReady]);
 
   const isDefi = unit?.track === "defi";
   const unitStatus = unit ? (state.unitStates[unit.id] ?? "locked") : "locked";
@@ -821,12 +864,12 @@ function LessonRecapContent() {
 
   // Remember this lesson inside the Lessons tab across tab switches (Essays <-> Lessons, Study <-> Lessons)
   useEffect(() => {
-    if (!unitId) return;
+    if (!unit) return;
     try {
       const rememberedPath =
         isDefi && activeDefiSub
-          ? buildDefiLessonHref(unitId, activeDefiSub.index)
-          : `/lessons/${unitId}`;
+          ? buildDefiLessonHref(unit.id, activeDefiSub.index)
+          : `/lessons/${unit.id}`;
       window.sessionStorage.setItem(LAST_LESSON_STORAGE_KEY, rememberedPath);
       window.dispatchEvent(
         new CustomEvent("nook:lesson-path-change", { detail: { path: rememberedPath } })
@@ -834,7 +877,7 @@ function LessonRecapContent() {
     } catch {
       // Ignore storage errors
     }
-  }, [unitId, isDefi, activeDefiSub]);
+  }, [unit, isDefi, activeDefiSub]);
 
   // For BKB & Kana units: extract every write card and (for BKB) its related compound words
   const bkbKanjiEntries = useMemo(() => {

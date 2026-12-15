@@ -8,7 +8,7 @@ import type {
   LanguageFilter,
   PlantStage,
 } from "@/types/nook";
-import { isoDateStartMs, resolveEffectiveStudyDate, todayIsoDate } from "./fsrs";
+import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, todayIsoDate } from "./fsrs";
 
 export const DAILY_EFFORT_TARGET = 300;
 export const PLANT_STAGE_EFFORT = 600;
@@ -491,6 +491,7 @@ function getNextTierThreshold(tier: CondenseTier): number | null {
 
 function pluralizeUnit(noun: string, count: number): string {
   if (count === 1) return noun;
+  if (noun === "leaf") return "leaves";
   if (noun.endsWith("ch") || noun.endsWith("sh") || noun.endsWith("s")) {
     return `${noun}es`;
   }
@@ -632,7 +633,7 @@ export function applyStudyEffort(
             ? nextActive.secondarySpeciesId
             : DEFAULT_ACTIVE_SPECIES_BY_LANG[targetLang];
         nextActive.secondarySpeciesId = companionSpecies;
-        let stage = nextActive.secondaryStage ?? 0;
+        let stage = nextActive.secondaryStage ?? nextActive.stage;
         let effort = (nextActive.secondaryEffortInStage ?? 0) + plantDelta;
         while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
           effort -= PLANT_STAGE_EFFORT;
@@ -750,12 +751,17 @@ export function computePlantGrowDays(
   return Math.max(1, diffDays + 1);
 }
 
-function formatGardenShortDate(iso: string, locale: "en" | "pt"): string {
+function formatGardenShortDate(
+  iso: string,
+  locale: "en" | "pt",
+  includeYear = false
+): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleDateString(locale === "pt" ? "pt-BR" : "en-US", {
     month: "short",
     day: "numeric",
+    ...(includeYear ? { year: "numeric" } : {}),
   });
 }
 
@@ -773,8 +779,14 @@ export function formatGrowWindow(
     locale === "pt"
       ? `${days} ${days === 1 ? "dia" : "dias"}`
       : `${days} ${days === 1 ? "day" : "days"}`;
-  const startStr = formatGardenShortDate(plantedAtIso, locale);
-  const endStr = formatGardenShortDate(bloomedAtIso, locale);
+  const startDate = new Date(plantedAtIso);
+  const endDate = new Date(bloomedAtIso);
+  const includeYear =
+    !Number.isNaN(startDate.getTime()) &&
+    !Number.isNaN(endDate.getTime()) &&
+    startDate.getFullYear() !== endDate.getFullYear();
+  const startStr = formatGardenShortDate(plantedAtIso, locale, includeYear);
+  const endStr = formatGardenShortDate(bloomedAtIso, locale, includeYear);
   if (startStr === endStr) {
     return `${endStr} (${dayLabel})`;
   }
@@ -934,7 +946,27 @@ export function countWeeklyCompletedChats(
   let count = 0;
   for (const comp of compositions) {
     if (!isCompletedChatEntry(comp)) continue;
-    const compDate = todayIsoDate(new Date(comp.createdAt));
+    const ts = new Date(comp.createdAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const compDate = studyDateForTimestamp(ts);
+    if (compDate >= weekStartIso && compDate <= todayIso) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function countWeeklyEssays(
+  compositions: Array<{ prompt: string; essayText: string; createdAt: string }>,
+  todayIso: string
+): number {
+  const weekStartIso = startOfIsoWeekIsoDate(todayIso);
+  let count = 0;
+  for (const comp of compositions) {
+    if (!isEssayEntry(comp)) continue;
+    const ts = new Date(comp.createdAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const compDate = studyDateForTimestamp(ts);
     if (compDate >= weekStartIso && compDate <= todayIso) {
       count += 1;
     }
@@ -960,13 +992,7 @@ export function hasPendingWeeklyDeskActions(params: {
   const chats = countWeeklyCompletedChats(params.compositions, params.todayIso);
   if (chats < WEEKLY_CHAT_GOAL) return true;
 
-  const weekStartIso = startOfIsoWeekIsoDate(params.todayIso);
-  const hasWeeklyEssay = params.compositions.some((comp) => {
-    if (!isEssayEntry(comp)) return false;
-    const compDate = todayIsoDate(new Date(comp.createdAt));
-    return compDate >= weekStartIso && compDate <= params.todayIso;
-  });
-  return !hasWeeklyEssay;
+  return countWeeklyEssays(params.compositions, params.todayIso) === 0;
 }
 
 export function getMilestoneSpecies(

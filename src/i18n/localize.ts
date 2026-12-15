@@ -187,13 +187,13 @@ export function getGradedReadingPtOverlay(
   locale: UiLocale
 ): GradedReadingPtOverlay | undefined {
   if (locale !== "pt") return undefined;
-  return readingPtOverlays[readingId];
+  return Object.hasOwn(readingPtOverlays, readingId) ? readingPtOverlays[readingId] : undefined;
 }
 
 export function getStudyItemPtOverlay(itemId: string): StudyItemPtOverlay | undefined {
-  const direct = itemPtOverlays[itemId];
+  const direct = Object.hasOwn(itemPtOverlays, itemId) ? itemPtOverlays[itemId] : undefined;
   if (direct) return direct;
-  const tuple = vocabPtTuples[itemId];
+  const tuple = Object.hasOwn(vocabPtTuples, itemId) ? vocabPtTuples[itemId] : undefined;
   if (!tuple) return undefined;
   return {
     meaning: tuple[0],
@@ -207,7 +207,7 @@ export function getStudyItemPtOverlay(itemId: string): StudyItemPtOverlay | unde
  */
 export function localizeUnit(unit: CurriculumUnit, locale: UiLocale): CurriculumUnit {
   if (locale !== "pt") return unit;
-  const ptTitle = PT_UNIT_TITLES[unit.id];
+  const ptTitle = Object.hasOwn(PT_UNIT_TITLES, unit.id) ? PT_UNIT_TITLES[unit.id] : undefined;
   if (!ptTitle) return unit;
   return {
     ...unit,
@@ -351,7 +351,7 @@ export function localizeLessonRecap(
   locale: UiLocale
 ): LessonRecap | null {
   if (!recap || locale !== "pt") return recap;
-  const overlay = recapPtOverlays[unitId];
+  const overlay = Object.hasOwn(recapPtOverlays, unitId) ? recapPtOverlays[unitId] : undefined;
   if (!overlay) return recap;
 
   return {

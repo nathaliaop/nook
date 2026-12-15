@@ -101,6 +101,7 @@ export default function SettingsPage() {
     docSyncCursors?: DocSyncCursorBackup[];
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
   const [emailingBackup, setEmailingBackup] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
@@ -110,6 +111,30 @@ export default function SettingsPage() {
   const [loadingCloudSnapshotDate, setLoadingCloudSnapshotDate] = useState<string | null>(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cloudSnapshotReqIdRef = useRef(0);
+  const currentCloudUserId = cloudUser?.id ?? null;
+  const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
+  const prevCloudUserIdRef = useRef<string | null>(currentCloudUserId);
+
+  useEffect(() => {
+    cloudUserIdRef.current = currentCloudUserId;
+    if (prevCloudUserIdRef.current === currentCloudUserId) return;
+    prevCloudUserIdRef.current = currentCloudUserId;
+    cloudSnapshotReqIdRef.current += 1;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setCloudSnapshots([]);
+      setPendingRestore(null);
+      setLoadingCloudSnapshotDate(null);
+      if (!currentCloudUserId) {
+        setSnapshotTab("local");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentCloudUserId]);
 
   const tripActive = Boolean(state.settings.tripModeStartedAt);
   const supabaseReady = isSupabaseConfigured();
@@ -141,7 +166,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
-    void listDailyBackupSnapshots()
+    void listDailyBackupSnapshots(currentCloudUserId)
       .then((rows) => {
         if (!cancelled) setDailySnapshots(rows);
       })
@@ -151,14 +176,14 @@ export default function SettingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, state]);
+  }, [hydrated, state, currentCloudUserId]);
 
   useEffect(() => {
-    if (!hydrated || !supabaseReady || !cloudUser?.id) return;
+    if (!hydrated || !supabaseReady || !currentCloudUserId) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     let cancelled = false;
-    void listCloudDailyBackups(supabase, cloudUser.id)
+    void listCloudDailyBackups(supabase, currentCloudUserId)
       .then(({ snapshots }) => {
         if (cancelled) return;
         setCloudSnapshots(snapshots);
@@ -172,19 +197,34 @@ export default function SettingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, supabaseReady, cloudUser?.id]);
+  }, [hydrated, supabaseReady, currentCloudUserId]);
 
   const buildFullManualBackupPayload = async (now: Date) => {
     let docSyncCursors: DocSyncCursorBackup[] | undefined;
     let mergedState: NookStoreState = state;
+    const omittedParts: string[] = [];
 
     if (cloudUser?.id) {
       const supabase = createSupabaseBrowserClient();
       if (supabase) {
+        let cursorsFailed = false;
+        let askLogsFailed = false;
         const [cursorsRes, cloudAskLogsRes] = await Promise.all([
-          fetchDocSyncCursors(supabase, cloudUser.id).catch(() => []),
-          fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => []),
+          fetchDocSyncCursors(supabase, cloudUser.id).catch(() => {
+            cursorsFailed = true;
+            return [];
+          }),
+          fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => {
+            askLogsFailed = true;
+            return [];
+          }),
         ]);
+        if (cursorsFailed) {
+          omittedParts.push(isPt ? "cursores do Google Docs" : "Google Docs sync cursors");
+        }
+        if (askLogsFailed) {
+          omittedParts.push(isPt ? "histórico completo do Ask na nuvem" : "full cloud Ask history");
+        }
         if (cursorsRes.length > 0) {
           docSyncCursors = cursorsRes;
         }
@@ -210,35 +250,56 @@ export default function SettingsPage() {
       }
     }
 
-    return createBackupPayload(mergedState, now, {
+    const payload = createBackupPayload(mergedState, now, {
       readingProgress,
       customReadings,
       customVideos,
       koreaderCards,
       docSyncCursors,
     });
+    return { payload, omittedParts };
   };
 
   const handleDownloadBackup = async () => {
+    if (downloadingBackup) return;
+    setDownloadingBackup(true);
     setBackupError(null);
     setBackupNotice(null);
-    const now = new Date();
-    const filename = formatBackupFilename(now);
-    const payload = await buildFullManualBackupPayload(now);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setBackupNotice(
-      isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
-    );
+    try {
+      const now = new Date();
+      const filename = formatBackupFilename(now);
+      const { payload, omittedParts } = await buildFullManualBackupPayload(now);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const omittedSuffix =
+        omittedParts.length > 0
+          ? isPt
+            ? ` (Aviso: não foi possível incluir ${omittedParts.join(" e ")}.)`
+            : ` (Note: could not include ${omittedParts.join(" and ")}.)`
+          : "";
+      setBackupNotice(
+        isPt
+          ? `${filename} salvo no dispositivo.${omittedSuffix}`
+          : `Saved ${filename} to your device.${omittedSuffix}`
+      );
+    } catch {
+      setBackupError(
+        isPt
+          ? "Não foi possível gerar o arquivo de backup."
+          : "Could not create your backup file."
+      );
+    } finally {
+      setDownloadingBackup(false);
+    }
   };
 
   const handleEmailBackup = async () => {
@@ -327,14 +388,19 @@ export default function SettingsPage() {
   };
 
   const handleDownloadCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
-    if (!cloudUser?.id) return;
+    const targetUserId = cloudUser?.id;
+    if (!targetUserId || loadingCloudSnapshotDate) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
+    const reqId = ++cloudSnapshotReqIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setLoadingCloudSnapshotDate(snap.date);
     try {
-      const payload = await fetchCloudDailyBackupPayload(supabase, cloudUser.id, snap.date);
+      const payload = await fetchCloudDailyBackupPayload(supabase, targetUserId, snap.date);
+      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (!payload) {
         setBackupError(
           isPt
@@ -359,25 +425,35 @@ export default function SettingsPage() {
         isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
       );
     } catch {
+      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupError(
         isPt
           ? "Erro ao baixar esta cópia da nuvem."
           : "Could not download that cloud snapshot."
       );
     } finally {
-      setLoadingCloudSnapshotDate(null);
+      if (cloudSnapshotReqIdRef.current === reqId) {
+        setLoadingCloudSnapshotDate(null);
+      }
     }
   };
 
   const handleSelectCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
-    if (!cloudUser?.id) return;
+    const targetUserId = cloudUser?.id;
+    if (!targetUserId || loadingCloudSnapshotDate) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
+    const reqId = ++cloudSnapshotReqIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setLoadingCloudSnapshotDate(snap.date);
     try {
-      const payload = await fetchCloudDailyBackupPayload(supabase, cloudUser.id, snap.date);
+      const payload = await fetchCloudDailyBackupPayload(supabase, targetUserId, snap.date);
+      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (!payload) {
         setBackupError(
           isPt
@@ -406,13 +482,18 @@ export default function SettingsPage() {
         docSyncCursors: parsed.docSyncCursors,
       });
     } catch {
+      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupError(
         isPt
           ? "Erro ao carregar esta cópia da nuvem."
           : "Could not load that cloud snapshot."
       );
     } finally {
-      setLoadingCloudSnapshotDate(null);
+      if (cloudSnapshotReqIdRef.current === reqId) {
+        setLoadingCloudSnapshotDate(null);
+      }
     }
   };
 
@@ -519,7 +600,7 @@ export default function SettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ activeUnitIds }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         syncedAt?: string;
         newItems?: StudyItem[];
         message?: string;
@@ -1084,8 +1165,9 @@ export default function SettingsPage() {
                     />
                     <button
                       type="button"
-                      onClick={handleDownloadBackup}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)]"
+                      disabled={downloadingBackup || restoringBackup}
+                      onClick={() => void handleDownloadBackup()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
                     >
                       <svg
                         width="13"
@@ -1277,7 +1359,7 @@ export default function SettingsPage() {
                                 <div className="flex shrink-0 items-center gap-1.5">
                                   <button
                                     type="button"
-                                    disabled={isBusy || restoringBackup}
+                                    disabled={Boolean(loadingCloudSnapshotDate) || restoringBackup}
                                     onClick={() => void handleDownloadCloudSnapshot(snap)}
                                     className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
                                   >
@@ -1285,7 +1367,7 @@ export default function SettingsPage() {
                                   </button>
                                   <button
                                     type="button"
-                                    disabled={isBusy || restoringBackup}
+                                    disabled={Boolean(loadingCloudSnapshotDate) || restoringBackup}
                                     onClick={() => void handleSelectCloudSnapshot(snap)}
                                     className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
                                   >

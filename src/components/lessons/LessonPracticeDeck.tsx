@@ -190,18 +190,27 @@ export function LessonPracticeDeck({
   ]);
 
   const [filter, setFilter] = useState<PracticeFilter>("all");
-  const [deck, setDeck] = useState<StudyItem[]>(() => [...items]);
+  const [deckOrderIds, setDeckOrderIds] = useState<string[]>(() => items.map((i) => i.id));
   const [index, setIndex] = useState(0);
   const [deckRevision, setDeckRevision] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  // Reconcile deck when incoming items change (e.g. async aiAllowed hydration or canListen toggle)
+  const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const deck = useMemo(
+    () =>
+      deckOrderIds
+        .map((id) => itemsById.get(id))
+        .filter((i): i is StudyItem => Boolean(i)),
+    [deckOrderIds, itemsById]
+  );
+
+  // Reconcile deck order when incoming item IDs change (e.g. async aiAllowed hydration or canListen toggle)
   const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
   const prevItemsSigRef = useRef(itemsSig);
-  const prevDeckIdsRef = useRef<Set<string>>(new Set(deck.map((i) => i.id)));
+  const prevDeckIdsRef = useRef<Set<string>>(new Set(deckOrderIds));
   useEffect(() => {
-    prevDeckIdsRef.current = new Set(deck.map((i) => i.id));
-  }, [deck]);
+    prevDeckIdsRef.current = new Set(deckOrderIds);
+  }, [deckOrderIds]);
 
   useEffect(() => {
     if (prevItemsSigRef.current === itemsSig) return;
@@ -210,7 +219,7 @@ export function LessonPracticeDeck({
       filter !== "all" && !items.some((i) => classifyItem(i) === filter) ? "all" : filter;
     const allowed =
       effectiveFilter === "all" ? items : items.filter((i) => classifyItem(i) === effectiveFilter);
-    const allowedById = new Map(allowed.map((i) => [i.id, i]));
+    const allowedIdSet = new Set(allowed.map((i) => i.id));
     const hasNewItems = allowed.some((i) => !prevDeckIdsRef.current.has(i.id));
     let cancelled = false;
     queueMicrotask(() => {
@@ -218,12 +227,10 @@ export function LessonPracticeDeck({
       if (effectiveFilter !== filter) {
         setFilter(effectiveFilter);
       }
-      setDeck((prevDeck) => {
-        const kept = prevDeck
-          .map((i) => allowedById.get(i.id))
-          .filter((i): i is StudyItem => Boolean(i));
-        const keptIds = new Set(kept.map((i) => i.id));
-        const added = allowed.filter((i) => !keptIds.has(i.id));
+      setDeckOrderIds((prevIds) => {
+        const kept = prevIds.filter((id) => allowedIdSet.has(id));
+        const keptSet = new Set(kept);
+        const added = allowed.map((i) => i.id).filter((id) => !keptSet.has(id));
         return [...kept, ...added];
       });
       if (hasNewItems) {
@@ -242,6 +249,10 @@ export function LessonPracticeDeck({
   const [selectedNuance, setSelectedNuance] = useState<number | null>(null);
   const [textInput, setTextInput] = useState("");
   const answerLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.exerciseAnswerChars);
+  const clearAnswerLimitWarningRef = useRef(answerLimitWarning.clear);
+  useEffect(() => {
+    clearAnswerLimitWarningRef.current = answerLimitWarning.clear;
+  }, [answerLimitWarning.clear]);
   const [evalResult, setEvalResult] = useState<{
     passed: boolean;
     feedback: string;
@@ -272,6 +283,7 @@ export function LessonPracticeDeck({
     setContextPeeked(false);
     setSelectedNuance(null);
     setTextInput("");
+    clearAnswerLimitWarningRef.current();
     setEvalResult(null);
     setEvalError(null);
     setParticleHint(null);
@@ -298,6 +310,7 @@ export function LessonPracticeDeck({
         setContextPeeked(false);
         setSelectedNuance(null);
         setTextInput("");
+        clearAnswerLimitWarningRef.current();
         setEvalResult(null);
         setEvalError(null);
         setParticleHint(null);
@@ -321,7 +334,7 @@ export function LessonPracticeDeck({
         : items.filter((i) => classifyItem(i) === nextFilter);
     lastVocabAutoPlayedRef.current = null;
     setFilter(nextFilter);
-    setDeck(doShuffle ? shuffleItems(filtered) : filtered);
+    setDeckOrderIds((doShuffle ? shuffleItems(filtered) : filtered).map((i) => i.id));
     setIndex(0);
     setDeckRevision((r) => r + 1);
     setCompleted(false);
@@ -399,10 +412,10 @@ export function LessonPracticeDeck({
     }
     resetCardUi();
     if (requeueAgain && currentItem) {
-      setDeck((prev) => {
+      setDeckOrderIds((prev) => {
         const next = [...prev];
         const insertAt = Math.min(next.length, index + 3);
-        next.splice(insertAt, 0, currentItem);
+        next.splice(insertAt, 0, currentItem.id);
         return next;
       });
     }

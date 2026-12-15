@@ -2,14 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { isoDateStartMs, resolveEffectiveStudyDate } from "@/lib/fsrs";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   countWeeklyCalendarActivities,
-  isCompletedChatEntry,
-  startOfIsoWeekIsoDate,
+  countWeeklyCompletedChats,
+  countWeeklyEssays,
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
   WEEKLY_WATCH_GOAL,
@@ -141,31 +140,15 @@ export function GardenRhythmCard() {
   const readsDone = readsThisWeek >= WEEKLY_READ_GOAL;
   const watchesDone = watchesThisWeek >= WEEKLY_WATCH_GOAL;
 
-  const weekStartMs = useMemo(
-    () => isoDateStartMs(startOfIsoWeekIsoDate(todayKey)),
-    [todayKey]
-  );
-
   const chatsThisWeek = useMemo(
-    () =>
-      state.compositions.filter(
-        (c) =>
-          c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
-          isCompletedChatEntry(c) &&
-          new Date(c.createdAt).getTime() >= weekStartMs
-      ).length,
-    [state.compositions, weekStartMs]
+    () => countWeeklyCompletedChats(state.compositions, todayKey),
+    [state.compositions, todayKey]
   );
   const chatsDone = chatsThisWeek >= WEEKLY_CHAT_GOAL;
 
   const essaysThisWeek = useMemo(
-    () =>
-      state.compositions.filter(
-        (c) =>
-          !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
-          new Date(c.createdAt).getTime() >= weekStartMs
-      ).length,
-    [state.compositions, weekStartMs]
+    () => countWeeklyEssays(state.compositions, todayKey),
+    [state.compositions, todayKey]
   );
   const essayDone = essaysThisWeek >= 1;
 

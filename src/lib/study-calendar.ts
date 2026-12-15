@@ -5,7 +5,6 @@ import {
   MASTERED_INTERVAL_DAYS,
   resolveEffectiveStudyDate,
   studyDateForTimestamp,
-  todayIsoDate,
 } from "@/lib/fsrs";
 import { DAILY_EFFORT_TARGET, isCompletedChatEntry } from "@/lib/garden";
 import type {
@@ -140,8 +139,11 @@ function sanitizeTimeSeconds(
     const val = obj[cat];
     if (typeof val === "number" && Number.isFinite(val) && val > 0) {
       // Cap single-day single-category duration at 16h to guard against malformed inputs
-      out[cat] = Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(val));
-      hasAny = true;
+      const rounded = Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(val));
+      if (rounded > 0) {
+        out[cat] = rounded;
+        hasAny = true;
+      }
     }
   }
   return hasAny ? out : undefined;
@@ -618,9 +620,19 @@ export function removeStudyCalendarActivity(
     return next;
   }
 
+  const noOtherLanguageSources =
+    prev.effortPoints <= 0 &&
+    prev.cardsReviewed <= 0 &&
+    (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0);
+  const recomputedLanguages = noOtherLanguageSources
+    ? Array.from(new Set(filtered.map((a) => a.language)))
+    : prev.languages;
   next[dateKey] = {
     ...prev,
     ...(filtered.length > 0 ? { activities: filtered } : { activities: undefined }),
+    ...(recomputedLanguages && recomputedLanguages.length > 0
+      ? { languages: recomputedLanguages }
+      : { languages: undefined }),
   };
   return next;
 }
@@ -808,7 +820,7 @@ export function buildStudyCalendarMap(params: {
     if (langFilter !== "ALL" && bloom.language !== langFilter) continue;
     const ts = new Date(bloom.bloomedAt);
     if (Number.isNaN(ts.getTime())) continue;
-    const dateKey = todayIsoDate(ts);
+    const dateKey = studyDateForTimestamp(ts);
     const day = ensureDay(dateKey);
     const speciesName = getLocalizedSpeciesName(bloom.speciesId, locale, 1);
     day.items.push({
@@ -826,7 +838,7 @@ export function buildStudyCalendarMap(params: {
     if (langFilter !== "ALL" && comp.language !== langFilter) continue;
     const ts = new Date(comp.createdAt);
     if (Number.isNaN(ts.getTime())) continue;
-    const dateKey = todayIsoDate(ts);
+    const dateKey = studyDateForTimestamp(ts);
     const isChat = comp.prompt.startsWith(CHAT_PREFIX);
     if (isChat) {
       if (!isCompletedChatEntry(comp)) continue;
@@ -1109,7 +1121,7 @@ function resolveMasteredDateKey(rev: ReviewState): string | null {
   if (rev.fsrsCard?.last_review) {
     const ts = new Date(rev.fsrsCard.last_review);
     if (!Number.isNaN(ts.getTime())) {
-      return todayIsoDate(ts);
+      return studyDateForTimestamp(ts);
     }
   }
   return null;
@@ -1205,7 +1217,7 @@ export function computeKnownSoFar(params: {
 
   for (const unit of units) {
     if (langFilter !== "ALL" && unit.language !== langFilter) continue;
-    const recap = LESSON_RECAPS[unit.id];
+    const recap = Object.hasOwn(LESSON_RECAPS, unit.id) ? LESSON_RECAPS[unit.id] : undefined;
     const totalUnitPts = recap?.grammarPoints.length ?? 0;
     if (totalUnitPts === 0) continue;
 
