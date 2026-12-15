@@ -212,9 +212,12 @@ async function listQueuedOfflineMutations() {
       tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
     });
     return rows.sort((a, b) => {
+      const aSeq = typeof a.seq === "number" && Number.isFinite(a.seq) ? a.seq : null;
+      const bSeq = typeof b.seq === "number" && Number.isFinite(b.seq) ? b.seq : null;
+      if (aSeq !== null && bSeq !== null && aSeq !== bSeq) return aSeq - bSeq;
       const byTime = String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
       if (byTime !== 0) return byTime;
-      return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+      return (aSeq ?? 0) - (bSeq ?? 0);
     });
   } finally {
     db.close();
@@ -241,15 +244,15 @@ async function deleteQueuedOfflineMutations(ids) {
 }
 
 async function runOfflineQueueFlushInSw() {
-  // If a foreground tab is visible, let NookProvider own the queue flush to avoid racing replays.
-  const clients = await self.clients.matchAll({ type: "window" });
-  if (clients.some((c) => c.visibilityState === "visible")) {
-    return;
-  }
-
   const maxBatches = 20;
 
   for (let batch = 0; batch < maxBatches; batch += 1) {
+    // If a foreground tab is visible, let NookProvider own the queue flush to avoid racing replays.
+    const clients = await self.clients.matchAll({ type: "window" });
+    if (clients.some((c) => c.visibilityState === "visible")) {
+      return;
+    }
+
     const mutations = await listQueuedOfflineMutations();
     if (mutations.length === 0) break;
 
@@ -275,8 +278,8 @@ async function runOfflineQueueFlushInSw() {
     }
 
     const remaining = typeof data?.remaining === "number" ? data.remaining : 0;
-    if (remaining <= 0) break;
     if (replayedIds.length === 0) {
+      if (remaining <= 0) break;
       throw new Error(`Background sync left ${remaining} mutations pending`);
     }
   }

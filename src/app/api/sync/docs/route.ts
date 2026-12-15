@@ -14,6 +14,28 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Language, StudyItem } from "@/types/nook";
 
 export async function POST(req: Request) {
+  const supabase = await createSupabaseServerClient();
+
+  if (!supabase) {
+    return NextResponse.json({
+      mode: "local",
+      syncedAt: new Date().toISOString(),
+      newItems: [] as StudyItem[],
+      message:
+        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
+    });
+  }
+
+  // Enforce strict fail-closed AI allowlist + admin-only Google Docs gate before reading body
+  const auth = await requireAllowedAiUser();
+  if (!auth.allowed) return auth.response;
+  if (!auth.isAdmin) {
+    return NextResponse.json(
+      { error: "Google Docs sync is only available for admin accounts." },
+      { status: 403 }
+    );
+  }
+
   let requestedUnits: Partial<Record<Language, string>> = {};
   try {
     const rawBody = (await req.json().catch(() => null)) as {
@@ -29,28 +51,6 @@ export async function POST(req: Request) {
     }
   } catch {
     requestedUnits = {};
-  }
-
-  const supabase = await createSupabaseServerClient();
-
-  if (!supabase) {
-    return NextResponse.json({
-      mode: "local",
-      syncedAt: new Date().toISOString(),
-      newItems: [] as StudyItem[],
-      message:
-        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
-    });
-  }
-
-  // Enforce strict fail-closed AI allowlist + admin-only Google Docs gate
-  const auth = await requireAllowedAiUser();
-  if (!auth.allowed) return auth.response;
-  if (!auth.isAdmin) {
-    return NextResponse.json(
-      { error: "Google Docs sync is only available for admin accounts." },
-      { status: 403 }
-    );
   }
 
   const docIds = getConfiguredDocIdsForUser(auth.email);

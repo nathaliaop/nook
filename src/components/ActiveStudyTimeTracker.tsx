@@ -71,7 +71,7 @@ function resolveCategory(
  */
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
-  const { hydrated, state, recordStudyTime } = useNook();
+  const { hydrated, state, recordStudyTime, cloudUser } = useNook();
   const { askOpen } = useAsk();
   const [studyCardActive, setStudyCardActive] = useState(false);
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
@@ -122,6 +122,7 @@ export function ActiveStudyTimeTracker() {
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const dailyEffortRef = useRef(state.dailyEffort);
   const recordRef = useRef(recordStudyTime);
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   const lastInteractionRef = useRef<number>(0);
   const watchPlayingRef = useRef<boolean>(false);
   const lastTickRef = useRef<number>(0);
@@ -134,6 +135,22 @@ export function ActiveStudyTimeTracker() {
     seconds: 0,
     studyDate: todayKey,
   });
+
+  useEffect(() => {
+    const nextUserId = cloudUser?.id ?? null;
+    const prevUserId = prevCloudUserIdRef.current;
+    prevCloudUserIdRef.current = nextUserId;
+    if (prevUserId !== null && prevUserId !== nextUserId) {
+      pendingRef.current = {
+        category: categoryRef.current,
+        seconds: 0,
+        studyDate: resolveEffectiveStudyDate(dailyEffortRef.current, new Date()),
+      };
+      lastInteractionRef.current = 0;
+      lastTickRef.current = Date.now();
+      watchPlayingRef.current = false;
+    }
+  }, [cloudUser?.id]);
 
   useEffect(() => {
     recordRef.current = recordStudyTime;
@@ -275,7 +292,7 @@ export function ActiveStudyTimeTracker() {
       window.addEventListener(ev, markActive, { passive: true });
     }
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pagehide", handlePageHide, { capture: true });
 
     const timer = window.setInterval(() => {
       const t = Date.now();
@@ -314,7 +331,7 @@ export function ActiveStudyTimeTracker() {
         window.removeEventListener(ev, markActive);
       }
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pagehide", handlePageHide, { capture: true });
       flushPendingRef.current();
     };
   }, [hydrated, category]);

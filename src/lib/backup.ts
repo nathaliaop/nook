@@ -61,6 +61,7 @@ export interface NookBackupFile {
   customVideos?: WatchVideoItem[];
   koreaderCards?: KoreaderClientCard[];
   docSyncCursors?: DocSyncCursorBackup[];
+  askLogsComplete?: boolean;
 }
 
 export interface BackupSummary {
@@ -81,6 +82,7 @@ export type ParseBackupResult =
       customVideos?: WatchVideoItem[];
       koreaderCards?: KoreaderClientCard[];
       docSyncCursors?: DocSyncCursorBackup[];
+      askLogsComplete?: boolean;
     }
   | { ok: false; error: string };
 
@@ -97,6 +99,7 @@ export function createBackupPayload(
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
     docSyncCursors?: DocSyncCursorBackup[];
+    askLogsComplete?: boolean;
   }
 ): NookBackupFile {
   return {
@@ -107,11 +110,10 @@ export function createBackupPayload(
     ...(reading?.readingProgress ? { readingProgress: reading.readingProgress } : {}),
     ...(reading?.customReadings ? { customReadings: reading.customReadings } : {}),
     ...(reading?.customVideos ? { customVideos: reading.customVideos } : {}),
-    ...(reading?.koreaderCards && reading.koreaderCards.length > 0
-      ? { koreaderCards: reading.koreaderCards }
-      : {}),
-    ...(reading?.docSyncCursors && reading.docSyncCursors.length > 0
-      ? { docSyncCursors: reading.docSyncCursors }
+    ...(reading?.koreaderCards !== undefined ? { koreaderCards: reading.koreaderCards } : {}),
+    ...(reading?.docSyncCursors !== undefined ? { docSyncCursors: reading.docSyncCursors } : {}),
+    ...(typeof reading?.askLogsComplete === "boolean"
+      ? { askLogsComplete: reading.askLogsComplete }
       : {}),
   };
 }
@@ -128,6 +130,8 @@ const VALID_UNIT_STATUSES = new Set<UnitStatus>([
 ]);
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const STRICT_ISO_DATETIME_RE =
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|z|[+-](\d{2})(?::?(\d{2}))?)$/;
 const MAX_PG_INT = 2_147_483_647;
 
 function clampNonNegInt(value: unknown, fallback = 0): number {
@@ -145,6 +149,16 @@ function parseValidIsoDate(value: unknown): string | null {
 
 function parseValidTimestamp(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
+  const m = STRICT_ISO_DATETIME_RE.exec(value);
+  if (!m) return null;
+  const [, datePart, hhStr, mmStr, ssStr, , tzHhStr, tzMmStr] = m;
+  if (!parseValidIsoDate(datePart)) return null;
+  const hh = Number(hhStr);
+  const mm = Number(mmStr);
+  const ss = ssStr !== undefined ? Number(ssStr) : 0;
+  if (hh > 23 || mm > 59 || ss > 59) return null;
+  if (tzHhStr !== undefined && Number(tzHhStr) > 23) return null;
+  if (tzMmStr !== undefined && Number(tzMmStr) > 59) return null;
   return Number.isNaN(Date.parse(value)) ? null : value;
 }
 
@@ -207,7 +221,7 @@ export function parseBackupPayload(
     if (UNSAFE_OBJECT_KEYS.has(itemId) || !itemId.trim()) continue;
     if (!isRecord(val) || !isRecord(val.fsrsCard)) continue;
     const weakSpot = sanitizeWeakSpotMemory(val.weakSpot);
-    const masteredAt = parseValidTimestamp(val.masteredAt);
+    const masteredAt = parseValidIsoDate(val.masteredAt);
     reviewStates[itemId] = {
       itemId,
       fsrsCard: hydrateCard(val.fsrsCard as unknown as ReviewState["fsrsCard"]),
@@ -444,18 +458,38 @@ export function parseBackupPayload(
     ...(deletedItemIds ? { deletedItemIds } : {}),
   };
 
-  const extraItems: StudyItem[] = Array.isArray(rawState.extraItems)
-    ? (rawState.extraItems.filter(
-        (item) =>
-          isRecord(item) &&
-          typeof item.id === "string" &&
-          item.id.trim().length > 0 &&
-          typeof item.unitId === "string" &&
-          typeof item.exerciseType === "string" &&
-          (!item.id.startsWith("read-vocab-") || item.language === "JP" || item.language === "FR") &&
-          isRecord(item.payload)
-      ) as unknown as StudyItem[])
-    : [];
+  const extraItems: StudyItem[] = (() => {
+    if (!Array.isArray(rawState.extraItems)) return [];
+    const byId = new Map<string, StudyItem>();
+    for (const item of rawState.extraItems) {
+      if (
+        !isRecord(item) ||
+        typeof item.id !== "string" ||
+        typeof item.unitId !== "string" ||
+        typeof item.exerciseType !== "string" ||
+        !isRecord(item.payload)
+      ) {
+        continue;
+      }
+      const trimmedId = item.id.trim();
+      if (!trimmedId || UNSAFE_OBJECT_KEYS.has(trimmedId) || UNSAFE_OBJECT_KEYS.has(item.unitId)) {
+        continue;
+      }
+      if (
+        trimmedId.startsWith("read-vocab-") &&
+        (item.exerciseType !== "vocab" ||
+          (item.language !== "JP" && item.language !== "FR") ||
+          (item.payload.word !== undefined && typeof item.payload.word !== "string"))
+      ) {
+        continue;
+      }
+      byId.set(trimmedId, {
+        ...(item as unknown as StudyItem),
+        id: trimmedId,
+      });
+    }
+    return Array.from(byId.values());
+  })();
 
   const readingProgress = isRecord(parsed.readingProgress)
     ? sanitizeReadingProgress(parsed.readingProgress)
@@ -583,8 +617,11 @@ export function parseBackupPayload(
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
     ...(customVideos ? { customVideos } : {}),
-    ...(koreaderCards && koreaderCards.length > 0 ? { koreaderCards } : {}),
-    ...(docSyncCursors && docSyncCursors.length > 0 ? { docSyncCursors } : {}),
+    ...(koreaderCards !== undefined ? { koreaderCards } : {}),
+    ...(docSyncCursors !== undefined ? { docSyncCursors } : {}),
+    ...(typeof parsed.askLogsComplete === "boolean"
+      ? { askLogsComplete: parsed.askLogsComplete }
+      : {}),
     summary: {
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,

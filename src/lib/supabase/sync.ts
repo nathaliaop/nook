@@ -95,6 +95,9 @@ import type {
   WeakSpotMemory,
 } from "@/types/nook";
 
+const UNSAFE_SYNC_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_REVERTED_CALENDAR_IDS = 30;
+
 const PERMANENT_SYNC_ERROR_CODES = new Set([
   "22P02",
   "23502",
@@ -355,6 +358,7 @@ export interface LocalReadingSnapshot {
   customVideos?: WatchVideoItem[];
   koreaderCards?: KoreaderClientCard[];
   docSyncCursors?: DocSyncCursorBackup[];
+  askLogsComplete?: boolean;
 }
 
 export interface CloudLoadResult {
@@ -676,14 +680,23 @@ export async function loadOrBootstrapCloudState(
     };
   }
 
-  // Hydrate cloud state for returning user (cross-device sync)
-  const unitStates: Record<string, UnitStatus> = { ...INITIAL_UNIT_STATES };
+  // Hydrate cloud state for returning user (cross-device sync).
+  // If user_settings is missing (e.g. interrupted prior bootstrap), keep local collections underneath cloud rows.
+  const isPartialBootstrap = !settingsRes.data;
+  const unitStates: Record<string, UnitStatus> = isPartialBootstrap
+    ? { ...INITIAL_UNIT_STATES, ...localState.unitStates }
+    : { ...INITIAL_UNIT_STATES };
   for (const row of unitStatesRes.data ?? []) {
-    unitStates[row.unit_id as string] = row.status as UnitStatus;
+    const unitId = row.unit_id as string;
+    if (typeof unitId !== "string" || UNSAFE_SYNC_KEYS.has(unitId)) continue;
+    unitStates[unitId] = row.status as UnitStatus;
   }
 
-  const reviewStates: Record<string, ReviewState> = {};
+  const reviewStates: Record<string, ReviewState> = isPartialBootstrap
+    ? { ...localState.reviewStates }
+    : {};
   for (const row of allReviewRows) {
+    if (typeof row.item_id !== "string" || UNSAFE_SYNC_KEYS.has(row.item_id)) continue;
     reviewStates[row.item_id] = mapDbReviewRowToState(row);
   }
 
@@ -768,7 +781,7 @@ export async function loadOrBootstrapCloudState(
     if (b.plantedAt) localBloomPlantedById.set(b.id, b.plantedAt);
   }
 
-  const gardenBlooms: GardenBloomEvent[] = allBloomRows
+  const remoteBlooms: GardenBloomEvent[] = allBloomRows
     .filter((r) => isBotanicalSpeciesId(String(r.species_id)))
     .map((r) => {
       const id = r.id as string;
@@ -785,8 +798,12 @@ export async function loadOrBootstrapCloudState(
         ...(plantedAt ? { plantedAt } : {}),
       };
     });
+  const gardenBlooms: GardenBloomEvent[] =
+    isPartialBootstrap && remoteBlooms.length === 0 && localState.gardenBlooms.length > 0
+      ? localState.gardenBlooms
+      : remoteBlooms;
 
-  const compositions: CompositionEntry[] = allCompRows.map((r) => ({
+  const remoteCompositions: CompositionEntry[] = allCompRows.map((r) => ({
     id: r.id as string,
     language: r.language as Language,
     prompt: r.prompt as string,
@@ -794,6 +811,10 @@ export async function loadOrBootstrapCloudState(
     grading: r.grading as EssayGradingResult,
     createdAt: r.created_at as string,
   }));
+  const compositions: CompositionEntry[] =
+    isPartialBootstrap && remoteCompositions.length === 0 && localState.compositions.length > 0
+      ? localState.compositions
+      : remoteCompositions;
 
   const decodedDefi =
     settingsRes.data?.defi_unlocked_lessons &&
@@ -837,15 +858,18 @@ export async function loadOrBootstrapCloudState(
             ? sanitizeKoreaderSyncSettings(settingsRes.data.koreader_sync_settings)
             : (localState.settings.koreaderSync ?? DEFAULT_KOREADER_SYNC_SETTINGS),
         orchard: (() => {
-          const rawKs = settingsRes.data.koreader_sync_settings;
-          const remoteOrchard =
-            rawKs && typeof rawKs === "object" && !Array.isArray(rawKs) && "_orchard" in rawKs
-              ? sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard)
+          if ("koreader_sync_settings" in settingsRes.data) {
+            const rawKs = settingsRes.data.koreader_sync_settings;
+            const remoteOrchard =
+              rawKs && typeof rawKs === "object" && !Array.isArray(rawKs) && "_orchard" in rawKs
+                ? sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard)
+                : undefined;
+            return remoteOrchard &&
+              (Object.keys(remoteOrchard.active).length > 0 || remoteOrchard.harvests.length > 0)
+              ? remoteOrchard
               : undefined;
-          const merged = mergeOrchardStates(localState.settings.orchard, remoteOrchard);
-          return Object.keys(merged.active).length > 0 || merged.harvests.length > 0
-            ? merged
-            : undefined;
+          }
+          return localState.settings.orchard;
         })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
@@ -897,10 +921,7 @@ export async function loadOrBootstrapCloudState(
             : localState.settings.weeklyDocSync,
         studyCalendar:
           "study_calendar" in settingsRes.data
-            ? mergeStudyCalendarLogs(
-                localState.settings.studyCalendar,
-                sanitizeStudyCalendarLog(settingsRes.data.study_calendar)
-              )
+            ? sanitizeStudyCalendarLog(settingsRes.data.study_calendar)
             : localState.settings.studyCalendar,
         askLogs: localState.settings.askLogs,
       }
@@ -910,11 +931,12 @@ export async function loadOrBootstrapCloudState(
   let customReadings: GradedReadingItem[] | undefined;
   let customVideos: WatchVideoItem[] | undefined;
   const cloudReaderVocab: StudyItem[] = [];
+  const cloudCustomReadings: GradedReadingItem[] = [];
+  const cloudCustomVideos: WatchVideoItem[] = [];
+  let firstReadingMigration = false;
 
   if (readingProgressOutcome.available || customReadingsOutcome.available) {
     const cloudHasReadingRow = Boolean(readingProgressOutcome.row);
-    const cloudCustomReadings: GradedReadingItem[] = [];
-    const cloudCustomVideos: WatchVideoItem[] = [];
     for (const row of customReadingsOutcome.rows) {
       if (isReaderVocabRowPayload(row.payload)) {
         const cleanVocab = sanitizeReaderVocabItem(row.payload);
@@ -928,7 +950,7 @@ export async function loadOrBootstrapCloudState(
       }
     }
 
-    const firstReadingMigration =
+    firstReadingMigration =
       readingProgressOutcome.available &&
       !cloudHasReadingRow &&
       cloudCustomReadings.length === 0 &&
@@ -941,13 +963,13 @@ export async function loadOrBootstrapCloudState(
       );
 
     if (firstReadingMigration && localReading) {
-      // First sync after running migration 0012: push existing device-local reading state
-      // up to Postgres so neither reading progress nor custom stories/videos are lost.
+      // First sync after running migration 0012: push existing custom stories/videos first,
+      // then write the reading progress marker row last so an interrupted migration stays resumable.
       await Promise.all([
-        upsertReadingProgress(supabase, userId, localReading.readingProgress),
         upsertCustomReadingsBatch(supabase, userId, localReading.customReadings),
         upsertCustomVideosBatch(supabase, userId, localReading.customVideos ?? []),
       ]);
+      await upsertReadingProgress(supabase, userId, localReading.readingProgress);
       readingProgress = localReading.readingProgress;
       customReadings = localReading.customReadings;
       customVideos = localReading.customVideos ?? [];
@@ -974,15 +996,49 @@ export async function loadOrBootstrapCloudState(
   const cloudVocabIds = new Set(cloudReaderVocab.map((i) => i.id));
   const shouldBackfillLocalReaderVocab =
     customReadingsOutcome.available &&
+    !readingProgressOutcome.row &&
     cloudReaderVocab.length === 0 &&
-    !readingProgressOutcome.row;
-  const unsyncedLocalReaderVocab = shouldBackfillLocalReaderVocab
-    ? localState.extraItems.filter(
-        (item) => item.id.startsWith("read-vocab-") && !cloudVocabIds.has(item.id)
-      )
-    : [];
+    (firstReadingMigration ||
+      (cloudCustomReadings.length === 0 && cloudCustomVideos.length === 0));
+  const unsyncedLocalReaderVocab: StudyItem[] = [];
+  if (shouldBackfillLocalReaderVocab) {
+    const seen = new Set<string>();
+    for (const item of localState.extraItems) {
+      const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item });
+      if (!clean || cloudVocabIds.has(clean.id) || seen.has(clean.id)) continue;
+      seen.add(clean.id);
+      unsyncedLocalReaderVocab.push(clean);
+    }
+  }
+  let readerVocabBackfillOk = true;
   if (unsyncedLocalReaderVocab.length > 0) {
-    await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {});
+    await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {
+      readerVocabBackfillOk = false;
+    });
+  }
+  if (
+    readerVocabBackfillOk &&
+    readingProgressOutcome.available &&
+    !readingProgressOutcome.row &&
+    !firstReadingMigration &&
+    (cloudReaderVocab.length > 0 ||
+      cloudCustomReadings.length > 0 ||
+      cloudCustomVideos.length > 0 ||
+      unsyncedLocalReaderVocab.length > 0)
+  ) {
+    const emptyProgress = sanitizeReadingProgress(null);
+    await Promise.resolve(
+      supabase.from("user_reading_progress").upsert(
+        {
+          user_id: userId,
+          completed_ids: emptyProgress.completedIds,
+          chapter_progress: emptyProgress.chapterProgress,
+          completed_chapters: emptyProgress.completedChapters,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id", ignoreDuplicates: true }
+      )
+    ).catch(() => {});
   }
   const mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
 
@@ -1032,8 +1088,7 @@ async function upsertGardenBloomsBatch(
     .from("garden_blooms")
     .upsert(fullRows, { onConflict: "id", ignoreDuplicates: true });
   if (error) {
-    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (hasAnyPlantedAt && msg.includes("planted_at")) {
+    if (hasAnyPlantedAt && isMissingColumnError(error, "planted_at")) {
       const fallback = await supabase
         .from("garden_blooms")
         .upsert(baseRows, { onConflict: "id", ignoreDuplicates: true });
@@ -1054,7 +1109,10 @@ async function bootstrapNewCloudUser(
   const nowIso = new Date().toISOString();
 
   const unitRows = Object.entries(localState.unitStates)
-    .filter(([unitId]) => unitId !== "koreader" && unitId !== "reader-vocab")
+    .filter(
+      ([unitId]) =>
+        unitId !== "koreader" && unitId !== "reader-vocab" && !UNSAFE_SYNC_KEYS.has(unitId)
+    )
     .map(([unitId, status]) => ({
       user_id: userId,
       unit_id: unitId,
@@ -1062,7 +1120,9 @@ async function bootstrapNewCloudUser(
       updated_at: nowIso,
     }));
 
-  const allReviews = Object.values(localState.reviewStates);
+  const allReviews = Object.values(localState.reviewStates).filter(
+    (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
+  );
   const localReaderVocab = localState.extraItems.filter((item) =>
     item.id.startsWith("read-vocab-")
   );
@@ -1078,7 +1138,6 @@ async function bootstrapNewCloudUser(
   }));
 
   await Promise.all([
-    upsertUserSettings(supabase, userId, localState.settings),
     upsertGardenActive(supabase, userId, localState.gardenActive),
     upsertDailyEffort(supabase, userId, localState.dailyEffort),
     unitRows.length > 0
@@ -1099,9 +1158,6 @@ async function bootstrapNewCloudUser(
             if (error) throw error;
           })
       : Promise.resolve(),
-    localReading
-      ? upsertReadingProgress(supabase, userId, localReading.readingProgress)
-      : Promise.resolve(),
     localReading && localReading.customReadings.length > 0
       ? upsertCustomReadingsBatch(supabase, userId, localReading.customReadings)
       : Promise.resolve(),
@@ -1112,6 +1168,13 @@ async function bootstrapNewCloudUser(
       ? upsertReaderVocabBatch(supabase, userId, localReaderVocab)
       : Promise.resolve(),
   ]);
+
+  await upsertReadingProgress(
+    supabase,
+    userId,
+    localReading?.readingProgress ?? sanitizeReadingProgress(null)
+  );
+  await upsertUserSettings(supabase, userId, localState.settings);
 }
 
 const REVIEW_BATCH_SIZE = 200;
@@ -1125,8 +1188,9 @@ async function pruneStaleUserRows(
     | "user_unit_states"
     | "user_custom_readings"
     | "user_ask_logs"
-    | "daily_effort",
-  keyColumn: "item_id" | "id" | "unit_id" | "study_date",
+    | "daily_effort"
+    | "doc_sync_cursors",
+  keyColumn: "item_id" | "id" | "unit_id" | "study_date" | "doc_id",
   userId: string,
   keepKeys: Set<string>,
   options?: { ignoreMissingRelation?: boolean; predicate?: (key: string) => boolean }
@@ -1277,14 +1341,16 @@ export async function syncRestoredBackupToCloud(
       userId,
       new Set(unitRows.map((u) => u.unit_id))
     ),
-    pruneStaleUserRows(
-      supabase,
-      "user_ask_logs",
-      "id",
-      userId,
-      new Set((restoredState.settings.askLogs ?? []).map((a) => a.id)),
-      { ignoreMissingRelation: true }
-    ),
+    restoredReading?.askLogsComplete === true
+      ? pruneStaleUserRows(
+          supabase,
+          "user_ask_logs",
+          "id",
+          userId,
+          new Set((restoredState.settings.askLogs ?? []).map((a) => a.id)),
+          { ignoreMissingRelation: true }
+        )
+      : Promise.resolve(),
     /^\d{4}-\d{2}-\d{2}$/.test(restoredStudyDate)
       ? pruneStaleUserRows(supabase, "daily_effort", "study_date", userId, new Set(), {
           predicate: (dateKey) => dateKey > restoredStudyDate,
@@ -1316,49 +1382,102 @@ export async function syncRestoredBackupToCloud(
         ),
   ]);
 
-  if (restoredReading?.koreaderCards && restoredReading.koreaderCards.length > 0) {
+  if (restoredReading?.koreaderCards !== undefined) {
     const nowIso = new Date().toISOString();
-    const rows = restoredReading.koreaderCards.map((c) => ({
-      user_id: userId,
-      external_id: c.external_id,
-      word: c.word,
-      language: c.language,
-      language_locked: Boolean(c.language_locked),
-      definition: c.definition,
-      definitions: c.definitions,
-      phonetic: c.phonetic,
-      context: c.context,
-      book: c.book,
-      looked_up_at: c.looked_up_at,
-      source: c.source || "koreader",
-      deleted_at: null,
-      updated_at: nowIso,
-    }));
+    const keepExternalIds = new Set<string>();
+    const rows = restoredReading.koreaderCards.map((c) => {
+      keepExternalIds.add(c.external_id);
+      return {
+        user_id: userId,
+        external_id: c.external_id,
+        word: c.word,
+        language: c.language,
+        language_locked: Boolean(c.language_locked),
+        definition: c.definition,
+        definitions: c.definitions,
+        phonetic: c.phonetic,
+        context: c.context,
+        book: c.book,
+        looked_up_at: c.looked_up_at,
+        source: c.source || "koreader",
+        deleted_at: null,
+        updated_at: nowIso,
+      };
+    });
+    let koreaderTableMissing = false;
     for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
       const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
       const { error } = await supabase
         .from("koreader_cards")
         .upsert(chunk, { onConflict: "user_id,external_id" });
-      if (error && !isMissingRelationError(error)) {
+      if (error) {
+        if (isMissingRelationError(error)) {
+          koreaderTableMissing = true;
+          break;
+        }
         throw error;
+      }
+    }
+    if (!koreaderTableMissing) {
+      let activeRows: Array<Record<string, unknown>> | null = null;
+      try {
+        activeRows = await fetchAllPagedRows<Record<string, unknown>>(async (from, to) => {
+          const { data, error } = await supabase
+            .from("koreader_cards")
+            .select("external_id")
+            .eq("user_id", userId)
+            .is("deleted_at", null)
+            .order("external_id", { ascending: true })
+            .range(from, to);
+          return {
+            data: (data ?? null) as unknown as Array<Record<string, unknown>> | null,
+            error,
+          };
+        });
+      } catch (err) {
+        if (!isMissingRelationError(err)) throw err;
+      }
+      if (activeRows) {
+        const staleIds = activeRows
+          .map((r) => r.external_id)
+          .filter((id): id is string => typeof id === "string" && !keepExternalIds.has(id));
+        for (let i = 0; i < staleIds.length; i += REVIEW_BATCH_SIZE) {
+          const chunk = staleIds.slice(i, i + REVIEW_BATCH_SIZE);
+          const { error } = await supabase
+            .from("koreader_cards")
+            .update({ deleted_at: nowIso, updated_at: nowIso })
+            .eq("user_id", userId)
+            .in("external_id", chunk)
+            .is("deleted_at", null);
+          if (error && !isMissingRelationError(error)) throw error;
+        }
       }
     }
   }
 
-  if (restoredReading?.docSyncCursors && restoredReading.docSyncCursors.length > 0) {
-    const cursorRows = restoredReading.docSyncCursors.map((c) => ({
-      user_id: userId,
-      doc_id: c.doc_id,
-      doc_kind: c.doc_kind,
-      synced_block_hashes: c.synced_block_hashes,
-      last_synced_at: c.last_synced_at,
-    }));
-    const { error } = await supabase
-      .from("doc_sync_cursors")
-      .upsert(cursorRows, { onConflict: "user_id,doc_id" });
-    if (error && !isMissingRelationError(error)) {
-      throw error;
+  if (restoredReading?.docSyncCursors !== undefined) {
+    const keepDocIds = new Set<string>();
+    if (restoredReading.docSyncCursors.length > 0) {
+      const cursorRows = restoredReading.docSyncCursors.map((c) => {
+        keepDocIds.add(c.doc_id);
+        return {
+          user_id: userId,
+          doc_id: c.doc_id,
+          doc_kind: c.doc_kind,
+          synced_block_hashes: c.synced_block_hashes,
+          last_synced_at: c.last_synced_at,
+        };
+      });
+      const { error } = await supabase
+        .from("doc_sync_cursors")
+        .upsert(cursorRows, { onConflict: "user_id,doc_id" });
+      if (error && !isMissingRelationError(error)) {
+        throw error;
+      }
     }
+    await pruneStaleUserRows(supabase, "doc_sync_cursors", "doc_id", userId, keepDocIds, {
+      ignoreMissingRelation: true,
+    });
   }
 }
 
@@ -1392,6 +1511,7 @@ export async function upsertUserSettings(
     deletedItemDelta?: { add?: string; remove?: string };
     replaceStudyCalendarDate?: string;
     studyCalendarDelta?: StudyCalendarSyncDelta;
+    studyCalendarMutationId?: string;
     koreaderSettingsField?: "koreaderSync" | "orchard";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
@@ -1453,7 +1573,7 @@ export async function upsertUserSettings(
   if (onlyColumns && onlyColumns.length > 0) {
     const partialRow: Record<string, unknown> = { updated_at: row.updated_at };
     for (const col of onlyColumns) {
-      if (col in row && col !== "user_id") {
+      if (Object.hasOwn(row, col) && col !== "user_id") {
         partialRow[col] = row[col];
       }
     }
@@ -1503,14 +1623,41 @@ export async function upsertUserSettings(
         if (calCol?.missing) {
           delete partialRow.study_calendar;
         } else if (calCol?.present && calCol.value) {
+          const rawReverted =
+            typeof calCol.value === "object" &&
+            !Array.isArray(calCol.value) &&
+            Array.isArray((calCol.value as { _revertedIds?: unknown })._revertedIds)
+              ? (calCol.value as { _revertedIds: unknown[] })._revertedIds.filter(
+                  (id): id is string => typeof id === "string" && id.trim().length > 0
+                )
+              : [];
+          const nextRevertedIds = [...rawReverted];
+          let cloudCal = sanitizeStudyCalendarLog(calCol.value);
           const localCal = sanitizeStudyCalendarLog(settings.studyCalendar);
-          let mergedCal = mergeStudyCalendarLogs(
-            sanitizeStudyCalendarLog(calCol.value),
-            localCal
-          );
-          if (options?.studyCalendarDelta) {
-            mergedCal = applyStudyCalendarDelta(mergedCal, options.studyCalendarDelta);
-          } else if (options?.replaceStudyCalendarDate) {
+          const delta = options?.studyCalendarDelta;
+          if (delta?.revertRep) {
+            const revertId = options?.studyCalendarMutationId?.trim();
+            const alreadyReverted = Boolean(revertId && nextRevertedIds.includes(revertId));
+            if (!alreadyReverted) {
+              cloudCal = applyStudyCalendarDelta(cloudCal, {
+                date: delta.date,
+                revertRep: delta.revertRep,
+              });
+              if (revertId) {
+                nextRevertedIds.push(revertId);
+              }
+            }
+          }
+          let mergedCal = mergeStudyCalendarLogs(cloudCal, localCal);
+          if (delta && (delta.removeActivityId || delta.setDailyGoalReached !== undefined)) {
+            mergedCal = applyStudyCalendarDelta(mergedCal, {
+              date: delta.date,
+              ...(delta.removeActivityId ? { removeActivityId: delta.removeActivityId } : {}),
+              ...(delta.setDailyGoalReached !== undefined
+                ? { setDailyGoalReached: delta.setDailyGoalReached }
+                : {}),
+            });
+          } else if (!delta && options?.replaceStudyCalendarDate) {
             const replaceDate = options.replaceStudyCalendarDate;
             const mergedDay = mergedCal[replaceDate];
             const localDay = localCal[replaceDate];
@@ -1531,7 +1678,10 @@ export async function upsertUserSettings(
               delete mergedCal[replaceDate];
             }
           }
-          partialRow.study_calendar = mergedCal;
+          partialRow.study_calendar =
+            nextRevertedIds.length > 0
+              ? { ...mergedCal, _revertedIds: nextRevertedIds.slice(-MAX_REVERTED_CALENDAR_IDS) }
+              : mergedCal;
         }
 
         if (savedCol?.missing) {
@@ -1630,28 +1780,27 @@ export async function upsertUserSettings(
       }
     }
 
-    if (Object.keys(partialRow).length > 1) {
-      for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
-        const { data, error } = await supabase
-          .from("user_settings")
-          .update({ ...partialRow })
-          .eq("user_id", userId)
-          .select("user_id");
-        if (!error) {
-          if (Array.isArray(data) && data.length > 0) return;
-          break; // Row does not exist yet -> fall through to full upsert
-        }
-
-        let stripped = false;
-        for (const col of optionalCols) {
-          if (col in partialRow && isMissingColumnError(error, col)) {
-            delete partialRow[col];
-            stripped = true;
-          }
-        }
-        if (!stripped) throw error;
-        if (Object.keys(partialRow).length <= 1) return;
+    if (Object.keys(partialRow).length <= 1) return;
+    for (let attempt = 0; attempt <= optionalCols.length; attempt += 1) {
+      const { data, error } = await supabase
+        .from("user_settings")
+        .update({ ...partialRow })
+        .eq("user_id", userId)
+        .select("user_id");
+      if (!error) {
+        if (Array.isArray(data) && data.length > 0) return;
+        break; // Row does not exist yet -> fall through to full upsert
       }
+
+      let stripped = false;
+      for (const col of optionalCols) {
+        if (col in partialRow && isMissingColumnError(error, col)) {
+          delete partialRow[col];
+          stripped = true;
+        }
+      }
+      if (!stripped) throw error;
+      if (Object.keys(partialRow).length <= 1) return;
     }
   }
 
@@ -2094,7 +2243,12 @@ export async function replayOfflineMutation(
                 ? { replaceStudyCalendarDate: mutation.replaceStudyCalendarDate }
                 : {}),
               ...(mutation.studyCalendarDelta
-                ? { studyCalendarDelta: mutation.studyCalendarDelta }
+                ? {
+                    studyCalendarDelta: mutation.studyCalendarDelta,
+                    ...(mutation.studyCalendarDelta.revertRep
+                      ? { studyCalendarMutationId: mutation.id }
+                      : {}),
+                  }
                 : {}),
               ...(mutation.koreaderSettingsField
                 ? { koreaderSettingsField: mutation.koreaderSettingsField }
@@ -2199,7 +2353,15 @@ export async function upsertReaderVocabBatch(
   userId: string,
   items: StudyItem[]
 ) {
-  const valid = items.filter((item) => item.id.startsWith("read-vocab-"));
+  const byId = new Map<string, StudyItem>();
+  for (const item of items) {
+    const trimmedId = typeof item?.id === "string" ? item.id.trim() : "";
+    if (!trimmedId) continue;
+    const candidate = trimmedId === item.id ? item : { ...item, id: trimmedId };
+    const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item: candidate });
+    if (clean) byId.set(trimmedId, clean);
+  }
+  const valid = Array.from(byId.values());
   if (valid.length === 0) return;
   const baseMs = Date.now();
   const rows = valid.map((item, idx) => ({
@@ -2583,11 +2745,14 @@ export async function fetchCloudBackupPayload(
 
   const unitStates: Record<string, UnitStatus> = {};
   for (const row of unitStatesRes.data ?? []) {
-    unitStates[row.unit_id as string] = row.status as UnitStatus;
+    const unitId = row.unit_id as string;
+    if (typeof unitId !== "string" || UNSAFE_SYNC_KEYS.has(unitId)) continue;
+    unitStates[unitId] = row.status as UnitStatus;
   }
 
   const reviewStates: Record<string, ReviewState> = {};
   for (const row of allReviewRows) {
+    if (typeof row.item_id !== "string" || UNSAFE_SYNC_KEYS.has(row.item_id)) continue;
     reviewStates[row.item_id] = mapDbReviewRowToState(row);
   }
 
@@ -2826,24 +2991,22 @@ export async function fetchCloudBackupPayload(
       .range(from, to)
   )
     .then((rows) =>
-      rows.length > 0
-        ? rows.map((r) => ({
-            id: String(r.id),
-            external_id: String(r.external_id),
-            word: String(r.word),
-            language: String(r.language),
-            language_locked: Boolean(r.language_locked),
-            definition: typeof r.definition === "string" ? r.definition : null,
-            definitions: Array.isArray(r.definitions)
-              ? (r.definitions as KoreaderClientCard["definitions"])
-              : [],
-            phonetic: typeof r.phonetic === "string" ? r.phonetic : null,
-            context: (r.context ?? null) as KoreaderClientCard["context"],
-            book: typeof r.book === "string" ? r.book : null,
-            looked_up_at: String(r.looked_up_at),
-            source: typeof r.source === "string" && r.source.trim() ? r.source : "koreader",
-          }))
-        : undefined
+      rows.map((r) => ({
+        id: String(r.id),
+        external_id: String(r.external_id),
+        word: String(r.word),
+        language: String(r.language),
+        language_locked: Boolean(r.language_locked),
+        definition: typeof r.definition === "string" ? r.definition : null,
+        definitions: Array.isArray(r.definitions)
+          ? (r.definitions as KoreaderClientCard["definitions"])
+          : [],
+        phonetic: typeof r.phonetic === "string" ? r.phonetic : null,
+        context: (r.context ?? null) as KoreaderClientCard["context"],
+        book: typeof r.book === "string" ? r.book : null,
+        looked_up_at: String(r.looked_up_at),
+        source: typeof r.source === "string" && r.source.trim() ? r.source : "koreader",
+      }))
     )
     .catch((err) => {
       if (isMissingRelationError(err)) return undefined;
@@ -2857,7 +3020,8 @@ export async function fetchCloudBackupPayload(
     customReadings,
     customVideos,
     koreaderCards,
-    docSyncCursors: docSyncCursors.length > 0 ? docSyncCursors : undefined,
+    docSyncCursors,
+    askLogsComplete: askLogsOutcome.available,
   });
 }
 

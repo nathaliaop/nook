@@ -99,6 +99,7 @@ export default function SettingsPage() {
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
     docSyncCursors?: DocSyncCursorBackup[];
+    askLogsComplete?: boolean;
   } | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [downloadingBackup, setDownloadingBackup] = useState(false);
@@ -112,6 +113,8 @@ export default function SettingsPage() {
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cloudSnapshotReqIdRef = useRef(0);
+  const backupFileReqIdRef = useRef(0);
+  const syncDocsReqIdRef = useRef(0);
   const currentCloudUserId = cloudUser?.id ?? null;
   const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
   const prevCloudUserIdRef = useRef<string | null>(currentCloudUserId);
@@ -121,12 +124,19 @@ export default function SettingsPage() {
     if (prevCloudUserIdRef.current === currentCloudUserId) return;
     prevCloudUserIdRef.current = currentCloudUserId;
     cloudSnapshotReqIdRef.current += 1;
+    backupFileReqIdRef.current += 1;
+    syncDocsReqIdRef.current += 1;
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      setDailySnapshots([]);
       setCloudSnapshots([]);
       setPendingRestore(null);
       setLoadingCloudSnapshotDate(null);
+      setBackupNotice(null);
+      setBackupError(null);
+      setSyncMessage(null);
+      setNeedsGoogleReconnect(false);
       if (!currentCloudUserId) {
         setSnapshotTab("local");
       }
@@ -171,7 +181,7 @@ export default function SettingsPage() {
         if (!cancelled) setDailySnapshots(rows);
       })
       .catch(() => {
-        // Ignore IndexedDB access errors
+        if (!cancelled) setDailySnapshots([]);
       });
     return () => {
       cancelled = true;
@@ -201,6 +211,7 @@ export default function SettingsPage() {
 
   const buildFullManualBackupPayload = async (now: Date) => {
     let docSyncCursors: DocSyncCursorBackup[] | undefined;
+    let askLogsComplete = !cloudUser?.id;
     let mergedState: NookStoreState = state;
     const omittedParts: string[] = [];
 
@@ -225,9 +236,10 @@ export default function SettingsPage() {
         if (askLogsFailed) {
           omittedParts.push(isPt ? "histórico completo do Ask na nuvem" : "full cloud Ask history");
         }
-        if (cursorsRes.length > 0) {
+        if (!cursorsFailed) {
           docSyncCursors = cursorsRes;
         }
+        askLogsComplete = !askLogsFailed;
         if (cloudAskLogsRes.length > 0) {
           const byId = new Map(cloudAskLogsRes.map((entry) => [entry.id, entry]));
           for (const localEntry of state.settings.askLogs ?? []) {
@@ -254,8 +266,9 @@ export default function SettingsPage() {
       readingProgress,
       customReadings,
       customVideos,
-      koreaderCards,
+      ...(isAdmin && koreaderCards.length > 0 ? { koreaderCards } : {}),
       docSyncCursors,
+      askLogsComplete,
     });
     return { payload, omittedParts };
   };
@@ -384,6 +397,7 @@ export default function SettingsPage() {
       customVideos: parsed.customVideos,
       koreaderCards: parsed.koreaderCards,
       docSyncCursors: parsed.docSyncCursors,
+      askLogsComplete: parsed.askLogsComplete,
     });
   };
 
@@ -480,6 +494,7 @@ export default function SettingsPage() {
         customVideos: parsed.customVideos,
         koreaderCards: parsed.koreaderCards,
         docSyncCursors: parsed.docSyncCursors,
+        askLogsComplete: parsed.askLogsComplete,
       });
     } catch {
       if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
@@ -501,12 +516,17 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const reqId = ++backupFileReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setPendingRestore(null);
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       const isGzip =
         (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) ||
         file.name.toLowerCase().endsWith(".gz");
@@ -524,6 +544,9 @@ export default function SettingsPage() {
           .stream()
           .pipeThrough(new DecompressionStream("gzip"));
         text = await new Response(decompressedStream).text();
+        if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+          return;
+        }
       } else {
         text = new TextDecoder("utf-8").decode(bytes);
       }
@@ -541,14 +564,19 @@ export default function SettingsPage() {
         customVideos: parsed.customVideos,
         koreaderCards: parsed.koreaderCards,
         docSyncCursors: parsed.docSyncCursors,
+        askLogsComplete: parsed.askLogsComplete,
       });
     } catch {
+      if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
     }
   };
 
   const handleConfirmRestore = async () => {
     if (!pendingRestore) return;
+    const targetUserId = cloudUserIdRef.current;
     setRestoringBackup(true);
     setBackupError(null);
     setBackupNotice(null);
@@ -559,9 +587,11 @@ export default function SettingsPage() {
         customVideos: pendingRestore.customVideos,
         koreaderCards: pendingRestore.koreaderCards,
         docSyncCursors: pendingRestore.docSyncCursors,
+        askLogsComplete: pendingRestore.askLogsComplete,
       });
+      if (cloudUserIdRef.current !== targetUserId) return;
       setBackupNotice(
-        cloudUser
+        targetUserId
           ? isPt
             ? "Backup restaurado localmente e sincronizado na nuvem."
             : "Backup restored locally and synced to your cloud account."
@@ -571,6 +601,7 @@ export default function SettingsPage() {
       );
       setPendingRestore(null);
     } catch (err) {
+      if (cloudUserIdRef.current !== targetUserId) return;
       setBackupError(
         err instanceof Error
           ? isPt
@@ -587,6 +618,8 @@ export default function SettingsPage() {
   };
 
   const handleSyncDocs = async () => {
+    const reqId = ++syncDocsReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
     setSyncingDocs(true);
     setSyncMessage(null);
     setNeedsGoogleReconnect(false);
@@ -607,6 +640,9 @@ export default function SettingsPage() {
         error?: string;
         needsReconnect?: boolean;
       };
+      if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (!res.ok) {
         setSyncMessage(
           data.error ?? (isPt ? "Falha ao sincronizar com o Google Docs." : "Google Docs sync failed.")
@@ -621,13 +657,18 @@ export default function SettingsPage() {
         );
       }
     } catch {
+      if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setSyncMessage(
         isPt
           ? "Erro de rede ao verificar o Google Docs."
           : "Network error while checking Google Docs."
       );
     } finally {
-      setSyncingDocs(false);
+      if (syncDocsReqIdRef.current === reqId) {
+        setSyncingDocs(false);
+      }
     }
   };
 

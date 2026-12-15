@@ -12,6 +12,7 @@ import {
   isBlockedIpAddress,
   isSafePublicHttpUrl,
 } from "@/lib/article-extract";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const schema = z.object({
   url: z.string().min(4).max(2000),
@@ -21,6 +22,29 @@ const schema = z.object({
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
 const REQUEST_TIMEOUT_MS = 10_000;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 25;
+const extractRateBuckets = new Map<string, number[]>();
+
+function checkExtractRateLimit(key: string): boolean {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  if (extractRateBuckets.size > 500) {
+    for (const [k, stamps] of extractRateBuckets.entries()) {
+      const recent = stamps.filter((t) => t > cutoff);
+      if (recent.length === 0) extractRateBuckets.delete(k);
+      else extractRateBuckets.set(k, recent);
+    }
+  }
+  const existing = (extractRateBuckets.get(key) ?? []).filter((t) => t > cutoff);
+  if (existing.length >= RATE_LIMIT_MAX_REQUESTS) {
+    extractRateBuckets.set(key, existing);
+    return false;
+  }
+  existing.push(now);
+  extractRateBuckets.set(key, existing);
+  return true;
+}
 
 interface PinnedAddress {
   address: string;
@@ -181,6 +205,24 @@ async function readBoundedNodeText(
 }
 
 export async function POST(req: Request) {
+  const supabase = await createSupabaseServerClient();
+  let userId: string | null = null;
+  if (supabase) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    }
+    userId = data.user.id;
+  }
+
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!checkExtractRateLimit(userId ? `u:${userId}` : `ip:${forwarded}`)) {
+    return NextResponse.json(
+      { error: "Too many article requests. Please try again in a minute." },
+      { status: 429 }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();
@@ -222,9 +264,12 @@ export async function POST(req: Request) {
   }
 
   try {
+    const requestSignal = AbortSignal.any([
+      AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      req.signal,
+    ]);
     let currentUrl = safeUrl;
     let res: IncomingMessage | null = null;
-    let resSignal: AbortSignal | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       const pinned = await resolvePinnedPublicIp(currentUrl);
@@ -238,8 +283,7 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      const hopSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-      const attempt = await requestWithPinnedIp(currentUrl, pinned, hopSignal);
+      const attempt = await requestWithPinnedIp(currentUrl, pinned, requestSignal);
       const status = attempt.statusCode ?? 0;
 
       if (status >= 300 && status < 400) {
@@ -284,12 +328,11 @@ export async function POST(req: Request) {
       }
 
       res = attempt;
-      resSignal = hopSignal;
       break;
     }
 
     const finalStatus = res?.statusCode ?? 0;
-    if (!res || !resSignal || finalStatus < 200 || finalStatus >= 300) {
+    if (!res || finalStatus < 200 || finalStatus >= 300) {
       res?.destroy();
       return NextResponse.json(
         {
@@ -319,7 +362,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const rawText = await readBoundedNodeText(res, MAX_HTML_BYTES, resSignal);
+    const rawText = await readBoundedNodeText(res, MAX_HTML_BYTES, requestSignal);
     const extracted = contentType.includes("text/plain")
       ? extractArticleFromPlainText(rawText, currentUrl.toString())
       : extractArticleFromHtml(rawText, currentUrl.toString());
