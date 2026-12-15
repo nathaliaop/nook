@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -14,7 +14,7 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { extractAskLessonPills, isCurrentLessonHref } from "@/lib/ask-lesson-links";
+import { extractAskLessonPills } from "@/lib/ask-lesson-links";
 import {
   isVoiceRecordingSupported,
   startVoiceRecording,
@@ -436,9 +436,7 @@ function formatLogDate(iso: string, isPt: boolean): string {
   });
 }
 
-function AskDrawerContent() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+export function AskDrawer() {
   const router = useRouter();
   const {
     askOpen,
@@ -467,26 +465,7 @@ function AskDrawerContent() {
     quotedText,
     setQuotedText,
   } = useAsk();
-  const { state, units, allItems } = useNook();
-  const currentSearch = searchParams.toString();
-  const currentLesson = useMemo(
-    () => ({
-      pathname,
-      search: currentSearch,
-      unitStates: state.unitStates,
-      defiUnlockedLessons: state.settings.defiUnlockedLessons,
-      defiSprintLessons: state.settings.defiSprintLessons,
-      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-    }),
-    [
-      pathname,
-      currentSearch,
-      state.unitStates,
-      state.settings.defiUnlockedLessons,
-      state.settings.defiSprintLessons,
-      state.settings.defiVocabPrepLessons,
-    ]
-  );
+  const { units, allItems } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -1199,8 +1178,7 @@ function AskDrawerContent() {
                       {historyOriginContext.summary}
                     </span>
                   </div>
-                  {historyOriginContext.href &&
-                    !isCurrentLessonHref(historyOriginContext.href, currentLesson) && (
+                  {historyOriginContext.href && (
                     <Link
                       href={historyOriginContext.href}
                       onClick={(e) => navigateAndClose(e, historyOriginContext.href!)}
@@ -1658,7 +1636,7 @@ function AskDrawerContent() {
             messages.map((msg) => {
               const lessonPills =
                 msg.role === "assistant" && !msg.transcribing
-                  ? extractAskLessonPills(msg.text, units, currentLesson)
+                  ? extractAskLessonPills(msg.text, units)
                   : [];
               return (
                 <div
@@ -1973,13 +1951,5 @@ function AskDrawerContent() {
         )}
       </aside>
     </div>
-  );
-}
-
-export function AskDrawer() {
-  return (
-    <Suspense fallback={null}>
-      <AskDrawerContent />
-    </Suspense>
   );
 }
