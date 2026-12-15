@@ -19,15 +19,20 @@ function isValidIsoDateTime(val: string): boolean {
   const m = STRICT_ISO_DATETIME_RE.exec(val);
   if (!m) return false;
   const [, datePart, hhStr, mmStr, ssStr, , tzHhStr, tzMmStr] = m;
+  if (datePart.startsWith("0000-")) return false;
   const day = new Date(`${datePart}T00:00:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== datePart) return false;
   const hh = Number(hhStr);
   const mm = Number(mmStr);
   const ss = ssStr !== undefined ? Number(ssStr) : 0;
   if (hh > 23 || mm > 59 || ss > 59) return false;
-  if (tzHhStr !== undefined && Number(tzHhStr) > 23) return false;
+  if (tzHhStr !== undefined && Number(tzHhStr) > 15) return false;
   if (tzMmStr !== undefined && Number(tzMmStr) > 59) return false;
-  return !Number.isNaN(Date.parse(val));
+  const normalizedForParse = val
+    .replace(" ", "T")
+    .replace(/([+-]\d{2})$/, "$1:00")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  return !Number.isNaN(Date.parse(normalizedForParse));
 }
 
 const isoDateTimeStringSchema = z

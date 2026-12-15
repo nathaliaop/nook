@@ -26,9 +26,6 @@ const BLOCKED_HOST_PATTERNS = [
   /^\[?::\]?$/,
   /^\[?::1\]?$/,
   /^\[?::ffff:/i,
-  /^\[?fc/i,
-  /^\[?fd/i,
-  /^\[?fe[89ab]/i,
 ];
 
 const IPV4_OCTET_RE = /^\d{1,3}$/;
@@ -245,6 +242,10 @@ const NON_CONTENT_TAGS = new Set([
   "template",
 ]);
 
+function asciiLower(input: string): string {
+  return input.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
+}
+
 function isTagNameBoundary(ch: string | undefined): boolean {
   return ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
 }
@@ -256,7 +257,7 @@ function stripTags(html: string): string {
 }
 
 function extractMetaContent(html: string, key: string): string | null {
-  const lowerAll = html.toLowerCase();
+  const lowerAll = asciiLower(html);
   const headCloseIdx = lowerAll.indexOf("</head>");
   const scopeEnd = headCloseIdx >= 0 ? headCloseIdx : Math.min(html.length, HEAD_SCAN_LIMIT);
   const scope = html.slice(0, scopeEnd);
@@ -305,7 +306,7 @@ function stripHtmlComments(html: string): string {
 }
 
 function stripNonContentTags(html: string): string {
-  const lower = html.toLowerCase();
+  const lower = asciiLower(html);
   const missingCloseTags = new Set<string>();
   const parts: string[] = [];
   let pos = 0;
@@ -349,7 +350,7 @@ function stripNonContentTags(html: string): string {
 }
 
 function extractFirstTagInnerHtml(html: string, tagName: string): string | null {
-  const lower = html.toLowerCase();
+  const lower = asciiLower(html);
   const openToken = `<${tagName}`;
   const closeToken = `</${tagName}>`;
   let pos = 0;
@@ -479,7 +480,7 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
 function collectParagraphsFromHtml(fragment: string): string[] {
   const paragraphs: string[] = [];
   const seen = new Set<string>();
-  const lower = fragment.toLowerCase();
+  const lower = asciiLower(fragment);
   let pos = 0;
   let totalChars = 0;
 

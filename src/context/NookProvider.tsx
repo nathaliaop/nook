@@ -151,7 +151,11 @@ import {
   writeReadingProgress,
   type ReadingProgressState,
 } from "@/lib/reading-progress";
-import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
+import {
+  applyRepUndo,
+  shouldClearRepUndoAfterSync,
+  type RepUndoSnapshot,
+} from "@/lib/undo";
 import {
   areStudyItemPtOverlaysLoaded,
   loadStudyItemPtOverlays,
@@ -509,7 +513,8 @@ interface NookContextValue {
   recordStudyTime: (
     category: StudyTimeCategory,
     secondsDelta: number,
-    dateKey?: string
+    dateKey?: string,
+    expectedUserId?: string | null
   ) => void;
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
@@ -656,6 +661,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const askLogsBackupCompleteForUserRef = useRef<string | null>(null);
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
   const koreaderCardsLoadedForUserRef = useRef<string | null>(null);
+  const restoringBackupRef = useRef(false);
+  const restoreEpochRef = useRef(0);
   const [backupExtrasVersion, setBackupExtrasVersion] = useState(0);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
@@ -808,57 +815,66 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signingOutRef = useRef(false);
   const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
 
-  const resetAccountScopedState = useCallback(() => {
-    clearRepUndo();
-    weeklyAwardedRef.current = null;
-    cloudDocSyncCursorsRef.current = [];
-    cloudAllAskLogsRef.current = [];
-    backupExtrasFetchedForUserRef.current = null;
-    askLogsBackupCompleteForUserRef.current = null;
-    docCursorsBackupLoadedForUserRef.current = null;
-    koreaderCardsLoadedForUserRef.current = null;
-    const freshState = buildDefaultState(new Date());
-    const freshReading: ReadingProgressState = {
-      completedIds: [],
-      chapterProgress: {},
-      completedChapters: {},
-    };
-    stateRef.current = freshState;
-    setState(freshState);
-    readingProgressRef.current = freshReading;
-    setReadingProgress(freshReading);
-    customReadingsRef.current = [];
-    setCustomReadings([]);
-    customVideosRef.current = [];
-    setCustomVideos([]);
-    setKoreaderCards([]);
-    setRemoteUnits([]);
-    setRemoteItems([]);
-    setPendingSpecialBlooms([]);
-    setPendingWeeklyBoost(null);
-    setDayCompleteVisible(false);
-    setFocusUnitId(null);
-    setPendingOfflineCount(0);
-    dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
-    setDailyNewCards({ date: "", regular: 0, koreader: 0 });
-    dailyPlantGrowthRef.current = { date: "", growths: {} };
-    setDailyPlantGrowthRecord({ date: "", growths: {} });
-    isAdminRef.current = false;
-    adminBirthdayRef.current = null;
-    setAiAllowed(false);
-    setIsAdmin(false);
-    setAdminBirthday(null);
-    setDocsSyncAvailable(false);
-    setWeeklyDocSyncEligible(false);
-    setAiStatusLoaded(false);
-    try {
-      for (const key of PER_USER_LOCAL_STORAGE_KEYS) {
-        window.localStorage.removeItem(key);
+  const resetAccountScopedState = useCallback(
+    (options?: { keepAiStatusLoaded?: boolean }) => {
+      clearRepUndo();
+      weeklyAwardedRef.current = null;
+      cloudDocSyncCursorsRef.current = [];
+      cloudAllAskLogsRef.current = [];
+      backupExtrasFetchedForUserRef.current = null;
+      askLogsBackupCompleteForUserRef.current = null;
+      docCursorsBackupLoadedForUserRef.current = null;
+      koreaderCardsLoadedForUserRef.current = null;
+      restoringBackupRef.current = false;
+      restoreEpochRef.current += 1;
+      const freshState = buildDefaultState(new Date());
+      const freshReading: ReadingProgressState = {
+        completedIds: [],
+        chapterProgress: {},
+        completedChapters: {},
+      };
+      stateRef.current = freshState;
+      setState(freshState);
+      readingProgressRef.current = freshReading;
+      setReadingProgress(freshReading);
+      customReadingsRef.current = [];
+      setCustomReadings([]);
+      customVideosRef.current = [];
+      setCustomVideos([]);
+      setKoreaderCards([]);
+      setRemoteUnits([]);
+      setRemoteItems([]);
+      setPendingSpecialBlooms([]);
+      setPendingWeeklyBoost(null);
+      setDayCompleteVisible(false);
+      setFocusUnitId(null);
+      setPendingOfflineCount(0);
+      dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
+      setDailyNewCards({ date: "", regular: 0, koreader: 0 });
+      dailyPlantGrowthRef.current = { date: "", growths: {} };
+      setDailyPlantGrowthRecord({ date: "", growths: {} });
+      isAdminRef.current = false;
+      adminBirthdayRef.current = null;
+      setAiAllowed(false);
+      setIsAdmin(false);
+      setAdminBirthday(null);
+      setDocsSyncAvailable(false);
+      setWeeklyDocSyncEligible(false);
+      if (!options?.keepAiStatusLoaded) {
+        setAiStatusLoaded(false);
       }
-    } catch {
-      // Ignore storage errors
-    }
-  }, [clearRepUndo]);
+      try {
+        for (const key of PER_USER_LOCAL_STORAGE_KEYS) {
+          window.localStorage.removeItem(key);
+        }
+        window.sessionStorage.removeItem("nook_last_lesson_path");
+        window.sessionStorage.removeItem("nook_ai_credits_low_v1");
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [clearRepUndo]
+  );
 
   const hasWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): boolean => {
     if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
@@ -1087,11 +1103,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       // Write-ahead: assign monotonic sequence numbers synchronously and enqueue into
       // IndexedDB immediately before any network call so swipe-closing never drops or reorders writes.
-      const sequenced = mutations.map((m) => ({
-        ...m,
-        userId: m.userId ?? user.id,
-        seq: m.seq ?? nextMutationSeq(),
-      }));
+      // Strip askLogs from upsert_settings (synced separately via user_ask_logs) to keep IDB payloads compact.
+      const sequenced = mutations.map((m) => {
+        if (m.kind === "upsert_settings" && m.settings.askLogs !== undefined) {
+          const { askLogs: _omitAskLogs, ...cleanSettings } = m.settings;
+          void _omitAskLogs;
+          return {
+            ...m,
+            settings: cleanSettings,
+            userId: m.userId ?? user.id,
+            seq: m.seq ?? nextMutationSeq(),
+          };
+        }
+        return {
+          ...m,
+          userId: m.userId ?? user.id,
+          seq: m.seq ?? nextMutationSeq(),
+        };
+      });
       let enqueueFailed = false;
       const enqueuePromise = (async () => {
         for (const m of sequenced) {
@@ -1204,15 +1233,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 Date.now()
               );
               const snap = repUndoRef.current;
-              if (
-                snap &&
-                (JSON.stringify(prev.dailyEffort) !== JSON.stringify(next.dailyEffort) ||
-                  JSON.stringify(prev.gardenActive) !== JSON.stringify(next.gardenActive) ||
-                  prev.gardenBlooms.length !== next.gardenBlooms.length ||
-                  prev.gardenBlooms.some((b, i) => b.id !== next.gardenBlooms[i]?.id) ||
-                  JSON.stringify(prev.reviewStates[snap.itemId]) !==
-                    JSON.stringify(next.reviewStates[snap.itemId]))
-              ) {
+              if (snap && shouldClearRepUndoAfterSync(prev, next, snap.itemId)) {
                 clearRepUndo();
               }
               stateRef.current = next;
@@ -1251,7 +1272,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               const queuedReadings = (await safeListOfflineMutations())
                 .filter(
                   (m): m is Extract<OfflineMutation, { kind: "upsert_custom_reading" }> =>
-                    m.kind === "upsert_custom_reading"
+                    m.kind === "upsert_custom_reading" && (!m.userId || m.userId === user.id)
                 )
                 .map((m) => m.reading);
               if (
@@ -1798,17 +1819,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       docCursorsBackupLoadedForUserRef.current = null;
       return;
     }
+    if (restoringBackupRef.current || syncStatus === "syncing") return;
     if (backupExtrasFetchedForUserRef.current === cloudUser.id) return;
     const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!supabase) return;
 
     const targetUserId = cloudUser.id;
+    const startRestoreEpoch = restoreEpochRef.current;
     backupExtrasFetchedForUserRef.current = targetUserId;
     void Promise.all([
       fetchDocSyncCursors(supabase, targetUserId).catch(() => null),
       fetchAllAskLogsForBackup(supabase, targetUserId).catch(() => null),
     ]).then(([cursors, allLogs]) => {
-      if (cloudUserRef.current?.id !== targetUserId) return;
+      if (
+        cloudUserRef.current?.id !== targetUserId ||
+        restoringBackupRef.current ||
+        restoreEpochRef.current !== startRestoreEpoch
+      ) {
+        return;
+      }
       if (cursors === null || allLogs === null) {
         if (backupExtrasFetchedForUserRef.current === targetUserId) {
           backupExtrasFetchedForUserRef.current = null;
@@ -2054,10 +2083,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cancelled = true;
       };
     }
-    if (!isAdmin || !koreaderEnabled) {
+    if (!isAdmin || !koreaderEnabled || restoringBackupRef.current) {
       return;
     }
     let cancelled = false;
+    const startRestoreEpoch = restoreEpochRef.current;
     void fetch("/api/cards")
       .then(async (res) => {
         if (!res.ok) return null;
@@ -2069,6 +2099,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           !cancelled &&
           cards &&
           !signingOutRef.current &&
+          !restoringBackupRef.current &&
+          restoreEpochRef.current === startRestoreEpoch &&
           cloudUserRef.current?.id === expectedUserId &&
           isAdminRef.current
         ) {
@@ -2309,25 +2341,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const client = supabaseRef.current;
     if (!client) return;
     signingOutRef.current = true;
+    const signOutEpoch = ++authEpochRef.current;
+    localMutationEpochRef.current += 1;
+    const hadCloudUser = Boolean(cloudUserRef.current);
     try {
-      authEpochRef.current += 1;
-      localMutationEpochRef.current += 1;
-      try {
-        window.localStorage.removeItem("nook_ai_status_cache_v1");
-      } catch {
-        // Ignore storage errors
-      }
+      // Wipe in-memory state, localStorage, and sessionStorage before clearing cached
+      // cloud user or awaiting network sign-out so a reload/pagehide cannot leak account data
+      // and so [cloudUser?.id] re-runs cleanly to restore aiStatusLoaded.
+      cloudUserRef.current = null;
+      resetAccountScopedState({ keepAiStatusLoaded: !hadCloudUser });
       clearCachedCloudUser();
+      setCloudUser(null);
+      setCloudSyncReady(true);
       const { error: signOutErr } = await client.auth
         .signOut()
         .catch((err: unknown) => ({ error: err }));
       if (signOutErr) {
         await client.auth.signOut({ scope: "local" }).catch(() => {});
       }
-      cloudUserRef.current = null;
-      setCloudUser(null);
-      setCloudSyncReady(true);
       await enqueueCloudWork(async () => {
+        if (authEpochRef.current !== signOutEpoch || cloudUserRef.current) return;
         await clearOfflineMutations().catch(() => {
           // Ignore IndexedDB errors on sign-out
         });
@@ -2335,11 +2368,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           // Ignore IndexedDB errors on sign-out
         });
       });
-      resetAccountScopedState();
-      setSyncStatus("local");
-      setSyncError(null);
+      if (authEpochRef.current === signOutEpoch && !cloudUserRef.current) {
+        setSyncStatus("local");
+        setSyncError(null);
+      }
     } finally {
-      signingOutRef.current = false;
+      if (authEpochRef.current === signOutEpoch) {
+        signingOutRef.current = false;
+      }
     }
   }, [enqueueCloudWork, resetAccountScopedState]);
 
@@ -2363,7 +2399,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nowIso = now.toISOString();
     const isKoreader = isKoreaderStudyItem(item);
     const isReadingPool = isKoreader || isReaderVocabStudyItem(item);
-    const rawUnitStatus = isReadingPool ? "maintenance" : (prev.unitStates[item.unitId] ?? "locked");
+    const rawUnitStatus = isReadingPool
+      ? "maintenance"
+      : Object.hasOwn(prev.unitStates, item.unitId)
+        ? prev.unitStates[item.unitId]
+        : "locked";
     const defiSub =
       !isReadingPool && isDefiUnitId(item.unitId)
         ? findDefiSubLessonForItem(
@@ -2383,7 +2423,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         )
       : rawUnitStatus;
     const effectiveStudyDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const nextRev = gradeBinaryReview(prev.reviewStates[item.id], item.id, isRight, {
+    const existingRev = Object.hasOwn(prev.reviewStates, item.id)
+      ? prev.reviewStates[item.id]
+      : undefined;
+    const nextRev = gradeBinaryReview(existingRev, item.id, isRight, {
       isBacklogTrickle: !isReadingPool && effectiveStatus === "maintenance",
       unitStatus: effectiveStatus,
       now,
@@ -3358,8 +3401,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const recordStudyTime = useCallback(
-    (category: StudyTimeCategory, secondsDelta: number, dateKey?: string) => {
+    (
+      category: StudyTimeCategory,
+      secondsDelta: number,
+      dateKey?: string,
+      expectedUserId?: string | null
+    ) => {
       if (!Number.isFinite(secondsDelta) || secondsDelta < 1) return;
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
       const prev = stateRef.current;
       const now = new Date();
       const nowIso = now.toISOString();
@@ -3625,7 +3676,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const now = new Date();
     const prev = stateRef.current;
     const existing =
-      prev.reviewStates[itemId] ??
+      (Object.hasOwn(prev.reviewStates, itemId) ? prev.reviewStates[itemId] : undefined) ??
       createInitialReviewState(itemId, {
         isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
         now,
@@ -5673,6 +5724,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const restoreBackupState = useCallback(
     async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
       const expectedUserId = cloudUserRef.current?.id ?? null;
+      const thisRestoreEpoch = ++restoreEpochRef.current;
+      restoringBackupRef.current = true;
       localMutationEpochRef.current += 1;
       clearRepUndo();
       stateRef.current = restored;
@@ -5687,7 +5740,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudDocSyncCursorsRef.current = [];
         docCursorsBackupLoadedForUserRef.current = null;
       }
-      backupExtrasFetchedForUserRef.current = null;
+      // Keep backupExtrasFetchedForUserRef locked to expectedUserId until cloud restore finishes
+      // so background effects never refetch pre-restore cloud rows mid-restore.
+      backupExtrasFetchedForUserRef.current = expectedUserId;
       askLogsBackupCompleteForUserRef.current = reading?.askLogsComplete ? expectedUserId : null;
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
@@ -5747,45 +5802,78 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      await enqueueCloudWork(async () => {
-        if ((cloudUserRef.current?.id ?? null) !== expectedUserId) return;
-        const runRestore = async () => {
-          if ((cloudUserRef.current?.id ?? null) !== expectedUserId) return;
-          // Clear any stale offline mutations so post-backup mutations cannot replay over the restored snapshot
-          await clearOfflineMutations();
-          if ((cloudUserRef.current?.id ?? null) !== expectedUserId) return;
-          setPendingOfflineCount(0);
-
-          const client = supabaseRef.current;
-          const user = cloudUserRef.current;
-          if (!client || !user || user.id !== expectedUserId) return;
-
-          setSyncStatus("syncing");
-          setSyncError(null);
-          try {
-            await syncRestoredBackupToCloud(
-              client,
-              user.id,
-              restored,
-              restoredReadingSnapshot
-            );
-            if (cloudUserRef.current?.id !== user.id) return;
-            lastVisibilitySyncRef.current = Date.now();
-            setSyncStatus("synced");
-          } catch (err) {
-            if (cloudUserRef.current?.id !== user.id) return;
-            setSyncStatus("error");
-            setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
-            throw err;
+      try {
+        await enqueueCloudWork(async () => {
+          if (
+            (cloudUserRef.current?.id ?? null) !== expectedUserId ||
+            restoreEpochRef.current !== thisRestoreEpoch
+          ) {
+            return;
           }
-        };
+          const runRestore = async () => {
+            if (
+              (cloudUserRef.current?.id ?? null) !== expectedUserId ||
+              restoreEpochRef.current !== thisRestoreEpoch
+            ) {
+              return;
+            }
+            // Clear any stale offline mutations so post-backup mutations cannot replay over the restored snapshot
+            await clearOfflineMutations().catch(() => {});
+            if (
+              (cloudUserRef.current?.id ?? null) !== expectedUserId ||
+              restoreEpochRef.current !== thisRestoreEpoch
+            ) {
+              return;
+            }
+            setPendingOfflineCount(0);
 
-        if (typeof navigator !== "undefined" && navigator.locks?.request) {
-          await navigator.locks.request(OFFLINE_SYNC_LOCK_NAME, async () => runRestore());
-        } else {
-          await runRestore();
+            const client = supabaseRef.current;
+            const user = cloudUserRef.current;
+            if (!client || !user || user.id !== expectedUserId) return;
+
+            setSyncStatus("syncing");
+            setSyncError(null);
+            try {
+              await syncRestoredBackupToCloud(
+                client,
+                user.id,
+                restored,
+                restoredReadingSnapshot
+              );
+              if (
+                cloudUserRef.current?.id !== user.id ||
+                restoreEpochRef.current !== thisRestoreEpoch
+              ) {
+                return;
+              }
+              lastVisibilitySyncRef.current = Date.now();
+              restoringBackupRef.current = false;
+              backupExtrasFetchedForUserRef.current = null;
+              setSyncStatus("synced");
+            } catch (err) {
+              if (
+                cloudUserRef.current?.id !== user.id ||
+                restoreEpochRef.current !== thisRestoreEpoch
+              ) {
+                return;
+              }
+              setSyncStatus("error");
+              setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
+              throw err;
+            }
+          };
+
+          if (typeof navigator !== "undefined" && navigator.locks?.request) {
+            await navigator.locks.request(OFFLINE_SYNC_LOCK_NAME, async () => runRestore());
+          } else {
+            await runRestore();
+          }
+        });
+      } finally {
+        if (restoreEpochRef.current === thisRestoreEpoch) {
+          restoringBackupRef.current = false;
         }
-      });
+      }
     },
     [clearRepUndo, enqueueCloudWork]
   );
