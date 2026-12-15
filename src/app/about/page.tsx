@@ -24,17 +24,17 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       },
       {
         type: "kanji_read",
-        label: "Leitura de kanji",
+        label: "Leitura",
         quickEligible: true,
         summary:
           "Leia palavras com os kanji que você já estudou, sem furigana neles. Se aparecer um kanji ainda não visto na mesma palavra, o furigana aparece só nele.",
       },
       {
         type: "kanji",
-        label: "Escrita de kanji",
+        label: "Escrita",
         quickEligible: false,
         summary:
-          "Desenhe um kanji de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
+          "Desenhe um kanji ou kana de memória com verificação automática da ordem dos traços, ou use o modo Guiado para cobrir os traços numerados.",
       },
       {
         type: "nuance",
@@ -86,17 +86,17 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
     },
     {
       type: "kanji_read",
-      label: "Kanji read",
+      label: "Read",
       quickEligible: true,
       summary:
         "Read words built from kanji you have studied, with no furigana on learned kanji. Unseen kanji in a compound still show furigana individually.",
     },
     {
       type: "kanji",
-      label: "Kanji write",
+      label: "Write",
       quickEligible: false,
       summary:
-        "Draw a kanji from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
+        "Draw a kanji or kana from memory with automatic stroke-order checks, or switch to Guided mode to trace numbered paths.",
     },
     {
       type: "nuance",
@@ -309,13 +309,13 @@ export default function AboutPage() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--nook-ink-muted)]">
-                  {locale === "pt" ? "Vocabulário e Leitura de kanji" : "Vocab and Kanji read"}
+                  {locale === "pt" ? "Vocabulário e Leitura" : "Vocab and Read"}
                 </span>
                 <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--nook-ink-muted)]">
-                  {locale === "pt" ? "Escrita de kanji" : "Kanji write"}
+                  {locale === "pt" ? "Escrita" : "Write"}
                 </span>
                 <span className="font-mono font-medium text-[var(--nook-ink)]">40%</span>
               </div>
