@@ -29,8 +29,10 @@ export function KanjiCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
-  // Once the guide has been shown for this card, it counts as a miss even if switched back off.
+  // Once the guide has been shown before passing, it counts as a miss even if switched back off.
   const [guidedUsed, setGuidedUsed] = useState(false);
+  // Once the learner passes Freestyle unassisted, turning on Guided afterwards still counts as Right.
+  const [passedUnassisted, setPassedUnassisted] = useState(false);
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
@@ -233,6 +235,9 @@ export function KanjiCanvas({
     setFreestyleChecked(true);
     if (res.passed) {
       setFreestylePassed(true);
+      if (!guidedUsed) {
+        setPassedUnassisted(true);
+      }
       setFeedback(
         locale === "pt"
           ? "Ótimo traçado: ordem e direção certinhas."
@@ -297,7 +302,7 @@ export function KanjiCanvas({
         {feedback && (
           <div
             className={`rounded-lg px-3 py-1.5 text-xs ${
-              freestylePassed
+              freestylePassed || passedUnassisted
                 ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                 : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
             }`}
@@ -311,12 +316,17 @@ export function KanjiCanvas({
           <button
             type="button"
             onClick={() => {
-              if (mode !== "guided") setGuidedUsed(true);
-              setMode(mode === "guided" ? "freestyle" : "guided");
-              setStrokes([]);
-              setFreestyleChecked(false);
-              setFreestylePassed(false);
-              setFeedback(null);
+              const turningOnGuided = mode !== "guided";
+              if (turningOnGuided && !passedUnassisted) {
+                setGuidedUsed(true);
+              }
+              setMode(turningOnGuided ? "guided" : "freestyle");
+              if (!passedUnassisted) {
+                setStrokes([]);
+                setFreestyleChecked(false);
+                setFreestylePassed(false);
+                setFeedback(null);
+              }
             }}
             className={`justify-self-start rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
               mode === "guided"
@@ -361,14 +371,14 @@ export function KanjiCanvas({
             {mode === "guided" ? (
               <button
                 type="button"
-                onClick={() => onGrade(resolveKanjiGrade("guided", true))}
+                onClick={() => onGrade(resolveKanjiGrade("guided", true, passedUnassisted))}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
                 {t.common.continue}
               </button>
-            ) : freestyleChecked ? (
+            ) : freestyleChecked || passedUnassisted ? (
               <>
-                {!freestylePassed && (
+                {!freestylePassed && !passedUnassisted && (
                   <button
                     type="button"
                     onClick={clearCanvas}
@@ -380,7 +390,13 @@ export function KanjiCanvas({
                 <button
                   type="button"
                   onClick={() =>
-                    onGrade(resolveKanjiGrade(guidedUsed ? "guided" : "freestyle", freestylePassed))
+                    onGrade(
+                      resolveKanjiGrade(
+                        guidedUsed ? "guided" : "freestyle",
+                        freestylePassed,
+                        passedUnassisted
+                      )
+                    )
                   }
                   className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
                 >

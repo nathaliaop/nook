@@ -281,12 +281,15 @@ export function validateKanjiFreestyle(
 }
 
 /**
- * Invariant helper: Guided mode completions NEVER count as Right.
+ * Invariant helper: Guided mode completions NEVER count as Right unless the
+ * learner already passed Freestyle unassisted on this card before opening the guide.
  */
 export function resolveKanjiGrade(
   mode: "freestyle" | "guided" | "paper",
-  selfPassed: boolean
+  selfPassed: boolean,
+  passedUnassisted = false
 ): boolean {
+  if (passedUnassisted) return true;
   if (mode === "guided") return false;
   return selfPassed;
 }

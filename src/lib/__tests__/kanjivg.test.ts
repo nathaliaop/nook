@@ -49,9 +49,12 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(trimmed[trimmed.length - 1]).toEqual({ x: 0.5, y: 0.8 });
   });
 
-  it("enforces Guided mode NEVER counts as Right", () => {
+  it("enforces Guided mode NEVER counts as Right unless already passed unassisted", () => {
     expect(resolveKanjiGrade("guided", true)).toBe(false);
     expect(resolveKanjiGrade("guided", false)).toBe(false);
+    expect(resolveKanjiGrade("guided", true, false)).toBe(false);
+    expect(resolveKanjiGrade("guided", true, true)).toBe(true);
+    expect(resolveKanjiGrade("guided", false, true)).toBe(true);
     expect(resolveKanjiGrade("freestyle", true)).toBe(true);
     expect(resolveKanjiGrade("paper", true)).toBe(true);
   });
