@@ -42,4 +42,17 @@ describe("Automatic rolling daily backups", () => {
     expect(afterUpdate).toHaveLength(MAX_DAILY_BACKUPS);
     expect(afterUpdate[0].savedAt).toBe(laterSameDay.toISOString());
   });
+
+  it("isolates snapshots by userId and clears foreign-account snapshots on write", async () => {
+    const base = buildDefaultState(new Date("2026-12-01T12:00:00Z"));
+    await saveDailyBackupSnapshot(base, undefined, new Date("2026-12-01T12:00:00Z"), "user-a");
+
+    expect(await listDailyBackupSnapshots("user-a")).toHaveLength(1);
+    expect(await listDailyBackupSnapshots("user-b")).toEqual([]);
+    expect(await listDailyBackupSnapshots(null)).toEqual([]);
+
+    await saveDailyBackupSnapshot(base, undefined, new Date("2026-12-02T12:00:00Z"), "user-b");
+    expect(await listDailyBackupSnapshots("user-a")).toEqual([]);
+    expect((await listDailyBackupSnapshots("user-b")).map((r) => r.date)).toEqual(["2026-12-02"]);
+  });
 });

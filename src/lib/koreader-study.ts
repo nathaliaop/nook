@@ -42,6 +42,7 @@ export interface KoreaderClientCard {
     sentence: string;
     example?: string | null;
     native_definition?: string | null;
+    surface_word?: string | null;
   } | null;
   book: string | null;
   looked_up_at: string;

@@ -81,7 +81,12 @@ export async function POST(req: Request) {
   let content = "";
   let summary: Required<BackupEmailSummary>;
 
-  const cloudPayload = await fetchCloudBackupPayload(supabase, user.id, now).catch(() => null);
+  let cloudFetchFailed = false;
+  const cloudPayload = await fetchCloudBackupPayload(supabase, user.id, now).catch((err) => {
+    console.error("[backup/email] Failed to read cloud backup payload:", err);
+    cloudFetchFailed = true;
+    return null;
+  });
   if (cloudPayload) {
     content = JSON.stringify(cloudPayload, null, 2);
     summary = computeBackupEmailSummary(cloudPayload);
@@ -101,6 +106,15 @@ export async function POST(req: Request) {
       reads: safeBackupCount(body.summary?.reads),
       watches: safeBackupCount(body.summary?.watches),
     };
+  } else if (cloudFetchFailed) {
+    return NextResponse.json(
+      {
+        error: isPt
+          ? "Não foi possível ler seus dados na nuvem agora. Tente novamente."
+          : "Could not read your cloud study data right now. Please try again.",
+      },
+      { status: 503 }
+    );
   } else {
     return NextResponse.json(
       {

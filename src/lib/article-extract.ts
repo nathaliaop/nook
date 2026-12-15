@@ -31,24 +31,75 @@ const BLOCKED_HOST_PATTERNS = [
   /^\[?fe[89ab]/i,
 ];
 
+const IPV4_OCTET_RE = /^\d{1,3}$/;
+const IPV6_GROUP_RE = /^[0-9a-f]{1,4}$/i;
+
 function isBlockedIpv4(ip: string): boolean {
   const parts = ip.split(".");
   if (parts.length !== 4) return true;
+  if (parts.some((p) => !IPV4_OCTET_RE.test(p))) return true;
   const nums = parts.map((p) => Number(p));
   if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
-  const [a, b] = nums;
+  const [a, b, c] = nums;
   if (a === 0 || a === 10 || a === 127) return true;
   if (a === 100 && b >= 64 && b <= 127) return true;
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
   if (a === 192 && b === 168) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
   if (a >= 224) return true;
   return false;
 }
 
+function isBlockedIpv4FromHextets(hi: number, lo: number): boolean {
+  const ip = `${(hi >>> 8) & 0xff}.${hi & 0xff}.${(lo >>> 8) & 0xff}.${lo & 0xff}`;
+  return isBlockedIpv4(ip);
+}
+
+function parseIpv6Groups(raw: string): number[] | null {
+  const zoneStripped = raw.split("%")[0];
+  if (!zoneStripped) return null;
+  const doubleColonParts = zoneStripped.split("::");
+  if (doubleColonParts.length > 2) return null;
+
+  const parseSide = (side: string, allowIpv4Tail: boolean): number[] | null => {
+    if (!side) return [];
+    const tokens = side.split(":");
+    const out: number[] = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i];
+      if (allowIpv4Tail && i === tokens.length - 1 && tok.includes(".")) {
+        const octets = tok.split(".");
+        if (octets.length !== 4 || octets.some((o) => !IPV4_OCTET_RE.test(o))) return null;
+        const nums = octets.map((o) => Number(o));
+        if (nums.some((n) => n < 0 || n > 255)) return null;
+        out.push((nums[0] << 8) | nums[1], (nums[2] << 8) | nums[3]);
+      } else {
+        if (!IPV6_GROUP_RE.test(tok)) return null;
+        out.push(Number.parseInt(tok, 16));
+      }
+    }
+    return out;
+  };
+
+  if (doubleColonParts.length === 1) {
+    const parsed = parseSide(doubleColonParts[0], true);
+    return parsed && parsed.length === 8 ? parsed : null;
+  }
+  const left = parseSide(doubleColonParts[0], false);
+  const right = parseSide(doubleColonParts[1], true);
+  if (!left || !right) return null;
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
 /**
  * Returns true if a resolved IPv4 or IPv6 address is private, loopback, link-local,
- * CGNAT, unspecified, multicast, or IPv4-mapped to a blocked IPv4 address.
+ * CGNAT, unspecified, multicast, tunneling/documentation, malformed, or embeds a blocked IPv4 address.
  */
 export function isBlockedIpAddress(rawIp: string): boolean {
   const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -56,26 +107,35 @@ export function isBlockedIpAddress(rawIp: string): boolean {
   if (!ip.includes(":")) {
     return isBlockedIpv4(ip);
   }
-  const zoneStripped = ip.split("%")[0];
-  if (zoneStripped === "::" || zoneStripped === "::1") return true;
-  if (zoneStripped.startsWith("::ffff:")) {
-    const mapped = zoneStripped.slice("::ffff:".length);
-    if (mapped.includes(".")) {
-      return isBlockedIpv4(mapped);
-    }
-    // Hex-encoded IPv4-mapped IPv6 e.g. ::ffff:7f00:1
-    const hexParts = mapped.split(":");
-    if (hexParts.length === 2) {
-      const hi = Number.parseInt(hexParts[0], 16);
-      const lo = Number.parseInt(hexParts[1], 16);
-      if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
-        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
-        return isBlockedIpv4(ipv4);
-      }
-    }
-    return true;
+  const groups = parseIpv6Groups(ip);
+  if (!groups) return true;
+  const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+  const firstFourZero = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0;
+  // Unspecified (::), loopback (::1), and deprecated IPv4-compatible (::/96)
+  if (firstFourZero && g4 === 0 && g5 === 0) return true;
+  // IPv4-mapped (::ffff:0:0/96) and IPv4-translated (::ffff:0:0:0/96)
+  if (firstFourZero && ((g4 === 0 && g5 === 0xffff) || (g4 === 0xffff && g5 === 0))) {
+    return isBlockedIpv4FromHextets(g6, g7);
   }
-  if (/^(fc|fd|fe[89ab]|ff)/i.test(zoneStripped)) return true;
+  // Well-known NAT64 prefix (64:ff9b::/96)
+  if (g0 === 0x0064 && g1 === 0xff9b && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {
+    return isBlockedIpv4FromHextets(g6, g7);
+  }
+  // Local-use NAT64 (64:ff9b:1::/48) and benchmarking (2001:2::/48)
+  if (g0 === 0x0064 && g1 === 0xff9b && g2 === 0x0001) return true;
+  if (g0 === 0x2001 && g1 === 0x0002 && g2 === 0) return true;
+  // Discard-only (100::/64)
+  if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true;
+  // Teredo (2001::/32) and documentation (2001:db8::/32)
+  if (g0 === 0x2001 && (g1 === 0x0000 || g1 === 0x0db8)) return true;
+  // 6to4 (2002::/16)
+  if (g0 === 0x2002) return true;
+  // Unique local (fc00::/7)
+  if ((g0 & 0xfe00) === 0xfc00) return true;
+  // Link-local (fe80::/10) and deprecated site-local (fec0::/10)
+  if ((g0 & 0xffc0) === 0xfe80 || (g0 & 0xffc0) === 0xfec0) return true;
+  // Multicast (ff00::/8)
+  if ((g0 & 0xff00) === 0xff00) return true;
   return false;
 }
 
@@ -94,8 +154,17 @@ export function isSafePublicHttpUrl(raw: string): URL | null {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return null;
   }
+  if (parsed.username || parsed.password) {
+    return null;
+  }
+  if (parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443") {
+    return null;
+  }
   const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
   if (!host || !host.includes(".")) return null;
+  if (/^[\d.]+$/.test(host) || (host.startsWith("[") && host.endsWith("]"))) {
+    return isBlockedIpAddress(host) ? null : parsed;
+  }
   if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
     return null;
   }
@@ -158,29 +227,144 @@ export function decodeHtmlEntities(input: string): string {
     });
 }
 
+const HEAD_SCAN_LIMIT = 65_536;
+const META_KEY_ATTR_RE = /(?:^|\s)(?:property|name)\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+const META_CONTENT_ATTR_RE = /(?:^|\s)content\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+const NON_CONTENT_TAGS = new Set([
+  "script",
+  "style",
+  "noscript",
+  "svg",
+  "nav",
+  "header",
+  "footer",
+  "aside",
+  "form",
+  "iframe",
+  "template",
+]);
+
+function isTagNameBoundary(ch: string | undefined): boolean {
+  return ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
+}
+
 function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(html.replace(/<[^<>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function extractMetaContent(html: string, key: string): string | null {
-  const re1 = new RegExp(
-    `<meta[^>]+(?:property|name)=(["'])${key}\\1[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*>`,
-    "i"
-  );
-  const m1 = html.match(re1);
-  const v1 = m1?.[2] ?? m1?.[3];
-  if (v1) return decodeHtmlEntities(v1).trim();
+  const lowerAll = html.toLowerCase();
+  const headCloseIdx = lowerAll.indexOf("</head>");
+  const scopeEnd = headCloseIdx >= 0 ? headCloseIdx : Math.min(html.length, HEAD_SCAN_LIMIT);
+  const scope = html.slice(0, scopeEnd);
+  const lowerScope = lowerAll.slice(0, scopeEnd);
+  const targetKey = key.toLowerCase();
 
-  const re2 = new RegExp(
-    `<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]+(?:property|name)=(["'])${key}\\3[^>]*>`,
-    "i"
-  );
-  const m2 = html.match(re2);
-  const v2 = m2?.[1] ?? m2?.[2];
-  if (v2) return decodeHtmlEntities(v2).trim();
+  let pos = 0;
+  while (pos < lowerScope.length) {
+    const start = lowerScope.indexOf("<meta", pos);
+    if (start < 0) break;
+    if (!isTagNameBoundary(lowerScope[start + 5])) {
+      pos = start + 5;
+      continue;
+    }
+    const end = scope.indexOf(">", start + 5);
+    if (end < 0) break;
+    const tag = scope.slice(start + 5, end);
+    const keyMatch = META_KEY_ATTR_RE.exec(tag);
+    const foundKey = (keyMatch?.[1] ?? keyMatch?.[2] ?? "").trim().toLowerCase();
+    if (foundKey === targetKey) {
+      const contentMatch = META_CONTENT_ATTR_RE.exec(tag);
+      const val = contentMatch?.[1] ?? contentMatch?.[2];
+      if (val) return decodeHtmlEntities(val).trim();
+    }
+    pos = end + 1;
+  }
+  return null;
+}
 
+function stripHtmlComments(html: string): string {
+  let out = "";
+  let pos = 0;
+  while (pos < html.length) {
+    const start = html.indexOf("<!--", pos);
+    if (start < 0) {
+      out += html.slice(pos);
+      break;
+    }
+    out += html.slice(pos, start);
+    out += " ";
+    const end = html.indexOf("-->", start + 4);
+    if (end < 0) break;
+    pos = end + 3;
+  }
+  return out;
+}
+
+function stripNonContentTags(html: string): string {
+  const lower = html.toLowerCase();
+  const missingCloseTags = new Set<string>();
+  const parts: string[] = [];
+  let pos = 0;
+  let lastCopied = 0;
+
+  while (pos < lower.length) {
+    const lt = lower.indexOf("<", pos);
+    if (lt < 0) break;
+    let nameEnd = lt + 1;
+    while (nameEnd < lower.length && nameEnd - lt <= 12) {
+      const code = lower.charCodeAt(nameEnd);
+      if (code >= 97 && code <= 122) {
+        nameEnd += 1;
+      } else {
+        break;
+      }
+    }
+    const tagName = lower.slice(lt + 1, nameEnd);
+    if (
+      NON_CONTENT_TAGS.has(tagName) &&
+      !missingCloseTags.has(tagName) &&
+      isTagNameBoundary(lower[nameEnd])
+    ) {
+      const closeTag = `</${tagName}>`;
+      const closeIdx = lower.indexOf(closeTag, nameEnd);
+      if (closeIdx < 0) {
+        missingCloseTags.add(tagName);
+        pos = nameEnd;
+      } else {
+        parts.push(html.slice(lastCopied, lt), " ");
+        pos = closeIdx + closeTag.length;
+        lastCopied = pos;
+      }
+    } else {
+      pos = lt + 1;
+    }
+  }
+  if (lastCopied === 0) return html;
+  parts.push(html.slice(lastCopied));
+  return parts.join("");
+}
+
+function extractFirstTagInnerHtml(html: string, tagName: string): string | null {
+  const lower = html.toLowerCase();
+  const openToken = `<${tagName}`;
+  const closeToken = `</${tagName}>`;
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf(openToken, pos);
+    if (start < 0) return null;
+    if (!isTagNameBoundary(lower[start + openToken.length])) {
+      pos = start + openToken.length;
+      continue;
+    }
+    const openEnd = html.indexOf(">", start + openToken.length);
+    if (openEnd < 0) return null;
+    const closeIdx = lower.indexOf(closeToken, openEnd + 1);
+    if (closeIdx < 0) return null;
+    return html.slice(openEnd + 1, closeIdx);
+  }
   return null;
 }
 
@@ -294,12 +478,26 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
 function collectParagraphsFromHtml(fragment: string): string[] {
   const paragraphs: string[] = [];
   const seen = new Set<string>();
-  const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
-  let match: RegExpExecArray | null;
+  const lower = fragment.toLowerCase();
+  let pos = 0;
   let totalChars = 0;
 
-  while ((match = pRe.exec(fragment)) !== null) {
-    const text = stripTags(match[1]);
+  while (pos < lower.length) {
+    const start = lower.indexOf("<p", pos);
+    if (start < 0) break;
+    const after = lower[start + 2];
+    if (after !== ">" && !(after !== undefined && /\s/.test(after))) {
+      pos = start + 2;
+      continue;
+    }
+    const openEnd = fragment.indexOf(">", start + 2);
+    if (openEnd < 0) break;
+    const closeIdx = lower.indexOf("</p>", openEnd + 1);
+    if (closeIdx < 0) break;
+    const rawInner = fragment.slice(openEnd + 1, closeIdx);
+    pos = closeIdx + 4;
+
+    const text = stripTags(rawInner);
     if (!text) continue;
     const isJapanese = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
     const minLen = isJapanese ? 14 : 32;
@@ -314,9 +512,10 @@ function collectParagraphsFromHtml(fragment: string): string[] {
     if (totalChars + text.length > MAX_TOTAL_CHARS && paragraphs.length > 0) {
       break;
     }
-    paragraphs.push(text);
-    totalChars += text.length;
-    if (paragraphs.length >= MAX_PARAGRAPHS) break;
+    const bounded = text.length > MAX_TOTAL_CHARS ? text.slice(0, MAX_TOTAL_CHARS) : text;
+    paragraphs.push(bounded);
+    totalChars += bounded.length;
+    if (paragraphs.length >= MAX_PARAGRAPHS || totalChars >= MAX_TOTAL_CHARS) break;
   }
 
   return paragraphs;
@@ -336,30 +535,25 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
   const ogTitle =
     extractMetaContent(html, "og:title") ??
     extractMetaContent(html, "twitter:title");
-  const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
-  const titleTagMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Inner = extractFirstTagInnerHtml(html, "h1");
+  const titleInner = extractFirstTagInnerHtml(html, "title");
 
   const rawTitle =
     ogTitle ||
-    (h1Match ? stripTags(h1Match[1]) : "") ||
-    (titleTagMatch ? stripTags(titleTagMatch[1]) : "") ||
+    (h1Inner !== null ? stripTags(h1Inner) : "") ||
+    (titleInner !== null ? stripTags(titleInner) : "") ||
     sourceHost;
   const title = cleanArticleTitle(rawTitle);
 
-  // Remove non-content structural tags
-  const cleaned = html
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(
-      /<(script|style|noscript|svg|nav|header|footer|aside|form|iframe|template)\b[\s\S]*?<\/\1>/gi,
-      " "
-    );
+  // Remove non-content structural tags in linear time
+  const cleaned = stripNonContentTags(stripHtmlComments(html));
 
-  const articleMatch = cleaned.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
-  const mainMatch = cleaned.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const articleInner = extractFirstTagInnerHtml(cleaned, "article");
+  const mainInner = extractFirstTagInnerHtml(cleaned, "main");
 
-  let paragraphs = articleMatch ? collectParagraphsFromHtml(articleMatch[1]) : [];
-  if (paragraphs.length < 2 && mainMatch) {
-    const mainParagraphs = collectParagraphsFromHtml(mainMatch[1]);
+  let paragraphs = articleInner !== null ? collectParagraphsFromHtml(articleInner) : [];
+  if (paragraphs.length < 2 && mainInner !== null) {
+    const mainParagraphs = collectParagraphsFromHtml(mainInner);
     if (mainParagraphs.length > paragraphs.length) {
       paragraphs = mainParagraphs;
     }

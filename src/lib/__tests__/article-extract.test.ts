@@ -115,4 +115,39 @@ describe("article-extract", () => {
     const extracted = extractArticleFromHtml(html, "https://www.lemonde.fr/article");
     expect(extracted.title).toBe("L'histoire de la cuisine française");
   });
+
+  it("blocks expanded IPv6/IPv4 ranges, credentials, and non-standard ports", () => {
+    expect(isSafePublicHttpUrl("https://user:pass@example.com/a")).toBeNull();
+    expect(isSafePublicHttpUrl("https://example.com:8443/a")).toBeNull();
+    expect(isSafePublicHttpUrl("https://example.com:443/a")?.hostname).toBe("example.com");
+    expect(isSafePublicHttpUrl("http://198.18.0.1/bench")).toBeNull();
+    expect(isSafePublicHttpUrl("http://192.0.2.1/doc")).toBeNull();
+
+    expect(isBlockedIpAddress("0:0:0:0:0:0:0:1")).toBe(true);
+    expect(isBlockedIpAddress("0:0:0:0:0:ffff:7f00:1")).toBe(true);
+    expect(isBlockedIpAddress("64:ff9b::127.0.0.1")).toBe(true);
+    expect(isBlockedIpAddress("64:ff9b::93.184.216.34")).toBe(false);
+    expect(isBlockedIpAddress("64:ff9b:1::1")).toBe(true);
+    expect(isBlockedIpAddress("2002:7f00:1::1")).toBe(true);
+    expect(isBlockedIpAddress("2001:0000::1")).toBe(true);
+    expect(isBlockedIpAddress("2001:db8::1")).toBe(true);
+    expect(isBlockedIpAddress("100::1")).toBe(true);
+    expect(isBlockedIpAddress("fec0::1")).toBe(true);
+    expect(isBlockedIpAddress("198.18.0.1")).toBe(true);
+    expect(isBlockedIpAddress("203.0.113.5")).toBe(true);
+    expect(isBlockedIpAddress("not::an::ip")).toBe(true);
+  });
+
+  it("bounds oversized first paragraphs and handles repeated unclosed tags quickly", () => {
+    const huge = `<article><p>${"a".repeat(20_000)}</p></article>`;
+    const extracted = extractArticleFromHtml(huge, "https://example.com/huge");
+    expect(extracted.paragraphs).toHaveLength(1);
+    expect(extracted.paragraphs[0].length).toBe(7_500);
+
+    const malicious = `${"<meta ".repeat(5_000)}${"<!--".repeat(5_000)}${"<script>".repeat(5_000)}${"<p>".repeat(5_000)}`;
+    const start = Date.now();
+    const res = extractArticleFromHtml(malicious, "https://example.com/bad");
+    expect(Date.now() - start).toBeLessThan(1_000);
+    expect(res.paragraphs).toEqual([]);
+  });
 });

@@ -184,6 +184,8 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+const OFFLINE_SYNC_LOCK_NAME = "nook-offline-sync-flush";
+
 function openOfflineDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(OFFLINE_DB_NAME, 1);
@@ -194,7 +196,8 @@ function openOfflineDb() {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+    req.onblocked = () => reject(new Error("IndexedDB open blocked"));
   });
 }
 
@@ -205,7 +208,8 @@ async function listQueuedOfflineMutations() {
       const tx = db.transaction(OFFLINE_STORE_NAME, "readonly");
       const req = tx.objectStore(OFFLINE_STORE_NAME).getAll();
       req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error || new Error("IndexedDB read failed"));
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
     });
     return rows.sort((a, b) => {
       const byTime = String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
@@ -228,14 +232,15 @@ async function deleteQueuedOfflineMutations(ids) {
         store.delete(id);
       }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error("IndexedDB delete failed"));
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
     });
   } finally {
     db.close();
   }
 }
 
-async function flushOfflineQueueInSw() {
+async function runOfflineQueueFlushInSw() {
   // If a foreground tab is visible, let NookProvider own the queue flush to avoid racing replays.
   const clients = await self.clients.matchAll({ type: "window" });
   if (clients.some((c) => c.visibilityState === "visible")) {
@@ -275,6 +280,21 @@ async function flushOfflineQueueInSw() {
       throw new Error(`Background sync left ${remaining} mutations pending`);
     }
   }
+}
+
+async function flushOfflineQueueInSw() {
+  if (self.navigator && self.navigator.locks && typeof self.navigator.locks.request === "function") {
+    await self.navigator.locks.request(
+      OFFLINE_SYNC_LOCK_NAME,
+      { ifAvailable: true },
+      async (lock) => {
+        if (!lock) return;
+        await runOfflineQueueFlushInSw();
+      }
+    );
+    return;
+  }
+  await runOfflineQueueFlushInSw();
 }
 
 self.addEventListener("sync", (event) => {

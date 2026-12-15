@@ -130,12 +130,9 @@ export async function POST(req: Request) {
     }
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : isPt
-              ? "A síntese de voz está indisponível no momento."
-              : "Neural voice synthesis unavailable right now.",
+        error: isPt
+          ? "A síntese de voz está indisponível no momento."
+          : "Neural voice synthesis unavailable right now.",
       },
       { status: 503 }
     );

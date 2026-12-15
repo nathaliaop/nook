@@ -846,4 +846,187 @@ describe("Supabase cloud sync mappers", () => {
       dailyStageAwarded: false,
     });
   });
+
+  it("rethrows transient pre-merge SELECT errors, merges koreader/_orchard and same-day studyStreamLock, and guards replayOfflineMutation", async () => {
+    const {
+      isMissingColumnError,
+      isMissingRelationError,
+      replayOfflineMutation,
+      upsertUserSettings,
+    } = await import("@/lib/supabase/sync");
+
+    expect(
+      isMissingColumnError(
+        { message: 'column "secondary_planted_at" of relation "garden_active" does not exist' },
+        "planted_at"
+      )
+    ).toBe(false);
+    expect(
+      isMissingColumnError(
+        { message: 'column "planted_at" of relation "garden_active" does not exist' },
+        "planted_at"
+      )
+    ).toBe(true);
+    expect(
+      isMissingRelationError({
+        message: 'column "foo" of relation "bar" does not exist',
+      })
+    ).toBe(false);
+
+    const baseSettings = {
+      theme: "dark" as const,
+      uiLocale: "en" as const,
+      showAllLang: true,
+      autoGuidedKanji: true,
+      tripModeStartedAt: null,
+      essayCredits: 1,
+      essayNextCreditAt: "2026-12-20T00:00:00Z",
+      lastDocsSyncedAt: null,
+    };
+
+    const failingSelectDb = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: null,
+              error: { code: "57014", message: "statement timeout" },
+            }),
+          }),
+        }),
+        update: () => {
+          throw new Error("should not update when pre-merge read fails");
+        },
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await expect(
+      upsertUserSettings(failingSelectDb, "user-1", baseSettings, ["study_calendar"])
+    ).rejects.toEqual({ code: "57014", message: "statement timeout" });
+
+    // Pre-merge koreader_sync_settings preserves _orchard, studyStreamLock merges same-day scopes,
+    // and studyCalendarDelta keeps sibling devices' tracked time intact.
+    const updates: Array<Record<string, unknown>> = [];
+    const mergeDb = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                koreader_sync_settings: {
+                  enabled: true,
+                  languages: ["fr"],
+                  _orchard: {
+                    active: {
+                      PT: {
+                        speciesId: "jabuticaba",
+                        language: "PT",
+                        stage: 1,
+                        effortInStage: 4,
+                        plantedAt: "2026-12-10T00:00:00Z",
+                      },
+                    },
+                    harvests: [],
+                  },
+                },
+                saved_for_later: {
+                  streamLock: { date: "2026-12-15", JP: 1000 },
+                },
+                study_calendar: {
+                  "2026-12-15": {
+                    effortPoints: 100,
+                    cardsReviewed: 5,
+                    timeSeconds: { study: 300 },
+                    timeByDevice: { d_other: { study: 300 } },
+                    activities: [
+                      { id: "read:story-a", kind: "read", language: "JP", title: "A" },
+                      { id: "read:story-b", kind: "read", language: "FR", title: "B" },
+                    ],
+                  },
+                },
+              },
+              error: null,
+            }),
+          }),
+        }),
+        update: (row: Record<string, unknown>) => {
+          updates.push(row);
+          return {
+            eq: () => ({ select: async () => ({ data: [{ user_id: "user-1" }], error: null }) }),
+          };
+        },
+      }),
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await upsertUserSettings(
+      mergeDb,
+      "user-1",
+      {
+        ...baseSettings,
+        koreaderSync: { enabled: true, languages: ["fr", "es"] },
+        studyStreamLock: { date: "2026-12-15", FR: 2000 },
+        studyCalendar: {},
+      },
+      ["koreader_sync_settings", "saved_for_later", "study_calendar"],
+      {
+        koreaderSettingsField: "koreaderSync",
+        savedForLaterField: "studyStreamLock",
+        studyCalendarDelta: {
+          date: "2026-12-15",
+          removeActivityId: "read:story-a",
+          revertRep: { effortDelta: 20, cardsDelta: 1 },
+        },
+      }
+    );
+    expect(updates).toHaveLength(1);
+    const ks = updates[0].koreader_sync_settings as Record<string, unknown>;
+    expect(ks.languages).toEqual(["fr", "es"]);
+    expect(ks._orchard).toBeDefined();
+    expect((updates[0].saved_for_later as { streamLock: unknown }).streamLock).toEqual({
+      date: "2026-12-15",
+      JP: 1000,
+      FR: 2000,
+    });
+    const mergedDay = (
+      updates[0].study_calendar as Record<
+        string,
+        {
+          effortPoints: number;
+          cardsReviewed: number;
+          timeByDevice?: Record<string, unknown>;
+          activities?: Array<{ id: string }>;
+        }
+      >
+    )["2026-12-15"];
+    expect(mergedDay.effortPoints).toBe(80);
+    expect(mergedDay.cardsReviewed).toBe(4);
+    expect(mergedDay.timeByDevice).toEqual({ d_other: { study: 300 } });
+    expect(mergedDay.activities?.map((a) => a.id)).toEqual(["read:story-b"]);
+
+    // Cross-account mutation is skipped without touching DB
+    const touched: string[] = [];
+    const trackingDb = {
+      from: (table: string) => {
+        touched.push(table);
+        throw new Error("unexpected db call");
+      },
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    await replayOfflineMutation(trackingDb, "user-a", {
+      id: "m-other",
+      createdAt: "2026-12-15T00:00:00Z",
+      userId: "user-b",
+      kind: "delete_review",
+      itemId: "card-1",
+    });
+    expect(touched).toEqual([]);
+
+    await expect(
+      replayOfflineMutation(trackingDb, "user-a", {
+        id: "m-unknown",
+        createdAt: "2026-12-15T00:00:00Z",
+        kind: "future_kind",
+      } as unknown as import("@/lib/storage/offline-queue").OfflineMutation)
+    ).rejects.toThrow("Unknown offline mutation kind");
+  });
 });

@@ -31,6 +31,7 @@ export interface WeeklyDocSyncTarget {
 interface StoredCursorPayload {
   hashes: string[];
   items: StudyItem[];
+  lastSyncedAt?: string | null;
 }
 
 export type DocSyncRunOutcome =
@@ -217,7 +218,7 @@ function normalizeFrTerm(raw: string | undefined): string {
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
   // Strip leading French articles (keep reflexive se/s' since it changes verb meaning)
-  text = text.replace(/^(?:(?:le|la|les|un|une|des|du|de\s+la|de\s+l')\s+|(?:l'|d')\s*)+/i, "");
+  text = text.replace(/^(?:(?:le|la|les|un|une|des|du|de\s+la)\s+|(?:de\s+l'|l'|d')\s*)+/i, "");
   return text.replace(/[^a-z0-9]+/g, "").trim();
 }
 
@@ -339,7 +340,7 @@ export async function runDocsSyncForUser(params: {
   ] = await Promise.all([
     supabase
       .from("doc_sync_cursors")
-      .select("doc_id, synced_block_hashes")
+      .select("doc_id, synced_block_hashes, last_synced_at")
       .eq("user_id", userId),
     supabase
       .from("user_unit_states")
@@ -381,7 +382,10 @@ export async function runDocsSyncForUser(params: {
 
   const cursorByDoc = new Map<string, StoredCursorPayload>();
   for (const row of cursorRows ?? []) {
-    cursorByDoc.set(row.doc_id as string, parseCursorPayload(row.synced_block_hashes));
+    cursorByDoc.set(row.doc_id as string, {
+      ...parseCursorPayload(row.synced_block_hashes),
+      lastSyncedAt: typeof row.last_synced_at === "string" ? row.last_synced_at : null,
+    });
   }
 
   const baselineExistingItems: StudyItem[] = [
@@ -397,7 +401,11 @@ export async function runDocsSyncForUser(params: {
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
-    const existingCursor = cursorByDoc.get(doc.id) ?? { hashes: [], items: [] };
+    const existingCursor = cursorByDoc.get(doc.id) ?? {
+      hashes: [],
+      items: [],
+      lastSyncedAt: null,
+    };
     let res: Response;
     try {
       res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
@@ -440,6 +448,7 @@ export async function runDocsSyncForUser(params: {
 
     const freshForDoc: StudyItem[] = [];
     let docExtractionFailed = false;
+    let hasSucceededChunk = false;
 
     if (newBlocks.length > 0) {
       // Process all unseen blocks in chunks of 12 (up to 3 chunks concurrently) so every new
@@ -510,6 +519,7 @@ export async function runDocsSyncForUser(params: {
 
         for (const { chunk, chunkItems, chunkSucceeded } of results) {
           if (chunkSucceeded) {
+            hasSucceededChunk = true;
             freshForDoc.push(...chunkItems);
             for (const b of chunk) seen.add(b.hash);
           } else {
@@ -533,8 +543,10 @@ export async function runDocsSyncForUser(params: {
     );
 
     // Persist cursor hashes + extracted items privately under user's own row.
-    // Skip advancing last_synced_at when LLM extraction failed so scheduled cron retries can run.
-    if (!docExtractionFailed) {
+    // On partial extraction failure, save succeeded chunks while preserving prior last_synced_at
+    // so scheduled cron retries only re-process failed blocks without losing completed ones.
+    let persisted = false;
+    if (!docExtractionFailed || hasSucceededChunk) {
       const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
         {
           user_id: userId,
@@ -544,21 +556,29 @@ export async function runDocsSyncForUser(params: {
             hashes: Array.from(seen),
             items: mergedDocItems,
           },
-          last_synced_at: nowIso,
+          last_synced_at: docExtractionFailed ? (existingCursor.lastSyncedAt ?? null) : nowIso,
         },
         { onConflict: "user_id,doc_id" }
       );
       if (cursorError) {
-        return {
-          ok: false,
-          status: 503,
-          error: "Unable to save Google Docs sync progress right now. Please try again.",
-        };
+        if (!docExtractionFailed) {
+          return {
+            ok: false,
+            status: 503,
+            error: "Unable to save Google Docs sync progress right now. Please try again.",
+          };
+        }
+      } else {
+        persisted = true;
       }
     }
 
-    newlyExtractedItems.push(...dedupedFreshForDoc);
-    allSavedDocItems.push(...mergedDocItems);
+    if (persisted) {
+      newlyExtractedItems.push(...dedupedFreshForDoc);
+      allSavedDocItems.push(...mergedDocItems);
+    } else {
+      allSavedDocItems.push(...existingCursor.items);
+    }
   }
 
   const suffixParts: string[] = [];

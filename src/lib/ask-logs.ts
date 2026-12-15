@@ -24,6 +24,21 @@ export function deriveAskLogTitle(firstUserText: string, contextLabel?: string):
   return `${capitalized.slice(0, MAX_TITLE_CHARS - 1).trimEnd()}…`;
 }
 
+function compareAskLogDesc(a: AskLogEntry, b: AskLogEntry): number {
+  const aMs = Date.parse(a.updatedAt);
+  const bMs = Date.parse(b.updatedAt);
+  if (Number.isFinite(aMs) && Number.isFinite(bMs) && bMs !== aMs) {
+    return bMs - aMs;
+  }
+  return b.updatedAt.localeCompare(a.updatedAt);
+}
+
+function normalizeTimestampIso(raw: unknown, fallbackIso: string): string {
+  if (typeof raw !== "string" || !raw.trim()) return fallbackIso;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : fallbackIso;
+}
+
 /**
  * Insert or update an Ask log entry, keeping newest first.
  * All chats (both Recent and Saved/starred) are preserved indefinitely.
@@ -56,9 +71,7 @@ export function upsertAskLogEntry(
     messages: entry.messages.map((m) => ({ id: m.id, role: m.role, text: m.text })),
   };
 
-  return [nextItem, ...list.filter((item) => item.id !== entry.id)].sort((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt)
-  );
+  return [nextItem, ...list.filter((item) => item.id !== entry.id)].sort(compareAskLogDesc);
 }
 
 /**
@@ -71,7 +84,7 @@ export function trimAskLogsForLocalCache(
   maxRecent = LOCAL_CACHE_RECENT_ASK_LOGS
 ): AskLogEntry[] {
   const list = Array.isArray(logs) ? logs : [];
-  const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const sorted = [...list].sort(compareAskLogDesc);
   let unstarredSeen = 0;
   return sorted.filter((item) => {
     if (item.starred) return true;
@@ -91,11 +104,21 @@ export function mergeAskLogs(
   const byId = new Map<string, AskLogEntry>();
   for (const item of [...(secondary ?? []), ...(primary ?? [])]) {
     const existing = byId.get(item.id);
-    if (!existing || item.updatedAt >= existing.updatedAt) {
+    if (!existing) {
+      byId.set(item.id, item);
+      continue;
+    }
+    const itemMs = Date.parse(item.updatedAt);
+    const existingMs = Date.parse(existing.updatedAt);
+    const isNewerOrEqual =
+      Number.isFinite(itemMs) && Number.isFinite(existingMs)
+        ? itemMs >= existingMs
+        : item.updatedAt >= existing.updatedAt;
+    if (isNewerOrEqual) {
       byId.set(item.id, item);
     }
   }
-  return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return Array.from(byId.values()).sort(compareAskLogDesc);
 }
 
 export function toggleAskLogStar(
@@ -109,7 +132,7 @@ export function toggleAskLogStar(
         ? { ...item, starred: !item.starred, updatedAt: new Date().toISOString() }
         : item
     )
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort(compareAskLogDesc);
 }
 
 export const MAX_ASK_LOG_TITLE_CHARS = 120;
@@ -141,7 +164,8 @@ export function deleteAskLogEntry(
 
 export function sanitizeAskLogs(raw: unknown): AskLogEntry[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const cleaned: AskLogEntry[] = [];
+  const fallbackIso = new Date().toISOString();
+  const byId = new Map<string, AskLogEntry>();
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
@@ -164,19 +188,21 @@ export function sanitizeAskLogs(raw: unknown): AskLogEntry[] | undefined {
       obj.language === "JP" || obj.language === "FR" || obj.language === "ALL"
         ? obj.language
         : "ALL";
-    cleaned.push({
+    const entry: AskLogEntry = {
       id: obj.id,
       threadKey: typeof obj.threadKey === "string" ? obj.threadKey : "global",
       title: typeof obj.title === "string" && obj.title.trim() ? obj.title : "Ask nook note",
       language: lang,
       contextLabel: typeof obj.contextLabel === "string" ? obj.contextLabel : "",
       starred: Boolean(obj.starred),
-      createdAt:
-        typeof obj.createdAt === "string" ? obj.createdAt : new Date().toISOString(),
-      updatedAt:
-        typeof obj.updatedAt === "string" ? obj.updatedAt : new Date().toISOString(),
+      createdAt: normalizeTimestampIso(obj.createdAt, fallbackIso),
+      updatedAt: normalizeTimestampIso(obj.updatedAt, fallbackIso),
       messages,
-    });
+    };
+    const existing = byId.get(entry.id);
+    if (!existing || Date.parse(entry.updatedAt) >= Date.parse(existing.updatedAt)) {
+      byId.set(entry.id, entry);
+    }
   }
-  return cleaned;
+  return Array.from(byId.values());
 }

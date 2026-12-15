@@ -708,4 +708,28 @@ describe("Vocabulary Sync API routes", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
   });
+
+  it("resolves the primary admin in ADMIN_EMAILS declaration order rather than listUsers order", async () => {
+    const fakeAdmin = {
+      auth: {
+        admin: {
+          listUsers: async () => ({
+            data: {
+              users: [
+                { id: "u-secondary", email: "second@example.com" },
+                { id: "u-primary", email: "first@example.com" },
+              ],
+            },
+            error: null,
+          }),
+        },
+      },
+    } as unknown as import("@supabase/supabase-js").SupabaseClient;
+
+    const resolved = await vocabSync.resolveAdminUserId(
+      fakeAdmin,
+      "first@example.com, second@example.com"
+    );
+    expect(resolved).toEqual({ ok: true, userId: "u-primary" });
+  });
 });

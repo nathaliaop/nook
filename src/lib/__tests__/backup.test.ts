@@ -273,4 +273,101 @@ describe("JSON Backup & Restore", () => {
       },
     ]);
   });
+
+  it("preserves surface_word, canonicalizes and deduplicates records, and drops invalid fields", () => {
+    const defaults = makeSampleState();
+    const raw = JSON.stringify({
+      version: 1,
+      app: "nook",
+      exportedAt: "2026-12-15T12:00:00Z",
+      state: {
+        ...defaults,
+        unitStates: { "mnn-1": "sprint", constructor: "maintenance" },
+        reviewStates: {
+          "card-1": {
+            ...defaults.reviewStates["mnn-33-vocab-1"],
+            itemId: "spoofed-id",
+            sprintRightCount: 9e12,
+            deferredUntil: "2026-02-31",
+            lastMissedAt: "not-a-date",
+          },
+          prototype: { ...defaults.reviewStates["mnn-33-vocab-1"] },
+        },
+        dailyEffort: { studyDate: "2026-02-30", effortPoints: 12.6, dailyStageAwarded: false },
+        compositions: [
+          {
+            id: "bad-comp",
+            language: "JP",
+            essayText: "hello",
+            grading: {},
+            createdAt: "not-a-date",
+          },
+          {
+            id: "good-comp",
+            language: "JP",
+            prompt: "Write about today",
+            essayText: "今日は晴れ。",
+            grading: { score: 8 },
+            createdAt: "2026-12-15T10:00:00Z",
+          },
+        ],
+        extraItems: [
+          { id: "read-vocab-bad", unitId: "reader-vocab", language: "DE", exerciseType: "vocab", payload: {} },
+          { id: "read-vocab-ok", unitId: "reader-vocab", language: "FR", exerciseType: "vocab", payload: {} },
+        ],
+        settings: {
+          ...defaults.settings,
+          essayCredits: 3.7,
+          tripModeStartedAt: "invalid",
+        },
+      },
+      koreaderCards: [
+        {
+          id: "k1",
+          external_id: "ex-1",
+          word: "aller",
+          language: "FR_fr",
+          context: { before: null, highlight: "vais", after: null, sentence: "Je vais bien.", surface_word: "vais" },
+        },
+        {
+          id: "k2",
+          external_id: "ex-1",
+          word: "aller",
+          language: "fr",
+          context: { before: null, highlight: "vais", after: null, sentence: "Je vais bien.", surface_word: "vais" },
+        },
+        {
+          id: "k-bad",
+          external_id: "ex-bad",
+          word: "oops",
+          language: "not-a-valid-language-tag",
+        },
+      ],
+      docSyncCursors: [
+        { doc_id: "d1", doc_kind: "jp_teacher", synced_block_hashes: ["a"], last_synced_at: null },
+        { doc_id: "d1", doc_kind: "jp_teacher", synced_block_hashes: ["a", "b"], last_synced_at: null },
+      ],
+    });
+
+    const parsed = parseBackupPayload(raw, defaults);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(Object.hasOwn(parsed.state.unitStates, "constructor")).toBe(false);
+    expect(Object.hasOwn(parsed.state.reviewStates, "prototype")).toBe(false);
+    expect(parsed.state.reviewStates["card-1"].itemId).toBe("card-1");
+    expect(parsed.state.reviewStates["card-1"].sprintRightCount).toBe(2_147_483_647);
+    expect(parsed.state.reviewStates["card-1"].deferredUntil).toBeNull();
+    expect(parsed.state.reviewStates["card-1"].lastMissedAt).toBeNull();
+    expect(parsed.state.dailyEffort.studyDate).toBe(defaults.dailyEffort.studyDate);
+    expect(parsed.state.dailyEffort.effortPoints).toBe(13);
+    expect(parsed.state.compositions.map((c) => c.id)).toEqual(["good-comp"]);
+    expect(parsed.state.extraItems.map((i) => i.id)).toEqual(["read-vocab-ok"]);
+    expect(parsed.state.settings.essayCredits).toBe(4);
+    expect(parsed.state.settings.tripModeStartedAt).toBeNull();
+    expect(parsed.koreaderCards).toHaveLength(1);
+    expect(parsed.koreaderCards?.[0].language).toBe("fr");
+    expect(parsed.koreaderCards?.[0].context?.surface_word).toBe("vais");
+    expect(parsed.docSyncCursors).toHaveLength(1);
+  });
 });

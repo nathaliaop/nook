@@ -22,6 +22,19 @@ export type SavedForLaterPackedField =
   | "skippedStudyCards"
   | "studyStreamLock";
 
+export const OFFLINE_SYNC_LOCK_NAME = "nook-offline-sync-flush";
+
+export interface StudyCalendarSyncDelta {
+  date: string;
+  removeActivityId?: string;
+  setDailyGoalReached?: boolean;
+  revertRep?: {
+    effortDelta: number;
+    cardsDelta: number;
+    newCardKind?: "regular" | "koreader";
+  };
+}
+
 type OfflineMutationPayload =
   | { kind: "upsert_reviews"; reviews: ReviewState[] }
   | { kind: "delete_review"; itemId: string }
@@ -40,6 +53,10 @@ type OfflineMutationPayload =
       skippedStudyCardsDelta?: SkippedStudyCardsDelta;
       deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
+      studyCalendarDelta?: StudyCalendarSyncDelta;
+      koreaderSettingsField?: "koreaderSync" | "orchard";
+      replaceOrchard?: boolean;
+      replaceStudyStreamLock?: boolean;
     }
   | { kind: "upsert_reading_progress"; progress: ReadingProgressState }
   | { kind: "upsert_custom_reading"; reading: GradedReadingItem }
@@ -56,6 +73,8 @@ export type OfflineMutation = OfflineMutationPayload & {
   userId?: string;
   /** Strictly monotonic insertion sequence to break same-millisecond createdAt ties */
   seq?: number;
+  /** Number of failed replay attempts for permanent-error / poison-pill tracking */
+  attempts?: number;
 };
 
 const DB_NAME = "nook_offline_sync_v1";
@@ -65,7 +84,7 @@ const STORE_NAME = "mutations";
 let memoryQueue: OfflineMutation[] = [];
 let lastSeq = 0;
 
-function nextMutationSeq(): number {
+export function nextMutationSeq(): number {
   const candidate = Date.now() * 1000;
   lastSeq = candidate > lastSeq ? candidate : lastSeq + 1;
   return lastSeq;
@@ -78,7 +97,11 @@ function compareOfflineMutations(a: OfflineMutation, b: OfflineMutation): number
 }
 
 function hasIndexedDb(): boolean {
-  return typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
+  try {
+    return typeof window !== "undefined" && Boolean(window.indexedDB);
+  } catch {
+    return false;
+  }
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -91,7 +114,8 @@ function openDb(): Promise<IDBDatabase> {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB open failed"));
+    req.onblocked = () => reject(new Error("IndexedDB open blocked"));
   });
 }
 
@@ -124,7 +148,8 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).put(ordered);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
   } finally {
     db.close();
@@ -142,7 +167,8 @@ export async function listOfflineMutations(): Promise<OfflineMutation[]> {
       const tx = db.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
       req.onsuccess = () => resolve((req.result as OfflineMutation[]) ?? []);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error ?? new Error("IndexedDB read failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
     return rows.sort(compareOfflineMutations);
   } finally {
@@ -161,7 +187,8 @@ export async function removeOfflineMutation(id: string): Promise<void> {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB delete failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
   } finally {
     db.close();
@@ -179,7 +206,8 @@ export async function clearOfflineMutations(): Promise<void> {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).clear();
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB clear failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
   } finally {
     db.close();

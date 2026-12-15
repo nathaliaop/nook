@@ -18,6 +18,8 @@ export interface DailyBackupRecord {
   date: string;
   /** ISO timestamp of the latest automatic save on that date. */
   savedAt: string;
+  /** Account ID that owns this snapshot, preventing cross-account exposure. */
+  userId?: string;
   payload: NookBackupFile;
   summary: BackupSummary;
 }
@@ -29,7 +31,11 @@ const STORE_NAME = "snapshots";
 let memorySnapshots = new Map<string, DailyBackupRecord>();
 
 function hasIndexedDb(): boolean {
-  return typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
+  try {
+    return typeof window !== "undefined" && Boolean(window.indexedDB);
+  } catch {
+    return false;
+  }
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -42,7 +48,8 @@ function openDb(): Promise<IDBDatabase> {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB open failed"));
+    req.onblocked = () => reject(new Error("IndexedDB open blocked"));
   });
 }
 
@@ -54,6 +61,12 @@ function summarizeState(state: NookStoreState, exportedAt: string): BackupSummar
     essayCount: state.compositions.length,
     studiedUnitCount: Object.values(state.unitStates).filter((s) => s !== "locked").length,
   };
+}
+
+function matchesUserScope(record: DailyBackupRecord, userId?: string | null): boolean {
+  if (userId === undefined) return true;
+  if (userId === null) return !record.userId;
+  return record.userId === userId;
 }
 
 /**
@@ -69,19 +82,29 @@ export async function saveDailyBackupSnapshot(
     koreaderCards?: KoreaderClientCard[];
     docSyncCursors?: DocSyncCursorBackup[];
   },
-  now: Date = new Date()
+  now: Date = new Date(),
+  userId?: string | null
 ): Promise<DailyBackupRecord> {
   const date = todayIsoDate(now);
   const savedAt = now.toISOString();
   const payload = createBackupPayload(state, now, reading);
+  const cleanUserId = typeof userId === "string" && userId.length > 0 ? userId : undefined;
   const record: DailyBackupRecord = {
     date,
     savedAt,
+    ...(cleanUserId ? { userId: cleanUserId } : {}),
     payload,
     summary: summarizeState(state, savedAt),
   };
 
   if (!hasIndexedDb()) {
+    if (userId !== undefined) {
+      for (const [key, existing] of memorySnapshots.entries()) {
+        if (!matchesUserScope(existing, userId)) {
+          memorySnapshots.delete(key);
+        }
+      }
+    }
     memorySnapshots.set(date, record);
     const ordered = Array.from(memorySnapshots.keys()).sort((a, b) => b.localeCompare(a));
     for (const staleDate of ordered.slice(MAX_DAILY_BACKUPS)) {
@@ -96,10 +119,19 @@ export async function saveDailyBackupSnapshot(
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
       store.put(record);
-      const keysReq = store.getAllKeys();
-      keysReq.onsuccess = () => {
-        const keys = (keysReq.result as string[]).sort((a, b) => b.localeCompare(a));
-        for (const staleKey of keys.slice(MAX_DAILY_BACKUPS)) {
+      const allReq = store.getAll();
+      allReq.onsuccess = () => {
+        const rows = (allReq.result as DailyBackupRecord[]) ?? [];
+        const keptDates: string[] = [];
+        for (const row of rows) {
+          if (userId !== undefined && !matchesUserScope(row, userId)) {
+            store.delete(row.date);
+          } else {
+            keptDates.push(row.date);
+          }
+        }
+        keptDates.sort((a, b) => b.localeCompare(a));
+        for (const staleKey of keptDates.slice(MAX_DAILY_BACKUPS)) {
           store.delete(staleKey);
         }
       };
@@ -115,11 +147,16 @@ export async function saveDailyBackupSnapshot(
 }
 
 /**
- * List all saved automatic daily backup snapshots, ordered newest-first.
+ * List saved automatic daily backup snapshots, ordered newest-first.
+ * When `userId` is passed (string for signed-in, null for local-only), only matching snapshots are returned.
  */
-export async function listDailyBackupSnapshots(): Promise<DailyBackupRecord[]> {
+export async function listDailyBackupSnapshots(
+  userId?: string | null
+): Promise<DailyBackupRecord[]> {
   if (!hasIndexedDb()) {
-    return Array.from(memorySnapshots.values()).sort((a, b) => b.date.localeCompare(a.date));
+    return Array.from(memorySnapshots.values())
+      .filter((row) => matchesUserScope(row, userId))
+      .sort((a, b) => b.date.localeCompare(a.date));
   }
   const db = await openDb();
   try {
@@ -127,7 +164,9 @@ export async function listDailyBackupSnapshots(): Promise<DailyBackupRecord[]> {
       const tx = db.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
       req.onsuccess = () => {
-        const rows = (req.result as DailyBackupRecord[]) ?? [];
+        const rows = ((req.result as DailyBackupRecord[]) ?? []).filter((row) =>
+          matchesUserScope(row, userId)
+        );
         rows.sort((a, b) => b.date.localeCompare(a.date));
         resolve(rows);
       };

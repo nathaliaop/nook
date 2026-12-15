@@ -1,5 +1,6 @@
 import { gzipSync } from "node:zlib";
 import type { NookBackupFile } from "@/lib/backup";
+import { WATCH_COMPLETED_PREFIX } from "@/lib/custom-videos";
 import { NOOK_EMAIL_ICON_BASE64 } from "@/lib/email-icon-base64";
 import { getLocalDayOfWeek } from "@/lib/doc-sync-schedule";
 import { NOOK_TIMEZONE } from "@/lib/fsrs";
@@ -137,7 +138,7 @@ export function computeBackupEmailSummary(
     (r) => (r.fsrsCard?.reps ?? 0) > 0 || r.sprintRightCount > 0 || r.lapseCount > 0
   ).length;
   const gardenBlooms = state.gardenBlooms.length;
-  const essays = state.compositions.length;
+  const essays = state.compositions.filter((c) => !c.prompt.startsWith("[Chat] ")).length;
 
   let voiceChats = 0;
   let readsFromCal = 0;
@@ -149,7 +150,10 @@ export function computeBackupEmailSummary(
       else if (act.kind === "watch") watches += 1;
     }
   }
-  const reads = Math.max(readsFromCal, readingProgress?.completedIds?.length ?? 0);
+  const completedReads = (readingProgress?.completedIds ?? []).filter(
+    (id) => !id.startsWith(WATCH_COMPLETED_PREFIX)
+  ).length;
+  const reads = Math.max(readsFromCal, completedReads);
 
   return {
     studiedLessons,
@@ -376,6 +380,7 @@ export async function sendBackupEmailViaResend(params: {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(15_000),
       headers: {
         Authorization: `Bearer ${resendKey}`,
         "Content-Type": "application/json",
@@ -644,6 +649,7 @@ export async function sendBackupFailureAlertEmail(params: {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(15_000),
       headers: {
         Authorization: `Bearer ${resendKey}`,
         "Content-Type": "application/json",

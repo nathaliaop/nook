@@ -625,6 +625,59 @@ export function removeStudyCalendarActivity(
   return next;
 }
 
+export function applyStudyCalendarDelta(
+  log: StudyCalendarLog | undefined,
+  delta: {
+    date: string;
+    removeActivityId?: string;
+    setDailyGoalReached?: boolean;
+    revertRep?: {
+      effortDelta: number;
+      cardsDelta: number;
+      newCardKind?: "regular" | "koreader";
+    };
+  }
+): StudyCalendarLog {
+  let next = sanitizeStudyCalendarLog(log);
+  if (!DATE_KEY_RE.test(delta.date)) return next;
+  if (delta.removeActivityId) {
+    next = removeStudyCalendarActivity(next, delta.date, delta.removeActivityId);
+  }
+  const existing = next[delta.date];
+  if (existing && (delta.revertRep || delta.setDailyGoalReached !== undefined)) {
+    const updated: StudyCalendarDayRecord = { ...existing };
+    if (delta.revertRep) {
+      const effortSub =
+        Number.isFinite(delta.revertRep.effortDelta) && delta.revertRep.effortDelta > 0
+          ? Math.round(delta.revertRep.effortDelta)
+          : 0;
+      const cardsSub =
+        Number.isFinite(delta.revertRep.cardsDelta) && delta.revertRep.cardsDelta > 0
+          ? Math.round(delta.revertRep.cardsDelta)
+          : 0;
+      updated.effortPoints = Math.max(0, updated.effortPoints - effortSub);
+      updated.cardsReviewed = Math.max(0, updated.cardsReviewed - cardsSub);
+      if (delta.revertRep.newCardKind && updated.newCards) {
+        const nextNc = { ...updated.newCards };
+        const prevCount = nextNc[delta.revertRep.newCardKind] ?? 0;
+        if (prevCount <= 1) {
+          delete nextNc[delta.revertRep.newCardKind];
+        } else {
+          nextNc[delta.revertRep.newCardKind] = prevCount - 1;
+        }
+        updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
+      }
+    }
+    if (delta.setDailyGoalReached === false) {
+      delete updated.dailyGoalReached;
+    } else if (delta.setDailyGoalReached === true) {
+      updated.dailyGoalReached = true;
+    }
+    next = sanitizeStudyCalendarLog({ ...next, [delta.date]: updated });
+  }
+  return next;
+}
+
 function formatReadActivityLabel(
   entry: StudyCalendarActivityEntry,
   locale: UiLocale

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { generateKoreaderExamplesBatchWithAi } from "@/lib/ai/openrouter";
-import { isEmailAdmin } from "@/lib/supabase/ai-auth";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  generateKoreaderExamplesBatchWithAi,
+  isOpenRouterConfigured,
+} from "@/lib/ai/openrouter";
+import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { fetchAllPagedRows } from "@/lib/supabase/sync";
 import {
   createSupabaseAdminClient,
@@ -20,7 +22,7 @@ const MAX_BATCH_SIZE = 30;
  *
  * Accepts either:
  * 1. Static Bearer token (Authorization: Bearer <VOCAB_SYNC_API_TOKEN>)
- * 2. Logged-in admin browser session (email in ADMIN_EMAILS)
+ * 2. Logged-in admin browser session (email in ALLOWED_AI_EMAILS and ADMIN_EMAILS)
  */
 export async function POST(req: Request) {
   const hasAuthHeader = Boolean(req.headers.get("authorization"));
@@ -45,21 +47,14 @@ export async function POST(req: Request) {
     }
     targetUserId = targetUser.userId;
   } else {
-    const supabase = await createSupabaseServerClient();
-    if (!supabase) {
-      return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
+    const auth = await requireAllowedAiUser();
+    if (!auth.allowed) {
+      return auth.response;
     }
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
-    if (!isEmailAdmin(user.email, process.env.ADMIN_EMAILS)) {
+    if (!auth.isAdmin) {
       return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
-    targetUserId = user.id;
+    targetUserId = auth.userId;
   }
 
   let batchSize = DEFAULT_BATCH_SIZE;
@@ -103,6 +98,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ updated: 0, remaining: 0, total: allCards.length });
   }
 
+  if (!isOpenRouterConfigured()) {
+    return NextResponse.json(
+      { error: "OpenRouter API key is not configured." },
+      { status: 503 }
+    );
+  }
+
   const batch = missing.slice(0, batchSize);
   let generated: Awaited<ReturnType<typeof generateKoreaderExamplesBatchWithAi>>;
   try {
@@ -127,17 +129,21 @@ export async function POST(req: Request) {
 
   const nowIso = new Date().toISOString();
   let updated = 0;
+  let completedInBatch = 0;
 
   for (const card of batch) {
     const out = generated.get(card.external_id);
-    const nextExample = out?.example?.trim() || card.context?.example?.trim() || null;
-    const nextNativeDef =
-      (isFrenchCard(card) ? out?.nativeDefinition?.trim() : null) ||
-      card.context?.native_definition?.trim() ||
-      null;
-    const hasNewExample = Boolean(out?.example?.trim());
-    const hasNewNativeDef = isFrenchCard(card) && Boolean(out?.nativeDefinition?.trim());
-    if (!hasNewExample && !hasNewNativeDef) continue;
+    const existingExample = card.context?.example?.trim() || null;
+    const existingNativeDef = card.context?.native_definition?.trim() || null;
+    const needsExample = !existingExample;
+    const french = isFrenchCard(card);
+    const needsNativeDef = french && !existingNativeDef;
+    const generatedExample = needsExample ? out?.example?.trim() || null : null;
+    const generatedNativeDef = needsNativeDef ? out?.nativeDefinition?.trim() || null : null;
+    if (!generatedExample && !generatedNativeDef) continue;
+
+    const nextExample = generatedExample ?? existingExample;
+    const nextNativeDef = generatedNativeDef ?? existingNativeDef;
 
     const nextContext = {
       ...(card.context ?? {}),
@@ -156,12 +162,15 @@ export async function POST(req: Request) {
 
     if (!updateErr) {
       updated += 1;
+      if (Boolean(nextExample) && (!french || Boolean(nextNativeDef))) {
+        completedInBatch += 1;
+      }
     }
   }
 
   return NextResponse.json({
     updated,
-    remaining: Math.max(0, missing.length - updated),
+    remaining: Math.max(0, missing.length - completedInBatch),
     total: allCards.length,
   });
 }

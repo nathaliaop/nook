@@ -248,9 +248,13 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({
-    ok: true,
-    syncedAt: now.toISOString(),
-    results,
-  });
+  const hasError = results.some((r) => r.status === "error");
+  return NextResponse.json(
+    {
+      ok: !hasError,
+      syncedAt: now.toISOString(),
+      results,
+    },
+    { status: hasError ? 500 : 200 }
+  );
 }
