@@ -108,6 +108,8 @@ function sanitizeActivityEntry(raw: unknown): StudyCalendarActivityEntry | null 
 
 const MAX_DAILY_CATEGORY_SECONDS = 16 * 3600;
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const UNSAFE_DEVICE_IDS = new Set(["__proto__", "constructor", "prototype"]);
+const isValidDeviceId = (id: string): boolean => DEVICE_ID_RE.test(id) && !UNSAFE_DEVICE_IDS.has(id);
 const DEVICE_ID_STORAGE_KEY = "nook_study_device_id";
 const LEGACY_DEVICE_ID = "legacy";
 
@@ -115,7 +117,7 @@ export function getOrCreateStudyDeviceId(): string {
   if (typeof window === "undefined") return LEGACY_DEVICE_ID;
   try {
     const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-    if (existing && DEVICE_ID_RE.test(existing)) return existing;
+    if (existing && isValidDeviceId(existing)) return existing;
     const rand =
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
@@ -157,7 +159,7 @@ function sanitizeTimeByDevice(
   const out: Record<string, Partial<Record<StudyTimeCategory, number>>> = {};
   let count = 0;
   for (const [deviceId, devVal] of Object.entries(obj)) {
-    if (!DEVICE_ID_RE.test(deviceId)) continue;
+    if (!isValidDeviceId(deviceId)) continue;
     const cleanMap = sanitizeTimeSeconds(devVal);
     if (!cleanMap) continue;
     out[deviceId] = cleanMap;
@@ -294,11 +296,13 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
     if (obj.newCards && typeof obj.newCards === "object" && !Array.isArray(obj.newCards)) {
       const nc = obj.newCards as Record<string, unknown>;
       const cleanNc: { regular?: number; koreader?: number } = {};
-      if (typeof nc.regular === "number" && Number.isFinite(nc.regular) && nc.regular > 0) {
-        cleanNc.regular = Math.round(nc.regular);
+      if (typeof nc.regular === "number" && Number.isFinite(nc.regular)) {
+        const rounded = Math.round(nc.regular);
+        if (rounded > 0) cleanNc.regular = rounded;
       }
-      if (typeof nc.koreader === "number" && Number.isFinite(nc.koreader) && nc.koreader > 0) {
-        cleanNc.koreader = Math.round(nc.koreader);
+      if (typeof nc.koreader === "number" && Number.isFinite(nc.koreader)) {
+        const rounded = Math.round(nc.koreader);
+        if (rounded > 0) cleanNc.koreader = rounded;
       }
       if (Object.keys(cleanNc).length > 0) newCards = cleanNc;
     }
@@ -442,11 +446,11 @@ export function recordStudyCalendarDuration(
   if (!DATE_KEY_RE.test(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
     return sanitizeStudyCalendarLog(log);
   }
-  const cleanDeviceId = DEVICE_ID_RE.test(deviceId) ? deviceId : LEGACY_DEVICE_ID;
+  const cleanDeviceId = isValidDeviceId(deviceId) ? deviceId : LEGACY_DEVICE_ID;
   const clean = sanitizeStudyCalendarLog(log);
   const existing = clean[dateKey] ?? { effortPoints: 0, cardsReviewed: 0 };
   const nextByDevice = normalizeTimeByDevice(existing) ?? {};
-  const prevDevMap = nextByDevice[cleanDeviceId] ?? {};
+  const prevDevMap = Object.hasOwn(nextByDevice, cleanDeviceId) ? nextByDevice[cleanDeviceId] : {};
   nextByDevice[cleanDeviceId] = {
     ...prevDevMap,
     [category]: Math.min(
@@ -486,22 +490,20 @@ export function recordStudyCalendarEffort(
 
   const nextNewCards: { regular?: number; koreader?: number } = { ...(prev?.newCards ?? {}) };
   if (params.newCards) {
-    if (
-      typeof params.newCards.regular === "number" &&
-      Number.isFinite(params.newCards.regular) &&
-      params.newCards.regular > 0
-    ) {
-      nextNewCards.regular = Math.max(nextNewCards.regular ?? 0, Math.round(params.newCards.regular));
+    if (typeof params.newCards.regular === "number" && Number.isFinite(params.newCards.regular)) {
+      const rounded = Math.round(params.newCards.regular);
+      if (rounded > 0) {
+        nextNewCards.regular = Math.max(nextNewCards.regular ?? 0, rounded);
+      }
     }
     if (
       typeof params.newCards.koreader === "number" &&
-      Number.isFinite(params.newCards.koreader) &&
-      params.newCards.koreader > 0
+      Number.isFinite(params.newCards.koreader)
     ) {
-      nextNewCards.koreader = Math.max(
-        nextNewCards.koreader ?? 0,
-        Math.round(params.newCards.koreader)
-      );
+      const rounded = Math.round(params.newCards.koreader);
+      if (rounded > 0) {
+        nextNewCards.koreader = Math.max(nextNewCards.koreader ?? 0, rounded);
+      }
     }
   }
 

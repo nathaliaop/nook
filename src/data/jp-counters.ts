@@ -759,12 +759,18 @@ export function getShuffledCounterOrder(
   return result;
 }
 
+const UNSAFE_COUNTER_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function getCounterGuide(itemId: string) {
+  return Object.hasOwn(JP_COUNTER_GUIDES, itemId) ? JP_COUNTER_GUIDES[itemId] : undefined;
+}
+
 export function getCounterClozeStep(
   itemId: string,
   stepIndex: number,
   cycleCount = 0
 ): CounterClozeStep | null {
-  const guide = JP_COUNTER_GUIDES[itemId];
+  const guide = getCounterGuide(itemId);
   if (!guide || guide.testNums.length === 0) return null;
   const order = getShuffledCounterOrder(itemId, guide.testNums, cycleCount);
   const safeIdx = ((Math.floor(stepIndex) % order.length) + order.length) % order.length;
@@ -813,7 +819,8 @@ export function readCounterClozeProgress(itemId: string): CounterClozeProgress {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { stepIndex: 0, cycledOnce: false, cycleCount: 0 };
     }
-    const entry = (parsed as Record<string, unknown>)[itemId] as
+    const record = parsed as Record<string, unknown>;
+    const entry = (Object.hasOwn(record, itemId) ? record[itemId] : undefined) as
       | { stepIndex?: unknown; cycledOnce?: unknown; cycleCount?: unknown }
       | undefined;
     const stepIndex =
@@ -838,7 +845,7 @@ export function writeCounterClozeProgress(
   itemId: string,
   progress: CounterClozeProgress
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || UNSAFE_COUNTER_KEYS.has(itemId)) return;
   try {
     const raw = window.localStorage.getItem(COUNTER_CLOZE_PROGRESS_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : {};
@@ -858,7 +865,7 @@ export function resolveCounterClozeProgress(
   reviewState?: { fsrsCard?: { reps?: number }; lapseCount?: number } | null
 ): CounterClozeProgress {
   const local = readCounterClozeProgress(itemId);
-  const guide = JP_COUNTER_GUIDES[itemId];
+  const guide = getCounterGuide(itemId);
   if (!guide || guide.testNums.length === 0 || !reviewState) return local;
   const totalNums = guide.testNums.length;
   const localTotal = (local.cycleCount ?? 0) * totalNums + local.stepIndex;
@@ -878,7 +885,7 @@ export function advanceCounterClozeProgress(
   itemId: string,
   reviewState?: { fsrsCard?: { reps?: number }; lapseCount?: number } | null
 ): CounterClozeProgress {
-  const guide = JP_COUNTER_GUIDES[itemId];
+  const guide = getCounterGuide(itemId);
   if (!guide || guide.testNums.length === 0) {
     return { stepIndex: 0, cycledOnce: true, cycleCount: 0 };
   }

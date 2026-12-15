@@ -1,5 +1,10 @@
 import type { BotanicalSpeciesId, PlantStage, UiLocale } from "@/types/nook";
-import { BOTANICAL_SPECIES, DAILY_EFFORT_TARGET, STAGE_LABELS } from "@/lib/garden";
+import {
+  BOTANICAL_SPECIES,
+  DAILY_EFFORT_TARGET,
+  pluralizeUnit,
+  STAGE_LABELS,
+} from "@/lib/garden";
 
 export const PT_STAGE_LABELS = [
   "Semente",
@@ -426,13 +431,7 @@ export function getLocalizedSpeciesCountLabel(
     return `${count} ${count === 1 ? singular : plural}`;
   }
   const noun = BOTANICAL_SPECIES[speciesId].unitNoun;
-  const plural =
-    count === 1
-      ? noun
-      : noun.endsWith("ch") || noun.endsWith("sh") || noun.endsWith("s")
-        ? `${noun}es`
-        : `${noun}s`;
-  return `${count} ${plural}`;
+  return `${count} ${pluralizeUnit(noun, count)}`;
 }
 
 export function getLocalizedPlantFact(

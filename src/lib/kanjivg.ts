@@ -175,7 +175,16 @@ export function validateKanjiFreestyle(
   rawStrokes: Point[][],
   canvasSize: number
 ): FreestyleValidationResult {
-  const geom = KANJI_GEOMETRIES[kanji];
+  if (!Number.isFinite(canvasSize) || canvasSize <= 0) {
+    return { passed: false, reason: "Invalid canvas size." };
+  }
+  const hasInvalidPoint = rawStrokes.some((stroke) =>
+    stroke.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))
+  );
+  if (hasInvalidPoint) {
+    return { passed: false, reason: "Invalid stroke coordinates." };
+  }
+  const geom = Object.hasOwn(KANJI_GEOMETRIES, kanji) ? KANJI_GEOMETRIES[kanji] : undefined;
   if (!geom) {
     return {
       passed: rawStrokes.length > 0,

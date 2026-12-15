@@ -63,6 +63,7 @@ export function sanitizeSavedForLaterState(raw: unknown): SavedForLaterState | u
 }
 
 const MAX_PINNED_STUDY_SLOTS = 24;
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
@@ -70,7 +71,7 @@ export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> |
   const entries = Object.entries(raw as Record<string, unknown>);
   for (const [slot, itemId] of entries) {
     const cleanSlot = slot.trim();
-    if (!cleanSlot || cleanSlot.length > 120) continue;
+    if (!cleanSlot || cleanSlot.length > 120 || UNSAFE_KEYS.has(cleanSlot)) continue;
     if (typeof itemId !== "string") continue;
     const cleanId = itemId.trim();
     if (!cleanId || cleanId.length > 120) continue;
@@ -112,7 +113,7 @@ export function sanitizeSkippedStudyCards(
   const out: Record<string, SkippedStudyCardEntry> = {};
   for (const [id, val] of Object.entries(raw as Record<string, unknown>)) {
     const cleanId = id.trim();
-    if (!cleanId || cleanId.length > 160) continue;
+    if (!cleanId || cleanId.length > 160 || UNSAFE_KEYS.has(cleanId)) continue;
     if (!val || typeof val !== "object" || Array.isArray(val)) continue;
     const obj = val as { until?: unknown; studyDate?: unknown; lockedForDay?: unknown };
     if (typeof obj.studyDate !== "string" || !ISO_DATE_RE.test(obj.studyDate)) continue;
@@ -182,8 +183,9 @@ export function applySkippedStudyCardsDelta(
   if (delta.upsert) {
     for (const [id, entry] of Object.entries(delta.upsert)) {
       const cleanId = id.trim();
-      if (!cleanId || cleanId.length > 160) continue;
+      if (!cleanId || cleanId.length > 160 || UNSAFE_KEYS.has(cleanId)) continue;
       if (!ISO_DATE_RE.test(entry.studyDate)) continue;
+      if (Object.hasOwn(next, cleanId) && next[cleanId].studyDate > entry.studyDate) continue;
       next[cleanId] = {
         until: Math.floor(entry.until),
         studyDate: entry.studyDate,
@@ -428,7 +430,9 @@ export function filterUnlockedSavedItems(params: {
       out.push(item);
       continue;
     }
-    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
+    const status =
+      defiStatusMap.get(item.id) ??
+      (Object.hasOwn(params.unitStates, item.unitId) ? params.unitStates[item.unitId] : "locked");
     if (status === "locked") continue;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
     out.push(item);

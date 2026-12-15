@@ -149,20 +149,24 @@ export function partitionKoreaderStudyItems(params: {
       continue;
     }
 
-    const rev = params.reviewStates[card.external_id];
+    const rev = Object.hasOwn(params.reviewStates, card.external_id)
+      ? params.reviewStates[card.external_id]
+      : undefined;
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     const isNew =
       !rev ||
       ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
+    let hydratedDueMs: number | null = null;
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
+      hydratedDueMs = hydrated.due.getTime();
       const evalNowMs =
         !isNew && params.getLockedAtMs
           ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(coreLang))
           : nowMs;
       if (!isCardDueNow(hydrated, evalNowMs, today)) {
         if (!isNew && isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
-          learnAheadCards.push({ card, sortMs: hydrated.due.getTime() });
+          learnAheadCards.push({ card, sortMs: hydratedDueMs });
         }
         continue;
       }
@@ -171,9 +175,7 @@ export function partitionKoreaderStudyItems(params: {
     if (isNew) {
       unseenCards.push({ card, sortMs: Date.parse(card.looked_up_at) || 0 });
     } else {
-      const dueMs = rev.fsrsCard?.due
-        ? new Date(rev.fsrsCard.due).getTime()
-        : Date.parse(card.looked_up_at) || 0;
+      const dueMs = hydratedDueMs ?? (Date.parse(card.looked_up_at) || 0);
       dueCards.push({ card, sortMs: dueMs });
     }
   }
@@ -220,20 +222,24 @@ export function partitionReaderVocabStudyItems(params: {
     if (!isReaderVocabStudyItem(item)) continue;
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
 
-    const rev = params.reviewStates[item.id];
+    const rev = Object.hasOwn(params.reviewStates, item.id)
+      ? params.reviewStates[item.id]
+      : undefined;
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     const isNew =
       !rev ||
       ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
+    let hydratedDueMs: number | null = null;
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
+      hydratedDueMs = hydrated.due.getTime();
       const evalNowMs =
         !isNew && params.getLockedAtMs
           ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(item.language))
           : nowMs;
       if (!isCardDueNow(hydrated, evalNowMs, today)) {
         if (!isNew && isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
-          learnAheadItems.push({ item, sortMs: hydrated.due.getTime() });
+          learnAheadItems.push({ item, sortMs: hydratedDueMs });
         }
         continue;
       }
@@ -245,7 +251,7 @@ export function partitionReaderVocabStudyItems(params: {
     if (isNew) {
       unseenItems.push({ item, sortMs: createdMs });
     } else {
-      const dueMs = rev.fsrsCard?.due ? new Date(rev.fsrsCard.due).getTime() : createdMs;
+      const dueMs = hydratedDueMs ?? createdMs;
       dueItems.push({ item, sortMs: dueMs });
     }
   }

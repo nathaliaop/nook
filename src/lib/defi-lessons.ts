@@ -276,7 +276,10 @@ export function getUnlockedDefiLessonIndices(
 ): number[] {
   if (!unitStatus || unitStatus === "locked") return [];
   const count = getDefiSubLessonCount(unitId);
-  const custom = defiUnlockedLessons?.[unitId];
+  const custom =
+    defiUnlockedLessons && Object.hasOwn(defiUnlockedLessons, unitId)
+      ? defiUnlockedLessons[unitId]
+      : undefined;
   if (custom === undefined) {
     return Array.from({ length: count }, (_, i) => i);
   }
@@ -301,7 +304,10 @@ export function getDefiVocabPrepLessonIndices(
   const unlocked = getUnlockedDefiLessonIndices(unitId, unitStatus, defiUnlockedLessons);
   if (unlocked.length === 0) return [];
   const unlockedSet = new Set(unlocked);
-  const customVocabPrep = defiVocabPrepLessons?.[unitId];
+  const customVocabPrep =
+    defiVocabPrepLessons && Object.hasOwn(defiVocabPrepLessons, unitId)
+      ? defiVocabPrepLessons[unitId]
+      : undefined;
   if (customVocabPrep === undefined) {
     return unitStatus === "vocab_prep" ? unlocked : [];
   }
@@ -336,7 +342,10 @@ export function getDefiSprintLessonIndices(
   const vocabPrepSet = new Set(
     getDefiVocabPrepLessonIndices(unitId, unitStatus, defiUnlockedLessons, defiVocabPrepLessons)
   );
-  const customSprint = defiSprintLessons?.[unitId];
+  const customSprint =
+    defiSprintLessons && Object.hasOwn(defiSprintLessons, unitId)
+      ? defiSprintLessons[unitId]
+      : undefined;
   if (customSprint === undefined) {
     return unitStatus === "sprint" ? unlocked.filter((n) => !vocabPrepSet.has(n)) : [];
   }
@@ -438,7 +447,7 @@ export function buildDefiItemStatusMap(
   }
 
   for (const unitId of relevantUnitIds) {
-    const unitStatus = unitStates[unitId] ?? "locked";
+    const unitStatus = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
     const subLessons = getDefiSubLessons(unitId, itemsByUnit.get(unitId) ?? []);
     for (const sub of subLessons) {
       const subStatus = getDefiSubLessonStatus(
@@ -472,7 +481,7 @@ export function buildLockedDefiItemIdSet(
 
   const partialUnitIds = Object.keys(defiUnlockedLessons).filter((unitId) => {
     if (!isDefiUnitId(unitId)) return false;
-    const status = unitStates[unitId] ?? "locked";
+    const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
     if (status === "locked") return false;
     const unlocked = getUnlockedDefiLessonIndices(unitId, status, defiUnlockedLessons);
     return unlocked.length < getDefiSubLessonCount(unitId);
@@ -490,7 +499,11 @@ export function buildLockedDefiItemIdSet(
 
   for (const unitId of partialUnitIds) {
     const unlockedSet = new Set(
-      getUnlockedDefiLessonIndices(unitId, unitStates[unitId], defiUnlockedLessons)
+      getUnlockedDefiLessonIndices(
+        unitId,
+        Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : undefined,
+        defiUnlockedLessons
+      )
     );
     const subLessons = getDefiSubLessons(unitId, itemsByUnit.get(unitId) ?? []);
     for (const sub of subLessons) {
@@ -752,6 +765,8 @@ const DB_SPRINT_KEY = "__sprint";
  * `user_settings.defi_unlocked_lessons` JSONB column so multi-device sync
  * works immediately without requiring a new Postgres column migration.
  */
+const UNSAFE_DEFI_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function encodeDefiLessonsForDb(
   defiUnlockedLessons?: Record<string, number[]>,
   defiSprintLessons?: Record<string, number[]>
@@ -759,14 +774,14 @@ export function encodeDefiLessonsForDb(
   const out: Record<string, unknown> = {};
   if (defiUnlockedLessons) {
     for (const [k, v] of Object.entries(defiUnlockedLessons)) {
-      if (k === DB_SPRINT_KEY || !Array.isArray(v)) continue;
+      if (k === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(k) || !Array.isArray(v)) continue;
       out[k] = v;
     }
   }
   if (defiSprintLessons && Object.keys(defiSprintLessons).length > 0) {
     const cleanSprint: Record<string, number[]> = {};
     for (const [k, v] of Object.entries(defiSprintLessons)) {
-      if (!Array.isArray(v) || v.length === 0) continue;
+      if (UNSAFE_DEFI_KEYS.has(k) || !Array.isArray(v) || v.length === 0) continue;
       cleanSprint[k] = v;
     }
     if (Object.keys(cleanSprint).length > 0) {
@@ -782,7 +797,7 @@ export function sanitizeDefiLessonIndexMap(
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const out: Record<string, number[]> = {};
   for (const [unitId, val] of Object.entries(raw as Record<string, unknown>)) {
-    if (unitId === DB_SPRINT_KEY || !Array.isArray(val)) continue;
+    if (unitId === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(unitId) || !Array.isArray(val)) continue;
     const nums = Array.from(
       new Set(val.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0))
     ).sort((a, b) => a - b);

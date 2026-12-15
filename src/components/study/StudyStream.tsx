@@ -45,6 +45,10 @@ import {
 } from "@/lib/garden";
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import {
+  canonicalizeBcp47Tag,
+  sanitizeKoreaderSyncSettings,
+} from "@/lib/language-settings";
+import {
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -425,12 +429,15 @@ export function StudyStream() {
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const savedLookupItems = useMemo(() => {
-    if (koreaderCards.length === 0) return allItems;
-    const mappedKoreader = koreaderCards.map((card) =>
-      mapKoreaderCardToStudyItem(card, locale)
-    );
-    return [...allItems, ...mappedKoreader];
-  }, [allItems, koreaderCards, locale]);
+    if (!isAdmin || koreaderCards.length === 0) return allItems;
+    const koSettings = sanitizeKoreaderSyncSettings(state.settings.koreaderSync);
+    if (!koSettings.enabled || koSettings.languages.length === 0) return allItems;
+    const enabledLangs = new Set(koSettings.languages);
+    const mappedKoreader = koreaderCards
+      .filter((card) => enabledLangs.has(canonicalizeBcp47Tag(card.language) ?? card.language))
+      .map((card) => mapKoreaderCardToStudyItem(card, locale));
+    return mappedKoreader.length > 0 ? [...allItems, ...mappedKoreader] : allItems;
+  }, [allItems, isAdmin, koreaderCards, locale, state.settings.koreaderSync]);
   const savedLookupItemById = useMemo(
     () => new Map(savedLookupItems.map((item) => [item.id, item])),
     [savedLookupItems]
@@ -815,6 +822,7 @@ export function StudyStream() {
     };
   }, [currentItem?.id, cardStep]);
 
+  const clearAnswerLimitWarning = answerLimitWarning.clear;
   const resetLocalCard = useCallback(() => {
     setEvaluating(false);
     setRevealed(false);
@@ -827,7 +835,8 @@ export function StudyStream() {
     setShownFurigana({});
     setCardMenuOpen(false);
     setEditModalOpen(false);
-  }, []);
+    clearAnswerLimitWarning();
+  }, [clearAnswerLimitWarning]);
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
@@ -865,11 +874,31 @@ export function StudyStream() {
     return () => clearTimeout(timer);
   }, [pendingAdvance, toastMsg]);
 
-  const prevItemIdRef = useRef<string | null>(currentItem?.id ?? null);
+  const currentItemId = currentItem?.id ?? null;
+  const [trackedItemId, setTrackedItemId] = useState<string | null>(currentItemId);
+  if (trackedItemId !== currentItemId) {
+    setTrackedItemId(currentItemId);
+    if (pendingAdvance) {
+      setPendingAdvance(null);
+      setToastMsg(null);
+    }
+    setEvaluating(false);
+    setRevealed(false);
+    setContextPeeked(false);
+    setSelectedNuance(null);
+    setTextInput("");
+    setEvalResult(null);
+    setEvalError(null);
+    setParticleHint(null);
+    setShownFurigana({});
+    setCardMenuOpen(false);
+    setEditModalOpen(false);
+  }
+
+  const prevItemIdRef = useRef<string | null>(currentItemId);
   useEffect(() => {
-    const nextId = currentItem?.id ?? null;
-    const itemChanged = prevItemIdRef.current !== nextId;
-    prevItemIdRef.current = nextId;
+    const itemChanged = prevItemIdRef.current !== currentItemId;
+    prevItemIdRef.current = currentItemId;
     const savedDraft =
       currentItem && isTypedInputCard(currentItem)
         ? readStudyInputDraft(currentItem.id)
@@ -884,9 +913,7 @@ export function StudyStream() {
     queueMicrotask(() => {
       if (cancelled) return;
       if (itemChanged) {
-        setPendingAdvance(null);
-        setToastMsg(null);
-        resetLocalCard();
+        clearAnswerLimitWarning();
         if (savedDraft) {
           setTextInput(savedDraft);
         }
@@ -897,7 +924,7 @@ export function StudyStream() {
     return () => {
       cancelled = true;
     };
-  }, [currentItem, resetLocalCard]);
+  }, [clearAnswerLimitWarning, currentItem, currentItemId]);
 
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
@@ -1168,7 +1195,7 @@ export function StudyStream() {
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const p = item.payload as VocabPayload;
-      return { front: p.word, meaning: p.meaning };
+      return { front: p.word, meaning: item.koreaderMeta?.nativeDefinition?.trim() || p.meaning };
     }
     return { front: "", meaning: "" };
   }, []);
@@ -1240,10 +1267,11 @@ export function StudyStream() {
     }
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
+    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, new Date());
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
-      !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
+      !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
 
     clearStudyInputDraft(deletedId);
     clearThread(getStudyThreadKey(deletedId));
@@ -1279,9 +1307,7 @@ export function StudyStream() {
     mutateSkippedStudyCards,
     regularQueue.length,
     savedForLaterIds,
-    state.dailyEffort.dailyStageAwarded,
-    state.dailyEffort.studyDate,
-    todayKey,
+    state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
   ]);
@@ -1513,6 +1539,13 @@ export function StudyStream() {
     warmUpVoices();
   }, []);
 
+  useEffect(() => () => stopAllAudio(), []);
+
+  const currentOverrideFront =
+    currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
+      ? state.reviewStates[currentItem.id]?.customOverrides?.front?.trim()
+      : undefined;
+
   // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
   // is checked in Settings and "Can listen" is enabled.
   // Listen & Speak cards never autoplay — they always wait for you to tap Listen.
@@ -1534,9 +1567,8 @@ export function StudyStream() {
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
-    const overrideFront = state.reviewStates[currentItem.id]?.customOverrides?.front?.trim();
-    const spokenWord = overrideFront || p.word;
-    const spokenReading = overrideFront ? undefined : p.reading;
+    const spokenWord = currentOverrideFront || p.word;
+    const spokenReading = currentOverrideFront ? undefined : p.reading;
     if (!spokenWord) return;
     const koreaderBcp47 = isKoreaderStudyItem(currentItem)
       ? currentItem.koreaderMeta?.bcp47
@@ -1558,16 +1590,16 @@ export function StudyStream() {
     audioAutoPlayActive,
     cardStep,
     currentItem,
+    currentOverrideFront,
     hydrated,
     isCounterCloze,
     revealed,
-    state.reviewStates,
   ]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || e.repeat) return;
+      if (e.isComposing || e.keyCode === 229 || e.repeat) return;
 
       if (e.key === "Escape") {
         if (editModalOpen) {
@@ -3002,7 +3034,7 @@ export function StudyStream() {
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${cardStep}-${locale}`}
+                  key={`${currentItem.id}-${cardStep}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
@@ -3235,11 +3267,13 @@ export function StudyStream() {
                       )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
-                        {p.reading && p.reading.trim() !== displayWord.trim() && (
-                          <div className="text-base font-medium text-[var(--nook-accent)]">
-                            {p.reading}
-                          </div>
-                        )}
+                        {!overrides?.front?.trim() &&
+                          p.reading &&
+                          p.reading.trim() !== displayWord.trim() && (
+                            <div className="text-base font-medium text-[var(--nook-accent)]">
+                              {p.reading}
+                            </div>
+                          )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {overrides?.meaning ||
                             koreaderMeta?.nativeDefinition?.trim() ||

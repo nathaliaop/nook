@@ -69,26 +69,12 @@ export function SpeakCard({
 
   useEffect(() => {
     mountedRef.current = true;
-    const shouldAutoPlay = autoPlay && !hasPlayedRef.current && isTtsSupported();
-    if (shouldAutoPlay) {
-      hasPlayedRef.current = true;
-    }
-    const autoTimer = shouldAutoPlay
-      ? window.setTimeout(() => {
-          if (!mountedRef.current) return;
-          speakText(payload.targetText, language, {
-            onStart: () => setSpeakingTts(true),
-            onEnd: () => setSpeakingTts(false),
-          });
-        }, 180)
-      : null;
     return () => {
       mountedRef.current = false;
       browserRecGenRef.current += 1;
       stoppingRef.current = false;
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
-      if (autoTimer !== null) window.clearTimeout(autoTimer);
       stopSpeaking();
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
@@ -100,6 +86,57 @@ export function SpeakCard({
         // Ignore stop errors on unmount
       }
       browserRecRef.current = null;
+    };
+  }, []);
+
+  const prevCardKeyRef = useRef(`${language}:${payload.targetText}`);
+  useEffect(() => {
+    const cardKey = `${language}:${payload.targetText}`;
+    if (prevCardKeyRef.current === cardKey) return;
+    prevCardKeyRef.current = cardKey;
+    hasPlayedRef.current = false;
+    browserRecGenRef.current += 1;
+    stoppingRef.current = false;
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
+    stopSpeaking();
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    recordSecondsRef.current = 0;
+    voiceRecRef.current?.cancel();
+    voiceRecRef.current = null;
+    try {
+      browserRecRef.current?.stop();
+    } catch {
+      // Ignore stop errors on target change
+    }
+    browserRecRef.current = null;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || !mountedRef.current) return;
+      setListening(false);
+      setActiveMicMode(null);
+      setChecking(false);
+      setRecordSeconds(0);
+      setSpeakingTts(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [language, payload.targetText]);
+
+  useEffect(() => {
+    if (!autoPlay || hasPlayedRef.current || !isTtsSupported()) return;
+    const autoTimer = window.setTimeout(() => {
+      if (!mountedRef.current) return;
+      hasPlayedRef.current = true;
+      speakText(payload.targetText, language, {
+        onStart: () => setSpeakingTts(true),
+        onEnd: () => setSpeakingTts(false),
+      });
+    }, 180);
+    return () => {
+      window.clearTimeout(autoTimer);
     };
   }, [autoPlay, language, payload.targetText]);
 
