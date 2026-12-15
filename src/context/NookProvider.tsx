@@ -2198,6 +2198,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? {
               savedForLaterField:
                 savedForLaterFields.length === 1 ? savedForLaterFields[0] : savedForLaterFields,
+              ...(savedForLaterChanged
+                ? { savedForLaterDelta: { date: today, remove: item.id } }
+                : {}),
             }
           : {}),
       },

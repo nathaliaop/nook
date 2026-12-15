@@ -384,6 +384,7 @@ export function StudyStream() {
     passed: boolean;
     feedback: string;
     modelAnswer?: string;
+    modelAnswerKana?: string;
     accentHint?: string;
     minorSlips?: MinorSlip[];
   } | null>(null);
@@ -1714,6 +1715,7 @@ export function StudyStream() {
           passed?: boolean;
           feedback?: string;
           modelAnswer?: string;
+          modelAnswerKana?: string;
           minorSlips?: MinorSlip[];
           error?: string;
         };
@@ -1732,6 +1734,10 @@ export function StudyStream() {
           feedback: data.feedback ?? p.explanation,
           modelAnswer: data.modelAnswer ?? p.sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
+          modelAnswerKana:
+            typeof data.modelAnswerKana === "string" && data.modelAnswerKana.trim()
+              ? data.modelAnswerKana.trim()
+              : undefined,
         });
         setRevealed(true);
       } catch {
@@ -3568,6 +3574,7 @@ export function StudyStream() {
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
                         modelAnswer={resolvedModelAnswer}
+                        modelAnswerKana={evalResult.modelAnswerKana}
                         userAnswer={textInput}
                         minorSlips={evalResult.minorSlips}
                         inlineDiffShown={Boolean(wrongInlineDiff)}

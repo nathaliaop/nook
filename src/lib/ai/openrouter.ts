@@ -403,6 +403,7 @@ export async function evaluateProductionAnswer(params: {
   passed: boolean;
   feedback: string;
   modelAnswer: string;
+  modelAnswerKana?: string;
   minorSlips?: MinorSlip[];
 }> {
   const isPt = params.uiLocale === "pt";
@@ -425,10 +426,14 @@ export async function evaluateProductionAnswer(params: {
     try {
       const minorSlipRule = `If \`passed\` is true and the learner got the requested target grammar and meaning right, but made a minor spelling, typo, accent, kana/romaji slip, or unrelated French gender or singular/plural agreement slip (for example French "plusiers" instead of "plusieurs", "verifiees" instead of "vérifiées", "lente" instead of "lent", "petit" instead of "petits", or Japanese missing/extra kana, long-vowel, small っ, or dakuten typos like "たちりきんし" instead of "たちいりきんし", "おねさん" instead of "おねえさん", "きぷ" instead of "きっぷ", or "tachirikinshi" instead of "tachiirikinshi"), mark \`passed\` as true, ALWAYS list those exact slipped words in \`minorSlips\` as [{"typed": "たちりきんし", "corrected": "たちいりきんし"}] using the exact substring from \`learnerAnswer\` as \`typed\` and the corrected spelling in the same script as \`corrected\`, and keep \`modelAnswer\` as \`referenceAnswer\`. Only mark \`passed\` as false for an agreement slip if gender or number agreement itself is the grammar point being tested. Leave \`minorSlips\` as [] when there are no such slips (never put valid alternative phrasing or word choices into \`minorSlips\`).`;
       const minimalWrongFixRule = `When \`passed\` is false and \`learnerAnswer\` is close to a valid sentence (only 1-3 localized grammar or word errors), make \`modelAnswer\` the minimal corrected version of \`learnerAnswer\` (keeping their valid word choices and script) rather than a different paraphrase so inline diff highlights stay surgical; if \`learnerAnswer\` is mostly off-target or incomplete, use \`referenceAnswer\` as \`modelAnswer\`.`;
+      const kanaReadingRule =
+        params.language === "JP"
+          ? ` Also return \`modelAnswerKana\`: the exact same sentence as \`modelAnswer\` with every kanji replaced by its reading in hiragana (keep existing kana, katakana words, and punctuation unchanged), so the app can compare answers without caring about script.`
+          : "";
       const genderAndRegisterRule = `When \`prompt\` or \`cue\` does not specify a grammatical gender (for example English "I", "you", "they", "my friend", "a neighbor", "the teacher") or formality ("tu" vs "vous"), accept any internally consistent grammatical gender (masculine or feminine) and register ("tu" or "vous") as fully correct, never marking wrong or adding a minor slip just because \`referenceAnswer\` used the other gender or register.`;
       const systemPrompt = isProduce
-        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, "minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.`
-        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, "minorSlips": [{"typed": string, "corrected": string}]}.`;
+        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
+        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]}.${kanaReadingRule}`;
 
       const userPayload = isProduce
         ? {
@@ -466,14 +471,20 @@ export async function evaluateProductionAnswer(params: {
         passed?: boolean;
         feedback?: string;
         modelAnswer?: string;
+        modelAnswerKana?: string;
         minorSlips?: unknown;
       }>(raw);
       const passed = Boolean(parsed.passed);
       const minorSlips = passed ? sanitizeMinorSlips(parsed.minorSlips, cleaned) : [];
+      const modelAnswerKana =
+        params.language === "JP" && typeof parsed.modelAnswerKana === "string"
+          ? parsed.modelAnswerKana.trim().slice(0, 600)
+          : "";
       return {
         passed,
         feedback: parsed.feedback?.trim() || params.explanation,
         modelAnswer: parsed.modelAnswer?.trim() || params.sampleAnswer,
+        ...(modelAnswerKana && !/[\u4e00-\u9fff]/.test(modelAnswerKana) ? { modelAnswerKana } : {}),
         ...(minorSlips.length > 0 ? { minorSlips } : {}),
       };
     } catch (err) {

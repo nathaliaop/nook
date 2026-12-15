@@ -3,6 +3,8 @@
 import { Fragment, useMemo } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
+import { toHiragana } from "wanakana";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   applyMinorSlipsToSentence,
   computeInlineSentenceDiff,
@@ -18,6 +20,8 @@ interface ProductionFeedbackCardProps {
   passed: boolean;
   feedback: string;
   modelAnswer: string;
+  /** Hiragana reading of modelAnswer from the grader (JP only). */
+  modelAnswerKana?: string;
   userAnswer?: string;
   minorSlips?: MinorSlip[];
   inlineDiffShown?: boolean;
@@ -54,6 +58,39 @@ export function isSameProductionAnswer(
   const a = normalizeProductionForCompare(userAnswer, language);
   const b = normalizeProductionForCompare(modelAnswer, language);
   return a.length > 0 && a === b;
+}
+
+const KANJI_RE = /[\u3400-\u9fff\uf900-\ufaff々〆]/;
+const INLINE_RUBY_RE = /[\u3400-\u9fff\uf900-\ufaff々〆]+\[([^\]]+)\]/g;
+
+/** Resolves a kana-only form of a JP model answer, or null when none is known. */
+export function resolveJapaneseModelKana(
+  modelAnswer: string,
+  modelAnswerKana?: string
+): string | null {
+  const fromGrader = modelAnswerKana?.trim();
+  if (fromGrader && !KANJI_RE.test(fromGrader)) return fromGrader;
+  if (!modelAnswer) return null;
+  const derived = modelAnswer.replace(INLINE_RUBY_RE, "$1");
+  return KANJI_RE.test(derived) ? null : derived;
+}
+
+/**
+ * JP comparison that ignores script: romaji, katakana, and kanji vs kana
+ * differences alone never count as a different answer.
+ */
+export function isSameJapaneseAnswerIgnoringScript(
+  userAnswer: string | undefined,
+  modelAnswer: string,
+  modelAnswerKana?: string
+): boolean {
+  if (!userAnswer || !modelAnswer) return false;
+  if (isSameProductionAnswer(userAnswer, modelAnswer, "JP")) return true;
+  const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
+  if (!modelKana) return false;
+  const userKana = finalizeJapaneseRomaji(userAnswer);
+  if (KANJI_RE.test(userKana)) return false;
+  return isSameProductionAnswer(toHiragana(userKana), toHiragana(modelKana), "JP");
 }
 
 const SLIP_STRIKE_CLASS =
@@ -334,7 +371,8 @@ function AlternativeHighlightedText({ ops }: { ops: InlineDiffOp[] }) {
 export function ProductionFeedbackCard({
   passed,
   feedback,
-  modelAnswer,
+  modelAnswer: rawModelAnswer,
+  modelAnswerKana,
   userAnswer,
   minorSlips,
   inlineDiffShown = false,
@@ -361,10 +399,20 @@ export function ProductionFeedbackCard({
 
   const comparableUserAnswer =
     hasMinorSlips && userAnswer ? applyMinorSlipsToSentence(userAnswer, slips) : userAnswer;
+  // Kana-only JP answers are compared and shown against the kana reading of the
+  // model answer, so kanji alone never shows up as an Alternative.
+  const userWroteKanaOnly =
+    isJp && Boolean(comparableUserAnswer) && !KANJI_RE.test(comparableUserAnswer ?? "");
+  const modelKana =
+    isJp && passed && userWroteKanaOnly
+      ? resolveJapaneseModelKana(rawModelAnswer, modelAnswerKana)
+      : null;
+  const modelAnswer = modelKana ?? rawModelAnswer;
+  const sameAnswer = isJp
+    ? isSameJapaneseAnswerIgnoringScript(comparableUserAnswer, rawModelAnswer, modelAnswerKana)
+    : isSameProductionAnswer(comparableUserAnswer, rawModelAnswer, language);
   const showModelBox =
-    Boolean(modelAnswer) &&
-    !(!passed && inlineDiffShown) &&
-    !(passed && isSameProductionAnswer(comparableUserAnswer, modelAnswer, language));
+    Boolean(modelAnswer) && !(!passed && inlineDiffShown) && !(passed && sameAnswer);
 
   const alternativeOps = useMemo(() => {
     if (!passed || !showModelBox || !comparableUserAnswer) return null;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isSameProductionAnswer } from "@/components/study/ProductionFeedbackCard";
+import {
+  isSameJapaneseAnswerIgnoringScript,
+  isSameProductionAnswer,
+  resolveJapaneseModelKana,
+} from "@/components/study/ProductionFeedbackCard";
 import {
   buildCurriculumSyllabusIndex,
   lookupCurriculumSyllabus,
@@ -231,5 +235,23 @@ describe("Ask nook curriculum syllabus tool lookup", () => {
 
     const frConcession = lookupCurriculumSyllabus({ language: "FR", query: "bien que" });
     expect(frConcession).toContain("Défi 3 U5");
+  });
+
+  it("ignores kanji vs kana differences when comparing JP production answers", () => {
+    const model = "佐藤さんに後で電話すると伝えていただけませんか。";
+    const kana = "さとうさんにあとででんわするとつたえていただけませんか。";
+    expect(
+      isSameJapaneseAnswerIgnoringScript("さとうさんにあとででんわするとつたえていただけませんか", model, kana)
+    ).toBe(true);
+    expect(
+      isSameJapaneseAnswerIgnoringScript("satousanniatodedenwasurutotsutaeteitadakemasenka", model, kana)
+    ).toBe(true);
+    expect(
+      isSameJapaneseAnswerIgnoringScript("さとうさんにあとででんわするとつたえてください", model, kana)
+    ).toBe(false);
+    expect(isSameJapaneseAnswerIgnoringScript("さとうさんにあとで", model, undefined)).toBe(false);
+    expect(resolveJapaneseModelKana("漢字[かんじ]をかきます", undefined)).toBe("かんじをかきます");
+    expect(resolveJapaneseModelKana(model, undefined)).toBeNull();
+    expect(resolveJapaneseModelKana(model, "佐藤さん")).toBeNull();
   });
 });
