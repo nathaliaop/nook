@@ -27,6 +27,7 @@ export default function WeakSpotsPage() {
     cloudSyncReady,
     units,
     allItems,
+    langFilter,
     weakSpots,
     canSpeak,
     snoozeSpeakOneHour,
@@ -37,21 +38,21 @@ export default function WeakSpotsPage() {
   const isPt = locale === "pt";
   const [filter, setFilter] = useState<WeakSpotFilter>("all");
   const [urlSynced, setUrlSynced] = useState(false);
-  const [drillItems, setDrillItems] = useState<StudyItem[] | null>(null);
-  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  const [drillItemIds, setDrillItemIds] = useState<string[] | null>(null);
+  const drillScopeKey = `${cloudUser?.id ?? ""}:${langFilter}`;
+  const prevDrillScopeKeyRef = useRef<string>(drillScopeKey);
 
   useEffect(() => {
-    const nextUserId = cloudUser?.id ?? null;
-    if (prevCloudUserIdRef.current === nextUserId) return;
-    prevCloudUserIdRef.current = nextUserId;
+    if (prevDrillScopeKeyRef.current === drillScopeKey) return;
+    prevDrillScopeKeyRef.current = drillScopeKey;
     let cancelled = false;
     queueMicrotask(() => {
-      if (!cancelled) setDrillItems(null);
+      if (!cancelled) setDrillItemIds(null);
     });
     return () => {
       cancelled = true;
     };
-  }, [cloudUser?.id]);
+  }, [drillScopeKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +87,10 @@ export default function WeakSpotsPage() {
   };
 
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const liveItemIds = useMemo(() => new Set(allItems.map((i) => i.id)), [allItems]);
+  const liveWeakSpotItemById = useMemo(
+    () => new Map(weakSpots.map((w) => [w.item.id, w.item])),
+    [weakSpots]
+  );
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
@@ -129,9 +133,9 @@ export default function WeakSpotsPage() {
   );
 
   const handleStartDrill = () => {
-    const target = drillableWeakSpots.map((w) => w.item);
+    const target = drillableWeakSpots.map((w) => w.item.id);
     if (target.length === 0) return;
-    setDrillItems(target);
+    setDrillItemIds(target);
     window.scrollTo(0, 0);
   };
 
@@ -144,10 +148,10 @@ export default function WeakSpotsPage() {
     );
   }
 
-  if (drillItems) {
-    const visibleDrillItems = drillItems.filter(
-      (item) => liveItemIds.has(item.id) && isItemDrillable(item)
-    );
+  if (drillItemIds) {
+    const visibleDrillItems = drillItemIds
+      .map((id) => liveWeakSpotItemById.get(id))
+      .filter((item): item is StudyItem => item !== undefined && isItemDrillable(item));
     return (
       <div className="space-y-4">
         <LessonPracticeDeck
@@ -165,7 +169,7 @@ export default function WeakSpotsPage() {
           modeLabel="Weak spots drill"
           onCantSpeakNow={snoozeSpeakOneHour}
           onBackToRecap={() => {
-            setDrillItems(null);
+            setDrillItemIds(null);
             window.scrollTo(0, 0);
           }}
         />

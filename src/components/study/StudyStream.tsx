@@ -275,6 +275,7 @@ export function StudyStream() {
     waitingLearnAheadQueue,
     otherLanguageQueue,
     deletingLastCardBackfills,
+    deletingSavedCardBackfillIds,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -721,8 +722,15 @@ export function StudyStream() {
 
   // Fetch optional private Supabase Storage Kaiwa MP3 when focusing an MNN lesson
   useEffect(() => {
-    if (!focusUnitId || !focusUnitId.startsWith("mnn-")) return;
     let cancelled = false;
+    if (!focusUnitId || !focusUnitId.startsWith("mnn-")) {
+      queueMicrotask(() => {
+        if (!cancelled) setKaiwaAudio(null);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void getLessonKaiwaAudioUrl(focusUnitId)
       .then((url) => {
         if (cancelled) return;
@@ -734,7 +742,7 @@ export function StudyStream() {
     return () => {
       cancelled = true;
     };
-  }, [focusUnitId, getLessonKaiwaAudioUrl]);
+  }, [cloudUser?.id, focusUnitId, getLessonKaiwaAudioUrl]);
 
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
   const revealedUserAnswer = revealed ? textInput.trim() : "";
@@ -842,6 +850,40 @@ export function StudyStream() {
     setEditModalOpen(false);
     clearAnswerLimitWarning();
   }, [clearAnswerLimitWarning]);
+
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  useEffect(() => {
+    const nextUserId = cloudUser?.id ?? null;
+    if (prevCloudUserIdRef.current === nextUserId) return;
+    prevCloudUserIdRef.current = nextUserId;
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
+    stopAllAudio();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setLastDeletedUndo(null);
+      setLastSkippedUndo(null);
+      setLastSavedActionUndo(null);
+      setLastSavedUndoId(null);
+      setPendingUndoItemId(null);
+      setDismissedPin(null);
+      setPendingAdvance(null);
+      setToastMsg(null);
+      setSpeakSnoozeToastOpen(false);
+      setListenSnoozeToastOpen(false);
+      setKaiwaAudio(null);
+      setSessionQueueOrder({ key: "", ids: [] });
+      setSavedMode(false);
+      setCursor(0);
+      setHasNavigated(false);
+      setCardStep((s) => s + 1);
+      resetLocalCard();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id, resetLocalCard]);
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
@@ -1253,7 +1295,8 @@ export function StudyStream() {
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
-      waitingLearnAheadQueue.length === 0;
+      waitingLearnAheadQueue.length === 0 &&
+      !deletingSavedCardBackfillIds.has(deletedId);
     const lockScope: LanguageFilter | null = finishingRegularToday
       ? allLanguagesRegularClear
         ? "ALL"
@@ -1308,6 +1351,7 @@ export function StudyStream() {
     currentItem,
     deleteItem,
     deletingLastCardBackfills,
+    deletingSavedCardBackfillIds,
     effectiveSavedMode,
     focusUnitId,
     isAdmin,
@@ -1340,9 +1384,7 @@ export function StudyStream() {
     const targetSlot = lastDeletedUndo.wasSavedMode
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
-    if (lastDeletedUndo.wasSavedMode) {
-      setSavedMode(true);
-    }
+    setSavedMode(lastDeletedUndo.wasSavedMode);
     if (lastDeletedUndo.triggeredDayComplete) {
       revertDailyQueueComplete();
     }
@@ -1393,9 +1435,7 @@ export function StudyStream() {
     const targetSlot = lastSkippedUndo.wasSavedMode
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
-    if (lastSkippedUndo.wasSavedMode) {
-      setSavedMode(true);
-    }
+    setSavedMode(lastSkippedUndo.wasSavedMode);
     if (lastSkippedUndo.triggeredDayComplete) {
       revertDailyQueueComplete();
     }
@@ -1514,9 +1554,7 @@ export function StudyStream() {
     const restoredToSaved =
       lastSavedUndoId === undoneId ||
       Boolean(prevUndo?.itemId === undoneId && prevUndo.wasSavedForLater);
-    if (restoredToSaved) {
-      setSavedMode(true);
-    }
+    setSavedMode(restoredToSaved);
     setLastSavedUndoId(null);
     const targetSlot = restoredToSaved
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
@@ -1979,6 +2017,7 @@ export function StudyStream() {
   if (isDayCompleteScreen) {
     return (
       <DayCompleteCard
+        key={cloudUser?.id ?? "local"}
         gardenActive={state.gardenActive}
         studiedLanguages={studiedLanguages}
         todayPlantGrowths={todayPlantGrowths}

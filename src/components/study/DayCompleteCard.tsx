@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
@@ -8,6 +8,7 @@ import {
 } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
 import {
+  clampPlantStage,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
@@ -17,7 +18,6 @@ import type {
   BotanicalSpeciesId,
   GardenActiveState,
   Language,
-  PlantStage,
 } from "@/types/nook";
 
 interface DayCompleteCardProps {
@@ -45,11 +45,19 @@ export function DayCompleteCard({
   onUndo,
 }: DayCompleteCardProps) {
   const { t, locale } = useMessages();
-  const activePlants = getActiveGardenPlants(gardenActive, studiedLanguages);
+  const activePlants = useMemo(
+    () => getActiveGardenPlants(gardenActive, studiedLanguages),
+    [gardenActive, studiedLanguages]
+  );
   const bloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
   const grewNonBloomPlants = activePlants.filter((p) => {
     const g = todayPlantGrowths?.[p.language];
-    return p.stage < MAX_PLANT_STAGE && Boolean(g && g.fromStage < p.stage);
+    return (
+      p.stage < MAX_PLANT_STAGE &&
+      typeof g?.fromStage === "number" &&
+      Number.isFinite(g.fromStage) &&
+      clampPlantStage(g.fromStage) < p.stage
+    );
   });
 
   const isBloomDay = bloomingPlants.length > 0;
@@ -58,23 +66,27 @@ export function DayCompleteCard({
   const bothGrew = !isBloomDay && activePlants.length === 2 && grewNonBloomPlants.length === 2;
   const oneGrew = !isBloomDay && grewNonBloomPlants.length === 1;
 
-  const jpActive = activePlants.find((p) => p.language === "JP");
-  const frActive = activePlants.find((p) => p.language === "FR");
+  const jpSpeciesId = activePlants.find((p) => p.language === "JP")?.speciesId;
+  const frSpeciesId = activePlants.find((p) => p.language === "FR")?.speciesId;
 
-  const [jpChoices] = useState<[BotanicalSpeciesId, BotanicalSpeciesId]>(() =>
-    pickLanguageMatchedSeeds("JP", jpActive?.speciesId)
+  const jpChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
+    () => pickLanguageMatchedSeeds("JP", jpSpeciesId),
+    [jpSpeciesId]
   );
-  const [frChoices] = useState<[BotanicalSpeciesId, BotanicalSpeciesId]>(() =>
-    pickLanguageMatchedSeeds("FR", frActive?.speciesId)
+  const frChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
+    () => pickLanguageMatchedSeeds("FR", frSpeciesId),
+    [frSpeciesId]
   );
   const [pickedJp, setPickedJp] = useState<BotanicalSpeciesId | null>(null);
   const [pickedFr, setPickedFr] = useState<BotanicalSpeciesId | null>(null);
+  const selectedJp = pickedJp && jpChoices.includes(pickedJp) ? pickedJp : null;
+  const selectedFr = pickedFr && frChoices.includes(pickedFr) ? pickedFr : null;
 
   const singleBloomingPlant = bloomingPlants[0] ?? activePlants[0];
   const needsJpPick = isDualBloom || (isBloomDay && singleBloomingPlant.language === "JP");
   const needsFrPick = isDualBloom || (isBloomDay && singleBloomingPlant.language === "FR");
   const canPlant =
-    (!needsJpPick || pickedJp !== null) && (!needsFrPick || pickedFr !== null);
+    (!needsJpPick || selectedJp !== null) && (!needsFrPick || selectedFr !== null);
 
   // Always show all active plants, placing any growing plant BEFORE a full-bloom plant
   // so left-to-right visuals build up to the bloom.
@@ -141,10 +153,12 @@ export function DayCompleteCard({
   const handleConfirmPlant = () => {
     if (!canPlant) return;
     if (isDualBloom) {
-      onSelectNextSeed(pickedJp ?? undefined, pickedFr ?? undefined);
+      onSelectNextSeed(selectedJp ?? undefined, selectedFr ?? undefined);
     } else {
-      onSelectNextSeed((needsJpPick ? pickedJp : pickedFr) ?? undefined);
+      onSelectNextSeed((needsJpPick ? selectedJp : selectedFr) ?? undefined);
     }
+    setPickedJp(null);
+    setPickedFr(null);
   };
 
   const renderSeedRow = (
@@ -244,7 +258,11 @@ export function DayCompleteCard({
         {displayedPlants.map((plant) => {
           const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
           const growth = todayPlantGrowths?.[plant.language];
-          const didGrow = !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
+          const fromStage =
+            typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
+              ? clampPlantStage(growth.fromStage)
+              : null;
+          const didGrow = !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
           const speciesName = getName(plant.speciesId);
 
           return (
@@ -268,8 +286,8 @@ export function DayCompleteCard({
               >
                 {isBloomedPlant
                   ? `${speciesName}: ${t.study.celebration.fullBloom}`
-                  : didGrow && growth
-                    ? `${speciesName}: ${getLocalizedStageLabel(growth.fromStage as PlantStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
+                  : didGrow && fromStage !== null
+                    ? `${speciesName}: ${getLocalizedStageLabel(fromStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
                     : `${speciesName}: ${getLocalizedStageLabel(plant.stage, locale)}`}
               </span>
             </div>
@@ -283,14 +301,14 @@ export function DayCompleteCard({
             renderSeedRow(
               t.study.celebration.nextJpSeed,
               jpChoices,
-              pickedJp,
+              selectedJp,
               setPickedJp
             )}
           {needsFrPick &&
             renderSeedRow(
               t.study.celebration.nextFrSeed,
               frChoices,
-              pickedFr,
+              selectedFr,
               setPickedFr
             )}
           <button

@@ -526,6 +526,7 @@ interface NookContextValue {
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
   deletingLastCardBackfills: boolean;
+  deletingSavedCardBackfillIds: Set<string>;
   weakSpots: WeakSpotEntry[];
   recordRep: (
     item: StudyItem,
@@ -1288,7 +1289,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 Date.now()
               );
               const snap = repUndoRef.current;
-              if (snap && shouldClearRepUndoAfterSync(prev, next, snap.itemId)) {
+              if (snap && shouldClearRepUndoAfterSync(prev, next, snap.itemId, snap)) {
                 clearRepUndo();
               }
               stateRef.current = next;
@@ -2231,7 +2232,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [state.settings.skippedStudyCards, clientNow, todayKey]
   );
 
-  const { studyQueue, waitingLearnAheadQueue, otherLanguageQueue, deletingLastCardBackfills } = useMemo(() => {
+  const {
+    studyQueue,
+    waitingLearnAheadQueue,
+    otherLanguageQueue,
+    deletingLastCardBackfills,
+    deletingSavedCardBackfillIds,
+  } = useMemo(() => {
     const effectiveToday = todayKey;
     const usedRegularNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
@@ -2379,6 +2386,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const afterDelete = buildForFilter(langFilter, soleItem.id);
       return afterDelete.queue.length > 0 || afterDelete.waitingLearnAhead.length > 0;
     })();
+    const backfillsOnSavedDeleteIds = new Set<string>();
+    if (!focusUnitId && primary.queue.length === 0 && primary.waitingLearnAhead.length === 0) {
+      for (const savedId of savedForLaterIds) {
+        const savedRev = Object.hasOwn(state.reviewStates, savedId)
+          ? state.reviewStates[savedId]
+          : undefined;
+        if (!isNewStudyItem(savedRev)) continue;
+        const afterDelete = buildForFilter(langFilter, savedId);
+        if (afterDelete.queue.length > 0 || afterDelete.waitingLearnAhead.length > 0) {
+          backfillsOnSavedDeleteIds.add(savedId);
+        }
+      }
+    }
     const otherQueue = (() => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
       const coreOther = buildForFilter(langFilter === "JP" ? "FR" : "JP").queue;
@@ -2411,6 +2431,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       waitingLearnAheadQueue: primary.waitingLearnAhead,
       otherLanguageQueue: otherQueue,
       deletingLastCardBackfills: backfillsOnDelete,
+      deletingSavedCardBackfillIds: backfillsOnSavedDeleteIds,
     };
   }, [
     units,
@@ -6101,6 +6122,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         waitingLearnAheadQueue,
         otherLanguageQueue,
         deletingLastCardBackfills,
+        deletingSavedCardBackfillIds,
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot

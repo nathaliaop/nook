@@ -72,6 +72,48 @@ function joinFrenchCloze(before: string, blank: string, after: string): string {
     : leftMid;
 }
 
+const KATAKANA_LETTER_RE = /[\u30A1-\u30FA]/;
+const KATAKANA_CARRY_RE = /[ー・ヵヶ]/;
+const HIRAGANA_CHUNK_SIZE = 512;
+
+function safeKatakanaToHiragana(text: string, convertLongVowelMark = true): string {
+  if (!KATAKANA_LETTER_RE.test(text)) return text;
+  if (text.length <= HIRAGANA_CHUNK_SIZE) {
+    return toHiragana(text, { passRomaji: true, convertLongVowelMark });
+  }
+  let out = "";
+  let start = 0;
+  let lastKatakana = "";
+  while (start < text.length) {
+    let end = Math.min(text.length, start + HIRAGANA_CHUNK_SIZE);
+    if (end < text.length) {
+      let cut = end;
+      while (cut > start + 1 && KATAKANA_CARRY_RE.test(text[cut])) {
+        cut -= 1;
+      }
+      if (cut > start + 1 || !KATAKANA_CARRY_RE.test(text[cut])) {
+        end = cut;
+      }
+    }
+    const chunk = text.slice(start, end);
+    if (convertLongVowelMark && lastKatakana && KATAKANA_CARRY_RE.test(chunk[0])) {
+      const prefix = toHiragana(lastKatakana, { passRomaji: true, convertLongVowelMark });
+      out += toHiragana(lastKatakana + chunk, { passRomaji: true, convertLongVowelMark }).slice(
+        prefix.length
+      );
+    } else {
+      out += toHiragana(chunk, { passRomaji: true, convertLongVowelMark });
+    }
+    for (let i = start; i < end; i += 1) {
+      const ch = text[i];
+      if (KATAKANA_CARRY_RE.test(ch)) continue;
+      lastKatakana = KATAKANA_LETTER_RE.test(ch) ? ch : "";
+    }
+    start = end;
+  }
+  return out;
+}
+
 /**
  * Shared local answer matcher for Cloze cards and "How to form it" Quick Drills.
  * - JP: strips punctuation/spaces, finalizes trailing romaji `n` -> `ん`, matches kanji/kana/romaji,
@@ -95,8 +137,8 @@ export function checkClozeAnswer(params: {
   if (params.language === "JP") {
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
-    const kanaInput = toHiragana(normInput);
-    const kanaInputKeepChoon = toHiragana(normInput, { convertLongVowelMark: false });
+    const kanaInput = safeKatakanaToHiragana(normInput, true);
+    const kanaInputKeepChoon = safeKatakanaToHiragana(normInput, false);
 
     const candidates: string[] = [...params.acceptedAnswers];
     if (hasSentenceFrame) {
@@ -110,8 +152,8 @@ export function checkClozeAnswer(params: {
       if (!normCand) return false;
       return (
         normCand === normInput ||
-        toHiragana(normCand) === kanaInput ||
-        toHiragana(normCand, { convertLongVowelMark: false }) === kanaInputKeepChoon
+        safeKatakanaToHiragana(normCand, true) === kanaInput ||
+        safeKatakanaToHiragana(normCand, false) === kanaInputKeepChoon
       );
     });
     if (passed) return { passed: true };
@@ -140,11 +182,11 @@ export function checkClozeAnswer(params: {
       const matchesTrap = candidates.some((cand) => {
         const normCand = normalizeJapanese(cand);
         if (!normCand) return false;
-        const candKana = toHiragana(normCand);
+        const candKana = safeKatakanaToHiragana(normCand, true);
         if (matchesSingleParticleSwap(kanaInput, candKana, trap.typed, trap.expectedParticle)) {
           return true;
         }
-        const candKanaKeepChoon = toHiragana(normCand, { convertLongVowelMark: false });
+        const candKanaKeepChoon = safeKatakanaToHiragana(normCand, false);
         return matchesSingleParticleSwap(
           kanaInputKeepChoon,
           candKanaKeepChoon,

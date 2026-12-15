@@ -109,7 +109,10 @@ export default function SettingsPage() {
   const [dailySnapshots, setDailySnapshots] = useState<DailyBackupRecord[]>([]);
   const [cloudSnapshots, setCloudSnapshots] = useState<CloudDailyBackupMeta[]>([]);
   const [snapshotTab, setSnapshotTab] = useState<"cloud" | "local">("cloud");
-  const [loadingCloudSnapshotDate, setLoadingCloudSnapshotDate] = useState<string | null>(null);
+  const [downloadingCloudSnapshotDate, setDownloadingCloudSnapshotDate] = useState<string | null>(
+    null
+  );
+  const [selectingCloudSnapshotDate, setSelectingCloudSnapshotDate] = useState<string | null>(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cloudSnapshotReqIdRef = useRef(0);
@@ -136,7 +139,8 @@ export default function SettingsPage() {
       setDailySnapshots([]);
       setCloudSnapshots([]);
       setPendingRestore(null);
-      setLoadingCloudSnapshotDate(null);
+      setDownloadingCloudSnapshotDate(null);
+      setSelectingCloudSnapshotDate(null);
       setSyncingDocs(false);
       setDownloadingBackup(false);
       setEmailingBackup(false);
@@ -407,7 +411,8 @@ export default function SettingsPage() {
 
   const handleSelectDailySnapshot = (snap: DailyBackupRecord) => {
     restoreSelectionReqIdRef.current += 1;
-    setLoadingCloudSnapshotDate(null);
+    setSelectingCloudSnapshotDate(null);
+    setPendingRestore(null);
     setBackupError(null);
     setBackupNotice(null);
     const parsed = parseBackupPayload(
@@ -433,13 +438,13 @@ export default function SettingsPage() {
 
   const handleDownloadCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
     const targetUserId = cloudUser?.id;
-    if (!targetUserId || loadingCloudSnapshotDate) return;
+    if (!targetUserId || downloadingCloudSnapshotDate) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     const reqId = ++cloudSnapshotReqIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
-    setLoadingCloudSnapshotDate(snap.date);
+    setDownloadingCloudSnapshotDate(snap.date);
     try {
       const payload = await fetchCloudDailyBackupPayload(supabase, targetUserId, snap.date);
       if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
@@ -479,20 +484,21 @@ export default function SettingsPage() {
       );
     } finally {
       if (cloudSnapshotReqIdRef.current === reqId) {
-        setLoadingCloudSnapshotDate(null);
+        setDownloadingCloudSnapshotDate(null);
       }
     }
   };
 
   const handleSelectCloudSnapshot = async (snap: CloudDailyBackupMeta) => {
     const targetUserId = cloudUser?.id;
-    if (!targetUserId || loadingCloudSnapshotDate) return;
+    if (!targetUserId || selectingCloudSnapshotDate) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     const reqId = ++restoreSelectionReqIdRef.current;
+    setPendingRestore(null);
     setBackupError(null);
     setBackupNotice(null);
-    setLoadingCloudSnapshotDate(snap.date);
+    setSelectingCloudSnapshotDate(snap.date);
     try {
       const payload = await fetchCloudDailyBackupPayload(supabase, targetUserId, snap.date);
       if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
@@ -537,7 +543,7 @@ export default function SettingsPage() {
       );
     } finally {
       if (restoreSelectionReqIdRef.current === reqId) {
-        setLoadingCloudSnapshotDate(null);
+        setSelectingCloudSnapshotDate(null);
       }
     }
   };
@@ -548,7 +554,7 @@ export default function SettingsPage() {
     if (!file) return;
     const reqId = ++restoreSelectionReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
-    setLoadingCloudSnapshotDate(null);
+    setSelectingCloudSnapshotDate(null);
     setBackupError(null);
     setBackupNotice(null);
     setPendingRestore(null);
@@ -607,6 +613,8 @@ export default function SettingsPage() {
 
   const handleConfirmRestore = async () => {
     if (!pendingRestore) return;
+    restoreSelectionReqIdRef.current += 1;
+    setSelectingCloudSnapshotDate(null);
     const targetUserId = cloudUserIdRef.current;
     setRestoringBackup(true);
     setBackupError(null);
@@ -1393,7 +1401,8 @@ export default function SettingsPage() {
                     <div className="max-h-72 divide-y divide-[var(--nook-border)] overflow-y-auto rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)]">
                       {activeTab === "cloud"
                         ? cloudSnapshots.map((snap) => {
-                            const isBusy = loadingCloudSnapshotDate === snap.date;
+                            const isDownloadingBusy = downloadingCloudSnapshotDate === snap.date;
+                            const isSelectingBusy = selectingCloudSnapshotDate === snap.date;
                             return (
                               <div
                                 key={snap.date}
@@ -1433,19 +1442,27 @@ export default function SettingsPage() {
                                 <div className="flex shrink-0 items-center gap-1.5">
                                   <button
                                     type="button"
-                                    disabled={Boolean(loadingCloudSnapshotDate) || restoringBackup}
+                                    disabled={
+                                      Boolean(downloadingCloudSnapshotDate) || restoringBackup
+                                    }
                                     onClick={() => void handleDownloadCloudSnapshot(snap)}
                                     className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
                                   >
-                                    {t.settings.downloadBackup}
+                                    {isDownloadingBusy
+                                      ? isPt
+                                        ? "Baixando…"
+                                        : "Saving…"
+                                      : t.settings.downloadBackup}
                                   </button>
                                   <button
                                     type="button"
-                                    disabled={Boolean(loadingCloudSnapshotDate) || restoringBackup}
+                                    disabled={
+                                      Boolean(selectingCloudSnapshotDate) || restoringBackup
+                                    }
                                     onClick={() => void handleSelectCloudSnapshot(snap)}
                                     className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
                                   >
-                                    {isBusy
+                                    {isSelectingBusy
                                       ? isPt
                                         ? "Carregando…"
                                         : "Loading…"
@@ -1573,7 +1590,7 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={restoringBackup}
+                disabled={restoringBackup || Boolean(selectingCloudSnapshotDate)}
                 onClick={() => void handleConfirmRestore()}
                 className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
               >
@@ -1590,7 +1607,7 @@ export default function SettingsPage() {
                 disabled={restoringBackup}
                 onClick={() => {
                   restoreSelectionReqIdRef.current += 1;
-                  setLoadingCloudSnapshotDate(null);
+                  setSelectingCloudSnapshotDate(null);
                   setPendingRestore(null);
                 }}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
