@@ -1,4 +1,4 @@
-import { toKana } from "wanakana";
+import { toKana, toRomaji } from "wanakana";
 
 /**
  * Live romaji -> hiragana / katakana conversion for Japanese writing boxes across Nook.
@@ -26,4 +26,13 @@ export function convertJapaneseRomajiAtCaret(
  */
 export function finalizeJapaneseRomaji(text: string): string {
   return toKana(text, { IMEMode: false });
+}
+
+/**
+ * Convert Japanese hiragana/katakana readings to lowercase romaji for search matching,
+ * allowing mid-syllable prefix queries (e.g. "hanam" matching "はなみず").
+ */
+export function japaneseKanaToRomaji(text: string): string {
+  if (!text) return "";
+  return toRomaji(text).toLowerCase();
 }

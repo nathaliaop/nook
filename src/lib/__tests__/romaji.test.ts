@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   convertJapaneseRomajiAtCaret,
   finalizeJapaneseRomaji,
+  japaneseKanaToRomaji,
 } from "@/lib/romaji";
 
 describe("Japanese romaji -> hiragana live conversion", () => {
@@ -41,5 +42,14 @@ describe("Japanese romaji -> hiragana live conversion", () => {
     expect(finalizeJapaneseRomaji("今日haコーヒーwo飲みmasu")).toBe(
       "今日はコーヒーを飲みます"
     );
+  });
+
+  it("converts kana readings to lowercase romaji for smooth mid-syllable search matching", () => {
+    const reading = japaneseKanaToRomaji("はなみず");
+    expect(reading).toBe("hanamizu");
+    expect(reading.includes("hanam")).toBe(true);
+    expect(reading.includes("hanamiz")).toBe(true);
+    expect(japaneseKanaToRomaji("パソコン")).toBe("pasokon");
+    expect(japaneseKanaToRomaji("")).toBe("");
   });
 });

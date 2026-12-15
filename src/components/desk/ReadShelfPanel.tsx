@@ -43,7 +43,7 @@ import {
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
-import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { finalizeJapaneseRomaji, japaneseKanaToRomaji } from "@/lib/romaji";
 import type { Language, StudyItem, VocabPayload } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
@@ -286,10 +286,10 @@ export function ReadShelfPanel() {
         String.fromCharCode(ch.charCodeAt(0) - 0x60)
       );
     const q = fold(rawQ);
-    const kanaQuery =
-      rawQ && /^[a-zA-Z'\-\s]+$/.test(rawQ)
-        ? toHiragana(finalizeJapaneseRomaji(rawQ.toLowerCase()).trim())
-        : "";
+    const isLatinQuery = Boolean(rawQ && /^[a-zA-Z'\-\s]+$/.test(rawQ));
+    const kanaQuery = isLatinQuery
+      ? toHiragana(finalizeJapaneseRomaji(rawQ.toLowerCase()).trim())
+      : "";
     const hasKanaQuery = Boolean(kanaQuery && /[\u3040-\u309f]/.test(kanaQuery));
 
     return savedWords.filter((row) => {
@@ -309,6 +309,14 @@ export function ReadShelfPanel() {
         if (
           toHiragana(row.front).includes(kanaQuery) ||
           (row.reading ? toHiragana(row.reading).includes(kanaQuery) : false)
+        ) {
+          return true;
+        }
+      }
+      if (isLatinQuery) {
+        if (
+          japaneseKanaToRomaji(row.front).includes(q) ||
+          (row.reading ? japaneseKanaToRomaji(row.reading).includes(q) : false)
         ) {
           return true;
         }
