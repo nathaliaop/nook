@@ -2,6 +2,7 @@ import {
   hydrateCard,
   isCardDueNow,
   isLearnAheadCandidate,
+  resolveCardEvaluationNowMs,
   studyDateForTimestamp,
 } from "@/lib/fsrs";
 import {
@@ -121,6 +122,7 @@ export function partitionKoreaderStudyItems(params: {
   effectiveStudyDate?: string;
   uiLocale: UiLocale;
   maxNewCards?: number;
+  getLockedAtMs?: (language: Language | null) => number | null;
 }): { due: StudyItem[]; newItems: StudyItem[]; learnAhead: StudyItem[] } {
   const settings = sanitizeKoreaderSyncSettings(params.koreaderSync);
   if (!settings.enabled || settings.languages.length === 0) {
@@ -137,11 +139,12 @@ export function partitionKoreaderStudyItems(params: {
   for (const card of params.cards) {
     const canonicalLang = canonicalizeBcp47Tag(card.language) ?? card.language;
     if (!allowedSet.has(canonicalLang)) continue;
+    const coreLang = koreaderCardMatchesCoreLanguage(canonicalLang);
 
-    if (params.langFilter === "JP" && koreaderCardMatchesCoreLanguage(canonicalLang) !== "JP") {
+    if (params.langFilter === "JP" && coreLang !== "JP") {
       continue;
     }
-    if (params.langFilter === "FR" && koreaderCardMatchesCoreLanguage(canonicalLang) !== "FR") {
+    if (params.langFilter === "FR" && coreLang !== "FR") {
       continue;
     }
 
@@ -149,8 +152,11 @@ export function partitionKoreaderStudyItems(params: {
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
-      if (!isCardDueNow(hydrated, nowMs, today)) {
-        if (isLearnAheadCandidate(rev, hydrated, nowMs)) {
+      const evalNowMs = params.getLockedAtMs
+        ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(coreLang))
+        : nowMs;
+      if (!isCardDueNow(hydrated, evalNowMs, today)) {
+        if (isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
           learnAheadCards.push({ card, sortMs: hydrated.due.getTime() });
         }
         continue;
@@ -201,6 +207,7 @@ export function partitionReaderVocabStudyItems(params: {
   now: Date;
   effectiveStudyDate?: string;
   maxNewCards?: number;
+  getLockedAtMs?: (language: Language | null) => number | null;
 }): { due: StudyItem[]; newItems: StudyItem[]; learnAhead: StudyItem[] } {
   const today = params.effectiveStudyDate ?? studyDateForTimestamp(params.now);
   const nowMs = params.now.getTime();
@@ -216,8 +223,11 @@ export function partitionReaderVocabStudyItems(params: {
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
-      if (!isCardDueNow(hydrated, nowMs, today)) {
-        if (isLearnAheadCandidate(rev, hydrated, nowMs)) {
+      const evalNowMs = params.getLockedAtMs
+        ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(item.language))
+        : nowMs;
+      if (!isCardDueNow(hydrated, evalNowMs, today)) {
+        if (isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
           learnAheadItems.push({ item, sortMs: hydrated.due.getTime() });
         }
         continue;

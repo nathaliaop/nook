@@ -450,6 +450,17 @@ export interface SkippedStudyCardEntry {
   lockedForDay?: boolean;
 }
 
+export interface StudyStreamLockState {
+  /** Effective study date (YYYY-MM-DD) this stream completion lock applies to. */
+  date: string;
+  /** Epoch ms when the full regular stream finished (freezes intraday due checks for today). */
+  ALL?: number;
+  /** Optional per-language completion timestamp when only JP finished. */
+  JP?: number;
+  /** Optional per-language completion timestamp when only FR finished. */
+  FR?: number;
+}
+
 export interface UserSettings {
   theme: "dark" | "light";
   uiLocale?: UiLocale;
@@ -477,6 +488,8 @@ export interface UserSettings {
   savedForLater?: SavedForLaterState;
   /** Cards snoozed/skipped during the current study day (synced across devices; auto-expires after snooze or on next study day). */
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
+  /** Same-day stream completion cutoff timestamps so newly due intraday cards do not re-enter after finishing (including while saved-for-later cards remain). */
+  studyStreamLock?: StudyStreamLockState;
   /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */
   pinnedStudyCards?: Record<string, string>;
   /** Optional single active lesson (unitId or "defi-X:subIndex") starred for 2:1 priority in Study. */

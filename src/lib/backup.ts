@@ -18,6 +18,7 @@ import {
   sanitizePriorityLessonId,
   sanitizeSavedForLaterState,
   sanitizeSkippedStudyCards,
+  sanitizeStudyStreamLock,
 } from "@/lib/saved-for-later";
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
@@ -356,6 +357,7 @@ export function parseBackupPayload(
 
   const savedForLater = sanitizeSavedForLaterState(rawSettings.savedForLater);
   const skippedStudyCards = sanitizeSkippedStudyCards(rawSettings.skippedStudyCards);
+  const studyStreamLock = sanitizeStudyStreamLock(rawSettings.studyStreamLock);
   const pinnedStudyCards = sanitizePinnedStudyCards(rawSettings.pinnedStudyCards);
   const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
@@ -415,6 +417,7 @@ export function parseBackupPayload(
     ...(defiVocabPrepLessons ? { defiVocabPrepLessons } : {}),
     ...(savedForLater ? { savedForLater } : {}),
     ...(skippedStudyCards ? { skippedStudyCards } : {}),
+    ...(studyStreamLock ? { studyStreamLock } : {}),
     ...(pinnedStudyCards ? { pinnedStudyCards } : {}),
     ...(priorityLessonId ? { priorityLessonId } : {}),
     ...(deskDrafts ? { deskDrafts } : {}),

@@ -8,9 +8,11 @@ import {
 import type {
   DeskDraftsState,
   Language,
+  LanguageFilter,
   SavedForLaterState,
   SkippedStudyCardEntry,
   StudyItem,
+  StudyStreamLockState,
   UnitStatus,
 } from "@/types/nook";
 
@@ -191,10 +193,84 @@ export function applySkippedStudyCardsDelta(
   return sanitizeSkippedStudyCards(next);
 }
 
+export function sanitizeStudyStreamLock(raw: unknown): StudyStreamLockState | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as { date?: unknown; ALL?: unknown; JP?: unknown; FR?: unknown };
+  if (typeof obj.date !== "string" || !ISO_DATE_RE.test(obj.date)) return undefined;
+  const toTs = (val: unknown): number | undefined =>
+    typeof val === "number" && Number.isFinite(val) && val > 0 ? Math.floor(val) : undefined;
+  const allTs = toTs(obj.ALL);
+  const jpTs = toTs(obj.JP);
+  const frTs = toTs(obj.FR);
+  if (allTs === undefined && jpTs === undefined && frTs === undefined) return undefined;
+  return {
+    date: obj.date,
+    ...(allTs !== undefined ? { ALL: allTs } : {}),
+    ...(jpTs !== undefined ? { JP: jpTs } : {}),
+    ...(frTs !== undefined ? { FR: frTs } : {}),
+  };
+}
+
+export function getStudyStreamLockTimestamp(
+  lock: StudyStreamLockState | undefined,
+  activeStudyDate: string,
+  coreLanguage: Language | null
+): number | null {
+  if (!lock || lock.date !== activeStudyDate) return null;
+  const allTs = typeof lock.ALL === "number" ? lock.ALL : undefined;
+  const langTs = coreLanguage && typeof lock[coreLanguage] === "number" ? lock[coreLanguage] : undefined;
+  if (allTs !== undefined && langTs !== undefined) return Math.min(allTs, langTs);
+  if (allTs !== undefined) return allTs;
+  if (langTs !== undefined) return langTs;
+  return null;
+}
+
+export function applyStudyStreamLock(
+  current: StudyStreamLockState | undefined,
+  activeStudyDate: string,
+  scope: LanguageFilter,
+  lockedAtMs: number
+): StudyStreamLockState | undefined {
+  const ts = Number.isFinite(lockedAtMs) && lockedAtMs > 0 ? Math.floor(lockedAtMs) : 0;
+  if (ts <= 0 || !ISO_DATE_RE.test(activeStudyDate)) return sanitizeStudyStreamLock(current);
+  const base =
+    current && current.date === activeStudyDate ? sanitizeStudyStreamLock(current) : undefined;
+  if (scope === "ALL") {
+    if (base?.ALL !== undefined && base.ALL <= ts) return current;
+    const next: StudyStreamLockState = { date: activeStudyDate, ALL: ts };
+    if (base?.JP !== undefined && base.JP < ts) next.JP = base.JP;
+    if (base?.FR !== undefined && base.FR < ts) next.FR = base.FR;
+    return next;
+  }
+  const existingForLang = base ? getStudyStreamLockTimestamp(base, activeStudyDate, scope) : null;
+  if (existingForLang !== null && existingForLang <= ts) return current;
+  return {
+    ...(base ?? { date: activeStudyDate }),
+    [scope]: ts,
+  };
+}
+
+export function areStudyStreamLocksEqual(
+  a: StudyStreamLockState | undefined,
+  b: StudyStreamLockState | undefined
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.date === b.date && a.ALL === b.ALL && a.JP === b.JP && a.FR === b.FR;
+}
+
+export function studyItemMatchesLangFilter(item: StudyItem, langFilter: LanguageFilter): boolean {
+  if (langFilter === "ALL") return true;
+  if (isKoreaderStudyItem(item)) {
+    return koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") === langFilter;
+  }
+  return item.language === langFilter;
+}
+
 /**
  * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, optional `deskDrafts`,
- * optional `deletedItemIds`, and optional `skippedStudyCards` inside the existing
- * `user_settings.saved_for_later` JSONB column without requiring a DB migration.
+ * optional `deletedItemIds`, optional `skippedStudyCards`, and optional `studyStreamLock` inside
+ * the existing `user_settings.saved_for_later` JSONB column without requiring a DB migration.
  * Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
@@ -203,7 +279,8 @@ export function encodeSavedForLaterForDb(
   priorityLessonId?: string,
   deskDrafts?: DeskDraftsState,
   deletedItemIds?: string[],
-  skippedStudyCards?: Record<string, SkippedStudyCardEntry>
+  skippedStudyCards?: Record<string, SkippedStudyCardEntry>,
+  studyStreamLock?: StudyStreamLockState
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (savedForLater && savedForLater.ids.length > 0) {
@@ -230,6 +307,10 @@ export function encodeSavedForLaterForDb(
   if (cleanSkipped) {
     payload.skippedCards = cleanSkipped;
   }
+  const cleanLock = sanitizeStudyStreamLock(studyStreamLock);
+  if (cleanLock) {
+    payload.streamLock = cleanLock;
+  }
   return payload;
 }
 
@@ -240,6 +321,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   deskDrafts?: DeskDraftsState;
   deletedItemIds?: string[];
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
+  studyStreamLock?: StudyStreamLockState;
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
@@ -262,6 +344,10 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizeSkippedStudyCards((raw as { skippedCards?: unknown }).skippedCards)
       : undefined;
+  const studyStreamLock =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizeStudyStreamLock((raw as { streamLock?: unknown }).streamLock)
+      : undefined;
   return {
     savedForLater,
     pinnedStudyCards,
@@ -269,6 +355,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     ...(deskDrafts ? { deskDrafts } : {}),
     ...(deletedItemIds ? { deletedItemIds } : {}),
     ...(skippedStudyCards ? { skippedStudyCards } : {}),
+    ...(studyStreamLock ? { studyStreamLock } : {}),
   };
 }
 
@@ -311,18 +398,8 @@ export function filterUnlockedSavedItems(params: {
   for (const id of params.savedIds) {
     const item = itemById.get(id);
     if (!item) continue;
-    if (isKoreaderStudyItem(item)) {
-      if (
-        params.langFilter !== "ALL" &&
-        koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") !== params.langFilter
-      ) {
-        continue;
-      }
-      out.push(item);
-      continue;
-    }
-    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
-    if (isReaderVocabStudyItem(item)) {
+    if (!studyItemMatchesLangFilter(item, params.langFilter)) continue;
+    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) {
       out.push(item);
       continue;
     }
