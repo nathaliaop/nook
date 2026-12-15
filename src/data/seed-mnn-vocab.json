@@ -221,16 +221,6 @@
   ],
   [
     "mnn-1",
-    "i-came-from-23",
-    "〜から来ました。",
-    "〜からきました。",
-    "I came from ~.",
-    "インドから来ました。",
-    "I came from India.",
-    "Used to state where you are from"
-  ],
-  [
-    "mnn-1",
     "pleased-to-meet-you-24",
     "[どうぞ] よろしく [お願いします]。",
     "[どうぞ] よろしく [おねがいします]。",
@@ -258,16 +248,6 @@
     "すみません、お名前は？",
     "Excuse me, may I have your name?",
     ""
-  ],
-  [
-    "mnn-1",
-    "this-is-mr-ms-27",
-    "こちらは 〜さんです。",
-    "こちらは 〜さんです。",
-    "This is Mr./Ms. ~.",
-    "こちらはキムさんです。",
-    "This is Mr. Kim.",
-    "Used when introducing someone"
   ],
   [
     "mnn-1",
@@ -1231,32 +1211,12 @@
   ],
   [
     "mnn-3",
-    "please-show-me-40",
-    "[〜を] 見せて ください。",
-    "[〜を] みせて ください。",
-    "Please show me [~].",
-    "すみません、その時計を見せてください。",
-    "Excuse me, please show me that watch.",
-    ""
-  ],
-  [
-    "mnn-3",
     "well-then-in-that-ca-41",
     "じゃ",
     "じゃ",
     "well, then, in that case",
     "じゃ、これをください。",
     "Well then, I'll take this one.",
-    ""
-  ],
-  [
-    "mnn-3",
-    "give-me-please-i-ll--42",
-    "[〜を] ください。",
-    "[〜を] ください。",
-    "Give me [~], please. / I'll take [~].",
-    "このワインをください。",
-    "I'll take this wine, please.",
     ""
   ],
   [
@@ -3411,16 +3371,6 @@
   ],
   [
     "mnn-7",
-    "what-a-nice-39",
-    "[〜、] すてきですね。",
-    "[〜、] すてきですね。",
-    "What a nice [~]!",
-    "そのネクタイ、すてきですね。",
-    "What a nice necktie!",
-    ""
-  ],
-  [
-    "mnn-7",
     "welcome-how-nice-of--40",
     "いらっしゃい。",
     "いらっしゃい。",
@@ -3448,16 +3398,6 @@
     "失礼します。お邪魔します。",
     "Excuse me. Pardon the intrusion.",
     "Used when entering or leaving a room/house"
-  ],
-  [
-    "mnn-7",
-    "won-t-you-have-how-a-43",
-    "[〜は] いかがですか。",
-    "[〜は] いかがですか。",
-    "Won't you have [~]? / How about [~]?",
-    "コーヒーはいかがですか。",
-    "Would you like some coffee?",
-    "Polite way to offer food or drink"
   ],
   [
     "mnn-7",
@@ -3981,16 +3921,6 @@
   ],
   [
     "mnn-8",
-    "won-t-you-have-anoth-50",
-    "[〜、] もう 一杯 いかがですか。",
-    "[〜、] もう いっぱい いかがですか。",
-    "Won't you have another cup of [~]?",
-    "コーヒー、もう一杯いかがですか。",
-    "Won't you have another cup of coffee?",
-    ""
-  ],
-  [
-    "mnn-8",
     "no-thank-you-51",
     "[いいえ、] けっこうです。",
     "[いいえ、] けっこうです。",
@@ -3998,16 +3928,6 @@
     "いいえ、けっこうです。もう十分です。",
     "No, thank you. I've had plenty.",
     "Polite way to decline an offer"
-  ],
-  [
-    "mnn-8",
-    "it-s-already-isn-t-i-52",
-    "もう 〜です [ね]。",
-    "もう 〜です [ね]。",
-    "It's already ~ [, isn't it?]",
-    "あ、もう六時ですね。",
-    "Oh, it's already six o'clock, isn't it?",
-    ""
   ],
   [
     "mnn-8",
@@ -4531,16 +4451,6 @@
   ],
   [
     "mnn-9",
-    "please-lend-me-45",
-    "貸して ください。",
-    "かして ください。",
-    "Please lend me.",
-    "すみません、その本を貸してください。",
-    "Excuse me, please lend me that book.",
-    ""
-  ],
-  [
-    "mnn-9",
     "sure-certainly-all-r-46",
     "いいですよ。",
     "いいですよ。",
@@ -4578,16 +4488,6 @@
     "あしたの夜、いっしょにいかがですか。",
     "Won't you join us tomorrow night?",
     "Polite invitation"
-  ],
-  [
-    "mnn-9",
-    "is-a-bit-difficult-50",
-    "[〜は] ちょっと……。",
-    "[〜は] ちょっと……。",
-    "[~] is a bit difficult...",
-    "土曜日はちょっと……。",
-    "Saturday is a bit difficult for me...",
-    "Soft euphemism used to decline an invitation"
   ],
   [
     "mnn-9",
@@ -6531,16 +6431,6 @@
   ],
   [
     "mnn-13",
-    "to-be-polite-form-of-30",
-    "〜でございます",
-    "〜でございます",
-    "to be (polite form of です)",
-    "こちらが定食でございます。",
-    "Here is your set meal.",
-    "Very polite equivalent of です."
-  ],
-  [
-    "mnn-13",
     "separately-31",
     "別々に",
     "べつべつに",
@@ -6967,16 +6857,6 @@
     "oh?, huh? (expressing surprise or doubt)",
     "あれ？かぎがありません。",
     "Huh? My key isn't here.",
-    ""
-  ],
-  [
-    "mnn-14",
-    "turn-right-at-the-tr-43",
-    "信号を右へ曲がってください",
-    "しんごうをみぎへまがってください",
-    "turn right at the traffic light, please",
-    "次の信号を右へ曲がってください。",
-    "Please turn right at the next traffic light.",
     ""
   ],
   [
@@ -8108,16 +7988,6 @@
     "朝からずっとのどが痛いです。",
     "My throat has been sore all morning.",
     ""
-  ],
-  [
-    "mnn-17",
-    "my-hurts-have-a-pain-32",
-    "〜が痛いです",
-    "〜がいたいです",
-    "[my ~] hurts, have a pain in [~]",
-    "きのうから頭が痛いです。",
-    "I have had a headache since yesterday.",
-    "痛い (いたい) is an i-adjective meaning 'painful/sore'."
   ],
   [
     "mnn-17",
@@ -9298,16 +9168,6 @@
     "ミラーさん、久しぶりですね。お元気ですか。",
     "Mr. Miller, long time no see! How have you been?",
     "Greeting from 会話 (Conversation)."
-  ],
-  [
-    "mnn-21",
-    "how-about-drinking-o-38",
-    "〜でも飲みませんか",
-    "〜でものみませんか",
-    "How about drinking ~ (or something)?",
-    "よかったら、コーヒーでも飲みませんか。",
-    "If you'd like, how about having some coffee or something?",
-    "Polite invitation expression from 会話."
   ],
   [
     "mnn-21",
@@ -12651,16 +12511,6 @@
   ],
   [
     "mnn-30",
-    "and-so-on-41",
-    "〜とか、〜とか",
-    "〜とか、〜とか",
-    "~, ~, and so on",
-    "休みの日は本を読むとか、映画を見るとかしています。",
-    "On my days off, I do things like reading books and watching movies.",
-    "Lists representative examples."
-  ],
-  [
-    "mnn-30",
     "round-42",
     "丸い",
     "まるい",
@@ -13988,26 +13838,6 @@
     "ただいま授業中ですので、お静かに願います。",
     "Class is currently in session, so please keep quiet.",
     "Suffix indicating an ongoing state or activity."
-  ],
-  [
-    "mnn-33",
-    "what-kind-of-what-me-35",
-    "どういう〜",
-    "どういう〜",
-    "what kind of ~, what ~ (means)",
-    "この漢字はどういう意味ですか。",
-    "What does this kanji mean?",
-    ""
-  ],
-  [
-    "mnn-33",
-    "no-matter-how-even-i-36",
-    "いくら〜ても",
-    "いくら〜ても",
-    "no matter how ~, even if ~",
-    "いくら高くても、この記念の時計を買いたいです。",
-    "No matter how expensive it is, I want to buy this commemorative watch.",
-    "Used with the 〜ても conditional form."
   ],
   [
     "mnn-33",
@@ -15421,16 +15251,6 @@
   ],
   [
     "mnn-36",
-    "tsukatte-irassharun-desune-2ed",
-    "使っていらっしゃるんですね。",
-    "つかっていらっしゃるんですね。",
-    "So you use ~, do you? (respectful form of 使っているんですね)",
-    "毎日この辞書を使っていらっしゃるんですね。",
-    "So you use this dictionary every day, do you?",
-    "Respectful conversational expression combining いらっしゃる with んですね to show realization."
-  ],
-  [
-    "mnn-36",
     "mezurashii-36-2ed",
     "珍しい",
     "めずらしい",
@@ -15958,16 +15778,6 @@
     "映画を見て、そのあと友達と食事をしました。",
     "I watched a movie, and after that I had a meal with my friend.",
     "Time expression used in both spoken and written Japanese."
-  ],
-  [
-    "mnn-37",
-    "ippikimo-imasen-2ed",
-    "一匹もいません。",
-    "いっぴきもいません。",
-    "There is not a single (small animal).",
-    "猫を飼い始めてから、うちにねずみは一匹もいません。",
-    "Since we started keeping a cat, there is not a single mouse in the house.",
-    "Fixed negative expression using counter 匹 (for small animals) plus も and negative verb."
   ],
   [
     "mnn-38",
@@ -19301,16 +19111,6 @@
   ],
   [
     "mnn-44",
-    "mnn-44-v-mitaini-shite-kudasai-2ed",
-    "〜みたいにしてください。",
-    "〜みたいにしてください",
-    "Please make it like ~. / Please cut it like ~.",
-    "この写真みたいにしてください。",
-    "Please make it look like this photo.",
-    "Colloquial request pattern attaching みたいに to a noun, commonly used at a hair salon or shop."
-  ],
-  [
-    "mnn-44",
     "mnn-44-v-otsukaresama-deshita-2ed",
     "[どうも]お疲れさまでした。",
     "どうもおつかれさまでした",
@@ -20718,16 +20518,6 @@
     "この図書館はどなたでもご利用になれます。",
     "Anyone may use this library.",
     "Honorific expression corresponding to だれでも. Frequently seen in polite announcements and public signs."
-  ],
-  [
-    "mnn-49",
-    "mnn-49-v-to-iimasu-2ed",
-    "〜といいます",
-    "〜といいます",
-    "to be called ~, one's name is ~",
-    "はじめまして。山田といいます。",
-    "Nice to meet you. My name is Yamada.",
-    "Polite expression used to introduce names of people, places, or things. Humble equivalent is 〜と申します."
   ],
   [
     "mnn-49",

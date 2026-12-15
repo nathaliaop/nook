@@ -99,11 +99,6 @@
     "Muito prazer, eu sou Suzuki.",
     "Frase de abertura ao se apresentar."
   ],
-  "mnn-1-v-i-came-from-23": [
-    "Vim de ~.",
-    "Vim da Índia.",
-    "Usado para dizer de onde você veio."
-  ],
   "mnn-1-v-pleased-to-meet-you-24": [
     "Muito prazer. / Conto com a sua colaboração.",
     "Muito prazer em conhecê-lo(a).",
@@ -117,11 +112,6 @@
   "mnn-1-v-what-is-your-name-26": [
     "Qual é o seu nome?",
     "Com licença, qual é o seu nome?"
-  ],
-  "mnn-1-v-this-is-mr-ms-27": [
-    "Este(a) é o(a) Sr.(a) ~.",
-    "Este é o Sr. Kim.",
-    "Usado ao apresentar alguém."
   ],
   "mnn-1-v-united-states-u-s-a-28": [
     "Estados Unidos, EUA",
@@ -530,17 +520,9 @@
     "Bem-vindo(a)! O que está procurando?",
     "Saudação de atendentes de loja para clientes."
   ],
-  "mnn-3-v-please-show-me-40": [
-    "Por favor, me mostre [~].",
-    "Com licença, por favor, me mostre esse relógio."
-  ],
   "mnn-3-v-well-then-in-that-ca-41": [
     "então, bem, nesse caso",
     "Então, vou levar este."
-  ],
-  "mnn-3-v-give-me-please-i-ll--42": [
-    "Por favor, me dê [~]. / Vou levar [~].",
-    "Vou levar este vinho, por favor."
   ],
   "mnn-3-v-italy-43": [
     "Itália",
@@ -1472,10 +1454,6 @@
     "agora, daqui a pouco, a partir de agora",
     "Vou almoçar agora."
   ],
-  "mnn-7-v-what-a-nice-39": [
-    "Que lindo(a) [~]! / Que legal [~]!",
-    "Que gravata linda!"
-  ],
   "mnn-7-v-welcome-how-nice-of--40": [
     "Bem-vindo(a)! / Que bom que você veio!",
     "Bem-vindo(a)! Por favor, entre.",
@@ -1490,11 +1468,6 @@
     "Com licença. / Posso entrar? / Até logo.",
     "Com licença. Desculpe o incômodo.",
     "Usado ao entrar ou sair de um cômodo ou casa."
-  ],
-  "mnn-7-v-won-t-you-have-how-a-43": [
-    "Aceita [~]? / Que tal [~]?",
-    "Aceita um café?",
-    "Forma polida de oferecer comida ou bebida."
   ],
   "mnn-7-v-thank-you-for-the-fo-44": [
     "Obrigado(a) pela refeição. (antes de comer)",
@@ -1743,18 +1716,10 @@
     "Como está o trabalho? / Bem, vejamos, é corrido, mas interessante.",
     "Usado ao fazer uma pausa para pensar antes de responder."
   ],
-  "mnn-8-v-won-t-you-have-anoth-50": [
-    "Aceita mais uma xícara/copo de [~]?",
-    "Aceita mais uma xícara de café?"
-  ],
   "mnn-8-v-no-thank-you-51": [
     "[Não,] obrigado(a). / Já está ótimo.",
     "Não, obrigado(a). Já foi suficiente.",
     "Forma polida de recusar uma oferta."
-  ],
-  "mnn-8-v-it-s-already-isn-t-i-52": [
-    "Já é/são ~ [, não é?]",
-    "Ah, já são seis horas, né?"
   ],
   "mnn-8-v-it-s-almost-time-to--53": [
     "Já está na hora de eu ir. / Já vou indo.",
@@ -1987,10 +1952,6 @@
     "por quê",
     "Por que você faltou ontem?"
   ],
-  "mnn-9-v-please-lend-me-45": [
-    "Por favor, me empreste.",
-    "Com licença, por favor, me empresta esse livro."
-  ],
   "mnn-9-v-sure-certainly-all-r-46": [
     "Claro! / Pode sim! / Tudo bem.",
     "Posso pegar isto emprestado? / Sim, claro!"
@@ -2007,11 +1968,6 @@
     "Você não gostaria de vir conosco/comigo?",
     "Amanhã à noite, você não gostaria de vir conosco?",
     "Convite polido."
-  ],
-  "mnn-9-v-is-a-bit-difficult-50": [
-    "[~] fica um pouco difícil...",
-    "Sábado fica um pouco difícil...",
-    "Eufemismo suave usado para recusar um convite."
   ],
   "mnn-9-v-so-you-can-t-is-it-n-51": [
     "Não dá? / Não pode?",

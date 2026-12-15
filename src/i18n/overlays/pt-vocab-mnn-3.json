@@ -1024,11 +1024,6 @@
     "lanterna",
     "Deixo uma lanterna na escrivaninha para o caso de acabar a luz."
   ],
-  "mnn-30-v-and-so-on-41": [
-    "~ ou ~, coisas como ~ e ~",
-    "Nos dias de folga, fico lendo livros, vendo filmes e coisas assim.",
-    "Lista exemplos representativos."
-  ],
   "mnn-30-v-round-42": [
     "redondo",
     "Hoje à noite a lua redonda está linda demais.",
@@ -1631,15 +1626,6 @@
     "em ~, durante ~, no meio de ~",
     "Estamos em aula no momento, portanto pedimos silêncio.",
     "Sufixo que indica um estado ou atividade em andamento."
-  ],
-  "mnn-33-v-what-kind-of-what-me-35": [
-    "que tipo de ~, qual (significado)",
-    "Qual é o significado deste kanji?"
-  ],
-  "mnn-33-v-no-matter-how-even-i-36": [
-    "por mais que ~, mesmo que ~",
-    "Por mais caro que seja, quero comprar este relógio comemorativo.",
-    "Usado com a forma concessiva 〜ても."
   ],
   "mnn-33-v-not-anymore-no-longe-37": [
     "não ... mais, já não",
@@ -2446,11 +2432,6 @@
     "Os costumes do dia a dia são diferentes dependendo do país.",
     "Verbo intransitivo do Grupo I."
   ],
-  "mnn-36-v-tsukatte-irassharun-desune-2ed": [
-    "Usa 〜, não é? (expressão respeitosa de 使っているんですね)",
-    "O senhor usa este dicionário todos os dias, não é?",
-    "Expressão respeitosa de conversação que combina いらっしゃる com んですね."
-  ],
   "mnn-36-v-mezurashii-36-2ed": [
     "raro, incomum",
     "Ganhei um doce incomum de lembrança de viagem.",
@@ -2560,10 +2541,5 @@
     "após isso, depois disso, posteriormente",
     "Assisti a um filme e, depois disso, fui jantar com um amigo.",
     "Expressão de tempo usada tanto na fala quanto na escrita."
-  ],
-  "mnn-37-v-ippikimo-imasen-2ed": [
-    "Não há nenhum (animal pequeno).",
-    "Desde que começamos a criar um gato, não há nenhum rato em casa.",
-    "Expressão negativa fixa com o contador 匹 (para animais pequenos) mais も e verbo negativo."
   ]
 }

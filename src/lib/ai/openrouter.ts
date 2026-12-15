@@ -1262,8 +1262,12 @@ export async function extractDocItemsFromBlocks(params: {
       "You extract concise, high-signal language flashcards from raw class notes.",
       "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
       "ALWAYS output plain English meanings/explanations and verify canonical Japanese readings.",
-      "Return JSON: {\"items\": [{\"blockHash\": string, \"word\": string, \"reading\": string, \"meaning\": string, \"exampleSentence\": string, \"exampleEnglish\": string, \"askHint\": string}]}",
-      "Limit to at most 8 highest-value vocabulary or expression items. Skip headers, names, and homework meta-text.",
+      "Choose the right `exerciseType` for each item:",
+      "- Use `\"vocab\"` ONLY for standalone words or short fixed idioms (never for grammar formulas or sentence frames like `〜と伝えていただけませんか` or `bien que + subjonctif`).",
+      "- Use `\"cloze\"` for grammar formulas, verb/conjugation patterns, or sentence frames where filling in a blank drills the form (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`).",
+      "- Use `\"nuance\"` for grammar/register/usage contrasts or polite vs casual comparisons (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`).",
+      "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
+      "Limit to at most 8 highest-value items. Skip headers, names, and homework meta-text.",
     ].join(" "),
     user: JSON.stringify({
       language: params.language,
@@ -1273,21 +1277,97 @@ export async function extractDocItemsFromBlocks(params: {
   });
 
   const parsed = parseAiJson<{
-    items?: Array<{
-      blockHash?: string;
-      word?: string;
-      reading?: string;
-      meaning?: string;
-      exampleSentence?: string;
-      exampleEnglish?: string;
-      askHint?: string;
-    }>;
+    items?: Array<Record<string, unknown>>;
   }>(raw);
 
   const items: StudyItem[] = [];
   const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
   for (const [idx, entry] of rawItems.entries()) {
     if (!entry || typeof entry !== "object") continue;
+    const hash =
+      typeof entry.blockHash === "string" && entry.blockHash.trim()
+        ? entry.blockHash.trim()
+        : params.blocks[0].hash;
+    const askHint = typeof entry.askHint === "string" ? entry.askHint.trim() : "";
+    const kind =
+      entry.exerciseType === "cloze" || entry.exerciseType === "nuance"
+        ? entry.exerciseType
+        : "vocab";
+
+    if (kind === "cloze") {
+      const cue = typeof entry.cue === "string" ? entry.cue.trim() : "";
+      const before = typeof entry.before === "string" ? entry.before : "";
+      const after = typeof entry.after === "string" ? entry.after : "";
+      const baseVerb = typeof entry.baseVerb === "string" ? entry.baseVerb.trim() : "";
+      const answerDisplay =
+        typeof entry.answerDisplay === "string" ? entry.answerDisplay.trim() : "";
+      const explanation =
+        typeof entry.explanation === "string" ? entry.explanation.trim() : "";
+      const acceptedAnswers = Array.isArray(entry.acceptedAnswers)
+        ? entry.acceptedAnswers
+            .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            .map((v) => v.trim())
+        : [];
+      if (
+        !cue ||
+        (!before.trim() && !after.trim()) ||
+        !answerDisplay ||
+        acceptedAnswers.length === 0
+      ) {
+        continue;
+      }
+      items.push({
+        id: `doc-${params.docKind}-${hash}-${idx}`,
+        unitId: params.defaultUnitId,
+        language: params.language,
+        exerciseType: "cloze",
+        isQuickEligible: true,
+        sourceRef: `Google Docs (${params.docKind})`,
+        payload: {
+          cue,
+          before,
+          baseVerb,
+          after,
+          acceptedAnswers,
+          answerDisplay,
+          explanation: explanation || cue,
+          ...(askHint ? { askHint } : {}),
+        },
+      });
+      continue;
+    }
+
+    if (kind === "nuance") {
+      const prompt = typeof entry.prompt === "string" ? entry.prompt.trim() : "";
+      const rawOptions = Array.isArray(entry.options) ? entry.options : [];
+      const options = rawOptions
+        .filter((o): o is Record<string, unknown> => Boolean(o && typeof o === "object"))
+        .map((o) => ({
+          text: typeof o.text === "string" ? o.text.trim() : "",
+          correct: Boolean(o.correct),
+          explanation: typeof o.explanation === "string" ? o.explanation.trim() : "",
+        }))
+        .filter((o) => o.text.length > 0 && o.explanation.length > 0);
+      const correctCount = options.filter((o) => o.correct).length;
+      if (!prompt || options.length < 2 || correctCount !== 1) {
+        continue;
+      }
+      items.push({
+        id: `doc-${params.docKind}-${hash}-${idx}`,
+        unitId: params.defaultUnitId,
+        language: params.language,
+        exerciseType: "nuance",
+        isQuickEligible: true,
+        sourceRef: `Google Docs (${params.docKind})`,
+        payload: {
+          prompt,
+          options,
+          ...(askHint ? { askHint } : {}),
+        },
+      });
+      continue;
+    }
+
     const word = typeof entry.word === "string" ? entry.word.trim() : "";
     const meaning = typeof entry.meaning === "string" ? entry.meaning.trim() : "";
     if (!word || !meaning) continue;
@@ -1300,11 +1380,6 @@ export async function extractDocItemsFromBlocks(params: {
       typeof entry.exampleEnglish === "string" && entry.exampleEnglish.trim()
         ? entry.exampleEnglish.trim()
         : meaning;
-    const askHint = typeof entry.askHint === "string" ? entry.askHint.trim() : "";
-    const hash =
-      typeof entry.blockHash === "string" && entry.blockHash.trim()
-        ? entry.blockHash.trim()
-        : params.blocks[0].hash;
     items.push({
       id: `doc-${params.docKind}-${hash}-${idx}`,
       unitId: params.defaultUnitId,
