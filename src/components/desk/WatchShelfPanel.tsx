@@ -405,6 +405,7 @@ export function WatchShelfPanel() {
       video: WatchVideoItem,
       options?: { manualTranscript?: string }
     ): Promise<boolean> => {
+      const targetUserId = cloudUserIdRef.current;
       quizAbortMapRef.current.get(video.id)?.abort();
       const controller = new AbortController();
       quizAbortMapRef.current.set(video.id, controller);
@@ -430,7 +431,13 @@ export function WatchShelfPanel() {
             uiLocale: locale,
           }),
         });
-        if (controller.signal.aborted || !mountedRef.current) return false;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== targetUserId
+        ) {
+          return false;
+        }
         if (!res.ok) {
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
           return false;
@@ -441,7 +448,13 @@ export function WatchShelfPanel() {
           comprehension?: WatchVideoItem["comprehension"];
           keyPhrases?: WatchVideoItem["keyPhrases"];
         };
-        if (controller.signal.aborted || !mountedRef.current) return false;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== targetUserId
+        ) {
+          return false;
+        }
 
         if (
           data.status === "ready" &&
@@ -450,14 +463,17 @@ export function WatchShelfPanel() {
         ) {
           const current = customVideosRef.current.find((v) => v.id === video.id);
           if (current) {
-            addCustomVideo({
-              ...current,
-              comprehension: data.comprehension,
-              keyPhrases:
-                Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
-                  ? data.keyPhrases
-                  : current.keyPhrases,
-            });
+            addCustomVideo(
+              {
+                ...current,
+                comprehension: data.comprehension,
+                keyPhrases:
+                  Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
+                    ? data.keyPhrases
+                    : current.keyPhrases,
+              },
+              targetUserId
+            );
           }
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
           return Boolean(current);
@@ -474,7 +490,13 @@ export function WatchShelfPanel() {
         }));
         return false;
       } catch {
-        if (controller.signal.aborted || !mountedRef.current) return false;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== targetUserId
+        ) {
+          return false;
+        }
         setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
         return false;
       } finally {

@@ -448,6 +448,12 @@ export function EssaysPanel() {
     if (ownerUserId !== cloudUserIdRef.current) return;
     const clamped = clampToCharLimit(value, AI_INPUT_LIMITS.essayChars);
     const nowIso = new Date().toISOString();
+    if (options?.immediate) {
+      delete pendingCloudDraftsRef.current[targetLang];
+      if (!saveEssayDraft(targetLang, clamped.text, nowIso, ownerUserId)) {
+        return;
+      }
+    }
     const nowMs = Date.parse(nowIso);
     draftUpdatedAtRef.current[targetLang] = nowMs;
     draftsRef.current = { ...draftsRef.current, [targetLang]: clamped.text };
@@ -463,8 +469,6 @@ export function EssaysPanel() {
     }
 
     if (options?.immediate) {
-      delete pendingCloudDraftsRef.current[targetLang];
-      saveEssayDraft(targetLang, clamped.text, nowIso, ownerUserId);
       return;
     }
 
@@ -715,7 +719,7 @@ export function EssaysPanel() {
       ) {
         return;
       }
-      saveComposition(
+      const savedComp = saveComposition(
         {
           language: submitLang,
           prompt: submitPrompt,
@@ -724,6 +728,9 @@ export function EssaysPanel() {
         },
         submitUserId
       );
+      if (!savedComp) {
+        return;
+      }
       setLatestResult({
         language: submitLang,
         essayText: submittedText,
