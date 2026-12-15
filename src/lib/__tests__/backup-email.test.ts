@@ -239,7 +239,7 @@ describe("backup-email helpers", () => {
       reason: "Backup attachment is 5.4 MB gzipped (42.1 MB raw JSON), above the 5.0 MB email limit.",
     });
     expect(sizeAlert.html).toContain("cid:nook-icon");
-    expect(sizeAlert.html).toContain("MAX_BACKUP_EMAIL_BYTES");
+    expect(sizeAlert.html).toContain("18 MB");
     expect(sizeAlert.html).toContain("Ask nook");
 
     const emailAlert = buildBackupFailureAlertContent({

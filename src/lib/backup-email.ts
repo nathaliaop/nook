@@ -4,7 +4,7 @@ import { NOOK_EMAIL_ICON_BASE64 } from "@/lib/email-icon-base64";
 import { getLocalDayOfWeek } from "@/lib/doc-sync-schedule";
 import { NOOK_TIMEZONE } from "@/lib/fsrs";
 
-export const MAX_BACKUP_EMAIL_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
+export const MAX_BACKUP_EMAIL_BYTES = 18 * 1024 * 1024; // 18 MB raw/gzip cap (~24 MB after base64, safely under Gmail's 25 MB limit)
 
 export type BackupFailureKind = "too_large" | "email" | "cloud";
 
@@ -487,21 +487,19 @@ export function buildBackupFailureAlertContent(params: {
 
   if (kind === "too_large") {
     headline = isPt
-      ? "O backup semanal passou do limite de 5 MB por e-mail"
-      : "Weekly backup exceeded the 5 MB email limit";
+      ? "O backup semanal passou do limite de 18 MB por e-mail"
+      : "Weekly backup exceeded the 18 MB email limit";
     intro = isPt
-      ? "Mesmo compactado em gzip, o backup ficou grande demais para enviar por e-mail."
-      : "Even after gzip compression, your backup was too large to attach to an email.";
+      ? "Mesmo compactado em gzip, o backup ficou grande demais para caber no limite de 25 MB do Gmail."
+      : "Even after gzip compression, your backup was too large to fit inside Gmail’s 25 MB limit.";
     steps = isPt
       ? [
           "Baixe uma cópia local completa quando quiser em nook -> Configurações -> Backup -> Exportar (sem limite de tamanho).",
           "Para reduzir futuros backups por e-mail, remova conversas antigas do Ask nook ou histórias longas coladas.",
-          "Ou aumente MAX_BACKUP_EMAIL_BYTES em src/lib/backup-email.ts (o Gmail aceita até 25 MB).",
         ]
       : [
           "Download a full local copy anytime via nook -> Settings -> Backup -> Export (no size limit).",
           "To shrink future email backups, remove older Ask nook threads or large custom pasted stories.",
-          "Or raise MAX_BACKUP_EMAIL_BYTES in src/lib/backup-email.ts (Gmail supports up to 25 MB).",
         ];
     statusNote = isPt
       ? "Seu backup diário na nuvem foi salvo normalmente hoje."
