@@ -291,6 +291,8 @@ export function GardenCardStats() {
     let vocabRootedInFlightMax = 0;
     let hasSprintRootedInFlight = false;
     let hasVocabRootedInFlight = false;
+    let hasSprintUnrooted = false;
+    let hasVocabUnrooted = false;
     let sprintMasteredInFlightMax = 0;
     let vocabMasteredInFlightMax = 0;
     let hasSprintMasteredInFlight = false;
@@ -312,9 +314,12 @@ export function GardenCardStats() {
         continue;
       }
 
+      const reps = rev && !isUnseen ? Math.max(0, rev.fsrsCard?.reps ?? 0) : 0;
+      const lapses =
+        rev && !isUnseen
+          ? Math.max(0, Math.min(reps, rev.fsrsCard?.lapses ?? rev.lapseCount ?? 0))
+          : 0;
       if (rev && !isUnseen) {
-        const reps = Math.max(0, rev.fsrsCard?.reps ?? 0);
-        const lapses = Math.max(0, Math.min(reps, rev.fsrsCard?.lapses ?? rev.lapseCount ?? 0));
         totalReps += reps;
         totalLapses += lapses;
       }
@@ -346,6 +351,13 @@ export function GardenCardStats() {
 
       // Rooted (2x Right) remaining days
       if (rightCount < LESSON_ROOTED_THRESHOLD) {
+        // Keep the stage horizon on "mastered" if this card already reached rooted once
+        // (reps - lapses >= 2) and only dipped due to a lapse.
+        const everRooted = Math.max(0, reps - lapses) >= LESSON_ROOTED_THRESHOLD;
+        if (!everRooted) {
+          if (status === "sprint") hasSprintUnrooted = true;
+          else hasVocabUnrooted = true;
+        }
         const rootedRampAfterNext = rightCount === 1 ? 0 : 4;
         const rootedRemainingDays = daysUntilDue + rootedRampAfterNext;
         if (status === "sprint") {
@@ -393,7 +405,8 @@ export function GardenCardStats() {
       const targetUnreviewed = target === "sprint" ? stats.sprintUnreviewed : stats.vocabPrepUnreviewed;
       const targetSteps = target === "sprint" ? stats.sprintSteps : stats.vocabPrepSteps;
       const allRooted =
-        targetUnreviewed === 0 && (targetSteps[0] ?? 0) === 0 && (targetSteps[1] ?? 0) === 0;
+        targetUnreviewed === 0 &&
+        (target === "sprint" ? !hasSprintUnrooted : !hasVocabUnrooted);
       const milestone: "rooted" | "graduated" = allRooted ? "graduated" : "rooted";
       const inFlightMaxDays =
         milestone === "rooted"
