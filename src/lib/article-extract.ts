@@ -16,16 +16,6 @@ const BLOCKED_HOST_PATTERNS = [
   /\.local$/i,
   /\.internal$/i,
   /\.localhost$/i,
-  /^0\./,
-  /^127\./,
-  /^10\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  /^192\.168\./,
-  /^169\.254\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^\[?::\]?$/,
-  /^\[?::1\]?$/,
-  /^\[?::ffff:/i,
 ];
 
 const IPV4_OCTET_RE = /^\d{1,3}$/;
@@ -305,6 +295,23 @@ function stripHtmlComments(html: string): string {
   return out;
 }
 
+function findOpeningTagEnd(str: string, start: number): number {
+  let quote: string | null = null;
+  for (let i = start; i < str.length; i += 1) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
+}
+
 function stripNonContentTags(html: string): string {
   const lower = asciiLower(html);
   const missingCloseTags = new Set<string>();
@@ -325,16 +332,30 @@ function stripNonContentTags(html: string): string {
       }
     }
     const tagName = lower.slice(lt + 1, nameEnd);
-    if (
-      NON_CONTENT_TAGS.has(tagName) &&
-      !missingCloseTags.has(tagName) &&
-      isTagNameBoundary(lower[nameEnd])
-    ) {
+    if (NON_CONTENT_TAGS.has(tagName) && isTagNameBoundary(lower[nameEnd])) {
+      const openEnd = findOpeningTagEnd(lower, nameEnd);
+      if (openEnd < 0) {
+        pos = nameEnd;
+        continue;
+      }
+      const isSelfClosing =
+        lower[openEnd - 1] === "/" &&
+        (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
+      if (isSelfClosing) {
+        parts.push(html.slice(lastCopied, lt), " ");
+        pos = openEnd + 1;
+        lastCopied = pos;
+        continue;
+      }
+      if (missingCloseTags.has(tagName)) {
+        pos = openEnd + 1;
+        continue;
+      }
       const closeTag = `</${tagName}>`;
-      const closeIdx = lower.indexOf(closeTag, nameEnd);
+      const closeIdx = lower.indexOf(closeTag, openEnd + 1);
       if (closeIdx < 0) {
         missingCloseTags.add(tagName);
-        pos = nameEnd;
+        pos = openEnd + 1;
       } else {
         parts.push(html.slice(lastCopied, lt), " ");
         pos = closeIdx + closeTag.length;

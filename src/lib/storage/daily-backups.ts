@@ -69,46 +69,73 @@ function matchesUserScope(record: DailyBackupRecord, userId?: string | null): bo
   return record.userId === userId;
 }
 
-function preserveCompleteAskLogs(
+function preserveSameDayCloudExtras(
   incoming: DailyBackupRecord,
   existing: DailyBackupRecord | undefined,
   scopedUserId: string | null | undefined
 ): DailyBackupRecord {
-  if (
-    !existing ||
-    incoming.payload.askLogsComplete !== false ||
-    existing.payload.askLogsComplete !== true ||
-    !matchesUserScope(existing, scopedUserId)
-  ) {
+  if (!existing || !matchesUserScope(existing, scopedUserId)) {
     return incoming;
   }
-  const existingLogs = existing.payload.state.settings.askLogs ?? [];
-  const incomingLogs = incoming.payload.state.settings.askLogs ?? [];
-  if (existingLogs.length === 0) return incoming;
-  const byId = new Map(existingLogs.map((entry) => [entry.id, entry]));
-  for (const entry of incomingLogs) {
-    const prev = byId.get(entry.id);
-    if (!prev || entry.updatedAt >= prev.updatedAt) {
-      byId.set(entry.id, entry);
+
+  let nextPayload = incoming.payload;
+  let changed = false;
+
+  if (
+    nextPayload.docSyncCursors === undefined &&
+    existing.payload.docSyncCursors !== undefined
+  ) {
+    nextPayload = {
+      ...nextPayload,
+      docSyncCursors: existing.payload.docSyncCursors,
+    };
+    changed = true;
+  }
+
+  if (
+    nextPayload.koreaderCards === undefined &&
+    existing.payload.koreaderCards !== undefined
+  ) {
+    nextPayload = {
+      ...nextPayload,
+      koreaderCards: existing.payload.koreaderCards,
+    };
+    changed = true;
+  }
+
+  if (
+    nextPayload.askLogsComplete === false &&
+    existing.payload.askLogsComplete === true
+  ) {
+    const existingLogs = existing.payload.state.settings.askLogs ?? [];
+    const incomingLogs = nextPayload.state.settings.askLogs ?? [];
+    if (existingLogs.length > 0) {
+      const byId = new Map(existingLogs.map((entry) => [entry.id, entry]));
+      for (const entry of incomingLogs) {
+        const prev = byId.get(entry.id);
+        if (!prev || entry.updatedAt >= prev.updatedAt) {
+          byId.set(entry.id, entry);
+        }
+      }
+      const mergedLogs = Array.from(byId.values()).sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt)
+      );
+      nextPayload = {
+        ...nextPayload,
+        askLogsComplete: true,
+        state: {
+          ...nextPayload.state,
+          settings: {
+            ...nextPayload.state.settings,
+            askLogs: mergedLogs,
+          },
+        },
+      };
+      changed = true;
     }
   }
-  const mergedLogs = Array.from(byId.values()).sort((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt)
-  );
-  return {
-    ...incoming,
-    payload: {
-      ...incoming.payload,
-      askLogsComplete: true,
-      state: {
-        ...incoming.payload.state,
-        settings: {
-          ...incoming.payload.state.settings,
-          askLogs: mergedLogs,
-        },
-      },
-    },
-  };
+
+  return changed ? { ...incoming, payload: nextPayload } : incoming;
 }
 
 /**
@@ -142,7 +169,7 @@ export async function saveDailyBackupSnapshot(
   };
 
   if (!hasIndexedDb()) {
-    const record = preserveCompleteAskLogs(baseRecord, memorySnapshots.get(date), scopedUserId);
+    const record = preserveSameDayCloudExtras(baseRecord, memorySnapshots.get(date), scopedUserId);
     if (scopedUserId !== undefined) {
       for (const [key, existing] of memorySnapshots.entries()) {
         if (!matchesUserScope(existing, scopedUserId)) {
@@ -168,7 +195,7 @@ export async function saveDailyBackupSnapshot(
       allReq.onsuccess = () => {
         const rows = (allReq.result as DailyBackupRecord[]) ?? [];
         const existingToday = rows.find((row) => row.date === date);
-        savedRecord = preserveCompleteAskLogs(baseRecord, existingToday, scopedUserId);
+        savedRecord = preserveSameDayCloudExtras(baseRecord, existingToday, scopedUserId);
         store.put(savedRecord);
         const keptDates: string[] = [date];
         for (const row of rows) {

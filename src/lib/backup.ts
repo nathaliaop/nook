@@ -400,7 +400,18 @@ export function parseBackupPayload(
   const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
-  const askLogs = sanitizeAskLogs(rawSettings.askLogs);
+  const normalizedRawAskLogs = Array.isArray(rawSettings.askLogs)
+    ? rawSettings.askLogs.map((entry) =>
+        isRecord(entry)
+          ? {
+              ...entry,
+              createdAt: parseValidTimestamp(entry.createdAt) ?? exportedAt,
+              updatedAt: parseValidTimestamp(entry.updatedAt) ?? exportedAt,
+            }
+          : entry
+      )
+    : rawSettings.askLogs;
+  const askLogs = sanitizeAskLogs(normalizedRawAskLogs);
   const deletedItemIds = sanitizeDeletedItemIds(rawSettings.deletedItemIds);
 
   const settings: UserSettings = {
