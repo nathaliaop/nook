@@ -311,17 +311,19 @@ export default function LessonsPage() {
           </Link>
         )}
 
-        <Link
-          href="/extra-cards"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3.5 transition-colors hover:border-[var(--nook-border-strong)]"
-        >
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {isPt ? "Cartões extras" : "Extra cards"}
-          </span>
-          <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
-            {`${savedWordsCount} →`}
-          </span>
-        </Link>
+        {(isAdmin || savedWordsCount > 0) && (
+          <Link
+            href="/extra-cards"
+            className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3.5 transition-colors hover:border-[var(--nook-border-strong)]"
+          >
+            <span className="text-sm font-medium text-[var(--nook-ink)]">
+              {isPt ? "Cartões extras" : "Extra cards"}
+            </span>
+            <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
+              {`${savedWordsCount} →`}
+            </span>
+          </Link>
+        )}
       </div>
 
       {/* Pure textbook cards */}

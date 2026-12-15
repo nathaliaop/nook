@@ -4,22 +4,32 @@ import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
+import { OrchardPotSvg, OrchardSpecimenSvg } from "@/components/garden/OrchardArt";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
 } from "@/lib/garden";
-import type { BotanicalSpeciesId } from "@/types/nook";
+import {
+  getEnabledOrchardLanguages,
+  getOrchardPlant,
+  getOrchardSpeciesByLanguage,
+  getOrchardSpeciesName,
+  MAX_ORCHARD_STAGE,
+} from "@/lib/orchard";
+import type { BotanicalSpeciesId, OrchardSpeciesId } from "@/types/nook";
 
 export function ActiveBloomModal() {
   const {
     state,
     studiedLanguages,
     hydrated,
+    isAdmin,
     dayCompleteVisible,
     pendingSpecialBlooms,
     dismissDayCompleteAndPlant,
+    harvestOrchardFruit,
   } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
@@ -32,13 +42,30 @@ export function ActiveBloomModal() {
     [state.gardenActive, studiedLanguages]
   );
 
+  const readyOrchardPlants = useMemo(() => {
+    const langs = getEnabledOrchardLanguages({
+      isAdmin,
+      koreaderSync: state.settings.koreaderSync,
+      orchard: state.settings.orchard,
+    });
+    return langs
+      .map((lang) => getOrchardPlant(state.settings.orchard, lang))
+      .filter((p) => p.stage >= MAX_ORCHARD_STAGE);
+  }, [isAdmin, state.settings.koreaderSync, state.settings.orchard]);
+
   const bloomSignature = bloomingPlants
+    .map((p) => `${p.language}:${p.speciesId}`)
+    .join("|");
+  const orchardSignature = readyOrchardPlants
     .map((p) => `${p.language}:${p.speciesId}`)
     .join("|");
 
   const [snoozedSignature, setSnoozedSignature] = useState<string | null>(null);
+  const [snoozedOrchardSignature, setSnoozedOrchardSignature] = useState<string | null>(null);
   const [pickedJp, setPickedJp] = useState<BotanicalSpeciesId | null>(null);
   const [pickedFr, setPickedFr] = useState<BotanicalSpeciesId | null>(null);
+  const [pickedPtFruit, setPickedPtFruit] = useState<OrchardSpeciesId | null>(null);
+  const [pickedEnFruit, setPickedEnFruit] = useState<OrchardSpeciesId | null>(null);
 
   const jpBloom = bloomingPlants.find((p) => p.language === "JP");
   const frBloom = bloomingPlants.find((p) => p.language === "FR");
@@ -52,32 +79,208 @@ export function ActiveBloomModal() {
     [frBloom?.speciesId]
   );
 
-  const isVisible =
+  const isGardenVisible =
     hydrated &&
     !dayCompleteVisible &&
     bloomingPlants.length > 0 &&
     pendingSpecialBlooms.length === 0 &&
     snoozedSignature !== bloomSignature;
 
+  const isOrchardVisible =
+    hydrated &&
+    !dayCompleteVisible &&
+    !isGardenVisible &&
+    pendingSpecialBlooms.length === 0 &&
+    readyOrchardPlants.length > 0 &&
+    snoozedOrchardSignature !== orchardSignature;
+
   useEffect(() => {
     const onOpenPicker = () => setSnoozedSignature(null);
+    const onOpenOrchardPicker = () => setSnoozedOrchardSignature(null);
     window.addEventListener("nook:open-bloom-picker", onOpenPicker);
-    return () => window.removeEventListener("nook:open-bloom-picker", onOpenPicker);
+    window.addEventListener("nook:open-orchard-picker", onOpenOrchardPicker);
+    return () => {
+      window.removeEventListener("nook:open-bloom-picker", onOpenPicker);
+      window.removeEventListener("nook:open-orchard-picker", onOpenOrchardPicker);
+    };
   }, []);
 
   useEffect(() => {
-    if (!isVisible) return;
+    if (!isGardenVisible && !isOrchardVisible) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        setSnoozedSignature(bloomSignature);
+        if (isGardenVisible) {
+          setSnoozedSignature(bloomSignature);
+        } else if (isOrchardVisible) {
+          setSnoozedOrchardSignature(orchardSignature);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [bloomSignature, isVisible]);
+  }, [bloomSignature, orchardSignature, isGardenVisible, isOrchardVisible]);
 
-  if (!isVisible) return null;
+  if (!isGardenVisible && !isOrchardVisible) return null;
+
+  if (isOrchardVisible) {
+    const ptFruit = readyOrchardPlants.find((p) => p.language === "PT");
+    const enFruit = readyOrchardPlants.find((p) => p.language === "EN");
+    const ptChoices = getOrchardSpeciesByLanguage("PT");
+    const enChoices = getOrchardSpeciesByLanguage("EN");
+    const selectedPt =
+      ptFruit && pickedPtFruit && ptChoices.some((s) => s.id === pickedPtFruit)
+        ? pickedPtFruit
+        : null;
+    const selectedEn =
+      enFruit && pickedEnFruit && enChoices.some((s) => s.id === pickedEnFruit)
+        ? pickedEnFruit
+        : null;
+    const canPlantFruits =
+      (!ptFruit || selectedPt !== null) && (!enFruit || selectedEn !== null);
+
+    const getFruitName = (id: OrchardSpeciesId) => getOrchardSpeciesName(id, locale, 1);
+    const joinWord = isPt ? " e " : " and ";
+    const fruitHeadlineNames =
+      readyOrchardPlants.length === 2
+        ? `${getFruitName(readyOrchardPlants[0].speciesId)}${joinWord}${getFruitName(readyOrchardPlants[1].speciesId)}`
+        : getFruitName(readyOrchardPlants[0].speciesId);
+
+    const handleConfirmOrchardPlant = () => {
+      if (!canPlantFruits) return;
+      if (ptFruit && selectedPt) {
+        harvestOrchardFruit("PT", selectedPt);
+      }
+      if (enFruit && selectedEn) {
+        harvestOrchardFruit("EN", selectedEn);
+      }
+      setPickedPtFruit(null);
+      setPickedEnFruit(null);
+      setSnoozedOrchardSignature(null);
+    };
+
+    const renderFruitRow = (
+      label: string,
+      choices: ReturnType<typeof getOrchardSpeciesByLanguage>,
+      selected: OrchardSpeciesId | null,
+      onSelect: (id: OrchardSpeciesId) => void
+    ) => (
+      <div className="space-y-2 text-left">
+        <div className="text-xs font-medium text-[var(--nook-ink-muted)]">{label}</div>
+        <div className="grid grid-cols-2 gap-2.5">
+          {choices.map((species) => {
+            const active = selected === species.id;
+            return (
+              <button
+                key={species.id}
+                type="button"
+                onClick={() => onSelect(species.id)}
+                className={`flex flex-col items-center gap-1 rounded-xl border p-2.5 text-center transition-colors ${
+                  active
+                    ? "border-[var(--nook-accent)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                <OrchardPotSvg speciesId={species.id} stage={4} className="h-10 w-10" />
+                <span className="line-clamp-2 text-[11px] font-medium leading-tight">
+                  {getFruitName(species.id)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="orchard-harvest-title"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+        onClick={() => setSnoozedOrchardSignature(orchardSignature)}
+      >
+        <div
+          className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl sm:p-6"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="space-y-1">
+            <div className="text-xs font-medium text-[var(--nook-accent)]">
+              {isPt ? "Colheita" : "Harvest"}
+            </div>
+            <h2
+              id="orchard-harvest-title"
+              className="text-base font-semibold text-[var(--nook-ink)] sm:text-lg"
+            >
+              {isPt
+                ? `${fruitHeadlineNames} pronta para colher`
+                : `Your ${fruitHeadlineNames} is ready to harvest`}
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {isPt
+                ? "Adicionada ao seu pomar. Escolha a próxima fruta para plantar."
+                : "Added to your orchard. Pick a fresh fruit to plant next."}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-6">
+            {readyOrchardPlants.map((plant) => (
+              <div key={plant.language} className="flex flex-col items-center gap-1">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                  <OrchardSpecimenSvg
+                    speciesId={plant.speciesId}
+                    tier={1}
+                    className="h-16 w-16"
+                  />
+                </div>
+                <span className="text-xs font-medium text-[var(--nook-accent)]">
+                  {getFruitName(plant.speciesId)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {ptFruit &&
+              renderFruitRow(
+                isPt ? "Próxima fruta (PT)" : "Next Portuguese fruit",
+                ptChoices,
+                selectedPt,
+                setPickedPtFruit
+              )}
+            {enFruit &&
+              renderFruitRow(
+                isPt ? "Próxima fruta (EN)" : "Next English fruit",
+                enChoices,
+                selectedEn,
+                setPickedEnFruit
+              )}
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setSnoozedOrchardSignature(orchardSignature)}
+                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              >
+                {isPt ? "Mais tarde" : "Later"}
+              </button>
+              <button
+                type="button"
+                disabled={!canPlantFruits}
+                onClick={handleConfirmOrchardPlant}
+                className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition-opacity ${
+                  canPlantFruits
+                    ? "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] hover:opacity-90"
+                    : "cursor-not-allowed border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-subtle)] opacity-60"
+                }`}
+              >
+                {t.study.celebration.plant}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const needsJpPick = Boolean(jpBloom);
   const needsFrPick = Boolean(frBloom);

@@ -563,6 +563,7 @@ export function GradedReaderView({
     toggleReadingChapterCompleted,
     addCustomVocabItem,
     removeCustomVocabItem,
+    isAdmin,
   } = useNook();
   const { t, locale } = useMessages();
   const [ptReadingReady, setPtReadingReady] = useState(
@@ -2013,6 +2014,14 @@ export function GradedReaderView({
                         {levelBadge}
                       </div>
                     );
+                  }
+
+                  if (!isAdmin) {
+                    return levelBadge ? (
+                      <div className="mt-2 flex items-center justify-end border-t border-[var(--nook-border)] pt-2">
+                        {levelBadge}
+                      </div>
+                    ) : null;
                   }
 
                   return (
