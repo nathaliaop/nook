@@ -555,6 +555,8 @@ interface OpenRouterAskResponse {
       role?: string;
       content?: string | null;
       tool_calls?: OpenRouterToolCall[];
+      reasoning_details?: unknown;
+      reasoning?: unknown;
     };
   }>;
 }
@@ -669,8 +671,10 @@ async function callOpenRouterAskWithTools(params: {
 
       if (!creditsIssue && res.status !== 401) {
         // If a provider rejects tool calling on multimodal audio (HTTP 400),
-        // retry cleanly once without tools and with the compact syllabus appended.
-        if (res.status === 400 && opts.toolMode !== "omit") {
+        // retry cleanly once without tools and with the compact syllabus appended
+        // (skip if messages already contain role:"tool" turns, which require Turn 2 recovery).
+        const hasToolRole = messages.some((m) => m.role === "tool");
+        if (res.status === 400 && opts.toolMode !== "omit" && !hasToolRole) {
           const fallbackMessages = messages.map((m, idx) =>
             idx === 0 && typeof m.content === "string"
               ? {
@@ -805,26 +809,38 @@ async function callOpenRouterAskWithTools(params: {
       role: "assistant",
       content: msg1?.content ?? null,
       tool_calls: toolCalls,
+      ...(msg1?.reasoning_details !== undefined
+        ? { reasoning_details: msg1.reasoning_details }
+        : {}),
+      ...(msg1?.reasoning !== undefined ? { reasoning: msg1.reasoning } : {}),
     },
     ...toolMessages,
   ];
 
-  const turn2 = await sendRequest(turn2Messages, {
-    toolMode: "none",
-    jsonFormat: Boolean(params.expectJsonFinal),
-  });
-  const data2 = (await turn2.res.json()) as OpenRouterAskResponse;
-  void recordAiUsageEvent({
-    surface: "ask",
-    source: params.source,
-    model: data2.model ?? turn2.model,
-    usage: data2.usage,
-  });
+  try {
+    const turn2 = await sendRequest(turn2Messages, {
+      toolMode: "none",
+      jsonFormat: Boolean(params.expectJsonFinal),
+    });
+    const data2 = (await turn2.res.json()) as OpenRouterAskResponse;
+    void recordAiUsageEvent({
+      surface: "ask",
+      source: params.source,
+      model: data2.model ?? turn2.model,
+      usage: data2.usage,
+    });
 
-  const turn2Content = (data2.choices?.[0]?.message?.content ?? "").trim();
-  if (turn2Content) return turn2Content;
+    const turn2Content = (data2.choices?.[0]?.message?.content ?? "").trim();
+    if (turn2Content) return turn2Content;
+  } catch (err) {
+    if (err instanceof AiUpstreamError && (err.isCreditsError || err.status === 401)) {
+      throw err;
+    }
+    // Some providers (e.g., Gemini 3.x strict thought-signature checks) reject Turn 2 role:"tool"
+    // replies with HTTP 400. Recover cleanly below by folding the syllabus output into plain context.
+  }
 
-  // Some providers return an empty content string after role:"tool" turns.
+  // Some providers reject or return empty content after role:"tool" turns.
   // Retry once with the syllabus tool output folded directly into the system prompt.
   const inlinedToolContext = toolMessages
     .map((m) => (typeof m.content === "string" ? m.content : ""))

@@ -520,4 +520,86 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(retryMessages.some((m) => m.role === "tool")).toBe(false);
     expect(retryMessages[0].content).toContain("Curriculum syllabus lookup result");
   });
+
+  it("recovers via plain-context retry when Turn 2 rejects role:tool with HTTP 400", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    const bodies: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        bodies.push(parsed);
+        if (bodies.length === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    role: "assistant",
+                    content: null,
+                    reasoning_details: [{ type: "reasoning.encrypted", data: "sig-123" }],
+                    tool_calls: [
+                      {
+                        id: "call_sig",
+                        type: "function",
+                        function: {
+                          name: "lookup_curriculum_syllabus",
+                          arguments: JSON.stringify({ language: "FR", query: "conditionnel" }),
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Reject any request that includes role:"tool" with HTTP 400
+        const msgs = (parsed.messages as Array<{ role: string }>) ?? [];
+        if (msgs.some((m) => m.role === "tool")) {
+          return new Response(
+            JSON.stringify({ error: { message: "Invalid thought signature on tool turn" } }),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: "Conditionnel passé is covered in Défi 3 U9.",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const answer = await askNookTutor({
+      language: "FR",
+      cardContext: "Défi 3 U6",
+      question: "Where is conditionnel passé taught?",
+      weakSpots: [],
+      uiLocale: "en",
+    });
+
+    expect(answer).toContain("Défi 3 U9");
+    // Turn 2 forwarded reasoning_details from Turn 1
+    const turn2Msgs = bodies[1].messages as Array<Record<string, unknown>>;
+    const turn2Assistant = turn2Msgs.find((m) => m.role === "assistant");
+    expect(turn2Assistant?.reasoning_details).toEqual([
+      { type: "reasoning.encrypted", data: "sig-123" },
+    ]);
+    // Final recovery request omitted tools and folded syllabus result into system prompt
+    const lastBody = bodies[bodies.length - 1];
+    expect(lastBody.tools).toBeUndefined();
+    const lastMsgs = lastBody.messages as Array<{ role: string; content: string }>;
+    expect(lastMsgs.some((m) => m.role === "tool")).toBe(false);
+    expect(lastMsgs[0].content).toContain("Curriculum syllabus lookup result");
+  });
 });
