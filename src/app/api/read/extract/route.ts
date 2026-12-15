@@ -51,22 +51,21 @@ interface PinnedAddress {
   family: 4 | 6;
 }
 
-async function resolvePinnedPublicIp(url: URL): Promise<PinnedAddress | null> {
+async function resolvePinnedPublicIps(url: URL): Promise<PinnedAddress[] | null> {
   const host = url.hostname.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
   if (!host) return null;
   const literalFamily = isIP(host);
   if (literalFamily === 4 || literalFamily === 6) {
-    return isBlockedIpAddress(host) ? null : { address: host, family: literalFamily };
+    return isBlockedIpAddress(host) ? null : [{ address: host, family: literalFamily }];
   }
   try {
     const records = await dnsLookup(host, { all: true, verbatim: true });
     if (!Array.isArray(records) || records.length === 0) return null;
     if (!records.every((rec) => !isBlockedIpAddress(rec.address))) return null;
-    const first = records[0];
-    return {
-      address: first.address,
-      family: first.family === 6 ? 6 : 4,
-    };
+    return records.map((rec) => ({
+      address: rec.address,
+      family: rec.family === 6 ? 6 : 4,
+    }));
   } catch {
     return null;
   }
@@ -80,7 +79,7 @@ function getHeaderString(res: IncomingMessage, name: string): string {
 
 function requestWithPinnedIp(
   url: URL,
-  pinned: PinnedAddress,
+  pinned: PinnedAddress[],
   signal: AbortSignal
 ): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
@@ -89,9 +88,9 @@ function requestWithPinnedIp(
     const rawHost = url.hostname.replace(/^\[|\]$/g, "");
     const pinnedLookup: http.ClientRequestArgs["lookup"] = (_hostname, options, cb) => {
       if (typeof options === "object" && options?.all) {
-        cb(null, [{ address: pinned.address, family: pinned.family }]);
+        cb(null, pinned);
       } else {
-        cb(null, pinned.address, pinned.family);
+        cb(null, pinned[0].address, pinned[0].family);
       }
     };
     const req = transport.request(
@@ -272,8 +271,8 @@ export async function POST(req: Request) {
     let res: IncomingMessage | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      const pinned = await resolvePinnedPublicIp(currentUrl);
-      if (!pinned) {
+      const pinned = await resolvePinnedPublicIps(currentUrl);
+      if (!pinned || pinned.length === 0) {
         return NextResponse.json(
           {
             error: isPt

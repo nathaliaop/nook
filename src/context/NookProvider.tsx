@@ -318,10 +318,16 @@ function seedInactiveWeakSpotsForMaintenance(
   const updated: ReviewState[] = [];
   for (const item of items) {
     if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) continue;
-    const rev = reviewStates[item.id];
+    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     if (!rev || rev.weakSpot !== undefined || rev.lapseCount <= 0) continue;
-    const prevStatus = prevDefiMap.get(item.id) ?? prevUnitStates[item.unitId] ?? "locked";
-    const nextStatus = nextDefiMap.get(item.id) ?? nextUnitStates[item.unitId] ?? "locked";
+    const prevUnit = Object.hasOwn(prevUnitStates, item.unitId)
+      ? prevUnitStates[item.unitId]
+      : undefined;
+    const nextUnit = Object.hasOwn(nextUnitStates, item.unitId)
+      ? nextUnitStates[item.unitId]
+      : undefined;
+    const prevStatus = prevDefiMap.get(item.id) ?? prevUnit ?? "locked";
+    const nextStatus = nextDefiMap.get(item.id) ?? nextUnit ?? "locked";
     if ((prevStatus === "sprint" || prevStatus === "vocab_prep") && nextStatus === "maintenance") {
       if (!nextReviews) nextReviews = { ...reviewStates };
       const seeded: ReviewState = {
@@ -678,6 +684,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const restoringBackupRef = useRef(false);
   const restoreEpochRef = useRef(0);
   const [backupExtrasVersion, setBackupExtrasVersion] = useState(0);
+  const [restoreCompletedVersion, setRestoreCompletedVersion] = useState(0);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
@@ -827,6 +834,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const isAdminRef = useRef(isAdmin);
   const adminBirthdayRef = useRef<BirthdayMonthDay | null>(adminBirthday);
   const signingOutRef = useRef(false);
+  const signOutSeqRef = useRef(0);
   const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
 
   const resetAccountScopedState = useCallback(
@@ -841,6 +849,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       koreaderCardsLoadedForUserRef.current = null;
       restoringBackupRef.current = false;
       restoreEpochRef.current += 1;
+      setHasLocalCache(false);
       const freshState = buildDefaultState(new Date());
       const freshReading: ReadingProgressState = {
         completedIds: [],
@@ -930,37 +939,59 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const expectedUserId = cloudUser?.id ?? null;
-    if (expectedUserId) {
+    if (!expectedUserId) {
+      // requireAllowedAiUser() is fail-closed when signed out; do not call /api/ai/status
+      // while signOut() may still be clearing auth cookies in-flight.
       queueMicrotask(() => {
-        if (cancelled || cloudUserRef.current?.id !== expectedUserId) return;
+        if (cancelled || cloudUserRef.current?.id) return;
+        isAdminRef.current = false;
+        adminBirthdayRef.current = null;
+        setAiAllowed(false);
+        setIsAdmin(false);
+        setAdminBirthday(null);
+        setDocsSyncAvailable(false);
+        setWeeklyDocSyncEligible(false);
+        setAiStatusLoaded(true);
         try {
-          const cachedRaw = window.localStorage.getItem("nook_ai_status_cache_v1");
-          if (cachedRaw) {
-            const cached = JSON.parse(cachedRaw) as {
-              userId?: string;
-              allowed?: boolean;
-              isAdmin?: boolean;
-              docsSyncAvailable?: boolean;
-              weeklyDocSyncEligible?: boolean;
-              birthday?: { month?: unknown; day?: unknown } | null;
-            };
-            if (cached.userId === expectedUserId && typeof cached.allowed === "boolean") {
-              setAiAllowed(cached.allowed);
-              setIsAdmin(Boolean(cached.isAdmin));
-              setAdminBirthday(
-                cached.isAdmin && cached.birthday
-                  ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
-                  : null
-              );
-              setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
-              setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
-            }
-          }
+          window.localStorage.removeItem("nook_ai_status_cache_v1");
         } catch {
-          // Ignore storage read errors
+          // Ignore storage write errors
         }
       });
+      return () => {
+        cancelled = true;
+      };
     }
+
+    queueMicrotask(() => {
+      if (cancelled || signingOutRef.current || cloudUserRef.current?.id !== expectedUserId) return;
+      try {
+        const cachedRaw = window.localStorage.getItem("nook_ai_status_cache_v1");
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as {
+            userId?: string;
+            allowed?: boolean;
+            isAdmin?: boolean;
+            docsSyncAvailable?: boolean;
+            weeklyDocSyncEligible?: boolean;
+            birthday?: { month?: unknown; day?: unknown } | null;
+          };
+          if (cached.userId === expectedUserId && typeof cached.allowed === "boolean") {
+            setAiAllowed(cached.allowed);
+            setIsAdmin(Boolean(cached.isAdmin));
+            setAdminBirthday(
+              cached.isAdmin && cached.birthday
+                ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
+                : null
+            );
+            setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
+            setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    });
 
     void fetch("/api/ai/status", { cache: "no-store" })
       .then((res) =>
@@ -982,7 +1013,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           weeklyDocSyncEligible?: boolean;
           birthday?: { month?: unknown; day?: unknown } | null;
         }) => {
-          if (cancelled || (cloudUserRef.current?.id ?? null) !== expectedUserId) return;
+          if (
+            cancelled ||
+            signingOutRef.current ||
+            (cloudUserRef.current?.id ?? null) !== expectedUserId
+          ) {
+            return;
+          }
           const nextIsAdmin = Boolean(data.isAdmin);
           const nextBirthday =
             nextIsAdmin && data.birthday
@@ -1003,10 +1040,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
           setAiStatusLoaded(true);
           try {
-            if (expectedUserId && cloudUserRef.current?.id === expectedUserId) {
+            if (cloudUserRef.current?.id === expectedUserId) {
               window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
-            } else if (!cloudUserRef.current?.id) {
-              window.localStorage.removeItem("nook_ai_status_cache_v1");
             }
           } catch {
             // Ignore storage write errors
@@ -1014,7 +1049,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       )
       .catch(() => {
-        if (cancelled || (cloudUserRef.current?.id ?? null) !== expectedUserId) return;
+        if (
+          cancelled ||
+          signingOutRef.current ||
+          (cloudUserRef.current?.id ?? null) !== expectedUserId
+        ) {
+          return;
+        }
         setAiStatusLoaded(true);
       });
     return () => {
@@ -1649,9 +1690,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
           const prevUserId = cloudUserRef.current?.id ?? null;
           const switchedAccount = Boolean(prevUserId && prevUserId !== info.id);
+          const isNewSessionUser = prevUserId !== info.id;
           if (switchedAccount) {
             localMutationEpochRef.current += 1;
             resetAccountScopedState();
+          }
+          if (isNewSessionUser) {
+            setCloudSyncReady(false);
           }
           writeCachedCloudUser(info);
           setCloudUser(info);
@@ -1659,8 +1704,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           if (switchedAccount) {
             scheduleAccountIndexedDbCleanup(info.id, true);
           }
+          const syncAuthEpoch = authEpochRef.current;
           void syncDownForUser(client, info).finally(() => {
-            if (active) setCloudSyncReady(true);
+            if (active && authEpochRef.current === syncAuthEpoch) setCloudSyncReady(true);
           });
           return;
         }
@@ -1722,16 +1768,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session?.user) {
-        authEpochRef.current += 1;
+        signingOutRef.current = false;
+        const syncAuthEpoch = ++authEpochRef.current;
         const info: CloudUserInfo = {
           id: session.user.id,
           email: session.user.email ?? null,
         };
         const prevUserId = cloudUserRef.current?.id ?? null;
         const switchedAccount = Boolean(prevUserId && prevUserId !== info.id);
+        const isNewSessionUser = prevUserId !== info.id;
         if (switchedAccount) {
           localMutationEpochRef.current += 1;
           resetAccountScopedState();
+        }
+        if (isNewSessionUser) {
+          setCloudSyncReady(false);
         }
         writeCachedCloudUser(info);
         setCloudUser(info);
@@ -1740,7 +1791,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           scheduleAccountIndexedDbCleanup(info.id, true);
         }
         void syncDownForUser(client, info).finally(() => {
-          if (active) setCloudSyncReady(true);
+          if (active && authEpochRef.current === syncAuthEpoch) setCloudSyncReady(true);
         });
       } else {
         const offline = typeof navigator !== "undefined" && !navigator.onLine;
@@ -1756,9 +1807,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           }
           return;
         }
+        // signOutCloud() synchronously owns state reset, authEpoch, and IndexedDB cleanup;
+        // do not let Supabase's internal SIGNED_OUT callback bump authEpochRef mid-sign-out.
+        if (signingOutRef.current) {
+          return;
+        }
         authEpochRef.current += 1;
         localMutationEpochRef.current += 1;
-        const hadSignedInUser = Boolean(cloudUserRef.current) && !signingOutRef.current;
+        const hadSignedInUser = Boolean(cloudUserRef.current);
         if (hadSignedInUser) {
           resetAccountScopedState();
         }
@@ -1873,10 +1929,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   // Automatically maintain a rolling 7-day daily backup snapshot in IndexedDB
   useEffect(() => {
-    if (!hydrated || signingOutRef.current || (!cloudUser?.id && !cloudSyncReady)) return;
+    if (
+      !hydrated ||
+      signingOutRef.current ||
+      restoringBackupRef.current ||
+      !cloudSyncReady ||
+      syncStatus === "syncing"
+    ) {
+      return;
+    }
     const snapshotUserId = cloudUser?.id ?? null;
     const timer = window.setTimeout(() => {
-      if (signingOutRef.current || (cloudUserRef.current?.id ?? null) !== snapshotUserId) return;
+      if (
+        signingOutRef.current ||
+        restoringBackupRef.current ||
+        (cloudUserRef.current?.id ?? null) !== snapshotUserId
+      ) {
+        return;
+      }
       const cloudLogs = cloudAllAskLogsRef.current;
       let stateForBackup: NookStoreState = state;
       if (cloudLogs.length > 0) {
@@ -1934,12 +2004,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     hydrated,
     cloudUser?.id,
     cloudSyncReady,
+    syncStatus,
     state,
     readingProgress,
     customReadings,
     customVideos,
     koreaderCards,
     backupExtrasVersion,
+    restoreCompletedVersion,
   ]);
 
   // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze) across refreshes
@@ -2097,7 +2169,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cancelled = true;
       };
     }
-    if (!isAdmin || !koreaderEnabled || restoringBackupRef.current) {
+    if (!koreaderEnabled) {
+      if (!restoringBackupRef.current) {
+        koreaderCardsLoadedForUserRef.current = null;
+      }
+      return;
+    }
+    if (!isAdmin || restoringBackupRef.current) {
+      return;
+    }
+    if (koreaderCardsLoadedForUserRef.current === expectedUserId) {
       return;
     }
     let cancelled = false;
@@ -2136,7 +2217,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, cloudUser?.id, aiStatusLoaded, isAdmin, koreaderEnabled]);
+  }, [hydrated, cloudUser?.id, aiStatusLoaded, isAdmin, koreaderEnabled, restoreCompletedVersion]);
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
 
@@ -2382,15 +2463,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const client = supabaseRef.current;
     if (!client) return;
     signingOutRef.current = true;
+    const signOutSeq = ++signOutSeqRef.current;
     const signOutEpoch = ++authEpochRef.current;
     localMutationEpochRef.current += 1;
-    const hadCloudUser = Boolean(cloudUserRef.current);
     try {
       // Wipe in-memory state, localStorage, and sessionStorage before clearing cached
-      // cloud user or awaiting network sign-out so a reload/pagehide cannot leak account data
-      // and so [cloudUser?.id] re-runs cleanly to restore aiStatusLoaded.
+      // cloud user or awaiting network sign-out so a reload/pagehide cannot leak account data.
       cloudUserRef.current = null;
-      resetAccountScopedState({ keepAiStatusLoaded: !hadCloudUser });
+      resetAccountScopedState({ keepAiStatusLoaded: true });
+      setAiStatusLoaded(true);
       clearCachedCloudUser();
       setCloudUser(null);
       setCloudSyncReady(true);
@@ -2414,7 +2495,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncError(null);
       }
     } finally {
-      if (authEpochRef.current === signOutEpoch) {
+      if (signOutSeqRef.current === signOutSeq) {
         signingOutRef.current = false;
       }
     }
@@ -2623,7 +2704,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (!aiAllowed && isAiOnlyExerciseType(candidate.exerciseType)) continue;
       if (candidate.language === "JP") totalJp += 1;
       else totalFr += 1;
-      if ((prev.unitStates[candidate.unitId] ?? "locked") === "locked") continue;
+      const candidateUnitStatus = Object.hasOwn(prev.unitStates, candidate.unitId)
+        ? prev.unitStates[candidate.unitId]
+        : "locked";
+      if (candidateUnitStatus === "locked") continue;
       if (lockedDefiIds && lockedDefiIds.has(candidate.id)) continue;
       if (candidate.language === "JP") unlockedJp += 1;
       else unlockedFr += 1;
@@ -2707,7 +2791,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       item.id,
       today
     );
-    const wasNewCard = isNewStudyItem(prev.reviewStates[item.id]);
+    const wasNewCard = isNewStudyItem(existingRev);
     const newCardKind: "regular" | "koreader" = isReadingPool ? "koreader" : "regular";
     const baseNewCards =
       dailyNewCardsRef.current.date === today
@@ -2751,7 +2835,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       unitId: item.unitId,
       isRight,
       createdAtMs: now.getTime(),
-      prevReviewState: prev.reviewStates[item.id],
+      prevReviewState: existingRev,
       prevUnitStatus: isReadingPool ? undefined : rawUnitStatus,
       prevDailyEffort: prev.dailyEffort,
       prevGardenActive: prev.gardenActive,
@@ -3189,13 +3273,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let nextActive: GardenActiveState = { ...prev.gardenActive };
     const createdBlooms: GardenBloomEvent[] = [];
 
+    const picks = [choice, secondaryChoice].filter(
+      (id): id is BotanicalSpeciesId => Boolean(id)
+    );
+    const pickedLangs = new Set<Language>(picks.map((id) => BOTANICAL_SPECIES[id].language));
     const currentStudyMode = sanitizeStudyLanguages(prev.settings.studyLanguages);
     const currentLangs =
       currentStudyMode === "BOTH"
         ? getStudiedLanguages(units, prev.unitStates, "ALL")
         : [currentStudyMode];
     const activePlants = getActiveGardenPlants(prev.gardenActive, currentLangs);
-    const bloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
+    const allBloomingPlants = activePlants.filter((p) => p.stage === MAX_PLANT_STAGE);
+    const bloomingPlants =
+      pickedLangs.size > 0
+        ? allBloomingPlants.filter((p) => pickedLangs.has(p.language))
+        : allBloomingPlants;
 
     if (bloomingPlants.length > 0) {
       for (const plant of bloomingPlants) {
@@ -3211,9 +3303,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         nextBlooms.unshift(bloomEvent);
       }
 
-      const picks = [choice, secondaryChoice].filter(
-        (id): id is BotanicalSpeciesId => Boolean(id)
-      );
       const primaryLang = BOTANICAL_SPECIES[prev.gardenActive.speciesId].language;
 
       for (const plant of bloomingPlants) {
@@ -3248,10 +3337,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-    dailyPlantGrowthRef.current = { date: "", growths: {} };
-    setDailyPlantGrowthRecord({ date: "", growths: {} });
+
+    const preserveUnharvestedGrowths =
+      pickedLangs.size > 0 &&
+      bloomingPlants.length > 0 &&
+      bloomingPlants.length < allBloomingPlants.length;
+    let nextGrowthRec: { date: string; growths: DailyPlantGrowths } = { date: "", growths: {} };
+    if (preserveUnharvestedGrowths && dailyPlantGrowthRef.current.date) {
+      const harvestedLangs = new Set<Language>(bloomingPlants.map((p) => p.language));
+      const remainingGrowths: DailyPlantGrowths = {};
+      for (const lang of ["JP", "FR"] as const) {
+        if (dailyPlantGrowthRef.current.growths[lang] && !harvestedLangs.has(lang)) {
+          remainingGrowths[lang] = dailyPlantGrowthRef.current.growths[lang];
+        }
+      }
+      if (Object.keys(remainingGrowths).length > 0) {
+        nextGrowthRec = { date: dailyPlantGrowthRef.current.date, growths: remainingGrowths };
+      }
+    }
+    dailyPlantGrowthRef.current = nextGrowthRec;
+    setDailyPlantGrowthRecord(nextGrowthRec);
     try {
-      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+      if (nextGrowthRec.date) {
+        window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextGrowthRec));
+      } else {
+        window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+      }
     } catch {
       // Ignore storage write errors
     }
@@ -3688,10 +3799,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const isUnseenMaintenanceItem = (prev: NookStoreState, itemId: string): boolean => {
-    if (prev.reviewStates[itemId]) return false;
+    if (Object.hasOwn(prev.reviewStates, itemId) && prev.reviewStates[itemId]) return false;
     const item = allItems.find((candidate) => candidate.id === itemId);
     if (!item || isKoreaderStudyItem(item)) return false;
-    const rawStatus = prev.unitStates[item.unitId] ?? "locked";
+    const rawStatus = Object.hasOwn(prev.unitStates, item.unitId)
+      ? prev.unitStates[item.unitId]
+      : "locked";
     const defiSub = isDefiUnitId(item.unitId)
       ? findDefiSubLessonForItem(
           item.unitId,
@@ -5941,6 +6054,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } finally {
         if (restoreEpochRef.current === thisRestoreEpoch) {
           restoringBackupRef.current = false;
+          setRestoreCompletedVersion((v) => v + 1);
         }
       }
     },

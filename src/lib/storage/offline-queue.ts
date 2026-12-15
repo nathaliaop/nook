@@ -82,6 +82,7 @@ const STORE_NAME = "mutations";
 
 // In-memory fallback for non-browser / test environments without indexedDB
 let memoryQueue: OfflineMutation[] = [];
+const idbKnownIds = new Set<string>();
 let lastSeq = 0;
 
 export function nextMutationSeq(): number {
@@ -159,6 +160,7 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+    idbKnownIds.add(ordered.id);
     // Ensure stale fallback copy for this ID is removed once IDB write succeeds
     memoryQueue = memoryQueue.filter((m) => m.id !== ordered.id);
     requestBackgroundSync();
@@ -183,6 +185,9 @@ export async function listOfflineMutations(): Promise<OfflineMutation[]> {
       req.onerror = () => reject(req.error ?? new Error("IndexedDB read failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+    for (const row of rows) {
+      idbKnownIds.add(row.id);
+    }
     if (memoryQueue.length === 0) {
       return rows.sort(compareOfflineMutations);
     }
@@ -203,6 +208,7 @@ export async function listOfflineMutations(): Promise<OfflineMutation[]> {
 
 export async function removeOfflineMutation(id: string): Promise<void> {
   const wasInMemory = memoryQueue.some((m) => m.id === id);
+  const mayExistInIdb = !wasInMemory || idbKnownIds.has(id);
   if (wasInMemory) {
     memoryQueue = memoryQueue.filter((m) => m.id !== id);
   }
@@ -212,8 +218,12 @@ export async function removeOfflineMutation(id: string): Promise<void> {
   let db: IDBDatabase | null = null;
   try {
     db = await openDb();
-  } catch {
-    // IndexedDB is unavailable/blocked; listOfflineMutations will also read memoryQueue
+  } catch (err) {
+    // If this row may live in IndexedDB, propagate the error so flushOfflineQueue
+    // stops instead of re-reading and replaying the same row in an infinite loop.
+    if (mayExistInIdb) {
+      throw err;
+    }
     return;
   }
   try {
@@ -224,10 +234,9 @@ export async function removeOfflineMutation(id: string): Promise<void> {
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB delete failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+    idbKnownIds.delete(id);
   } catch (err) {
-    // If the item existed in IndexedDB (not solely in memory fallback), propagate the error
-    // so flushOfflineQueue stops instead of re-reading and replaying the same row in a loop.
-    if (!wasInMemory) {
+    if (mayExistInIdb) {
       throw err;
     }
   } finally {
@@ -238,6 +247,7 @@ export async function removeOfflineMutation(id: string): Promise<void> {
 export async function clearOfflineMutations(): Promise<void> {
   memoryQueue = [];
   if (!hasIndexedDb()) {
+    idbKnownIds.clear();
     return;
   }
   let db: IDBDatabase | null = null;
@@ -250,6 +260,7 @@ export async function clearOfflineMutations(): Promise<void> {
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB clear failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+    idbKnownIds.clear();
   } catch {
     // Ignore IndexedDB unavailability/quota errors after clearing the in-memory queue
   } finally {

@@ -666,7 +666,10 @@ export async function loadOrBootstrapCloudState(
     settingsRes.data ||
       (unitStatesRes.data && unitStatesRes.data.length > 0) ||
       allReviewRows.length > 0 ||
-      activeRes.data
+      activeRes.data ||
+      (effortRes.data && effortRes.data.length > 0) ||
+      allBloomRows.length > 0 ||
+      allCompRows.length > 0
   );
 
   // First time signing in on a fresh Supabase user -> push current local progress up cleanly
@@ -801,15 +804,23 @@ export async function loadOrBootstrapCloudState(
         ...(plantedAt ? { plantedAt } : {}),
       };
     });
+  const normalizeIsoInstant = (ts: string): string => {
+    const ms = Date.parse(ts);
+    return Number.isFinite(ms) ? String(ms) : ts;
+  };
   let gardenBlooms: GardenBloomEvent[] = remoteBlooms;
   if (isPartialBootstrap && localState.gardenBlooms.length > 0) {
     const seenBloomIds = new Set(remoteBlooms.map((b) => b.id));
     const seenBloomSigs = new Set(
-      remoteBlooms.map((b) => `${b.speciesId}|${b.language}|${b.bloomedAt}|${b.reason}`)
+      remoteBlooms.map(
+        (b) => `${b.speciesId}|${b.language}|${normalizeIsoInstant(b.bloomedAt)}|${b.reason}`
+      )
     );
     const missingLocalBlooms = localState.gardenBlooms.filter((b) => {
       if (seenBloomIds.has(b.id)) return false;
-      return !seenBloomSigs.has(`${b.speciesId}|${b.language}|${b.bloomedAt}|${b.reason}`);
+      return !seenBloomSigs.has(
+        `${b.speciesId}|${b.language}|${normalizeIsoInstant(b.bloomedAt)}|${b.reason}`
+      );
     });
     gardenBlooms = [...remoteBlooms, ...missingLocalBlooms];
   }
@@ -826,11 +837,15 @@ export async function loadOrBootstrapCloudState(
   if (isPartialBootstrap && localState.compositions.length > 0) {
     const seenCompIds = new Set(remoteCompositions.map((c) => c.id));
     const seenCompSigs = new Set(
-      remoteCompositions.map((c) => `${c.language}|${c.createdAt}|${c.prompt}`)
+      remoteCompositions.map(
+        (c) => `${c.language}|${normalizeIsoInstant(c.createdAt)}|${c.prompt}`
+      )
     );
     const missingLocalComps = localState.compositions.filter((c) => {
       if (seenCompIds.has(c.id)) return false;
-      return !seenCompSigs.has(`${c.language}|${c.createdAt}|${c.prompt}`);
+      return !seenCompSigs.has(
+        `${c.language}|${normalizeIsoInstant(c.createdAt)}|${c.prompt}`
+      );
     });
     compositions = [...remoteCompositions, ...missingLocalComps];
   }

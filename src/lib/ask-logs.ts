@@ -36,7 +36,11 @@ function compareAskLogDesc(a: AskLogEntry, b: AskLogEntry): number {
 function normalizeTimestampIso(raw: unknown, fallbackIso: string): string {
   if (typeof raw !== "string" || !raw.trim()) return fallbackIso;
   const ms = Date.parse(raw);
-  return Number.isFinite(ms) ? new Date(ms).toISOString() : fallbackIso;
+  if (!Number.isFinite(ms)) return fallbackIso;
+  const d = new Date(ms);
+  const year = d.getUTCFullYear();
+  if (year < 1 || year > 9999) return fallbackIso;
+  return d.toISOString();
 }
 
 /**
