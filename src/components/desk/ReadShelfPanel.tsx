@@ -43,6 +43,7 @@ import {
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language, StudyItem, VocabPayload } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
@@ -265,18 +266,45 @@ export function ReadShelfPanel() {
       : wordSourceFilter;
 
   const filteredSavedWords = useMemo(() => {
-    const q = wordSearch.trim().toLowerCase();
+    const rawQ = wordSearch.trim();
+    const fold = (value: string) =>
+      value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    const toHiragana = (value: string) =>
+      value.replace(/[\u30a1-\u30f6]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    const q = fold(rawQ);
+    const kanaQuery =
+      rawQ && /^[a-zA-Z'\-\s]+$/.test(rawQ)
+        ? toHiragana(finalizeJapaneseRomaji(rawQ.toLowerCase()).trim())
+        : "";
+    const hasKanaQuery = Boolean(kanaQuery && /[\u3040-\u309f]/.test(kanaQuery));
+
     return savedWords.filter((row) => {
       if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
         return false;
       }
       if (!q) return true;
-      return (
-        row.front.toLowerCase().includes(q) ||
-        (row.reading?.toLowerCase().includes(q) ?? false) ||
-        row.meaning.toLowerCase().includes(q) ||
-        row.subtitle.toLowerCase().includes(q)
-      );
+      if (
+        fold(row.front).includes(q) ||
+        (row.reading ? fold(row.reading).includes(q) : false) ||
+        fold(row.meaning).includes(q) ||
+        fold(row.subtitle).includes(q)
+      ) {
+        return true;
+      }
+      if (hasKanaQuery) {
+        if (
+          toHiragana(row.front).includes(kanaQuery) ||
+          (row.reading ? toHiragana(row.reading).includes(kanaQuery) : false)
+        ) {
+          return true;
+        }
+      }
+      return false;
     });
   }, [effectiveWordSourceFilter, savedWords, wordSearch]);
 
