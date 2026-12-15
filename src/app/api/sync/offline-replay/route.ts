@@ -48,7 +48,11 @@ function hasValidPayloadShape(m: Record<string, unknown>): boolean {
     case "insert_composition":
       return isRecord(m.comp);
     case "upsert_settings":
-      return isRecord(m.settings);
+      return (
+        isRecord(m.settings) &&
+        (m.columns === undefined ||
+          (Array.isArray(m.columns) && m.columns.every((c) => typeof c === "string")))
+      );
     case "upsert_reading_progress":
       return isRecord(m.progress);
     case "upsert_custom_reading":

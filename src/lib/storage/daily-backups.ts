@@ -65,8 +65,50 @@ function summarizeState(state: NookStoreState, exportedAt: string): BackupSummar
 
 function matchesUserScope(record: DailyBackupRecord, userId?: string | null): boolean {
   if (userId === undefined) return true;
-  if (userId === null) return !record.userId;
+  if (userId === null || userId === "") return !record.userId;
   return record.userId === userId;
+}
+
+function preserveCompleteAskLogs(
+  incoming: DailyBackupRecord,
+  existing: DailyBackupRecord | undefined,
+  scopedUserId: string | null | undefined
+): DailyBackupRecord {
+  if (
+    !existing ||
+    incoming.payload.askLogsComplete !== false ||
+    existing.payload.askLogsComplete !== true ||
+    !matchesUserScope(existing, scopedUserId)
+  ) {
+    return incoming;
+  }
+  const existingLogs = existing.payload.state.settings.askLogs ?? [];
+  const incomingLogs = incoming.payload.state.settings.askLogs ?? [];
+  if (existingLogs.length === 0) return incoming;
+  const byId = new Map(existingLogs.map((entry) => [entry.id, entry]));
+  for (const entry of incomingLogs) {
+    const prev = byId.get(entry.id);
+    if (!prev || entry.updatedAt >= prev.updatedAt) {
+      byId.set(entry.id, entry);
+    }
+  }
+  const mergedLogs = Array.from(byId.values()).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt)
+  );
+  return {
+    ...incoming,
+    payload: {
+      ...incoming.payload,
+      askLogsComplete: true,
+      state: {
+        ...incoming.payload.state,
+        settings: {
+          ...incoming.payload.state.settings,
+          askLogs: mergedLogs,
+        },
+      },
+    },
+  };
 }
 
 /**
@@ -81,6 +123,7 @@ export async function saveDailyBackupSnapshot(
     customVideos?: WatchVideoItem[];
     koreaderCards?: KoreaderClientCard[];
     docSyncCursors?: DocSyncCursorBackup[];
+    askLogsComplete?: boolean;
   },
   now: Date = new Date(),
   userId?: string | null
@@ -89,7 +132,8 @@ export async function saveDailyBackupSnapshot(
   const savedAt = now.toISOString();
   const payload = createBackupPayload(state, now, reading);
   const cleanUserId = typeof userId === "string" && userId.length > 0 ? userId : undefined;
-  const record: DailyBackupRecord = {
+  const scopedUserId = userId === undefined ? undefined : (cleanUserId ?? null);
+  const baseRecord: DailyBackupRecord = {
     date,
     savedAt,
     ...(cleanUserId ? { userId: cleanUserId } : {}),
@@ -98,9 +142,10 @@ export async function saveDailyBackupSnapshot(
   };
 
   if (!hasIndexedDb()) {
-    if (userId !== undefined) {
+    const record = preserveCompleteAskLogs(baseRecord, memorySnapshots.get(date), scopedUserId);
+    if (scopedUserId !== undefined) {
       for (const [key, existing] of memorySnapshots.entries()) {
-        if (!matchesUserScope(existing, userId)) {
+        if (!matchesUserScope(existing, scopedUserId)) {
           memorySnapshots.delete(key);
         }
       }
@@ -113,18 +158,22 @@ export async function saveDailyBackupSnapshot(
     return record;
   }
 
+  let savedRecord = baseRecord;
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      store.put(record);
       const allReq = store.getAll();
       allReq.onsuccess = () => {
         const rows = (allReq.result as DailyBackupRecord[]) ?? [];
-        const keptDates: string[] = [];
+        const existingToday = rows.find((row) => row.date === date);
+        savedRecord = preserveCompleteAskLogs(baseRecord, existingToday, scopedUserId);
+        store.put(savedRecord);
+        const keptDates: string[] = [date];
         for (const row of rows) {
-          if (userId !== undefined && !matchesUserScope(row, userId)) {
+          if (row.date === date) continue;
+          if (scopedUserId !== undefined && !matchesUserScope(row, scopedUserId)) {
             store.delete(row.date);
           } else {
             keptDates.push(row.date);
@@ -143,7 +192,7 @@ export async function saveDailyBackupSnapshot(
     db.close();
   }
 
-  return record;
+  return savedRecord;
 }
 
 /**

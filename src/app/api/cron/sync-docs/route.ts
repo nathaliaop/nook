@@ -255,6 +255,6 @@ export async function GET(req: Request) {
       syncedAt: now.toISOString(),
       results,
     },
-    { status: hasError ? 500 : 200 }
+    { status: hasError ? 500 : 200, headers: { "Cache-Control": "no-store" } }
   );
 }

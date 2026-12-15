@@ -91,9 +91,12 @@ export function nextMutationSeq(): number {
 }
 
 function compareOfflineMutations(a: OfflineMutation, b: OfflineMutation): number {
+  const aSeq = typeof a.seq === "number" && Number.isFinite(a.seq) ? a.seq : null;
+  const bSeq = typeof b.seq === "number" && Number.isFinite(b.seq) ? b.seq : null;
+  if (aSeq !== null && bSeq !== null && aSeq !== bSeq) return aSeq - bSeq;
   const byTime = a.createdAt.localeCompare(b.createdAt);
   if (byTime !== 0) return byTime;
-  return (a.seq ?? 0) - (b.seq ?? 0);
+  return (aSeq ?? 0) - (bSeq ?? 0);
 }
 
 function hasIndexedDb(): boolean {

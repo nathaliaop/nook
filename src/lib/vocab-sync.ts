@@ -12,10 +12,28 @@ const koreaderContextSchema = z.object({
   sentence: z.string(),
 });
 
+const STRICT_ISO_DATETIME_RE =
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[z]|[+-](\d{2})(?::?(\d{2}))?)$/;
+
+function isValidIsoDateTime(val: string): boolean {
+  const m = STRICT_ISO_DATETIME_RE.exec(val);
+  if (!m) return false;
+  const [, datePart, hhStr, mmStr, ssStr, , tzHhStr, tzMmStr] = m;
+  const day = new Date(`${datePart}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== datePart) return false;
+  const hh = Number(hhStr);
+  const mm = Number(mmStr);
+  const ss = ssStr !== undefined ? Number(ssStr) : 0;
+  if (hh > 23 || mm > 59 || ss > 59) return false;
+  if (tzHhStr !== undefined && Number(tzHhStr) > 23) return false;
+  if (tzMmStr !== undefined && Number(tzMmStr) > 59) return false;
+  return !Number.isNaN(Date.parse(val));
+}
+
 const isoDateTimeStringSchema = z
   .string()
   .min(1)
-  .refine((val) => !Number.isNaN(Date.parse(val)), {
+  .refine(isValidIsoDateTime, {
     message: "looked_up_at must be a valid ISO-8601 timestamp",
   });
 

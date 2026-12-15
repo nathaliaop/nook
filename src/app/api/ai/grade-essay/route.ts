@@ -12,7 +12,12 @@ const schema = z.object({
   prompt: z.string().min(1).max(2000),
   essayText: z.string().min(1).max(AI_INPUT_LIMITS.essayChars),
   studiedKanji: z.array(z.string().max(4)).max(1000).optional(),
-  studiedKanjiUnitCodes: z.record(z.string().max(4), z.string().max(32)).optional(),
+  studiedKanjiUnitCodes: z
+    .record(z.string().max(4), z.string().max(32))
+    .refine((rec) => Object.keys(rec).length <= 1000, {
+      message: "Too many studiedKanjiUnitCodes entries.",
+    })
+    .optional(),
   unlockedBoundary: z.string().max(300).optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });

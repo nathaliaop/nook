@@ -105,7 +105,8 @@ export function TopNav() {
           if (!res.ok) return;
           const data = (await res.json()) as { keyStatus?: { isLow?: boolean } };
           const isLow = Boolean(data.keyStatus?.isLow);
-          if (!cancelled) setAiCreditsLow(isLow);
+          if (cancelled) return;
+          setAiCreditsLow(isLow);
           try {
             window.sessionStorage.setItem(
               AI_CREDITS_LOW_STORAGE_KEY,

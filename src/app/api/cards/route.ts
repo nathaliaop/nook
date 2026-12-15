@@ -67,7 +67,10 @@ export async function GET(req: Request) {
         }
         return query;
       });
-      return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+      return NextResponse.json(
+      { count: cards.length, cards },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
     } catch (error) {
       console.error(
         "[vocab-sync] Failed to list koreader cards:",
@@ -114,7 +117,10 @@ export async function GET(req: Request) {
       }
       return query;
     });
-    return NextResponse.json({ count: cards.length, cards }, { status: 200 });
+    return NextResponse.json(
+      { count: cards.length, cards },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error(
       "[vocab-sync] Failed to list koreader cards:",

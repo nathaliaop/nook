@@ -174,17 +174,27 @@ export function getConfiguredDocIdsForUser(
   return getDefaultConfiguredDocIds(env);
 }
 
-function flattenGoogleDocText(docJson: {
-  body?: {
-    content?: Array<{
-      paragraph?: { elements?: Array<{ textRun?: { content?: string } }> };
-    }>;
-  };
-}): string {
+function flattenGoogleDocText(docJson: unknown): string {
+  if (!docJson || typeof docJson !== "object" || Array.isArray(docJson)) return "";
+  const body = (docJson as { body?: unknown }).body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "";
+  const content = (body as { content?: unknown }).content;
+  if (!Array.isArray(content)) return "";
   const lines: string[] = [];
-  for (const block of docJson.body?.content ?? []) {
-    const text = (block.paragraph?.elements ?? [])
-      .map((el) => el.textRun?.content ?? "")
+  for (const block of content) {
+    if (!block || typeof block !== "object" || Array.isArray(block)) continue;
+    const paragraph = (block as { paragraph?: unknown }).paragraph;
+    if (!paragraph || typeof paragraph !== "object" || Array.isArray(paragraph)) continue;
+    const elements = (paragraph as { elements?: unknown }).elements;
+    if (!Array.isArray(elements)) continue;
+    const text = elements
+      .map((el) => {
+        if (!el || typeof el !== "object" || Array.isArray(el)) return "";
+        const textRun = (el as { textRun?: unknown }).textRun;
+        if (!textRun || typeof textRun !== "object" || Array.isArray(textRun)) return "";
+        const contentStr = (textRun as { content?: unknown }).content;
+        return typeof contentStr === "string" ? contentStr : "";
+      })
       .join("");
     if (text) lines.push(text);
   }
@@ -413,6 +423,7 @@ export async function runDocsSyncForUser(params: {
         signal: AbortSignal.timeout(15_000),
       });
     } catch {
+      failedExtractions += 1;
       allSavedDocItems.push(...existingCursor.items);
       continue;
     }
@@ -426,15 +437,22 @@ export async function runDocsSyncForUser(params: {
       };
     }
     if (!res.ok) {
+      failedExtractions += 1;
       allSavedDocItems.push(...existingCursor.items);
       continue;
     }
     docsChecked += 1;
 
-    let json: Parameters<typeof flattenGoogleDocText>[0];
+    let json: unknown;
     try {
-      json = (await res.json()) as Parameters<typeof flattenGoogleDocText>[0];
+      json = await res.json();
     } catch {
+      failedExtractions += 1;
+      allSavedDocItems.push(...existingCursor.items);
+      continue;
+    }
+    if (!json || typeof json !== "object" || Array.isArray(json)) {
+      failedExtractions += 1;
       allSavedDocItems.push(...existingCursor.items);
       continue;
     }
