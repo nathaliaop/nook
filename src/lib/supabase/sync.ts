@@ -669,16 +669,30 @@ export async function loadOrBootstrapCloudState(
       activeRes.data ||
       (effortRes.data && effortRes.data.length > 0) ||
       allBloomRows.length > 0 ||
-      allCompRows.length > 0
+      allCompRows.length > 0 ||
+      readingProgressOutcome.row ||
+      customReadingsOutcome.rows.length > 0
   );
 
   // First time signing in on a fresh Supabase user -> push current local progress up cleanly
   if (!hasCloudAccountData) {
     await bootstrapNewCloudUser(supabase, userId, localState, localReading);
+    const localReaderVocab = localState.extraItems.filter((item) =>
+      item.id.startsWith("read-vocab-")
+    );
+    const mergedExtraItems =
+      extraItemsFromDocs.length > 0
+        ? [
+            ...localReaderVocab,
+            ...extraItemsFromDocs.filter(
+              (docItem) => !localReaderVocab.some((v) => v.id === docItem.id)
+            ),
+          ]
+        : [];
     return {
       catalogUnits,
       catalogItems,
-      statePatch: extraItemsFromDocs.length > 0 ? { extraItems: extraItemsFromDocs } : {},
+      statePatch: extraItemsFromDocs.length > 0 ? { extraItems: mergedExtraItems } : {},
       bootstrappedNewAccount: true,
     };
   }
@@ -2834,7 +2848,14 @@ export async function fetchCloudBackupPayload(
     settingsRes.data ||
       (unitStatesRes.data && unitStatesRes.data.length > 0) ||
       allReviewRows.length > 0 ||
-      activeRes.data
+      activeRes.data ||
+      (effortRes.data && effortRes.data.length > 0) ||
+      allBloomRows.length > 0 ||
+      allCompRows.length > 0 ||
+      readingProgressOutcome.row ||
+      customReadingsOutcome.rows.length > 0 ||
+      askLogsOutcome.rows.length > 0 ||
+      (docCursorsRes.data && docCursorsRes.data.length > 0)
   );
   if (!hasCloudData) return null;
 
@@ -2937,12 +2958,14 @@ export async function fetchCloudBackupPayload(
   let readingProgress: ReadingProgressState | undefined;
   let customReadings: GradedReadingItem[] | undefined;
   let customVideos: WatchVideoItem[] | undefined;
-  if (readingProgressOutcome.available && readingProgressOutcome.row) {
-    readingProgress = sanitizeReadingProgress({
-      completedIds: readingProgressOutcome.row.completed_ids,
-      chapterProgress: readingProgressOutcome.row.chapter_progress,
-      completedChapters: readingProgressOutcome.row.completed_chapters,
-    });
+  if (readingProgressOutcome.available) {
+    readingProgress = readingProgressOutcome.row
+      ? sanitizeReadingProgress({
+          completedIds: readingProgressOutcome.row.completed_ids,
+          chapterProgress: readingProgressOutcome.row.chapter_progress,
+          completedChapters: readingProgressOutcome.row.completed_chapters,
+        })
+      : sanitizeReadingProgress(null);
   }
   if (customReadingsOutcome.available) {
     const readings: GradedReadingItem[] = [];

@@ -167,6 +167,21 @@ function parseValidTimestamp(value: unknown): string | null {
   return Number.isNaN(Date.parse(normalizedForParse)) ? null : value;
 }
 
+function parseCanonicalTimestampIso(value: unknown): string | null {
+  const valid = parseValidTimestamp(value);
+  if (!valid) return null;
+  const normalizedForParse = valid
+    .replace(" ", "T")
+    .replace(/([+-]\d{2})$/, "$1:00")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  const ms = Date.parse(normalizedForParse);
+  if (!Number.isFinite(ms)) return null;
+  const d = new Date(ms);
+  const year = d.getUTCFullYear();
+  if (year < 1 || year > 9999) return null;
+  return d.toISOString();
+}
+
 export function parseBackupPayload(
   rawJson: string,
   fallbackDefaults: NookStoreState,
@@ -400,13 +415,15 @@ export function parseBackupPayload(
   const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
+  const askLogsFallbackIso =
+    parseCanonicalTimestampIso(exportedAt) ?? new Date().toISOString();
   const normalizedRawAskLogs = Array.isArray(rawSettings.askLogs)
     ? rawSettings.askLogs.map((entry) =>
         isRecord(entry)
           ? {
               ...entry,
-              createdAt: parseValidTimestamp(entry.createdAt) ?? exportedAt,
-              updatedAt: parseValidTimestamp(entry.updatedAt) ?? exportedAt,
+              createdAt: parseCanonicalTimestampIso(entry.createdAt) ?? askLogsFallbackIso,
+              updatedAt: parseCanonicalTimestampIso(entry.updatedAt) ?? askLogsFallbackIso,
             }
           : entry
       )

@@ -368,24 +368,28 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         const currentLocal = localAskLogsRef.current;
         const allowBackfill =
           !skipInitialBackfillRef.current && !hasAskLogsSyncedForUser(userId);
-        skipInitialBackfillRef.current = true;
 
         // First-time migration only: when the cloud table is empty, push existing local logs up.
         // Skip backfill after a prior cloud sync for this account or right after switching accounts
         // so cross-device deletions propagate cleanly instead of being resurrected from local cache.
         if (allowBackfill && res.logs.length === 0 && !res.hasMoreOlder && currentLocal.length > 0) {
-          void upsertAskLogsBatch(client, userId, currentLocal)
-            .then(() => {
-              if (activeAskUserIdRef.current === userId) {
-                markAskLogsSyncedForUser(userId);
-              }
-            })
-            .catch((err) => {
-              console.error("[ask-logs] backfill failed:", err);
-            });
-          setHasMoreOlderLogs(false);
+          try {
+            await upsertAskLogsBatch(client, userId, currentLocal);
+          } catch (err) {
+            console.error("[ask-logs] backfill failed:", err);
+            return;
+          }
+          if (activeAskUserIdRef.current !== userId) {
+            return;
+          }
+          skipInitialBackfillRef.current = true;
+          markAskLogsSyncedForUser(userId);
+          if (askLogsSyncReqIdRef.current === syncReqId) {
+            setHasMoreOlderLogs(false);
+          }
           return;
         }
+        skipInitialBackfillRef.current = true;
         markAskLogsSyncedForUser(userId);
 
         const remoteIds = new Set(res.logs.map((l) => l.id));
@@ -410,7 +414,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
         const trimmedCloud = trimAskLogsForLocalCache(res.logs);
         localAskLogsRef.current = trimmedCloud;
-        saveAskLogs(trimmedCloud);
+        saveAskLogs(trimmedCloud, {
+          authoritativeComplete: !res.hasMoreOlder,
+          authoritativeHasMoreOlder: res.hasMoreOlder,
+        });
       } catch (err) {
         console.error("[ask-logs] sync failed:", err);
       } finally {
@@ -621,7 +628,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const commitAskLogs = useCallback(
-    (nextLogs: AskLogEntry[]) => {
+    (
+      nextLogs: AskLogEntry[],
+      options?: { deletedIds?: string[]; updatedEntries?: AskLogEntry[] }
+    ) => {
       if (activeAskUserIdRef.current) {
         skipInitialBackfillRef.current = true;
         markAskLogsSyncedForUser(activeAskUserIdRef.current);
@@ -660,7 +670,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOlderRemoteLogs(nextOlder);
       }
       localAskMutationEpochRef.current += 1;
-      saveAskLogs(trimmed);
+      saveAskLogs(trimmed, options);
     },
     [saveAskLogs]
   );
@@ -712,9 +722,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const toggleStarLog = useCallback(
     (logId: string) => {
       const nextLogs = toggleAskLogStar(askLogsRef.current, logId);
-      commitAskLogs(nextLogs);
-
       const updated = nextLogs.find((l) => l.id === logId);
+      commitAskLogs(nextLogs, updated ? { updatedEntries: [updated] } : undefined);
+
       const userId = cloudUser?.id;
       if (updated && userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
@@ -732,9 +742,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     (logId: string, newTitle: string) => {
       const nextLogs = renameAskLogEntry(askLogsRef.current, logId, newTitle);
       if (nextLogs === askLogsRef.current) return;
-      commitAskLogs(nextLogs);
-
       const updated = nextLogs.find((l) => l.id === logId);
+      commitAskLogs(nextLogs, updated ? { updatedEntries: [updated] } : undefined);
+
       const userId = cloudUser?.id;
       if (updated && userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
@@ -751,7 +761,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const deleteLog = useCallback(
     (logId: string) => {
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
-      commitAskLogs(nextLogs);
+      commitAskLogs(nextLogs, { deletedIds: [logId] });
 
       const userId = cloudUser?.id;
       if (userId && isSupabaseConfigured()) {

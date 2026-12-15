@@ -807,9 +807,10 @@ export function ChatPracticePanel({
     setActiveCategory(draft.activeCategory);
     setMessages(draft.messages);
     setPronunciationNotes(draft.pronunciationNotes);
-    setUserTurnCount(Math.max(0, Math.min(40, Math.floor(draft.userTurnCount))));
+    const clampedTurns = Math.max(0, Math.min(40, Math.floor(draft.userTurnCount)));
+    setUserTurnCount(clampedTurns);
     setTurnLimit(Math.min(40, Math.max(MAX_TURNS, Math.floor(draft.turnLimit))));
-    setShouldWrapUp(draft.shouldWrapUp);
+    setShouldWrapUp(Boolean(draft.shouldWrapUp) && clampedTurns >= MAX_TURNS);
   };
 
   const clearSavedDraft = (expectedUserId?: string | null) => {

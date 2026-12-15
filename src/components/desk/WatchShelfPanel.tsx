@@ -463,7 +463,7 @@ export function WatchShelfPanel() {
         ) {
           const current = customVideosRef.current.find((v) => v.id === video.id);
           if (current) {
-            addCustomVideo(
+            const saved = addCustomVideo(
               {
                 ...current,
                 comprehension: data.comprehension,
@@ -474,6 +474,7 @@ export function WatchShelfPanel() {
               },
               targetUserId
             );
+            if (!saved) return false;
           }
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
           return Boolean(current);
@@ -667,7 +668,9 @@ export function WatchShelfPanel() {
         title: resolvedTitle,
         channel: resolvedChannel,
       });
-      addCustomVideo(created, targetUserId);
+      if (!addCustomVideo(created, targetUserId)) {
+        return;
+      }
       resetComposer();
       handleSelectShelfTab("unwatched");
       openVideo(created.id);

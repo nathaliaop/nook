@@ -297,17 +297,25 @@ function stripHtmlComments(html: string): string {
 
 function findOpeningTagEnd(str: string, start: number): number {
   let quote: string | null = null;
+  let quoteStart = -1;
   for (let i = start; i < str.length; i += 1) {
     const ch = str[i];
     if (quote) {
-      if (ch === quote) quote = null;
+      if (ch === quote) {
+        quote = null;
+        quoteStart = -1;
+      }
       continue;
     }
     if (ch === '"' || ch === "'") {
       quote = ch;
+      quoteStart = i;
     } else if (ch === ">") {
       return i;
     }
+  }
+  if (quoteStart >= 0) {
+    return str.indexOf(">", quoteStart + 1);
   }
   return -1;
 }
@@ -335,8 +343,7 @@ function stripNonContentTags(html: string): string {
     if (NON_CONTENT_TAGS.has(tagName) && isTagNameBoundary(lower[nameEnd])) {
       const openEnd = findOpeningTagEnd(lower, nameEnd);
       if (openEnd < 0) {
-        pos = nameEnd;
-        continue;
+        break;
       }
       const isSelfClosing =
         lower[openEnd - 1] === "/" &&
