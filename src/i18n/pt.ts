@@ -101,7 +101,7 @@ export const PT_MESSAGES: Messages = {
     moveBackToUnread: "Mover para Ler",
     markAsRead: "Marcar como lido",
     write: "Escrever",
-    archive: "Feitos",
+    archive: "Concluídos",
     anotherPrompt: "Outro tema",
     tryWeavingIn: "Tente incluir:",
     draftSaved: "Rascunho salvo",

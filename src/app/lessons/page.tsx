@@ -17,6 +17,7 @@ import {
   LESSON_ROOTED_THRESHOLD,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
+import { buildUnifiedSavedWords } from "@/lib/saved-words";
 import type { StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
 
 interface TextbookSection {
@@ -151,6 +152,7 @@ export default function LessonsPage() {
     allItems,
     langFilter,
     weakSpots,
+    koreaderCards,
     aiAllowed,
     isAdmin,
     toggleUnitStudied,
@@ -159,6 +161,29 @@ export default function LessonsPage() {
     setDefiLessonMode,
   } = useNook();
   const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+
+  const savedWordsCount = useMemo(
+    () =>
+      buildUnifiedSavedWords({
+        allItems,
+        koreaderCards,
+        koreaderSyncSettings: state.settings.koreaderSync,
+        reviewStates: state.reviewStates,
+        langFilter,
+        isAdmin,
+        isPt,
+      }).length,
+    [
+      allItems,
+      isAdmin,
+      isPt,
+      koreaderCards,
+      langFilter,
+      state.reviewStates,
+      state.settings.koreaderSync,
+    ]
+  );
 
   const itemsByUnit = useMemo(() => {
     const map = new Map<string, StudyItem[]>();
@@ -270,20 +295,34 @@ export default function LessonsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Compact sage-green Weak spots row (hidden when there are no weak spots) */}
-      {totalWeakSpotCount > 0 && (
+      {/* Option B: Sage Weak spots row (when non-empty) + calm neutral Words row */}
+      <div className="space-y-2.5">
+        {totalWeakSpotCount > 0 && (
+          <Link
+            href="/weak-spots"
+            className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-3.5 transition-colors hover:bg-[var(--nook-accent-row)]"
+          >
+            <span className="text-sm font-medium text-[var(--nook-accent)]">
+              {t.lessons.weakSpots}
+            </span>
+            <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
+              {`${totalWeakSpotCount} →`}
+            </span>
+          </Link>
+        )}
+
         <Link
-          href="/weak-spots"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-3.5 transition-colors hover:bg-[var(--nook-accent-row)]"
+          href="/words"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3.5 transition-colors hover:border-[var(--nook-border-strong)]"
         >
-          <span className="text-sm font-medium text-[var(--nook-accent)]">
-            {t.lessons.weakSpots}
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {isPt ? "Palavras" : "Words"}
           </span>
-          <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-            {`${totalWeakSpotCount} →`}
+          <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
+            {`${savedWordsCount} →`}
           </span>
         </Link>
-      )}
+      </div>
 
       {/* Pure textbook cards */}
       <div className="space-y-5">

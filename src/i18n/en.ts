@@ -264,7 +264,7 @@ export const EN_MESSAGES: Messages = {
     moveBackToUnread: "Move back to Read",
     markAsRead: "Mark as read",
     write: "Write",
-    archive: "Done",
+    archive: "Completed",
     anotherPrompt: "Another prompt",
     tryWeavingIn: "Try weaving in:",
     draftSaved: "Draft saved",

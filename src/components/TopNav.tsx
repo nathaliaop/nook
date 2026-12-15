@@ -206,7 +206,8 @@ export function TopNav() {
     href === "/"
       ? pathname === "/"
       : pathname.startsWith(href) ||
-        (href === "/lessons" && pathname.startsWith("/weak-spots")) ||
+        (href === "/lessons" &&
+          (pathname.startsWith("/weak-spots") || pathname.startsWith("/words"))) ||
         (href === "/desk" &&
           (pathname.startsWith("/essays") || pathname.startsWith("/chat")));
 
