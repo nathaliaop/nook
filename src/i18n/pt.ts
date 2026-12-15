@@ -140,7 +140,7 @@ export const PT_MESSAGES: Messages = {
     didYouKnow: "Você sabia?",
     greenhouseTitle: "Estufa",
     greenhouseEmpty:
-      "Sua primeira flor vai aparecer aqui assim que uma planta florescer ou você concluir uma lição ou tirar 80+ em uma redação.",
+      "Sua primeira flor vai aparecer aqui assim que uma planta florescer, você concluir uma lição ou tirar 80+ em 3 redações.",
   },
   settings: {
     title: "Ajustes",

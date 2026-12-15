@@ -266,7 +266,9 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Redação semanal (nota 80+)" : "Weekly essay (80+ score)"}
+              {locale === "pt"
+                ? "A cada 3 redações (nota 80+)"
+                : "Every 3 essays (80+ score)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
